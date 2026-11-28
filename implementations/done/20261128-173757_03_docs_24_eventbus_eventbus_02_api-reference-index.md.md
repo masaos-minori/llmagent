@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the ADMIN row of `docs/24_eventbus/eventbus_02_api-reference-index.md` | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Edit the ADMIN row of `docs/24_eventbus/eventbus_02_api-reference-index.md` | Completed | 20261129-033815 | 20261129-033852 | Changed files: docs/24_eventbus/eventbus_02_api-reference-index.md (ADMIN row only). |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261129-033852 | Documentation-only cycle: run_validation_gates.py (fast) all Pass, plus check_docs_structure.py on the edited file and check_docs_consistency.py --domain eventbus (no issues). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

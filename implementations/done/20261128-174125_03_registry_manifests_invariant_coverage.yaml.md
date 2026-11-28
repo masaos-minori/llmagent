@@ -21,7 +21,7 @@ N/A: generated output.
 `registry/manifests/invariant_coverage.yaml`
 
 ### Procedure
-1. Run `uv run python tools/generate_reference_table.py`.
+1. Run `uv run python tools/generate_reference_table.py --manifests` (the bare form errors: `--type is required unless --check or --manifests is given`; `--manifests` regenerates every registered manifest, of which only `invariant_coverage.yaml` changes here).
 2. Review `git diff registry/manifests/invariant_coverage.yaml`: expect new `adr: ADR-013` entries for INV-01, INV-03, INV-04, INV-05, and INV-06 with the cited nodes and status of procedure 02.
 
 ### Method
@@ -54,8 +54,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate `registry/manifests/invariant_coverage.yaml` with `tools/generate_reference_table.py` and review the diff | Pending | — | — | |
-| 2 | Run `uv run python tools/generate_reference_table.py --check` and the gate run | Pending | — | — | |
+| 1 | Regenerate `registry/manifests/invariant_coverage.yaml` with `tools/generate_reference_table.py` and review the diff | Completed | 20261129-050318 | 20261129-050359 | Procedure correction applied before running: Step 1 said 'generate_reference_table.py' bare, which errors ('--type is required unless --check or --manifests is given'); the working invocation is '--manifests'. Run wrote the manifests; git diff --name-only registry/manifests/ -> invariant_coverage.yaml (60 added lines: five new adr: ADR-013 entries for INV-01, INV-03, INV-04, INV-05, INV-06 with their cited nodes, gate, timing and status) and eventbus_api.yaml (6 lines from the adrr002 batch, unchanged by this run). No unrelated drift, no hand edit. Partial rows carried cadence and expected_evidence from the index cells as expected. Vocabulary constraint met by procedure 02: the INV-06 index Type is 'Unit Test', because schemas/contract_manifest.json restricts check_type to Unit Test / Startup Validation / Manual Review / Integration Test / Static Check / Unit/Integration Test; the ADR body row keeps its 'Regression' Type label. |
+| 2 | Run `uv run python tools/generate_reference_table.py --check` and the gate run | Completed | — | 20261129-050359 | generate_reference_table.py --check -> No drift found. pytest tests/tools/test_generate_reference_table.py tests/test_run_cited_adr_tests.py -q -> 44 passed. run_validation_gates.py (fast, base master) -> every gate Pass. No scripts/ or config/ file changed in this Plan (ADR body, index, manifest, and the tests/test_run_cited_adr_tests.py pin only), so no deploy step is needed, as the Validation plan states. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -182,13 +182,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the publish-if-current function to `scripts/eventbus/auth.py` | In Progress | — | — |  |
-| 2 | Switch the admin writer in `scripts/eventbus/admin_route.py` | In Progress | — | — |  |
-| 3 | Switch the sweep writer in `scripts/eventbus/authz_ttl.py` | In Progress | — | — |  |
-| 4 | Add the admin interleave test and fix the assertion in `tests/eventbus/test_admin_topics_authorization.py` | In Progress | — | — |  |
-| 5 | Add the race, mixed-generation, and stability tests in `tests/eventbus/test_authz_generation_ttl.py` | In Progress | — | — |  |
-| 6 | Regenerate `registry/manifests/eventbus_api.yaml` and `docs/24_eventbus/eventbus_08_reference_api.md` | In Progress | — | — |  |
-| 7 | ADR-013 component list in `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`, validation, deploy hand-off | In Progress | — | — |  |
+| 1 | Add the publish-if-current function to `scripts/eventbus/auth.py` | Completed | — | 20261129-043607 |  |
+| 2 | Switch the admin writer in `scripts/eventbus/admin_route.py` | Completed | — | 20261129-043607 |  |
+| 3 | Switch the sweep writer in `scripts/eventbus/authz_ttl.py` | Completed | — | 20261129-043607 |  |
+| 4 | Add the admin interleave test and fix the assertion in `tests/eventbus/test_admin_topics_authorization.py` | Completed | — | 20261129-043607 |  |
+| 5 | Add the race, mixed-generation, and stability tests in `tests/eventbus/test_authz_generation_ttl.py` | Completed | — | 20261129-043607 |  |
+| 6 | Regenerate `registry/manifests/eventbus_api.yaml` and `docs/24_eventbus/eventbus_08_reference_api.md` | Completed | — | 20261129-043607 |  |
+| 7 | ADR-013 component list in `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`, validation, deploy hand-off | Completed | — | 20261129-043607 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -198,13 +198,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261128-173946_01_scripts_eventbus_auth.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261128-173946_02_scripts_eventbus_admin_route.py.md | 2, 4 | Procedure | Pending | — | — |
-| implementations/20261128-173946_03_scripts_eventbus_authz_ttl.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261128-173946_05_tests_eventbus_test_authz_generation_ttl.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261128-173946_06_registry_manifests_eventbus_api.yaml.md | 6 | Procedure | Pending | — | — |
-| implementations/20261128-173946_07_docs_24_eventbus_eventbus_08_reference_api.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261128-173946_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261128-173946_01_scripts_eventbus_auth.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261128-173946_02_scripts_eventbus_admin_route.py.md | 2, 4 | Procedure | Completed | — | — |
+| implementations/20261128-173946_03_scripts_eventbus_authz_ttl.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261128-173946_05_tests_eventbus_test_authz_generation_ttl.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261128-173946_06_registry_manifests_eventbus_api.yaml.md | 6 | Procedure | Completed | — | — |
+| implementations/20261128-173946_07_docs_24_eventbus_eventbus_08_reference_api.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261128-173946_08_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Switch the sweep to `publish_generation_if_current` (new) in `scripts/eventbus/authz_ttl.py` | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (owned by procedure 05) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Switch the sweep to `publish_generation_if_current` (new) in `scripts/eventbus/authz_ttl.py` | Completed | 20261129-040052 | 20261129-040155 | Changed files: scripts/eventbus/authz_ttl.py (import swapped to publish_generation_if_current; the pre-build 'current_generation() is not gen' block deleted; app.state.config assignment removed; abort now happens at the publish compare with the same log line and a None return before the audit call; docstring updated, first line unchanged). |
+| 2 | Add or update tests per Validation plan (owned by procedure 05) | N/A | — | — | Tests are owned by procedure 20261128-173946_05 in this batch (Out of Scope here). Existing sweep tests pass unchanged, including TestTTLExpirySweep::test_sweep_aborts_on_concurrent_generation_bump. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-040155 | 20261129-043448 | Static: ruff format/check clean, mypy clean (638 files), bandit 0 issues, radon cc sweep_expired_authorizations C (13) = the required ceiling. Integration: pytest test_authz_generation_ttl.py test_eventbus_health.py -q -> 37 passed. Full suite + diff-cover run once at the end of the adrr002 batch. End of adrr002 batch (Batch mode: plan batch). Static: ruff format/check clean, mypy clean (639 source files), bandit 0 issues, check_module_size OK, check_mock_patch_targets no findings, generate_reference_table.py --check no drift, run_validation_gates.py --full all gates Pass except pytest (6 baselined failures in tools/known_test_failures_baseline.txt). Full suite: pytest tests/ -n logical --cov=scripts --cov-report= -m 'not integration and not production_paths_allowed and not repo_scan' -> 6 failed / 16434 passed / 4 skipped. coverage xml + diff-cover coverage.xml --compare-branch=master --fail-under=90 -> admin_route.py 100%, auth.py 100%, authz_ttl.py 100%; total 30 lines, 0 missing. HEAD 735b8ca89 unchanged before and after. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -77,9 +77,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reorder checks, add `_validate_ttl_seconds` (new) and the `consumer_authorization` requirement in `scripts/eventbus/admin_route.py` | Pending | — | — | |
-| 2 | Add the companion tests in `tests/eventbus/test_admin_topics_authorization.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Reorder checks, add `_validate_ttl_seconds` (new) and the `consumer_authorization` requirement in `scripts/eventbus/admin_route.py` | Completed | 20261129-032911 | 20261129-033153 | Changed files: scripts/eventbus/admin_route.py. Handler radon C (16), below baseline D (22). |
+| 2 | Add the companion tests in `tests/eventbus/test_admin_topics_authorization.py` | Completed | 20261129-033153 | 20261129-033746 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-033746 | 20261129-034941 | Targeted tests pass (109 passed: test_admin_topics_authorization.py, test_authz_generation_ttl.py, test_eventbus_auth.py); testmon selection run 912 passed / 6 baselined failures (issues/20261127-093113_testbase001...). Step 5/6: docs/00_index.md row 'Event Bus (HTTP API)' matched; the doc edit is this Plan's sibling procedure 03 (Out of Scope here). This procedure table has 3 rows (no 'Update documentation' row). End of adrr001 batch (Batch mode: plan batch). Targeted: pytest test_admin_topics_authorization.py test_authz_generation_ttl.py test_eventbus_auth.py -q -> 109 passed. Static: ruff format/check, mypy --no-namespace-packages scripts/ tests/eventbus tools (clean), bandit -c pyproject.toml (0 issues), radon cc (handler C 16 vs baseline D 22; new helper _validate_ttl_seconds A 5), check_module_size.py OK, lint-imports 6 kept / 0 broken, generate_reference_table.py --check no drift, check_mock_patch_targets.py no findings, run_validation_gates.py fast all Pass. Full suite (178s): 6 failed / 16427 passed / 4 skipped, the 6 failures are exactly the baselined entries in tools/known_test_failures_baseline.txt (issues/20261127-093113_testbase001...). coverage xml + diff-cover --compare-branch=master --fail-under=90: admin_route.py 100% (17 lines, 0 missing). HEAD 735b8ca89 unchanged before and after the run. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

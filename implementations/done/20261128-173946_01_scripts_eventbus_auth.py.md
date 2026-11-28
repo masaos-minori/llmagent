@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `publish_generation_if_current` (new) to `scripts/eventbus/auth.py` | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (owned by procedure 05) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `publish_generation_if_current` (new) to `scripts/eventbus/auth.py` | Completed | 20261129-035122 | 20261129-035208 | Changed files: scripts/eventbus/auth.py (publish_generation_if_current added directly after publish_generation; publish_generation, current_generation, build_and_publish_generation unchanged). Module 15636 -> 16722 B against the 24576 B gate. |
+| 2 | Add or update tests per Validation plan (owned by procedure 05) | N/A | — | — | Tests are owned by procedure 20261128-173946_05 in this batch (Out of Scope here). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-035208 | 20261129-043448 | Static: ruff format/check clean, mypy clean (638 files), bandit no issues, check_module_size OK. Targeted: pytest test_authz_generation_ttl.py test_eventbus_auth.py -q -> 65 passed. Full suite + diff-cover run once at the end of the adrr002 batch (Batch mode: plan batch). End of adrr002 batch (Batch mode: plan batch). Static: ruff format/check clean, mypy clean (639 source files), bandit 0 issues, check_module_size OK, check_mock_patch_targets no findings, generate_reference_table.py --check no drift, run_validation_gates.py --full all gates Pass except pytest (6 baselined failures in tools/known_test_failures_baseline.txt). Full suite: pytest tests/ -n logical --cov=scripts --cov-report= -m 'not integration and not production_paths_allowed and not repo_scan' -> 6 failed / 16434 passed / 4 skipped. coverage xml + diff-cover coverage.xml --compare-branch=master --fail-under=90 -> admin_route.py 100%, auth.py 100%, authz_ttl.py 100%; total 30 lines, 0 missing. HEAD 735b8ca89 unchanged before and after. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
