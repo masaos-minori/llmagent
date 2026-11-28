@@ -124,7 +124,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # SHARED-008 Known Issue entry (the `config/tool_catalog.toml` read outside `ConfigLoader`,
     # registered so the ADR-002 Known Deviations bullet cites a ledger ID) grew the ledger
     # 39898 -> 40884; the ceiling equals the accepted size.
-    "governance_03_issue-and-uncertainty-management.md": 40884,
+    # Re-accepted at 41548 (2026-11-29, plans/20261128-182251_adrr004 pre-implementation
+    # approval record): recording the AAL-042 registry-model approval and the AAL-007
+    # approver/date backfill grew the ledger 40884 -> 41548; the ceiling equals the
+    # accepted size.
+    "governance_03_issue-and-uncertainty-management.md": 41548,
     # Re-accepted at 33078 (2026-11-25): closes a pre-existing gap — the generated
     # subpackage index grew past MAX_SIZE through cliplc003's agent subpackage
     # additions without the ceiling being recorded. The ceiling equals the accepted

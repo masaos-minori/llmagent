@@ -544,8 +544,8 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **ID:** AAL-007
 - **ADR:** ADR-006
 - **Decision:** Replay Contract (`/replay` Operator-only, `/subscribe` start order)
-- **Approver:** Not recorded
-- **Date:** Not recorded
+- **Approver:** masaos-minori (repository owner)
+- **Date:** 2026-11-29 (backfill; the approval was granted through task `memo-issue.md` with the ADR-006 retention and replay principles and is recorded on this date)
 - **Scope:** Replay Contract
 
 #### AAL-008
@@ -705,9 +705,9 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 - **ID:** AAL-042
 - **ADR:** ADR-006
-- **Decision:** Persistent retention-participant registry and the participant-dependent retention wording, split from AAL-041 (the retention and replay principles were approved separately); the registry schema, registration rules, decommission procedure, and ownership are not decided
-- **Approver:** Not recorded
-- **Date:** Not recorded
+- **Decision:** Persistent retention-participant registry and the participant-dependent retention wording, split from AAL-041 (the retention and replay principles were approved separately); approved 2026-11-29 in the minimal form: registry table `retention_participants` (`consumer_id` primary key, `status` `active` or `decommissioned`, EventBus-generated `registered_at` and `updated_at`); registration rule: a Consumer becomes a participant in the transaction of its first successful ACK; decommission procedure: the ADMIN-role operation `POST /admin/consumers/{consumer_id}/decommission`; ownership: the Event Bus service owner; a legal hold is one persisted flag read by the purge query; requeue lineage is judged from the `dlq_at` and `dlq_outbox` status columns
+- **Approver:** masaos-minori (repository owner)
+- **Date:** 2026-11-29
 - **Scope:** Decision Detail 18, the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22
 
 ## Resolution Rules
