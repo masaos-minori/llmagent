@@ -31,16 +31,26 @@ Requirements: REQ-001, REQ-002, REQ-004. Acceptance criteria: AC-3, AC-4.
 `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`
 
 ### Procedure
-- Add the new columns to each fixture DDL: the documents blocks at lines 39, 158, 195, 235, 432, and
-  494, and the chunks blocks at lines 61, 134, 171, and 520.
-- Keep the key-presence assertion at line 340 unchanged.
+- Add the new columns to the fixture DDLs. Corrected during verification: at HEAD the builders share
+  two constants, `DOCUMENTS_SQL` (line 29) and `CHUNKS_SQL` (line 39), so there is one documents
+  block and one chunks block, not the six and four blocks first cited (the file was longer when the
+  row was written). Every negative fixture uses those constants, so the change is made once.
+- Keep the assertion at line 314 at HEAD (not 340 as first written) unchanged. Corrected wording: it
+  asserts the stale key is absent from the health body, not present, which is the REQ-003 rule the
+  seq 05 reading keeps.
 
 ### Method
 - The negative fixtures that omit the `documents` table keep their expectation that the stale count
   returns `None`, so only the column list changes.
+- The in-test insert at line 299 at HEAD (the documents row the count test creates) moved onto the new
+  columns; the chunks insert needs no change.
 
 ### Details
 - No assertion is added here for the per-state counts; that is the companion of seq 05.
+- Recorded during execution: with the fixture columns in place, the stale read now runs on this
+  fixture instead of returning `None` through `sqlite3.OperationalError`, so the test exercises the
+  real path while still asserting the key is not in the body. 34 passed with
+  `test_mdq_health.py` and the seq 05 companion.
 
 ## Compatibility considerations
 - N/A: test fixture only.
@@ -56,7 +66,8 @@ Requirements: REQ-001, REQ-002, REQ-004. Acceptance criteria: AC-3, AC-4.
 
 ## Completion criteria
 - Every fixture matches the new canonical shape, and `stale_document_count` remains a published key
-  (AC-3, AC-4).
+  (AC-3, AC-4). Per the seq 05 reading the key is published in the index-stats block the posture
+  reads, and the health body keeps it out, so "published key" does not mean a body field here.
 
 ## Out of Scope
 - The per-state count assertions (seq 05's companion); the readiness-condition mapping (mdqmcp006).
@@ -66,8 +77,8 @@ Requirements: REQ-001, REQ-002, REQ-004. Acceptance criteria: AC-3, AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-201356 | 20261128-201356 | files: tests/mcp_servers/mdq/test_mdq_health_endpoint.py. DOCUMENTS_SQL gains path_mtime_fingerprint and source_content_hash; CHUNKS_SQL gains original_char_count, is_truncated, section_content_hash. The negative builders share the two constants, so the change is made once. The in-test documents insert moved onto the new columns; the assertion at line 314 (absence from the body) is unchanged. Citations corrected: the six documents blocks and four chunks blocks are two constants at HEAD; 340->314. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | 17 passed in this file; 34 passed with tests/mcp_servers/mdq/test_mdq_health.py and the seq 05 companion. Gates Pass on the changed file; ruff format/check clean; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings, check_module_size Pass; run_validation_gates.py fast mode all Pass. With the columns present the stale read now runs on this fixture instead of returning None through OperationalError. stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -68,8 +68,8 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-201744 | 20261128-201744 | files: tests/mcp_servers/mdq/test_index_delete.py. _insert_document gains path_mtime_fingerprint ('fp') and source_content_hash ('h'); _insert_chunk gains section_content_hash ('h'), original_char_count (0), is_truncated (0). The FTS assertion at line 109 is unchanged: chunks_fts still holds content_hash, so the 'h' match keeps working through the chunks_ad trigger. Citations matched HEAD exactly. original_char_count stays 0 so the row does not read as truncated against char_count's default 0. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | 10 passed (was 5 failed / 10 at HEAD). Gates Pass on the changed file; ruff format/check clean; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings, check_module_size Pass; run_validation_gates.py fast mode all Pass. With this cycle the fixture-drift failures are closed: tests/mcp_servers/mdq is 551 passed / 0 failed under the targeted markers, against 521 passed at HEAD. stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

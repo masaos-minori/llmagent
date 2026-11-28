@@ -31,15 +31,23 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 
 ### Procedure
 - Add the new columns to the `documents` fixture DDL at line 27 and the `chunks` fixture DDL at
-  line 46.
-- Extend the fixture inserts at lines 107 and 113 with the new columns.
+  line 37 at HEAD (not 46 as first written). Both are executed from the canonical constants
+  `_DOCUMENTS_DDL` and `_CHUNKS_DDL` instead of a hand-copied block.
+- Extend the fixture inserts at lines 112 and 118 at HEAD (not 107 and 113 as first written; 107 is
+  the hash computation the inserts use) with the new columns. `test_upsert_document` (line 327 at
+  HEAD) inserts the `documents` row directly and moved onto the same columns.
 
 ### Method
 - The writer contract test keeps computing the stored hash from the content it inserts and adds the
   source hash and section hash values, so the two hash columns are asserted as distinct values.
+  The insert helper takes the pre-truncation text as an optional argument for that case.
 
 ### Details
 - The FTS trigger fixtures are unchanged: the FTS5 identity is mdqmcp006's scope.
+- Recorded during execution: the assertion on `documents.content_hash` (line 187 at HEAD) cannot stay,
+  because the canonical shape has no such column. It became the source-bytes test, and the distinct
+  hash values are asserted through a truncated-section insert, so the AC-4 pair (source hash from
+  bytes, distinct section hash) is proven.
 
 ## Compatibility considerations
 - N/A: test fixture only.
@@ -65,8 +73,8 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-201141 | 20261128-201141 | files: tests/mcp_servers/mdq/test_mdq_schema_migration.py. The documents/chunks fixture DDLs are executed from _DOCUMENTS_DDL and _CHUNKS_DDL; the FTS5 definition and the trigger stubs are unchanged per Details. The insert helper carries path_mtime_fingerprint, source_content_hash, section_content_hash, original_char_count, is_truncated and takes the pre-truncation text as an optional argument. Citations corrected: 46->37, 107->112, 113->118; test_upsert_document moved onto the same columns, and the documents.content_hash assertion became the source-bytes test plus the distinct-hash case. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | 12 passed (was 2 failed / 11 passed at HEAD). Gates Pass on the changed file; ruff format/check clean; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings, check_module_size Pass; run_validation_gates.py fast mode all Pass. The docstring names the requirement source; the issue is archived at issues/done/ while the procedure cites the pre-archive path issues/, which the checker accepts. Remaining mdq targeted failures: 5 in test_index_delete.py (seq 15). stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

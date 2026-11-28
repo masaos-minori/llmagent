@@ -31,17 +31,24 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 `tests/mcp_servers/mdq/test_mdq_health.py`
 
 ### Procedure
-- Add the new columns to the `documents` fixture DDL at line 30 and the `chunks` fixture DDL at
-  line 52.
-- The `chunks_fts` fixture DDL at line 66 keeps `content_hash` and gains no new column: the FTS5
-  identity is mdqmcp006's scope.
+- Add the new columns to the `documents` fixture DDL at line 35 at HEAD (not 30 as first written) and
+  the `chunks` fixture DDL at line 47 at HEAD (not 52 as first written).
+- The `chunks_fts` fixture DDL at line 70 at HEAD (not 66 as first written) keeps `content_hash` and
+  gains no new column: the FTS5 identity is mdqmcp006's scope.
 
 ### Method
 - The fixture DDL strings are the shape the health check reads, so they must match the canonical
-  constants from seq 01 exactly.
+  constants from seq 01 exactly. Recorded during execution: "exactly" is read as carrying the same
+  columns, because this fixture keeps its `id INTEGER PRIMARY KEY AUTOINCREMENT` column, its plain
+  `chunks_fts` table (the probe-column case needs a regular table), and its trigger stubs. Shape
+  equality with the canonical constants is asserted by `tests/mcp_servers/mdq/test_db_schema.py`,
+  seq 01's companion.
 
 ### Details
 - No assertion changes: this file pins table and column presence only.
+- Recorded during execution: no test here asserts the new columns by name, so the alignment keeps the
+  fixture the same shape the health read queries; before the change the stale query on this fixture
+  failed through `sqlite3.OperationalError` and returned `None`. 8 passed, unchanged.
 
 ## Compatibility considerations
 - N/A: test fixture only.
@@ -66,8 +73,8 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-201513 | 20261128-201513 | files: tests/mcp_servers/mdq/test_mdq_health.py. documents fixture gains path_mtime_fingerprint and source_content_hash (content_hash removed); chunks fixture gains original_char_count, is_truncated, section_content_hash in the canonical order; chunks_fts unchanged. Citations corrected: 30->35, 52->47, 66->70. The fixture keeps its AUTOINCREMENT id column, plain chunks_fts table, and trigger stubs, so the columns match without the fixture becoming the canonical shape. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | 8 passed. Gates Pass on the changed file; ruff format/check clean; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings, check_module_size Pass; run_validation_gates.py fast mode all Pass. stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

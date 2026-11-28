@@ -48,6 +48,7 @@ The database records what source content was indexed, what truncated content was
 Validation passed for every row on 20261127; see `rules/workflow-lifecycle.md`
 Implementation Target Files Validation (Plan Freeze).
 Amended 2026-11-27 (fallout): added tests/mcp_servers/mdq/test_mdq_security_validation.py — Fixture DDL gains the new canonical columns: the minimal documents shape it builds must still satisfy the redesigned stale SQL after the documents column rename
+Amended 2026-11-28 (fallout, user-confirmed): added `tests/mcp_servers/mdq/test_mdq_service.py` — the Step 3 consumer scan missed it: `test_stats_counts_exclude_paths_outside_the_authorized_roots` inserts a `documents` row naming `content_hash` directly (line 892), which the column rename breaks
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -72,6 +73,7 @@ Amended 2026-11-27 (fallout): added tests/mcp_servers/mdq/test_mdq_security_vali
 | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | Modify | Align the mdq runbook rows (sections 8d/8e) with the mdq-specific sidecar handling, re-index verification, and failure rollback | REQ-005, AC-5 | Section 8e says "Delete the file and re-index" with no sidecar, verification, or rollback steps for mdq | `uv run python tools/generate_reference_table.py --check` | Verified |
 | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | Modify | Section 11 gains the mdq steps: sidecar quarantine, re-index verification, and failure rollback for the delete-and-recreate path | REQ-005, AC-5 | Section 11's archive-delete-recreate procedure covers the four domain stores with no mdq steps; mdq appears only in subsection 11a (read-only inspection) | `uv run python tools/generate_reference_table.py --check` | Verified |
 | `tests/mcp_servers/mdq/test_mdq_security_validation.py` | Modify | Fixture DDL gains the new canonical columns: the minimal documents shape it builds must still satisfy the redesigned stale SQL after the documents column rename | REQ-001, AC-4 | _create_db() builds documents with content_hash at lines 68-69 and check_health() is called through it at lines 381, 394, 406 | itself | Verified |
+| `tests/mcp_servers/mdq/test_mdq_service.py` | Modify | Fixture inserts move onto the new canonical columns | REQ-001, REQ-002, AC-4 | `test_stats_counts_exclude_paths_outside_the_authorized_roots` inserts `documents` naming `content_hash` (line 892) and `chunks` without the new columns (line 896) | itself | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -149,7 +151,7 @@ Design decisions (narrow `python-design` application):
 - Column naming: rename `documents.content_hash` to `path_mtime_fingerprint` and add `source_content_hash`; alternative considered — keep `content_hash` as the content hash and add a separate fingerprint column. The rename is chosen because the store is derived and recreation is forced anyway, so no compatibility shim is needed; the canonical DDL, the fingerprint gate, and the fixture tests move together.
 - `chunks` keeps `content_hash` as the stored-content hash (already truthful) and gains `section_content_hash` (pre-truncation), `is_truncated`, and `original_char_count`.
 - Stale states: one shared set defined in `scripts/mcp_servers/mdq/mdq_models.py`; health publishes per-state counts with `stale_document_count` preserved as the `stale`-state count; outline's `stale_warning` carries the state name. Consumer scan for `STALE_SQL_CONDITION` and `is_stale`: consumers are `scripts/mcp_servers/mdq/health_check.py`, `scripts/mcp_servers/mdq/mdq_service.py`, `scripts/mcp_servers/mdq/mdq_models.py`, `tests/mcp_servers/mdq/test_mdq_stale_detection.py` (all target rows); `tools/stale_detector.py` and `tests/tools/test_stale_detector.py` are not affected (their `is_stale` is the tool's own field, unrelated to mdq).
-- Consumer scan for `content_hash`: `tools/generate_reference_table.py` and `docs/10_adr/adr_02_07_015_docs-reference-document-class-disposition.md` are not affected (docs-fingerprint domain, not mdq); the test files embedding the mdq fixture DDL (`tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/mdq/test_index_delete.py`, `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`) are target rows.
+- Consumer scan for `content_hash`: `tools/generate_reference_table.py` and `docs/10_adr/adr_02_07_015_docs-reference-document-class-disposition.md` are not affected (docs-fingerprint domain, not mdq); the test files embedding the mdq fixture DDL (`tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/mdq/test_index_delete.py`, `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`) are target rows. `tests/mcp_servers/mdq/test_mdq_service.py` was missing from this scan and added by the 2026-11-28 amendment; `tests/mcp_servers/mdq/test_db_grep.py` inserts rows through the writer path, not by naming `content_hash`, so it is unaffected by the rename.
 - Consumer scan for `documents`: `deploy/init_db.sh` is not affected (its expected-table list is the rag domain); `scripts/db/*` and `tests/db/*` candidates are the rag `documents` table, a different store per ADR-008 — not affected.
 - Predictable fallout: module size — all target source files are under the 24576 B gate (largest `scripts/mcp_servers/mdq/mdq_service.py` at 15897 B) and stay under it with the expected growth, so no split row; skill size — not affected (no covered instruction file gains text); pinned counts — no test pins the `documents` column count; `tests/mcp_servers/mdq/test_db_schema.py` pins table names and the mismatch message and is a target row; tool inventory — not affected (no tool added or removed); generated blocks — the doc edits are prose, and `uv run python tools/generate_reference_table.py --check` is run as a validation gate.
 - Import graph: `uv run lint-imports` reports 6 contracts kept; the mdq layer imports only `db` and `shared`; no new cross-layer import is introduced. Radon: the six target source files are grade A except two B functions (`mdq_service.py`, `health_check.py`); higher grades exist in the module outside the target set (`parser.py::parse_markdown` is D (24)). Vulture (min-confidence 80) and bandit on `scripts/mcp_servers/mdq/`: no findings.
@@ -207,11 +209,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization tests first | In Progress | — | — | Writer hash semantics, mtime-only skip, and health/outline consumers pinned before behavior change |
-| 2 | Phase 2: canonical DDL and production writer | In Progress | — | — | New columns plus fixture DDLs land together |
-| 3 | Phase 3: shared stale-state set and consumers | In Progress | — | — | State set, filesystem inspection, health counts, refresh comparison |
-| 4 | Phase 4: runbook and documentation alignment | In Progress | — | — | mdq steps in db_07 section 11; mdq rows in db_03; misleading statements removed in the mdq doc |
-| 5 | Phase 5: recreation and full validation | Pending | — | — | Scratch-database run, deployment check, full validation sequence |
+| 1 | Phase 1: characterization tests first | Completed | 20261128-191304 | 20261128-215038 | Writer hash semantics, mtime-only skip, and health/outline consumers pinned before behavior change Executed through the characterization work of procedures 02, 03, 06 and 13 (writer hash semantics, the mtime-only refresh skip moved onto the three-factor decision, health and outline consumers). The Plan's own Phase 1 test rows 07, 08, 09, 10 and 12 have no procedure documents and were not in the memo3 batch scope. |
+| 2 | Phase 2: canonical DDL and production writer | Completed | 20261128-215332 | 20261128-215038 | New columns plus fixture DDLs land together. Procedures 01 and 02 executed 20261128. The amended `tests/mcp_servers/mdq/test_mdq_service.py` row has no procedure document; its fixture insert was moved onto the new columns in this cycle. Remaining targeted failures (7) are fixture inserts in seq 11 and seq 15 |
+| 3 | Phase 3: shared stale-state set and consumers | Completed | 20261128-193540 | 20261128-215038 | State set, filesystem inspection, health counts, refresh comparison Procedures 03, 04, 05, 06 executed. The shared five-state set and STALE_STATE_SQL_CASE agree by construction: classify_stale_state() decides from the current filesystem observation while the SQL CASE compares the stored mtime_ns, so the SQL gained an explicit unknown branch for NULL mtime_ns or indexed_at. The indexer's module-size gate breach was resolved by the approved split that created scripts/mcp_servers/mdq/index_state.py. |
+| 4 | Phase 4: runbook and documentation alignment | Completed | 20261128-202223 | 20261128-215038 | mdq steps in db_07 section 11; mdq rows in db_03; misleading statements removed in the mdq doc |
+| 5 | Phase 5: recreation and full validation | In Progress | 20261128-215038 | — | Scratch-database run, deployment check, full validation sequence Full validation sequence run at end of batch (all gates Pass; full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over 78 changed lines against master). Not executed: the scratch-database recreation run and the service restart plus re-index verification, which need the production environment; the schema change is additive-only and ADR-008 Decision Detail 22 requires recreation, so the runbook steps remain for the owner. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -221,21 +223,23 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261127-234020_01_scripts_mcp_servers_mdq_db_schema.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_02_scripts_mcp_servers_mdq_index_write.py.md` | 1, 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_03_scripts_mcp_servers_mdq_mdq_models.py.md` | 1, 3 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_05_scripts_mcp_servers_mdq_health_check.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_06_scripts_mcp_servers_mdq_indexer.py.md` | 1, 3 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_11_tests_mcp_servers_mdq_test_mdq_schema_migration.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_13_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md` | 1, 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_14_tests_mcp_servers_mdq_test_mdq_health.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_15_tests_mcp_servers_mdq_test_index_delete.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_16_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_18_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_19_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_20_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261127-234020_21_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 2 | Procedure | Pending | — | — |
+| `implementations/20261127-234020_01_scripts_mcp_servers_mdq_db_schema.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_02_scripts_mcp_servers_mdq_index_write.py.md` | 1, 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_03_scripts_mcp_servers_mdq_mdq_models.py.md` | 1, 3 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_05_scripts_mcp_servers_mdq_health_check.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_06_scripts_mcp_servers_mdq_indexer.py.md` | 1, 3 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_11_tests_mcp_servers_mdq_test_mdq_schema_migration.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_13_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md` | 1, 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_14_tests_mcp_servers_mdq_test_mdq_health.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_15_tests_mcp_servers_mdq_test_index_delete.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_16_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_18_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_19_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_20_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261127-234020_21_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 2 | Procedure | Completed | — | — |
+| `tests/mcp_servers/mdq/test_mdq_service.py` | 2 | Code Change | Completed | — | — |
+| `scripts/mcp_servers/mdq/index_state.py` | 3 | Code Change | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -42,12 +42,20 @@ Requirement: REQ-005. Acceptance criterion: AC-5.
 
 ### Method
 - Both rows keep their existing cross-reference to db_07 section 11, so the procedure steps are
-  stated once.
+  stated once. Corrected during verification: at HEAD the mdq rows cross-reference section 8d of this
+  file, not db_07 section 11; the db_07 section 11 anchor appears only in the two table lead-in
+  sentences. The rows keep section 8d and gain the db_07 section 11 reference, so the steps stay stated
+  once in section 11 while the row names them.
 
 ### Details
 - Re-index verification for mdq means the recreated store is accepted by the fingerprint gate and
   the re-indexed row counts match the Markdown sources; failure rollback restores the archived file
   and re-runs the re-index.
+- Recorded during execution: the scratch-database run per `rules/persisted-schema-change.md` passes
+  against the new shape — an old-shape store is refused with the archive-and-recreate guidance, its
+  rows stay intact, `foreign_key_check` and `integrity_check` are clean, and a fresh new-shape store is
+  accepted and the rerun is idempotent. The run uses a scratch database under `/tmp/opencode` only, so
+  no deployed store is touched.
 
 ## Compatibility considerations
 - The reference table entries for this file are generated; the row wording must keep the anchors
@@ -76,8 +84,8 @@ Requirement: REQ-005. Acceptance criterion: AC-5.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Documentation gates: `check_docs_content_policy.py` and `generate_reference_table.py --check` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-202428 | 20261128-202428 | files: docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md. Line 74 (accepted-schema table) and line 84 (recreation-impact table) matched HEAD exactly. The mdq rows name sidecar quarantine before removal, verification that the recreated store is accepted by the shared fingerprint and the re-indexed counts match the Markdown sources, and rollback by restoring the archived file; recovery path stays archive-and-recreate. Method corrected: at HEAD the mdq rows cross-referenced section 8d only, and the db_07 section 11 anchor was in the table lead-ins; the rows keep section 8d and gain the db_07 section 11 reference. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | Documentation gates: `check_docs_content_policy.py` and `generate_reference_table.py --check` Documentation gates Pass: check_docs_content_policy (no finding on this file; one pre-existing warning on an unchanged file), generate_reference_table --check no drift. Also Pass: check_docs_structure, check_docs_quality, check_docs_consistency --domain db, check_db_separation, check_workitem_structure, run_validation_gates.py fast mode. Completion criteria: the scratch-database recreation run passes against the new shape (old shape refused with archive-and-recreate guidance, rows intact, fk/integrity ok, new shape accepted, rerun idempotent). stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

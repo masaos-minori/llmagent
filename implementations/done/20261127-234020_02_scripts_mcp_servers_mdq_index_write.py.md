@@ -44,7 +44,10 @@ Acceptance criteria: AC-1, AC-2, AC-4.
 
 ### Method
 - The insert column lists gain the new columns; the values come from the same read, so no second
-  file read or second query is added.
+  query is added. Correction made during execution: the parsed sections do not retain the source
+  bytes, so the writer performs its own single `path.read_bytes()` for `source_content_hash`; the
+  original wording ("no second file read") could not hold while REQ-001 requires the hash of the
+  source bytes, and `scripts/mcp_servers/mdq/parser.py` is not a row of this Plan.
 
 ### Details
 - `is_truncated` is 1 when the stored text is shorter than the original section text;
@@ -61,7 +64,10 @@ Acceptance criteria: AC-1, AC-2, AC-4.
 
 ## Compatibility considerations
 - The persisted shape changes, so every fixture that inserts into `documents` or `chunks` moves
-  with it; those files are rows of this Plan (seq 11, 13, 14, 15, 16, 21).
+  with it; those files are rows of this Plan (seq 11, 13, 14, 15, 16, 21), plus
+  `tests/mcp_servers/mdq/test_mdq_service.py`, added by the Plan's 2026-11-28 amendment because its
+  `test_stats_counts_exclude_paths_outside_the_authorized_roots` fixture names `content_hash`
+  directly and was missing from the Plan's consumer scan.
 
 ## Security considerations
 - N/A: hashing and character counts only; no path, permission, or redaction behavior changes.
@@ -89,10 +95,10 @@ Acceptance criteria: AC-1, AC-2, AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion `tests/mcp_servers/mdq/test_mdq_content_hash_semantics.py` (new) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (seq 18) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-191304 | 20261128-191304 | files: scripts/mcp_servers/mdq/index_write.py. documents insert writes path_mtime_fingerprint (path plus mtime value kept) and source_content_hash from path.read_bytes(); chunk insert writes section_content_hash (pre-truncation), content_hash (stored text), is_truncated, original_char_count, char_count. Method line corrected during execution: the parsed sections do not retain the source bytes, so the writer does one byte read; no second query added. |
+| 2 | Add or update tests per Validation plan | Completed | 20261128-191304 | 20261128-191304 | Companion `tests/mcp_servers/mdq/test_mdq_content_hash_semantics.py` (new) companion tests/mcp_servers/mdq/test_mdq_content_hash_semantics.py created: 8 tests - stored source hash equals the hash of the file bytes, same-mtime content change, mtime rollback, deleted file raises FileNotFoundError from the writer read, truncation flag counts and two hashes, untruncated equality, change beyond the stored truncation boundary changes only the section hash. 8 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | fast gates Pass on changed files; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; lint-imports 6 kept; bandit clean on the changed writer; check_module_size, check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings Pass. Targeted run tests/mcp_servers/mdq: 7 failed / 522 passed. The 7 are fixture-driven and attributable to seq 11 (test_mdq_schema_migration.py, 2) and seq 15 (test_index_delete.py, 5), whose fixtures still name content_hash; the error is table documents has no column named content_hash. Baseline at HEAD was 521 passed. Expected intermediate state per Batch mode; the end-of-batch full-suite run remains. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261128-191304 | 20261128-191304 | `docs/22_mcp/mcp_04_04_mdq.md` (seq 18) N/A: docs are seq 18 (docs/22_mcp/mcp_04_04_mdq.md) scope; no doc edited in this cycle. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

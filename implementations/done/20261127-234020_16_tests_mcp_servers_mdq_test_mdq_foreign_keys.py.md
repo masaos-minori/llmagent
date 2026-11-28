@@ -32,14 +32,18 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`
 
 ### Procedure
-- Extend the `chunks` insert column list at line 107 with `section_content_hash` (new),
-  `is_truncated` (new), and `original_char_count` (new), and add the matching values.
+- Extend the `chunks` insert column list at line 108 at HEAD (not 107 as first written; 107 is the
+  `conn.execute(` call the insert statement starts on) with `original_char_count` (new),
+  `is_truncated` (new), and `section_content_hash` (new), in the canonical order, and add the matching
+  values.
 
 ### Method
 - The insert is the only place this file writes the fixture shape.
 
 ### Details
 - The added values are placeholder strings and 0, so the row shape is the only change.
+- `section_content_hash` is NOT NULL in the canonical shape, so it cannot stay absent; the other two
+  have defaults and are added to keep the row shape aligned.
 
 ## Compatibility considerations
 - N/A: test fixture only.
@@ -66,8 +70,8 @@ Requirements: REQ-001, REQ-002. Acceptance criterion: AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-202018 | 20261128-202018 | files: tests/mcp_servers/mdq/test_mdq_foreign_keys.py. The orphan-chunk insert gains original_char_count (0), is_truncated (0), section_content_hash ('h') in the canonical order; section_content_hash is NOT NULL so it cannot stay absent. Citation corrected: the column list is at line 108 at HEAD, 107 is the conn.execute( call. The file builds no fixture DDL of its own: the schema comes from create_production_tables, matching Assumptions. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | 3 passed. Gates Pass on the changed file; ruff format/check clean; mypy --no-namespace-packages scripts/ tests/eventbus tools Success on 638 files; check_test_taxonomy, check_mock_patch_targets, generate_reference_table --check, check_docstrings, check_module_size Pass; run_validation_gates.py fast mode all Pass. The IntegrityError expectation is unchanged and still holds, so the refusal is caused by the missing doc_id as Design decisions states. stale_detector on this procedure: not stale. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

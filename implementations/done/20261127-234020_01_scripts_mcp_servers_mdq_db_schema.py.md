@@ -58,7 +58,7 @@ AC-1, AC-2, AC-4.
 ### Companion test files
 - `tests/mcp_servers/mdq/test_db_schema.py`
   - Procedure: move the canonical-shape assertions and the fingerprint-mismatch case onto the new
-    columns; `test_drifted_documents_table_is_refused` (line 124) drops `source_content_hash` (new)
+    columns; `test_drifted_documents_table_is_refused` (line 119 at verification; 121 after the change) drops `source_content_hash` (new)
     instead of `content_hash` to prove the refusal, and the table-name assertions at lines
     41 and 82 stay unchanged.
   - Validation: `uv run pytest tests/mcp_servers/mdq/test_db_schema.py` — the new shape is
@@ -99,10 +99,10 @@ AC-1, AC-2, AC-4.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion `tests/mcp_servers/mdq/test_db_schema.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (seq 18) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261128-184646 | 20261128-184646 | files: scripts/mcp_servers/mdq/db_schema.py (documents: content_hash -> path_mtime_fingerprint + source_content_hash; chunks: + original_char_count, is_truncated, section_content_hash); _CHUNKS_FTS_DDL unchanged |
+| 2 | Add or update tests per Validation plan | Completed | 20261128-184646 | 20261128-184646 | Companion `tests/mcp_servers/mdq/test_db_schema.py` companion tests/mcp_servers/mdq/test_db_schema.py: canonical-shape INSERT moved onto the new columns, drift test drops source_content_hash; 13 passed. Citation corrected (Step 3b): test_drifted_documents_table_is_refused line 124 -> 119 at verification (121 after change). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261128-215038 | 20261128-215038 | validators pass: ruff format/check, mypy, lint-imports, bandit, check_module_size, check_test_taxonomy. Targeted tests (tests/mcp_servers/mdq, -m 'not integration and not production_paths_allowed'): 113 failed / 400 passed - all attributable to seq 02 (writer does not populate the new NOT NULL columns); baseline at HEAD was 521 passed. Expected intermediate state per Batch mode (plan batch); awaiting the end-of-batch run. Scratch-database recipe per rules/persisted-schema-change.md (never under /opt/llm/): old shape refused with the archive-and-recreate message, rows intact; fresh new shape accepted, fk/integrity ok. End-of-batch run, once per plan batch: full suite 16463 passed / 4 skipped / 0 failed; diff coverage 100% over the 78 changed lines against master (coverage xml, diff-cover --fail-under=90), and the module-size gate is clean after the approved Path C split. The result recorded above is the per-cycle targeted part of Step 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261128-184646 | 20261128-184646 | `docs/22_mcp/mcp_04_04_mdq.md` (seq 18) N/A: matched docs/00_index.md row 'mdq-mcp specifics' points to docs/22_mcp/mcp_04_04_mdq.md, which is seq 18's target file; no doc edited in this cycle. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
