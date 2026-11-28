@@ -43,7 +43,7 @@ The available roles are:
 | CONSUMER | `${CONSUMER_TOKEN}` | Subscribe, ACK, NACK |
 | OPERATOR | `${OPERATOR_TOKEN}` | Replay, DLQ management |
 | MONITORING | `${MONITORING_TOKEN}` | Health checks |
-| ADMIN | `${ADMIN_TOKEN}` | Admin endpoints (`/admin/*`, e.g. `POST /admin/topics/authorization` — optimistic concurrency: required `expected_generation`, HTTP 409 `generation_conflict` on mismatch, response carries `previous_generation`/`new_generation`, optional `ttl_seconds`; the TTL bound is described in `eventbus_07_configuration-and-operations.md`) |
+| ADMIN | `${ADMIN_TOKEN}` | Admin endpoints (`/admin/*`, e.g. `POST /admin/topics/authorization` — required `consumer_authorization`: a body without it returns HTTP 422, not a no-op. Required `expected_generation` and optional `ttl_seconds` are validated next, and an invalid `ttl_seconds` returns HTTP 422 before the `expected_generation` comparison is acted on, so HTTP 409 `generation_conflict` occurs only for a structurally valid request with a stale `expected_generation`. Rejected requests change nothing; an effective update carries `previous_generation`/`new_generation`; the TTL bound is described in `eventbus_07_configuration-and-operations.md`) |
 
 Each per-role token grants only its own role. The shared `auth_token` and the `admin_token` are control-plane credentials: they hold only the OPERATOR, MONITORING, and ADMIN roles, hold no PUBLISHER or CONSUMER role, and receive HTTP 403 on `/publish`, `/subscribe`, `/events/{event_id}/ack`, and `/nack`. Consumer routes admit only a CONSUMER-role token with explicit `consumer_id` and topic authorizations; no token bypasses them. (Explicit in code — `scripts/eventbus/auth.py`; see ADR-013)
 

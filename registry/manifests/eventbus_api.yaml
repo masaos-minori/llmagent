@@ -89,6 +89,12 @@ entries:
   summary: Atomically publish a fully built AuthzGeneration.
 - file: scripts/eventbus/auth.py
   kind: function
+  name: publish_generation_if_current
+  signature: def publish_generation_if_current(expected, new_generation) -> bool
+  summary: Publish `new_generation` only while `expected` is still the generation
+    in force.
+- file: scripts/eventbus/auth.py
+  kind: function
   name: current_generation
   signature: def current_generation() -> AuthzGeneration | None
   summary: Return the AuthzGeneration in force, or None before the baseline publishes.

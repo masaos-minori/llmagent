@@ -16,11 +16,10 @@ from eventbus.auth import (
     Role,
     _build_principal_map,
     current_generation,
-    publish_generation,
+    publish_generation_if_current,
     require_role,
 )
 from eventbus.config import authorization_baseline_hash
-from eventbus.route_helpers import get_config
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +55,31 @@ def _validate_consumer_authorization(value: Any) -> dict[str, list[str]]:
     return value
 
 
+def _validate_ttl_seconds(value: Any, max_ttl_seconds: int) -> int | float | None:
+    """Validate the optional `ttl_seconds` value against the config TTL bound.
+
+    Returns the value unchanged, or `None` when absent. Rejects non-numeric
+    values (including `bool`) before the range check.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        raise HTTPException(
+            status_code=422,
+            detail=f"ttl_seconds must be a number, got {type(value).__name__}",
+        )
+    if not 0 < value <= max_ttl_seconds:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"ttl_seconds must satisfy 0 < ttl_seconds <= "
+                f"authz_max_ttl_seconds ({max_ttl_seconds}), "
+                f"got {value}"
+            ),
+        )
+    return value
+
+
 def _changed_count[T](old: dict[str, T], new: dict[str, T]) -> int:
     """Count mapping entries whose values differ plus added/removed keys."""
     return sum(1 for k in set(old) | set(new) if old.get(k) != new.get(k))
@@ -77,17 +101,25 @@ async def update_topics_authorization(
     """Update `consumer_authorization` at runtime and
     publish the result as a new AuthzGeneration.
 
-    Validates the request body fully before mutating any state, so an
-    invalid request never leaves `app.state.config` partially updated. The
-    mandatory `expected_generation` is compared against the generation in
-    force BEFORE change detection: a stale value is rejected with 409 even
-    for a would-be no-op.
+    Validates the request body fully before mutating any state. The generation
+    in force is the only authority for the authorization map: the update is
+    built from `current_generation().config` and published through
+    `publish_generation_if_current`, so a writer that loses a race with a newer
+    generation publishes nothing, emits no audit record, and `app.state.config`
+    is never replaced by this route.
+    `consumer_authorization` is mandatory: a body carrying only
+    `expected_generation` (optionally `ttl_seconds`) is rejected with 422, not
+    treated as a 200 no-op. `ttl_seconds` is validated BEFORE the mandatory
+    `expected_generation` is compared against the generation in force, so an
+    invalid TTL is a 422 even when the generation is stale; a stale value with
+    a valid TTL is rejected with 409 even for a would-be no-op.
 
     Returns ``{"status": "ok", "persistent": false, "changed": <bool>,
     "previous_generation", "new_generation", "changed_count", "effective_at",
-    "baseline_hash"}``; a generation mismatch returns a 409 JSONResponse
-    ``{"error": "generation_conflict", "expected_generation": n,
-    "current_generation": m}``. Always runtime-only (no file write).
+    "baseline_hash"}``; a stale `expected_generation` or a lost publish race
+    returns a 409 JSONResponse ``{"error": "generation_conflict",
+    "expected_generation": n, "current_generation": m}``. Always runtime-only
+    (no file write).
     """
     body: dict[str, Any] = await request.json()
 
@@ -98,11 +130,15 @@ async def update_topics_authorization(
             detail="request body must contain consumer_authorization (expected_generation is mandatory)",
         )
 
-    new_consumer_authorization = None
-    if "consumer_authorization" in body:
-        new_consumer_authorization = _validate_consumer_authorization(
-            body["consumer_authorization"]
+    # consumer_authorization is mandatory: a body carrying only generation or
+    # TTL metadata is rejected rather than treated as a 200 no-op
+    if "consumer_authorization" not in body:
+        raise HTTPException(
+            status_code=422, detail="consumer_authorization is required"
         )
+    new_consumer_authorization = _validate_consumer_authorization(
+        body["consumer_authorization"]
+    )
 
     # expected_generation is mandatory and must be a plain integer
     expected_generation = body.get("expected_generation")
@@ -122,6 +158,13 @@ async def update_topics_authorization(
             status_code=503, detail="no authorization generation is published yet"
         )
 
+    # TTL validation runs before the generation comparison is acted on
+    # (ADR-013 Decision Detail 13): an invalid ttl_seconds is a 422 even when
+    # expected_generation is stale.
+    ttl_seconds = _validate_ttl_seconds(
+        body.get("ttl_seconds"), current_gen.config.authz_max_ttl_seconds
+    )
+
     if expected_generation != current_gen.generation:
         return JSONResponse(
             status_code=409,
@@ -132,39 +175,22 @@ async def update_topics_authorization(
             },
         )
 
-    # ttl_seconds is optional; valid only for a newly published generation
-    ttl_seconds: int | float | None = body.get("ttl_seconds")
-    if ttl_seconds is not None:
-        if not isinstance(ttl_seconds, (int, float)) or isinstance(ttl_seconds, bool):
-            raise HTTPException(
-                status_code=422,
-                detail=f"ttl_seconds must be a number, got {type(ttl_seconds).__name__}",
-            )
-        if not 0 < ttl_seconds <= current_gen.config.authz_max_ttl_seconds:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    f"ttl_seconds must satisfy 0 < ttl_seconds <= "
-                    f"authz_max_ttl_seconds ({current_gen.config.authz_max_ttl_seconds}), "
-                    f"got {ttl_seconds}"
-                ),
-            )
-
-    config = get_config(request)
-    replacements: dict[str, Any] = {}
-    if new_consumer_authorization is not None:
-        replacements["consumer_authorization"] = new_consumer_authorization
+    # The generation in force is the only authority for the authorization map:
+    # the read, the build, and the publish all concern this one snapshot.
+    config = current_gen.config
+    replacements: dict[str, Any] = {
+        "consumer_authorization": new_consumer_authorization
+    }
 
     # Determine if the update is a no-op by comparing against current config
     changed = False
     counts: dict[str, int] = {}
-    if new_consumer_authorization is not None:
-        current = config.consumer_authorization or {}
-        if new_consumer_authorization != current:
-            changed = True
-            counts["consumer_authorization"] = _changed_count(
-                current, new_consumer_authorization
-            )
+    current = config.consumer_authorization or {}
+    if new_consumer_authorization != current:
+        changed = True
+        counts["consumer_authorization"] = _changed_count(
+            current, new_consumer_authorization
+        )
 
     if not changed:
         logger.info("admin: topics authorization no-op; nothing published")
@@ -183,8 +209,7 @@ async def update_topics_authorization(
     # rather than mutating the existing one. Build the replacement principal
     # map and generation snapshot from it before publishing anything, so a
     # failed build leaves the previous config and principal generation fully
-    # active; then swap both so every other request-scoped `get_config(request)`
-    # call sees the update immediately.
+    # active.
     new_config = dataclasses.replace(config, **replacements)
     new_principals = _build_principal_map(new_config)
     effective_at = time.time()
@@ -208,8 +233,21 @@ async def update_topics_authorization(
         baseline_hash=authorization_baseline_hash(new_config),
         expiries=frozenset(expiries),
     )
-    request.app.state.config = new_gen.config
-    publish_generation(new_gen)
+    if not publish_generation_if_current(current_gen, new_gen):
+        # Another writer published while this request built its generation, so
+        # this one loses the race: no publish, no audit record.
+        competitor = current_generation()
+        logger.info("admin: topics authorization publish lost a generation race")
+        return JSONResponse(
+            status_code=409,
+            content={
+                "error": "generation_conflict",
+                "expected_generation": expected_generation,
+                "current_generation": (
+                    competitor.generation if competitor is not None else None
+                ),
+            },
+        )
     new_generation_number = new_gen.generation
     baseline_hash = new_gen.baseline_hash
 

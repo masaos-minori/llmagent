@@ -487,3 +487,225 @@ def test_sweep_audit_record_uses_internal_identifier(gen_client: TestClient) -> 
     committed = grt.load_manifest("eventbus_route_roles", grt.MANIFEST_DIR)
     assert committed is not None
     assert route not in {entry["route"] for entry in committed["entries"]}
+
+
+class TestPublishIfCurrent:
+    """REQ-001: `publish_generation_if_current` publishes only while `expected` is
+    the generation in force."""
+
+    def test_matching_expected_publishes_and_returns_true(
+        self,
+        gen_client: TestClient,
+        reset_generation_state: None,  # noqa: F811 — pytest fixture injection
+    ) -> None:
+        from eventbus import auth as auth_module
+
+        current = _require_generation()
+        candidate = dataclasses.replace(current, generation=current.generation + 1)
+        assert auth_module.publish_generation_if_current(current, candidate) is True
+        published = _require_generation()
+        assert published is candidate
+        assert published.generation == current.generation + 1
+
+    def test_stale_expected_publishes_nothing_and_returns_false(
+        self,
+        gen_client: TestClient,
+        reset_generation_state: None,  # noqa: F811 — pytest fixture injection
+    ) -> None:
+        from eventbus import auth as auth_module
+
+        stale = _require_generation()
+        competitor = dataclasses.replace(stale, generation=stale.generation + 100)
+        auth_module.publish_generation(competitor)
+        candidate = dataclasses.replace(stale, generation=stale.generation + 1)
+        assert auth_module.publish_generation_if_current(stale, candidate) is False
+        assert current_generation() is competitor
+        assert _require_generation().generation == stale.generation + 100
+
+
+class TestAdminSweepRace:
+    """REQ-001 / REQ-003: whichever writer publishes first keeps its generation;
+    the loser publishes nothing and audits nothing."""
+
+    def test_admin_update_during_sweep_build_aborts_the_cycle(
+        self,
+        gen_client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The sweep's builder hook performs an admin update: the sweep loses the
+        race, writes no audit record, and the admin generation stays in force."""
+        from unittest.mock import patch
+
+        import eventbus.auth as auth_module
+
+        granted = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["race-sweep"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert granted.status_code == 200
+        before = _require_generation()
+        clock, advance = injectable_clock(start=before.effective_at)
+
+        def _admin_then_build(config: Any) -> Any:
+            post_topics_authorization(
+                gen_client,
+                {"consumer_authorization": {"c1": ["race-sweep", "admin-topic"]}},
+                headers=ADMIN_AUTH,
+            )
+            return auth_module._build_principal_map(config)
+
+        monkeypatch.setattr(
+            "eventbus.authz_ttl._build_principal_map", _admin_then_build
+        )
+        advance(3601)
+        with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
+            result = sweep_expired_authorizations(gen_client.app, clock)
+
+        assert result is None
+        assert mock_log.call_count == 0
+        after = _require_generation()
+        # One generation only: the admin update's number, with no duplicate at
+        # `before.generation + 1` from the aborted sweep.
+        assert after.generation == before.generation + 1
+        grants = current_principals()[CONSUMER_TOKEN].consumer_grants
+        assert ("c1", "admin-topic") in grants
+        # The sweep aborted before publishing, so the expired pair is still granted.
+        assert ("c1", "race-sweep") in grants
+
+    def test_sweep_during_admin_build_returns_conflict(
+        self,
+        gen_client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The admin request's builder hook runs a sweep cycle: the sweep's removal
+        generation wins and the admin update returns 409 with no audit record."""
+        from unittest.mock import patch
+
+        import eventbus.auth as auth_module
+
+        granted = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["race-admin"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert granted.status_code == 200
+        before = _require_generation()
+        clock, advance = injectable_clock(start=before.effective_at)
+        advance(3601)
+
+        def _sweep_then_build(config: Any) -> Any:
+            removal = sweep_expired_authorizations(gen_client.app, clock)
+            assert removal is not None
+            return auth_module._build_principal_map(config)
+
+        monkeypatch.setattr(
+            "eventbus.admin_route._build_principal_map", _sweep_then_build
+        )
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = post_topics_authorization(
+                gen_client,
+                {"consumer_authorization": {"c1": ["race-admin", "extra-topic"]}},
+                expected_generation=before.generation,
+                headers=ADMIN_AUTH,
+            )
+
+        assert resp.status_code == 409
+        body = resp.json()
+        assert body["error"] == "generation_conflict"
+        assert body["expected_generation"] == before.generation
+        assert body["current_generation"] == before.generation + 1
+        assert mock_log.call_count == 0
+        after = _require_generation()
+        assert after.generation == before.generation + 1
+        grants = current_principals()[CONSUMER_TOKEN].consumer_grants
+        # The sweep's removal is in force; the losing admin update granted nothing.
+        assert ("c1", "race-admin") not in grants
+        assert ("c1", "extra-topic") not in grants
+
+
+class TestMixedGenerationConsistency:
+    """REQ-003: after several updates and a sweep, the principals of the in-force
+    generation are exactly the map built from that generation's own config."""
+
+    def test_in_force_generation_matches_its_own_config(
+        self, gen_client: TestClient
+    ) -> None:
+        from eventbus.auth import _build_principal_map
+
+        snapshots: list[AuthzGeneration] = [_require_generation()]
+
+        for topics in (["mix-a"], ["mix-a", "mix-b"], ["mix-c"]):
+            resp = post_topics_authorization(
+                gen_client,
+                {"consumer_authorization": {"c1": topics}},
+                ttl_seconds=3600 if "mix-c" in topics else None,
+                headers=ADMIN_AUTH,
+            )
+            assert resp.status_code == 200
+            snapshots.append(_require_generation())
+
+        clock, advance = injectable_clock(start=_require_generation().effective_at)
+        advance(3601)
+        swept = sweep_expired_authorizations(gen_client.app, clock)
+        assert swept is not None
+        snapshots.append(swept)
+
+        numbers = [gen.generation for gen in snapshots]
+        assert numbers == sorted(numbers)
+        assert len(set(numbers)) == len(numbers)
+        for gen in snapshots:
+            rebuilt = _build_principal_map(gen.config)
+            assert gen.principals == rebuilt
+            assert gen.baseline_hash == authorization_baseline_hash(gen.config)
+
+        last = _require_generation()
+        assert last is swept
+        assert ("c1", "mix-c") not in current_principals()[
+            CONSUMER_TOKEN
+        ].consumer_grants
+
+
+class TestServiceConfigStability:
+    """REQ-002: neither writer replaces `app.state.config`; the published
+    generation is the authority for the authorization map."""
+
+    def test_updates_and_sweep_leave_service_config_untouched(
+        self, gen_client: TestClient
+    ) -> None:
+        from unittest.mock import patch
+
+        from eventbus import app as eb_app
+
+        config_before = eb_app.app.state.config
+        resp = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["stable-topic"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert resp.status_code == 200
+        granted = _require_generation()
+        assert granted.config.consumer_authorization == {"c1": ["stable-topic"]}
+
+        clock, advance = injectable_clock(start=granted.effective_at)
+        advance(3601)
+        with patch("eventbus.authz_ttl.log_authorization_change") as mock_log:
+            swept = sweep_expired_authorizations(gen_client.app, clock)
+        assert swept is not None
+        assert mock_log.call_count == 1
+
+        assert eb_app.app.state.config is config_before
+        assert eb_app.app.state.config.port == config_before.port
+        assert eb_app.app.state.config.db_path == config_before.db_path
+        assert (
+            eb_app.app.state.config.authz_sweep_interval_seconds
+            == config_before.authz_sweep_interval_seconds
+        )
+        # The generation in force carries the sweep's removal; the service config
+        # still carries the startup-wide mapping.
+        assert ("c1", "stable-topic") not in (
+            _require_generation().config.consumer_authorization or {}
+        ).get("c1", [])

@@ -149,6 +149,83 @@ class TestAdminGating:
         assert "expected_generation must be int" in resp.json()["detail"]
         assert current_generation() is before
 
+    def test_metadata_only_body_rejected(self, admin_client: TestClient) -> None:
+        """REQ-003: a body without `consumer_authorization` is 422, not a 200 no-op.
+
+        An explicit but unchanged mapping is still a 200 no-op — covered by
+        `test_response_changed_false_when_noop`, not duplicated here.
+        """
+        from unittest.mock import patch
+
+        from eventbus import app as eb_app
+
+        before = _require_generation()
+        config_before = eb_app.app.state.config
+        principals_before = current_principals()
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = admin_client.post(
+                "/admin/topics/authorization",
+                headers=ADMIN_HEADERS,
+                json={"expected_generation": before.generation},
+            )
+        assert resp.status_code == 422
+        assert "consumer_authorization" in resp.json()["detail"]
+        assert mock_log.call_count == 0
+        assert current_generation() is before
+        assert eb_app.app.state.config is config_before
+        assert current_principals() == principals_before
+        assert before.expiries == frozenset()
+
+    def test_metadata_only_body_with_ttl_rejected(
+        self, admin_client: TestClient
+    ) -> None:
+        """REQ-003: `expected_generation` plus `ttl_seconds` alone is also 422."""
+        from unittest.mock import patch
+
+        from eventbus import app as eb_app
+
+        before = _require_generation()
+        config_before = eb_app.app.state.config
+        principals_before = current_principals()
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = admin_client.post(
+                "/admin/topics/authorization",
+                headers=ADMIN_HEADERS,
+                json={"expected_generation": before.generation, "ttl_seconds": 3600},
+            )
+        assert resp.status_code == 422
+        assert "consumer_authorization" in resp.json()["detail"]
+        assert mock_log.call_count == 0
+        assert current_generation() is before
+        assert eb_app.app.state.config is config_before
+        assert current_principals() == principals_before
+        assert before.expiries == frozenset()
+
+    def test_missing_token_precedes_body_validation(
+        self, admin_client: TestClient
+    ) -> None:
+        """REQ-004: 401 wins over body validation, even for an invalid body."""
+        before = _require_generation()
+        resp = admin_client.post(
+            "/admin/topics/authorization",
+            json={"expected_generation": before.generation + 1, "ttl_seconds": -1},
+        )
+        assert resp.status_code == 401
+        assert current_generation() is before
+
+    def test_non_admin_token_precedes_body_validation(
+        self, admin_client: TestClient
+    ) -> None:
+        """REQ-004: 403 wins over body validation, even for an invalid body."""
+        before = _require_generation()
+        resp = admin_client.post(
+            "/admin/topics/authorization",
+            headers={"Authorization": "Bearer consumer-tok"},
+            json={"expected_generation": before.generation + 1, "ttl_seconds": -1},
+        )
+        assert resp.status_code == 403
+        assert current_generation() is before
+
     def test_response_includes_persistent_and_changed(
         self, admin_client: TestClient
     ) -> None:
@@ -252,6 +329,7 @@ class TestGenerationConflict:
         assert ok.status_code == 200
 
         state_before = _require_generation()
+        config_before = eb_app.app.state.config
         with patch("eventbus.admin_route.log_authorization_change") as mock_log:
             conflict = post_topics_authorization(
                 admin_client,
@@ -269,7 +347,9 @@ class TestGenerationConflict:
         assert mock_log.call_count == 0
         after = current_generation()
         assert after is state_before
-        assert eb_app.app.state.config is state_before.config
+        # REQ-002: the rejected request changes nothing, and this route never
+        # replaces `app.state.config`.
+        assert eb_app.app.state.config is config_before
         assert current_principals() is state_before.principals
 
     def test_stale_expected_generation_on_noop_body_still_409(
@@ -359,6 +439,60 @@ class TestTTLValidation:
         after = current_generation()
         assert after is before
         assert after.expiries == frozenset()
+
+    @pytest.mark.parametrize(
+        "ttl",
+        [0, -1, 86401, "3600", True],
+    )
+    def test_invalid_ttl_precedes_generation_conflict(
+        self, admin_client: TestClient, ttl: Any
+    ) -> None:
+        """REQ-001: a stale `expected_generation` plus an invalid `ttl_seconds` is
+        422, not 409 (ADR-013 Decision Detail 13: validation precedes the
+        comparison being acted on), and changes nothing."""
+        from unittest.mock import patch
+
+        from eventbus import app as eb_app
+
+        before = _require_generation()
+        config_before = eb_app.app.state.config
+        principals_before = current_principals()
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = post_topics_authorization(
+                admin_client,
+                {"consumer_authorization": {"c1": ["topicA", "topicB"]}},
+                expected_generation=before.generation + 1,
+                ttl_seconds=ttl,
+                headers=ADMIN_HEADERS,
+            )
+        assert resp.status_code == 422
+        assert "ttl_seconds" in resp.json()["detail"]
+        assert mock_log.call_count == 0
+        after = current_generation()
+        assert after is before
+        assert after.expiries == frozenset()
+        assert eb_app.app.state.config is config_before
+        assert current_principals() == principals_before
+
+    def test_stale_generation_with_valid_ttl_returns_409(
+        self, admin_client: TestClient
+    ) -> None:
+        """REQ-002: a structurally valid request with a stale generation still gets
+        409 generation_conflict."""
+        before = _require_generation()
+        resp = post_topics_authorization(
+            admin_client,
+            {"consumer_authorization": {"c1": ["topicA", "topicB"]}},
+            expected_generation=before.generation + 1,
+            ttl_seconds=3600,
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 409
+        data = resp.json()
+        assert data["error"] == "generation_conflict"
+        assert data["expected_generation"] == before.generation + 1
+        assert data["current_generation"] == before.generation
+        assert current_generation() is before
 
     def test_valid_ttl_grant_published(self, admin_client: TestClient) -> None:
         """A valid ttl_seconds registers an expiry entry for newly granted pairs."""
@@ -561,11 +695,57 @@ class TestPublishOrder:
         assert resp.status_code == 200
         assert resp.json()["changed"] is True
         assert resp.json()["new_generation"] == gen_before.generation + 1
-        assert eb_app.app.state.config is not config_before
+        # REQ-002: the route no longer replaces `app.state.config`; the published
+        # generation carries the new config and `app.state.config` keeps the
+        # startup-wide service config.
+        assert eb_app.app.state.config is config_before
+        assert _require_generation().config is not config_before
         assert current_principals() is not map_before
         assert current_principals()["consumer-tok"].consumer_grants == frozenset(
             {("c1", "topicB")}
         )
+
+    def test_generation_published_during_build_loses_the_race(
+        self, admin_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-001 / REQ-003: a generation published while the request builds its
+        principal map wins. The request returns 409 `generation_conflict`, publishes
+        nothing, and emits no audit record."""
+        import dataclasses
+        from unittest.mock import patch
+
+        from eventbus import app as eb_app
+        from eventbus import auth as auth_module
+
+        before = _require_generation()
+        competitor = dataclasses.replace(before, generation=before.generation + 100)
+        config_before = eb_app.app.state.config
+        map_before = current_principals()
+        real_build = auth_module._build_principal_map
+
+        def _interleave(config: Any) -> Any:
+            auth_module.publish_generation(competitor)
+            return real_build(config)
+
+        monkeypatch.setattr("eventbus.admin_route._build_principal_map", _interleave)
+        with patch("eventbus.admin_route.log_authorization_change") as mock_log:
+            resp = post_topics_authorization(
+                admin_client,
+                {"consumer_authorization": {"c1": ["topicB"]}},
+                expected_generation=before.generation,
+                headers=ADMIN_HEADERS,
+            )
+
+        assert resp.status_code == 409
+        assert resp.json() == {
+            "error": "generation_conflict",
+            "expected_generation": before.generation,
+            "current_generation": before.generation + 100,
+        }
+        assert mock_log.call_count == 0
+        assert current_generation() is competitor
+        assert current_principals() is map_before
+        assert eb_app.app.state.config is config_before
 
 
 class TestUpdateRemovesPairs:

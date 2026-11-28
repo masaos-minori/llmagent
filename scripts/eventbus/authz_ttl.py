@@ -19,7 +19,7 @@ from eventbus.auth import (
     AuthzGeneration,
     _build_principal_map,
     current_generation,
-    publish_generation,
+    publish_generation_if_current,
 )
 from eventbus.config import authorization_baseline_hash
 from eventbus.json_utils import now_iso
@@ -61,10 +61,14 @@ def sweep_expired_authorizations(
     """Run one expiry cycle; return the published removal generation, or None.
 
     Compare-and-swap: the cycle captures the in-force generation first, builds
-    the complete removal generation, and re-checks that no concurrent admin
-    update bumped the generation before publishing. A bump aborts the cycle
-    (retry on the next interval); a failed principal build aborts it too —
-    the previous generation stays in force and nothing is published.
+    the complete removal generation, and publishes it through
+    `publish_generation_if_current`, which performs the identity compare. A
+    generation bumped by a concurrent admin update loses the race: the cycle
+    aborts (retry on the next interval) with no publish and no audit record. A
+    failed principal build aborts it too — the previous generation stays in
+    force and nothing is published. `app` is kept for signature compatibility:
+    the sweep no longer assigns `app.state.config`, because the published
+    generation is the only authority for the authorization map.
     """
     gen = current_generation()
     if gen is None or not gen.expiries:
@@ -77,12 +81,6 @@ def sweep_expired_authorizations(
     new_config = _removal_config(gen.config, expired_pairs)
     new_principals = _build_principal_map(new_config)
 
-    if current_generation() is not gen:
-        logger.info(
-            "authz_sweep: generation bumped by a concurrent update; aborting cycle"
-        )
-        return None
-
     new_gen = AuthzGeneration(
         generation=gen.generation + 1,
         config=new_config,
@@ -91,8 +89,11 @@ def sweep_expired_authorizations(
         baseline_hash=authorization_baseline_hash(new_config),
         expiries=frozenset(entry for entry in gen.expiries if entry not in expired),
     )
-    app.state.config = new_gen.config
-    publish_generation(new_gen)
+    if not publish_generation_if_current(gen, new_gen):
+        logger.info(
+            "authz_sweep: generation bumped by a concurrent update; aborting cycle"
+        )
+        return None
 
     old_consumer_pairs = {
         (consumer_id, topic)

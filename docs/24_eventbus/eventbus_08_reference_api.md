@@ -63,6 +63,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `unauthorized_response` | `def unauthorized_response(detail) -> JSONResponse` | Return a standardized HTTP 401 Unauthorized response. |
 |  | `build_and_publish_generation` | `def build_and_publish_generation(config) -> None` | Build the principals map and publish it as a new AuthzGeneration. |
 |  | `publish_generation` | `def publish_generation(new_generation) -> None` | Atomically publish a fully built AuthzGeneration. |
+|  | `publish_generation_if_current` | `def publish_generation_if_current(expected, new_generation) -> bool` | Publish `new_generation` only while `expected` is still the generation in force. |
 |  | `current_generation` | `def current_generation() -> AuthzGeneration \| None` | Return the AuthzGeneration in force, or None before the baseline publishes. |
 |  | `resolve_principal` | `async def resolve_principal(request, credentials) -> Principal` | Resolve a bearer token to a Principal, or raise 401. |
 |  | `require_role` | `def require_role(role)` | FastAPI dependency factory: verify caller's principal has the required role. |

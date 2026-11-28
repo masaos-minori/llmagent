@@ -235,6 +235,30 @@ def publish_generation(new_generation: AuthzGeneration) -> None:
     _CURRENT_GENERATION = new_generation
 
 
+def publish_generation_if_current(
+    expected: AuthzGeneration | None, new_generation: AuthzGeneration
+) -> bool:
+    """Publish `new_generation` only while `expected` is still the generation in force.
+
+    Compares `_CURRENT_GENERATION is expected` by identity, not by generation
+    number: a caller that built its update from a generation another writer
+    already replaced loses the race and publishes nothing. The compare and the
+    assignment contain no `await`, so no other coroutine can run between them
+    and the function is atomic on the event loop. It is process-local (ADR-013
+    Decision Detail 16): it guards this process's module global only.
+
+    Returns `True` when the new generation was published, `False` when it was
+    not. `expected` is `None` only before the baseline is published, and is
+    treated like any other value: the publish succeeds only when the module
+    global is also `None`.
+    """
+    global _CURRENT_GENERATION
+    if _CURRENT_GENERATION is not expected:
+        return False
+    _CURRENT_GENERATION = new_generation
+    return True
+
+
 def current_generation() -> AuthzGeneration | None:
     """Return the AuthzGeneration in force, or None before the baseline publishes."""
     return _CURRENT_GENERATION
