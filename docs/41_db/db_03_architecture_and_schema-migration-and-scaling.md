@@ -71,7 +71,7 @@ The only supported source schema of each database is the schema of the current r
 |---|---|---|---|
 | `workflow.sqlite` | Canonical task-table shape validated by the shared fingerprint | Archive and recreate (runbook below) | The workflow engine |
 | `eventbus.sqlite` | Canonical `schema.sql` shape validated by the shared fingerprint | Archive and recreate (runbook below) | The EventBus service |
-| `mdq.sqlite` | The current `chunks` shape, keyed by `chunk_id` | Delete the file and re-index the Markdown files (section 8d) | The `mdq-mcp` server |
+| `mdq.sqlite` | The current `chunks` shape, keyed by `chunk_id` | Archive the file, quarantine its `-wal`/`-shm` sidecars before removal, then delete and re-index the Markdown files; the recreated store must be accepted by the shared fingerprint and the re-indexed counts must match the Markdown sources (section 8d, db_07 section 11) | The `mdq-mcp` server |
 | `rag.sqlite`, `session.sqlite` | Current create-only shape | Archive and recreate (runbook below) | RAG / session layers |
 | `mcp_dedup.sqlite` | Current three-table ledger shape carrying the identity stamp (`store_meta` row, `PRAGMA user_version = 2`, installation marker) and the nullable result-metadata columns on `dedup_call_state` | Operator archives the refused file; `resolve_store` creates a new store generation (db_08 runbook) | The shared MCP dispatcher |
 
@@ -81,7 +81,7 @@ Recreation impact when a database is not accepted (full procedure: [db_07 sectio
 |---|---|---|---|
 | `workflow.sqlite` | Yes — task history is not carried over | Required: `rotate_all_dbs()` archives it (db_07 section 11, step 1) | Restore the archived file |
 | `eventbus.sqlite` | Yes — events and delivery state are not carried over | Required: `python -m eventbus.db_tools rotate` archives it | Restore the archived file manually; no automated restoration path exists (db_07 section 9) |
-| `mdq.sqlite` | No lasting loss — derived store, rebuilt from the Markdown files | Not required | Delete the file and re-index (section 8d) |
+| `mdq.sqlite` | No lasting loss — derived store, rebuilt from the Markdown files | Not required | Restore the archived file, confirm the recreated store is accepted by the shared fingerprint and the re-indexed counts match the Markdown sources, and re-run the re-index (section 8d, db_07 section 11) |
 | `session.sqlite` | Yes — sessions and Episodic Memory are lost; the only recovery source is a verified backup | Required: export conversations with `/session export`; `rotate_all_dbs()` archives the file | Restore the archived file |
 | `rag.sqlite` | Yes — the corpus is re-ingested | Required: `rotate_all_dbs()` archives it | Restore the archived file |
 | `mcp_dedup.sqlite` | No lasting loss — disposable ledger; non-retryable tools are rejected until the operator resolves the state | Not required | Operator resolution: `resolve_store` archives the file as `.corrupt-<ts>` and creates a new generation (db_08 runbook) |
