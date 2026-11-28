@@ -20,7 +20,15 @@ from mcp_servers.audit import path_identifier
 from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_scan import iter_indexable_files
-from mcp_servers.mdq.index_write import write_document_chunks
+from mcp_servers.mdq.index_state import (
+    is_stale_index_key,
+    load_index_state,
+    stored_document_snapshot,
+)
+from mcp_servers.mdq.index_write import (
+    compute_source_content_hash,
+    write_document_chunks,
+)
 from mcp_servers.mdq.mdq_models import (
     FileOutcome,
     IndexPathsMetadata,
@@ -365,15 +373,6 @@ async def index_paths(
     )
 
 
-def _load_index_state(conn: sqlite3.Connection) -> dict[str, str]:
-    """Load current index_state key/value records for staleness comparison."""
-    state_rows = conn.execute("SELECT key, value FROM index_state").fetchall()
-    current_state: dict[str, str] = {}
-    for row in state_rows:
-        current_state[row["key"]] = row["value"]
-    return current_state
-
-
 def _compute_dirs_to_scan(paths: list[str]) -> set[Path]:
     """Determine which directories to scan for deletion detection."""
     dirs_to_scan: set[Path] = set()
@@ -384,19 +383,6 @@ def _compute_dirs_to_scan(paths: list[str]) -> set[Path]:
         elif p.is_file():
             dirs_to_scan.add(p.parent)
     return dirs_to_scan
-
-
-def _is_stale_index_key(
-    path_str_key: str, current_md_files: set[str], dir_path: Path
-) -> bool:
-    """True when an index_state mtime key names a file under dir_path that is gone.
-
-    Keys that are not `mtime:` entries are not file records and never match.
-    """
-    if not path_str_key.startswith("mtime:"):
-        return False
-    file_path = path_str_key[6:]
-    return file_path not in current_md_files and dir_path in Path(file_path).parents
 
 
 def _delete_stale_entries(
@@ -415,7 +401,7 @@ def _delete_stale_entries(
     try:
         current_md_files = {str(f) for f in iter_indexable_files(service, dir_path)}
         for path_str_key in list(current_state):
-            if not _is_stale_index_key(path_str_key, current_md_files, dir_path):
+            if not is_stale_index_key(path_str_key, current_md_files, dir_path):
                 continue
             # File was deleted — remove from index
             delete_file_from_index(service, conn, Path(path_str_key[6:]))
@@ -496,6 +482,9 @@ async def _refresh_changed_file(
 ) -> FileOutcome:
     """Re-index one file and advance index_state only when the write committed.
 
+    The skip decision compares the recorded mtime with the current mtime, size, and source hash, so
+    a same-mtime content change and a timestamp rollback both re-index (REQ-003).
+
     The index_state row and the in-memory copy move forward only on the `indexed` status,
     so a skipped or failed file keeps the mtime the index already recorded and the next run
     reads the file again (REQ-002). Both copies are updated only after a successful
@@ -506,14 +495,23 @@ async def _refresh_changed_file(
     outcome_path = _outcome_path(service, file_path)
     state_key = f"mtime:{str(file_path)}"
     try:
-        current_mtime = str(file_path.stat().st_mtime_ns)
+        current_stat = file_path.stat()
     except FileNotFoundError:
         logger.error("File disappeared before it could be refreshed: %s", file_path)
         return FileOutcome(
             path=outcome_path, status="failed", reason_code="file_disappeared"
         )
 
-    if current_state.get(state_key) == current_mtime:
+    current_mtime = str(current_stat.st_mtime_ns)
+    stored = stored_document_snapshot(conn, file_path)
+    # The three factors are the recorded mtime, the size from the current stat, and the hash of the
+    # current bytes, compared with the row the writer stored for the same path.
+    if (
+        stored is not None
+        and current_state.get(state_key) == current_mtime
+        and stored[0] == current_stat.st_size
+        and stored[1] == compute_source_content_hash(file_path)
+    ):
         return FileOutcome(
             path=outcome_path, status="skipped_unchanged", reason_code="unchanged"
         )
@@ -625,7 +623,7 @@ async def refresh_paths(
     conn = service._get_db_connection()
     try:
         # Load current index_state records for tracking
-        current_state = _load_index_state(conn)
+        current_state = load_index_state(conn)
 
         # Determine which directories to scan for deletion detection
         dirs_to_scan = _compute_dirs_to_scan(req.paths)

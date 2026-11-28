@@ -106,8 +106,10 @@ class TestMdqForeignKeys:
             with pytest.raises(sqlite3.IntegrityError):
                 conn.execute(
                     "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, "
-                    "start_line, end_line, content_hash, indexed_at) "
-                    "VALUES ('orphan-chunk', 'no-such-doc', 'x.md', 'h', 'body', 1, 1, 'h', 0.0)",
+                    "start_line, end_line, original_char_count, is_truncated, "
+                    "section_content_hash, content_hash, indexed_at) "
+                    "VALUES ('orphan-chunk', 'no-such-doc', 'x.md', 'h', 'body', 1, 1, 0, 0, "
+                    "'h', 'h', 0.0)",
                 )
         finally:
             conn.close()

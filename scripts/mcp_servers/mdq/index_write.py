@@ -40,6 +40,15 @@ def generate_chunk_id(
     ).hexdigest()
 
 
+def compute_source_content_hash(path: Path) -> str:
+    """Hash the source bytes as they are on disk (REQ-002).
+
+    The refresh decision compares against this same definition, so the writer and the reader cannot
+    drift apart.
+    """
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def _estimate_token_count(text: str) -> int:
     """Approximate token count via a chars-per-token-~4 heuristic.
 
@@ -66,30 +75,41 @@ def write_document_chunks(
     now = path.stat().st_mtime_ns
     indexed_at = time.time()
     normalized_path = path.resolve().as_posix()
-    file_content_hash = hashlib.sha256((str(path) + str(now)).encode()).hexdigest()
+    path_mtime_fingerprint = hashlib.sha256((str(path) + str(now)).encode()).hexdigest()
+    # REQ-001: the source hash is the hash of the source bytes, so it is independent of
+    # truncation and of the path/mtime fingerprint stored beside it.
+    source_content_hash = compute_source_content_hash(path)
 
     conn.execute("BEGIN IMMEDIATE")
     # Delete old chunks and upsert document atomically
     conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
     conn.execute(
-        "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
             doc_id,
             str(path),
             now,
             path.stat().st_size,
-            file_content_hash,
+            path_mtime_fingerprint,
+            source_content_hash,
             indexed_at,
         ),
     )
 
     for section in sections:
-        if len(section["content"]) > service.max_chunk_chars:
-            section["content"] = section["content"][: service.max_chunk_chars]
-        content_hash = hashlib.sha256(section["content"].encode()).hexdigest()
-        normalized_content = " ".join(section["content"].split())
-        char_count = len(section["content"])
-        token_count = _estimate_token_count(section["content"])
+        original_content = section["content"]
+        if len(original_content) > service.max_chunk_chars:
+            section["content"] = original_content[: service.max_chunk_chars]
+        stored_content = section["content"]
+        # REQ-002: the section hash is the hash of the pre-truncation text, so it differs
+        # from the stored hash exactly when truncation happened.
+        section_content_hash = hashlib.sha256(original_content.encode()).hexdigest()
+        content_hash = hashlib.sha256(stored_content.encode()).hexdigest()
+        normalized_content = " ".join(stored_content.split())
+        original_char_count = len(original_content)
+        char_count = len(stored_content)
+        is_truncated = 1 if char_count < original_char_count else 0
+        token_count = _estimate_token_count(stored_content)
         chunk_id = generate_chunk_id(
             normalized_path,
             section.get("heading_path", ""),
@@ -99,7 +119,7 @@ def write_document_chunks(
 
         # Insert chunk with new schema
         conn.execute(
-            "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, heading_path, heading_level, ordinal, content, normalized_content, start_line, end_line, char_count, token_count, content_hash, tags_json, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, heading_path, heading_level, ordinal, content, normalized_content, start_line, end_line, char_count, original_char_count, is_truncated, token_count, section_content_hash, content_hash, tags_json, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 chunk_id,
                 doc_id,
@@ -108,12 +128,15 @@ def write_document_chunks(
                 section.get("heading_path", ""),
                 section.get("heading_level", 0),
                 section.get("ordinal", 0),
-                section["content"],
+                stored_content,
                 normalized_content,
                 section["start_line"],
                 section["end_line"],
                 char_count,
+                original_char_count,
+                is_truncated,
                 token_count,
+                section_content_hash,
                 content_hash,
                 tags_json,
                 indexed_at,

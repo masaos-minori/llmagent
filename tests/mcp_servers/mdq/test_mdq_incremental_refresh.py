@@ -414,8 +414,9 @@ class TestRefreshIncrementalBranches:
 
         first_mtime_ns = target.stat().st_mtime_ns
         target.write_text("# A\n\nTwo")
-        # Coarse filesystem timestamps can tie with the first write, and the refresh
-        # compares mtimes only, so force a strictly newer one.
+        # Coarse filesystem timestamps can tie with the first write, so force a strictly
+        # newer one. The three-factor decision reaches the failing re-index through the
+        # changed content as well (REQ-003).
         later_ns = first_mtime_ns + 1_000_000_000
         os.utime(target, ns=(later_ns, later_ns))
         monkeypatch.setattr(indexer, "_index_single_file", _always_fail)
@@ -425,6 +426,92 @@ class TestRefreshIncrementalBranches:
             )
 
         assert _index_state_keys(service) == recorded_before
+
+    def test_same_mtime_content_change_is_reindexed(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        """The stored mtime matches, so a skip needs the size and source hash to match too.
+
+        The content and the stored hash differ, so the file is read again even though the
+        mtime on disk is put back to the recorded value (REQ-003, AC-1).
+        """
+        target = tmp_path / "a.md"
+        target.write_text("# A\n\nOne")
+        asyncio.run(_refresh_paths(service, RefreshIndexRequest(paths=[str(target)])))
+        recorded_ns = target.stat().st_mtime_ns
+
+        target.write_text("# A\n\nDifferent content that changes the source hash")
+        os.utime(target, ns=(recorded_ns, recorded_ns))
+
+        result = asyncio.run(
+            _refresh_paths(service, RefreshIndexRequest(paths=[str(target)]))
+        )
+
+        assert _counters(result) == (1, 0, 0)
+        conn = sqlite3.connect(service.db_path)
+        try:
+            row = conn.execute(
+                "SELECT source_content_hash FROM documents WHERE source_path = ?",
+                (str(target),),
+            ).fetchone()
+        finally:
+            conn.close()
+        assert row is not None
+        assert row[0] == hashlib.sha256(target.read_bytes()).hexdigest()
+
+    def test_timestamp_rollback_is_reindexed(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        """A timestamp moved backwards is not the recorded mtime, so the file is read again."""
+        target = tmp_path / "a.md"
+        target.write_text("# A\n\nOne")
+        asyncio.run(_refresh_paths(service, RefreshIndexRequest(paths=[str(target)])))
+        recorded_ns = target.stat().st_mtime_ns
+        earlier_ns = recorded_ns - 1_000_000_000
+        os.utime(target, ns=(earlier_ns, earlier_ns))
+
+        result = asyncio.run(
+            _refresh_paths(service, RefreshIndexRequest(paths=[str(target)]))
+        )
+
+        assert _counters(result) == (1, 0, 0)
+        assert _index_state_value(service, f"mtime:{target}") == str(earlier_ns)
+
+    def test_missing_documents_row_is_reindexed_when_the_state_matches(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        """Without the stored row the three factors cannot be compared, so the file is read again."""
+        target = tmp_path / "a.md"
+        target.write_text("# A\n\nOne")
+        asyncio.run(_refresh_paths(service, RefreshIndexRequest(paths=[str(target)])))
+
+        conn = sqlite3.connect(service.db_path)
+        try:
+            conn.execute("DELETE FROM documents")
+            conn.commit()
+        finally:
+            conn.close()
+
+        result = asyncio.run(
+            _refresh_paths(service, RefreshIndexRequest(paths=[str(target)]))
+        )
+
+        assert _counters(result) == (1, 0, 0)
+
+    def test_unchanged_file_still_skips_under_the_three_factors(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        """The three-factor decision keeps the mtime-only skip for a file nothing changed."""
+        target = tmp_path / "a.md"
+        target.write_text("# A\n\nOne")
+        asyncio.run(_refresh_paths(service, RefreshIndexRequest(paths=[str(target)])))
+
+        result = asyncio.run(
+            _refresh_paths(service, RefreshIndexRequest(paths=[str(target)]))
+        )
+
+        assert _counters(result) == (0, 1, 0)
+        assert _file_counters(result) == (1, 0, 1, 0)
 
 
 class TestRefreshUnchangedCounter:

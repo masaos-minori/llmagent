@@ -29,7 +29,11 @@ from shared.mcp_health_contract import (
 from shared.security.posture_contract import SecurityPosture
 
 from mcp_servers.health_response import make_health_response
-from mcp_servers.mdq.mdq_models import STALE_SQL_CONDITION
+from mcp_servers.mdq.mdq_models import (
+    ORPHAN_CHUNK_SQL_CONDITION,
+    STALE_STATE_SQL_CASE,
+    STALE_STATES,
+)
 from mcp_servers.mdq.mdq_security_validation import (
     build_mdq_posture,
     configured_allowed_dirs,
@@ -91,13 +95,28 @@ def _health_response(
     return result
 
 
-def _check_stale_documents(conn: sqlite3.Connection) -> int | None:
-    """Check for documents with mtime_ns > indexed_at."""
+def _check_stale_documents(conn: sqlite3.Connection) -> dict[str, int] | None:
+    """Count documents per state in the shared stale vocabulary (REQ-004).
+
+    The counts come from `STALE_STATE_SQL_CASE`, the SQL view of `classify_stale_state()`, so the
+    health read and the outline read use the same definition. `inconsistent` is the state the
+    `documents` table cannot show on its own, so it is counted from the orphan-chunk condition.
+    Returns `None` when the `documents` table is missing, which keeps the schema-error path and the
+    key-presence behavior unchanged.
+    """
     try:
-        result = conn.execute(
-            f"SELECT COUNT(*) as cnt FROM documents WHERE {STALE_SQL_CONDITION}"  # nosec B608 — STALE_SQL_CONDITION is a fixed string constant
-        ).fetchone()
-        return result["cnt"] if result is not None else 0
+        rows = conn.execute(
+            f"SELECT {STALE_STATE_SQL_CASE} AS state, COUNT(*) AS cnt FROM documents GROUP BY state"  # nosec B608 — STALE_STATE_SQL_CASE is a fixed string constant
+        ).fetchall()
+        counts: dict[str, int] = {state: 0 for state in STALE_STATES}
+        for row in rows:
+            counts[str(row["state"])] = int(row["cnt"])
+        counts["inconsistent"] = int(
+            conn.execute(
+                f"SELECT COUNT(*) AS cnt FROM chunks WHERE {ORPHAN_CHUNK_SQL_CONDITION}"  # nosec B608 — ORPHAN_CHUNK_SQL_CONDITION is a fixed string constant
+            ).fetchone()["cnt"]
+        )
+        return counts
     except sqlite3.OperationalError:
         return None
 
@@ -151,11 +170,17 @@ def _collect_index_stats(conn: sqlite3.Connection) -> dict[str, object]:
         "SELECT COUNT(*) FROM chunks_fts WHERE chunks_fts != 'delete'"
     ).fetchone()[0]
 
+    state_counts = _check_stale_documents(conn)
     return {
         "document_count": doc_count,
         "chunk_count": chunk_count,
         "fts_row_count": fts_count,
-        "stale_document_count": _check_stale_documents(conn),
+        # `stale_document_count` keeps its current meaning: the count of documents in the `stale`
+        # state. `stale_state_counts` is the additive per-state block (REQ-004).
+        "stale_document_count": state_counts["stale"]
+        if state_counts is not None
+        else None,
+        "stale_state_counts": state_counts,
     }
 
 

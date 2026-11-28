@@ -66,11 +66,13 @@ def _create_db(tmp_path: Path) -> str:
     try:
         conn.execute(
             "CREATE TABLE documents (doc_id TEXT PRIMARY KEY, source_path TEXT, mtime_ns "
-            "INTEGER, size_bytes INTEGER, content_hash TEXT, indexed_at REAL)"
+            "INTEGER, size_bytes INTEGER, path_mtime_fingerprint TEXT, "
+            "source_content_hash TEXT, indexed_at REAL)"
         )
         conn.execute(
             "CREATE TABLE chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, "
-            "source_path TEXT, content TEXT, content_hash TEXT, indexed_at REAL)"
+            "source_path TEXT, content TEXT, original_char_count INTEGER, is_truncated INTEGER, "
+            "section_content_hash TEXT, content_hash TEXT, indexed_at REAL)"
         )
         conn.execute(
             "CREATE TABLE chunks_fts (rowid INTEGER PRIMARY KEY, chunks_fts TEXT, "

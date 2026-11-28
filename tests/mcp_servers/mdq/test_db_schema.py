@@ -95,12 +95,14 @@ class TestRerunOnCurrentShape:
             create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
             conn.execute(
                 "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, "
-                "content_hash, indexed_at) VALUES ('d1', '/p', 1, 1, 'h', 1.0)"
+                "path_mtime_fingerprint, source_content_hash, indexed_at) VALUES "
+                "('d1', '/p', 1, 1, 'f', 'h', 1.0)"
             )
             conn.execute(
                 "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, "
-                "start_line, end_line, content, content_hash, indexed_at) VALUES "
-                "('c1', 'd1', '/p', 'h', 1, 2, 'body', 'h', 1.0)"
+                "start_line, end_line, content, section_content_hash, content_hash, "
+                "indexed_at) VALUES "
+                "('c1', 'd1', '/p', 'h', 1, 2, 'body', 'h', 'h', 1.0)"
             )
             conn.commit()
 
@@ -121,7 +123,7 @@ class TestFingerprintGate:
         conn = sqlite3.connect(db_path)
         try:
             create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
-            conn.execute("ALTER TABLE documents DROP COLUMN content_hash")
+            conn.execute("ALTER TABLE documents DROP COLUMN source_content_hash")
             conn.commit()
             with pytest.raises(
                 RuntimeError, match="mdq.sqlite.documents: columns differ"

@@ -43,8 +43,9 @@ from mcp_servers.mdq.mdq_models import (
     RefreshIndexRequest,
     SearchDocsMetadata,
     SearchDocsRequest,
+    StaleState,
     StatsRequest,
-    is_stale,
+    classify_stale_state,
     outcome_text,
 )
 from mcp_servers.mdq.search import search_docs
@@ -237,24 +238,28 @@ class MdqService:
         finally:
             conn.close()
 
-    def _check_stale_document(self, conn: sqlite3.Connection, path: Path) -> str | None:
-        """Return a stale-index warning message for path, or None if not stale/unknown."""
+    def _check_stale_document(
+        self, conn: sqlite3.Connection, path: Path
+    ) -> StaleState | None:
+        """Return the shared stale state name for path, or None when the file is fresh.
+
+        The state comes from `classify_stale_state()`, so outline and health report the same
+        vocabulary (REQ-004). The filesystem observation is read once here, on the path the
+        allowlist check already resolved; a path that no longer exists is the missing state.
+        """
         doc_row = conn.execute(
-            "SELECT mtime_ns, indexed_at FROM documents WHERE source_path = ?",
+            "SELECT mtime_ns, indexed_at, path_mtime_fingerprint, source_content_hash "
+            "FROM documents WHERE source_path = ?",
             (str(path),),
         ).fetchone()
-        if (
-            doc_row is None
-            or doc_row["mtime_ns"] is None
-            or doc_row["indexed_at"] is None
-        ):
-            return None
-        if not is_stale(doc_row["mtime_ns"], doc_row["indexed_at"]):
-            return None
-        return (
-            f"Warning: file has been modified since last indexing "
-            f"(mtime={doc_row['mtime_ns']}, indexed_at={doc_row['indexed_at']})"
+        try:
+            current_stat = path.stat()
+        except FileNotFoundError:
+            current_stat = None
+        state = classify_stale_state(
+            dict(doc_row) if doc_row is not None else None, current_stat
         )
+        return None if state == "fresh" else state
 
     def _render_outline(
         self, headings: list[OutlineHeading], max_items: int | None

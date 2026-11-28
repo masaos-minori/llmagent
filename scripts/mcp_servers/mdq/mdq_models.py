@@ -6,6 +6,8 @@ Pydantic models, and domain exceptions for mdq-mcp.
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from typing import ClassVar, Literal, TypedDict
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
@@ -93,6 +95,25 @@ class MdqDatabaseError(MdqServiceError):
 
 class MdqConsistencyError(MdqServiceError):
     """Consistency errors: FTS mismatch, data corruption."""
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Stale-state vocabulary
+# ──────────────────────────────────────────────────────────────────────────────
+
+# The closed vocabulary health and outline share (REQ-004). `classify_stale_state()` is the only
+# place a state is decided from a stored row plus a filesystem observation, and the SQL case in
+# the Staleness helpers section reports the same states for the part a stored row can show on
+# its own. Defined here so the response models can type the field with it.
+StaleState = Literal["fresh", "stale", "missing", "unknown", "inconsistent"]
+
+STALE_STATES: tuple[StaleState, ...] = (
+    "fresh",
+    "stale",
+    "missing",
+    "unknown",
+    "inconsistent",
+)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -286,10 +307,14 @@ class OutlineHeading(BaseModel):
 
 
 class OutlineResponse(BaseModel):
-    """Response containing document outline headings and optional staleness warning."""
+    """Response containing document outline headings and optional staleness warning.
+
+    `stale_warning` carries one state name from `STALE_STATES`, not a free-form sentence, so
+    health and outline read the same wording source (REQ-004).
+    """
 
     headings: list[OutlineHeading]
-    stale_warning: str | None = None
+    stale_warning: StaleState | None = None
 
 
 class IndexPathsResponse(BaseModel):
@@ -471,7 +496,60 @@ def is_stale(mtime_ns: int, indexed_at: float) -> bool:
     return mtime_ns > int(indexed_at * 1e9)
 
 
-STALE_SQL_CONDITION: str = "mtime_ns > CAST(indexed_at * 1e9 AS INTEGER)"
+def classify_stale_state(
+    doc_row: Mapping[str, object] | None, current_stat: os.stat_result | None
+) -> StaleState:
+    """Map one stored document row and the current filesystem observation to one state.
+
+    `inconsistent` when the document row is absent (an orphan chunk), `unknown` when the stored
+    row cannot be compared, `missing` when the path no longer exists, `stale` through
+    `is_stale()` on the current observation, and `fresh` otherwise. The unknown branch is checked
+    before the filesystem branch so this function and `STALE_STATE_SQL_CASE` decide the same state
+    for the same row; SQL compares the stored mtime, which is the observation recorded at index
+    time, so the two agree whenever the stored row still describes the file.
+    """
+    if doc_row is None:
+        return "inconsistent"
+    stored_mtime_ns = doc_row["mtime_ns"]
+    stored_indexed_at = doc_row["indexed_at"]
+    if (
+        not isinstance(stored_mtime_ns, (int, float))
+        or not isinstance(stored_indexed_at, (int, float))
+        or not doc_row["path_mtime_fingerprint"]
+        or not doc_row["source_content_hash"]
+    ):
+        # A stored row whose fields cannot be compared cannot be classified from the row alone.
+        return "unknown"
+    if current_stat is None:
+        return "missing"
+    if is_stale(int(current_stat.st_mtime_ns), float(stored_indexed_at)):
+        return "stale"
+    return "fresh"
+
+
+# The SQL view of the same vocabulary: the states a stored row shows without a filesystem read,
+# so `missing` never appears here. The stale branch is the same comparison as `is_stale()`, and a
+# row whose stored fields cannot be compared is the unknown state in both readings (REQ-004). The
+# NULL branch mirrors the Python guard; production rows are NOT NULL, so it covers fixture rows.
+STALE_SQL_CONDITION: str = (
+    "mtime_ns IS NOT NULL AND indexed_at IS NOT NULL "
+    "AND path_mtime_fingerprint <> '' AND source_content_hash <> '' "
+    "AND mtime_ns > CAST(indexed_at * 1e9 AS INTEGER)"
+)
+
+STALE_STATE_SQL_CASE: str = (
+    "CASE "
+    "WHEN mtime_ns IS NULL OR indexed_at IS NULL "
+    "OR path_mtime_fingerprint = '' OR source_content_hash = '' THEN 'unknown' "
+    f"WHEN {STALE_SQL_CONDITION} THEN 'stale' "
+    "ELSE 'fresh' END"
+)
+
+# Chunks with no document row are the inconsistent state, which is the part of the vocabulary a
+# query can see without the filesystem.
+ORPHAN_CHUNK_SQL_CONDITION: str = (
+    "NOT EXISTS (SELECT 1 FROM documents WHERE documents.doc_id = chunks.doc_id)"
+)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

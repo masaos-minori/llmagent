@@ -32,7 +32,8 @@ CREATE TABLE documents (
     source_path TEXT NOT NULL,
     mtime_ns INTEGER NOT NULL,
     size_bytes INTEGER NOT NULL,
-    content_hash TEXT NOT NULL,
+    path_mtime_fingerprint TEXT NOT NULL,
+    source_content_hash TEXT NOT NULL,
     indexed_at REAL NOT NULL
 )
 """
@@ -43,6 +44,9 @@ CREATE TABLE chunks (
     source_path TEXT NOT NULL,
     heading TEXT NOT NULL,
     content TEXT NOT NULL,
+    original_char_count INTEGER,
+    is_truncated INTEGER,
+    section_content_hash TEXT,
     indexed_at REAL NOT NULL
 )
 """
@@ -296,8 +300,8 @@ class TestHealthEndpointNonSensitiveBody:
         conn = sqlite3.connect(db_path)
         try:
             conn.execute(
-                "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
-                ("doc1", "/test/file.md", 1000000, 1024, "abc", 1000.0),
+                "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("doc1", "/test/file.md", 1000000, 1024, "fp", "abc", 1000.0),
             )
             conn.execute(
                 "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",

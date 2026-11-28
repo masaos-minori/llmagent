@@ -1,5 +1,11 @@
 """tests/test_mdq_schema_migration.py
 Unit tests for mdq-mcp document/chunks schema migration.
+
+The fixture shape comes from the canonical DDL constants, so the fixture cannot drift from the shape
+`create_production_tables()` validates (REQ-001, REQ-002). The FTS5 definition and its trigger stubs
+are mdqmcp006's scope and stay as they are here.
+
+Requirement source: `issues/20261119-142126_mdqmcp004_mdq-file-identity-stale.md` (REQ-001, REQ-002).
 """
 
 from __future__ import annotations
@@ -10,6 +16,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from mcp_servers.mdq.db_schema import _CHUNKS_DDL, _DOCUMENTS_DDL
 from mcp_servers.mdq.mdq_models import StatsRequest
 from mcp_servers.mdq.mdq_service import MdqService
 
@@ -23,36 +30,8 @@ def db_path(tmp_path: Path) -> str:
     conn = sqlite3.connect(path)
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS documents (
-                doc_id TEXT PRIMARY KEY,
-                source_path TEXT NOT NULL,
-                mtime_ns INTEGER NOT NULL,
-                size_bytes INTEGER NOT NULL,
-                content_hash TEXT NOT NULL,
-                indexed_at REAL NOT NULL
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS chunks (
-                chunk_id TEXT PRIMARY KEY,
-                doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE CASCADE,
-                source_path TEXT NOT NULL,
-                heading TEXT NOT NULL,
-                heading_path TEXT NOT NULL DEFAULT '',
-                heading_level INTEGER NOT NULL DEFAULT 0,
-                ordinal INTEGER NOT NULL DEFAULT 0,
-                content TEXT NOT NULL,
-                normalized_content TEXT NOT NULL DEFAULT '',
-                start_line INTEGER NOT NULL,
-                end_line INTEGER NOT NULL,
-                char_count INTEGER NOT NULL DEFAULT 0,
-                token_count INTEGER,
-                content_hash TEXT NOT NULL,
-                tags_json TEXT,
-                indexed_at REAL NOT NULL
-            )
-        """)
+        conn.execute(_DOCUMENTS_DDL)
+        conn.execute(_CHUNKS_DDL)
         conn.execute("""
             CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
                 normalized_content,
@@ -97,25 +76,46 @@ def db_path(tmp_path: Path) -> str:
 
 
 def _insert_document_and_chunk(
-    db_path: str, source_path: str, content: str
+    db_path: str,
+    source_path: str,
+    content: str,
+    original_content: str | None = None,
 ) -> tuple[str, str]:
-    """Insert a document and chunk into the test database."""
+    """Insert a document and chunk into the test database.
+
+    `content` is the stored section text and `original_content` is the text before truncation, so the
+    two hash columns hold distinct values when a section was truncated (REQ-002). The source hash is
+    the hash of the bytes the caller stands in for here (REQ-001).
+    """
     conn = sqlite3.connect(db_path)
     try:
         conn.execute("PRAGMA foreign_keys = ON")
         doc_id = hashlib.sha256(source_path.encode()).hexdigest()
+        source_text = original_content if original_content is not None else content
         content_hash = hashlib.sha256(content.encode()).hexdigest()
+        section_content_hash = hashlib.sha256(source_text.encode()).hexdigest()
+        source_content_hash = hashlib.sha256(source_text.encode()).hexdigest()
         normalized_content = " ".join(content.split())
         char_count = len(content)
+        original_char_count = len(source_text)
+        is_truncated = 1 if char_count < original_char_count else 0
 
         conn.execute(
-            "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (doc_id, source_path, 1000, len(content), content_hash, 1000.0),
+            "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                doc_id,
+                source_path,
+                1000,
+                len(source_text),
+                hashlib.sha256(f"{source_path}1000".encode()).hexdigest(),
+                source_content_hash,
+                1000.0,
+            ),
         )
 
         chunk_id = hashlib.sha256(f"{doc_id}:heading:1".encode()).hexdigest()
         conn.execute(
-            "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, heading_path, heading_level, ordinal, content, normalized_content, start_line, end_line, char_count, token_count, content_hash, tags_json, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, heading_path, heading_level, ordinal, content, normalized_content, start_line, end_line, char_count, original_char_count, is_truncated, token_count, section_content_hash, content_hash, tags_json, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 chunk_id,
                 doc_id,
@@ -129,7 +129,10 @@ def _insert_document_and_chunk(
                 1,
                 10,
                 char_count,
+                original_char_count,
+                is_truncated,
                 None,
+                section_content_hash,
                 content_hash,
                 "",
                 1000.0,
@@ -184,18 +187,64 @@ class TestDocumentIndexing:
         finally:
             conn.close()
 
-    def test_content_hash_is_computed(self, db_path: str) -> None:
-        """content_hash is SHA-256 of the content text."""
-        doc_id, _ = _insert_document_and_chunk(db_path, "/test/file.md", "hello world")
+    def test_source_content_hash_is_the_hash_of_the_source_bytes(
+        self, db_path: str
+    ) -> None:
+        """`documents.source_content_hash` is SHA-256 of the source bytes, not of the stored text
+        (REQ-001), and the fixture row carries the section hash beside it (REQ-002)."""
+        doc_id, chunk_id = _insert_document_and_chunk(
+            db_path, "/test/file.md", "hello world"
+        )
         expected_hash = hashlib.sha256(b"hello world").hexdigest()
         conn = sqlite3.connect(db_path)
         try:
             conn.row_factory = sqlite3.Row
-            result = conn.execute(
-                "SELECT content_hash FROM documents WHERE doc_id = ?",
+            document = conn.execute(
+                "SELECT source_content_hash FROM documents WHERE doc_id = ?",
                 (doc_id,),
             ).fetchone()
-            assert result["content_hash"] == expected_hash
+            chunk = conn.execute(
+                "SELECT section_content_hash, content_hash FROM chunks WHERE chunk_id = ?",
+                (chunk_id,),
+            ).fetchone()
+            assert document["source_content_hash"] == expected_hash
+            assert chunk["section_content_hash"] == expected_hash
+            assert chunk["content_hash"] == expected_hash
+        finally:
+            conn.close()
+
+    def test_truncated_section_hash_differs_from_the_stored_hash(
+        self, db_path: str
+    ) -> None:
+        """The two chunk hash columns hold distinct values exactly when the section was truncated, so
+        the stored hash cannot stand for both (REQ-002)."""
+        stored = "hello world"
+        original = "hello world" + " x" * 50
+        doc_id, chunk_id = _insert_document_and_chunk(
+            db_path, "/test/file.md", stored, original
+        )
+        conn = sqlite3.connect(db_path)
+        try:
+            conn.row_factory = sqlite3.Row
+            chunk = conn.execute(
+                "SELECT content, char_count, original_char_count, is_truncated, "
+                "section_content_hash, content_hash FROM chunks WHERE chunk_id = ?",
+                (chunk_id,),
+            ).fetchone()
+            document = conn.execute(
+                "SELECT source_content_hash, size_bytes FROM documents WHERE doc_id = ?",
+                (doc_id,),
+            ).fetchone()
+            assert (
+                chunk["section_content_hash"]
+                == hashlib.sha256(original.encode()).hexdigest()
+            )
+            assert chunk["content_hash"] == hashlib.sha256(stored.encode()).hexdigest()
+            assert chunk["section_content_hash"] != chunk["content_hash"]
+            assert chunk["is_truncated"] == 1
+            assert chunk["original_char_count"] > chunk["char_count"]
+            assert document["source_content_hash"] == chunk["section_content_hash"]
+            assert document["size_bytes"] == len(original)
         finally:
             conn.close()
 
@@ -324,12 +373,13 @@ class TestDocumentIndexing:
         try:
             conn.row_factory = sqlite3.Row
             conn.execute(
-                "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     doc_id,
                     "/test/file.md",
                     2000,
                     len("new content"),
+                    hashlib.sha256(b"/test/file.md2000").hexdigest(),
                     hashlib.sha256(b"new content").hexdigest(),
                     2000.0,
                 ),
@@ -338,5 +388,9 @@ class TestDocumentIndexing:
                 "SELECT * FROM documents WHERE doc_id = ?", (doc_id,)
             ).fetchone()
             assert result["mtime_ns"] == 2000
+            assert (
+                result["source_content_hash"]
+                == hashlib.sha256(b"new content").hexdigest()
+            )
         finally:
             conn.close()

@@ -889,12 +889,23 @@ class TestMdqService:
         conn = service._get_db_connection()
         try:
             conn.execute(
-                "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
-                ("outside", "/outside/x.md", 1, 1, "h", 1.0),
+                "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("outside", "/outside/x.md", 1, 1, "f", "h", 1.0),
             )
             conn.execute(
-                "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, start_line, end_line, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ("outside-chunk", "outside", "/outside/x.md", "H", "x", 1, 1, "h", 1.0),
+                "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, start_line, end_line, section_content_hash, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "outside-chunk",
+                    "outside",
+                    "/outside/x.md",
+                    "H",
+                    "x",
+                    1,
+                    1,
+                    "h",
+                    "h",
+                    1.0,
+                ),
             )
             conn.commit()
         finally:

@@ -37,7 +37,8 @@ def _create_test_db(tmp_path: Path) -> str:
                 source_path TEXT NOT NULL,
                 mtime_ns INTEGER NOT NULL,
                 size_bytes INTEGER NOT NULL,
-                content_hash TEXT NOT NULL,
+                path_mtime_fingerprint TEXT NOT NULL,
+                source_content_hash TEXT NOT NULL,
                 indexed_at REAL NOT NULL
             )
             """
@@ -58,7 +59,10 @@ def _create_test_db(tmp_path: Path) -> str:
                 start_line INTEGER NOT NULL,
                 end_line INTEGER NOT NULL,
                 char_count INTEGER NOT NULL DEFAULT 0,
+                original_char_count INTEGER,
+                is_truncated INTEGER,
                 token_count INTEGER,
+                section_content_hash TEXT NOT NULL,
                 content_hash TEXT NOT NULL,
                 tags_json TEXT,
                 indexed_at REAL NOT NULL

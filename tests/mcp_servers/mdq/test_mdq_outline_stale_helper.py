@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """tests/mcp_servers/mdq/test_mdq_outline_stale_helper.py
 
 Characterization test for MdqService._check_stale_document(), extracted from
@@ -7,6 +8,10 @@ index / genuinely stale). Note: mtime_ns/indexed_at are NOT NULL columns in
 the documents table (see db_schema.py), so the "row present but a field is
 NULL" half of the guard is unreachable via the production schema — only the
 "no row at all" half is reachable in practice.
+
+The two states this file makes explicit are `inconsistent` (no document row) and `missing`
+(path no longer exists), from the shared vocabulary in `scripts/mcp_servers/mdq/mdq_models.py`
+(REQ-004; source issue `issues/20261119-142126_mdqmcp004_mdq-file-identity-stale.md`).
 """
 
 from __future__ import annotations
@@ -61,5 +66,40 @@ def test_outline_no_stale_warning_when_document_row_missing(
         conn.close()
 
     result = asyncio.run(service.outline(OutlineRequest(path=str(f))))
-    assert "modified since last indexing" not in result
     assert "Title" in result
+    # The former silent skip is now the explicit inconsistent state (REQ-004).
+    assert result.rsplit("\n\n", 1)[-1] == "inconsistent"
+
+
+def test_deleted_file_reports_the_missing_state(
+    service: MdqService, tmp_path: Path
+) -> None:
+    """A stored row whose path no longer exists is the missing state.
+
+    `outline()` refuses a path that does not exist before it reaches the helper, so the state is
+    read through the helper with the same connection outline uses.
+    """
+    f = tmp_path / "doc.md"
+    f.write_text("# Title\n\nContent here.", encoding="utf-8")
+    asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
+
+    f.unlink()
+    conn = service._get_db_connection()
+    try:
+        assert service._check_stale_document(conn, f) == "missing"
+    finally:
+        conn.close()
+
+
+def test_fresh_file_reports_no_state(service: MdqService, tmp_path: Path) -> None:
+    """The helper returns None for a file the stored row still describes, so the outline output
+    keeps the shape existing consumers read."""
+    f = tmp_path / "doc.md"
+    f.write_text("# Title\n\nContent here.", encoding="utf-8")
+    asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
+
+    conn = service._get_db_connection()
+    try:
+        assert service._check_stale_document(conn, f) is None
+    finally:
+        conn.close()

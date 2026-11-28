@@ -39,7 +39,8 @@ def _make_conn(db_path: str) -> sqlite3.Connection:
 def _insert_document(conn: sqlite3.Connection, doc_id: str, source_path: str) -> None:
     conn.execute(
         "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, "
-        "content_hash, indexed_at) VALUES (?, ?, 0, 0, 'h', 0.0)",
+        "path_mtime_fingerprint, source_content_hash, indexed_at) VALUES "
+        "(?, ?, 0, 0, 'fp', 'h', 0.0)",
         (doc_id, source_path),
     )
 
@@ -49,8 +50,9 @@ def _insert_chunk(
 ) -> None:
     conn.execute(
         "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, "
-        "start_line, end_line, content, content_hash, indexed_at) VALUES "
-        "(?, ?, ?, 'h', 1, 2, 'body', 'h', 0.0)",
+        "start_line, end_line, content, section_content_hash, content_hash, "
+        "original_char_count, is_truncated, indexed_at) VALUES "
+        "(?, ?, ?, 'h', 1, 2, 'body', 'h', 'h', 0, 0, 0.0)",
         (chunk_id, doc_id, source_path),
     )
 
