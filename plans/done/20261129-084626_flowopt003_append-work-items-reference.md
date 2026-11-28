@@ -122,10 +122,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edge section | Pending | — | — | |
-| 2 | Step 4 pointer | Pending | — | — | |
-| 3 | Tool rows | Pending | — | — | |
-| 4 | Validation | Pending | — | — | |
+| 1 | Edge section | In Progress | — | — |  |
+| 2 | Step 4 pointer | In Progress | — | — |  |
+| 3 | Tool rows | In Progress | — | — |  |
+| 4 | Validation | Pending | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -135,7 +135,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-085512_01_skills_plan-to-implementation-procedure_workflow-edge.md.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261129-085512_02_skills_plan-to-implementation-procedure_workflow.md.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-085512_03_tools_TOOL_DESCRIPTIONS.md.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -154,3 +156,5 @@ N/A: no release unit
 | REQ-001 | Required Changes 2 | `skills/plan-to-implementation-procedure/workflow.md` | 2 | AC-1 | Skill checkers | Explicit in issue |
 | REQ-004 | Acceptance Criteria 3; Constraints | `skills/plan-to-implementation-procedure/workflow.md` | 2, 4 | AC-4 | Skill checkers | Derived from confirmed evidence |
 | REQ-003 | Required Changes 3 | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-3 | `check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-085512 -->
