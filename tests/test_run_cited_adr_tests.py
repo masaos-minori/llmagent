@@ -151,5 +151,7 @@ class TestRealMatrixRegression:
         # tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::
         # test_publish_succeeds_if_jsonl_append_fails when the SQLite-only amendment rewrote
         # the row (adrdoc001, commit 5aea6013e; the pin update was missed in that commit).
+        # 91 after 2026-11-29: adrr003 procedure 20261128-174125_02 registered the ADR-013
+        # INV-01, INV-03, INV-04, INV-05 and INV-06 matrix rows (16 newly cited node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 75
+        assert len(helper.extract_cited_node_ids(lines)) == 91

@@ -396,12 +396,72 @@ entries:
 - adr: ADR-013
   check_type: Integration Test
   cited:
+  - tests/eventbus/test_eventbus_auth.py::TestProductionRouteWiring
+  - tests/eventbus/test_eventbus_auth.py::TestPublishAuth::test_publish_without_token
+  - tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_without_token
+  - tests/eventbus/test_eventbus_route_registry.py::test_consumer_route_rejects_missing_token_and_wrong_role
+  - tests/eventbus/test_eventbus_route_registry.py::test_operator_route_rejects_missing_unknown_and_wrong_role
+  gate: Blocking
+  invariant: INV-01
+  status: Confirmed
+  timing: CI
+- adr: ADR-013
+  check_type: Integration Test
+  cited:
   - tests/eventbus/test_eventbus_auth.py::TestFailClosedConsumerAuthorization::test_shared_and_admin_tokens_have_no_consumer_bypass
   - tests/eventbus/test_eventbus_consumer_authorization.py::TestConsumerPrincipalBinding
   - tests/eventbus/test_eventbus_consumer_authorization.py::TestSharedAndAdminTokensHaveNoConsumerBypass
   gate: Blocking
   invariant: INV-02, INV-07
   status: Confirmed
+  timing: CI
+- adr: ADR-013
+  check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_auth.py::TestDlqListAuth::test_dlq_list_with_publisher_token_is_rejected
+  - tests/eventbus/test_eventbus_auth.py::TestDlqRequeueAuth::test_dlq_requeue_with_publisher_token_is_rejected
+  - tests/eventbus/test_eventbus_auth.py::TestNackAuth::test_nack_with_publisher_token_is_rejected
+  - tests/eventbus/test_eventbus_auth.py::TestReplayAuth::test_replay_with_publisher_token_is_rejected
+  - tests/eventbus/test_eventbus_auth.py::TestSubscribeAuth::test_subscribe_as_wrong_role
+  - tests/eventbus/test_eventbus_route_registry.py::test_operator_route_rejects_missing_unknown_and_wrong_role
+  gate: Blocking
+  invariant: INV-03
+  status: Confirmed
+  timing: CI
+- adr: ADR-013
+  cadence: CI once the test exists.
+  check_type: Unit Test
+  cited:
+  - tests/eventbus/test_eventbus_config.py
+  - tests/eventbus/test_eventbus_config.py::test_load_config_rejects_unknown_key
+  - tests/eventbus/test_eventbus_config.py::test_load_config_rejects_wrong_type
+  expected_evidence: a `tests/eventbus/test_eventbus_config.py` test that removes
+    one required key from an otherwise valid `eventbus.toml` and asserts the `ValueError`.
+  gate: Blocking
+  invariant: INV-04
+  status: Partial
+  timing: CI
+- adr: ADR-013
+  check_type: Unit Test
+  cited:
+  - tests/eventbus/test_admin_topics_authorization.py::TestAdminGating::test_audit_emitted_on_effective_change
+  - tests/eventbus/test_admin_topics_authorization.py::TestAdminGating::test_audit_not_emitted_on_noop
+  - tests/eventbus/test_eventbus_auth.py::TestAuditRecordValidation::test_no_credential_leakage_in_audit_records
+  gate: Blocking
+  invariant: INV-05
+  status: Confirmed
+  timing: CI
+- adr: ADR-013
+  cadence: CI once the startup tests are cited.
+  check_type: Unit Test
+  cited:
+  - tests/eventbus/test_eventbus_config.py::test_non_loopback_host_raises_value_error
+  - tests/eventbus/test_eventbus_startup.py
+  expected_evidence: extend the ADR-013 body evidence to `tests/eventbus/test_eventbus_startup.py`
+    for the unsafe-bind and post-start-verification cases.
+  gate: Blocking
+  invariant: INV-06
+  status: Partial
   timing: CI
 - adr: ADR-014
   cadence: every change to Orchestrator, LlmTurnExecutor, or ToolExecutor.
