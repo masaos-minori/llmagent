@@ -54,7 +54,11 @@ PLACEHOLDER = "TODO: author judgment"
 NEW = "N/A (new)"
 NO_HISTORY = "N/A: no history"
 RSYNCED_DIRS = ("scripts/", "tests/", "docs/", "registry/")
-CREATE_HINTS = ("create", "new", "generated")
+CREATE_LEAD_RE = re.compile(r"^[\W_]*(create|new|generate|generated)\b")
+CREATE_PHRASE_RE = re.compile(
+    r"\bnew (file|module|test|document|doc|tool|script|section|directory|package)\b"
+    r"|\(new\)"
+)
 DELETE_HINTS = ("delete", "remove")
 
 _CELL_SPLIT = re.compile(r"(?<!\\)\|")
@@ -80,10 +84,19 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in _CELL_SPLIT.split(line.strip().strip("|"))]
 
 
+def is_create(text: str) -> bool:
+    """True when the lowercased cell leads with a create keyword or names a new file.
+
+    `Change Responsibility` reads `Label: text`, so only the leading word (or an explicit
+    creation phrase) signals a new file; "new options" in a `Modify` row does not.
+    """
+    return bool(CREATE_LEAD_RE.search(text) or CREATE_PHRASE_RE.search(text))
+
+
 def change_kind(responsibility: str) -> str:
     """Return `Create`, `Delete`, or `Modify`; a create hint wins over a delete hint."""
     text = responsibility.lower()
-    if any(hint in text for hint in CREATE_HINTS):
+    if is_create(text):
         return "Create"
     if any(hint in text for hint in DELETE_HINTS):
         return "Delete"

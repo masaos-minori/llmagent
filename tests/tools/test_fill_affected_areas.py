@@ -104,6 +104,13 @@ def _plan(root: Path, rows: list[tuple[str, str]], affected: str = "") -> Path:
         ("remove the shim", "Delete"),
         ("Edit the parser", "Modify"),
         ("create and remove", "Create"),
+        ("Update the row with the new options", "Modify"),
+        ("Modify: update the row with the new evidence", "Modify"),
+        ("Modify (generated): regenerate the manifest", "Modify"),
+        ("renewed", "Modify"),
+        ("Add the new module", "Create"),
+        ("New: file", "Create"),
+        ("(new) helper", "Create"),
     ],
 )
 def test_change_kind(text: str, expected: str) -> None:

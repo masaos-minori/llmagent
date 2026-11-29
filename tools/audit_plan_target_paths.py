@@ -13,7 +13,21 @@ import sys
 from pathlib import Path
 
 ROW_RE = re.compile(r"^\|\s*(`?)([^|`]+?)\1\s*\|([^|]*)\|")
-CREATE_HINTS = ("create", "new", "generated", "manifest;", "registry;")
+CREATE_TOKENS = ("manifest;", "registry;")
+CREATE_LEAD_RE = re.compile(r"^[\W_]*(create|new|generate|generated)\b")
+CREATE_PHRASE_RE = re.compile(
+    r"\bnew (file|module|test|document|doc|tool|script|section|directory|package)\b"
+    r"|\(new\)"
+)
+
+
+def _is_create(rest: str) -> bool:
+    """True when the lowercased cell leads with a create keyword or names a new file."""
+    return bool(
+        CREATE_LEAD_RE.search(rest)
+        or CREATE_PHRASE_RE.search(rest)
+        or any(token in rest for token in CREATE_TOKENS)
+    )
 
 
 def audit(path: Path) -> list[str]:
@@ -40,14 +54,14 @@ def audit(path: Path) -> list[str]:
             continue
         if target.startswith("registry/") and not Path(target).exists():
             # registry/ is a planned new directory; still report as create-only
-            if not any(h in rest for h in CREATE_HINTS):
+            if not _is_create(rest):
                 findings.append(f"{path.name}:{i}: missing (no create hint): {target}")
             continue
         if "/" not in target and "." not in target:
             continue
         if Path(target).exists():
             continue
-        if any(h in rest for h in CREATE_HINTS):
+        if _is_create(rest):
             continue
         findings.append(f"{path.name}:{i}: missing target path: {target}")
     return findings

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tools.audit_plan_target_paths import audit, main
+from tools.fill_affected_areas import change_kind
 
 HEADER = (
     "## Implementation Target Files\n"
@@ -170,3 +171,57 @@ def test_main_without_arguments_reads_plans_directory_in_sorted_order(
     assert lines[0].startswith("a.md:")
     assert lines[1].startswith("b.md:")
     assert lines[-1] == "2 finding(s) across 2 plan(s)."
+
+
+@pytest.mark.parametrize(
+    "responsibility",
+    [
+        "Update the row with the new options",
+        "Modify: update the row with the new evidence",
+        "Modify (generated): regenerate the block",
+        "renewed",
+    ],
+)
+def test_a_create_word_inside_a_modify_row_does_not_exempt(
+    responsibility: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    plan = _plan(tmp_path, [_row("scripts/z.py", responsibility=responsibility)])
+    assert audit(plan) == [
+        f"plan.md:{FIRST_ROW_LINE}: missing target path: scripts/z.py"
+    ]
+
+
+@pytest.mark.parametrize(
+    "responsibility",
+    ["Create the tool", "New: file", "generated block", "Add the new module"],
+)
+def test_a_leading_keyword_or_creation_phrase_exempts(
+    responsibility: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    plan = _plan(tmp_path, [_row("scripts/z.py", responsibility=responsibility)])
+    assert audit(plan) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Create the tool",
+        "New file",
+        "generated block",
+        "Add the new module",
+        "(new) helper",
+        "Update the row with the new options",
+        "Modify: update the row with the new evidence",
+        "Modify (generated): regenerate the manifest",
+        "renewed",
+        "Edit the parser",
+    ],
+)
+def test_both_tools_agree_on_a_create_signal(
+    text: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    exempt = audit(_plan(tmp_path, [_row("scripts/q.py", responsibility=text)])) == []
+    assert exempt == (change_kind(text) == "Create")
