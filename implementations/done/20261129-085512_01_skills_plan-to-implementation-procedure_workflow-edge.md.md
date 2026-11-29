@@ -60,8 +60,8 @@ The section exists above `### Final report: full form`, contains the four items,
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `### Step 4: append_plan_work_items.py` section to `workflow-edge.md` | Pending | — | — | |
-| 2 | Run the skill checkers (`tools/check_skill_size.py`, `check_skills_references.py`, `check_skills_heading_cycles.py`) | Pending | — | — | |
+| 1 | Add the `### Step 4: append_plan_work_items.py` section to `workflow-edge.md` | Completed | 20261129-091014 | 20261129-091014 | Changed skills/plan-to-implementation-procedure/workflow-edge.md; stale check clean |
+| 2 | Run the skill checkers (`tools/check_skill_size.py`, `check_skills_references.py`, `check_skills_heading_cycles.py`) | Completed | 20261129-091014 | 20261129-091014 | N/A: documentation-only change; skill and tool checkers (check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync) pass; full suite: 3 baselined git MCP failures only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

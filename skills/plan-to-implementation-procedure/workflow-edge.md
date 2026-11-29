@@ -110,6 +110,30 @@ the same pass, breaking the "one shared timestamp per pass" guarantee.
   Pending --notes "Gated: ..."` only while that row's Notes is empty (the call appends).
   The owner decides the order and clears the marker, not this workflow.
 
+### Step 4: append_plan_work_items.py
+
+`uv run python tools/append_plan_work_items.py {prefix} {plan_path}` verifies one document
+per code or standalone row, companion coverage and exclusivity, one target file per document,
+`Pending` Execution Status, and the phase each document names against the phases citing its
+row, then writes the `### Work Items Created` rows (`--dry-run` writes nothing).
+
+It does not check, so Step 4's checklist still applies (by hand, or `tools/finalize_procedures.py`):
+- `tools/check_workitem_traceability.py --plan-coverage`;
+- that no file outside `Implementation Target Files` was added;
+- the Plan's `### Execution Status` updates (`manage_workitem_stage.py set-step-status`);
+- the `Needs confirmation` caveats in each document's `Assumptions`;
+- rows covered by an earlier pass (`Already implemented`, `Partially implemented`): it
+  reports them as `rows with no document`.
+
+Known refusals on 2026-11-29 (the Issue flowopt014, append-work-items-current-formats, fixes
+them): it compares the backticked `File Path` cell with the document's unbackticked target; it
+requires `**Release unit**: ... (Phase N)`, which current documents lack; its path pattern
+omits `skills/`, `rules/`, `prompts/`, `issues/`.
+
+A refusal naming one of these parser causes allows the direct edit once Step 4's checklist is
+verified by hand. A finding that is a real coverage failure is `Blocked` per Step 4, not a
+reason to edit by hand.
+
 ### Final report: full form
 
 Use this form when the cycle had any deviation named in `workflow.md` Final report.

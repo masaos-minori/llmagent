@@ -457,8 +457,9 @@ leaving it `Pending` silently.
 Add one row to the Plan's `### Work Items Created` table for each procedure document
 generated this cycle (replacing the placeholder row on the first one): Item ID = the
 document's repository-relative path, Related Step = the mapped step number(s), Type =
-`Procedure`, Status = `Pending`, Owner and Due Date = `—`. Adding these rows is a direct
-edit. Updating their Status after execution is done by `uv run python
+`Procedure`, Status = `Pending`, Owner and Due Date = `—`. Prefer `uv run python tools/append_plan_work_items.py {prefix} {plan_path}`, which checks
+the pass and writes the rows; on a refusal or absence, edit directly (`workflow-edge.md`
+"Step 4: append_plan_work_items.py"). Updating their Status after execution is done by `uv run python
 tools/close_procedures_batch.py` (see `skills/code-implementation/workflow.md` Step 7).
 `tools/manage_workitem_stage.py close-batch` finds the owning
 Plan first by the `implementations/<prefix>_` text in the Plan, and only otherwise by a

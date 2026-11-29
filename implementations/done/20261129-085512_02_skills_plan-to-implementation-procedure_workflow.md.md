@@ -59,8 +59,8 @@ Step 4 names the tool as preferred with the direct edit as fallback and points t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the hand-edit sentence in `workflow.md` Step 4 | Pending | — | — | |
-| 2 | Run the skill checkers and confirm at most 34853 B | Pending | — | — | |
+| 1 | Replace the hand-edit sentence in `workflow.md` Step 4 | Completed | 20261129-091014 | 20261129-091014 | Changed skills/plan-to-implementation-procedure/workflow.md; stale check clean |
+| 2 | Run the skill checkers and confirm at most 34853 B | Completed | 20261129-091014 | 20261129-091014 | N/A: documentation-only change; skill and tool checkers (check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync) pass; full suite: 3 baselined git MCP failures only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

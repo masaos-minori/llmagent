@@ -56,8 +56,8 @@ Both rows state the workflow use; the sync checker exits 0.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the two `append_plan_work_items.py` rows | Pending | — | — | |
-| 2 | Run `tools/check_tool_descriptions_sync.py` | Pending | — | — | |
+| 1 | Edit the two `append_plan_work_items.py` rows | Completed | 20261129-091014 | 20261129-091014 | Changed tools/TOOL_DESCRIPTIONS.md; stale check clean |
+| 2 | Run `tools/check_tool_descriptions_sync.py` | Completed | 20261129-091014 | 20261129-091014 | N/A: documentation-only change; skill and tool checkers (check_skill_size, check_skills_references, check_skills_heading_cycles, check_tool_descriptions_sync) pass; full suite: 3 baselined git MCP failures only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
