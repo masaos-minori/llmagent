@@ -54,7 +54,7 @@ table — no other file may be treated as a modification target.
 | `docs/10_adr/adr_01_index.md` | Flip the ADR-002 INV-04 matrix row and move the Pipeline Mapping Summary group entry | Maintainer decision promotes the row to Blocking / Partial with cited evidence | REQ-001 / AC-001 | Row at :190; Partial cadence rule at :170; summary groups at :252-258 | `tests/tools/test_check_adr_invariant_matrix.py`, `tests/test_run_cited_adr_tests.py` | Verified |
 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Flip the `### Automated Tests` INV-04 row (Blocking Yes, cited Implementation cell); no other section touched | Matrix cross-check requires body-row evidence to match the index row | REQ-002 / AC-002 | Body row at :232 (`No` / `Not verified (no complete automated test proves the amended contract)`) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
 | `registry/manifests/invariant_coverage.yaml` | Regenerate from the index via `tools/generate_reference_table.py --manifests` | Manifest is derived data; hand-editing is prohibited | REQ-003 / AC-003 | Entry at :71-76 (`gate: Non-Blocking`, `status: Not verified`); generator reads index rows at `tools/generate_reference_table.py:930-960` | `tests/tools/test_generate_reference_table.py` | Verified |
-| `tools/_docs_size_exceptions.py` | Re-accept the `adr_01_index.md` size ceiling at the new measured byte count with a dated comment | Index sits exactly at its ceiling (47164 B); growth trips `check_docs_structure.py` | REQ-004 / AC-004 | Exception entry at :137 with re-acceptance comment at :134-136 | `tests/test_docs_structure.py` (area docs gate) | Verified |
+| `tools/_docs_size_exceptions.py` | Re-accept the `adr_01_index.md` size ceiling at the new measured byte count with a dated comment | Index sits exactly at its ceiling (47164 B); growth trips `check_docs_structure.py` | REQ-004 / AC-004 | Exception entry at :137 with re-acceptance comment at :134-136 | `tests/tools/test_check_docs_structure.py` (corrected 2026-11-29 by `plan-to-implementation-procedure` Step 3a: `tests/test_docs_structure.py` does not exist in this repository) | Verified |
 | `tests/test_run_cited_adr_tests.py` | Update the pinned unique cited-node count and its dated comment | The flip adds three new cited nodes to the index | REQ-005 / AC-005 | Pin at :163 (`== 107`) with dated comment at :159-162 | `tests/test_run_cited_adr_tests.py` (this file's own tests) | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
@@ -96,14 +96,14 @@ glob patterns, components, file groups, or vague phrases.
 - `AC-001` (REQ-001): `uv run python tools/check_adr_invariant_matrix.py` exits 0 with the INV-04 row `Blocking` / `Partial` carrying `Cadence:` and `Expected evidence:`; the Pipeline Mapping Summary lists `ADR-002 INV-04` only under `CI (pull request), Partial`.
 - `AC-002` (REQ-002): the matrix checker reports no forward/reverse evidence WARNING for ADR-002 INV-04; the body row carries the same three citations and Blocking `Yes`.
 - `AC-003` (REQ-003): the regenerated manifest entry reads `gate: Blocking`, `status: Partial`; entry count remains 64; `uv run python tools/generate_reference_table.py --check` exits 0 and a second `--manifests` run leaves the file unchanged.
-- `AC-004` (REQ-004): `uv run python tools/check_docs_structure.py --area docs/10_adr` produces no finding for `adr_01_index.md` (the pre-existing Front Matter area findings on `db_*`/`deployment_*`/`security_*` files at HEAD are the unchanged baseline, not this Plan's target).
+- `AC-004` (REQ-004): `uv run python tools/check_docs_structure.py docs/10_adr/adr_01_index.md` exits 0 (the flag form `--area docs/10_adr` compares Front Matter `area` values and reports unrelated `db_*`/`deployment_*`/`security_*` findings; corrected 2026-11-29 by `plan-to-implementation-procedure` Step 3a, per the precedent note in `implementations/done/20261129-154534_04_tools__docs_size_exceptions.py.md`).
 - `AC-005` (REQ-005): `uv run pytest tests/test_run_cited_adr_tests.py` passes with the updated pinned count and `test_all_cited_files_exist_on_disk` green.
 - `AC-006`: the full suite `uv run pytest` adds no failure beyond the recorded HEAD baseline (pre-existing `tests/integration/test_http_lifecycle_env_allowlist_integration.py` local-state failure).
 
 ## Tests
 - REQ-001/REQ-002: `uv run pytest tests/tools/test_check_adr_invariant_matrix.py -q` and `uv run python tools/check_adr_invariant_matrix.py` (gate) must pass after rows 1-2.
 - REQ-003: `uv run pytest tests/tools/test_generate_reference_table.py -q`; regeneration idempotence via a second `--manifests` run producing no diff.
-- REQ-004: `uv run python tools/check_docs_structure.py --area docs/10_adr` finding-set compared against the HEAD baseline.
+- REQ-004: `uv run python tools/check_docs_structure.py docs/10_adr/adr_01_index.md` exits 0 with the raised ceiling (the `--area docs/10_adr` flag form compares Front Matter `area` values and reports unrelated findings; corrected 2026-11-29 by Step 3a).
 - REQ-005: `uv run pytest tests/test_run_cited_adr_tests.py -q`.
 - No new test file is required: the changed values are asserted by the existing pinned tests and checker gates; the cited test nodes already exist and pass.
 
@@ -153,19 +153,22 @@ separate scope-of-record.
 - **Overlap judgment**: the in-flight Plans `adrr008`-`adrr012` all list `docs/10_adr/adr_01_index.md` as a target; this Plan edits a distinct table row and a distinct summary group. `tools/check_plan_target_overlaps.py` at freeze (2026-11-29): report-only, exit 0; `adrr008` and `adrr009` already target `docs/10_adr/adr_01_index.md`, `registry/manifests/invariant_coverage.yaml`, `tests/test_run_cited_adr_tests.py`, and `tools/_docs_size_exceptions.py` at the same time (that file is shared by four Frozen Plans). Judgment: compatible — each Plan edits distinct matrix rows/manifest entries, and the ceiling and pinned-count values are measured at implementation time rather than copied across Plans, so each sequential edit re-accepts the then-current value. Proceeds with rebase onto origin before push.
 
 ## Implementation steps
-Release unit declared below; each Phase touches exactly the frozen-table row(s) it cites.
+Release unit declared below; each Phase touches exactly the frozen-table row(s) it cites. Each Phase's
+first bullet cites its target `File Path` in backticks (corrected 2026-11-29 by
+`plan-to-implementation-procedure` Step 3a: `tools/append_plan_work_items.py` maps a row to its phase
+from backticked paths in the step bullets, not from the Phase heading).
 
 1. **Phase 1: Index row flip** (REQ-001; `docs/10_adr/adr_01_index.md`)
-   - [ ] Rewrite the ADR-002 INV-04 row: Gate `Blocking`; Verification Status cell starting `Partial`, citing the three boundary-test nodes in backticks, carrying `Cadence:`, `Expected evidence:`, and `Owner:` fields (format precedent at index `:198`).
+   - [ ] Rewrite the ADR-002 INV-04 row of `docs/10_adr/adr_01_index.md`: Gate `Blocking`; Verification Status cell starting `Partial`, citing the three boundary-test nodes in backticks, carrying `Cadence:`, `Expected evidence:`, and `Owner:` fields (format precedent at index `:198`).
    - [ ] Move `ADR-002 INV-04` from the `Not verified` summary group to the `CI (pull request), Partial` group in the Pipeline Mapping Summary.
 2. **Phase 2: ADR-002 body evidence row** (REQ-002; `docs/10_adr/adr_02_01_002_platform-config-isolation.md`)
-   - [ ] Flip the `### Automated Tests` INV-04 row: Blocking `Yes`; Implementation cell citing the same three nodes with a Partial scope note. Touch no other section (invariant text, Approval, Known Deviations, front matter unchanged).
+   - [ ] Flip the `### Automated Tests` INV-04 row of `docs/10_adr/adr_02_01_002_platform-config-isolation.md`: Blocking `Yes`; Implementation cell citing the same three nodes with a Partial scope note. Touch no other section (invariant text, Approval, Known Deviations, front matter unchanged).
 3. **Phase 3: Manifest regeneration** (REQ-003; `registry/manifests/invariant_coverage.yaml`)
-   - [ ] Run `uv run python tools/generate_reference_table.py --manifests`; confirm the ADR-002 INV-04 entry (`gate: Blocking`, `status: Partial`), entry count 64, idempotent second run, and `--check` exit 0.
+   - [ ] Run `uv run python tools/generate_reference_table.py --manifests` to regenerate `registry/manifests/invariant_coverage.yaml`; confirm the ADR-002 INV-04 entry (`gate: Blocking`, `status: Partial`), entry count 64, idempotent second run, and `--check` exit 0.
 4. **Phase 4: Ceiling re-acceptance** (REQ-004; `tools/_docs_size_exceptions.py`)
-   - [ ] Measure the new `adr_01_index.md` byte size (UNK-01) and set the exception ceiling to the measured value with a dated re-acceptance comment matching the :134-137 format; run the docs structure gate and compare findings against the HEAD baseline.
+   - [ ] Measure the new `adr_01_index.md` byte size (UNK-01) and set the exception ceiling in `tools/_docs_size_exceptions.py` to the measured value with a dated re-acceptance comment matching the :134-137 format; run the docs structure gate and compare findings against the HEAD baseline.
 5. **Phase 5: Pinned citation count** (REQ-005; `tests/test_run_cited_adr_tests.py`)
-   - [ ] Measure the unique cited-node count (UNK-02, expected 110) with the test helper over the edited index and update the assertion plus its dated comment; run the file's tests.
+   - [ ] Measure the unique cited-node count (UNK-02, expected 110) with the test helper over the edited index and update the assertion in `tests/test_run_cited_adr_tests.py` plus its dated comment; run the file's tests.
 6. **Phase 6: Verification and commit**
    - [ ] Run the Validation plan below in full (targeted tests, matrix/manifest/docs gates, preservation expected-ERROR recording, full suite, diff-cover); deploy/scripts check: no `deploy.sh` line change (all files rsynced, `rules/env.md` Architecture).
    - [ ] Commit as one commit (release unit below) with the expected preservation ERRORs recorded in the message; `git-commit-and-sync` workflow.
@@ -179,7 +182,7 @@ Release unit declared below; each Phase touches exactly the frozen-table row(s) 
 | `docs/10_adr/adr_01_index.md` | Gate check | `uv run python tools/check_adr_invariant_matrix.py` | exit 0, no INV-04 finding (AC-001/AC-002) |
 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Gate check | `uv run python tools/check_adr_invariant_matrix.py` (body rules) | no Rule 1-5 finding for ADR-002 |
 | `registry/manifests/invariant_coverage.yaml` | Derived-data regeneration + drift gate | `uv run python tools/generate_reference_table.py --manifests` twice; `--check` | second run no-op; `gate: Blocking`, `status: Partial`; 64 entries (AC-003) |
-| `tools/_docs_size_exceptions.py` | Structure gate vs recorded baseline | `uv run python tools/check_docs_structure.py --area docs/10_adr` | no new finding for `adr_01_index.md`; pre-existing front-matter findings unchanged (AC-004) |
+| `tools/_docs_size_exceptions.py` | Structure gate on the changed file | `uv run python tools/check_docs_structure.py docs/10_adr/adr_01_index.md` | exit 0 with the raised ceiling (AC-004) |
 | `tests/test_run_cited_adr_tests.py` | Unit (own tests) | `uv run pytest tests/test_run_cited_adr_tests.py tests/tools/test_check_adr_invariant_matrix.py tests/tools/test_generate_reference_table.py -q` | all pass (AC-005) |
 | Cross-cutting (ADR docs) | Intentional-change ERROR record | `uv run python tools/check_adr_preservation.py` | expected `test citation added` ERRORs; recorded in the commit message per the 20261019-095521_01 precedent; not a gate blocker per `rules/tool-gates.md` trigger scope |
 | Whole repository | Full suite + diff coverage | `uv run pytest`; `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"` then `uv run coverage xml` and `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90` | no new failure beyond the HEAD baseline (AC-006); diff-cover pass (no `scripts/` lines changed) |
@@ -199,12 +202,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: index row flip (REQ-001) | Pending | — | — | |
-| 2 | Phase 2: ADR-002 body evidence row (REQ-002) | Pending | — | — | |
-| 3 | Phase 3: manifest regeneration (REQ-003) | Pending | — | — | |
-| 4 | Phase 4: ceiling re-acceptance (REQ-004) | Pending | — | — | |
-| 5 | Phase 5: pinned citation count (REQ-005) | Pending | — | — | |
-| 6 | Phase 6: verification and commit | Pending | — | — | |
+| 1 | Phase 1: index row flip (REQ-001) | In Progress | 2026-11-29 | — | procedure generated 20261129-193507_01; execution pending |
+| 2 | Phase 2: ADR-002 body evidence row (REQ-002) | In Progress | 2026-11-29 | — | procedure generated 20261129-193507_02; execution pending |
+| 3 | Phase 3: manifest regeneration (REQ-003) | In Progress | 2026-11-29 | — | procedure generated 20261129-193507_03; execution pending |
+| 4 | Phase 4: ceiling re-acceptance (REQ-004) | In Progress | 2026-11-29 | — | procedure generated 20261129-193507_04; execution pending |
+| 5 | Phase 5: pinned citation count (REQ-005) | In Progress | 2026-11-29 | — | procedure generated 20261129-193507_05; execution pending |
+| 6 | Phase 6: verification and commit | Pending | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -214,7 +217,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-193507_01_docs_10_adr_adr_01_index.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261129-193507_02_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-193507_03_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-193507_04_tools__docs_size_exceptions.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261129-193507_05_tests_test_run_cited_adr_tests.py.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -236,3 +243,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Confirmed state (64 entries); manifest entry `:71-76` | `registry/manifests/invariant_coverage.yaml` | Phase 3 | AC-003 | `tools/generate_reference_table.py --check`; `tests/tools/test_generate_reference_table.py` | Planned |
 | REQ-004 | Constraints (same-commit ceiling re-acceptance); exception `:137` | `tools/_docs_size_exceptions.py` | Phase 4 | AC-004 | `tools/check_docs_structure.py --area docs/10_adr` | Planned |
 | REQ-005 | Constraints (update pinned count 107); pin `:163` | `tests/test_run_cited_adr_tests.py` | Phase 5 | AC-005 | `uv run pytest tests/test_run_cited_adr_tests.py` | Planned |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-193507 -->

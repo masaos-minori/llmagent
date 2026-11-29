@@ -94,7 +94,7 @@ globs, or file groups.
 ## Acceptance Criteria
 - `AC-001`: ADR-002 `### Approval Record` carries exactly one new bullet after the third existing bullet, and the three existing bullets are byte-identical to their pre-edit text.
 - `AC-002`: The new bullet uses the non-pending form and cites no `AAL-NNN` ID; `uv run python tools/check_adr_structure.py` exits 0.
-- `AC-003`: `uv run python tools/check_docs_structure.py --area docs/10_adr` reports no new finding for `adr_02_01_002_platform-config-isolation.md` (the area already reports pre-existing Front Matter findings unrelated to this file), and the measured post-edit file size stays under 32768 B.
+- `AC-003`: `uv run python tools/check_docs_structure.py docs/10_adr/adr_02_01_002_platform-config-isolation.md` exits 0 (the flag form `--area docs/10_adr` compares Front Matter `area` values and exits 1 on unrelated `db_*`/`deployment_*`/`security_*` findings; corrected 2026-11-29 by `plan-to-implementation-procedure` Step 3a after measuring both forms), and the measured post-edit file size stays under 32768 B.
 - `AC-004`: The commit containing this bullet also contains the five gate-promotion target-file changes, and its message names the expected `tools/check_adr_preservation.py` findings; `uv run python tools/check_adr_preservation.py` reports no finding other than the expected `Approval` and test-citation ones.
 - `AC-005`: No other `docs/*.md` file, `registry/manifests/`, or `tools/` file is modified by this Plan's procedures.
 
@@ -142,7 +142,7 @@ No new test file: this Plan changes one documentation file only.
 |---|---|---|---|
 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Document gate | `uv run python tools/check_adr_structure.py` | exit 0: the non-pending bullet with no ledger ID is legal (AC-002) |
 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Preservation gate, run deliberately for the record | `uv run python tools/check_adr_preservation.py` | findings limited to the expected `Approval`-section and test-citation ones, each named in the commit message (AC-004) |
-| `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Size and structure gate | `uv run python tools/check_docs_structure.py --area docs/10_adr` | no new finding for this file; post-edit size under 32768 B (AC-003) |
+| `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Size and structure gate | `uv run python tools/check_docs_structure.py docs/10_adr/adr_02_01_002_platform-config-isolation.md` | exit 0; post-edit size under 32768 B (AC-003) |
 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Reference and deviation gates | `uv run python tools/check_adr_reference.py`; `uv run python tools/check_known_deviation_sync.py` | exit 0: the bullet adds no reference and no ledger ID |
 | Checker tests | Unit | `uv run pytest tests/tools/test_check_adr_structure.py tests/tools/test_check_adr_preservation.py tests/tools/test_check_docs_structure.py -q` | all pass |
 | Repository diff | Fast gate suite before commit | `uv run python tools/run_validation_gates.py` | all selected gates Pass |
@@ -163,8 +163,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: generate the procedure before the gate-promotion procedures | Pending | — | — | REQ-004 ordering |
-| 2 | Phase 2: apply the approval-record bullet (REQ-001, REQ-002, REQ-003) | Pending | — | — | one-line diff |
+| 1 | Phase 1: generate the procedure before the gate-promotion procedures | Completed | 2026-11-29 | 20261129-195417 | REQ-004 ordering procedure generated: implementations/20261129-195417_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md |
+| 2 | Phase 2: apply the approval-record bullet (REQ-001, REQ-002, REQ-003) | In Progress | 2026-11-29 | — | one-line diff procedure generated 20261129-195417; execution pending (same commit as adrr013) |
 | 3 | Phase 3: validate, commit as the shared release unit, archive | Pending | — | — | one commit with `adrr013` |
 
 ### Blocker Log
@@ -177,6 +177,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 |---------|--------------|------|--------|-------|----------|
 | adrr013 | 1 | Plan | Open (unimplemented) | Repository owner | — |
 | adrr016 | 3 | Issue | Open (unplanned) | Repository owner | — |
+| implementations/20261129-195417_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -197,3 +198,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Constraints bullets 1-3; Acceptance Criteria bullet 1 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Phase 2 | AC-002 | `tools/check_adr_structure.py` | Pending |
 | REQ-003 | Constraints bullet 5 (size note) | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Phase 2 | AC-003 | `tools/check_docs_structure.py --area docs/10_adr` | Pending |
 | REQ-004 | Required Changes bullet 2; Constraints bullet 4; Acceptance Criteria bullets 3-4; AI Implementation Instruction | `docs/10_adr/adr_02_01_002_platform-config-isolation.md` | Phase 1, Phase 3 | AC-004 | `tools/check_adr_preservation.py`; `git show --stat` | Pending |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-195417 -->
