@@ -20,7 +20,8 @@ Strip backticks from the path cell in `parse_rows`, and test with a backticked a
 
 ## Target Files or Areas
 - `tools/check_plan_target_rows.py`
-- `tests/tools/test_check_plan_target_rows.py`
+- `tests/tools/test_check_plan_target_rows.py` (new)
+- `tools/TOOL_DESCRIPTIONS.md`
 
 ## Required Changes
 - Strip backticks from `cells[0]`.
@@ -45,7 +46,7 @@ N/A: no document names the defect.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether a test file `tests/tools/test_check_plan_target_rows.py` already exists (check first).
+- Answered 2026-11-29 (issue-to-plan): no test module exists, so the Plan creates it. The verification also found three more defects in the same parsing and output: `seq` is 0-indexed (a procedure's `seq` is 1-indexed), no per-row lines are printed although the docstring and the tool row promise them, and `Related Tests` is split on `,` only (3 of 281 recent cells use `;`). Over 111 archived Plans the reported document count equals the archived procedure count for 56 Plans today and 68 after the backtick fix.
 
 ## AI Implementation Instruction
 Change parsing only.

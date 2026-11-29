@@ -48,7 +48,8 @@ Yes. The `fill_affected_areas.py` row of `tools/TOOL_DESCRIPTIONS.md`.
 Depends on the flowopt004 Plan landing first.
 
 ## Unresolved Questions
-- `不明`: whether a row such as "Remove X and add Y" should be `Delete` or `Modify`.
+- Decided 2026-11-29 (issue-to-plan): `Modify` unless the cell names a file (adding is a modification).
+- Verified 2026-11-29: a leading-keyword rule alone is not enough (of 332 rows that start with `delete` or `remove`, 235 name files that still exist); the Plan uses a leading keyword plus a file noun within five words, or the `Delete` label (flagged rows over all Plans: 619 to 53; the 7 `Delete` rows of the active Plans are all wrong today and become `Modify`).
 
 ## AI Implementation Instruction
 Change matching only; stop and report if the comparison shows a row that was right before and is wrong after.
