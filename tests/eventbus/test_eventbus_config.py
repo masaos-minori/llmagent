@@ -909,7 +909,7 @@ def _retention_config(**overrides: object) -> EventBusConfig:
         "auth_token": "test-token",
     }
     kwargs.update(overrides)
-    return EventBusConfig(**kwargs)  # type: ignore[arg-type]
+    return EventBusConfig(**kwargs)  # type: ignore[arg-type]  # — kwargs is a heterogeneous dict assembled for the test
 
 
 def test_retention_fields_defaults() -> None:
