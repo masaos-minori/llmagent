@@ -871,8 +871,11 @@ def _stub_git(
     pid_file = tmp_path / "pid"
     release = tmp_path / "release"
     applied = tmp_path / "applied"
+    # The marker commit carries its own identity: a host without a global git identity
+    # (no user.name/user.email) makes a bare `git commit` fail, so `touch` never runs.
+    identity = "-c user.name=Test -c user.email=test@example.invalid"
     apply_line = (
-        f'    "{real_git}" -C "{repo_dir}" commit -m marker --allow-empty '
+        f'    "{real_git}" -C "{repo_dir}" {identity} commit -m marker --allow-empty '
         f"&& touch {applied}\n"
         if apply_marker
         else ""

@@ -1162,6 +1162,11 @@ class TestPerOperationPostconditions:
     ) -> None:
         """Two diverged histories that conflict on the same file leave unmerged blobs."""
         repo = git.Repo(working_repo)
+        # A host without a global git identity makes `git merge` abort before it writes
+        # the conflict, so the repository carries its own identity.
+        with repo.config_writer("repository") as writer:
+            writer.set_value("user", "name", "Test")
+            writer.set_value("user", "email", "test@example.invalid")
         master = repo.active_branch.name
         path = Path(working_repo) / "conflict.txt"
         path.write_text("base")
