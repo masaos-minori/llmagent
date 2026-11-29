@@ -92,8 +92,8 @@ and the deletion without the marker leaves the module unclassified.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the baseline line named in Procedure/Method | Pending | — | — | |
-| 2 | Run the documentation and gate checks named in Validation plan | Pending | — | — | |
+| 1 | Delete the baseline line named in Procedure/Method | Completed | 20261129-163817 | 20261129-164113 | Files: tools/test_taxonomy_baseline.txt baseline line deleted; 246 lines / 239 entries line removed by module-path match; 246 lines / 239 entries confirmed line removed by module-path match; 246 lines / 239 entries confirmed |
+| 2 | Run the documentation and gate checks named in Validation plan | Completed | 20261129-164113 | 20261129-164910 | check_test_taxonomy exit 0 (procedure 01 finding 4 closed); 246 lines / 239 entries; tests/tools/test_check_test_taxonomy.py 22 passed; run_validation_gates fast all Pass; testmon N/A for a .txt data change (test named in validation plan); step5/6 N/A: no docs/00_index.md task-scope mapping for tools/test_taxonomy_baseline.txt; row stays In Progress until end-of-batch run end-of-batch run passed: 16683 passed / 4 skipped, 0 new failures vs baseline (compare_test_baseline), diff-cover >=90 pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

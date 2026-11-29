@@ -124,7 +124,6 @@ tests/agent/test_resource_shutdown_coordinator.py	issues/done/20261119-145310_cl
 tests/agent/test_retry_helper.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_safety_tier_single_source.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_secrets_masker.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_security_audit_config_isolation.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_session_correlation_refresh.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_session_memory_boundary.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_session_message_repo.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

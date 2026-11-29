@@ -72,8 +72,11 @@ because `tools/test_taxonomy_baseline.txt` is a plan target row, not a test comp
   `from shared.mcp_config import _MCP_SERVER_KEYS`; assert the secret-bearing keys appear
   only as `${ENV:...}` references (`scripts/shared/config_utils.py:24-40`), so no literal
   credential value lives in Agent-owned configuration.
-- `REQ-002` test: build a module-local helper that patches the three config-only checks in
-  `agent.startup_validation` and runs `StartupValidationPipeline(ctx, MagicMock()).check_config()`
+- `REQ-002` test: build a module-local helper that patches the two module-level config checks
+  `check_config` runs besides its inline `mcp_auth` check (`agent.startup_validation.check_routing_safety_tiers`,
+  `agent.startup_validation._check_component_mandatoriness`, the same pair the existing helper
+  `_run_check_config` patches; correction from Step 3a verification 2026-11-29) and runs
+  `StartupValidationPipeline(ctx, MagicMock()).check_config()`
   with `ctx.cfg.mcp.mcp_servers` set to an enabled offender
   (`MagicMock(auth_token="", is_disabled=False)`), the same shape
   `tests/agent/test_startup_validation.py` uses at line 411; assert the `mcp_auth` outcome is
@@ -142,9 +145,9 @@ because `tools/test_taxonomy_baseline.txt` is a plan target row, not a test comp
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `pytestmark` (new), the requirement citation, and the three tests per Procedure/Method/Details | Pending | — | — | |
-| 2 | Prove each new assertion fails under a temporary violation and restore the file (`AC-1`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | |
+| 1 | Add `pytestmark` (new), the requirement citation, and the three tests per Procedure/Method/Details | Completed | 20261129-162938 | 20261129-164010 | Step 3b correction applied: helper patches the two module-level config checks besides inline mcp_auth. Files: tests/agent/test_security_audit_config_isolation.py 3 new tests + pytestmark + citation applied incident log: git checkout -- restore after mutation wiped the uncommitted implementation; recovered by rewriting the file; mutations 2-3 reverted by targeted edits instead |
+| 2 | Prove each new assertion fails under a temporary violation and restore the file (`AC-1`) | Completed | 20261129-164010 | 20261129-164910 | AC-1 proven: M1 foreign key in TOML copy -> foreign_keys FAIL; M2 non-empty offender token -> OK-vs-FATAL FAIL; M3 injected fatal for empty control token -> OK assertion FAIL; all restored. Unrelated pre-existing failure: test_http_lifecycle_env_allowlist_integration.py::TestMinimalEnvironmentStartsEveryServer::test_each_subprocess_server_starts_under_filtered_env reproduces on HEAD with changes stashed (local mdq.sqlite schema drift), integration-marked, deselected by the full-suite -m filter end-of-batch run passed: 16683 passed / 4 skipped, 0 new failures vs baseline (compare_test_baseline), diff-cover >=90 pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261129-164010 | 20261129-164910 | ruff format+check pass; lint-imports 6 kept; check_mock_patch_targets clean; check_test_taxonomy reports expected finding 4 until procedure 02; mypy not applicable (tests/agent outside mypy files set) step5/6 N/A: no docs/00_index.md task-scope mapping for tests/agent/test_security_audit_config_isolation.py; module tests 5 passed; contract selection includes the module end-of-batch full-suite run passed (16683 passed, 4 skipped); run_validation_gates fast all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
