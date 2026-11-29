@@ -103,10 +103,10 @@ so a value change here is the whole change; no lookup code is added.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 15 covers the tier statement |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-155127 | 20261129-173528 | Files: scripts/mcp_servers/mdq/mdq_tools.py, tests/mcp_servers/mdq/test_mdq_tool_schema.py Tier declaration (Phase 2) and the dry_run schema property (Phase 3) landed in one pass, ahead of rows 2-5: the property is only meaningful once the request field and the handler pass-through exist, and the unit gate for this row needs both. Completed at 20261129-172316 for the recorded pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-172316 | Companion row Same pass as Step 1: the schema test asserts the dry_run property for both write-tool schemas. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-172316 | run_validation_gates.py fast mode Pass; ruff format/check and mypy Success; targeted mdq run passes with row 7's tier pin renamed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 15 covers the tier statement N/A: no task-scope doc change for this file; the tier statement is written by docs row 14 and row 15. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

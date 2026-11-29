@@ -73,9 +73,9 @@ write tools from the tools that can escalate.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Docs checkers above |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation change |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-175125 | Anchors confirmed: the protected-path scope sentence at line 91, the evaluation-order statement at 48 unchanged. The two tools were added to the tool list in the order the procedure names; the sentence keeps its two-mechanism structure and no new vocabulary is introduced. The list states escalation outcomes, so the tools appear with the tools that resolve to high on a protected path in-jail, not with the tier-none examples. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-175125 | Docs checkers above check_docs_quality.py, check_docs_structure.py on this file, check_docs_consistency.py --domain agent: pass. The content-policy warning is a pre-existing finding in 23_agent/agent_14_reference-api-subpackages-generated.md, outside this row. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261129-175237 | This row is the documentation change Step 6 documentation validation passes for this row's change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

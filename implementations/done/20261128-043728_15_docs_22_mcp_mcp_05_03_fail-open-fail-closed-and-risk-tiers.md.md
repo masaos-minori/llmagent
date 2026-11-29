@@ -32,9 +32,14 @@ counts with the new mdq write tier.
 1. Add the two mdq write tools to the Dry-Run Support list sentence (line 71).
 2. Remove `index_paths` from the `WRITE_SAFE` example row (line 86) and add `index_paths` and
    `refresh_index` to the `WRITE_DANGEROUS` example row (line 87).
-3. Update the reachability counts (line 90): 64 declared tiers become 39 `READ_ONLY`, 10 `WRITE_SAFE`,
-   14 `WRITE_DANGEROUS`, 1 `ADMIN`; the tier-`none` set becomes 49 tools; the prompt-capable set becomes
-   the 14 `WRITE_DANGEROUS` tools plus `shell_run`.
+3. Update the reachability counts (line 90): 64 declared tiers become 39 `READ_ONLY`, 9 `WRITE_SAFE`,
+   15 `WRITE_DANGEROUS`, 1 `ADMIN`; the tier-`none` set becomes 49 tools; the prompt-capable set stays
+   the 15 `WRITE_DANGEROUS` tools, which already include `shell_run`.
+
+   Corrected during verification against the shipped declarations: the pre-change inventory counts the
+   two mdq writes as `WRITE_SAFE`, so the post-change split is 9/15, not 10/14. `shell_run` declares
+   `WRITE_DANGEROUS` and is already inside the prompt-capable set; the document's existing "plus
+   `shell_run`" wording is kept as is because the count line itself does not name it.
 
 ### Method
 
@@ -78,9 +83,9 @@ counts with the new mdq write tier.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Docs checkers above |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation change |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-174319 | Anchors confirmed as written: the Dry-Run Support sentence at line 71, the two example rows at 86 and 87, the counts at line 90. Step 3 was corrected during verification before the edit: the shipped inventory is 39/9/15/1, so the post-change counts are 9 WRITE_SAFE and 15 WRITE_DANGEROUS, tier-none 49, not 10/14 and 49 with shell_run outside the 15; shell_run declares WRITE_DANGEROUS and is already inside the prompt-capable set, and the existing 'plus shell_run' wording was left unchanged. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-174319 | Docs checkers above check_docs_quality.py, check_docs_structure.py on this file, check_docs_consistency.py --domain mcp: all pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261129-175237 | This row is the documentation change Step 6 documentation validation passes for this row's change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

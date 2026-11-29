@@ -93,10 +93,10 @@ planned counts equal to the executed counts under unchanged inputs.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 16 records the contract |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-171000 | 20261129-172222 | Created the module with 4 groups: no-op (6), authorization (2), dispatch boundary (1), parity (4). Planned and executed counters are read through Mapping helpers because the service returns a union metadata shape; the shape assertion is what names a preview count in a failure message. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-172222 | This row is the test change 13 cases pass. No-op asserted by reading index_state and document rows through a separate connection, not by patching the writer. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-172222 | ruff format/check, mypy Success, bandit clean, test taxonomy and mock patch targets pass; 151 passed with the three named mdq modules. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 16 records the contract N/A: test-only row; no task-scope mapping. The contract is recorded by docs row 16. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

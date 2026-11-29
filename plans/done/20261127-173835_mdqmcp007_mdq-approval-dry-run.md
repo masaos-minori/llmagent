@@ -216,11 +216,11 @@ Design decisions (narrow `python-design` application):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization tests first | In Progress | — | — | Tier pins, tier-`NONE` provenance set, and preview fallback pinned before behavior change |
-| 2 | Phase 2: approval risk | In Progress | — | — | Tier declaration and per-mode risk tests |
-| 3 | Phase 3: dry-run contract and preview path | In Progress | — | — | `dry_run` on models and schemas, handler pass-through, decision split, parity tests |
-| 4 | Phase 4: preview display | In Progress | — | — | MDQ preview branch in the display formatter; audit path unchanged |
-| 5 | Phase 5: documentation and full validation | In Progress | — | — | Docs alignment, endpoint preview-seam check, full validation sequence |
+| 1 | Phase 1: characterization tests first | Completed | — | 20261129-180842 | Tier pins, tier-`NONE` provenance set, and preview fallback pinned before behavior change |
+| 2 | Phase 2: approval risk | Completed | — | 20261129-180842 | Tier declaration and per-mode risk tests |
+| 3 | Phase 3: dry-run contract and preview path | Completed | — | 20261129-180842 | `dry_run` on models and schemas, handler pass-through, decision split, parity tests |
+| 4 | Phase 4: preview display | Completed | — | 20261129-180842 | MDQ preview branch in the display formatter; audit path unchanged |
+| 5 | Phase 5: documentation and full validation | Completed | — | 20261129-180842 | Docs alignment, endpoint preview-seam check, full validation sequence |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -230,22 +230,22 @@ Design decisions (narrow `python-design` application):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261128-043728_01_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_02_scripts_mcp_servers_mdq_mdq_models.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_03_scripts_mcp_servers_mdq_indexer.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_05_scripts_mcp_servers_mdq_mdq_server.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_06_scripts_agent_tool_result_formatter.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_07_tests_mcp_servers_mdq_test_mdq_routing.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_09_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_10_tests_mcp_servers_mdq_test_mdq_dry_run.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_11_tests_agent_test_tool_policy.py.md` | 1, 2 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_12_tests_agent_test_tool_approval_risk.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_14_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_15_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_16_docs_22_mcp_mcp_04_04_mdq.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_17_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-043728_18_scripts_agent_tool_policy.py.md` | 2 | Procedure | Pending | — | — |
+| `implementations/20261128-043728_01_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_02_scripts_mcp_servers_mdq_mdq_models.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_03_scripts_mcp_servers_mdq_indexer.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_05_scripts_mcp_servers_mdq_mdq_server.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_06_scripts_agent_tool_result_formatter.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_07_tests_mcp_servers_mdq_test_mdq_routing.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_09_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_10_tests_mcp_servers_mdq_test_mdq_dry_run.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_11_tests_agent_test_tool_policy.py.md` | 1, 2 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_12_tests_agent_test_tool_approval_risk.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_14_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_15_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_16_docs_22_mcp_mcp_04_04_mdq.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_17_docs_23_agent_agent_06_02_tool-execution-and-approval-approval.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-043728_18_scripts_agent_tool_policy.py.md` | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

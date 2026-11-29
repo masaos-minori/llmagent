@@ -15,7 +15,8 @@ consistency.
 - The capability is read from the producer `TOOL_LIST` declaration, the same source the other pins
   in this file read.
 - `scripts/mcp_servers/mdq/mdq_tools.py` declares `none` for all seven mdq entries (lines 76, 110, 146,
-  175, 208, 226, 277), so the pin for the two write tools is the only value that changes.
+  179, 216, 234, 285 as of the current source; 175, 208, 226, 277 before row 1 added the `dry_run`
+  argument property), so the pin for the two write tools is the only value that changes.
 
 ## Design decisions
 
@@ -82,10 +83,10 @@ consistency.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 15 names the dry-run support list |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-170800 | Anchors 16-41 confirmed. Capability anchors corrected to 76/110/146/179/216/234/285 against the current source (175/208/226/277 shifted by row 1's dry_run property). One new test asserting both directions, matching the file's existing per-entry style. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-170800 | This row is the test change This row is the test change: test_write_tools_declare_dry_run_capability added at the end of the file, existing tests unchanged. pytest tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py: 7 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-170800 | run_validation_gates.py fast mode Pass; ruff format/check clean; mypy Success 648 files; lint-imports 6 kept; check_test_taxonomy and check_mock_patch_targets no findings. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261129-170800 | Docs row 15 names the dry-run support list No doc change in this row's scope: the dry-run support list is recorded by docs row 15, which is still pending. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

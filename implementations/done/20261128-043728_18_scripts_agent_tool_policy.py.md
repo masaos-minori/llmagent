@@ -78,9 +78,9 @@ Align the `classify_risk()` docstring's tier-`NONE` tool enumeration, which name
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Test change is row 11 |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs rows 15 and 17 state the same consequence |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-175131 | Anchor confirmed: the docstring is at line 459, the tier-NONE enumeration sentence at 464. Only the two mdq names were dropped; the sentence shape and the lookup-order wording are unchanged, and the paragraph was re-wrapped to match the existing docstring wrap width. move_file and the other tier-NONE names stay. No behavior change in this file. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-175131 | Test change is row 11 ruff format --check, ruff check, mypy, bandit pass. Targeted run tests/agent/test_tool_policy.py tests/agent/test_tool_approval_risk.py: 307 passed. run_validation_gates.py Pass. The docstring agrees with the row 11 test set and with rows 15 and 17. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs rows 15 and 17 state the same consequence N/A: the docstring change is this row's work; docs rows 15 and 17 state the same consequence from their own task-scope rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

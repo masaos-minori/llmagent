@@ -73,10 +73,10 @@ tier that maps to `medium`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 14 states the tier |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-165904 | Anchors 95-97 confirmed against the current source; local set renamed write_safe -> write_dangerous and the expected tier changed |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-173528 | This row is the test change This row is the test change: the tier pin rename is the change itself. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-165904 | uv run pytest tests/mcp_servers/mdq/test_mdq_routing.py: passed. ruff format/check clean. This resolves the red tier pin recorded in row 3's Step 3 notes |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 14 states the tier N/A: test-only row; no task-scope mapping. The tier statement is written by docs row 14. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

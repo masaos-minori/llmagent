@@ -85,10 +85,10 @@ Pass `dry_run` from the call arguments into the two MDQ write request models in 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | New dry-run tests are row 10 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 16 records the contract |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-165904 | Step 3b anchors corrected to 251 and 259. Pass-through implemented for both handlers |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-173528 | New dry-run tests are row 10 Row 10's dispatch-boundary case runs the handler pass-through through the TestClient preview seam. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-165904 | run_validation_gates.py fast mode Pass; ruff clean; mypy Success. Audit detail builder reads the planned mapping through its .get(..., 0) defaults as recorded in Compatibility; test_mdq_dry_run.py is row 10 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 16 records the contract N/A: no task-scope doc change for this file; the dry-run contract is recorded by docs row 16. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

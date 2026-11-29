@@ -101,10 +101,10 @@ the raw JSON dump.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion row 13 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 16 records the display rule |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-170538 | Anchors 109-131 confirmed. Branch keyed on the two tool names added before the JSON fallthrough; helper _preview_mdq_paths added below the other preview helpers. The Method's 'not a string' is read as 'no usable string value': a list argument is iterated per the Assumptions and a non-string element is skipped. Sample bounded at 10 entries and the whole string capped at the 300-char display ceiling, a value the procedure does not name. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-170538 | Companion row 13 9 mdq cases added: common root, representative sample bound, masked values, large path list, non-string elements skipped, mixed absolute/relative root, missing argument, refresh_index sharing the branch. Existing cases 199-226 unchanged. pytest tests/agent/test_tool_result_formatter.py tests/agent/test_tool_audit.py: 113 passed; test_tool_audit.py is the unchanged audit-shape guard (UNK-03). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-170538 | run_validation_gates.py fast mode Pass; ruff format/check clean; mypy Success 648 files; lint-imports 6 kept; check_test_taxonomy, check_mock_patch_targets, check_module_size no findings. Companion row 13 has no procedure file: its cases are the tests recorded in this row's companion section. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261129-170538 | Docs row 16 records the display rule No doc change in this row's scope: Out of scope names docs row 16 for the display rule, which is still to be written. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

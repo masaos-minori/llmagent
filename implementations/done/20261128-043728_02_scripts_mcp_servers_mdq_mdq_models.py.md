@@ -24,7 +24,7 @@ decided without having written anything.
 
 - The preview metadata is a separate model, not extra fields on `IndexPathsMetadata`: executed
   counts and planned counts describe different things and must not be conflated in one record.
-- The model is a `TypedDict` like `IndexPathsMetadata` (line 498), because the audit detail
+- The model is a `TypedDict` like `IndexPathsMetadata` (line 576), because the audit detail
   builder consumes metadata as a plain mapping.
 
 ## Alternatives considered
@@ -38,8 +38,8 @@ decided without having written anything.
 `scripts/mcp_servers/mdq/mdq_models.py`
 
 ### Procedure
-1. Add `dry_run: bool = False` to `IndexPathsRequest` (line 215) and `RefreshIndexRequest`
-   (line 221).
+1. Add `dry_run: bool = False` to `IndexPathsRequest` (line 236) and `RefreshIndexRequest`
+   (line 242).
 2. Add `PlannedOutcomeMetadata` (new) as a `TypedDict` after `IndexPathsMetadata`.
 
 ### Method
@@ -93,10 +93,10 @@ decided without having written anything.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Covered by row 10 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 16 names the planned-count fields |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-161615 | 20261129-164740 | Files: scripts/mcp_servers/mdq/mdq_models.py; Step 3b: line anchors corrected to 236/242/576 Step 3b anchors corrected to 236/242/576. Planned record reads the file-level counters per the user decision on the counter unit; the path-level counters on the planned tally have no field in this model (recorded in row 3 Details) |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-172316 | Covered by row 10 Row 10 created tests/mcp_servers/mdq/test_mdq_dry_run.py; the planned-record and dry_run-field assertions there cover this row (13 cases pass). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-161615 | 20261129-165904 | run_validation_gates.py fast mode Pass; mypy Success 648 files; check_module_size no findings; check_metadata_field_policy no findings. test_mdq_metadata_consistency.py 5 passed, tests/mcp_servers/mdq targeted run passes with the tier pin resolved by row 7 |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 16 names the planned-count fields N/A: no task-scope doc change for this file; the planned-count fields are recorded by docs row 16. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

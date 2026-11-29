@@ -94,10 +94,10 @@ path and the write path.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | New dry-run tests are row 10 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 16 names the planned fields |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-165904 | Step 3b anchors corrected to 287-298 and 300-314. The preview text helper lives in scripts/mcp_servers/mdq/index_decision.py (row 2's model is import-only and cannot hold a helper, and the service should not reimplement the counting display), so the service branch calls the preview entry point that returns text and metadata. Header wording uses the existing outcome_text() constants plus a 'Planned counts, not executed' line, per the user decision on the header. Lock and _validate_paths stay on both paths |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-173528 | New dry-run tests are row 10 Row 10 covers the dry_run branch and the planned metadata; test_mdq_service.py passes with it. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-165904 | run_validation_gates.py fast mode Pass; mypy Success 648 files; check_module_size no findings; ruff clean. test_mdq_service.py and test_mdq_metadata_consistency.py pass; test_mdq_dry_run.py is row 10, not yet written |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs row 16 names the planned fields N/A: no task-scope doc change for this file; the planned fields are recorded by docs row 16. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

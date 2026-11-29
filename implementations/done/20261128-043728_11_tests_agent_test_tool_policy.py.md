@@ -90,10 +90,10 @@ and force-escalation cases, so the policy tests describe the tier the tools now 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs rows 14 and 17 state the tier consequence |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-173528 | 20261129-173900 | Anchors confirmed: SHIPPED_NONE_TIER_TOOLS at line 2141 before the change, test_tier_none_short_circuits_escalation unchanged. The new cases build the registry entry with the declared paths scope key instead of the helper's stub path key, because _escalate_for_path() reads the registered key; the tier comes from PRODUCER_TIERS. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-173900 | This row is the test change Class TestMdqWriteToolTierProvenance added after TestTierNoneGapProvenance: 2 medium cases, 2 protected in-jail path cases, 1 force case (7 parametric cases). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-173900 | pytest tests/agent/test_tool_policy.py tests/agent/test_tool_approval_risk.py: 303 passed. Gates Pass; ruff clean; the 8 mypy errors in this file are pre-existing at HEAD (SimpleNamespace vs AgentContext) and outside the CI mypy scope. The two red pins recorded in the unit gate are resolved by this row. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs rows 14 and 17 state the tier consequence N/A: test-only row; no task-scope mapping. The consequence is written by docs rows 14, 15 and 17. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

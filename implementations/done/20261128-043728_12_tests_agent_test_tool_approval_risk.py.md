@@ -88,10 +88,10 @@ Add the per-mode approval-risk tests for the two MDQ write tools: index `medium`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs rows 14 and 17 state the consequence |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-173901 | 20261129-174013 | Anchors confirmed: TestClassifyRisk at line 111, the style reference test at 166, TestClassifyOperationType unchanged. Four cases added at the end of TestClassifyRisk; _make_cfg() carries SHIPPED_APPROVAL_PROTECTED_PATHS (mirrors config/agent.toml, includes /opt/) and PERMISSIVE_ALLOWED_ROOT, so the in-jail path is not denied before classification. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261129-174013 | This row is the test change This row is the test change: 4 cases, one per mode (index medium, refresh medium, forced refresh high, protected in-jail path high for both tools). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261129-174013 | pytest tests/agent/test_tool_approval_risk.py tests/agent/test_tool_policy.py: the two files plus test_tool_approval_preflight.py and test_tool_policy_comprehensive.py = 529 passed. ruff clean, mypy Success, gates Pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs rows 14 and 17 state the consequence N/A: test-only row; no task-scope mapping. The consequence is written by docs rows 14, 15 and 17. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
