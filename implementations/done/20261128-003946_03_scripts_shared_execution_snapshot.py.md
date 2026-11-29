@@ -47,11 +47,16 @@ Requirements: REQ-004 (the snapshot gains the mdq identity). Acceptance criterio
 ### Details
 - `mismatching_components` (line 211) names the new component automatically, so an audit row can
   distinguish an mdq schema change from a config-only change (AC-3).
+- Positions after the change: `COMPONENT_KEYS` 49-56, the new `_mdq_component` 175,
+  `build_execution_snapshot` 187, `mismatching_components` 230, the docstring component list 7-28.
 
 ### Companion test files
 - `tests/shared/test_execution_snapshot.py`
   - Procedure: the component-set assertion at line 103 gains `mdq_schema` (new); add a case that
     changes the canonical DDL text and shows the component value and the mismatch naming change.
+    Delivered: `test_mdq_component_carries_the_canonical_identity` (132) and
+    `test_canonical_shape_change_flags_only_mdq_schema` (196); the assertion is at 108 after the import
+    lines shifted.
   - Validation: `uv run pytest tests/shared/test_execution_snapshot.py` — the mdq identity is a named
     component and equality changes when the identity changes.
 
@@ -59,6 +64,16 @@ Requirements: REQ-004 (the snapshot gains the mdq identity). Acceptance criterio
 - Consumers are the companion test and the audit writers that name mismatching components; existing
   audit rows recorded before the change carry five components, so a comparison against a new snapshot
   reports the mdq component as added — the intended behavior (Plan Risk).
+- Finding during implementation: the blast radius is wider than "no consumer asserts the component set
+  shape". `snapshots_equal()` requires every `COMPONENT_KEYS` entry to be present on both sides, so the
+  five test modules that hardcode the component map as a fixture literal (`tests/shared/test_mcp_dedup.py`,
+  `tests/shared/test_mcp_dedup_metrics.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`,
+  `tests/integration/test_call_state_matrix_across_processes.py`, `tests/mcp_servers/test_health_response.py`)
+  stopped matching and gained `"mdq_schema"` in the same commit. The plan's claim holds for shape
+  assertions, not for the fixture literals.
+- The companion module stays `characterization` in `tools/test_taxonomy_baseline.txt:196`: the added cases
+  are new behavior, but reclassifying the module would require removing the baseline entry, which this
+  row does not decide.
 
 ## Security considerations
 - N/A: the component value is a hash of canonical DDL text; no path, secret, or row content is
@@ -86,10 +101,10 @@ Requirements: REQ-004 (the snapshot gains the mdq identity). Acceptance criterio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion `tests/shared/test_execution_snapshot.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `uv run lint-imports` included |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (row 18) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-125231 | 20261129-125231 | Phase 3 Phase 3 Implemented as written. `mdq_schema` added to COMPONENT_KEYS, `_mdq_component` added and called by build_execution_snapshot, docstring component list extended. Citations verified against the pre-implementation file (13-15, 44-50, 169, 7-21, 146, 211 all correct); post-implementation positions recorded in Details (49-56, 175, 187, 230). The helper returns the shared constant directly, so no monkeypatch seam is needed for the identity value; the companion test uses monkeypatch only to show the mismatch naming. |
+| 2 | Add or update tests per Validation plan | Completed | 20261129-125231 | 20261129-125231 | Companion `tests/shared/test_execution_snapshot.py` Companion test: component-set assertion gains mdq_schema (now line 108); two cases added — test_mdq_component_carries_the_canonical_identity (132) and test_canonical_shape_change_flags_only_mdq_schema (196). Test Classification: the added cases assert new behavior (AC-3), while the module remains `characterization` through tools/test_taxonomy_baseline.txt:196; reclassification would require removing the baseline entry, which this row does not decide. Blast radius beyond the plan's claim: 5 test modules hardcode the component map as a fixture literal and snapshots_equal requires every COMPONENT_KEYS entry present, so each literal gained "mdq_schema" — recorded in Compatibility considerations. tests/shared/test_execution_snapshot.py 34 passed; combined run with the fixture files 425 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-125231 | 20261129-125231 | `uv run lint-imports` included Fast gates pass (run_validation_gates: module size, docstrings, test taxonomy, docs gates, ruff format/check), mypy clean, `lint-imports` reports `shared-is-leaf` KEPT. Integration files touched by the fixture update: 16 failures are pre-existing and unrelated (`TypeError: ToolCallState.__init__() missing 1 required positional argument: 'args_hash'` in the test helper), 6 passed; these files are excluded from the default run by the integration marker. Full-suite pass deferred to the batch end per plan batch mode. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (row 18) N/A: docs task-scope mapping handled by the plan's doc procedure (row 18, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`), which corrects the count statement at line 159 to six and names the component in the same sentence. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

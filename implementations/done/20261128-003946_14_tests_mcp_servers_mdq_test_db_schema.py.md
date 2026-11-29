@@ -16,10 +16,14 @@ source). Acceptance criterion: AC-2.
   the deliverable.
 - The behavior is defined by rows 1 and 2; this document changes only the test file.
 - Plan 004's row for this file has no generated procedure document, and its column rename is not
-  implemented at current HEAD: `documents` still declares `content_hash`
-  (`scripts/mcp_servers/mdq/db_schema.py:32`), and the drift case in
-  `tests/mcp_servers/mdq/test_db_schema.py` (line 124) still drops `content_hash`. So this row adds the
-  FTS5 definition case on top of the test as it stands, not after a rename.
+  implemented at current HEAD: `documents` declares `source_content_hash`
+  (`scripts/mcp_servers/mdq/db_schema.py:33`), and the drift case in
+  `tests/mcp_servers/mdq/test_db_schema.py` (line 121, the drop at 126) drops `source_content_hash`. So
+  this row adds the FTS5 definition case on top of the test as it stands, not after a rename.
+- Test Classification: the file as a whole is a characterization file for `db_schema.py`, which is what its
+  docstring says; the two added cases are new behavior, because they pin a refusal the name-only comparison
+  did not produce before. `tests/mcp_servers/mdq` is not a classified area, so the taxonomy gate does not
+  apply here; the docstring names both parts so the distinction is recorded in the file.
 - The refusal message for an FTS5 entry is the one row 2 defines: `mdq.sqlite.chunks_fts: definition
   differ from the canonical schema`.
 - This file is also a target row of the mdqmcp010 plan; the Plan's dependency bullets order this Plan
@@ -80,10 +84,10 @@ source). Acceptance criterion: AC-2.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Phase 5 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: the comparison is documented by row 17 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-141909 | 20261129-141909 | Phase 5 Citations corrected before implementing: the drift case is at line 121 with the drop at 126 (the document said 124), the `documents` column is `source_content_hash` at `db_schema.py:33` (the document said `content_hash` at line 32), and the existing pins verified at lines 41 and 82. Test Classification recorded: the file is a characterization file, the two added cases are new-behavior pins, and `tests/mcp_servers/mdq` is not a CLASSIFIED_AREAS target so the taxonomy gate does not apply. The file docstring now names both parts. |
+| 2 | Add or update tests per Validation plan | Completed | 20261129-141909 | 20261129-141909 | This document is the test row Two cases added to TestFingerprintGate: a plain table named `chunks_fts` created over a canonical-shape database is refused with `mdq.sqlite.chunks_fts: definition differ from the canonical schema`, and a no-op `chunks_ai` body is refused with `mdq.sqlite.chunks: triggers differ`. Both go through `create_production_tables()` and build their own database in `tmp_path`. The canonical statements are imported from `shared.mdq_schema`, so the test holds no second copy of the DDL text. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-141909 | 20261129-141909 | Targeted run: 15 passed (13 existing + 2 new). ruff check and format clean. Fast gates pass (base master); module size under the 24576 B cap; docstrings pass; taxonomy pass; lint-imports all six contracts KEPT; mypy clean (484 files). Citation check reports no findings for this document after the corrections. Full-suite pass deferred to the batch end per plan batch mode. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: the comparison is documented by row 17 N/A: docs task-scope mapping handled by the plan's doc procedure (row 17). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

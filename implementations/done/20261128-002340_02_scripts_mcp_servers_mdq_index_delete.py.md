@@ -13,9 +13,12 @@ Requirements: REQ-001, REQ-003. Acceptance criterion: AC-2.
 ## Assumptions
 - Full form: this row changes key semantics for existing `index_state` rows and the helper's
   transaction behavior.
-- The canonical key string is `mtime:{path}` as produced by `scripts/mcp_servers/mdq/indexer.py`
-  (line 507); the helper uses the same string the writer stores, so no key-format change is
-  introduced (the Plan's Assumptions).
+- The canonical key string is `mtime:{path}` as produced by `scripts/mcp_servers/mdq/indexer.py` (line 499)
+  in `_refresh_changed_file()`; the helper uses the same string the writer stores, so no key-format
+  change is introduced (the Plan's Assumptions). Corrected 20261129: the plan cites `scripts/mcp_servers/mdq/indexer.py`
+  (line 316), which is a warning in `_validated_indexable_path()` and not the key construction; the key is
+  built at `scripts/mcp_servers/mdq/indexer.py` (line 499) in the incremental path and at 161 in the forced
+  path. The key construction was at 496 before row 3's postcondition docstring shifted the function down.
 - The FTS5 effect stays inside the caller's transaction: the `chunks_ad` trigger fires on the
   `chunks` statements (line 27 comment), so no separate FTS handling is added.
 - `tests/mcp_servers/mdq/test_index_delete.py` is this row's companion.
@@ -48,10 +51,15 @@ Requirements: REQ-001, REQ-003. Acceptance criterion: AC-2.
 
 ### Companion test files
 - `tests/mcp_servers/mdq/test_index_delete.py`
-  - Procedure: flip `TestIndexStateWildcardMatchIsCharacterizedAsIs` (lines 181-206) to the exact
-    key — deleting `a.md` leaves `a.md.bak` state — and move `TestCommitsTheTransaction` (line 209)
-    from pinning the helper commit to pinning caller-owned behavior; add the `%` and `_` filename
-    cases against the exact key.
+  - Procedure: flip the shared-prefix characterization case to the exact key — deleting `a.md`
+    leaves `a.md.bak` state — and move the helper-commit pin from the helper's own commit to
+    caller-owned behavior; add the `%` and `_` filename cases against the exact key.
+    (Corrected 20261129: the plan cites 181-206 and 209; the classes were at 183 and 211 before the
+    change. Applied 20261129, and the file is now 290 lines: the exact-key class
+    `TestIndexStateUsesTheExactCanonicalKey` (185-280) holds the flipped case at 190-209 and the
+    `%` and `_` cases at 210-225 and 227-245, and the caller-owned transaction case is
+    `TestCallerOwnsTheTransaction` (247-278). The two pre-change class names no longer exist in the
+    source, so this bullet records the post-change names; see Execution Status.)
   - Validation: `uv run pytest tests/mcp_servers/mdq/test_index_delete.py` — the shared-prefix row
     survives the delete of the shorter path (AC-2).
 
@@ -83,10 +91,10 @@ Requirements: REQ-001, REQ-003. Acceptance criterion: AC-2.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion `tests/mcp_servers/mdq/test_index_delete.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (row 13) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-074316 | 20261129-074316 | Completed 20261129: LIKE prefix delete replaced by key = ? with the canonical mtime key; conn.commit() removed. Citation corrected: the key is built at `scripts/mcp_servers/mdq/indexer.py` (499); the plan's citation (316) is a warning in `_validated_indexable_path()`. |
+| 2 | Add or update tests per Validation plan | Completed | 20261129-100316 | 20261129-100316 | Characterization flip: the shared-prefix, % and _ cases now pin the exact key, and the helper-commit pin moved to caller-owned behavior (TestCallerOwnsTheTransaction, 247-278). Test classification recorded here because templates/execution-status.md has no section for it. Targeted run: 12 passed 20261129. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-100813 | 20261129-100813 | Fast gates pass 20261129. End of batch 20261129: run_validation_gates.py --full pass; full suite 16468 passed, 4 skipped; diff-cover 95% (gate 90%). check_procedure_pass.py: pass for this document after the citation was corrected to `scripts/mcp_servers/mdq/indexer.py` (499) and the flipped symbols are named by their post-change names. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: docs task-scope mapping handled by the plan's doc procedure (row 13, `docs/22_mcp/mcp_04_04_mdq.md`). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -96,7 +104,7 @@ Requirements: REQ-001, REQ-003. Acceptance criterion: AC-2.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+|  | — | — | — | — | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure

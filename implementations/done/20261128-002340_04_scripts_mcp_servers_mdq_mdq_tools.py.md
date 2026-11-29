@@ -42,6 +42,8 @@ Requirements: REQ-005. Acceptance criterion: AC-3.
 ### Procedure
 - Change `"retry_policy"` from `"same_logical_call_only"` to `"never"` for `index_paths` (line 172) and
   `refresh_index` (line 205).
+  (Verified 20261129: lines 172 and 205 are the two `retry_policy` fields; both read `never` after
+  this row. The other seven mdq tool entries keep `safe_read_retry`.)
 
 ### Method
 - The declared value is read at dispatch time, so the change takes effect without any dispatcher edit.
@@ -79,20 +81,20 @@ Requirements: REQ-005. Acceptance criterion: AC-3.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Rows 11, 12 have their own documents |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (row 13) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-083920 | 20261129-083920 | Applied: lines 172 and 205 read `never`; the other seven mdq tool entries keep `safe_read_retry`, and `policy_version` is unchanged. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | Rows 11, 12 have their own documents N/A: this row changes no test. The drift assertion is row 11's document and the overlay cases are row 12's. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-100316 | 20261129-100316 | Fast gates pass. Targeted run: `tests/mcp_servers/test_mcp_dispatch.py` passed (171 tests); the drift file reported the expected intermediate red recorded in the Blocker Log, resolved by row 5 (seq 05). Full-suite pass deferred to the batch end per plan batch mode. Fast gates pass. Targeted run tests/mcp_servers/test_mcp_dispatch.py: 171 tests at this step, 173 after row 12's added cases; the drift intermediate red recorded in the Blocker Log is resolved by row 5. End of batch 20261129: run_validation_gates.py --full pass; full suite 16468 passed, 4 skipped; diff-cover 95% (gate 90%). check_procedure_pass.py: pass for this document. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (row 13) N/A: docs task-scope mapping handled by the plan's doc procedure (row 13). No ADR change per the plan's UNK-03 default, so ADR-002.02 Detail 18 stays as written. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | Targeted run reported 2 failures in `tests/shared/test_tool_constants.py` (`contradicted names: {'index_paths', 'refresh_index'}`) because the reference data still held the two tools. Expected intermediate state: the reference data is row 5's change, and the plan states rows 4 and 5 must land in the same phase. | Yes | 20261129 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+|  | — | — | — | — | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure

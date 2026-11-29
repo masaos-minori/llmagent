@@ -63,9 +63,10 @@ Requirements: REQ-005. Acceptance criterion: AC-3.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Tests are row 11's own document |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (row 13) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-083920 | 20261129-083920 | Applied: the two entries and the `# mdq server (mdq)` comment are gone; `RETRYABLE_TOOLS` has no mdq member. Comment block citation verified at 175-186. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: no test change needed — the drift assertion is row 11's own document (14 passed, 20261129). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-100316 | 20261129-100316 | Tests are row 11's own document Fast gates pass, `uv run python tools/generate_reference_table.py --check` reports no drift, `tests/shared/test_tool_constants.py` 13 passed (the row 4 intermediate red is resolved here). Full-suite pass deferred to the batch end per plan batch mode. Fast gates pass; generate_reference_table.py --check reports no drift; tests/shared/test_tool_constants.py 13 passed at this step, 14 after row 11's added case (the row 4 intermediate red is resolved here). End of batch 20261129: run_validation_gates.py --full pass; full suite 16468 passed, 4 skipped; diff-cover 95% (gate 90%). check_procedure_pass.py: pass for this document. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | `docs/22_mcp/mcp_04_04_mdq.md` (row 13) N/A: docs task-scope mapping handled by the plan's doc procedure (row 13). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -75,7 +76,7 @@ Requirements: REQ-005. Acceptance criterion: AC-3.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+|  | — | — | — | — | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure

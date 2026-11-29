@@ -14,8 +14,8 @@ AC-4.
 Lightweight fill: documentation-only row.
 
 ## Assumptions
-- This doc owns the closed reason-code vocabulary that `scripts/shared/mcp_health_contract.py` (lines
-  30-39) references, so the mapping is recorded here and nowhere else.
+- This doc owns the closed reason-code vocabulary that `scripts/shared/mcp_health_contract.py` (the
+  constants and the closed set at lines 34-41) references, so the mapping is recorded here and nowhere else.
 - No code is added: the readiness conditions are internal condition names, and each one reports through
   an existing code, so the closed set stays closed (plan default for UNK-02).
 - The mapping is recorded as a mapping, not as a new producer rule: the doc already states that producers
@@ -26,6 +26,10 @@ Lightweight fill: documentation-only row.
   section that owns the vocabulary.
 - The readiness condition names are listed with the capability state and the reason code each one reports,
   so a reader can see that no name became a state or a code.
+- Provenance is stated where it is uneven: the `healthy` and `failed` rows are pinned by tests, while no test
+  drives `rebuild_in_progress`, `degraded`, or `inconsistent`, so the doc names those rows as the mapping as
+  the code applies it rather than as test-proven behavior. Adding pins for the three unproven names is a test
+  gap outside this row's scope.
 
 ## Alternatives considered
 - N/A: documentation-only change.
@@ -35,10 +39,12 @@ Lightweight fill: documentation-only row.
 `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`
 
 ### Procedure
-- Add a subsection after the vocabulary table (line 47) that lists the mdq readiness conditions and the
-  existing capability state each one reports through: healthy reports the `ok` state, rebuild in progress
-  and degraded report `degraded`, inconsistent reports `degraded`, failed reports `unavailable`, each with
-  an existing reason code from the table above.
+- Add a subsection after the vocabulary table (the table at lines 49-53 and its bullets at 55-58) that lists
+  the mdq readiness conditions and the existing capability state each one reports through: healthy reports
+  the `ok` state, rebuild in progress, degraded, and inconsistent report `degraded`, failed reports
+  `unavailable`. Each condition reports its state with no reason code; the codes come from the dependency or
+  configuration result, not from the condition name, so the table records "none" for the reason column and a
+  bullet states that `config_missing` and `server_unavailable` are supplied by the checks.
 - State that the condition names are neither capability states nor reason codes and that both closed sets
   are unchanged.
 
@@ -77,8 +83,8 @@ Lightweight fill: documentation-only row.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the doc changes described in Procedure/Method/Details | Pending | — | — | Phase 4 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Write the doc changes described in Procedure/Method/Details | Completed | 20261129-141906 | 20261129-141906 | Phase 4 Citations corrected before writing: the vocabulary constants and the closed set are `scripts/shared/mcp_health_contract.py:34-41` (the document said 30-39), and the vocabulary table is lines 49-53 with its bullets at 55-58 (the document said the subsection goes after line 47, which is the sentence introducing the table). Content correction: a readiness condition reports its state with no reason code, so the procedure's claim that each condition carries an existing reason code from the table is wrong; the codes come from the dependency or configuration result (`config_missing`, `server_unavailable`), and the doc now records `none` for the condition rows. Subsection `##### mdq Readiness Conditions` added after the vocabulary bullets, plus the statement that the names are neither states nor codes. Provenance recorded in the doc: only the `healthy` and `failed` rows are test-pinned, and no test drives `rebuild_in_progress`, `degraded`, or `inconsistent` (grep over tests/ finds no occurrence of those names), which is a test gap outside this row. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261129-141906 | 20261129-141906 | check_docs_content_policy --strict: only the pre-existing unrelated warning at docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85. check_docs_quality, check_docs_structure on this file, and check_docs_consistency --domain mcp pass. Full gate set passes (base master). Row 15 cross-references this subsection instead of restating the mapping, so the mapping has one source. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

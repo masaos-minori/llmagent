@@ -92,10 +92,10 @@ Requirements: REQ-003 (canonical identity from the single DDL source). Acceptanc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Covered by Plan row 8 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `lint-imports` and the module size gate included |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (row 18) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-121208 | 20261129-121208 | Phase 3 Module created: statement constants, MDQ_CANONICAL_DDL, mdq_schema_id. Statement order documents, chunks, chunks_fts, chunks_ai/chunks_ad/chunks_au, index_state, identical to `mcp_servers/mdq/db_schema.py`'s current constants. `normalize_ddl` is exposed by `scripts/shared/schema_fingerprint.py` (row 2), and the identity is the SHA-256 of that normalized text. Verified that formatting-only variants of the canonical text normalize to the same value, so the identity does not change with formatting (AC-2). |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: no test change by this member; the identity tests are delivered by plan row 8 (`tests/mcp_servers/mdq/test_mdq_schema_identity.py`). Targeted run tests/mcp_servers/mdq tests/shared: 2300 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-121208 | 20261129-121208 | `lint-imports` and the module size gate included Fast gates pass (ruff format and check, module size, docstrings, bandit); mypy clean; `lint-imports` keeps shared-is-leaf. `stale_detector` reports new_target_exists for the file this procedure creates, which is expected after implementation; citations 20-28 (.importlinter), 104 (mcp_dedup_schema.py), docs/41_db/db_08_active_databases.md:70, and db_03:109 all resolve. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261129-121208 | 20261129-121208 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (row 18) N/A: docs task-scope mapping handled by the plan's doc procedure (row 18). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
