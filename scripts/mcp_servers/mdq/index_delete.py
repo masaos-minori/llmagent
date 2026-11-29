@@ -28,7 +28,6 @@ def delete_file_from_index(
     conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
     conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
     conn.execute(
-        "DELETE FROM index_state WHERE key LIKE ?",
-        (f"mtime:{path_str}%",),
+        "DELETE FROM index_state WHERE key = ?",
+        (f"mtime:{path_str}",),
     )
-    conn.commit()

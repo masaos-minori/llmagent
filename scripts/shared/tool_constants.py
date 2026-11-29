@@ -198,9 +198,6 @@ RETRYABLE_TOOLS: frozenset[str] = frozenset(
         "git_checkout",
         "git_pull",
         "git_push",
-        # mdq server (mdq)
-        "index_paths",
-        "refresh_index",
         # rag_pipeline server (rag_pipeline)
         "rag_delete_document",
     }

@@ -3,11 +3,11 @@
 
 Write-side SQL for the mdq indexer — one document's rows, replaced atomically.
 
-Mirrors index_delete.py: index_delete owns removing a file's rows, this module owns
-replacing them inside one BEGIN IMMEDIATE transaction. Chunk ID generation and the
-token estimate that fill the chunk columns live here too. The caller
-(mcp_servers.mdq.indexer) owns the connection: it rolls back on a sqlite3.Error and
-closes it.
+Mirrors index_delete.py: both are statement executors that never begin or commit a
+transaction. Chunk ID generation and the token estimate that fill the chunk columns
+live here too. The caller (mcp_servers.mdq.indexer) owns the connection and the
+transaction (REQ-001): it opens the transaction, commits after the postcondition
+check, rolls back on a sqlite3.Error, and closes the connection.
 
 Dependency direction: index_write → models
 Import from here:  from mcp_servers.mdq.index_write import write_document_chunks
@@ -67,9 +67,11 @@ def write_document_chunks(
     sections: list[ParsedSection],
     tags_json: str,
 ) -> None:
-    """Replace one document's rows in a single BEGIN IMMEDIATE transaction.
+    """Replace one document's rows inside the caller's transaction (REQ-001).
 
-    The caller owns the connection: it rolls back on a sqlite3.Error and closes it.
+    This function executes statements only: it never begins or commits a transaction.
+    The caller owns the connection and the transaction, commits after the postcondition
+    check, and rolls back on a sqlite3.Error.
     """
     doc_id = hashlib.sha256(str(path).encode()).hexdigest()
     now = path.stat().st_mtime_ns
@@ -80,8 +82,7 @@ def write_document_chunks(
     # truncation and of the path/mtime fingerprint stored beside it.
     source_content_hash = compute_source_content_hash(path)
 
-    conn.execute("BEGIN IMMEDIATE")
-    # Delete old chunks and upsert document atomically
+    # Delete old chunks and upsert document inside the caller's transaction
     conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
     conn.execute(
         "INSERT OR REPLACE INTO documents (doc_id, source_path, mtime_ns, size_bytes, path_mtime_fingerprint, source_content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -142,5 +143,3 @@ def write_document_chunks(
                 indexed_at,
             ),
         )
-
-    conn.execute("COMMIT")

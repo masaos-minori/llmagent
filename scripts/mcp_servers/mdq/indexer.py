@@ -6,18 +6,27 @@ Indexing logic for Markdown files — writes to SQLite documents/chunks tables.
 
 from __future__ import annotations
 
-import dataclasses
+import hashlib
 import logging
 import sqlite3
 import time
 from collections.abc import Awaitable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING
 
 from shared.json_utils import dumps as _json_dumps
 
 from mcp_servers.audit import path_identifier
 from mcp_servers.mdq.auth import authorize_path
+from mcp_servers.mdq.index_counters import (
+    RefreshSummary,
+    _all_files_failed,
+    _all_files_failed_error,
+    _PathTally,
+    _tally_file_outcome,
+    _tally_path_level,
+    _tally_path_level_from_status,
+)
 from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_scan import iter_indexable_files
 from mcp_servers.mdq.index_state import (
@@ -34,7 +43,6 @@ from mcp_servers.mdq.mdq_models import (
     IndexPathsMetadata,
     IndexPathsRequest,
     MdqAuthorizationError,
-    MdqServiceError,
     ParseMarkdownRequest,
     RefreshIndexRequest,
     outcome_text,
@@ -51,102 +59,9 @@ logger = logging.getLogger(__name__)
 _NON_MARKDOWN_PATH_WARNING = "Skipping non-Markdown path: %s"
 
 
-class RefreshSummary(TypedDict):
-    """Summary of an incremental index refresh operation.
-
-    The original keys keep the meaning they have today; the four file-level keys name the
-    unit a directory actually produces, so the same run reports the same file counts in
-    both refresh modes (REQ-003). unchanged_file_count is the part of skipped_file_count
-    that a refresh found unchanged, which is completed work rather than a skip to report.
-    """
-
-    indexed_count: int
-    skipped_count: int
-    deleted_count: int
-    failed_count: int
-    discovered_file_count: int
-    committed_file_count: int
-    skipped_file_count: int
-    failed_file_count: int
-    unchanged_file_count: int
-    elapsed_seconds: float
-
-
-@dataclasses.dataclass
-class _PathTally:
-    """Mutable counters for one index_paths() or refresh_paths() run.
-
-    The first four counters keep the meaning the audit surface already reports (UNK-06);
-    the four file-level counters count files, not paths. They update as each path is
-    processed, so a failure partway through a directory keeps the counts already recorded.
-    deleted is only ever incremented by refresh_paths(), as deleted_count.
-    """
-
-    indexed: int = 0
-    skipped: int = 0
-    failed: int = 0
-    deleted: int = 0
-    discovered_files: int = 0
-    committed_files: int = 0
-    skipped_files: int = 0
-    failed_files: int = 0
-    unchanged_files: int = 0
-
-
 def _outcome_path(service: MdqService, path: Path) -> str:
     """Root-relative identifier for a DTO, so no absolute path enters an outcome record."""
     return path_identifier(str(path), service.allowed_dirs)
-
-
-def _tally_file_outcome(tally: _PathTally, outcome: FileOutcome) -> None:
-    """Count one file under the unit its status names (REQ-001).
-
-    committed_files is the counter the outcome text and the all-failed decision read.
-    unchanged_files is a sub-count of skipped_files: an unchanged file is a completed
-    refresh, not a skip the outcome text reports as unfinished.
-    """
-    match outcome.status:
-        case "indexed":
-            tally.committed_files += 1
-        case "failed":
-            tally.failed_files += 1
-        case "skipped_unchanged":
-            tally.skipped_files += 1
-            tally.unchanged_files += 1
-        case _:
-            tally.skipped_files += 1
-
-
-def _tally_path_level(tally: _PathTally, outcomes: Sequence[FileOutcome]) -> None:
-    """Roll one path's file outcomes up into the existing path-level counters.
-
-    A directory counts once (UNK-06): indexed when any file committed, failed when every
-    file failed, skipped when nothing committed.
-    """
-    if not outcomes:
-        tally.skipped += 1
-    elif all(outcome.status == "failed" for outcome in outcomes):
-        tally.failed += 1
-    elif any(outcome.status == "indexed" for outcome in outcomes):
-        tally.indexed += 1
-    else:
-        tally.skipped += 1
-
-
-def _all_files_failed(tally: _PathTally) -> bool:
-    """True when the run recorded file failures and committed nothing (REQ-003).
-
-    A run with no files at all — an empty directory, a nonexistent path — is a skip.
-    """
-    return tally.committed_files == 0 and tally.failed_files > 0
-
-
-def _all_files_failed_error(tally: _PathTally) -> MdqServiceError:
-    """Build the all-files-failed tool error from counts only, never from a path."""
-    return MdqServiceError(
-        f"Indexing failed: {tally.failed_files} of {tally.discovered_files} "
-        "discovered files failed"
-    )
 
 
 def _rollback_quietly(conn: sqlite3.Connection) -> None:
@@ -157,7 +72,51 @@ def _rollback_quietly(conn: sqlite3.Connection) -> None:
         pass
 
 
-async def _index_single_file(service: MdqService, path: Path) -> FileOutcome:
+def _row_count(conn: sqlite3.Connection, sql: str, params: tuple[object, ...]) -> int:
+    """One COUNT(*) read inside the open transaction."""
+    return int(conn.execute(sql, params).fetchone()[0])
+
+
+def _postconditions_ok(
+    conn: sqlite3.Connection, doc_id: str, state_key: str | None
+) -> bool:
+    """Row counts for the document, its chunks, the FTS5 rows, and the state row.
+
+    The counts are read inside the open transaction before the commit, so a write that did
+    not produce every row it claims is reported as a failure instead of committing partial
+    rows (REQ-006).
+    """
+    if (
+        _row_count(conn, "SELECT COUNT(*) FROM documents WHERE doc_id = ?", (doc_id,))
+        != 1
+    ):
+        return False
+    chunks = _row_count(conn, "SELECT COUNT(*) FROM chunks WHERE doc_id = ?", (doc_id,))
+    if chunks == 0:
+        return False
+    fts_rows = _row_count(
+        conn,
+        "SELECT COUNT(*) FROM chunks_fts f JOIN chunks c ON c.rowid = f.rowid WHERE c.doc_id = ?",
+        (doc_id,),
+    )
+    if fts_rows != chunks:
+        return False
+    if state_key is None:
+        return True
+    return (
+        _row_count(conn, "SELECT COUNT(*) FROM index_state WHERE key = ?", (state_key,))
+        == 1
+    )
+
+
+async def _index_single_file(
+    service: MdqService,
+    path: Path,
+    *,
+    state_key: str | None = None,
+    state_value: str | None = None,
+    record_state: bool = False,
+) -> FileOutcome:
     """Index one Markdown file and report what actually happened to it.
 
     The DTO is the only signal the callers tally from, so every branch returns one instead
@@ -166,6 +125,15 @@ async def _index_single_file(service: MdqService, path: Path) -> FileOutcome:
     The path is re-authorized and re-statted here rather than trusting the earlier scan
     decision: a file that disappeared or left the authorized roots between the scan and the
     read is reported as a file outcome instead of being indexed (REQ-005).
+
+    This is the transaction owner for one file operation (REQ-001): it begins the
+    transaction, runs `write_document_chunks()` and the state insert as statements, checks
+    postconditions, and commits only when they hold. A failed postcondition check rolls
+    back and reports failure, so state is never recorded for a partial write (REQ-006).
+
+    `state_key` and `state_value` are the pair the caller decided on: incremental mode
+    compares the mtime it read before the call. `record_state` derives the same canonical
+    pair from this call's own stat, which is what forced mode uses (REQ-004).
     """
     logger.info("Indexing file: %s", path)
 
@@ -179,12 +147,19 @@ async def _index_single_file(service: MdqService, path: Path) -> FileOutcome:
     outcome_path = _outcome_path(service, path)
 
     try:
-        file_size = path.stat().st_size
+        current_stat = path.stat()
     except FileNotFoundError:
         logger.error("File disappeared before it could be read: %s", path)
         return FileOutcome(
             path=outcome_path, status="failed", reason_code="file_disappeared"
         )
+
+    file_size = current_stat.st_size
+    if record_state:
+        # Forced mode records the same canonical pair incremental mode uses, so a forced
+        # run followed by an incremental run reports no change (REQ-004).
+        state_key = f"mtime:{path}"
+        state_value = str(current_stat.st_mtime_ns)
 
     # The gate measures bytes on disk; character counts are a separate measure the DTO
     # carries, so a multi-byte file is not gated by its decoded length (REQ-004).
@@ -219,10 +194,24 @@ async def _index_single_file(service: MdqService, path: Path) -> FileOutcome:
         )
 
     tags_json = _json_dumps(tags)
+    doc_id = hashlib.sha256(str(path).encode()).hexdigest()
 
     conn = service._get_db_connection()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         write_document_chunks(conn, service, path, sections, tags_json)
+        if state_key is not None:
+            conn.execute(
+                "INSERT OR REPLACE INTO index_state (key, value) VALUES (?, ?)",
+                (state_key, state_value),
+            )
+        if not _postconditions_ok(conn, doc_id, state_key):
+            _rollback_quietly(conn)
+            logger.error("Postconditions not met for %s", path)
+            return FileOutcome(
+                path=outcome_path, status="failed", reason_code="write_failure"
+            )
+        conn.commit()
     except sqlite3.Error as e:
         _rollback_quietly(conn)
         logger.error("Failed to write chunks for %s: %s", path, e)
@@ -236,16 +225,29 @@ async def _index_single_file(service: MdqService, path: Path) -> FileOutcome:
 
 
 async def _index_single_file_path(
-    service: MdqService, path: Path, tally: _PathTally
+    service: MdqService,
+    path: Path,
+    tally: _PathTally,
+    *,
+    state_key: str | None = None,
+    state_value: str | None = None,
+    record_state: bool = False,
 ) -> list[FileOutcome]:
     """Index one file and tally it as a discovered file before the call is awaited.
 
     Counting the file before the call is what keeps a file whose call raises counted as a
-    failed file instead of dropping out of the counts (AC-1).
+    failed file instead of dropping out of the counts (AC-1). The state pair is passed to
+    the transaction owner so the state row and the row writes commit together (REQ-002).
     """
     tally.discovered_files += 1
     try:
-        outcome = await _index_single_file(service, path)
+        outcome = await _index_single_file(
+            service,
+            path,
+            state_key=state_key,
+            state_value=state_value,
+            record_state=record_state,
+        )
     except Exception:
         # The call-side failure is recorded here so the caller that logs the path-level
         # failure does not have to know how many files were already visited.
@@ -256,7 +258,11 @@ async def _index_single_file_path(
 
 
 async def _index_directory(
-    service: MdqService, path: Path, tally: _PathTally
+    service: MdqService,
+    path: Path,
+    tally: _PathTally,
+    *,
+    record_state: bool = False,
 ) -> list[FileOutcome]:
     """Recursively index all indexable files under a directory, one DTO per file.
 
@@ -264,10 +270,17 @@ async def _index_directory(
     a directory is counted as the files it produced rather than as one indexed path
     (REQ-003). A file whose call raises aborts the rest of this directory, which is the
     behavior the refresh-mode characterization pins.
+
+    `record_state` is what forced mode uses to keep the canonical key for each file it
+    indexes (REQ-004), derived from this call's own stat.
     """
     outcomes: list[FileOutcome] = []
     for child in iter_indexable_files(service, path):
-        outcomes.extend(await _index_single_file_path(service, child, tally))
+        outcomes.extend(
+            await _index_single_file_path(
+                service, child, tally, record_state=record_state
+            )
+        )
     return outcomes
 
 
@@ -396,7 +409,8 @@ def _delete_stale_entries(
 
     tally.deleted counts what was removed. A failure partway through the directory keeps
     what it already removed and records one tally.failed, so a caller can tell "nothing
-    was deleted" apart from "the scan did not run".
+    was deleted" apart from "the scan did not run". Keeping that behavior means this caller
+    commits each file's delete: `delete_file_from_index()` executes statements only (REQ-001).
     """
     try:
         current_md_files = {str(f) for f in iter_indexable_files(service, dir_path)}
@@ -405,6 +419,7 @@ def _delete_stale_entries(
                 continue
             # File was deleted — remove from index
             delete_file_from_index(service, conn, Path(path_str_key[6:]))
+            conn.commit()
             tally.deleted += 1
     except Exception as e:  # noqa: BLE001 — a single directory's deletion scan failure must not abort the rest of the refresh
         logger.error("Failed to scan for deleted files in %s: %s", dir_path, e)
@@ -427,22 +442,6 @@ def _detect_deleted_files(
         _delete_stale_entries(service, conn, current_state, dir_path, tally)
 
 
-def _tally_path_level_from_status(tally: _PathTally, outcome: FileOutcome) -> None:
-    """Count one file under the path-level counter its status names.
-
-    Both refresh modes already count files at this level and keep doing so (UNK-06); only
-    index mode rolls a directory up into one path entry. A skipped or failed file is never
-    counted as indexed here either, which is what a swallowed write failure used to do
-    (REQ-001).
-    """
-    if outcome.status == "indexed":
-        tally.indexed += 1
-    elif outcome.status == "failed":
-        tally.failed += 1
-    else:
-        tally.skipped += 1
-
-
 async def _reindex_forced(
     service: MdqService, path: Path, path_str: str, tally: _PathTally
 ) -> list[FileOutcome]:
@@ -451,10 +450,14 @@ async def _reindex_forced(
     Callers gate on _validated_indexable_path(), so path is a Markdown file or a
     directory here. Both modes report files as the unit: the returned list is one entry
     per file the path produced, with its status (REQ-003).
+
+    Forced refresh records `index_state` for each file it indexes (REQ-004), using the same
+    canonical key and value form as incremental mode, so a forced run followed by an
+    incremental run reports no change.
     """
     if path.is_file():
-        return await _index_single_file_path(service, path, tally)
-    outcomes = await _index_directory(service, path, tally)
+        return await _index_single_file_path(service, path, tally, record_state=True)
+    outcomes = await _index_directory(service, path, tally, record_state=True)
     if not outcomes:
         logger.info("No indexable files found in directory: %s", path_str)
     return outcomes
@@ -516,15 +519,15 @@ async def _refresh_changed_file(
             path=outcome_path, status="skipped_unchanged", reason_code="unchanged"
         )
 
-    outcome = await _index_single_file(service, file_path)
+    outcome = await _index_single_file(
+        service, file_path, state_key=state_key, state_value=current_mtime
+    )
     if outcome.status != "indexed":
         return outcome
 
-    conn.execute(
-        "INSERT OR REPLACE INTO index_state (key, value) VALUES (?, ?)",
-        (state_key, current_mtime),
-    )
-    conn.commit()
+    # The state row commits in the same transaction as the document and chunk rows, after
+    # the postcondition check, so the in-memory copy advances only for a committed file
+    # (REQ-002).
     current_state[state_key] = current_mtime
     return outcome
 

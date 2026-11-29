@@ -230,9 +230,10 @@ def _index_check(index_stats: Mapping[str, object] | None) -> SecurityCheckResul
     doc_count = _count(index_stats, "document_count")
     chunk_count = _count(index_stats, "chunk_count")
     if fts_count == 0 and (doc_count > 0 or chunk_count > 0):
+        # Only FAILED blocks Ready, so the status is what makes the condition refuse the bind gate.
         return SecurityCheckResult(
             check_id="server.index_available",
-            status=SecurityCheckStatus.WARNING,
+            status=SecurityCheckStatus.FAILED,
             reason_code=REASON_DEPENDENCY_UNREACHABLE,
             message="documents exist while the FTS index holds no rows",
         )

@@ -6,7 +6,9 @@ itself, and publishes the Security Posture mdq_security_validation builds. The o
 body carries only non-sensitive state: the service name, the size of the authorized-root list,
 and the deny-all flag. Dependency values are reason codes from the closed health vocabulary, so
 a health response holds no absolute database path, no database-wide count, no database-wide
-timestamp, and no configuration path (REQ-003).
+timestamp, and no configuration path (REQ-003). The two readiness entries the details map adds
+are the canonical schema identity (a hash of canonical text) and the readiness condition name,
+so a consumer can see which condition the probe observed.
 
 Dependency direction: health_check → models, security_validation, startup_config
 Import from here:  from mcp_servers.mdq.health_check import check_health
@@ -21,14 +23,19 @@ from pathlib import Path
 from db.helper import apply_connection_pragmas
 from fastapi.responses import JSONResponse
 from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
     CAPABILITY_STATE_UNAVAILABLE,
     HEALTH_REASON_SERVER_UNAVAILABLE,
     CapabilityState,
+    CapabilityStateName,
 )
+from shared.mdq_schema import MDQ_CANONICAL_DDL, MDQ_CREATE_STATEMENTS
+from shared.schema_fingerprint import assert_matches
 from shared.security.posture_contract import SecurityPosture
 
 from mcp_servers.health_response import make_health_response
+from mcp_servers.mdq.db_schema import mdq_schema_id
 from mcp_servers.mdq.mdq_models import (
     ORPHAN_CHUNK_SQL_CONDITION,
     STALE_STATE_SQL_CASE,
@@ -44,6 +51,28 @@ from mcp_servers.mdq.startup_config import StartupConfig
 # server reports is the state the Agent reads.
 MDQ_CAPABILITY = "mdq.corpus"
 
+# The readiness conditions REQ-006 names. These are internal condition labels published as a
+# `details` entry, not capability states or reason codes, so the closed vocabularies stay as the
+# contract owner defines them; the mapping below is the one documented in
+# docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md.
+READY_CONDITION_HEALTHY = "healthy"
+READY_CONDITION_REBUILD_IN_PROGRESS = "rebuild_in_progress"
+READY_CONDITION_DEGRADED = "degraded"
+READY_CONDITION_INCONSISTENT = "inconsistent"
+READY_CONDITION_FAILED = "failed"
+
+# Condition name to the closed capability state it maps onto. A reason code is carried only when
+# the condition blocks readiness, because no member of the closed reason vocabulary names the
+# stale-document or orphan-chunk case; a condition that does not block readiness reports a state
+# with no reason code.
+CAPABILITY_STATE_BY_CONDITION: dict[str, CapabilityStateName] = {
+    READY_CONDITION_HEALTHY: CAPABILITY_STATE_OK,
+    READY_CONDITION_REBUILD_IN_PROGRESS: CAPABILITY_STATE_DEGRADED,
+    READY_CONDITION_DEGRADED: CAPABILITY_STATE_DEGRADED,
+    READY_CONDITION_INCONSISTENT: CAPABILITY_STATE_DEGRADED,
+    READY_CONDITION_FAILED: CAPABILITY_STATE_UNAVAILABLE,
+}
+
 # The seven-value shape `build_mdq_posture()` and the health body share: the dependency result,
 # the non-sensitive details, the startup result, and the four probe facts the posture consumes.
 HealthProbe = tuple[
@@ -57,12 +86,16 @@ HealthProbe = tuple[
 ]
 
 
-def _corpus_capability(deps: Mapping[str, str]) -> dict[str, CapabilityState]:
-    """The corpus capability state, read from the same dependency result the body reports.
+def _corpus_capability(
+    deps: Mapping[str, str], condition: str
+) -> dict[str, CapabilityState]:
+    """The corpus capability state, read from the condition the probe observed.
 
-    A dependency failure means the corpus cannot be served, so the state is `unavailable` with
-    the availability reason code; with no failure the state is `ok`. Only the closed state and
-    reason vocabularies are used, and no path or count is carried.
+    The condition name maps onto the closed capability vocabulary above. A dependency failure means
+    the corpus cannot be served, so the state is `unavailable` with the availability reason code; a
+    condition that does not block readiness reports its state with no reason code, and a healthy
+    condition reports `ok`. Only the closed state and reason vocabularies are used, and no path or
+    count is carried.
     """
     if HEALTH_REASON_SERVER_UNAVAILABLE in set(deps.values()):
         return {
@@ -70,16 +103,20 @@ def _corpus_capability(deps: Mapping[str, str]) -> dict[str, CapabilityState]:
                 CAPABILITY_STATE_UNAVAILABLE, HEALTH_REASON_SERVER_UNAVAILABLE
             )
         }
-    return {MDQ_CAPABILITY: CapabilityState(CAPABILITY_STATE_OK)}
+    state = CAPABILITY_STATE_BY_CONDITION.get(condition, CAPABILITY_STATE_OK)
+    if state is CAPABILITY_STATE_OK:
+        return {MDQ_CAPABILITY: CapabilityState(CAPABILITY_STATE_OK)}
+    return {MDQ_CAPABILITY: CapabilityState(state)}
 
 
 def _health_response(
     deps: Mapping[str, str],
     details: Mapping[str, object],
     posture: SecurityPosture,
+    condition: str,
 ) -> JSONResponse:
     """Build the health body from the dependency result, the non-sensitive details, and the posture."""
-    capabilities = _corpus_capability(deps)
+    capabilities = _corpus_capability(deps, condition)
     reasons = [
         state.reason_code
         for state in capabilities.values()
@@ -121,38 +158,98 @@ def _check_stale_documents(conn: sqlite3.Connection) -> dict[str, int] | None:
         return None
 
 
+# The scratch probe writes only to its own connection, so the live store stays inspect-only.
+# The columns the probe row must carry are the NOT NULL ones of the canonical `chunks` statement.
+_PROBE_INSERT = (
+    "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, "
+    "normalized_content, start_line, end_line, section_content_hash, content_hash, "
+    "indexed_at) "
+    "VALUES ('probe', 'probe', 'probe', 'probe', 'probe', 'probe', 1, 1, 'h', 'h', 0.0)"
+)
+
+
+def _scratch_apply() -> sqlite3.Connection:
+    """Open a scratch in-memory connection holding the full canonical DDL.
+
+    The statements are applied as written, including the FTS5 statement, because the probe needs the
+    virtual table itself. `apply_ddl_in_memory` strips virtual statements so no extension is loaded,
+    which would leave the probe with nothing to synchronize against.
+    """
+    scratch = sqlite3.connect(":memory:")
+    for statement in MDQ_CREATE_STATEMENTS:
+        scratch.execute(statement)
+    return scratch
+
+
+def _functional_sync_probe() -> tuple[str, str] | None:
+    """Probe the canonical definitions through insert, update, and delete (REQ-002).
+
+    The probe runs on a scratch apply of the canonical DDL: it is the only part of readiness that
+    writes, and it writes to its own connection, never to the live store. A no-op trigger body
+    cannot pass it, because the row has to reach the FTS index on insert, be replaced on update, and
+    disappear on delete. Returns a `(dependency_key, reason_code)` pair when a probe step does not
+    synchronize, else `None`.
+    """
+    scratch = _scratch_apply()
+    try:
+        # The probe row is a `chunks` child row, so its parent has to exist for the insert to apply.
+        scratch.execute(
+            "INSERT INTO documents (doc_id, source_path, mtime_ns, size_bytes, "
+            "path_mtime_fingerprint, source_content_hash, indexed_at) "
+            "VALUES ('probe', 'probe', 0, 0, 'probe', 'h', 0.0)"
+        )
+        scratch.execute(_PROBE_INSERT)
+        if scratch.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0] != 1:
+            return "fts5", HEALTH_REASON_SERVER_UNAVAILABLE
+        rowid = scratch.execute(
+            "SELECT rowid FROM chunks WHERE chunk_id = 'probe'"
+        ).fetchone()[0]
+        scratch.execute("UPDATE chunks SET content = 'probe2' WHERE chunk_id = 'probe'")
+        row = scratch.execute(
+            "SELECT content FROM chunks_fts WHERE rowid = ?", (rowid,)
+        ).fetchone()
+        if row is None or row[0] != "probe2":
+            return "fts5", HEALTH_REASON_SERVER_UNAVAILABLE
+        scratch.execute("DELETE FROM chunks WHERE chunk_id = 'probe'")
+        if scratch.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0] != 0:
+            return "fts5", HEALTH_REASON_SERVER_UNAVAILABLE
+    except sqlite3.Error:
+        return "fts5", HEALTH_REASON_SERVER_UNAVAILABLE
+    finally:
+        scratch.close()
+    return None
+
+
 def _check_schema_health(conn: sqlite3.Connection) -> tuple[str, str] | None:
-    """Verify required tables, triggers, and FTS5 query health.
+    """Verify the stored shape against the canonical definitions and the FTS5 query path.
+
+    The stored FTS5 statement text and the normalized trigger SQL are compared through the shared
+    fingerprint comparison instead of by name sets, so a plain table named `chunks_fts` or a no-op
+    trigger body is refused (AC-1), and a shape deviation is reported on the `db_schema` key the name
+    checks used. The read-only query probe then runs against the live store, so an FTS5 table whose
+    index cannot answer a query keeps its own `fts5` key, and the functional synchronization probe on
+    a scratch apply reports a trigger that does not synchronize on the same key. The live database is
+    never written to.
 
     Returns a `(dependency_key, reason_code)` pair describing the failure, or `None` when the
     schema and the FTS5 index are healthy. The reason code replaces the message that carried the
     database path (REQ-003); the dependency key stays so the posture names which part failed.
     """
-    cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
-    tables = {row[0] for row in cursor.fetchall()}
-
-    if "documents" not in tables:
-        return "db_schema", HEALTH_REASON_SERVER_UNAVAILABLE
-    if "chunks" not in tables:
-        return "db_schema", HEALTH_REASON_SERVER_UNAVAILABLE
-    if "chunks_fts" not in tables:
-        return "db_schema", HEALTH_REASON_SERVER_UNAVAILABLE
-
-    cursor = conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")
-    triggers = {row[0] for row in cursor.fetchall()}
-    missing_triggers = {"chunks_ai", "chunks_ad", "chunks_au"} - triggers
-    if missing_triggers:
+    try:
+        assert_matches(conn, MDQ_CANONICAL_DDL, label="mdq.sqlite")
+    except RuntimeError:
         return "db_schema", HEALTH_REASON_SERVER_UNAVAILABLE
 
     try:
-        cursor.execute(
+        conn.execute(
             "SELECT COUNT(*) FROM chunks_fts WHERE chunks_fts = 'delete' LIMIT 1"
-        )
-        cursor.fetchone()
-    except sqlite3.OperationalError:
+        ).fetchone()
+    except sqlite3.DatabaseError:
+        # `no such table` is an OperationalError and an FTS5 index corruption is a DatabaseError, so
+        # the wider type is what keeps a broken index a reported condition rather than an exception.
         return "fts5", HEALTH_REASON_SERVER_UNAVAILABLE
 
-    return None
+    return _functional_sync_probe()
 
 
 def _collect_index_stats(conn: sqlite3.Connection) -> dict[str, object]:
@@ -184,6 +281,44 @@ def _collect_index_stats(conn: sqlite3.Connection) -> dict[str, object]:
     }
 
 
+def _stat_count(index_stats: Mapping[str, object], key: str) -> int:
+    """Read one count from the index stats as an int, treating a non-number as zero."""
+    value = index_stats.get(key)
+    return int(value) if isinstance(value, int) else 0
+
+
+def _readiness_condition(
+    schema_error: tuple[str, str] | None, index_stats: Mapping[str, object] | None
+) -> str:
+    """Name the readiness condition the observed facts show (REQ-006).
+
+    `failed` is the definition or probe refusal, `rebuild_in_progress` is the FTS index holding no
+    rows while documents or chunks exist, `inconsistent` is an FTS row count that does not match the
+    chunks rows or an orphan chunk, `degraded` is documents in the stale or missing state, and
+    `healthy` is none of these. The name is a label for the condition the probe observed; `ready` is
+    still derived from the dependency map plus the posture's validated flag, so this function does
+    not decide readiness by itself.
+    """
+    if schema_error is not None:
+        return READY_CONDITION_FAILED
+    if index_stats is None:
+        return READY_CONDITION_HEALTHY
+
+    fts_rows = _stat_count(index_stats, "fts_row_count")
+    chunk_rows = _stat_count(index_stats, "chunk_count")
+    doc_rows = _stat_count(index_stats, "document_count")
+    if fts_rows == 0 and (doc_rows > 0 or chunk_rows > 0):
+        return READY_CONDITION_REBUILD_IN_PROGRESS
+
+    state_counts = index_stats.get("stale_state_counts")
+    counts = state_counts if isinstance(state_counts, Mapping) else {}
+    if fts_rows != chunk_rows or _stat_count(counts, "inconsistent") > 0:
+        return READY_CONDITION_INCONSISTENT
+    if _stat_count(counts, "stale") > 0 or _stat_count(counts, "missing") > 0:
+        return READY_CONDITION_DEGRADED
+    return READY_CONDITION_HEALTHY
+
+
 def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
     """Probe the database against the shared startup result for health and the posture.
 
@@ -195,10 +330,14 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
 
     No configuration is read here: a missing production configuration is a pre-bind failure
     (AC-6), so no configuration dependency remains for a health request to report. `deps` values
-    are reason codes, and `details` carries only non-sensitive state.
+    are reason codes, and `details` carries only non-sensitive state: the canonical identity hash and
+    the readiness condition name are hashes and names, not paths, counts, or timestamps (REQ-003).
     """
     deps: dict[str, str] = {}
-    details: dict[str, object] = {"service": "mdq-mcp"}
+    details: dict[str, object] = {
+        "service": "mdq-mcp",
+        "mdq_schema_id": mdq_schema_id,
+    }
 
     allowed_dirs = configured_allowed_dirs(startup)
     details["allowed_dirs_count"] = len(allowed_dirs)
@@ -207,6 +346,7 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
     db_file_present = Path(startup.db_path).is_file()
     if not db_file_present:
         deps["db_file"] = HEALTH_REASON_SERVER_UNAVAILABLE
+        details["readiness_condition"] = READY_CONDITION_FAILED
         return (deps, details, startup, False, None, False, None)
 
     schema_error: tuple[str, str] | None = None
@@ -224,6 +364,8 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
             index_stats = _collect_index_stats(conn)
     finally:
         conn.close()
+
+    details["readiness_condition"] = _readiness_condition(schema_error, index_stats)
 
     return (
         deps,
@@ -255,7 +397,8 @@ def check_health(
     ) = _collect_dependencies(startup)
     if extra_details:
         details.update(dict(extra_details))
+    condition = str(details.get("readiness_condition", READY_CONDITION_FAILED))
     posture = build_mdq_posture(
         startup, db_file_present, schema_error, schema_checked, index_stats
     )
-    return _health_response(deps, details, posture)
+    return _health_response(deps, details, posture, condition)

@@ -19,6 +19,10 @@ Captures a component-keyed fingerprint of the running deployment at call start
   swap or generation rollover breaks snapshot equality. The read never creates
   or mutates the store; an unconfigured or identity-less store yields
   ``"absent"``.
+- ``mdq_schema``: the mdq store identity (SHA-256 over the normalized canonical
+  DDL text owned by ``shared.mdq_schema``). It is computed from the canonical
+  text, not read from the live DB header (ADR-008: no version stamping), so the
+  component is present for every configured build.
 
 Equality is per component; each differing component is named by
 ``mismatching_components`` so audit can distinguish a config-only change from a
@@ -35,6 +39,7 @@ import tomllib
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from shared import mdq_schema
 from shared.runtime_paths import resolve_config_dir
 
 # Deployed revision file written by `tools/manage_binaries.py record-revision`
@@ -47,6 +52,7 @@ COMPONENT_KEYS: tuple[str, ...] = (
     "config_hash",
     "schema_versions",
     "dedup",
+    "mdq_schema",
 )
 
 _UNKNOWN = "unknown"
@@ -166,6 +172,18 @@ def _dedup_component() -> str:
     return f"gen={generation};schema={fingerprint}"
 
 
+def _mdq_component() -> str:
+    """mdq schema identity component: SHA-256 over the normalized canonical DDL.
+
+    The value is the canonical-text identity owned by `shared.mdq_schema`, not a
+    live database header read: ADR-008 forbids version stamping and this builder
+    opens no connection. The canonical text is always available for a configured
+    build, so the component is always present, unlike the header-based
+    ``schema_versions``.
+    """
+    return mdq_schema.mdq_schema_id
+
+
 def build_execution_snapshot(
     *,
     deployed_rev_path: str | Path | None = None,
@@ -198,6 +216,7 @@ def build_execution_snapshot(
         "config_hash": _config_hash(cfg_dir),
         "schema_versions": _schema_versions(resolved_db_paths),
         "dedup": _dedup_component(),
+        "mdq_schema": _mdq_component(),
     }
 
 

@@ -9,13 +9,20 @@ migration and version stamping are not supported. Callers pass the canonical DDL
 text of their own database (`db.schema_sql` accessors, `schema.sql`, or module
 constants), so this module knows no database path.
 
-Virtual tables (`vec0`, FTS5) are compared by name only: `vec0` needs an extension
-this module must not load, and a virtual table's shape and `{base}_*` shadow tables
-are module implementation details rather than part of the canonical shape. The base
-name is required to exist, its shape is not compared, and its shadow tables are
-omitted (UNK-01). The accepted limitation is that a name under a virtual base's
-prefix (for example `chunks_vec_backup`) cannot be told apart from a shadow table
-and is omitted too. Triggers are unaffected: SQLite resolves a trigger body at
+Normalization is what makes the comparison shape-only: whitespace runs collapse, comments,
+the `IF NOT EXISTS` clause, and the statement separator are removed, and spacing next to
+punctuation is formatting rather than shape, so the same definition written differently
+compares equal (AC-2).
+
+Virtual tables are compared by definition text when the module is FTS5, whose
+statement is readable from `sqlite_master` without loading anything: an FTS5 entry
+carries the normalized statement, so a plain table named `chunks_fts` or a drifted
+tokenizer, column list, or option is refused (REQ-001). Every other module (`vec0`)
+needs an extension this module must not load, so its tables stay compared by name
+only: the base name is required to exist, its shape is not compared, and its shadow
+tables are omitted (UNK-01). The accepted limitation is that a name under a virtual
+base's prefix (for example `chunks_vec_backup`) cannot be told apart from a shadow
+table and is omitted too. Triggers are unaffected: SQLite resolves a trigger body at
 execution time, so a trigger that references a virtual table is created identically
 on both sides.
 
@@ -32,12 +39,25 @@ from sqlite3 import Connection
 
 _COMMENT_RE = re.compile(r"--[^\n]*")
 _WS_RE = re.compile(r"\s+")
+# Spacing next to punctuation is formatting, not shape: `fts5(content` and
+# `fts5( content` are the same definition, `content,` and `content ,` are the same
+# column list, and `...);` and `...) ;` are the same statement. Without this, a store
+# created from the same definition written with different spacing is refused, which
+# AC-2 requires to compare equal. Spacing that separates word tokens stays a single space.
+_PUNCT_SPACE_RE = re.compile(r"\s*([(),;])\s*")
 _CONSTRAINT_RE = re.compile(r"\b(unique|check|primary key)\s*\(")
 _INDEX_WHERE_RE = re.compile(r"\bWHERE\s+(.*)$", re.IGNORECASE | re.DOTALL)
 _VIRTUAL_TABLE_RE = re.compile(
     r"^\s*create\s+virtual\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)",
     re.IGNORECASE | re.DOTALL,
 )
+# SQLite records the stored statement without `IF NOT EXISTS`, so the clause has to
+# leave the normalization for the canonical declaration text to equal the stored text.
+_IF_NOT_EXISTS_RE = re.compile(r"\s+if\s+not\s+exists\b", re.IGNORECASE)
+# The module a virtual table belongs to is part of its statement text, so FTS5 is
+# recognized by `USING fts5(` and compared by text while every other module stays
+# name-only (UNK-01).
+_FTS5_STATEMENT_RE = re.compile(r"\busing\s+fts5\s*\(", re.IGNORECASE)
 
 # Refusal guidance every message carries (ADR-008: the operator archives and
 # recreates; nothing is migrated, stamped, or repaired automatically).
@@ -49,9 +69,11 @@ REFUSAL_MESSAGE = (
 )
 
 # An object entry is (name, columns, indexes, constraints, foreign_keys, triggers).
+# A virtual entry keeps its shape slots empty; an FTS5 entry carries the normalized
+# definition text in the second slot instead of columns (REQ-001).
 TableEntry = tuple[
     str,
-    tuple[object, ...],
+    tuple[object, ...] | str,
     tuple[object, ...],
     tuple[str, ...],
     tuple[tuple[str, ...], ...],
@@ -62,7 +84,22 @@ Fingerprint = tuple[TableEntry, ...]
 
 def _normalize_ddl(sql: str) -> str:
     """Normalize DDL text so the same shape compares equal across formatting."""
-    return _WS_RE.sub(" ", _COMMENT_RE.sub("", sql)).strip().lower()
+    collapsed = _PUNCT_SPACE_RE.sub(
+        lambda match: match.group(1),
+        _WS_RE.sub(" ", _COMMENT_RE.sub("", _IF_NOT_EXISTS_RE.sub("", sql))),
+    )
+    # The statement separator is punctuation, not shape: `...);` and `...)` normalize
+    # to the same text, so the canonical text and the stored text compare equal.
+    return collapsed.strip().rstrip(";").lower()
+
+
+def normalize_ddl(sql: str) -> str:
+    """Public form of the normalization, shared with the schema identity hash.
+
+    `shared/mdq_schema.py` hashes this text, so the identity value and the stored
+    shape comparison agree on what "the same schema" means (plan mdqmcp006 row 19).
+    """
+    return _normalize_ddl(sql)
 
 
 def _split_statements(script: str) -> list[str]:
@@ -89,22 +126,35 @@ def _split_statements(script: str) -> list[str]:
         rest = rest[end + 1 :]
 
 
-def _strip_virtual_statements(script: str) -> tuple[str, tuple[str, ...]]:
-    """Return (script without virtual table statements, virtual base names).
+def _strip_virtual_statements(
+    script: str,
+) -> tuple[str, tuple[tuple[str, str], ...]]:
+    """Return (script without virtual table statements, virtual bases).
 
     The virtual statements are removed so the remaining DDL applies to a plain
-    in-memory database without loading any extension. Their base names are kept
-    for the name-only comparison.
+    in-memory database without loading any extension. Each base is returned as
+    (name, definition text): an FTS5 statement carries its normalized text, which is
+    the shape compared under REQ-001, and every other module carries an empty text,
+    the name-only marker.
     """
-    virtual: list[str] = []
+    virtual: list[tuple[str, str]] = []
     kept: list[str] = []
     for statement in _split_statements(script):
         match = _VIRTUAL_TABLE_RE.match(_normalize_ddl(statement))
         if match:
-            virtual.append(match.group(1))
+            virtual.append((match.group(1), _fts5_definition(statement)))
         else:
             kept.append(statement)
     return "\n".join(kept), tuple(virtual)
+
+
+def _fts5_definition(statement: str) -> str:
+    """Return the normalized definition text an FTS5 statement carries, else an empty marker.
+
+    The text is the shape compared for an FTS5 entry (REQ-001); every other module
+    contributes the name only, because its shape cannot be read without the extension.
+    """
+    return _normalize_ddl(statement) if _FTS5_STATEMENT_RE.search(statement) else ""
 
 
 def _table_level_constraints(ddl: str) -> tuple[str, ...]:
@@ -180,16 +230,18 @@ def _triggers(conn: Connection, table: str) -> tuple[tuple[str, str], ...]:
 
 
 def _is_name_only(entry: TableEntry) -> bool:
-    """Return True when an entry carries only its name: a virtual table marker.
+    """Return True when an entry is a virtual table marker: a name and no shape.
 
     Only a virtual table can have no columns at all, so an entry whose every shape
-    component is empty is unambiguously a name-only marker, not a real table.
+    component is empty is unambiguously a virtual marker, not a real table. The
+    definition slot may hold the normalized FTS5 statement, which is the shape
+    compared for an FTS5 entry, so it does not disqualify the marker.
     """
-    return not any(entry[i] for i in range(1, 6))
+    return not any(entry[i] for i in range(2, 6))
 
 
 def _name_only_names(expected: Fingerprint) -> frozenset[str]:
-    """Return the names the fingerprint requires by name only (canonical virtual tables)."""
+    """Return the names the fingerprint requires by name only (canonical virtual bases)."""
     return frozenset(str(entry[0]) for entry in expected if _is_name_only(entry))
 
 
@@ -203,9 +255,14 @@ def _drop_shadow_tables(actual: Fingerprint, virtual: frozenset[str]) -> Fingerp
     return tuple(entry for entry in actual if not str(entry[0]).startswith(prefixes))
 
 
-def _name_only(name: str) -> TableEntry:
-    """Return the entry a virtual table is compared by: its name and nothing else."""
-    return (name, (), (), (), (), ())
+def _virtual_entry(name: str, definition: str = "") -> TableEntry:
+    """Return the entry a virtual base is compared by: its name and its definition text.
+
+    An FTS5 base carries the normalized statement as its shape (REQ-001); any other
+    module contributes the name alone, because its shape cannot be read without the
+    extension module.
+    """
+    return (name, definition, (), (), (), ())
 
 
 def apply_ddl_in_memory(canonical_ddl: str) -> Connection:
@@ -224,8 +281,9 @@ def build_fingerprint(conn: Connection) -> Fingerprint:
     (with partial predicates), table-level constraints, foreign keys, and
     triggers-if-any.
 
-    A live virtual table (its sqlite_master sql starts with CREATE VIRTUAL TABLE)
-    is recorded by name only: reading a virtual table's PRAGMA shape requires the
+    A live virtual table (its sqlite_master sql starts with CREATE VIRTUAL TABLE) is
+    recorded by its normalized definition text when the module is FTS5, and by name
+    only for every other module: reading a virtual table's PRAGMA shape requires the
     module that defines it, which this module never loads and the caller may not
     have loaded. Shadow tables are returned as-is; omitting them is the
     comparison's job in `_raise_first_difference`.
@@ -245,7 +303,7 @@ def build_fingerprint(conn: Connection) -> Fingerprint:
         ).fetchone()
         sql = str(ddl[0] or "")
         if _VIRTUAL_TABLE_RE.match(_normalize_ddl(sql)):
-            entries.append(_name_only(name))
+            entries.append(_virtual_entry(name, _fts5_definition(sql)))
             continue
         entries.append(
             (
@@ -263,8 +321,10 @@ def build_fingerprint(conn: Connection) -> Fingerprint:
 def expected_fingerprint(canonical_ddl: str) -> Fingerprint:
     """Build the canonical fingerprint from a fresh in-memory apply of canonical DDL.
 
-    Virtual tables declared by the DDL contribute name-only entries: the comparison
-    requires their names and ignores their shape and shadow tables (UNK-01).
+    Virtual bases declared by the DDL contribute marker entries: an FTS5 base carries
+    its normalized statement text, which is the definition compared under REQ-001,
+    and any other module contributes its name only, because its shape cannot be read
+    without the extension module (UNK-01).
     """
     conn = apply_ddl_in_memory(canonical_ddl)
     try:
@@ -272,7 +332,7 @@ def expected_fingerprint(canonical_ddl: str) -> Fingerprint:
     finally:
         conn.close()
     virtual = _strip_virtual_statements(canonical_ddl)[1]
-    entries.extend(_name_only(name) for name in virtual)
+    entries.extend(_virtual_entry(name, definition) for name, definition in virtual)
     return tuple(sorted(entries, key=lambda entry: str(entry[0])))
 
 
@@ -306,9 +366,16 @@ def _raise_first_difference(
         "triggers",
     )
     for name, exp_entry in exp.items():
-        if name in virtual:
-            continue  # required by name only: virtual shape and shadows are excluded (UNK-01)
         act_entry = act[name]
+        if _is_name_only(exp_entry):
+            # A canonical virtual base compares its definition text when it carries
+            # one (REQ-001); a name-only marker still compares nothing but its name.
+            if exp_entry[1] and act_entry[1] != exp_entry[1]:
+                raise RuntimeError(
+                    f"{label}.{name}: definition differ from the canonical schema — "
+                    f"{REFUSAL_MESSAGE} expected {exp_entry[1]!r}, found {act_entry[1]!r}"
+                )
+            continue  # required by name only: virtual shape and shadows are excluded (UNK-01)
         for i, part in enumerate(parts, start=1):
             if exp_entry[i] != act_entry[i]:
                 raise RuntimeError(
