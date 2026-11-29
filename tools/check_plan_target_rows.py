@@ -15,6 +15,7 @@ Usage:
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -35,8 +36,8 @@ def parse_rows(text: str) -> list[dict[str, str]]:
             continue
         rows.append(
             {
-                "seq": str(len(rows)),
-                "path": cells[0],
+                "seq": str(len(rows) + 1),
+                "path": cells[0].strip("`"),
                 "tests": cells[5],
                 "requirement": cells[3],
             }
@@ -48,11 +49,13 @@ def main() -> int:
     rows = parse_rows(Path(sys.argv[1]).read_text(encoding="utf-8"))
     named_by: dict[str, list[str]] = {}
     for row in rows:
-        for test in [t.strip().strip("`") for t in row["tests"].split(",")]:
+        for test in [t.strip().strip("`") for t in re.split(r"[,;]", row["tests"])]:
             if test and test != "itself" and test.startswith("tests/"):
                 named_by.setdefault(test, []).append(row["seq"])
 
     print(f"rows: {len(rows)}")
+    for row in rows:
+        print(f"row {row['seq']} {row['path']} | tests: {row['tests']}")
     duplicates: dict[str, list[str]] = {}
     for row in rows:
         duplicates.setdefault(row["path"], []).append(row["seq"])

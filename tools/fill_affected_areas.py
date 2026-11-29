@@ -59,7 +59,11 @@ CREATE_PHRASE_RE = re.compile(
     r"\bnew (file|module|test|document|doc|tool|script|section|directory|package)\b"
     r"|\(new\)"
 )
-DELETE_HINTS = ("delete", "remove")
+DELETE_LEAD_RE = re.compile(
+    r"^[\W_]*(delete|remove)\b(\W+\w+){0,5}?\W+"
+    r"(file|module|script|tool|shim|document|doc|test file)\b"
+)
+DELETE_LABEL_RE = re.compile(r"^[\W_]*delete\b\s*([:(\u2014-]|$)")
 
 _CELL_SPLIT = re.compile(r"(?<!\\)\|")
 _PLACEHOLDER_FIRST_CELLS = {"", "—", "-", "–"}
@@ -93,12 +97,21 @@ def is_create(text: str) -> bool:
     return bool(CREATE_LEAD_RE.search(text) or CREATE_PHRASE_RE.search(text))
 
 
+def is_delete(text: str) -> bool:
+    """True when the lowercased cell states a file deletion.
+
+    A deletion is stated by a file noun after the leading verb or by the `Delete` label, so
+    "remove wrapper methods" or "Modify: delete the append block" is a modification.
+    """
+    return bool(DELETE_LEAD_RE.search(text) or DELETE_LABEL_RE.search(text))
+
+
 def change_kind(responsibility: str) -> str:
     """Return `Create`, `Delete`, or `Modify`; a create hint wins over a delete hint."""
     text = responsibility.lower()
     if is_create(text):
         return "Create"
-    if any(hint in text for hint in DELETE_HINTS):
+    if is_delete(text):
         return "Delete"
     return "Modify"
 

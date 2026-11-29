@@ -10,7 +10,7 @@ Low
 - **Dependencies**: N/A: none.
 
 ## Background
-- Reproduced (Step 2): on `plans/done/20261129-092431_flowopt014_append-work-items-current-formats.md` (backticked rows, one `tests/` row named by exactly one other row) the tool prints `companion test rows: 0` and `documents to generate: 4`; the correct answer is 1 and 3. Cause: `parse_rows` keeps the backticks of the path cell (`tools/check_plan_target_rows.py:22-44`), so `row["path"].startswith("tests/")` is false in `main` (`:47-82`), while the `Related Tests` side is stripped.
+- Reproduced (Step 2): on `plans/done/20261129-092431_flowopt014_append-work-items-current-formats.md` (backticked rows, one `tests/` row named by exactly one other row) the tool prints `companion test rows: 0` and `documents to generate: 4`; the correct answer is 1 and 3. Cause: `parse_rows` keeps the backticks of the path cell (`tools/check_plan_target_rows.py:22-44`), so `row["path"].startswith("tests/")` is false in `main` (`:47-77`), while the `Related Tests` side is stripped.
 - Two more defects in the same file (found in Step 2, same parsing): `seq` is 0-indexed (`"seq": str(len(rows))` before the append), while a procedure's `seq` is the 1-indexed row position (`templates/plan.md`, `templates/implementation-procedure.md`), so `companion: seq 3 ... <- row 0` points at the wrong rows; and the output has no per-row lines although the docstring and the tool row (`tools/TOOL_DESCRIPTIONS.md` at the Work Items table) say it reports, per row, its `seq`, path, and `Related Tests` cell.
 - `Related Tests` cells list tests with `,` in 26 of 281 recent cells and with `;` in 3 (checked in Step 2); the tool splits on `,` only.
 - Effect on archived Plans (checked in Step 2): over 111 of the last 150 archived Plans that have procedures, the document count the tool reports equals the number of archived procedures for 56 Plans with the current code and 68 with the backtick fix; the remaining 43 differ for reasons outside the tool (rows already implemented in an earlier pass, partial passes, older Plans), so the acceptance is the reproduced Plan and the improvement, not equality.
@@ -43,7 +43,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/check_plan_target_rows.py` | Modify: strip backticks, 1-index `seq`, print per-row lines, split on `,` and `;` | The four parsing and output defects above | `REQ-001` to `REQ-004`; AC-1 to AC-4 | `parse_rows` at `:22-44`, `main` at `:47-82`; reproduction on the flowopt014 Plan (checked in Step 2); 2560 B (checked in Step 3) | `tests/tools/test_check_plan_target_rows.py` | Verified |
+| `tools/check_plan_target_rows.py` | Modify: strip backticks, 1-index `seq`, print per-row lines, split on `,` and `;` | The four parsing and output defects above | `REQ-001` to `REQ-004`; AC-1 to AC-4 | `parse_rows` at `:22-44`, `main` at `:47-77`; reproduction on the flowopt014 Plan (checked in Step 2); 2560 B (checked in Step 3) | `tests/tools/test_check_plan_target_rows.py` | Verified |
 | `tests/tools/test_check_plan_target_rows.py` | Create: unit tests for the tool (new file) | No test module exists | `REQ-005`; AC-5 | `tests/tools/` holds one module per tool, none for this one (checked in Step 3) | `N/A: this row is the test file` | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: the two `check_plan_target_rows.py` rows | The rows promise per-row output and do not state the seq base | `REQ-006`; AC-6 | the inventory row and the Work Items row beginning `check_plan_target_rows.py` (checked in Step 3) | `N/A: documentation row, checked by check_tool_descriptions_sync.py` | Verified |
 
@@ -119,9 +119,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tool and tests | Pending | — | — | |
-| 2 | Tool rows | Pending | — | — | |
-| 3 | Validation | Pending | — | — | |
+| 1 | Tool and tests | Completed | — | 20261129-141445 |  |
+| 2 | Tool rows | Completed | — | 20261129-141445 |  |
+| 3 | Validation | Completed | — | 20261129-143600 | reproduction and comparison hold; ruff, mypy, bandit, sync checker pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -131,7 +131,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-140147_01_tools_check_plan_target_rows.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-140147_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -140,7 +141,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261129-131627
-- **Evidence revision**: e0acbdd3e57b10a35192dd157797df0b324bc594
+- **Evidence revision**: 8ccd4ca267eea83e9231a6ffb029ad5e7e5b1687
 - **Related target files**: `tools/check_plan_target_rows.py`, `tests/tools/test_check_plan_target_rows.py`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -152,3 +153,5 @@ N/A: no release unit
 | REQ-004 | Related Tests separators (found in Step 2) | `tools/check_plan_target_rows.py` | 1 | AC-4 | unit tests | Confirmed by repository evidence |
 | REQ-005 | Required Changes 2 | `tests/tools/test_check_plan_target_rows.py` | 1 | AC-5 | pytest | Explicit in issue |
 | REQ-006 | Acceptance Criteria 1; Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-6 | `check_tool_descriptions_sync.py`; reproduction | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-140147 -->

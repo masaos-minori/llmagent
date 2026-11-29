@@ -10,7 +10,7 @@ Low
 - **Dependencies**: N/A: none. flowopt004 has landed.
 
 ## Background
-- Verified (Step 2): `DELETE_HINTS = ("delete", "remove")` is tested as a substring after the create rule (`tools/fill_affected_areas.py:56,96-99`). Over the 66 target rows of the active Plans, `change_kind` returns `Delete` for 7 rows and all 7 are existing files that are edited ("Modify: delete the post-commit `events.jsonl` append block", "Delete the line `...` (line `:127`)", and similar); none is a file deletion.
+- Verified (Step 2): `DELETE_HINTS = ("delete", "remove")` is tested as a substring after the create rule (`tools/fill_affected_areas.py:62,96-103`). Over the 66 target rows of the active Plans, `change_kind` returns `Delete` for 7 rows and all 7 are existing files that are edited ("Modify: delete the post-commit `events.jsonl` append block", "Delete the line `...` (line `:127`)", and similar); none is a file deletion.
 - The Issue's proposed fix, a leading-keyword rule, is not enough (checked in Step 2 against the filesystem over 8238 rows of all Plans): rows that start with `delete` or `remove` number 332, of which 235 (71%) name files that still exist ("Remove wrapper methods, move ...", "Remove fixture keys"). Measured precision, taking a missing path as a deletion: the current substring rule flags 619 rows (136 missing, 483 existing); the leading-keyword rule 332 (97 missing, 235 existing); a rule that needs the cell to state a file deletion flags 53 (43 missing, 10 existing).
 - Rule chosen (Step 2): `Delete` when the cell starts (after non-letters) with `delete` or `remove` followed within five words by a file noun (`file`, `module`, `script`, `tool`, `shim`, `document`, `doc`, `test file`), or when the label is `Delete` (exactly, or followed by `:`, `(`, or a dash). Of the 10 flagged existing files, 5 are the exact label `Delete` on a file that was later recreated or kept, which the label rule accepts as the author's statement.
 - The Issue's `不明` ("Remove X and add Y") is answered: it is `Modify` unless the cell names a file, because adding is a modification.
@@ -41,7 +41,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/fill_affected_areas.py` | Modify: replace the `DELETE_HINTS` substring test with `is_delete` | The substring test flags 483 existing files | `REQ-001`, `REQ-003`; AC-1, AC-3 | `DELETE_HINTS` at `:56`, `change_kind` at `:96-99`; 7 of 66 active rows wrong (checked in Step 2); 10.8 KB against the 24576 B gate (checked in Step 3) | `tests/tools/test_fill_affected_areas.py` | Verified |
+| `tools/fill_affected_areas.py` | Modify: replace the `DELETE_HINTS` substring test with `is_delete` | The substring test flags 483 existing files | `REQ-001`, `REQ-003`; AC-1, AC-3 | `DELETE_HINTS` at `:62`, `change_kind` at `:96-103`; 7 of 66 active rows wrong (checked in Step 2); 10.8 KB against the 24576 B gate (checked in Step 3) | `tests/tools/test_fill_affected_areas.py` | Verified |
 | `tests/tools/test_fill_affected_areas.py` | Modify: extend the `test_change_kind` cases | The cases pin only whole-cell inputs (checked in Step 3) | `REQ-002`; AC-2 | parametrization at `:96-116` (checked in Step 3) | `N/A: this row is the test file` | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: the Delete wording in the `fill_affected_areas.py` description row | The row says `delete`/`remove` is Delete without a position (checked in Step 3) | `REQ-004`; AC-4 | the row beginning `fill_affected_areas.py` with `plans/*.md` (checked in Step 3) | `N/A: documentation row, checked by check_tool_descriptions_sync.py` | Verified |
 
@@ -114,9 +114,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete rule | Pending | — | — | |
-| 2 | Tool row | Pending | — | — | |
-| 3 | Validation | Pending | — | — | |
+| 1 | Delete rule | Completed | — | 20261129-141438 |  |
+| 2 | Tool row | Completed | — | 20261129-141438 |  |
+| 3 | Validation | Completed | — | 20261129-143600 | comparison re-run on the final code matches the Plan; ruff, mypy, bandit, sync checker pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -126,7 +126,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-140144_01_tools_fill_affected_areas.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-140144_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,7 +136,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261129-131627
-- **Evidence revision**: e0acbdd3e57b10a35192dd157797df0b324bc594
+- **Evidence revision**: 8ccd4ca267eea83e9231a6ffb029ad5e7e5b1687
 - **Related target files**: `tools/fill_affected_areas.py`, `tests/tools/test_fill_affected_areas.py`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -145,3 +146,5 @@ N/A: no release unit
 | REQ-003 | Required Changes 2 | `tools/fill_affected_areas.py` | 3 | AC-3 | comparison | Explicit in issue |
 | REQ-002 | Required Changes 3 | `tests/tools/test_fill_affected_areas.py` | 1 | AC-2 | pytest | Explicit in issue |
 | REQ-004 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-4 | `check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-140144 -->
