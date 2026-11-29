@@ -113,8 +113,8 @@ are verified together.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the index and raise the ceiling with the dated comment | Pending | — | — | |
-| 2 | Run the documentation and module-size gates named in Validation plan | Pending | — | — | |
+| 1 | Measure the index and raise the ceiling with the dated comment | Completed | 20261129-164200 | 20261129-164322 | Files: tools/_docs_size_exceptions.py ceiling raised 46567 -> 47164 with dated adrr007 comment; measured size equals ceiling |
+| 2 | Run the documentation and module-size gates named in Validation plan | Completed | 20261129-164322 | 20261129-164910 | check_docs_structure (no --area) pass; check_module_size --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt OK (file 15114 bytes, under 16384); tests/tools/test_check_docs_structure.py passed within the 177-pass run; file <500 lines, no split needed. step5/6 N/A: no docs/00_index.md task-scope mapping for tools/_docs_size_exceptions.py; row stays In Progress until end-of-batch run end-of-batch run passed: 16683 passed / 4 skipped, 0 new failures vs baseline (compare_test_baseline), diff-cover >=90 pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -187,6 +187,7 @@ Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-0
 | ADR-002 INV-01 | Each process reads only its permitted configuration files, except as listed in Exceptions (EventBus) | Unit Test | CI | Blocking | Confirmed (`tests/mcp_servers/test_mcp_server_base.py::TestConfigIsolationValidation`, `tests/shared/test_config_loader.py::TestRestrictToIsolation`, the `agent-mcp-config-models` import-linter contract covering every Agent module, `tests/mcp_servers/test_config_isolation_fail_closed.py`, `tests/agent/test_security_audit_config_isolation.py::test_audit_dtos_hold_no_secret_fields`) |
 | ADR-002 INV-02 | Non-permitted configuration files are rejected for every process that calls `restrict_to()` | Unit Test | CI | Blocking | Confirmed (`tests/shared/test_config_loader.py::TestRestrictToIsolation`, `tests/agent/test_config_permission_cross_server.py::test_cross_server_config_load_raises_config_permission_error`) |
 | ADR-002 INV-03 | An MCP server can start standalone without `agent.toml` | Integration Test | CI | Blocking | Confirmed (`tests/mcp_servers/test_config_isolation_import.py::test_a_server_starts_when_only_its_own_config_file_is_present`, passing) |
+| ADR-002 INV-04 | The Agent configuration contains no MCP-server-owned settings; each enabled server's connection token reaches the Agent only through the approved environment-variable mechanism, and an enabled server resolving to an empty token aborts startup | Integration Test | CI | Non-Blocking | Not verified (the Agent-side boundary tests prove the declared key set is connection-only and that an enabled server resolving to an empty health token aborts startup; expected evidence: coverage proving the remaining Agent-side MCP transports carry no server-owned settings) |
 | ADR-003 INV-02 | RuntimeToolRegistry is the sole routing authority | Unit Test | CI | Blocking | Confirmed (`tests/shared/test_route_resolver.py::TestRoutingSourceIsolation`) |
 | ADR-003 INV-04 | There is no Fallback to the static ToolRegistry in the Routing decision | Unit Test | CI | Blocking | Confirmed (`tests/shared/test_route_resolver.py::TestRoutingSourceIsolation`, passing) |
 | ADR-003 INV-04 (Decision Detail #15) | Startup Drift validation uses the static `ToolRegistry` as input and does not change the `RuntimeToolRegistry`-based Routing decision | Startup Validation | CI | Non-Blocking | Confirmed (`tests/agent/shared/test_startup_validation_pipeline.py`, `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py`, `tests/shared/test_tool_registry.py`, `tests/shared/test_tool_safety_tiers.py`, passing) |
@@ -254,7 +255,7 @@ Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-0
 | Startup validation | ADR-004 INV-01, INV-02, INV-07 (Partial), INV-08, INV-09, INV-10 (Partial) and INV-14; ADR-002 INV-01 and INV-02 through the Security Posture contract |
 | Pre-deployment validation | ADR-008 INV-01 to INV-05 (also enforced in CI) |
 | Manual (review) | ADR-004 INV-15 and INV-16 (release-review fallback audit); ADR-014 INV-01 and INV-03 |
-| Not verified | ADR-006 INV-17 to INV-22; ADR-008 INV-20 to INV-23 |
+| Not verified | ADR-002 INV-04; ADR-006 INV-17 to INV-22; ADR-008 INV-20 to INV-23 |
 
 ## Keywords
 

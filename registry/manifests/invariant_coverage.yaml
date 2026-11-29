@@ -68,6 +68,12 @@ entries:
   invariant: INV-03
   status: Confirmed
   timing: CI
+- adr: ADR-002
+  check_type: Integration Test
+  gate: Non-Blocking
+  invariant: INV-04
+  status: Not verified
+  timing: CI
 - adr: ADR-003
   check_type: Unit Test
   cited:

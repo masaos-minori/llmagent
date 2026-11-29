@@ -120,8 +120,8 @@ drift check.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `--manifests` and confirm the single new entry | Pending | — | — | |
-| 2 | Run `--check` and the manifest tests named in Validation plan | Pending | — | — | |
+| 1 | Run `--manifests` and confirm the single new entry | Completed | 20261129-164322 | 20261129-164430 | regenerated after procedure 03; single new entry: ADR-002 INV-04, Integration Test, Non-Blocking, Not verified, CI, no cited key; 63 -> 64 entries |
+| 2 | Run `--check` and the manifest tests named in Validation plan | Completed | 20261129-164430 | 20261129-164910 | generate_reference_table --check exit 0 no drift; tests/tools/test_generate_reference_table.py + tests/test_run_cited_adr_tests.py 44 passed (cited-node pin 107 unaffected: new row cites no node); no other doc rewritten per procedure Scope; step5/6 N/A: no docs/00_index.md task-scope mapping for registry/manifests; row stays In Progress until end-of-batch run end-of-batch run passed: 16683 passed / 4 skipped, 0 new failures vs baseline (compare_test_baseline), diff-cover >=90 pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
