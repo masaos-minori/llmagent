@@ -155,8 +155,8 @@ not land in separate commits.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the one approval-record bullet after `:307` | Pending | — | — | Gated: plans/20261129-175111_adrr013_adr002-inv04-gate-promotion.md phase all - same-commit requirement: the bullet and that Plan's five target-file changes are staged and committed as one change |
-| 2 | Run the gates named in the Validation plan and commit with the expected preservation findings named | Pending | — | — | Gated: plans/20261129-175111_adrr013_adr002-inv04-gate-promotion.md phase all - validation covers the combined state of both Plans' files, not this file alone |
+| 1 | Insert the one approval-record bullet after `:307` | Completed | 20261129-201901 | 20261129-201901 | Gate cleared by the owner 2026-11-29 (marker referenced plans/20261129-175111..., now plans/done/; plan_dependency_order.py reports the Plan ready). Files: docs/10_adr/adr_02_01_002_platform-config-isolation.md. One Current Decision Approval bullet inserted after the three existing bullets; exception-approval bullet count unchanged (0); the bullet names no AAL-NNN id or FQN invariant. |
+| 2 | Run the gates named in the Validation plan and commit with the expected preservation findings named | Completed | 20261129-201901 | 20261129-201901 | validation results: check_adr_structure passes without a new AAL-NNN citation; check_adr_preservation reports the approved Approval-section ERROR named in the commit message; landed in the same commit as adrr013 procedures 01-05 per the release unit. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

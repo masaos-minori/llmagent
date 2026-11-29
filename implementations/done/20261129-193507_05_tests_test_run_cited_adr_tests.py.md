@@ -125,8 +125,8 @@ so it must be re-measured and updated in the same commit as procedure 01 (`AC-00
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the cited-node count after procedures 01-03 and update the pin with a dated comment | Pending | — | — | |
-| 2 | Run the cited-test guard module and the cited config-isolation tests | Pending | — | — | |
+| 1 | Measure the cited-node count after procedures 01-03 and update the pin with a dated comment | Completed | 20261129-201901 | 20261129-201901 | Files: tests/test_run_cited_adr_tests.py. Pin raised 107 -> 110 after measuring extract_cited_node_ids() against the final index (3 newly counted node ids). |
+| 2 | Run the cited-test guard module and the cited config-isolation tests | Completed | 20261129-201901 | 20261129-201901 | validation results: pytest tests/test_run_cited_adr_tests.py -q -> 11 passed; the helper unit tests are unaffected. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

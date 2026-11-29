@@ -164,8 +164,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: generate the procedure before the gate-promotion procedures | Completed | 2026-11-29 | 20261129-195417 | REQ-004 ordering procedure generated: implementations/20261129-195417_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md |
-| 2 | Phase 2: apply the approval-record bullet (REQ-001, REQ-002, REQ-003) | In Progress | 2026-11-29 | — | one-line diff procedure generated 20261129-195417; execution pending (same commit as adrr013) |
-| 3 | Phase 3: validate, commit as the shared release unit, archive | Pending | — | — | one commit with `adrr013` |
+| 2 | Phase 2: apply the approval-record bullet (REQ-001, REQ-002, REQ-003) | Completed | 2026-11-29 | 20261129-202524 | procedure 20261129-195417_01 landed: one Current Decision Approval bullet inserted after the three existing bullets; the diff adds exactly one line; archived 2026-11-29 after the owner cleared the stale Gated marker |
+| 3 | Phase 3: validate, commit as the shared release unit, archive | Completed | 20261129-202524 | 20261129-202524 | Validation plan run: check_adr_structure, check_adr_invariant_matrix, check_adr_reference, check_docs_quality, check_docs_content_policy, and check_docs_structure (path form) pass; check_adr_preservation reports the approved Approval-section ERROR named in the commit message; staged with the five adrr013 target files and committed once; source issue already archived in issues/done/ and this Plan is in plans/done/; deploy/scripts check N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -177,7 +177,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 |---------|--------------|------|--------|-------|----------|
 | adrr013 | 1 | Plan | Open (unimplemented) | Repository owner | — |
 | adrr016 | 3 | Issue | Open (unplanned) | Repository owner | — |
-| implementations/20261129-195417_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-195417_01_docs_10_adr_adr_02_01_002_platform-config-isolation.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

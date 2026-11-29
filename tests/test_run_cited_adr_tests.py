@@ -159,5 +159,8 @@ class TestRealMatrixRegression:
         # 107 after 2026-11-29: adrr005 procedures 20261129-132519_08 turned the ADR-006
         # INV-18 row Confirmed and the ADR-008 INV-22 row Partial with the new no-JSONL tests
         # (3 newly counted node ids; the guard-test citation is deduplicated across the rows).
+        # 110 after 2026-11-29: adrr013 procedure 20261129-193507_01 turned the ADR-002 INV-04
+        # row Blocking / Partial with the three config-isolation boundary-test node ids
+        # (3 newly counted node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 107
+        assert len(helper.extract_cited_node_ids(lines)) == 110

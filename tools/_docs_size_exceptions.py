@@ -134,7 +134,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 47164 (2026-11-29, adrr007 procedure 20261129-154534_03): the
     # ADR-002 INV-04 row and the Pipeline Mapping Summary update grew the index
     # 46567 -> 47164; the ceiling equals the accepted size.
-    "adr_01_index.md": 47164,
+    # Re-accepted at 47753 (2026-11-29, adrr013 procedure 20261129-193507_01): the ADR-002
+    # INV-04 row became Blocking / Partial with the three boundary-test node ids and the
+    # Pipeline Mapping Summary entry moved to CI (pull request), Partial, growing the index
+    # 47164 -> 47753; the ceiling equals the accepted size.
+    "adr_01_index.md": 47753,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

@@ -69,10 +69,17 @@ entries:
   status: Confirmed
   timing: CI
 - adr: ADR-002
+  cadence: each release review.
   check_type: Integration Test
-  gate: Non-Blocking
+  cited:
+  - tests/agent/test_security_audit_config_isolation.py::test_agent_config_holds_only_connection_keys
+  - tests/agent/test_security_audit_config_isolation.py::test_empty_control_auth_token_closes_control_paths_without_abort
+  - tests/agent/test_security_audit_config_isolation.py::test_enabled_server_with_empty_auth_token_is_fatal
+  expected_evidence: coverage proving the remaining Agent-side MCP transports carry
+    no server-owned settings.
+  gate: Blocking
   invariant: INV-04
-  status: Not verified
+  status: Partial
   timing: CI
 - adr: ADR-003
   check_type: Unit Test

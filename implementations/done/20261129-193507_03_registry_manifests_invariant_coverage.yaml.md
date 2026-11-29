@@ -154,8 +154,8 @@ regenerated after procedure 01 is written, and it must land in the same commit a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `generate_reference_table.py --manifests` after procedure 01 and verify the entry | Pending | — | — | |
-| 2 | Verify idempotence and `--check`, then run the manifest tests in the Validation plan | Pending | — | — | |
+| 1 | Run `generate_reference_table.py --manifests` after procedure 01 and verify the entry | Completed | 20261129-201901 | 20261129-201901 | Generator run wrote six manifests; only invariant_coverage.yaml changed. INV-04 entry now gate: Blocking, status: Partial, cadence and expected_evidence present, three sorted cited node ids; entry count 64 unchanged; file 21402 -> 21880 bytes. |
+| 2 | Verify idempotence and `--check`, then run the manifest tests in the Validation plan | Completed | 20261129-201901 | 20261129-201901 | validation results: a second generator run left the manifest byte-identical; generate_reference_table.py --check reports no drift; pytest tests/tools/test_generate_reference_table.py -q -> 33 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -133,8 +133,8 @@ index-only evidence until this row carries the citations.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the `### Automated Tests` INV-04 row at `:232` | Pending | — | — | |
-| 2 | Run the ADR gates named in the Validation plan with procedures 01, 03-05 and the `adrr017` bullet applied | Pending | — | — | |
+| 1 | Replace the `### Automated Tests` INV-04 row at `:232` | Completed | 20261129-201901 | 20261129-201901 | Files: docs/10_adr/adr_02_01_002_platform-config-isolation.md. Evidence row :232 replaced: Blocking, three backticked node ids, confirmation clause. File grew 25082 -> 26191 bytes; the adrr017 bullet also landed in this unit. |
+| 2 | Run the ADR gates named in the Validation plan with procedures 01, 03-05 and the `adrr017` bullet applied | Completed | 20261129-201901 | 20261129-201901 | validation results: check_adr_structure, check_adr_invariant_matrix, check_adr_reference, check_docs_quality, and check_docs_structure (path form) pass; check_adr_preservation reports the approved ERRORs named in the commit message; rules run_validation_gates.py and toolchain.md 2-7 recorded in the unit commit message. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

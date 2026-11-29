@@ -130,8 +130,8 @@ the size gate unless the ceiling is raised in the same commit (`AC-004`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the index after procedures 01-03 and record the ceiling with a dated comment | Pending | — | — | |
-| 2 | Run `check_docs_structure.py` on both ADR files and the structure tests | Pending | — | — | |
+| 1 | Measure the index after procedures 01-03 and record the ceiling with a dated comment | Completed | 20261129-201901 | 20261129-201901 | Files: tools/_docs_size_exceptions.py. Ceiling raised 47164 -> 47753 with a dated comment recording the measured final index size. |
+| 2 | Run `check_docs_structure.py` on both ADR files and the structure tests | Completed | 20261129-201901 | 20261129-201901 | validation results: check_docs_structure (path form) and check_docs_content_policy pass; pytest tests/tools/test_check_docs_structure.py -q -> 82 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
