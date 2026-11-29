@@ -55,7 +55,7 @@ Removed contracts must disappear from current specifications and generated refer
 - Blocks issues/20261127-085937_amem009_docs-manifests-sync.md.
 
 ## Unresolved Questions
-- `不明`: whether this issue is to be merged with issues/20261125-103316_adrr010_agent-memory-schema.md (a user decision).
+- Decided 2026-11-29 (user): this issue owns the single atomic cutover; adrr010 (`issues/done/20261125-103316_adrr010_agent-memory-schema.md`) keeps only its document corrections, removal inventory and gate, and fence test, and does not remove code. (Was: `不明`, whether to merge the two.)
 - `不明`: which utilities are still used by current features and must be retained (to be settled by the inventory in issues/20261127-085929_amem001_memory-impact-cutover-map.md).
 
 ## AI Implementation Instruction

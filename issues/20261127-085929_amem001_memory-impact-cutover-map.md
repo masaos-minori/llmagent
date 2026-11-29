@@ -82,3 +82,6 @@ Do not change production code. Report any symbol or path you cannot verify as `N
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261127-085929
 - **Related target files**: `scripts/agent/memory/`, `scripts/agent/commands/`, `scripts/agent/factory.py`, `scripts/db/`, `config/agent.toml`, `registry/manifests/`
+
+## Decision Note (2026-11-29)
+- The cutover owner is `issues/20261127-085936_amem008_legacy-memory-removal.md` (user decision): code removal is made once there, after amem003, amem005, and amem007. `issues/done/20261125-103316_adrr010_agent-memory-schema.md` keeps its document corrections, removal inventory and gate, and fence test only.

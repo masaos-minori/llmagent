@@ -78,3 +78,6 @@ Do not implement migration, JSONL import, or user-facing Memory operations. Stop
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261127-085931
 - **Related target files**: `scripts/agent/memory/`, `scripts/db/schema_sql.py`, `scripts/db/create_schema.py`, `scripts/db/store_impl.py`, `scripts/db/recovery.py`, `scripts/db/rotation.py`, `scripts/db/recovery_verification.py`, `scripts/db/session_consistency.py`
+
+## Decision Note (2026-11-29)
+- The cutover owner is `issues/20261127-085936_amem008_legacy-memory-removal.md` (user decision): code removal is made once there, after amem003, amem005, and amem007. `issues/done/20261125-103316_adrr010_agent-memory-schema.md` keeps its document corrections, removal inventory and gate, and fence test only.
