@@ -1,0 +1,74 @@
+## Goal
+- Drop the stale `EVENTBUS-001` citation from the Known-Issue sentence at `:73` of the EventBus document guide (REQ-005; AC-5).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+- Citation cleanup landing with procedures 06-10 after the `jsonl-removal` unit passes (Plan Step 4).
+
+## Assumptions
+- The sentence's generic rule ("the chapters cite the Known Issue ID where current code differs from the documented contract") stays; only the `EVENTBUS-001` parenthetical is removed.
+
+## Design decisions
+- N/A: single-citation deletion.
+
+## Alternatives considered
+- N/A.
+
+## Compatibility considerations
+- `tools/check_known_deviation_sync.py` must see no dangling `EVENTBUS-001` citation; the ID is removed from all citing files in the same commit (procedures 06-09, 12-15).
+
+## Security considerations
+- N/A: documentation edit.
+
+## Rollback considerations
+- N/A: revert the commit.
+
+## Implementation
+### Target file
+`docs/24_eventbus/eventbus_00_document-guide.md`
+### Procedure
+1. At `:73`, delete the trailing parenthetical `(EVENTBUS-001: the code still appends `events.jsonl`)` so the sentence ends at "...where current code differs from the documented contract."
+### Method
+- Single in-sentence deletion.
+### Details
+- N/A.
+
+## Validation plan
+| Check | Command | Expected |
+|---|---|---|
+| Docs quality | `uv run python tools/check_docs_quality.py` | Exit 0 |
+| Known-deviation sync | `uv run python tools/check_known_deviation_sync.py` | Exit 0 |
+
+## Completion criteria
+- AC-5: the file contains no `EVENTBUS-001` citation and the rest of the sentence is unchanged.
+
+## Out of Scope
+- All other guide text and the other four EventBus docs (procedures 12-15).
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Delete the citation per Implementation > Procedure | Pending | — | — | |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-005` (stale citation removed)
+- **Source issue**: issues/20261125-103311_adrr005_eventbus-jsonl-removal.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261128-183615_adrr005_eventbus-jsonl-removal.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261129-132519
+- **Related target files**: `docs/24_eventbus/eventbus_00_document-guide.md`

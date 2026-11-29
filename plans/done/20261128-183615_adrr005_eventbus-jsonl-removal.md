@@ -10,11 +10,13 @@ Medium
 - **Dependencies**: Coordinate with the adrr004 Plan where both edit `docs/00_governance/governance_03_issue-and-uncertainty-management.md` and `docs/10_adr/adr_01_index.md` rows for different Known Issues — implement this Plan after that Plan and rebase the governance and index edits (sequencing note, no ordering dependency). The ADR-008 INV-22 repository-scan evidence also covers the Agent-memory JSONL half owned by issue adrr010; this Plan completes only the EventBus half and keeps `SHARED-003` untouched. No ordering dependency on another Plan or Issue.
 
 ## Background
-Verified against master on 2026-11-28 (HEAD 704137d8f):
-- Confirmed: `scripts/eventbus/publish_route.py` defines the counter at `:26-29` and appends `events.jsonl` after the commit for inserted events at `:84-97` (`os.fsync` at `:93`); three test files reference the file (`tests/eventbus/test_eventbus_phase1.py:65`, `tests/eventbus/test_eventbus_publish_contract.py:265`, `tests/eventbus/test_eventbus_publish.py:70,88,173,308,324-348,458,473`).
-- Confirmed: ADR-006 carries the approval (`:357`, task `memo-issue.md`, previously `AAL-040`) covering Decision Details 15 to 17 and INV-17, INV-18, INV-21; the Known Issue line is at `:317`; `docs/10_adr/adr_01_index.md:208` lists INV-18 as `Not verified`.
+Verified against master on 2026-11-28 (HEAD 704137d8f); line citations re-verified
+2026-11-29 against HEAD f1a7cb720 after the adrr004 Plan executed (shifted ADR-006,
+governance, and test line numbers corrected below; no target row changed):
+- Confirmed: `scripts/eventbus/publish_route.py` defines the counter at `:26-29` and appends `events.jsonl` after the commit for inserted events at `:84-98` (`os.fsync` at `:93`); three test files reference the file (`tests/eventbus/test_eventbus_phase1.py:65`, `tests/eventbus/test_eventbus_publish_contract.py:265`, `tests/eventbus/test_eventbus_publish.py:70,88,173,308,324-348,458,473`).
+- Confirmed: ADR-006 carries the approval (`:360`, task `memo-issue.md`, previously `AAL-040`) covering Decision Details 15 to 17 and INV-17, INV-18, INV-21; the Known Issue line is at `:321`; `docs/10_adr/adr_01_index.md:208` lists INV-18 as `Not verified`.
 - Confirmed: no other code path reads `events.jsonl` — the only `scripts/`, `tests/`, `deploy/`, `tools/`, and `config/` references are the publish route and the three test files (grep 2026-11-28); `scripts/eventbus/audit.py` and `scripts/eventbus/dlq.py` contain no JSONL event paths. The Issue's open question about operational scripts outside `scripts/` is resolved: `deploy/` and `tools/` show none.
-- Confirmed: five EventBus docs cite the open `EVENTBUS-001` (`docs/24_eventbus/eventbus_00_document-guide.md:73`, `eventbus_01_system-overview.md:61`, `eventbus_03_dlq_operations.md:59`, `eventbus_06_persistence_schema_and_replay.md:53`, `eventbus_09_publish_durability.md:21`) and must change when the Known Issue closes; `docs/10_adr/adr_01_index.md:222` and `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:361` state that ADR-008 INV-22 stays `Not verified` partly because of `EVENTBUS-001`.
+- Confirmed: five EventBus docs cite the open `EVENTBUS-001` (`docs/24_eventbus/eventbus_00_document-guide.md:73`, `eventbus_01_system-overview.md:61`, `eventbus_03_dlq_operations.md:59`, `eventbus_06_persistence_schema_and_replay.md:59`, `eventbus_09_publish_durability.md:21`) and must change when the Known Issue closes; `docs/10_adr/adr_01_index.md:222` and `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:361` state that ADR-008 INV-22 stays `Not verified` partly because of `EVENTBUS-001`.
 
 ## Problem
 The publish route writes an incomplete event replica that ADR-006 forbids (INV-18) and that could be mistaken for a backup or recovery source, while a Prometheus metric advertises the forbidden path.
@@ -43,20 +45,20 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/eventbus/publish_route.py` | Modify: delete the post-commit `events.jsonl` append block and the `_jsonl_append_failure_counter` counter with its now-unused imports; keep the handler docstring first line, the 409 conflict path, and `_broker_notify_failure_counter` | INV-18 forbids the replica the route writes | `REQ-001`, `REQ-002`; AC-1, AC-2 | append block at `:84-97`, counter at `:26-29`, `os.fsync` at `:93` (checked in Step 3) | `tests/eventbus/test_eventbus_publish.py` | Verified |
+| `scripts/eventbus/publish_route.py` | Modify: delete the post-commit `events.jsonl` append block and the `_jsonl_append_failure_counter` counter with its now-unused imports; keep the handler docstring first line, the 409 conflict path, and `_broker_notify_failure_counter` | INV-18 forbids the replica the route writes | `REQ-001`, `REQ-002`; AC-1, AC-2 | append block at `:84-98`, counter at `:26-29`, `os.fsync` at `:93` (re-verified 2026-11-29) | `tests/eventbus/test_eventbus_publish.py` | Verified |
 | `tests/eventbus/test_eventbus_publish.py` | Modify: remove the JSONL-content assertions and the two append-failure/metric tests, and add a publish test asserting no `events.jsonl` is created under `storage_dir` | These tests pin the forbidden behavior | `REQ-001`, `REQ-003`; AC-1, AC-3 | JSONL references at `:70,88,173,308,324-348,458,473` (checked in Step 3) | `tests/eventbus/test_eventbus_publish.py` | Verified |
 | `tests/eventbus/test_eventbus_phase1.py` | Modify: replace the `events.jsonl` content assertion with the SQLite-only assertion | The test reads the file the route no longer writes | `REQ-003`; AC-3 | `:65` reads `(tmp_path / "storage" / "events.jsonl")` (checked in Step 3) | `tests/eventbus/test_eventbus_phase1.py` | Verified |
 | `tests/eventbus/test_eventbus_publish_contract.py` | Modify: remove `test_publish_succeeds_if_jsonl_append_fails` and assert instead that no JSONL path is taken | The contract test pins the append-failure tolerance | `REQ-003`; AC-3 | `:265-272` defines the test with an `events.jsonl` patch (checked in Step 3) | `tests/eventbus/test_eventbus_publish_contract.py` | Verified |
 | `tests/tools/test_no_eventbus_jsonl_paths.py` | Create: repository scan test that fails if any file under `scripts/`, `deploy/`, `tools/`, or `config/` contains an EventBus `events.jsonl` write or read path | ADR-008 INV-22 names a repository scan as the expected evidence for the EventBus half | `REQ-003`; AC-3 | No such scan test exists (`ls tests/tools/` has no JSONL scan file; checked in Step 3) | `tests/tools/test_no_eventbus_jsonl_paths.py` | Verified |
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify (after evidence passes): close Known Issue `EVENTBUS-001` with the closing evidence citing the new tests | The issue is open pending this implementation | `REQ-005`; AC-5 | `EVENTBUS-001` entry at `:194-207` (checked in Step 3) | `N/A: governance row, checked by governance checkers` | Verified |
-| `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Modify: remove the `EVENTBUS-001` Known Issue line, update the INV-18 verification status with the new test evidence, and add the no-JSONL test to the Automated Tests table | The ADR records the deviation and the Not-verified state | `REQ-004`; AC-4 | Known Issue line at `:317`, verification line at `:301` (checked in Step 3) | `N/A: documentation row, checked by ADR checkers` | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify (after evidence passes): close Known Issue `EVENTBUS-001` with the closing evidence citing the new tests | The issue is open pending this implementation | `REQ-005`; AC-5 | `EVENTBUS-001` entry at `:194-213` (re-verified 2026-11-29) | `N/A: governance row, checked by governance checkers` | Verified |
+| `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Modify: remove the `EVENTBUS-001` Known Issue line, update the INV-18 verification status with the new test evidence, and add the no-JSONL test to the Automated Tests table | The ADR records the deviation and the Not-verified state | `REQ-004`; AC-4 | Known Issue line at `:321`, verification line at `:305` (re-verified 2026-11-29) | `N/A: documentation row, checked by ADR checkers` | Verified |
 | `docs/10_adr/adr_01_index.md` | Modify: update the ADR-006 INV-18 row with the new evidence and the ADR-008 INV-22 row so the remaining gap names only `SHARED-003` | Both rows cite `EVENTBUS-001` as open | `REQ-004`; AC-4 | Rows at `:208` and `:222` (checked in Step 3) | `N/A: documentation row, checked by ADR checkers` | Verified |
 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Modify: update the INV-20 to INV-23 status prose so the EventBus JSONL absence is implemented-evidence-backed and only the Agent-memory half stays open under `SHARED-003`; no decision text changes | The prose states both halves are open, one under `EVENTBUS-001` | `REQ-004`; AC-4 | Status prose at `:361` (checked in Step 3) | `N/A: documentation row, checked by ADR checkers` | Verified |
 | `registry/manifests/invariant_coverage.yaml` | Modify: update the ADR-006 INV-18 entry with the test paths and the ADR-008 INV-22 entry's EventBus-half note | The manifest mirrors the ADR rows | `REQ-004`; AC-4 | INV-18 entry at `:236` (checked in Step 3) | `N/A: manifest row, checked by coverage checkers` | Verified |
 | `docs/24_eventbus/eventbus_00_document-guide.md` | Modify: drop the `EVENTBUS-001` citation from the Known-Issue sentence | The guide cites the closed issue as current | `REQ-005`; AC-5 | Citation at `:73` (checked in Step 3) | `N/A: documentation row, checked by docs checkers` | Verified |
 | `docs/24_eventbus/eventbus_01_system-overview.md` | Modify: drop the `EVENTBUS-001` citation from the known-issues sentence | Same stale citation | `REQ-005`; AC-5 | Citation at `:61` (checked in Step 3) | `N/A: documentation row, checked by docs checkers` | Verified |
 | `docs/24_eventbus/eventbus_03_dlq_operations.md` | Modify: drop the "the current code still appends one (EVENTBUS-001)" clause | Same stale citation | `REQ-005`; AC-5 | Citation at `:59` (checked in Step 3) | `N/A: documentation row, checked by docs checkers` | Verified |
-| `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` | Modify: drop the "current code still appends" sentence | Same stale citation | `REQ-005`; AC-5 | Citation at `:53` (checked in Step 3) | `N/A: documentation row, checked by docs checkers` | Verified |
+| `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md` | Modify: drop the "current code still appends" sentence | Same stale citation | `REQ-005`; AC-5 | Citation at `:59` (re-verified 2026-11-29) | `N/A: documentation row, checked by docs checkers` | Verified |
 | `docs/24_eventbus/eventbus_09_publish_durability.md` | Modify: drop the "current code still appends" sentence | Same stale citation | `REQ-005`; AC-5 | Citation at `:21` (checked in Step 3) | `N/A: documentation row, checked by docs checkers` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
@@ -87,7 +89,7 @@ glob patterns, components, file groups, or vague phrases.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/eventbus/audit.py` | Confirms the security audit log is separate from the removed path and stays unchanged | `scripts/eventbus/publish_route.py`; `REQ-002` |
-| `scripts/eventbus/app.py` | Startup creates `storage_dir` (`:91`) for other EventBus artifacts; the key stays | `scripts/eventbus/publish_route.py`; `REQ-002` |
+| `scripts/eventbus/app.py` | Startup creates `storage_dir` (`:92`) for other EventBus artifacts; the key stays | `scripts/eventbus/publish_route.py`; `REQ-002` |
 | `registry/manifests/eventbus_api.yaml` | Generated summary of the `publish()` handler; the docstring first line must stay unchanged so it does not drift | `scripts/eventbus/publish_route.py` |
 | `tests/eventbus/eventbus_helpers.py` | Publish test fixtures and `storage_dir` setup the new assertions reuse | `tests/eventbus/test_eventbus_publish.py`; `REQ-003` |
 
@@ -107,7 +109,7 @@ glob patterns, components, file groups, or vague phrases.
 - Yes. `REQ-004` and `REQ-005` drive the ADR-006 evidence update, the ADR index and ADR-008 status prose, the invariant manifest, the governance closure, and the five EventBus doc citations reached through `docs/00_index.md` "Document References by Task" (EventBus rows). All are listed as rows of `Implementation Target Files`; no new decision text.
 
 ## Assumptions
-- Cross-plan overlaps (judged after `tools/check_plan_target_overlaps.py`): the adrr004 Plan also targets the governance, ADR-006, index, manifest, and `eventbus_06` rows; judged **compatible** — this Plan closes `EVENTBUS-001` and rewrites the ADR-006 `:301` bullet to cover only INV-19 to INV-22, and that Plan later resolves those invariants and closes `EVENTBUS-002`; the edits touch different entries and remain mergeable in either implementation order, with a rebase between the two Plan commits. The adrr007 Plan also targets the ADR index and the invariant manifest; judged **compatible** — it adds an ADR-002 row where this Plan changes ADR-006 rows, so the two edits touch different matrix entries and the manifest regenerates identically for either merge order.
+- Cross-plan overlaps (judged after `tools/check_plan_target_overlaps.py`): the adrr004 Plan also targets the governance, ADR-006, index, manifest, and `eventbus_06` rows; judged **compatible** — this Plan closes `EVENTBUS-001` and rewrites the ADR-006 `:305` bullet to cover only INV-19 to INV-22, and that Plan later resolves those invariants and closes `EVENTBUS-002`; the edits touch different entries and remain mergeable in either implementation order, with a rebase between the two Plan commits. The adrr007 Plan also targets the ADR index and the invariant manifest; judged **compatible** — it adds an ADR-002 row where this Plan changes ADR-006 rows, so the two edits touch different matrix entries and the manifest regenerates identically for either merge order.
 - `storage_dir` and its startup `mkdir` stay: the directory still holds other EventBus artifacts and removing the key is a config change outside this Plan.
 - The repository scan test lives in `tests/tools/` (static-check style per the ADR-008 expected evidence) instead of adding a new `tools/` checker; a checker can be promoted later if governance requires one.
 - Deleting the two append-failure tests is correct because the behavior they pinned no longer exists; the no-file test is their replacement.
@@ -195,10 +197,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the append and the metric in `scripts/eventbus/publish_route.py` | Pending | — | — | Lands with step 2 as one release unit |
-| 2 | Rewrite and add tests in `tests/eventbus/test_eventbus_publish.py`, `tests/eventbus/test_eventbus_phase1.py`, `tests/eventbus/test_eventbus_publish_contract.py`, `tests/tools/test_no_eventbus_jsonl_paths.py` | Pending | — | — |  |
-| 3 | Close `EVENTBUS-001` and register evidence in the ADR, index, ADR-008 prose, and manifest rows | Pending | — | — | Only after step 1-2 tests pass |
-| 4 | Drop stale citations in the five `docs/24_eventbus/` rows, run validation, deploy hand-off | Pending | — | — |  |
+| 1 | Remove the append and the metric in `scripts/eventbus/publish_route.py` | In Progress | — | — | Lands with step 2 as one release unit |
+| 2 | Rewrite and add tests in `tests/eventbus/test_eventbus_publish.py`, `tests/eventbus/test_eventbus_phase1.py`, `tests/eventbus/test_eventbus_publish_contract.py`, `tests/tools/test_no_eventbus_jsonl_paths.py` | In Progress | — | — |  |
+| 3 | Close `EVENTBUS-001` and register evidence in the ADR, index, ADR-008 prose, and manifest rows | In Progress | — | — | Only after step 1-2 tests pass |
+| 4 | Drop stale citations in the five `docs/24_eventbus/` rows, run validation, deploy hand-off | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -208,7 +210,20 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-132519_01_scripts_eventbus_publish_route.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261129-132519_03_tests_eventbus_test_eventbus_phase1.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-132519_04_tests_eventbus_test_eventbus_publish_contract.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-132519_05_tests_tools_test_no_eventbus_jsonl_paths.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-132519_06_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-132519_07_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-132519_08_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-132519_09_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-132519_10_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261129-132519_11_docs_24_eventbus_eventbus_00_document-guide.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261129-132519_12_docs_24_eventbus_eventbus_01_system-overview.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261129-132519_13_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261129-132519_14_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261129-132519_15_docs_24_eventbus_eventbus_09_publish_durability.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -217,7 +232,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261128-183615
-- **Evidence revision**: 704137d8fa3a3a82fbf510d206bd02d770d25732
+- **Evidence revision**: f1a7cb72083a0e4bedc91073cc79f3227b0660c5
 - **Related target files**: `scripts/eventbus/publish_route.py`, `tests/eventbus/test_eventbus_publish.py`, `tests/eventbus/test_eventbus_phase1.py`, `tests/eventbus/test_eventbus_publish_contract.py`, `tests/tools/test_no_eventbus_jsonl_paths.py`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`, `docs/10_adr/adr_01_index.md`, `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, `registry/manifests/invariant_coverage.yaml`, `docs/24_eventbus/eventbus_00_document-guide.md`, `docs/24_eventbus/eventbus_01_system-overview.md`, `docs/24_eventbus/eventbus_03_dlq_operations.md`, `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md`, `docs/24_eventbus/eventbus_09_publish_durability.md`
 
 ### Requirement Traceability
@@ -231,9 +246,11 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Target Files | `tests/eventbus/test_eventbus_publish_contract.py` | Step 2 | AC-3 | Replaced contract test | Confirmed by repository evidence (`:265-272`) |
 | REQ-003 | Issue Required Changes (repository scan test); ADR-008 expected evidence (`adr_01_index.md:222`) | `tests/tools/test_no_eventbus_jsonl_paths.py` | Step 2 | AC-3 | Scan test | Derived from confirmed evidence |
 | REQ-002 | Issue Constraints (audit log unchanged) | `scripts/eventbus/publish_route.py` | Step 1 | AC-2 | Existing audit and publish regression tests | Explicit in issue |
-| REQ-004 | Issue Required Changes (INV-18 evidence); ADR-006 `:301,317` | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Step 3 | AC-4 | `check_adr_structure.py`, `check_adr_invariant_matrix.py` | Confirmed by repository evidence |
+| REQ-004 | Issue Required Changes (INV-18 evidence); ADR-006 `:305,321` | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | Step 3 | AC-4 | `check_adr_structure.py`, `check_adr_invariant_matrix.py` | Confirmed by repository evidence |
 | REQ-004 | Index rows `:208,222` | `docs/10_adr/adr_01_index.md` | Step 3 | AC-4 | `check_adr_invariant_matrix.py` | Confirmed by repository evidence |
 | REQ-004 | ADR-008 status prose `:361` | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Step 3 | AC-4 | `check_adr_structure.py` | Confirmed by repository evidence |
 | REQ-004 | Manifest entry `:236` | `registry/manifests/invariant_coverage.yaml` | Step 3 | AC-4 | Coverage checker per `rules/tool-gates.md` | Confirmed by repository evidence |
-| REQ-005 | Issue Background (Known Issue `EVENTBUS-001`, `governance_03:194-207`) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Step 3 | AC-5 | Governance structure checks | Confirmed by repository evidence |
+| REQ-005 | Issue Background (Known Issue `EVENTBUS-001`, `governance_03:194-213`) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Step 3 | AC-5 | Governance structure checks | Confirmed by repository evidence |
 | REQ-005 | Citations found in Step 3 verification | `docs/24_eventbus/eventbus_00_document-guide.md`, `docs/24_eventbus/eventbus_01_system-overview.md`, `docs/24_eventbus/eventbus_03_dlq_operations.md`, `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md`, `docs/24_eventbus/eventbus_09_publish_durability.md` | Step 4 | AC-5 | `check_docs_quality.py` and docs content checks | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-132519 -->
