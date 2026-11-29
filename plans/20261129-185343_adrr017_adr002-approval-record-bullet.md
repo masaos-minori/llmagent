@@ -185,6 +185,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: plans/20261129-175111_adrr013_adr002-inv04-gate-promotion.md (this bullet is committed with its release unit)
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261129-185343
+- **Evidence revision**: 51d3c5f8b8820022555b7b460b42b9ba8a557fd6
 - **Related target files**: `docs/10_adr/adr_02_01_002_platform-config-isolation.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
