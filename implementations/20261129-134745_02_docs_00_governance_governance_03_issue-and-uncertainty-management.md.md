@@ -83,9 +83,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: insert the 13-field `CSC-002` entry replacing the `:445` line | Pending | — | — | Same commit as procedure 01 |
+| 1 | Phase 1: insert the 13-field `CSC-002` entry replacing the `:445` line | Completed | 2026-11-29 | 2026-11-29 | Same commit as procedure 01 CSC-002 inserted at :425 with the 13 template fields, Status investigating |
 | 2 | Phase 2: run the six checkers, then remove the entry and restore the no-active-items line | Pending | — | — | Keep the entry and log a blocker on any finding |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

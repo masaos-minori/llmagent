@@ -29,67 +29,67 @@ Withdrawn
 
 ADR-010 contributes no authority target and no edge in `config/adr_authority.toml`, so it intentionally has no node in the generated graph sections of `adr_01_index.md` (ADR-016 status rules: a Withdrawn ADR owns no decision target or non-`Reference` edge).
 
-RAG is reached only through the rag-pipeline MCP server over the common MCP transport, and no remote delegation or fallback to another execution path exists. The text below remains as the record of the withdrawn decision. The corpus-identity passages (Decision Details 11 and 14, the two identity rows of the failure-outcome table, INV-09, one Negative Consequence, and one Review Trigger) are marked as withdrawn history and written in the past tense.
+RAG is reached only through the rag-pipeline MCP server over the common MCP transport, and no remote delegation or fallback to another execution path exists. The text below remains as the record of the withdrawn decision. The corpus-identity passages (Decision Details 11 and 14, the two identity rows of the failure-outcome table, INV-09, one Negative Consequence, and one Review Trigger) are marked as withdrawn history and written in the past tense. The whole text below this section is that record: it carries no normative authority and states no current rule, obligation, or applicability.
 
 ## Summary
 
-Canonicalizes the automatic fallback to the in-process local RAG when the RAG pipeline's external service fails (see Decision).
+Canonicalized the automatic fallback to the in-process local RAG when the RAG pipeline's external service failed (see Decision).
 
 ## Context
 
 ### Problem
 
-The RAG pipeline depends heavily on the external RAG service, so a network failure or a service outage stops the whole search function. In addition, because the distinction between an empty result and a technical failure is unclear, appropriate recovery is difficult.
+The RAG pipeline depended heavily on the external RAG service, so a network failure or a service outage stopped the whole search function. In addition, because the distinction between an empty result and a technical failure was unclear, appropriate recovery was difficult.
 
-This problem applies only to a process that delegates over HTTP. No production process delegates today: the rag-pipeline MCP server always runs in-process, and no configuration file sets `rag_query_service_url` (renamed from `rag_service_url`). This ADR therefore governs the delegation code path as a capability that is not currently exercised in production.
+This problem applied only to a process that delegated over HTTP. No production process delegated: the rag-pipeline MCP server always ran in-process, and no configuration file set `rag_query_service_url` (renamed from `rag_service_url`). This ADR therefore governed the delegation code path as a capability that was not exercised in production.
 
 ### Constraints
 
-- Execution on a single host with multiple processes is assumed
-- The RAG pipeline has two execution modes, selected only by whether `rag_query_service_url` is configured
-- The external RAG service is reached through `POST /v1/call_tool` with the `rag_run_pipeline` tool, and the call carries an authentication token when one is configured
-- The in-process mode needs the local `rag.sqlite` and the sqlite-vec extension in the calling process
-- The RAG pipeline served by the external RAG service must not itself delegate over HTTP (its own `rag_query_service_url` is empty)
+- Execution on a single host with multiple processes was assumed
+- The RAG pipeline had two execution modes, selected only by whether `rag_query_service_url` was configured
+- The external RAG service was reached through `POST /v1/call_tool` with the `rag_run_pipeline` tool, and the call carried an authentication token when one was configured
+- The in-process mode needed the local `rag.sqlite` and the sqlite-vec extension in the calling process
+- The RAG pipeline served by the external RAG service was required never to delegate over HTTP (its own `rag_query_service_url` was empty)
 
 ## Assumptions
 
 - Target environment: a single host, multiple processes
-- The HTTP delegation mode has no production caller; the decisions below apply when a process is configured with a non-empty `rag_query_service_url`
+- The HTTP delegation mode had no production caller; the decisions below applied when a process was configured with a non-empty `rag_query_service_url`
 - Expected scale: limited concurrency
-- Trust boundary: the external RAG service authenticates callers with a token; the local mode needs no network access
-- External dependencies: the external RAG service is reachable over HTTP; it is the dependency whose failure triggers the fallback
-- The external and the in-process mode are expected to read one canonical `rag.sqlite`: every configuration file sets the same `rag_db_path`. This sharing is a deployment arrangement by convention; it is not enforced and the repository records no requirement for it
-- Items to re-evaluate if the assumptions no longer hold: multi-host configuration, distributed execution, the external RAG service using a corpus other than the local one
+- Trust boundary: the external RAG service authenticated callers with a token; the local mode needed no network access
+- External dependencies: the external RAG service was reachable over HTTP; it was the dependency whose failure triggered the fallback
+- The external and the in-process mode were expected to read one canonical `rag.sqlite`: every configuration file set the same `rag_db_path`. This sharing was a deployment arrangement by convention; it was not enforced and the repository record contained no requirement for it
+- Items recorded for re-evaluation if the assumptions no longer held: multi-host configuration, distributed execution, the external RAG service using a corpus other than the local one
 
 ## Decision
 
 ### Decision Details
 
-1. When `rag_query_service_url` is set, an HTTP POST is sent to the external RAG service.
-2. When `rag_query_service_url` is not set, the in-process local RAG is executed.
-3. The HTTP call to the external RAG service is bounded per attempt by a configured timeout.
-4. HTTP errors (401, 403, 4xx, 5xx) are distinguished from empty results (`""`).
-5. An empty result is treated as a valid result and does not trigger fallback.
-6. Only technical failures are fallback conditions: timeouts and connection errors, HTTP 5xx after the bounded retries are exhausted, HTTP 4xx other than 401/403, and an HTTP 200 response carrying `is_error=true`. Authentication errors (401/403) do not fall back.
-7. On fallback, the whole pipeline MQE → KNN/BM25 → RRF → Rerank → Augment is re-executed.
-8. The result source (Remote/Local/Fallback) is tracked and recorded in metrics and logs.
-9. Parse errors (an unparsable body or a non-string `result`) are logged and treated as empty results without fallback; the caller can tell this from a valid empty answer only through the log.
-10. Local DB access uses only `rag.sqlite`.
+1. Withdrawn: when `rag_query_service_url` was set, an HTTP POST was sent to the external RAG service.
+2. Withdrawn: when `rag_query_service_url` was not set, the in-process local RAG was executed.
+3. Withdrawn: the HTTP call to the external RAG service was bounded per attempt by a configured timeout.
+4. Withdrawn: HTTP errors (401, 403, 4xx, 5xx) were distinguished from empty results (`""`).
+5. Withdrawn: an empty result was treated as a valid result and did not trigger fallback.
+6. Withdrawn: only technical failures were fallback conditions: timeouts and connection errors, HTTP 5xx after the bounded retries were exhausted, HTTP 4xx other than 401/403, and an HTTP 200 response carrying `is_error=true`. Authentication errors (401/403) did not fall back.
+7. Withdrawn: on fallback, the whole pipeline MQE → KNN/BM25 → RRF → Rerank → Augment was re-executed.
+8. Withdrawn: the result source (Remote/Local/Fallback) was tracked and recorded in metrics and logs.
+9. Withdrawn: parse errors (an unparsable body or a non-string `result`) were logged and treated as empty results without fallback; the caller could tell this from a valid empty answer only through the log.
+10. Withdrawn: local DB access used only `rag.sqlite`.
 11. Withdrawn (identity gate removed): before the withdrawal, result consistency between the external RAG and the local RAG was detected on every fallback: the remote and local corpus identities were compared before a fallback result was accepted (`rag_05_07-rag-index-consistency-checks.md`), a mismatch between two present identities was enforced per `rag_identity_mismatch_policy` (`rag_05_01-configuration-reference.md`, `reject` default), and an unverifiable identity (either side absent) proceeded and was recorded. This detected a divergence; it was not corpus synchronization. Equal identities meant the same corpus identity, not identical search results. The two modes still read from their own configured database paths, and the availability-first fallback was unchanged. The identity contract, the comparison gate, and the policy key no longer exist.
-12. The result vocabulary is `remote_nonempty`, `remote_empty`, `in_process_fallback`, `auth_error` (internal to `HttpAugment`), and the public enums `ResultSource` and `HttpResultKind` (`SUCCESS`, `EMPTY`, `ERROR`, `NOT_USED`, `AUTH_ERROR`).
-13. The failure outcomes of the HTTP delegation path are fixed by the table below; each cause has exactly one outcome.
+12. Withdrawn: the result vocabulary was `remote_nonempty`, `remote_empty`, `in_process_fallback`, `auth_error` (internal to `HttpAugment`), and the public enums `ResultSource` and `HttpResultKind` (`SUCCESS`, `EMPTY`, `ERROR`, `NOT_USED`, `AUTH_ERROR`).
+13. Withdrawn: the failure outcomes of the HTTP delegation path were fixed by the table below; each cause had exactly one outcome.
 
     | Cause | Outcome |
     | --- | --- |
-    | Valid empty result (HTTP 200, `result` absent or `""`) | Empty result `""`; no fallback |
-    | HTTP 401 or 403 | `auth_error`; fail closed with `RagPipelineError`; no fallback |
-    | HTTP 4xx other than 401/403 | `transient_failure` without retry; falls back |
-    | HTTP 5xx or transport error after the bounded retries | `transient_failure`; falls back |
-    | HTTP 200 with `is_error=true` | `transient_failure`; falls back |
-    | Unparsable body or non-string `result` | Empty result; no fallback |
+    | Valid empty result (HTTP 200, `result` absent or `""`) | Empty result `""`; no fallback was applied |
+    | HTTP 401 or 403 | `auth_error`; failed closed with `RagPipelineError`; no fallback was applied |
+    | HTTP 4xx other than 401/403 | `transient_failure` without retry; fell back |
+    | HTTP 5xx or transport error after the bounded retries | `transient_failure`; fell back |
+    | HTTP 200 with `is_error=true` | `transient_failure`; fell back |
+    | Unparsable body or non-string `result` | Empty result; no fallback was applied |
     | Withdrawn: identity mismatch (both identities present and unequal) | Withdrawn: fallback was rejected under the default `reject` policy and was tolerated and marked degraded under `degraded` |
     | Withdrawn: identity unverifiable (either identity absent) | Withdrawn: fallback proceeded and the unverifiable state was recorded |
-    | Local `rag.sqlite` cannot be opened during fallback | `RagPipelineError`; no further fallback |
+    | Local `rag.sqlite` could not be opened during fallback | `RagPipelineError`; no further fallback was applied |
 
 14. Withdrawn (identity gate removed): the remote identity was parsed from the `corpus_identity` object of a successful response and was absent after a failed call, so it was always absent on the fallback path; the local identity was read from the local corpus metadata at fallback time. Both were evaluated per request, never cached, and the remote value was self-reported by the authenticated service and not independently verified.
 
@@ -113,66 +113,68 @@ This problem applies only to a process that delegates over HTTP. No production p
 
 ### 1. Primary Reason for Adoption — Availability
 
-If the search function stops when the external RAG service fails, the user experience suffers greatly. In-process fallback maintains availability.
+The adoption reasoned that if the search function stopped when the external RAG service failed, the user experience would suffer greatly, and that in-process fallback maintained availability.
 
 ### 2. Second Reason for Adoption — Error Classification
 
-Distinguishing empty results from technical failures prevents unnecessary fallback: an empty result means "searched but nothing matched", a technical failure "could not search".
+The adoption reasoned that distinguishing empty results from technical failures prevented unnecessary fallback: an empty result meant "searched but nothing matched", a technical failure "could not search".
 
 ### 3. Third Reason for Adoption — Observability
 
-Tracking the result source shows which path produced the result, which helps debugging and operations.
+The adoption reasoned that tracking the result source showed which path produced the result, which helped debugging and operations.
 
 ## Alternatives Considered
 
 ### Alternative A: No Fallback
 
-- **Advantages:** simple implementation; result consistency is ensured
-- **Disadvantages:** availability decreases; the user experience deteriorates
-- **Reason for Rejection:** Rejected to prioritize Availability and keep the search function working even when the external service fails.
-- **Reconsideration Conditions:** result consistency becomes mandatory; fallback causes confusion
+- **Advantages:** simple implementation; result consistency was ensured
+- **Disadvantages:** availability decreased; the user experience deteriorated
+- **Reason for Rejection:** Rejected to prioritize Availability and keep the search function working even when the external service failed.
+- **Reconsideration Conditions:** result consistency becoming mandatory; fallback causing confusion
 
 ### Alternative B: Fallback Only on Specific Errors
 
-- **Advantages:** prevents unintended fallback; improves result consistency
-- **Disadvantages:** cannot handle other errors such as network failures; requires complex rules
+- **Advantages:** prevented unintended fallback; improved result consistency
+- **Disadvantages:** could not handle other errors such as network failures; required complex rules
 - **Reason for Rejection:** Rejected to prioritize Availability and handle every technical failure.
-- **Reconsideration Conditions:** it becomes necessary to make only specific errors fallback conditions; result consistency becomes important
+- **Reconsideration Conditions:** it becoming necessary to make only specific errors fallback conditions; result consistency becoming important
 
 ### Alternative C: Separate Corpus for Local
 
-- **Advantages:** result consistency is ensured; corpus independence improves
-- **Disadvantages:** corpus synchronization becomes complex; data redundancy increases
+- **Advantages:** result consistency was ensured; corpus independence improved
+- **Disadvantages:** corpus synchronization became complex; data redundancy increased
 - **Reason for Rejection:** Rejected to prioritize Availability and avoid the cost of corpus synchronization.
-- **Reconsideration Conditions:** result consistency becomes mandatory; the cost of corpus synchronization becomes acceptable
+- **Reconsideration Conditions:** result consistency becoming mandatory; the cost of corpus synchronization becoming acceptable
 
 ## Consequences
 
 ### Positive Consequences
 
-- The search function continues even when the external RAG service fails
-- Empty results can be distinguished from technical failures
-- The result source can be tracked
-- Debugging and operations become easier
+- The search function continued even when the external RAG service failed
+- Empty results could be distinguished from technical failures
+- The result source could be tracked
+- Debugging and operations became easier
 
 ### Negative Consequences
 
-- Performance may degrade during fallback
-- Search-result equivalence between the two modes is not guaranteed
-- Both modes are expected to use the same `rag_db_path` by convention; a divergence is not prevented (Withdrawn: it was detected only at fallback time, by the corpus identity comparison, which was removed)
-- Error classification is complex
+- Performance could degrade during fallback
+- Search-result equivalence between the two modes was not guaranteed
+- Both modes were expected to use the same `rag_db_path` by convention; a divergence was not prevented (Withdrawn: it was detected only at fallback time, by the corpus identity comparison, which was removed)
+- Error classification was complex
 
 ### Operational Consequences
 
-- A fallback is visible through `ResultSource`, `HttpResultKind`, and the fallback reason in the pipeline diagnostics and logs
-- A recurring fallback points to a failing or misconfigured external RAG service, to be repaired outside this process
+- A fallback was visible through `ResultSource`, `HttpResultKind`, and the fallback reason in the pipeline diagnostics and logs
+- A recurring fallback pointed to a failing or misconfigured external RAG service, to be repaired outside the process
 
 ### Security Consequences
 
-- Trust boundary: the external RAG service is authenticated by a token; an authentication failure is a configuration error and is not masked by the local fallback
-- Secret handling: follow the principle of minimal exposure
+- Trust boundary: the external RAG service was authenticated by a token; an authentication failure was a configuration error and was not masked by the local fallback
+- Secret handling: the recorded principle was minimal exposure
 
 ## Invariants
+
+The `INV-01` to `INV-10` statements below are verbatim statements of the withdrawn design, kept here as a historical record; they are not current requirements.
 
 - INV-01: The execution mode is switched by whether `rag_query_service_url` is set.
 - INV-02: Each HTTP call attempt is bounded by a configured timeout.
@@ -189,33 +191,33 @@ Tracking the result source shows which path produced the result, which helps deb
 
 ### Fail-Fast Conditions
 
-- When the `rag.sqlite` connection cannot be opened in the in-process mode, `RagPipeline.augment()` raises `RagPipelineError` and no further fallback exists (Explicit in code — `scripts/rag/pipeline.py`)
+- When the `rag.sqlite` connection could not be opened in the in-process mode, `RagPipeline.augment()` raised `RagPipelineError` and no further fallback existed (Explicit in code — `scripts/rag/pipeline.py`)
 
 ### Fail-Open or Degraded Conditions
 
-- None: ADR-004 defines a single common failure-handling policy, and no environment-specific downgrade to warnings exists
+- None: ADR-004 defines a single common failure-handling policy, and no environment-specific downgrade to warnings existed for this decision
 
 ### Retry Policy
 
 - Retry target: HTTP 5xx and transport errors (timeouts, connection errors) of the external RAG call
-- Retry count: bounded; the fallback starts after the last attempt fails
+- Retry count: bounded; the fallback started after the last attempt failed
 - Backoff: increasing delay between attempts
 - Errors not retried: HTTP 4xx and response parse errors (recorded when the remote call path existed)
 
 ### Fallback Policy
 
 - Fallback targets: a technical failure of the external RAG HTTP call (see Decision Details item 6 and the item 13 decision table)
-- Fallback destination: the in-process local RAG (the whole pipeline is re-executed)
-- Conditions that prohibit Fallback: an empty result (`""`) from the external RAG, a response parse error (an unparsable body or a non-string `result`, treated as an empty result), authentication errors 401/403, and any safety or integrity failure (ADR-004: a safety/integrity failure must not trigger an availability Fallback)
-- Where Fallback reasons are recorded: the fallback reason in the stage result and search diagnostics (`ResultSource.FALLBACK`, `HttpResultKind`) and the application log
+- Fallback destination: the in-process local RAG (the whole pipeline was re-executed)
+- Conditions that prohibited Fallback: an empty result (`""`) from the external RAG, a response parse error (an unparsable body or a non-string `result`, treated as an empty result), authentication errors 401/403, and any safety or integrity failure (ADR-004: a safety/integrity failure must not trigger an availability Fallback)
+- Where Fallback reasons were recorded: the fallback reason in the stage result and search diagnostics (`ResultSource.FALLBACK`, `HttpResultKind`) and the application log
 
 ## Data Ownership and Persistence
 
-- **System of Record**: `rag.sqlite` (expected to be shared by both the local and remote RAG modes by convention; the sharing is not enforced)
+- **System of Record**: `rag.sqlite` (expected to be shared by both the local and remote RAG modes by convention; the sharing was not enforced)
 - **Derived Data**: the FTS5 and Vector indexes of `rag.sqlite` (defined by ADR-005)
 - **Ownership**: RAG layer (owner of the canonical data)
-- **Persistence**: file system (the configured DB directory); the fallback itself persists nothing
-- **Transaction Boundary**: not applicable (the fallback only reads `rag.sqlite`)
+- **Persistence**: file system (the configured DB directory); the fallback itself persisted nothing
+- **Transaction Boundary**: not applicable (the fallback only read `rag.sqlite`)
 - **Recovery Source**: not applicable (see ADR-005 and ADR-008 for `rag.sqlite`)
 - **Deletion Rule**: not applicable
 
@@ -239,7 +241,9 @@ Withdrawn: the integration and unit tests that verified this decision exercised 
 
 ### Manual Review
 
-- INV-02, INV-08, INV-09, INV-10 have no dedicated automated test; INV-05 is verified for stage order only
+The gaps below describe the withdrawn design and are not current review obligations.
+
+- INV-02, INV-08, INV-09, INV-10 had no dedicated automated test; INV-05 was verified for stage order only
 
 ## Implementation Notes
 
@@ -253,19 +257,19 @@ Not applicable
 
 ## Review Triggers
 
-Re-evaluate this ADR when any of the following conditions occurs.
+This ADR's recorded review triggers were the following conditions.
 
-- The operational scale or concurrency changes significantly
-- The deployment changes from a single host to multiple hosts or a distributed configuration
-- Security or audit requirements change
-- Performance targets or resource constraints change
-- An external protocol or adopted library is changed or discontinued
-- Failure history shows that the assumptions or the Failure Policy are no longer valid
-- The reasons for rejecting an alternative no longer hold
-- The external RAG service and the in-process RAG must return consistent results
+- The operational scale or concurrency changed significantly
+- The deployment changed from a single host to multiple hosts or a distributed configuration
+- Security or audit requirements changed
+- Performance targets or resource constraints changed
+- An external protocol or adopted library was changed or discontinued
+- Failure history showed that the assumptions or the Failure Policy were no longer valid
+- The reasons for rejecting an alternative no longer held
+- The external RAG service and the in-process RAG were required to return consistent results
 - Withdrawn (identity gate removed; no longer applicable): the `rag_identity_mismatch_policy` was changed below `reject`, or the remote/local identity-comparison gate (`rag_05_07-rag-index-consistency-checks.md`) was extended to a fallback path other than the HTTP delegation path
-- The set of failures that trigger the fallback (including the 401/403 handling) changes
-- Fallback to a destination other than the in-process RAG is proposed
+- The set of failures that triggered the fallback (including the 401/403 handling) changed
+- Fallback to a destination other than the in-process RAG was proposed
 
 ## Approval
 
