@@ -27,6 +27,7 @@ Strip backticks from the parsed `File Path`; take the phase from the `### Releas
 - `tools/append_plan_work_items.py`
 - `tests/tools/test_append_plan_work_items.py`
 - `tools/TOOL_DESCRIPTIONS.md`
+- `skills/plan-to-implementation-procedure/workflow-edge.md` (its "Step 4: append_plan_work_items.py" section lists the three refusal causes as known defects and goes stale once they are fixed; added 2026-11-29 by the issue-to-plan verification)
 
 ## Required Changes
 - Fix the three parsers above and add a test per case, using the real formats.
@@ -55,7 +56,8 @@ Yes. `tools/TOOL_DESCRIPTIONS.md` rows for the tool.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether the earlier-pass row case should be skipped or refused.
+- Decided in the Plan (2026-11-29): a row covered by an earlier document of the same Plan is skipped, mirroring Step 3c's `Already implemented`. (Was: `不明`, skipped or refused.)
+- Verified 2026-11-29: `main` has cyclomatic complexity D (26), so the fixes split it into helpers; the test fixtures use unbackticked rows and `(Phase N)`, which hid the defects.
 
 ## AI Implementation Instruction
 Keep the tool's verified checks; do not loosen a coverage rule to make a pass go through.

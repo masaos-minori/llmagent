@@ -23,11 +23,10 @@ The convention and checker rules of the adrr011 Plan are additive; without the m
 State the approval-neutral reading in `governance_01` next to `:329`; reconcile `tools/check_adr_preservation.py` with it; add `DD-NN` to ADR-008's list; rewrite ADR-008-related citations (including the ADR-006 attribution, one word per sentence, with the sentence-level mapping the preservation gate requires); regenerate the invariant manifest in the same commit; re-accept the size ceilings.
 
 ## Target Files or Areas
-- `docs/00_governance/governance_01_documentation-policy.md`
 - `tools/check_adr_preservation.py`
 - `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`
 - `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
-- `docs/10_adr/adr_01_index.md`, `registry/manifests/invariant_coverage.yaml`, `tools/_docs_size_exceptions.py`
+- `tools/_docs_size_exceptions.py`, `rules/tool-gates.md`, `tools/TOOL_DESCRIPTIONS.md`, `tests/tools/test_check_adr_preservation.py`
 Further rows are decided at plan time from a fresh citation count.
 
 ## Required Changes
@@ -57,7 +56,10 @@ Yes. The listed ADR and governance files.
 Depends on the adrr011 Plan (plans/20261128-230626_adrr011_adr-stable-decision-ids.md) being implemented first.
 
 ## Unresolved Questions
-- `不明`: the exact citation count after re-measurement.
+- Verified 2026-11-29 (issue-to-plan): ADR-008 has 27 items and 47 positional citations on 28 lines (Decision 31, Summary 4, Approval 4, Invariants 3, Known Deviations 2, three other sections 1 each); 19 attributed citations of its items sit in 8 other files and stay valid because an identifier equals the list number.
+- Verified: the manifest and `adr_01_index.md` cite no ADR-008 item (`invariant_coverage.yaml:105` is ADR-003), so no regeneration is needed for this scope.
+- Verified: `tools/check_adr_preservation.py` reports ERROR (not WARNING) for any change to `## Approval`, `## Known Deviations`, and `INV-NN` lines, so the gate itself must treat citation forms as equivalent; `governance_01` needs no edit here because the adrr011 Plan already states the approval-neutral class.
+- Ordering: blocked by the adrr011 Plan (the convention and checker rules), recorded as a `Depends on` and a blocking Unknown in the Plan.
 
 ## AI Implementation Instruction
 Do not alter decision or approval wording. Report the preservation gate's sentence-level mapping for each edited sentence.
