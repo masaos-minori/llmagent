@@ -10,7 +10,7 @@ Medium
 - **Dependencies**: N/A: none. The edge section it updates exists in the repository (flowopt003 is archived).
 
 ## Background
-- Evidence (checked in Step 2, `--dry-run` on a scratch copy of the archived Plan adrr003 with its procedures): the tool refuses every real row. `parse_target_rows` keeps the backticks of the `File Path` cell (`tools/append_plan_work_items.py:57-71`); `DOC_RELEASE_UNIT_RE` needs `(Phase N)` (`:44-46`) while documents carry `N/A: not part of a release unit` or a bare unit name (`templates/implementation-procedure.md`); `PATH_RE` lists seven top-level directories (`:48`); a row covered by an earlier pass has no document (`:174-213`).
+- Evidence (checked in Step 2, `--dry-run` on a scratch copy of the archived Plan adrr003 with its procedures): the tool refuses every real row. `parse_target_rows` keeps the backticks of the `File Path` cell (`tools/append_plan_work_items.py:57-71`); `DOC_RELEASE_UNIT_RE` needs `(Phase N)` (`:43-45`) while documents carry `N/A: not part of a release unit` or a bare unit name (`templates/implementation-procedure.md`); `PATH_RE` lists seven top-level directories (`:46`); a row covered by an earlier pass has no document (`:187-206`).
 - The test fixtures use unbackticked rows and `(Phase N)` (`tests/tools/test_append_plan_work_items.py:_target_row`, `_doc`), which is why the suite passes while real data fails.
 - The Plan template declares units as `**Unit**: {name} | **Phases**: {N, N} | **Reason**: ...` under `### Release units` (`templates/plan.md`), and `plan-to-implementation-procedure` Step 3c copies the unit name when the row's citing step is listed in `Phases`.
 - `main` has cyclomatic complexity D (26) (`radon cc`, checked in Step 5), so the added logic needs helper functions, not more branches in `main`.
@@ -42,7 +42,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/append_plan_work_items.py` | Modify: strip backticks, parse `### Release units`, widen the citation pattern, add the earlier-pass coverage rule, split `main` into helpers | The three parsers and the coverage rule refuse current formats | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-006`; AC-1 to AC-4, AC-6 | `parse_target_rows` at `:57-71`, `DOC_RELEASE_UNIT_RE` at `:44-46`, `PATH_RE` at `:48`, uncovered-row handling at `:174-213`; scratch dry-run output (checked in Step 2); 8808 B against the 24576 B gate (checked in Step 3) | `tests/tools/test_append_plan_work_items.py` | Verified |
+| `tools/append_plan_work_items.py` | Modify: strip backticks, parse `### Release units`, widen the citation pattern, add the earlier-pass coverage rule, split `main` into helpers | The three parsers and the coverage rule refuse current formats | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-006`; AC-1 to AC-4, AC-6 | `parse_target_rows` at `:57-71`, `DOC_RELEASE_UNIT_RE` at `:43-45`, `PATH_RE` at `:46`, uncovered-row handling at `:187-206`; scratch dry-run output (checked in Step 2); 8808 B against the 24576 B gate (checked in Step 3) | `tests/tools/test_append_plan_work_items.py` | Verified |
 | `tests/tools/test_append_plan_work_items.py` | Modify: switch fixtures to backticked rows and real release-unit lines; add one test per requirement | The fixtures encode the formats the tool wrongly expects (checked in Step 3) | `REQ-001` to `REQ-004`; AC-1 to AC-4 | `_target_row`, `_doc`, `PLAN_TEMPLATE` (checked in Step 3); 6 existing tests | `N/A: this row is the test file` | Verified |
 | `skills/plan-to-implementation-procedure/workflow-edge.md` | Modify: replace the "Known refusals" paragraph of `### Step 4: append_plan_work_items.py` with the post-fix behavior | The paragraph names the defects this Plan fixes (checked in Step 3) | `REQ-005`; AC-5 | The section added by flowopt003; 9965 B, headroom 10515 B (checked in Step 3) | `N/A: skills file, checked by the skill checkers` | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: update the two `append_plan_work_items.py` rows (release-unit rule, earlier-pass rows) | The rows describe the phase check by the old rule (checked in Step 3) | `REQ-005`; AC-5 | Inventory row and Work Items row beginning `append_plan_work_items.py` (checked in Step 3) | `N/A: documentation row, checked by check_tool_descriptions_sync.py` | Verified |
@@ -77,6 +77,7 @@ Yes. `workflow-edge.md` and `tools/TOOL_DESCRIPTIONS.md` (`REQ-005`); `docs/*.md
 ## Assumptions
 - Design decision (the Issue's `不明`): a row covered by an earlier pass is skipped rather than refused, because `plan-to-implementation-procedure` Step 3c already treats it as `Already implemented` and Step 4 counts it as covered. Alternative considered: keep refusing and add a flag; rejected, since it would make the preferred path fail on every resumed pass.
 - Overlap (Step 8b): `tools/TOOL_DESCRIPTIONS.md` is also targeted by the Plans adrr009 and adrr011; this Plan edits only the two `append_plan_work_items.py` rows, a compatible overlap.
+- Companion judgment (plan-to-implementation-procedure Step 2, 2026-11-29): `tests/tools/test_append_plan_work_items.py` is a companion of the tool row (a `tests/` row of this Plan, named in exactly one other row's `Related Tests`, no design decision of its own), so 3 documents are generated for 4 rows. `tools/check_plan_target_rows.py` reports 0 companions for this Plan because it does not strip the backticks of the `File Path` cell (`cells[0].startswith("tests/")`); the judgment was made by hand.
 - The tool keeps its command line; only `--dry-run` exists and none is added.
 
 ## Unknowns
@@ -132,10 +133,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Tool and tests | Pending | — | — | |
-| 2 | Edge section | Pending | — | — | |
-| 3 | Tool rows | Pending | — | — | |
-| 4 | Validation | Pending | — | — | |
+| 1 | Tool and tests | In Progress | — | — |  |
+| 2 | Edge section | In Progress | — | — |  |
+| 3 | Tool rows | In Progress | — | — |  |
+| 4 | Validation | Pending | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -145,7 +146,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-092933_01_tools_append_plan_work_items.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261129-092933_03_skills_plan-to-implementation-procedure_workflow-edge.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261129-092933_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -168,3 +171,5 @@ N/A: no release unit
 | REQ-001 | Testing Expectations | `tests/tools/test_append_plan_work_items.py` | 1 | AC-1 | pytest | Explicit in issue |
 | REQ-005 | Documentation Impact; flowopt003 Plan risk (edge paragraph goes stale) | `skills/plan-to-implementation-procedure/workflow-edge.md` | 2 | AC-5 | skill checkers | Derived from confirmed evidence |
 | REQ-005 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-5 | `check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-092933 -->
