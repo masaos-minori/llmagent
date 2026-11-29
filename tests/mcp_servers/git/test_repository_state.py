@@ -1106,6 +1106,10 @@ class TestPerOperationPostconditions:
         repo = git.Repo(working_repo)
         with repo.config_writer("repository") as writer:
             writer.set_value("user", "name", "Configured Author")
+            # `git commit` needs a committer identity as well: on a host without a
+            # global user.email it aborts before HEAD advances, so Stage 7 never runs
+            # (same rule as the conflict test below).
+            writer.set_value("user", "email", "configured@example.invalid")
 
         def _op() -> str:
             (Path(working_repo) / "c.txt").write_text("x")

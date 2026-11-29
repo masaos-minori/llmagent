@@ -1410,6 +1410,12 @@ class TestTraversalLimits:
 # -- Traversal stat race (OSError during enumeration) -------------------------
 
 
+# The scan loops whose try-wrapped size stat() the race tests below target
+# (`scripts/mcp_servers/file/read_business.py`: `search_files`,
+# `_collect_grep_matches`).
+_SCAN_SIZE_CHECKS = frozenset({"search_files", "_collect_grep_matches"})
+
+
 class TestTraversalStatRace:
     """The enumeration guards the size check with try/except OSError: a file that
     disappears between the type check and stat() is skipped, not raised. The
@@ -1417,22 +1423,21 @@ class TestTraversalStatRace:
     so these tests patch Path.stat to reach the except branch."""
 
     def _raise_on_stat_for(self, monkeypatch: pytest.MonkeyPatch, target: Path) -> None:
-        """Raise on stat() of `target` only, so the directory checks and the
-        type check (is_file()) pass and the explicit size stat() sees the file
-        as vanished."""
+        """Raise on the size stat() of `target`, never on the type check.
+
+        `Path.is_file()` reaches stat() through a path that varies across Python
+        versions (3.14 hands it to `os.stat`, so no `Path.stat` call is counted at
+        all), so the injection discriminates by caller identity rather than call
+        count, the same rule as the `get_file_info` race test above: only the
+        stat() inside the scan loop's try block sees the file as vanished.
+        """
 
         real_stat = Path.stat
-        calls: dict[Path, int] = {}
 
         def _fail(self: Path, follow_symlinks: bool = True) -> os.stat_result:
-            # Only the follow-symlink stats are counted: resolve() reaches stat()
-            # before the loop, so counting it would fire on the type check. The
-            # first counted call is is_file(), the second is the size stat()
-            # inside the try block.
-            if self == target and follow_symlinks:
-                calls[self] = calls.get(self, 0) + 1
-                if calls[self] > 1:
-                    raise OSError("simulated vanished file")
+            caller = sys._getframe(1).f_code.co_name
+            if self == target and follow_symlinks and caller in _SCAN_SIZE_CHECKS:
+                raise OSError("simulated vanished file")
             return real_stat(self, follow_symlinks=follow_symlinks)
 
         monkeypatch.setattr(Path, "stat", _fail)
