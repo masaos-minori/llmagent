@@ -50,7 +50,8 @@ Yes. The tool row.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether the tool should also warn about a heading cycle (`check_skills_heading_cycles.py` already detects it).
+- Decided 2026-11-29 (issue-to-plan): the tool does not check heading cycles; `check_skills_heading_cycles.py` is already a gate for skill files and the tool row names it as the follow-up check.
+- Verified 2026-11-29: `tools/_atomic_write.py` already provides `stage_write` (a two-file staged write), `render_diff`, `print_dry_run`, and `add_dry_run_argument`, so the tool needs no write code of its own; the moves seen in `a832d84f5` and `eb202c0a2` re-indent and re-wrap the text, so the equality proof must be whitespace-normalized.
 
 ## AI Implementation Instruction
 Reuse `tools/_atomic_write.py`; keep the tool read-only unless the move is requested.
