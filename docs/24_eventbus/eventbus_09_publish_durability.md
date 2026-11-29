@@ -53,7 +53,7 @@ When the broker notification fails after a successful database commit:
 
 - If the disk is full before the SQLite commit, the commit fails and the publish returns a non-success response; no event is committed.
 - If the commit succeeds and the broker notification fails, the event is still published; the failure is logged and counted, and subscribers recover through SQLite replay.
-- A critical disk shortage is a capacity signal that makes readiness false once the capacity signals are implemented (EVENTBUS-002; see `eventbus_10_health_endpoint.md`).
+- A critical disk shortage is a capacity signal reported by `/health`: the critical `free_disk_low` level makes readiness false, and a warning level returns HTTP 503 while readiness stays unchanged (see `eventbus_10_health_endpoint.md`).
 
 ### Permission Failure Scenario
 

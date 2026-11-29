@@ -8,7 +8,7 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from eventbus.auth import (
     Principal,
@@ -20,6 +20,7 @@ from eventbus.auth import (
 )
 from eventbus.broker import ConsumerAlreadyConnectedError
 from eventbus.json_utils import dumps as json_dumps
+from eventbus.retention import get_earliest_available_seq
 from eventbus.route_helpers import (
     ERR_CONSUMER_ALREADY_CONNECTED,
     _row_to_dict,
@@ -125,6 +126,25 @@ async def subscribe(
     # offset are unavailable; Last-Event-ID L resumes with event L + 1.
     if after_seq == 0 and last_event_id is not None:
         after_seq = last_event_id
+
+    # Replay-floor gate (ADR-006 INV-20): the resolved start position — the
+    # first Event this subscription would deliver — must not sit below the
+    # persisted floor, whichever of the three paths resolved it. The check runs
+    # in the same start-position block as the get_resume_position read above and
+    # before broker.subscribe, so a rejected resume leaves consumer_offsets
+    # unchanged. A position at or above the floor behaves as before; a position
+    # above max_seq keeps the existing 412 semantics (checked earlier).
+    start_position = after_seq + 1
+    floor = get_earliest_available_seq(db)
+    if start_position < floor:
+        return JSONResponse(
+            status_code=410,
+            content={
+                "error": "replay_position_expired",
+                "requested_seq": start_position,
+                "earliest_available_seq": floor,
+            },
+        )
 
     try:
         sub = broker.subscribe(list(topic), consumer_id=consumer_id)

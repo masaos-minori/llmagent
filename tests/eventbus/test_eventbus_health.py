@@ -141,6 +141,124 @@ def _insert_failed_outbox(db: Any) -> None:
         db.commit()
 
 
+# Threshold pairs for the capacity/retention signal tests (document 11). The
+# free-disk pair is deliberately absurd in megabytes so the machine's real free
+# space always lands in the intended band, whatever it is.
+_T = {
+    "db_size": {
+        "ok": (1000.0, 2000.0),
+        "warning": (0.001, 100.0),
+        "critical": (0.001, 0.001),
+    },
+    "wal_size": {
+        "ok": (1000.0, 2000.0),
+        "warning": (0.0001, 100.0),
+        "critical": (0.0001, 0.0001),
+    },
+    "free_disk": {"ok": (1.0, 0.5), "warning": (1e9, 0.0), "critical": (1e12, 1e12)},
+    "purge_lag": {"ok": (1e12, 1e13), "warning": (1e6, 1e12), "critical": (1e6, 1e6)},
+}
+
+_ANCIENT = "2000-01-01T00:00:00Z"
+
+
+def _enable_retention(client: TestClient, **thresholds: float) -> None:
+    """Flip the live config to retention-enabled with the given threshold pair.
+
+    The lifespan started with retention disabled (the default), so the flip is
+    done on the live config and a live standby task plays the role of the
+    retention task a retention-enabled lifespan would have started. object.__setattr__
+    on the frozen dataclass is this module's existing config-steering pattern
+    (`test_gate_predicate_...` shrinks `subscriber_count` the same way).
+    """
+    from eventbus import app as eb_app
+
+    cfg = eb_app.app.state.config
+    object.__setattr__(cfg, "retention_enabled", True)
+    for name, value in thresholds.items():
+        object.__setattr__(cfg, name, value)
+    retention_task = getattr(eb_app.app.state, "retention_task", None)
+    if retention_task is None or retention_task.done():
+        assert client.portal is not None
+        eb_app.app.state.retention_task = client.portal.call(
+            lambda: asyncio.create_task(asyncio.sleep(3600))
+        )
+
+
+def _set_thresholds(**thresholds: float) -> None:
+    """Override threshold fields on the live config (same frozen-dataclass pattern)."""
+    from eventbus import app as eb_app
+
+    cfg = eb_app.app.state.config
+    for name, value in thresholds.items():
+        object.__setattr__(cfg, name, value)
+
+
+def _seed_retention_state(
+    *,
+    earliest: int = 0,
+    legal_hold: int = 0,
+    last_result: str | None = None,
+    last_at: str | None = None,
+) -> None:
+    """Seed the single `retention_state` row (under the DB lock)."""
+    from eventbus import app as eb_app
+    from eventbus.db_conn import get_db_lock
+
+    with get_db_lock():
+        eb_app.app.state.db.execute(
+            "INSERT INTO retention_state (id, earliest_available_seq, legal_hold, "
+            "last_retention_result, last_retention_at) VALUES (1, ?, ?, ?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET earliest_available_seq = excluded.earliest_available_seq, "
+            "legal_hold = excluded.legal_hold, last_retention_result = excluded.last_retention_result, "
+            "last_retention_at = excluded.last_retention_at",
+            (earliest, legal_hold, last_result, last_at),
+        )
+        eb_app.app.state.db.commit()
+
+
+def _seed_blocked_event(
+    event_id: str, consumer_id: str, *, acked: bool = False
+) -> None:
+    """Seed an Event with an active participant that has not acknowledged it."""
+    from eventbus import app as eb_app
+    from eventbus.db_conn import get_db_lock
+    from eventbus.json_utils import now_iso
+
+    with get_db_lock():
+        db = eb_app.app.state.db
+        db.execute(
+            "INSERT INTO events (event_id, topic, payload, producer, published_at) "
+            "VALUES (?, 't', '{}', 'test', ?)",
+            (event_id, now_iso()),
+        )
+        db.execute(
+            "INSERT INTO retention_participants (consumer_id, status, registered_at, updated_at) "
+            "VALUES (?, 'active', ?, ?) ON CONFLICT(consumer_id) DO NOTHING",
+            (consumer_id, now_iso(), now_iso()),
+        )
+        db.execute(
+            "INSERT OR IGNORE INTO consumer_delivery (consumer_id, event_id, acked) VALUES (?, ?, ?)",
+            (consumer_id, event_id, 1 if acked else 0),
+        )
+        db.commit()
+
+
+def _publish_for_signal_test(client: TestClient) -> None:
+    """Grow the database and WAL file through the normal publish path."""
+    client.post(
+        "/publish",
+        json={
+            "event_id": "evt-signal-1",
+            "topic": "t",
+            "payload": {"x": 1},
+            "producer": "p1",
+            "published_at": "2026-06-22T12:00:00Z",
+        },
+        headers=eventbus_auth_headers("publisher"),
+    )
+
+
 class TestHealth:
     def test_health_ok(self, client: TestClient) -> None:
         resp = client.get("/health")
@@ -405,6 +523,325 @@ class TestHealth:
             "/health", headers=eventbus_auth_headers("operator")
         )
         assert resp.status_code == 403
+
+
+class TestCapacityRetentionSignals:
+    """ADR-006 Decision Detail 20 / AC-4: level, 503, and readiness per signal.
+
+    Each signal gets a below-warning (`ok`), at-warning (503 with `readiness`
+    true), and at-critical case. Only the two critical families flip readiness:
+    disk shortage (`db_size_high`, `free_disk_low`) and retention-invariant
+    failure (`retention_blocked_high`, `retention_last_result_failed`);
+    `wal_size_high` and `purge_lag_high` criticals keep readiness true, and
+    liveness is unchanged by every signal level.
+    """
+
+    @pytest.mark.parametrize("level", ["ok", "warning", "critical"])
+    def test_db_size_signal(self, monitoring_client: TestClient, level: str) -> None:
+        warning, critical = _T["db_size"][level]
+        _enable_retention(
+            monitoring_client,
+            retention_db_size_warning_mb=warning,
+            retention_db_size_critical_mb=critical,
+        )
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert body["signals"]["db_size_high"] == level
+        assert body["readiness"] is (level != "critical")
+        assert body["liveness"] is True
+        if level == "ok":
+            assert resp.status_code == 200
+            assert body["degraded_reasons"] == []
+        else:
+            assert resp.status_code == 503
+            assert body["degraded_reasons"] == ["db_size_high"]
+
+    @pytest.mark.parametrize("level", ["ok", "warning", "critical"])
+    def test_wal_size_signal(self, monitoring_client: TestClient, level: str) -> None:
+        warning, critical = _T["wal_size"][level]
+        _enable_retention(
+            monitoring_client,
+            retention_wal_size_warning_mb=warning,
+            retention_wal_size_critical_mb=critical,
+        )
+        if level != "ok":
+            # A WAL sidecar only exists once the database has been written to.
+            _publish_for_signal_test(monitoring_client)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert body["signals"]["wal_size_high"] == level
+        # wal_size_high is not a readiness-flipping signal, even at critical.
+        assert body["readiness"] is True
+        if level == "ok":
+            assert resp.status_code == 200
+        else:
+            assert resp.status_code == 503
+            assert body["degraded_reasons"] == ["wal_size_high"]
+
+    @pytest.mark.parametrize("level", ["ok", "warning", "critical"])
+    def test_free_disk_signal(self, monitoring_client: TestClient, level: str) -> None:
+        warning, critical = _T["free_disk"][level]
+        _enable_retention(
+            monitoring_client,
+            retention_free_disk_warning_mb=warning,
+            retention_free_disk_critical_mb=critical,
+        )
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert body["signals"]["free_disk_low"] == level
+        assert body["readiness"] is (level != "critical")
+        assert body["liveness"] is True
+        if level == "ok":
+            assert resp.status_code == 200
+            assert body["degraded_reasons"] == []
+        else:
+            assert resp.status_code == 503
+            assert body["degraded_reasons"] == ["free_disk_low"]
+
+    @pytest.mark.parametrize("level", ["ok", "warning", "critical"])
+    def test_purge_lag_signal(self, monitoring_client: TestClient, level: str) -> None:
+        warning, critical = _T["purge_lag"][level]
+        _enable_retention(
+            monitoring_client,
+            retention_purge_lag_warning_seconds=warning,
+            retention_purge_lag_critical_seconds=critical,
+        )
+        # A cycle recorded long ago gives the lag; nothing is retained, so the
+        # other retention-derived signals stay ok and only purge_lag carries.
+        _seed_retention_state(last_result="ok", last_at=_ANCIENT)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert body["signals"]["purge_lag_high"] == level
+        # purge_lag_high is not a readiness-flipping signal, even at critical.
+        assert body["readiness"] is True
+        assert body["retention"]["last_run_at"] == _ANCIENT
+        if level == "ok":
+            assert resp.status_code == 200
+        else:
+            assert resp.status_code == 503
+            assert body["degraded_reasons"] == ["purge_lag_high"]
+
+    def test_retention_blocked_warning_keeps_readiness(
+        self, monitoring_client: TestClient
+    ) -> None:
+        _enable_retention(monitoring_client)
+        # One blocked Event among two retained: a backlog warning, not an
+        # invariant failure.
+        _seed_blocked_event("evt-blocked", "consumer-A")
+        _seed_blocked_event("evt-acked", "consumer-A", acked=True)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert resp.status_code == 503
+        assert body["signals"]["retention_blocked_high"] == "warning"
+        assert body["degraded_reasons"] == ["retention_blocked_high"]
+        assert body["readiness"] is True
+        assert body["retention"]["blocked_events"] == 1
+        assert body["retention"]["retained_events"] == 2
+
+    def test_retention_blocked_critical_flips_readiness(
+        self, monitoring_client: TestClient
+    ) -> None:
+        _enable_retention(monitoring_client)
+        # Every retained Event is blocked: retention cannot make progress
+        # (INV-22 invariant failure).
+        _seed_blocked_event("evt-only-blocked", "consumer-A")
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert resp.status_code == 503
+        assert body["signals"]["retention_blocked_high"] == "critical"
+        assert body["degraded_reasons"] == ["retention_blocked_high"]
+        assert body["readiness"] is False
+        assert body["liveness"] is True
+
+    def test_retention_last_result_failed_flips_readiness(
+        self, monitoring_client: TestClient
+    ) -> None:
+        _enable_retention(monitoring_client)
+        _seed_retention_state(last_result="failed", last_at=_ANCIENT)
+        # Keep purge_lag ok so the only reason is the failed result.
+        _set_thresholds(
+            retention_purge_lag_warning_seconds=1e12,
+            retention_purge_lag_critical_seconds=1e12,
+        )
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert resp.status_code == 503
+        assert body["signals"]["retention_last_result_failed"] == "critical"
+        assert body["degraded_reasons"] == ["retention_last_result_failed"]
+        assert body["readiness"] is False
+        assert body["retention"]["last_result"] == "failed"
+
+    def test_retention_last_result_unknown_is_warning(
+        self, monitoring_client: TestClient
+    ) -> None:
+        _enable_retention(monitoring_client)
+        _seed_retention_state(last_result="unknown", last_at=_ANCIENT)
+        _set_thresholds(
+            retention_purge_lag_warning_seconds=1e12,
+            retention_purge_lag_critical_seconds=1e12,
+        )
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert resp.status_code == 503
+        assert body["signals"]["retention_last_result_failed"] == "warning"
+        assert body["readiness"] is True
+
+    def test_retention_enabled_ok_shape(self, monitoring_client: TestClient) -> None:
+        _enable_retention(monitoring_client)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        # Retention on, task running, nothing blocked, no cycle recorded:
+        # every signal ok and no degraded reason (the warning-only contract's
+        # baseline).
+        assert resp.status_code == 200
+        assert body["retention_task"] == "running"
+        assert body["signals"] == {
+            "db_size_high": "ok",
+            "wal_size_high": "ok",
+            "free_disk_low": "ok",
+            "purge_lag_high": "ok",
+            "retention_blocked_high": "ok",
+            "retention_last_result_failed": "ok",
+        }
+        assert body["readiness"] is True
+
+    def test_warning_only_state_keeps_readiness_true(
+        self, monitoring_client: TestClient
+    ) -> None:
+        """A warning-only degraded state is 503 with readiness true (AC-4)."""
+        _enable_retention(
+            monitoring_client,
+            retention_db_size_warning_mb=_T["db_size"]["warning"][0],
+            retention_db_size_critical_mb=_T["db_size"]["warning"][1],
+            retention_purge_lag_warning_seconds=_T["purge_lag"]["warning"][0],
+            retention_purge_lag_critical_seconds=_T["purge_lag"]["warning"][1],
+        )
+        _seed_retention_state(last_result="ok", last_at=_ANCIENT)
+        _seed_blocked_event("evt-blocked-only", "consumer-A")
+        _seed_blocked_event("evt-acked-only", "consumer-A", acked=True)
+
+        resp = monitoring_client.get("/health")
+        body = resp.json()
+
+        assert resp.status_code == 503
+        assert body["status"] == "degraded"
+        assert set(body["degraded_reasons"]) == {
+            "db_size_high",
+            "purge_lag_high",
+            "retention_blocked_high",
+        }
+        assert body["readiness"] is True
+        assert body["liveness"] is True
+
+    def test_db_path_unsizeable_reads_zero_mb(
+        self, monitoring_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An unreadable db path reads 0.0 MB: `db_size_high` stays ok."""
+        import os
+
+        def _raise(path: str) -> int:
+            raise OSError("stat failed")
+
+        monkeypatch.setattr(os.path, "getsize", _raise)
+
+        body = monitoring_client.get("/health").json()
+
+        assert body["signals"]["db_size_high"] == "ok"
+        assert body["signals"]["wal_size_high"] == "ok"
+        assert body["readiness"] is True
+
+    def test_free_disk_unmeasurable_reads_ok(
+        self, monitoring_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A failed `disk_usage` leaves `free_disk_low` ok: no level, no flip."""
+        import shutil
+
+        def _raise(path: str) -> tuple[int, int, int]:
+            raise OSError("no such mount")
+
+        monkeypatch.setattr(shutil, "disk_usage", _raise)
+
+        resp = monitoring_client.get("/health")
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["signals"]["free_disk_low"] == "ok"
+        assert body["readiness"] is True
+
+    def test_purge_lag_helper_edge_cases(self) -> None:
+        """Unparseable, naive, and future timestamps all read as no lag."""
+        from datetime import UTC, datetime, timedelta
+
+        from eventbus.health_route import _purge_lag_seconds
+
+        assert _purge_lag_seconds(None) == 0.0
+        assert _purge_lag_seconds("") == 0.0
+        assert _purge_lag_seconds("not-a-time") == 0.0
+        naive = datetime.now(UTC).replace(tzinfo=None).isoformat()
+        assert _purge_lag_seconds(naive) < 5.0
+        future = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+        assert _purge_lag_seconds(future) == 0.0
+
+    def test_retention_state_read_failure_degrades_without_flipping(
+        self, monitoring_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A failed retention-state read is logged, not raised: the signal stays ok."""
+        import sqlite3
+
+        import eventbus.health_route as health_route
+
+        _enable_retention(monitoring_client)
+
+        def _boom(db: object) -> dict[str, object]:
+            raise sqlite3.Error("retention state read failed")
+
+        monkeypatch.setattr(health_route, "get_retention_state", _boom)
+
+        resp = monitoring_client.get("/health")
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["retention_task"] == "running"
+        assert body["retention"] == {}
+        assert body["signals"]["retention_blocked_high"] == "ok"
+        assert body["signals"]["retention_last_result_failed"] == "ok"
+        assert body["readiness"] is True
+
+    def test_stopped_retention_task_is_reported_without_flipping_readiness(
+        self, monitoring_client: TestClient
+    ) -> None:
+        """`retention_task: stopped` degrades (503) but flips neither tier."""
+        from eventbus import app as eb_app
+
+        _enable_retention(monitoring_client)
+        eb_app.app.state.retention_task = None
+
+        resp = monitoring_client.get("/health")
+
+        assert resp.status_code == 503
+        body = resp.json()
+        assert body["retention_task"] == "stopped"
+        assert body["degraded_reasons"] == ["retention_task_stopped"]
+        assert body["readiness"] is True
+        assert body["liveness"] is True
 
 
 class TestAuthzSweepHealth:

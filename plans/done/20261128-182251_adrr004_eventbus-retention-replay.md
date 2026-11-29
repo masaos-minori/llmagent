@@ -305,13 +305,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Schema and config groundwork in `scripts/eventbus/schema.sql`, `scripts/eventbus/config.py`, `config/eventbus.toml` | In Progress | — | — | `AAL-042` approval recorded 2026-11-29 (UNK-01 resolved) Procedure document(s) generated 20261129-075743 |
-| 2 | Retention engine and task in `scripts/eventbus/retention.py`, `scripts/eventbus/app.py` | In Progress | — | — | Depends on step 1 Procedure document(s) generated 20261129-075743 |
-| 3 | Replay floor enforcement in `scripts/eventbus/replay_route.py`, `scripts/eventbus/subscribe_route.py` | In Progress | — | — | Procedure document(s) generated 20261129-075743 |
-| 4 | Health signals in `scripts/eventbus/health_route.py` | In Progress | — | — | Procedure document(s) generated 20261129-075743 |
-| 5 | Tests in `tests/eventbus/test_eventbus_retention.py`, `tests/eventbus/test_eventbus_replay_floor.py`, `tests/eventbus/test_eventbus_health.py` | In Progress | — | — | Procedure document(s) generated 20261129-075743 |
-| 6 | EventBus documentation in `docs/24_eventbus/` target rows | In Progress | — | — | Procedure document(s) generated 20261129-075743 |
-| 7 | Evidence registration and validation in the ADR, index, manifest, and governance rows | In Progress | — | — | Procedure document(s) generated 20261129-075743 |
+| 1 | Schema and config groundwork in `scripts/eventbus/schema.sql`, `scripts/eventbus/config.py`, `config/eventbus.toml` | Completed | — | 20261129-120034 | `AAL-042` approval recorded 2026-11-29 (UNK-01 resolved) Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 2 | Retention engine and task in `scripts/eventbus/retention.py`, `scripts/eventbus/app.py` | Completed | — | 20261129-120034 | Depends on step 1 Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 3 | Replay floor enforcement in `scripts/eventbus/replay_route.py`, `scripts/eventbus/subscribe_route.py` | Completed | — | 20261129-120034 | Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 4 | Health signals in `scripts/eventbus/health_route.py` | Completed | — | 20261129-120034 | Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 5 | Tests in `tests/eventbus/test_eventbus_retention.py`, `tests/eventbus/test_eventbus_replay_floor.py`, `tests/eventbus/test_eventbus_health.py` | Completed | — | 20261129-120034 | Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 6 | EventBus documentation in `docs/24_eventbus/` target rows | Completed | — | 20261129-120034 | Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
+| 7 | Evidence registration and validation in the ADR, index, manifest, and governance rows | Completed | — | 20261129-120034 | Procedure document(s) generated 20261129-075743 batch 20261129-075743 implemented and validated 2026-11-29 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -321,43 +321,43 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261129-075743_01_scripts_eventbus_schema.sql.md | 1 | Procedure | Pending | — | — |
-| implementations/20261129-075743_02_scripts_eventbus_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261129-075743_03_config_eventbus.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261129-075743_04_scripts_eventbus_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261129-075743_05_scripts_eventbus_app.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261129-075743_06_scripts_eventbus_replay_route.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261129-075743_07_scripts_eventbus_subscribe_route.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261129-075743_08_scripts_eventbus_health_route.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261129-075743_09_tests_eventbus_test_eventbus_retention.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261129-075743_10_tests_eventbus_test_eventbus_replay_floor.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261129-075743_11_tests_eventbus_test_eventbus_health.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261129-075743_12_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261129-075743_13_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261129-075743_14_docs_24_eventbus_eventbus_02_api-reference-index.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261129-075743_15_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261129-075743_16_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261129-075743_17_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_18_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_19_registry_manifests_invariant_coverage.yaml.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_20_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_21_docs_24_eventbus_eventbus_00_document-guide.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_22_docs_24_eventbus_eventbus_01_system-overview.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_23_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_24_docs_24_eventbus_eventbus_05_dlq_offsets_and_delivery_semantics.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_25_tools__docs_size_exceptions.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_26_scripts_eventbus_delivery_repo.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261129-075743_27_scripts_eventbus_admin_route.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261129-075743_28_tests_eventbus_test_eventbus_route_registry.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261129-075743_29_registry_manifests_eventbus_route_roles.yaml.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_30_registry_manifests_eventbus_api.yaml.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_31_docs_24_eventbus_eventbus_08_reference_api.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_32_tests_eventbus_test_eventbus_config.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261129-075743_33_tools_check_db_separation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261129-075743_34_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_35_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_36_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261129-075743_37_docs_24_eventbus_eventbus_09_publish_durability.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261129-075743_01_scripts_eventbus_schema.sql.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-075743_02_scripts_eventbus_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-075743_03_config_eventbus.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-075743_04_scripts_eventbus_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261129-075743_05_scripts_eventbus_app.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261129-075743_06_scripts_eventbus_replay_route.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261129-075743_07_scripts_eventbus_subscribe_route.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261129-075743_08_scripts_eventbus_health_route.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261129-075743_09_tests_eventbus_test_eventbus_retention.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261129-075743_10_tests_eventbus_test_eventbus_replay_floor.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261129-075743_11_tests_eventbus_test_eventbus_health.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261129-075743_12_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261129-075743_13_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261129-075743_14_docs_24_eventbus_eventbus_02_api-reference-index.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261129-075743_15_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261129-075743_16_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261129-075743_17_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_18_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_19_registry_manifests_invariant_coverage.yaml.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_20_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_21_docs_24_eventbus_eventbus_00_document-guide.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_22_docs_24_eventbus_eventbus_01_system-overview.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_23_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_24_docs_24_eventbus_eventbus_05_dlq_offsets_and_delivery_semantics.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_25_tools__docs_size_exceptions.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_26_scripts_eventbus_delivery_repo.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261129-075743_27_scripts_eventbus_admin_route.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261129-075743_28_tests_eventbus_test_eventbus_route_registry.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261129-075743_29_registry_manifests_eventbus_route_roles.yaml.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_30_registry_manifests_eventbus_api.yaml.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_31_docs_24_eventbus_eventbus_08_reference_api.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_32_tests_eventbus_test_eventbus_config.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261129-075743_33_tools_check_db_separation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261129-075743_34_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_35_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_36_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261129-075743_37_docs_24_eventbus_eventbus_09_publish_durability.md.md | 7 | Procedure | Completed | — | — |
 
 
 ## Traceability

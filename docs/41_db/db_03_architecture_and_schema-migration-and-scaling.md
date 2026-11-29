@@ -112,12 +112,12 @@ DDL source: `db/schema_sql.py`; schema initialization entry point: `db/create_sc
 
 The `consumer_delivery` table grows proportionally to the product of (number of consumers × number of events). For a single consumer, this is bounded by the total number of events. For multiple consumers, the growth is linear with respect to the number of consumers.
 
-No cleanup is implemented for `events`, `consumer_delivery`, or `dlq_outbox`; the unbounded growth is an accepted risk (ADR-008 Decision Detail #23).
+Retention is implemented as a dedicated maintenance task (`retention_loop` in `scripts/eventbus/retention.py`), gated on the `retention_enabled` configuration flag. Each cycle purges at most one Event once every active retention participant has acknowledged it or been decommissioned and no blocker applies; the purge unit removes the `events`, `consumer_delivery`, and `dlq_outbox` rows of that Event in a single transaction, and the persisted `retention_state` table records the replay floor. Capacity signals (database size, WAL size, free disk, purge lag, blocked purges, last retention result) drive the health and readiness endpoints. ADR-008 Decision Detail #23 states the corresponding rule: the retention rule is owned by ADR-006, and no unbounded growth is accepted for `eventbus.sqlite`.
 
-**Mitigation options (not implemented):**
-- Periodic cleanup of old delivery-state rows (e.g., events older than N days).
-- Partitioning by consumer_id or event_id if the dataset becomes very large.
-- Using a separate database per consumer if the workload requires strict isolation.
+**Mitigation status:**
+- Implemented: the state-aware, blocker-checked purge above, run by the dedicated task within its configured bounds.
+- Not implemented and not the rule: age-based deletion. No EventBus-generated event timestamp exists in the `events` table, so eligibility is the blocker set only (Plan UNK-04).
+- Not implemented and not planned: partitioning by consumer_id or event_id, and a separate database per consumer.
 
 The `consumer_offsets` table has constant-size growth (one row per consumer), regardless of the number of events.
 

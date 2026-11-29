@@ -1,7 +1,7 @@
 PRAGMA journal_mode=WAL;
 
--- Retention: no row is deleted automatically; growth is an accepted risk
--- (ADR-008 Decision Detail #23).
+-- Retention: state-aware purge per ADR-006 (scripts/eventbus/retention.py);
+-- unbounded growth is not accepted design (ADR-008 Decision Detail #23).
 CREATE TABLE IF NOT EXISTS events (
     seq                    INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id               TEXT    NOT NULL UNIQUE,
@@ -21,8 +21,8 @@ CREATE INDEX IF NOT EXISTS idx_events_dlq_seq ON events(dlq_at, seq);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_events_redelivered_from ON events(redelivered_from) WHERE redelivered_from IS NOT NULL;
 
 -- Per-consumer delivery state: tracks ACK state per (consumer_id, event_id)
--- Retention: no row is deleted automatically; growth is an accepted risk
--- (ADR-008 Decision Detail #23).
+-- Retention: state-aware purge per ADR-006 (scripts/eventbus/retention.py);
+-- unbounded growth is not accepted design (ADR-008 Decision Detail #23).
 CREATE TABLE IF NOT EXISTS consumer_delivery (
     consumer_id                    TEXT    NOT NULL,
     event_id                       TEXT    NOT NULL,
@@ -46,8 +46,8 @@ CREATE TABLE IF NOT EXISTS consumer_offsets (
 -- DLQ artifacts for events promoted into the DLQ. The worker consumes 'pending'
 -- rows ordered by next_attempt_at;
 -- 'done' rows are retained as the durable generation record for reconciliation.
--- Retention: no row is deleted automatically; growth is an accepted risk
--- (ADR-008 Decision Detail #23).
+-- Retention: state-aware purge per ADR-006 (scripts/eventbus/retention.py);
+-- unbounded growth is not accepted design (ADR-008 Decision Detail #23).
 CREATE TABLE IF NOT EXISTS dlq_outbox (
     event_id          TEXT    PRIMARY KEY REFERENCES events(event_id),
     requested_at      TEXT    NOT NULL,
@@ -62,5 +62,26 @@ CREATE TABLE IF NOT EXISTS dlq_outbox (
 -- Index for the worker's pending scan: status filter ordered by next_attempt_at
 CREATE INDEX IF NOT EXISTS idx_dlq_outbox_status
     ON dlq_outbox(status, next_attempt_at);
+
+-- Retention participant registry (ADR-006 Decision Detail 18, AAL-042): one row per
+-- consumer that has completed its first successful ACK. 'active' participants block
+-- purge until they acknowledge an Event or are decommissioned.
+CREATE TABLE IF NOT EXISTS retention_participants (
+    consumer_id    TEXT    PRIMARY KEY,
+    status         TEXT    NOT NULL CHECK (status IN ('active','decommissioned')),
+    registered_at  TEXT    NOT NULL,
+    updated_at     TEXT    NOT NULL
+);
+
+-- Retention maintenance state: single-row table holding the replay floor, the
+-- legal-hold flag, and the last retention cycle result. Floor 0 means no purge has
+-- ever run (no position is expired).
+CREATE TABLE IF NOT EXISTS retention_state (
+    id                     INTEGER PRIMARY KEY CHECK (id = 1),
+    earliest_available_seq INTEGER NOT NULL DEFAULT 0,
+    legal_hold             INTEGER NOT NULL DEFAULT 0,
+    last_retention_result  TEXT,
+    last_retention_at      TEXT
+);
 
 

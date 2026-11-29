@@ -99,6 +99,21 @@ class EventBusConfig:
     outbox_max_attempts: int = 5
     outbox_backoff_base_seconds: int = 30
     outbox_backoff_max_seconds: int = 900
+    # Retention engine (adrr004): the maintenance task stays inert unless
+    # retention_enabled is true. Units: MB for the three size pairs, seconds for
+    # the interval and the purge-lag pair. Pairs are direction-aware: db size, WAL
+    # size, and purge lag are high-water signals (warning < critical); free disk
+    # is a low-free-disk signal (warning > critical — less free space is worse).
+    retention_enabled: bool = False
+    retention_interval_seconds: float = 3600.0
+    retention_db_size_warning_mb: int = 256
+    retention_db_size_critical_mb: int = 1024
+    retention_wal_size_warning_mb: int = 64
+    retention_wal_size_critical_mb: int = 256
+    retention_free_disk_warning_mb: int = 512
+    retention_free_disk_critical_mb: int = 128
+    retention_purge_lag_warning_seconds: float = 86400.0
+    retention_purge_lag_critical_seconds: float = 604800.0
 
     def __post_init__(self) -> None:
         """Validate configuration values after initialization."""
@@ -183,6 +198,57 @@ class EventBusConfig:
                             f"consumer_authorization topic must be string, got {type(topic).__name__}"
                         )
 
+        # Retention threshold validation (adrr004): positive values and
+        # direction-aware warning/critical pairs — the high-water pairs (db size,
+        # WAL size, purge lag) require warning strictly below critical; the
+        # low-free-disk pair requires warning strictly above critical.
+        if self.retention_interval_seconds <= 0:
+            raise ValueError(
+                f"retention_interval_seconds must be > 0, got {self.retention_interval_seconds}"
+            )
+        for _retention_name in (
+            "retention_db_size_warning_mb",
+            "retention_db_size_critical_mb",
+            "retention_wal_size_warning_mb",
+            "retention_wal_size_critical_mb",
+            "retention_free_disk_warning_mb",
+            "retention_free_disk_critical_mb",
+            "retention_purge_lag_warning_seconds",
+            "retention_purge_lag_critical_seconds",
+        ):
+            _retention_value = getattr(self, _retention_name)
+            if _retention_value <= 0:
+                raise ValueError(
+                    f"{_retention_name} must be > 0, got {_retention_value}"
+                )
+        if self.retention_db_size_warning_mb >= self.retention_db_size_critical_mb:
+            raise ValueError(
+                "retention_db_size_warning_mb must be less than "
+                f"retention_db_size_critical_mb, got {self.retention_db_size_warning_mb} "
+                f">= {self.retention_db_size_critical_mb}"
+            )
+        if self.retention_wal_size_warning_mb >= self.retention_wal_size_critical_mb:
+            raise ValueError(
+                "retention_wal_size_warning_mb must be less than "
+                f"retention_wal_size_critical_mb, got {self.retention_wal_size_warning_mb} "
+                f">= {self.retention_wal_size_critical_mb}"
+            )
+        if (
+            self.retention_purge_lag_warning_seconds
+            >= self.retention_purge_lag_critical_seconds
+        ):
+            raise ValueError(
+                "retention_purge_lag_warning_seconds must be less than "
+                f"retention_purge_lag_critical_seconds, got {self.retention_purge_lag_warning_seconds} "
+                f">= {self.retention_purge_lag_critical_seconds}"
+            )
+        if self.retention_free_disk_warning_mb <= self.retention_free_disk_critical_mb:
+            raise ValueError(
+                "retention_free_disk_warning_mb must be greater than "
+                f"retention_free_disk_critical_mb (less free disk is more severe), got "
+                f"{self.retention_free_disk_warning_mb} <= {self.retention_free_disk_critical_mb}"
+            )
+
 
 _KNOWN_CONFIG_KEYS = frozenset(
     (
@@ -212,6 +278,16 @@ _KNOWN_CONFIG_KEYS = frozenset(
         "consumer_authorization",
         "authz_max_ttl_seconds",
         "authz_sweep_interval_seconds",
+        "retention_enabled",
+        "retention_interval_seconds",
+        "retention_db_size_warning_mb",
+        "retention_db_size_critical_mb",
+        "retention_wal_size_warning_mb",
+        "retention_wal_size_critical_mb",
+        "retention_free_disk_warning_mb",
+        "retention_free_disk_critical_mb",
+        "retention_purge_lag_warning_seconds",
+        "retention_purge_lag_critical_seconds",
     )
 )
 
@@ -255,6 +331,16 @@ _CONFIG_KEY_TYPES: dict[str, type] = {
     "publish_rate": float,
     "authz_max_ttl_seconds": int,
     "authz_sweep_interval_seconds": float,
+    "retention_enabled": bool,
+    "retention_interval_seconds": float,
+    "retention_db_size_warning_mb": int,
+    "retention_db_size_critical_mb": int,
+    "retention_wal_size_warning_mb": int,
+    "retention_wal_size_critical_mb": int,
+    "retention_free_disk_warning_mb": int,
+    "retention_free_disk_critical_mb": int,
+    "retention_purge_lag_warning_seconds": float,
+    "retention_purge_lag_critical_seconds": float,
 }
 
 # Token keys whose value may be a "${ENV:VAR_NAME}" reference. Resolved in
@@ -355,6 +441,32 @@ def load_config(path: Path | None = None) -> EventBusConfig:
         outbox_max_attempts=int(data.get("outbox_max_attempts", 5)),
         outbox_backoff_base_seconds=int(data.get("outbox_backoff_base_seconds", 30)),
         outbox_backoff_max_seconds=int(data.get("outbox_backoff_max_seconds", 900)),
+        retention_enabled=bool(data.get("retention_enabled", False)),
+        retention_interval_seconds=float(
+            data.get("retention_interval_seconds", 3600.0)
+        ),
+        retention_db_size_warning_mb=int(data.get("retention_db_size_warning_mb", 256)),
+        retention_db_size_critical_mb=int(
+            data.get("retention_db_size_critical_mb", 1024)
+        ),
+        retention_wal_size_warning_mb=int(
+            data.get("retention_wal_size_warning_mb", 64)
+        ),
+        retention_wal_size_critical_mb=int(
+            data.get("retention_wal_size_critical_mb", 256)
+        ),
+        retention_free_disk_warning_mb=int(
+            data.get("retention_free_disk_warning_mb", 512)
+        ),
+        retention_free_disk_critical_mb=int(
+            data.get("retention_free_disk_critical_mb", 128)
+        ),
+        retention_purge_lag_warning_seconds=float(
+            data.get("retention_purge_lag_warning_seconds", 86400.0)
+        ),
+        retention_purge_lag_critical_seconds=float(
+            data.get("retention_purge_lag_critical_seconds", 604800.0)
+        ),
     )
 
     return cfg

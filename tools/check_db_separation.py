@@ -86,6 +86,8 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
             "consumer_delivery",
             "consumer_offsets",
             "dlq_outbox",
+            "retention_participants",
+            "retention_state",
         },
     ),
     # ADR-008 disposable store (mcpdl002): the dedup ledger and its identity

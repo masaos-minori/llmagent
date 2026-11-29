@@ -36,6 +36,7 @@ EXPECTED_ROUTES = {
     ("POST", "/events/{event_id}/ack"),
     ("POST", "/nack"),
     ("POST", "/admin/topics/authorization"),
+    ("POST", "/admin/consumers/{consumer_id}/decommission"),
 }
 
 # The registered surface with the role each route's dependency requires.
@@ -49,6 +50,7 @@ EXPECTED_ROUTE_ROLES: dict[tuple[str, str], list[str]] = {
     ("POST", "/events/{event_id}/ack"): ["CONSUMER"],
     ("POST", "/nack"): ["CONSUMER"],
     ("POST", "/admin/topics/authorization"): ["ADMIN"],
+    ("POST", "/admin/consumers/{consumer_id}/decommission"): ["ADMIN"],
 }
 
 _EVENTBUS_DIR = Path(__file__).resolve().parents[2] / "scripts" / "eventbus"

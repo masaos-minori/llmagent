@@ -22,8 +22,8 @@ This directory contains the API reference documentation for the EventBus HTTP se
 | Document | Description |
 |----------|-------------|
 | [Health Endpoint](eventbus_10_health_endpoint.md) | GET /health — Service health monitoring |
-| [Replay Endpoint](eventbus_11_replay_endpoint.md) | GET /replay — Replay events via SSE or JSON |
-| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — Publishing and SSE delivery |
+| [Replay Endpoint](eventbus_11_replay_endpoint.md) | GET /replay — Replay events via SSE or JSON; HTTP 410 `replay_position_expired` on expired replay positions |
+| [Publish and Subscribe](eventbus_03_dlq_operations.md) | POST /publish + GET /subscribe — Publishing and SSE delivery; a below-floor resume returns HTTP 410 `replay_position_expired` |
 | [DLQ Endpoint](eventbus_04_dlq_endpoint.md) | GET /dlq + POST /dlq/{event_id}/requeue — Dead-letter queue management |
 | [ACK/NACK Endpoints](eventbus_12_ack_nack_endpoints.md) | POST /events/{event_id}/ack + POST /nack — Consumer acknowledgments |
 
@@ -43,7 +43,7 @@ The available roles are:
 | CONSUMER | `${CONSUMER_TOKEN}` | Subscribe, ACK, NACK |
 | OPERATOR | `${OPERATOR_TOKEN}` | Replay, DLQ management |
 | MONITORING | `${MONITORING_TOKEN}` | Health checks |
-| ADMIN | `${ADMIN_TOKEN}` | Admin endpoints (`/admin/*`, e.g. `POST /admin/topics/authorization` — required `consumer_authorization`: a body without it returns HTTP 422, not a no-op. Required `expected_generation` and optional `ttl_seconds` are validated next, and an invalid `ttl_seconds` returns HTTP 422 before the `expected_generation` comparison is acted on, so HTTP 409 `generation_conflict` occurs only for a structurally valid request with a stale `expected_generation`. Rejected requests change nothing; an effective update carries `previous_generation`/`new_generation`; the TTL bound is described in `eventbus_07_configuration-and-operations.md`) |
+| ADMIN | `${ADMIN_TOKEN}` | Admin endpoints (`/admin/*`, e.g. `POST /admin/topics/authorization` — required `consumer_authorization`: a body without it returns HTTP 422, not a no-op. Required `expected_generation` and optional `ttl_seconds` are validated next, and an invalid `ttl_seconds` returns HTTP 422 before the `expected_generation` comparison is acted on, so HTTP 409 `generation_conflict` occurs only for a structurally valid request with a stale `expected_generation`. Rejected requests change nothing; an effective update carries `previous_generation`/`new_generation`; the TTL bound is described in `eventbus_07_configuration-and-operations.md`; and `POST /admin/consumers/{consumer_id}/decommission` — transitions a retention participant to `decommissioned`, HTTP 404 for an unknown consumer id, an invalid body HTTP 422, and a repeated call `changed: false` with HTTP 200) |
 
 Each per-role token grants only its own role. The shared `auth_token` and the `admin_token` are control-plane credentials: they hold only the OPERATOR, MONITORING, and ADMIN roles, hold no PUBLISHER or CONSUMER role, and receive HTTP 403 on `/publish`, `/subscribe`, `/events/{event_id}/ack`, and `/nack`. Consumer routes admit only a CONSUMER-role token with explicit `consumer_id` and topic authorizations; no token bypasses them. (Explicit in code — `scripts/eventbus/auth.py`; see ADR-013)
 

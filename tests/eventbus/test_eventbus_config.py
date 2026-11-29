@@ -873,3 +873,194 @@ outbox_max_attempts = "five"
 """)
     with pytest.raises(ValueError, match="type"):
         load_config(config_file)
+
+
+# Retention configuration (ADR-006 Decision Detail 20; adrr004 procedure 32).
+
+_RETENTION_TOML = """
+port = 8015
+db_path = "/opt/llm/db/eventbus.sqlite"
+storage_dir = "/opt/llm/storage"
+deadletter_dir = "/opt/llm/deadletter"
+max_retry = 3
+host = "127.0.0.1"
+auth_token = "test-token"
+retention_enabled = true
+retention_interval_seconds = 1800.0
+retention_db_size_warning_mb = 300
+retention_db_size_critical_mb = 1200
+retention_wal_size_warning_mb = 70
+retention_wal_size_critical_mb = 280
+retention_free_disk_warning_mb = 600
+retention_free_disk_critical_mb = 200
+retention_purge_lag_warning_seconds = 43200.0
+retention_purge_lag_critical_seconds = 302400.0
+"""
+
+
+def _retention_config(**overrides: object) -> EventBusConfig:
+    """A valid base config with optional retention-field overrides."""
+    kwargs: dict[str, object] = {
+        "port": 8015,
+        "db_path": "",
+        "storage_dir": "",
+        "deadletter_dir": "",
+        "max_retry": 3,
+        "auth_token": "test-token",
+    }
+    kwargs.update(overrides)
+    return EventBusConfig(**kwargs)  # type: ignore[arg-type]
+
+
+def test_retention_fields_defaults() -> None:
+    """Every retention field carries its documented default when unset."""
+    cfg = _retention_config()
+    assert cfg.retention_enabled is False
+    assert cfg.retention_interval_seconds == 3600.0
+    assert cfg.retention_db_size_warning_mb == 256
+    assert cfg.retention_db_size_critical_mb == 1024
+    assert cfg.retention_wal_size_warning_mb == 64
+    assert cfg.retention_wal_size_critical_mb == 256
+    assert cfg.retention_free_disk_warning_mb == 512
+    assert cfg.retention_free_disk_critical_mb == 128
+    assert cfg.retention_purge_lag_warning_seconds == 86400.0
+    assert cfg.retention_purge_lag_critical_seconds == 604800.0
+
+
+def test_retention_enabled_default_is_false(tmp_path: Path) -> None:
+    """A deployed TOML with no retention key cannot purge: the flag defaults to false."""
+    config_file = tmp_path / "eventbus.toml"
+    config_file.write_text("""
+port = 8015
+db_path = "/opt/llm/db/eventbus.sqlite"
+storage_dir = "/opt/llm/storage"
+deadletter_dir = "/opt/llm/deadletter"
+max_retry = 3
+host = "127.0.0.1"
+auth_token = "test-token"
+""")
+    cfg = load_config(config_file)
+    assert cfg.retention_enabled is False
+
+
+def test_retention_interval_zero_or_negative_raises() -> None:
+    with pytest.raises(ValueError, match="retention_interval_seconds must be > 0"):
+        _retention_config(retention_interval_seconds=0)
+    with pytest.raises(ValueError, match="retention_interval_seconds must be > 0"):
+        _retention_config(retention_interval_seconds=-1.0)
+
+
+def test_retention_thresholds_zero_or_negative_raise() -> None:
+    """Every retention threshold must be > 0; the failure names the field."""
+    for name, bad in (
+        ("retention_db_size_warning_mb", 0),
+        ("retention_db_size_critical_mb", -1),
+        ("retention_wal_size_warning_mb", 0),
+        ("retention_wal_size_critical_mb", -1),
+        ("retention_free_disk_warning_mb", 0),
+        ("retention_free_disk_critical_mb", -1),
+        ("retention_purge_lag_warning_seconds", 0.0),
+        ("retention_purge_lag_critical_seconds", -1.0),
+    ):
+        with pytest.raises(ValueError, match=f"{name} must be > 0"):
+            _retention_config(**{name: bad})
+
+
+def test_retention_db_size_warning_not_below_critical_raises() -> None:
+    with pytest.raises(
+        ValueError, match="retention_db_size_warning_mb must be less than"
+    ):
+        _retention_config(
+            retention_db_size_warning_mb=1024, retention_db_size_critical_mb=1024
+        )
+    with pytest.raises(
+        ValueError, match="retention_db_size_warning_mb must be less than"
+    ):
+        _retention_config(
+            retention_db_size_warning_mb=2000, retention_db_size_critical_mb=1024
+        )
+
+
+def test_retention_wal_size_warning_not_below_critical_raises() -> None:
+    with pytest.raises(
+        ValueError, match="retention_wal_size_warning_mb must be less than"
+    ):
+        _retention_config(
+            retention_wal_size_warning_mb=256, retention_wal_size_critical_mb=256
+        )
+    with pytest.raises(
+        ValueError, match="retention_wal_size_warning_mb must be less than"
+    ):
+        _retention_config(
+            retention_wal_size_warning_mb=512, retention_wal_size_critical_mb=256
+        )
+
+
+def test_retention_purge_lag_warning_not_below_critical_raises() -> None:
+    with pytest.raises(
+        ValueError, match="retention_purge_lag_warning_seconds must be less than"
+    ):
+        _retention_config(
+            retention_purge_lag_warning_seconds=604800.0,
+            retention_purge_lag_critical_seconds=604800.0,
+        )
+    with pytest.raises(
+        ValueError, match="retention_purge_lag_warning_seconds must be less than"
+    ):
+        _retention_config(
+            retention_purge_lag_warning_seconds=900000.0,
+            retention_purge_lag_critical_seconds=604800.0,
+        )
+
+
+def test_retention_free_disk_warning_not_above_critical_raises() -> None:
+    """Low-water pair: less free disk is more severe, so warning must exceed critical."""
+    with pytest.raises(
+        ValueError, match="retention_free_disk_warning_mb must be greater than"
+    ):
+        _retention_config(
+            retention_free_disk_warning_mb=128, retention_free_disk_critical_mb=128
+        )
+    with pytest.raises(
+        ValueError, match="retention_free_disk_warning_mb must be greater than"
+    ):
+        _retention_config(
+            retention_free_disk_warning_mb=64, retention_free_disk_critical_mb=128
+        )
+
+
+def test_load_config_accepts_retention_keys(tmp_path: Path) -> None:
+    """The shipped retention keys load and take effect."""
+    config_file = tmp_path / "eventbus.toml"
+    config_file.write_text(_RETENTION_TOML)
+    cfg = load_config(config_file)
+    assert cfg.retention_enabled is True
+    assert cfg.retention_interval_seconds == 1800.0
+    assert cfg.retention_db_size_warning_mb == 300
+    assert cfg.retention_db_size_critical_mb == 1200
+    assert cfg.retention_wal_size_warning_mb == 70
+    assert cfg.retention_wal_size_critical_mb == 280
+    assert cfg.retention_free_disk_warning_mb == 600
+    assert cfg.retention_free_disk_critical_mb == 200
+    assert cfg.retention_purge_lag_warning_seconds == 43200.0
+    assert cfg.retention_purge_lag_critical_seconds == 302400.0
+
+
+def test_load_config_rejects_unknown_retention_key(tmp_path: Path) -> None:
+    config_file = tmp_path / "eventbus.toml"
+    config_file.write_text(_RETENTION_TOML + "retention_db_size_wanring_mb = 300\n")
+    with pytest.raises(ValueError, match="unknown key.*retention_db_size_wanring_mb"):
+        load_config(config_file)
+
+
+def test_load_config_rejects_retention_wrong_type(tmp_path: Path) -> None:
+    """Retention size keys are int-typed: a string value fails at load."""
+    config_file = tmp_path / "eventbus.toml"
+    config_file.write_text(
+        _RETENTION_TOML.replace(
+            "retention_db_size_warning_mb = 300",
+            'retention_db_size_warning_mb = "large"',
+        )
+    )
+    with pytest.raises(ValueError, match="type"):
+        load_config(config_file)

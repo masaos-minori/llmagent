@@ -53,3 +53,23 @@ sse_idle_timeout = 60.0
 authz_max_ttl_seconds = 86400
 # Interval between TTL expiry sweep cycles (seconds).
 authz_sweep_interval_seconds = 60.0
+
+# Retention engine (adrr004). Disabled by default: the maintenance task idles and
+# no purge runs until retention_enabled is flipped to true in a planned window.
+retention_enabled = false
+# Seconds between retention cycles (seconds).
+retention_interval_seconds = 3600.0
+# Database file size gates (MB): warning below critical (high-water signal).
+retention_db_size_warning_mb = 256
+retention_db_size_critical_mb = 1024
+# WAL sidecar file size gates (MB): warning below critical (high-water signal).
+retention_wal_size_warning_mb = 64
+retention_wal_size_critical_mb = 256
+# Free disk at the database directory gates (MB): warning above critical
+# (less free disk is more severe).
+retention_free_disk_warning_mb = 512
+retention_free_disk_critical_mb = 128
+# Purge lag gates (seconds): seconds since the last recorded retention result;
+# warning below critical (high-water signal).
+retention_purge_lag_warning_seconds = 86400.0
+retention_purge_lag_critical_seconds = 604800.0

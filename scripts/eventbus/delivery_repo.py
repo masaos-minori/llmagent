@@ -227,6 +227,19 @@ def ack_event_for_consumer(
                     "WHERE excluded.offset > consumer_offsets.offset",
                     (consumer_id, seq),
                 )
+                # Retention participant registration (ADR-006 Decision Detail 18,
+                # AAL-042): a consumer becomes an active participant in the
+                # transaction of its first successful ACK, in the same commit as
+                # the delivery row and the offset, so no consumer ever holds an
+                # offset without a registry row. DO NOTHING keeps registered_at
+                # on re-ACK and never reactivates a decommissioned participant.
+                conn.execute(
+                    "INSERT INTO retention_participants "
+                    "(consumer_id, status, registered_at, updated_at) "
+                    "VALUES (?, 'active', ?, ?) "
+                    "ON CONFLICT(consumer_id) DO NOTHING",
+                    (consumer_id, now, now),
+                )
 
         conn.commit()
     except Exception:

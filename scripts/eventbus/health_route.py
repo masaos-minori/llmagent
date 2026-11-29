@@ -2,7 +2,10 @@
 """scripts/eventbus/health_route.py — Health check endpoint handler."""
 
 import logging
+import os
+import shutil
 import sqlite3
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -11,6 +14,7 @@ from fastapi.responses import JSONResponse
 from eventbus.auth import Principal, Role, require_role
 from eventbus.db_conn import check_db
 from eventbus.dlq_repo import count_failed_outbox
+from eventbus.retention import count_blocked_events, get_retention_state
 from eventbus.route_helpers import (
     _db_lock_contention,
     _db_lock_wait_time,
@@ -65,10 +69,61 @@ def _sweep_reasons(task_status: str, last_result: str) -> list[str]:
 def is_ready(liveness: bool, readiness: bool) -> bool:
     """Return the readiness gate predicate used by the deployment gate.
 
-    A capacity-only degraded reason (HTTP 503) does not change liveness or readiness,
-    so such a payload still satisfies the gate.
+    A capacity-only degraded reason (HTTP 503) does not change liveness or
+    readiness, so such a payload still satisfies the gate. The readiness
+    boolean flips false only for db_unavailable, a critical disk shortage
+    (critical db_size_high or free_disk_low), or a retention-invariant
+    failure (critical retention_blocked_high or retention_last_result_failed);
+    warning-level signals keep 503 with readiness true (ADR-006 INV-22).
     """
     return liveness and readiness
+
+
+def _signal_level(
+    value: float, warning: float, critical: float, *, low_water: bool = False
+) -> str:
+    """Classify one measurement against its warning/critical threshold pair.
+
+    High-water signals (db size, WAL size, purge lag) reach warning at or
+    above the warning threshold and critical at or above the critical one.
+    Low-water signals (free disk) invert the direction: less is worse.
+    """
+    if low_water:
+        if value <= critical:
+            return "critical"
+        if value <= warning:
+            return "warning"
+    else:
+        if value >= critical:
+            return "critical"
+        if value >= warning:
+            return "warning"
+    return "ok"
+
+
+def _file_mb(path: str) -> float:
+    """Return a file's size in MB, or 0.0 when it does not exist (no WAL sidecar)."""
+    try:
+        return os.path.getsize(path) / (1024 * 1024)
+    except OSError:
+        return 0.0
+
+
+def _purge_lag_seconds(last_retention_at: str | None) -> float:
+    """Seconds since the last recorded retention cycle; 0.0 when none is recorded.
+
+    A missing or unparseable timestamp reads as no lag: the retention-derived
+    signals only carry meaning once cycles have run.
+    """
+    if not last_retention_at:
+        return 0.0
+    try:
+        recorded = datetime.fromisoformat(last_retention_at)
+    except ValueError:
+        return 0.0
+    if recorded.tzinfo is None:
+        recorded = recorded.replace(tzinfo=UTC)
+    return max(0.0, (datetime.now(UTC) - recorded).total_seconds())
 
 
 @router.get("/health")
@@ -156,9 +211,117 @@ async def health_check(
         degraded_reasons.append("dlq_sweep_failing")
     degraded_reasons.extend(_sweep_reasons(sweep_task_status, sweep_result))
 
+    # Capacity and retention signals (ADR-006 Decision Detail 20, INV-22): each
+    # signal reports ok, warning, or critical against its paired config
+    # threshold. A non-ok level adds its name to degraded_reasons (HTTP 503);
+    # only a critical disk shortage or a retention-invariant failure flips
+    # readiness. With retention_enabled false the retention-derived signals read
+    # ok: no purge has run and the floor is 0. The age of the oldest retained
+    # Event is not measured: events carries no EventBus-generated event
+    # timestamp, so no age signal exists (Plan UNK-04).
+    db_size_mb = _file_mb(config.db_path)
+    wal_size_mb = _file_mb(f"{config.db_path}-wal")
+    try:
+        free_mb: float | None = shutil.disk_usage(
+            os.path.dirname(config.db_path) or "."
+        ).free / (1024 * 1024)
+    except OSError:
+        free_mb = None
+
+    signals: dict[str, str] = {
+        "db_size_high": _signal_level(
+            db_size_mb,
+            config.retention_db_size_warning_mb,
+            config.retention_db_size_critical_mb,
+        ),
+        "wal_size_high": _signal_level(
+            wal_size_mb,
+            config.retention_wal_size_warning_mb,
+            config.retention_wal_size_critical_mb,
+        ),
+        "free_disk_low": (
+            _signal_level(
+                free_mb,
+                config.retention_free_disk_warning_mb,
+                config.retention_free_disk_critical_mb,
+                low_water=True,
+            )
+            if free_mb is not None
+            else "ok"
+        ),
+        "purge_lag_high": "ok",
+        "retention_blocked_high": "ok",
+        "retention_last_result_failed": "ok",
+    }
+
+    retention_task_status = "disabled"
+    retention_info: dict[str, Any] = {}
+    if config.retention_enabled:
+        retention_task_status = (
+            "running"
+            if _task_running(getattr(request.app.state, "retention_task", None))
+            else "stopped"
+        )
+        if retention_task_status != "running":
+            degraded_reasons.append("retention_task_stopped")
+
+        retention_read: dict[str, Any] | None = None
+        if db_ok:
+            try:
+                retention_read = await run_with_db_lock(
+                    lambda: {
+                        "state": get_retention_state(db),
+                        "counts": count_blocked_events(db),
+                    }
+                )
+            except sqlite3.Error:
+                logger.warning(
+                    "health: retention state read unavailable", exc_info=True
+                )
+        if retention_read is not None:
+            state: dict[str, Any] = retention_read["state"]
+            blocked, retained = retention_read["counts"]
+            retention_info = {
+                "earliest_available_seq": state["earliest_available_seq"],
+                "legal_hold": state["legal_hold"],
+                "last_result": state["last_retention_result"],
+                "last_run_at": state["last_retention_at"],
+                "blocked_events": blocked,
+                "retained_events": retained,
+            }
+
+            signals["purge_lag_high"] = _signal_level(
+                _purge_lag_seconds(state["last_retention_at"]),
+                config.retention_purge_lag_warning_seconds,
+                config.retention_purge_lag_critical_seconds,
+            )
+            # Blocked Events are only a problem while something is retained. When
+            # every retained Event is blocked, retention cannot make progress:
+            # that is the INV-22 invariant failure, not a backlog warning.
+            if retained > 0 and blocked >= retained:
+                signals["retention_blocked_high"] = "critical"
+            elif blocked > 0:
+                signals["retention_blocked_high"] = "warning"
+            last_retention_result = state["last_retention_result"]
+            if last_retention_result == "failed":
+                signals["retention_last_result_failed"] = "critical"
+            elif last_retention_result not in (None, "ok", "no_eligible_event"):
+                signals["retention_last_result_failed"] = "warning"
+
+    for signal_name, level in signals.items():
+        if level != "ok":
+            degraded_reasons.append(signal_name)
+
     # Tiered health checks: the deployment gate is is_ready(liveness, readiness)
     liveness = dlq_task_status == "running" and sweep_task_status == "running"
     readiness = db_ok
+    if (
+        signals["db_size_high"] == "critical"
+        or signals["free_disk_low"] == "critical"
+        or signals["retention_blocked_high"] == "critical"
+        or signals["retention_last_result_failed"] == "critical"
+    ):
+        readiness = False
 
     overall = "ok" if not degraded_reasons else "degraded"
     status_code = 200 if overall == "ok" else 503
@@ -168,9 +331,12 @@ async def health_check(
             "db": db_status,
             "dlq_task": dlq_task_status,
             "authz_sweep_task": sweep_task_status,
+            "retention_task": retention_task_status,
             "terminal_failed_outbox": terminal_failed,
             "last_dlq_sweep": {"result": last_result, "time": last_time},
             "last_authz_sweep": {"result": sweep_result, "time": sweep_time},
+            "retention": retention_info,
+            "signals": signals,
             "active_subscribers": active_subscribers,
             "max_queue_depth": max_queue_depth,
             "slow_consumers": slow_consumers,

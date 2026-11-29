@@ -72,7 +72,7 @@ The EventBus is intentionally kept in service (keep decision recorded in `adr_02
    - Consumer: GET `/subscribe`, POST `/events/{event_id}/ack`, POST `/nack`
    - Operator: GET `/dlq`, POST `/dlq/{event_id}/requeue`, GET `/replay`
    - Monitoring: GET `/health`
-   - Admin: POST `/admin/topics/authorization`
+   - Admin: POST `/admin/topics/authorization`, POST `/admin/consumers/{consumer_id}/decommission`
 
    Admin Role is not a superset of the Consumer Role: each role grants only its own routes. A principal that holds several roles can reach Consumer routes only if it also has explicit `consumer_id` and topic bindings.
 3. Only a Consumer principal bound to explicit `consumer_id` and topic authorizations may access Consumer routes (`GET /subscribe`, `POST /events/{event_id}/ack`, `POST /nack`, and any route that operates on consumer delivery state). The shared `auth_token` and the `admin_token` do not grant the Consumer role and cannot be used for Subscribe, ACK, or NACK. No principal bypasses consumer identity or topic authorization. A request is admitted only when the principal has the Consumer role, a consumer authorization, and a topic authorization (a non-empty list, or an empty mapping that denies all), and the requested `consumer_id` and topics are authorized.

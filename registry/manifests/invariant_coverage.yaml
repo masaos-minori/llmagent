@@ -238,27 +238,44 @@ entries:
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_retention.py::TestNoAgeCriterion
+  - tests/eventbus/test_eventbus_retention.py::TestParticipantRegistry
+  - tests/eventbus/test_eventbus_retention.py::TestPurgeUnit
+  - tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility
   gate: Non-Blocking
   invariant: INV-19
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_replay_floor.py::TestFloorMovesOnlyByPurge
+  - tests/eventbus/test_eventbus_replay_floor.py::TestReplayFloor
+  - tests/eventbus/test_eventbus_replay_floor.py::TestSubscribeFloor
   gate: Non-Blocking
   invariant: INV-20
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_retention.py::TestPurgeUnit::test_rollback_keeps_every_row_of_the_unit
+  - tests/eventbus/test_eventbus_retention.py::TestPurgeUnit::test_terminal_dlq_state_leaves_with_the_purge_unit
+  - tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility::test_blocker_blocks_purge
+  - tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility::test_cleared_blocker_allows_purge
   gate: Non-Blocking
   invariant: INV-21
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_health.py::TestCapacityRetentionSignals
+  - tests/eventbus/test_eventbus_retention.py::TestRetentionTask
   gate: Non-Blocking
   invariant: INV-22
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-007
   check_type: Unit Test

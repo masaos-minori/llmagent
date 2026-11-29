@@ -211,26 +211,6 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** Remove the JSONL append and its metric through an implementation issue, then remove this entry.
 - **Resolution Target:** implementation removes the JSONL append and the ADR-006 INV-18 test exists
 
-#### EVENTBUS-002
-
-- **ID:** EVENTBUS-002
-- **Title:** EventBus retention, replay floor, capacity signals, and the retention-participant registry are not implemented
-- **Status**: open
-- **Severity:** High
-- **Area:** EventBus
-- **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
-- **Owner:** Repository owner
-- **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
-- **Related:** AAL-042, Approval Record in `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` (retention and replay principles approved through task `memo-issue.md`; previously part of AAL-041)
-- **Summary:** ADR-006 defines state-aware retention, HTTP 410 replay expiration, and capacity and readiness rules (INV-19 to INV-22) that no code implements, and the retention-participant registry model is not approved.
-- **Current Description:** ADR-006 Decision Details 18 to 20 and the Replay Contract define the retention and replay-floor rules.
-- **Observed Implementation:** No retention task, purge, capacity signal, retention configuration, replay-floor check, or HTTP 410 response exists under `scripts/eventbus/`; events, consumer_delivery, and dlq_outbox rows are never deleted.
-- **Impact:** Storage grows without bound and a purged position cannot be detected until the rules are implemented.
-- **Recommended Action:** Maintainer approves the registry model, then implementation issues add the retention task, replay floor, capacity signals, and tests.
-- **Resolution Target:** retention, replay floor, and readiness behavior are implemented and INV-19 to INV-22 are verified
-
 #### SHARED-003
 
 - **ID:** SHARED-003
@@ -709,6 +689,7 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** masaos-minori (repository owner)
 - **Date:** 2026-11-29
 - **Scope:** Decision Detail 18, the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22
+- **Implementation status:** implemented by `plans/20261128-182251_adrr004_eventbus-retention-replay.md`; see `scripts/eventbus/retention.py`, `scripts/eventbus/schema.sql`, and the tests `tests/eventbus/test_eventbus_retention.py`, `tests/eventbus/test_eventbus_replay_floor.py`, `tests/eventbus/test_eventbus_health.py`.
 
 ## Resolution Rules
 

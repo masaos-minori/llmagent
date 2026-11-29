@@ -51,6 +51,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `ack_event` | `async def ack_event(request, event_id, consumer_id, _principal) -> dict[str, Any]` | Acknowledge an event as successfully processed by a consumer. |
 |  | `nack` | `async def nack(request, event_id, consumer_id, idempotency_key, _principal) -> dict[str, Any]` | Negatively acknowledge an event, triggering retry logic. |
 | `scripts/eventbus/admin_route.py` | `update_topics_authorization` | `async def update_topics_authorization(request, principal) -> dict[str, Any] \| JSONResponse` | Update `consumer_authorization` at runtime and |
+|  | `decommission_consumer` | `async def decommission_consumer(request, consumer_id, principal) -> dict[str, Any]` | Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042). |
 | `scripts/eventbus/app.py` | `lifespan` | `async def lifespan(app) -> AsyncGenerator[None]` | FastAPI lifespan: initialize broker/db/lifecycle on startup; clean up on shutdown. |
 | `scripts/eventbus/audit.py` | `AuditRecord` | `class AuditRecord` | Structured payload for one EventBus audit record. |
 |  | `AuthzChangeRecord` | `class AuthzChangeRecord` | Audit record for an authorization change; both generations are required. |
@@ -129,6 +130,12 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `now_iso` | `def now_iso() -> str` | — |
 | `scripts/eventbus/publish_route.py` | `publish` | `async def publish(request, _principal) -> dict[str, Any]` | Publish an event after validating its envelope against the configured schema. |
 | `scripts/eventbus/replay_route.py` | `replay` | `async def replay(request, principal, since_seq, fmt, limit, offset) -> Any` | Replay events from a given sequence number via SSE or JSON response. |
+| `scripts/eventbus/retention.py` | `get_retention_state` | `def get_retention_state(conn) -> dict[str, Any]` | Return the persisted retention maintenance state. |
+|  | `get_earliest_available_seq` | `def get_earliest_available_seq(conn) -> int` | Return the persisted replay floor (0 when no purge has ever run). |
+|  | `get_legal_hold` | `def get_legal_hold(conn) -> bool` | Return the persisted legal-hold flag (False when no state row exists). |
+|  | `count_blocked_events` | `def count_blocked_events(conn) -> tuple[int, int]` | Return (blocked Event count, retained Event count) for the health signal. |
+|  | `run_retention_cycle` | `def run_retention_cycle(conn, clock) -> dict[str, Any]` | Run one retention cycle and return its outcome. |
+|  | `retention_loop` | `async def retention_loop(app) -> None` | Dedicated retention maintenance task (ADR-006 Decision Detail 20, INV-22). |
 | `scripts/eventbus/route_helpers.py` | `get_histogram_avg` | `def get_histogram_avg(hist) -> float` | Return the average observation for a Histogram via the public API. |
 |  | `get_counter_value` | `def get_counter_value(counter) -> int` | Return the current value of a Counter via the public API. |
 |  | `get_db` | `def get_db(request) -> Any` | Return the app state DB connection or raise RuntimeError. |

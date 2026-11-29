@@ -1,0 +1,293 @@
+"""tests/eventbus/test_eventbus_replay_floor.py — Replay-floor contract tests.
+
+ADR-006 Decision Details 18 to 20, INV-20, and Plan AC-3 for the two consumer
+routes: a start position below the persisted `retention_state.earliest_available_seq`
+floor is rejected with HTTP 410 and the fixed body
+`{"error": "replay_position_expired", "requested_seq": <n>,
+"earliest_available_seq": <floor>}`; a position at or above the floor behaves
+exactly as before; rejection never writes `consumer_offsets`; and the floor
+moves only through a real purge cycle (`run_retention_cycle`), never through a
+request.
+
+Boundary semantics locked here (documents 06 and 07):
+
+- `/replay` compares the request cursor: `since_seq < floor` is 410.
+- `/subscribe` compares the resolved start position (`since_seq + 1`, the
+  stored resume position itself, or `Last-Event-ID + 1`), so a subscription
+  whose start position is exactly the floor still delivers the oldest retained
+  Event.
+- The fallback floor is 0: with no seeded `retention_state` row and retention
+  disabled (the default config), both routes behave as they did before the
+  floor existed (Plan AC-3 "default floor is 0").
+
+Floors are seeded by writing `retention_state` directly; no floor value is
+stubbed (document 10 Method).
+"""
+
+from __future__ import annotations
+
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.eventbus.eventbus_helpers import eventbus_auth_headers
+
+_CONSUMER_ID = "consumer-A"
+_TOPIC = "test.topic"
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """TestClient over the production lifespan with a short SSE idle timeout."""
+    from tests.eventbus.eventbus_helpers import make_eventbus_client
+
+    with make_eventbus_client(
+        tmp_path, monkeypatch, sse_idle_timeout=0.5
+    ) as test_client:
+        yield test_client
+
+
+def _db() -> Any:
+    """The lifespan-owned EventBus connection (same pattern as existing tests)."""
+    from eventbus import app as eb_app
+
+    return eb_app.app.state.db
+
+
+def _publish(client: TestClient) -> int:
+    """Publish one Event and return its assigned seq."""
+    body = {
+        "event_id": str(uuid.uuid4()),
+        "topic": _TOPIC,
+        "payload": {"x": 1},
+        "producer": "p1",
+        "published_at": "2026-06-22T12:00:00Z",
+    }
+    resp = client.post(
+        "/publish", json=body, headers=eventbus_auth_headers("publisher")
+    )
+    assert resp.status_code == 200
+    return int(resp.json()["seq"])
+
+
+def _seed_floor(value: int) -> None:
+    """Seed `retention_state.earliest_available_seq` (no stubbing)."""
+    db = _db()
+    db.execute(
+        "INSERT INTO retention_state (id, earliest_available_seq) VALUES (1, ?) "
+        "ON CONFLICT(id) DO UPDATE SET earliest_available_seq = excluded.earliest_available_seq",
+        (value,),
+    )
+    db.commit()
+
+
+def _seed_offset(consumer_id: str, offset: int) -> None:
+    """Seed a `consumer_offsets` row for the stored-resume path."""
+    db = _db()
+    db.execute(
+        "INSERT INTO consumer_offsets (consumer_id, offset) VALUES (?, ?) "
+        "ON CONFLICT(consumer_id) DO UPDATE SET offset = excluded.offset",
+        (consumer_id, offset),
+    )
+    db.commit()
+
+
+def _offset_value(consumer_id: str) -> int | None:
+    db = _db()
+    row = db.execute(
+        "SELECT offset FROM consumer_offsets WHERE consumer_id = ?", (consumer_id,)
+    ).fetchone()
+    return int(row["offset"]) if row else None
+
+
+def _replay(client: TestClient, since_seq: int) -> Any:
+    return client.get(
+        f"/replay?since_seq={since_seq}&format=json",
+        headers=eventbus_auth_headers("operator"),
+    )
+
+
+def _subscribe(
+    client: TestClient,
+    *,
+    since_seq: int | None = None,
+    last_event_id: str | None = None,
+) -> Any:
+    query = f"/subscribe?consumer_id={_CONSUMER_ID}&topic={_TOPIC}"
+    if since_seq is not None:
+        query += f"&since_seq={since_seq}"
+    headers = dict(eventbus_auth_headers("consumer"))
+    if last_event_id is not None:
+        headers["Last-Event-ID"] = last_event_id
+    return client.get(query, headers=headers, timeout=5.0)
+
+
+def _assert_expired(resp: Any, requested_seq: int, floor: int) -> None:
+    """410 with the fixed AC-3 body and nothing else in it."""
+    assert resp.status_code == 410
+    assert resp.json() == {
+        "error": "replay_position_expired",
+        "requested_seq": requested_seq,
+        "earliest_available_seq": floor,
+    }
+
+
+class TestDefaultFloor:
+    """Floor 0 (no `retention_state` row, retention disabled) changes nothing."""
+
+    def test_replay_default_floor_zero(self, client: TestClient) -> None:
+        for _ in range(2):
+            _publish(client)
+
+        resp = _replay(client, 0)
+
+        assert resp.status_code == 200
+        assert resp.json()["total"] == 2
+
+    def test_subscribe_default_floor_zero(self, client: TestClient) -> None:
+        first = _publish(client)
+
+        resp = _subscribe(client, since_seq=0)
+
+        assert resp.status_code == 200
+        assert f"id:{first}" in resp.text
+
+
+class TestReplayFloor:
+    """`/replay`: since_seq below the floor is 410; at or above it is unchanged."""
+
+    def test_since_seq_below_floor_returns_410(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+
+        _assert_expired(_replay(client, 2), requested_seq=2, floor=3)
+
+    def test_since_seq_at_and_above_floor_unchanged(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+
+        at = _replay(client, 3)
+        above = _replay(client, 4)
+
+        assert at.status_code == 200
+        assert [int(item["seq"]) for item in at.json()["items"]] == [4]
+        assert above.status_code == 200
+        assert above.json()["items"] == []
+
+    def test_rejection_writes_no_consumer_offsets(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+        _seed_offset(_CONSUMER_ID, 1)
+
+        _assert_expired(_replay(client, 2), requested_seq=2, floor=3)
+
+        assert _offset_value(_CONSUMER_ID) == 1
+
+
+class TestSubscribeFloor:
+    """`/subscribe`: every below-floor start-position path is 410 (three paths)."""
+
+    def test_query_since_seq_below_floor(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+
+        # start_position = 1 + 1 = 2 < 3.
+        _assert_expired(_subscribe(client, since_seq=1), requested_seq=2, floor=3)
+
+    def test_stored_resume_position_below_floor(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+        _seed_offset(_CONSUMER_ID, 1)
+
+        # No since_seq and no Last-Event-ID: the stored resume position 1 (the
+        # lowest unacked seq at or below the offset) is the start position,
+        # and 1 < 3.
+        _assert_expired(_subscribe(client), requested_seq=1, floor=3)
+
+        # AC-3: a rejected resume leaves the stored offset untouched.
+        assert _offset_value(_CONSUMER_ID) == 1
+
+    def test_last_event_id_below_floor(self, client: TestClient) -> None:
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+
+        # Last-Event-ID 1 resolves the start position to 2 < 3.
+        _assert_expired(_subscribe(client, last_event_id="1"), requested_seq=2, floor=3)
+
+        assert _offset_value(_CONSUMER_ID) is None
+
+    def test_start_position_at_floor_delivers_floor_event(
+        self, client: TestClient
+    ) -> None:
+        _publish(client)  # seq 1: below the seeded floor
+        floor_event = _publish(client)  # seq 2: the seeded floor Event itself
+        _seed_floor(2)
+
+        # start_position = 1 + 1 = 2 == floor: not expired, and the oldest
+        # retained Event (seq 2) is delivered.
+        resp = _subscribe(client, since_seq=1)
+
+        assert resp.status_code == 200
+        assert f"id:{floor_event}" in resp.text
+
+
+class TestFloorMovesOnlyByPurge:
+    """The floor advances only through real purge cycles, and rejections track it."""
+
+    def test_floor_advances_after_one_purge_cycle(self, client: TestClient) -> None:
+        from eventbus import retention
+
+        first = _publish(client)
+        second = _publish(client)
+        db = _db()
+        assert retention.get_earliest_available_seq(db) == 0
+        assert _replay(client, 0).status_code == 200
+
+        result = retention.run_retention_cycle(db)
+
+        assert result["status"] == "ok"
+        assert result["purged_seq"] == first
+        assert retention.get_earliest_available_seq(db) == second
+
+        # The now-below-floor cursor is rejected with the moved floor reported.
+        _assert_expired(_replay(client, 0), requested_seq=0, floor=second)
+        # The at-floor start position succeeds and delivers the retained Event.
+        resp = _subscribe(client, since_seq=first)
+        assert resp.status_code == 200
+        assert f"id:{second}" in resp.text
+
+    def test_rejected_positions_stay_rejected_across_cycles(
+        self, client: TestClient
+    ) -> None:
+        from eventbus import retention
+
+        for _ in range(3):
+            _publish(client)
+        db = _db()
+
+        first = retention.run_retention_cycle(db)
+        assert first["status"] == "ok"
+        _assert_expired(_replay(client, 1), requested_seq=1, floor=2)
+
+        second = retention.run_retention_cycle(db)
+        assert second["status"] == "ok"
+
+        # The earlier rejection stays rejected, with the current floor reported,
+        # and the cursor that just became expired (2 < 3) is rejected too.
+        _assert_expired(_replay(client, 1), requested_seq=1, floor=3)
+        _assert_expired(_replay(client, 2), requested_seq=2, floor=3)
+
+        # The at-floor start position succeeds: seq 3 is the oldest retained
+        # Event after both cycles.
+        resp = _subscribe(client, since_seq=2)
+        assert resp.status_code == 200
+        assert "id:3" in resp.text

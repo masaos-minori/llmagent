@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""scripts/eventbus/admin_route.py — Admin topics-authorization endpoint handler."""
+"""scripts/eventbus/admin_route.py — Admin endpoints: topics-authorization and consumer decommission."""
 
 import dataclasses
+import json
 import logging
 import time
 from typing import Any
@@ -9,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from eventbus.audit import log_authorization_change
+from eventbus.audit import log_authorization_change, log_privileged_action
 from eventbus.auth import (
     AuthzGeneration,
     Principal,
@@ -20,6 +21,8 @@ from eventbus.auth import (
     require_role,
 )
 from eventbus.config import authorization_baseline_hash
+from eventbus.json_utils import now_iso
+from eventbus.route_helpers import get_db, run_with_db_lock
 
 logger = logging.getLogger(__name__)
 
@@ -276,4 +279,99 @@ async def update_topics_authorization(
         "changed_count": sum(counts.values()),
         "effective_at": effective_at,
         "baseline_hash": baseline_hash,
+    }
+
+
+def _validate_decommission_body(body: Any) -> None:
+    """Validate the decommission request body: a JSON object with no keys.
+
+    The route takes no body data — the path names the consumer and the
+    timestamp is EventBus-generated — so a missing, non-object, or key-carrying
+    body is a 422 rather than an ignored payload.
+    """
+    if not isinstance(body, dict):
+        raise HTTPException(
+            status_code=422, detail="request body must be a JSON object"
+        )
+    if body:
+        unexpected = ", ".join(sorted(str(key) for key in body))
+        raise HTTPException(
+            status_code=422, detail=f"unexpected request body keys: {unexpected}"
+        )
+
+
+@router.post("/admin/consumers/{consumer_id}/decommission", response_model=None)
+async def decommission_consumer(
+    request: Request,
+    consumer_id: str,
+    principal: Principal = Depends(require_role(Role.ADMIN)),
+) -> dict[str, Any]:
+    """Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042).
+
+    Updates the existing `retention_participants` row to `decommissioned` and
+    never inserts, so an unknown `consumer_id` is a 404 rather than a
+    side effect. A decommissioned participant no longer blocks purge; the
+    retention purge then removes the Event-scoped `consumer_delivery` and
+    `dlq_outbox` rows it was holding, while its per-consumer `consumer_offsets`
+    row stays in place. `updated_at` is EventBus-generated; a second call
+    reports `changed: false` with HTTP 200. The effective change is audited
+    through `log_privileged_action`.
+    """
+    raw = await request.body()
+    if not raw:
+        _validate_decommission_body(None)
+    try:
+        body: Any = json.loads(raw)
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=422, detail="request body must be a JSON object"
+        ) from None
+    _validate_decommission_body(body)
+
+    db = get_db(request)
+    updated_at = now_iso()
+
+    def _decommission() -> str | None:
+        """Read the prior status and apply the update in one lock acquisition.
+
+        Returns the prior status, or None when the consumer is unknown.
+        """
+        row = db.execute(
+            "SELECT status FROM retention_participants WHERE consumer_id = ?",
+            (consumer_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        previous = str(row["status"])
+        if previous != "decommissioned":
+            db.execute(
+                "UPDATE retention_participants SET status = 'decommissioned', updated_at = ? "
+                "WHERE consumer_id = ?",
+                (updated_at, consumer_id),
+            )
+            db.commit()
+        return previous
+
+    previous_status = await run_with_db_lock(_decommission)
+    if previous_status is None:
+        raise HTTPException(
+            status_code=404, detail=f"consumer not found: {consumer_id}"
+        )
+
+    changed = previous_status != "decommissioned"
+    if changed:
+        log_privileged_action(
+            consumer_id=consumer_id,
+            request_id=request.state.request_id,
+            route="/admin/consumers/{consumer_id}/decommission",
+            target=consumer_id,
+            detail="status:decommissioned",
+            actor=principal.token_fingerprint,
+        )
+        logger.info("admin: consumer decommissioned: consumer_id=%s", consumer_id)
+
+    return {
+        "consumer_id": consumer_id,
+        "status": "decommissioned",
+        "changed": changed,
     }

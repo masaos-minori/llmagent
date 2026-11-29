@@ -62,7 +62,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # taxonomy, retention, search, and Repository Context safety clauses, and the
     # capacity rows grew the ADR 47600 -> 49132; the ceiling equals the accepted size.
     # Re-accepted at 54865 (memo-issue.md); 51665 -> 54865.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 54865,
+    # Re-accepted at 55003 (2026-11-29, adrr004 procedure 20261129-075743_35): the
+    # `retention_participants` and `retention_state` table names in Decision Detail 4 and the
+    # store inventory grew the ADR 54845 -> 55003; the ceiling equals the accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 55003,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -71,7 +74,12 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 40950 (2026-11-24, adrren001 procedure 20261124-113849_15): the longer
     # ADR-008 file name in the related entry grew the ADR 40944 -> 40950; the ceiling equals
     # the accepted size.
-    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 40950,
+    # Re-accepted at 42729 (2026-11-29, adrr004 procedure 20261129-075743_17): the INV-19 to
+    # INV-22 Automated Tests rows, the INV-19 to INV-22 verification evidence sentence, the
+    # capacity-signal verification row, the recorded AAL-042 approval bullet, and the removed
+    # EVENTBUS-002 Known Deviation bullet grew the ADR 40950 -> 42729; the ceiling equals the
+    # accepted size.
+    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 42729,
     # Re-accepted at 34153 (2026-11-29, adrr001 procedure 20261128-173757_04): the one
     # sentence appended to Decision Detail 12 (a body without `consumer_authorization` is
     # rejected with HTTP 422) grew the ADR 33889 -> 34153. Re-accepted again at 34188
@@ -85,7 +93,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # `TestFailClosedConsumerAuthorization` class in the INV-05 row became
     # `TestAuditRecordValidation`, the class that actually defines that test, shrinking the
     # ADR 35612 -> 35602; the ceiling equals the accepted size.
-    "adr_02_04_013_eventbus-authentication-authorization.md": 35602,
+    # Re-accepted at 35654 (2026-11-29, adrr004 procedure 20261129-075743_34): the Admin
+    # route enumeration gained `POST /admin/consumers/{consumer_id}/decommission`, growing
+    # the ADR 35602 -> 35654; the ceiling equals the accepted size.
+    "adr_02_04_013_eventbus-authentication-authorization.md": 35654,
     # Re-accepted at 36609 (2026-11-20, adrchk013 procedure 20261120-111659_03): the
     # ADR-016/ADR-017 matrix rows, the split-out ADR-012 INV-04 row, the ADR-003 INV-03
     # Partial rewrite, the dropped migration-window wording and the Pipeline Mapping
@@ -105,7 +116,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # invariant rows (INV-01, INV-03, INV-04, INV-05, INV-06) and the Pipeline Mapping
     # Summary entries grew the index 42356 -> 45685 (final size after correcting the stale
     # TestAuditRecordValidation node id); the ceiling equals the accepted size.
-    "adr_01_index.md": 45685,
+    # Re-accepted at 46268 (2026-11-29, adrr004 procedure 20261129-075743_18): the four
+    # ADR-006 INV-19 to INV-22 coverage-status cells became Confirmed with the retention,
+    # replay-floor, and health test node ids, growing the index 45685 -> 46268; the ceiling
+    # equals the accepted size.
+    "adr_01_index.md": 46268,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

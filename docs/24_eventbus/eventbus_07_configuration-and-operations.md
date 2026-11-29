@@ -63,7 +63,7 @@ The schema and defaults are defined in `scripts/eventbus/config.py::EventBusConf
 - `slow_consumer_threshold` must be strictly less than `subscriber_queue_maxsize`, and `backlog_health_threshold` must be less than or equal to it. Invalid combinations fail startup with error messages naming both conflicting values.
 - `sse_idle_timeout` closes a `/subscribe` connection that received no events within that period; `sse_heartbeat_interval` controls keep-alive comments.
 - `publish_rate`, `subscriber_count` and `replay_batch_size` bound capacity and replay batch size.
-- No retention or capacity key exists in `EventBusConfig` or `config/eventbus.toml`, so none is documented here (EVENTBUS-002).
+- Retention and capacity keys (`scripts/eventbus/config.py`, shipped in `config/eventbus.toml`): `retention_enabled` (default `false` — the feature ships disabled; no purge runs until an operator flips it in a planned window), `retention_interval_seconds` (seconds between retention cycles, must be > 0, default 3600.0), `retention_db_size_warning_mb` / `retention_db_size_critical_mb` (MB; warning must be less than critical; defaults 256 / 1024), `retention_wal_size_warning_mb` / `retention_wal_size_critical_mb` (MB; warning less than critical; defaults 64 / 256), `retention_free_disk_warning_mb` / `retention_free_disk_critical_mb` (MB; warning must be greater than critical because less free disk is more severe; defaults 512 / 128), and `retention_purge_lag_warning_seconds` / `retention_purge_lag_critical_seconds` (seconds; warning less than critical; defaults 86400.0 / 604800.0). Every threshold value must be > 0 and the pair-order rules above are enforced in `__post_init__()` at startup. The gates these thresholds drive are described under Health Endpoint Semantics and in `eventbus_10_health_endpoint.md`.
 
 ### Token Distribution
 
@@ -144,7 +144,7 @@ HTTP 200 = `ok`, otherwise = HTTP 503 + `status: "degraded"` + component details
 
 ---
 
-Retention and capacity signals, and the warning versus critical readiness behavior, are described in `eventbus_10_health_endpoint.md` (not yet implemented, EVENTBUS-002).
+Retention and capacity signals (`signals`, `retention`, `retention_task` in the response body), and the warning versus critical readiness behavior, are described in `eventbus_10_health_endpoint.md`.
 
 ## Batched Replay Design
 
@@ -211,15 +211,19 @@ Sweep results are recorded in the logs but are not exposed via the health endpoi
 
 ## Retention and Capacity Operations
 
-This section is the operator view of ADR-006 Decision Detail 20. Retention itself is defined in `eventbus_05_dlq_offsets_and_delivery_semantics.md`. None of the behavior below is implemented yet (EVENTBUS-002).
+This section is the operator view of ADR-006 Decision Detail 20. Retention itself is defined in `eventbus_05_dlq_offsets_and_delivery_semantics.md`. The retention task, the config thresholds, and the health signals below are implemented; the verified-archive bounded-growth rule and the WAL checkpoint around retention work are stated gaps, not implemented behavior.
 
 ### Retention Task
 
-Retention runs as a dedicated maintenance task. It is separate from the DLQ repair loop and from the authorization TTL sweep, and it has its own health state. No manual deletion procedure is supported.
+Retention runs as a dedicated maintenance task (`retention_loop` in `scripts/eventbus/retention.py`), separate from the DLQ repair loop and from the authorization TTL sweep, and it has its own health state (`retention_task`). The cycle interval is `retention_interval_seconds`; each cycle purges at most one eligible Event (see `eventbus_06_persistence_schema_and_replay.md`). The task ships disabled: `retention_enabled = false` is the shipped default, the task stays inert while disabled, and no purge runs until an operator flips the flag in a planned maintenance window. No manual deletion procedure is supported.
+
+### Enabling retention on an existing deployment
+
+The current `schema.sql` includes the retention tables, which changes the canonical shape checked by the shared fingerprint. `open_db()` at service startup refuses an existing `eventbus.sqlite` created without them, leaving the file untouched. The operator archives the refused database, removes or renames it, and recreates it from the current schema (`deploy/init_db.sh`; Recreate procedure in `eventbus_06_persistence_schema_and_replay.md`; the archive-and-recreate runbook in `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` section 8e), keeping `retention_enabled` false until the maintenance window is planned. Reverting the code while keeping a recreated database leaves the old fingerprint, so the archived pre-change database is the restore point.
 
 ### Capacity Measurements
 
-The measurements are the size of `eventbus.sqlite`, the size of its WAL file, the size of the verified archives, the size of the dead-letter directory, the size of the structured audit logs, and the free disk space. The audit logs are operational logs outside `eventbus.sqlite`; their destination is defined by the deployment, not by the EventBus configuration. Warning and critical levels, and the readiness behavior at each level, are described in `eventbus_10_health_endpoint.md`.
+The measurements are the size of `eventbus.sqlite`, the size of its WAL file, the size of the verified archives, the size of the dead-letter directory, the size of the structured audit logs, and the free disk space. The audit logs are operational logs outside `eventbus.sqlite`; their destination is defined by the deployment, not by the EventBus configuration. The health endpoint reports the database size, the WAL size, and the free disk space as signals (`db_size_high`, `wal_size_high`, `free_disk_low`); the archive, dead-letter directory, and audit-log sizes remain unmeasured and unreported. Warning and critical levels, and the readiness behavior at each level, are described in `eventbus_10_health_endpoint.md`.
 
 ### Backup and Archive Retention
 
@@ -227,7 +231,7 @@ The measurements are the size of `eventbus.sqlite`, the size of its WAL file, th
 
 ### WAL Checkpoint
 
-A WAL checkpoint runs around retention work and at shutdown so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement).
+A WAL checkpoint is specified to run around retention work and at shutdown so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). This is not implemented: no checkpoint code ships with the retention task, and no checkpoint runs around a purge cycle.
 
 ## Shutdown
 
@@ -245,7 +249,7 @@ test suite, so production and tests run the same sequence:
 A worker that was admitted before shutdown but acquires the lock after the shutdown
 flag is set exits with the shutdown error and runs no SQL.
 
-The retention task, once implemented, stops between batches when shutdown begins, so a purge unit is never left half deleted (EVENTBUS-002).
+The retention task stops between cycles when shutdown begins (`_stop_task` on `app.state.retention_task` in `lifespan()`), and a purge unit commits in a single transaction, so a purge is never left half deleted.
 
 **Connection-ownership rule:** the shared SQLite connection is never closed while any
 worker — the DLQ sweep thread, a route-handler worker thread, or an SSE task — may

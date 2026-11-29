@@ -33,7 +33,7 @@ Returned when all subsystems are healthy.
 
 ### Response Content
 
-The body reports overall `status` (`"ok"` or `"degraded"`), database and DLQ sweep task state, broker counters (active subscribers, maximum queue depth, slow consumers, overflow disconnects, duplicate connection rejections), `degraded_reasons` (empty when healthy) and lock-contention metrics under `metrics`. It also reports `terminal_failed_outbox` (the count of `dlq_outbox` rows in the terminal `failed` status, or `null` when the count query failed) and `last_dlq_sweep` (`{"result": "ok" | "failed" | "not_run", "time": <ISO-8601 string | null>}`), the outcome of the last background sweep cycle; the sweep state is kept in memory, so it reads `not_run` until the first cycle after a start. The body also reports `authz_sweep_task` (`running` or `stopped`) and `last_authz_sweep` (the same `result` and `time` shape) for the authorization sweep that removes expired authorization grants, kept in memory in the same way. The exact schema is in `scripts/eventbus/health_route.py`.
+The body reports overall `status` (`"ok"` or `"degraded"`), database and DLQ sweep task state, broker counters (active subscribers, maximum queue depth, slow consumers, overflow disconnects, duplicate connection rejections), `degraded_reasons` (empty when healthy) and lock-contention metrics under `metrics`. It also reports `terminal_failed_outbox` (the count of `dlq_outbox` rows in the terminal `failed` status, or `null` when the count query failed) and `last_dlq_sweep` (`{"result": "ok" | "failed" | "not_run", "time": <ISO-8601 string | null>}`), the outcome of the last background sweep cycle; the sweep state is kept in memory, so it reads `not_run` until the first cycle after a start. The body also reports `authz_sweep_task` (`running` or `stopped`) and `last_authz_sweep` (the same `result` and `time` shape) for the authorization sweep that removes expired authorization grants, kept in memory in the same way. `retention_task`, the `retention` snapshot, and the `signals` object are described under "Retention and Capacity Signals". The exact schema is in `scripts/eventbus/health_route.py`.
 
 ## Degraded Response
 
@@ -45,7 +45,7 @@ Returned when one or more subsystems report degraded status.
 
 Same as success response, but with `status: "degraded"` and non-empty `degraded_reasons`.
 
-HTTP 503 is returned for any degraded reason, including the capacity-only reasons (`subscribers_at_capacity`, `lock_wait_high`, `query_duration_high`, `slow_consumers_detected`, `broker_queue_backlog_high`). A capacity-only 503 still has `liveness` and `readiness` true, so it satisfies the deployment readiness gate; `db_unavailable`, `dlq_task_stopped`, and `authz_sweep_task_stopped` do not.
+HTTP 503 is returned for any degraded reason, including the capacity-only reasons (`subscribers_at_capacity`, `lock_wait_high`, `query_duration_high`, `slow_consumers_detected`, `broker_queue_backlog_high`) and the warning-level capacity/retention signals listed under "Retention and Capacity Signals". A 503 whose reasons are all capacity-only or warning-level signals still has `liveness` and `readiness` true, so it satisfies the deployment readiness gate; `db_unavailable`, `dlq_task_stopped`, and `authz_sweep_task_stopped` do not.
 
 ### Possible Degraded Reasons
 
@@ -63,6 +63,13 @@ HTTP 503 is returned for any degraded reason, including the capacity-only reason
 | `subscribers_at_capacity` | Active subscribers at configured capacity limit |
 | `lock_wait_high` | Average DB lock wait time exceeds its threshold |
 | `query_duration_high` | Average query duration exceeds its threshold |
+| `retention_task_stopped` | The retention background task has stopped while `retention_enabled` is true; never emitted while retention is disabled |
+| `db_size_high` | The `eventbus.sqlite` file size is at or above its warning threshold |
+| `wal_size_high` | The WAL sidecar file size is at or above its warning threshold |
+| `free_disk_low` | Free disk space on the database filesystem is at or below its warning threshold |
+| `purge_lag_high` | Time since the last retention cycle is at or above its warning threshold |
+| `retention_blocked_high` | Blocked Events exist while retention is enabled (critical when every retained Event is blocked) |
+| `retention_last_result_failed` | The last retention cycle recorded a failed result (critical) or an unrecognized result (warning) |
 
 ## Health Tiers
 
@@ -70,21 +77,33 @@ The response includes two boolean health-tier fields:
 
 | Field | Meaning |
 |-------|---------|
-| `liveness` | The DLQ sweep task and the authorization sweep task are both running (EventBus-specific; not the MCP server process-state flag described in [mcp_02_02](mcp_02_02_startup-modes-and-health.md)) |
-| `readiness` | The database is connectable (`check_db`) |
+| `liveness` | The DLQ sweep task and the authorization sweep task are both running (EventBus-specific; not the MCP server process-state flag described in [mcp_02_02](mcp_02_02_startup-modes-and-health.md)). The retention task state is reported separately by `retention_task` and never flips liveness |
+| `readiness` | The database is connectable (`check_db`) and no capacity/retention signal is at critical level |
 
 `dlq_outbox_failed`, `dlq_sweep_failing`, and `authz_sweep_failing` are real failures: each returns HTTP 503 like every other degraded reason, but none changes `liveness` or `readiness`, so the readiness gate below still holds. They are not capacity-only reasons; they indicate stuck failed DLQ artifacts or a repeatedly failing sweep. A `null` `terminal_failed_outbox` adds no outbox reason; database connectivity is reported separately by `db_unavailable`.
+
+`db_size_high`, `wal_size_high`, `free_disk_low`, `purge_lag_high`, `retention_blocked_high`, and `retention_last_result_failed` are signal-derived reasons: a warning level returns HTTP 503 with `readiness` still true, and only the critical levels of `db_size_high`, `free_disk_low`, `retention_blocked_high`, or `retention_last_result_failed` set `readiness` false, so `deploy/setup_services.sh` fails the deployment gate on those critical states in addition to `db_unavailable`, `dlq_task_stopped`, and `authz_sweep_task_stopped`. `retention_task_stopped` adds a degraded reason (HTTP 503) but changes neither tier.
 
 The deployment readiness gate is `liveness and readiness` (`is_ready()` in `scripts/eventbus/health_route.py`); `deploy/setup_services.sh` reads exactly these two fields. The broker is not part of the gate. Schema integrity is checked at startup, not reported here.
 
 ## Retention and Capacity Signals
 
-The signals below are defined by ADR-006 Decision Detail 20. None of them exists in `scripts/eventbus/health_route.py` yet, so no response field, degraded reason, or threshold is documented here; the implementation defines their names and values (EVENTBUS-002).
+The `signals` object reports one of `ok`, `warning`, or `critical` for each implemented signal (ADR-006 Decision Detail 20). A non-`ok` level adds the signal name to `degraded_reasons` (HTTP 503); only a critical level of `db_size_high`, `free_disk_low`, `retention_blocked_high`, or `retention_last_result_failed` sets `readiness` false. Warning levels keep `readiness` true. With `retention_enabled` false the retention-derived signals read `ok` and `retention_task` reports `disabled`, because no purge has ever run. Threshold keys are documented in [eventbus_07_configuration-and-operations.md](eventbus_07_configuration-and-operations.md).
 
-- **Capacity measurements**: the size of `eventbus.sqlite`, the size of its WAL file, the size of the verified archives, the size of the dead-letter directory, the size of the structured audit logs, and the free disk space.
-- **Retention measurements**: the event count, the purge-eligible count, the retention-blocked count, the age of the oldest retained event, the purge lag, the last retention run, its last result, and the number of events it last deleted.
-- **Warning versus critical**: each measurement has a warning level and a critical level. A warning is reported without making readiness false and adds no degraded reason. A critical disk shortage and a retention-state inconsistency make readiness false.
-- **Retention health state**: the retention task has its own health state, separate from the DLQ sweep task and the authorization sweep task, so a stopped retention task is not reported as a DLQ or authorization failure.
+| Signal | Measurement | Threshold keys (warning / critical) | Critical flips readiness |
+|--------|-------------|-------------------------------------|--------------------------|
+| `db_size_high` | Size of `eventbus.sqlite` | `retention_db_size_warning_mb` / `retention_db_size_critical_mb` | Yes |
+| `wal_size_high` | Size of `eventbus.sqlite-wal` | `retention_wal_size_warning_mb` / `retention_wal_size_critical_mb` | No |
+| `free_disk_low` | Free disk space on the database filesystem (low-water direction; an unreadable filesystem reports `ok`) | `retention_free_disk_warning_mb` / `retention_free_disk_critical_mb` | Yes |
+| `purge_lag_high` | Seconds since `retention_state.last_retention_at`; `ok` when no cycle has run yet | `retention_purge_lag_warning_seconds` / `retention_purge_lag_critical_seconds` | No |
+| `retention_blocked_high` | Blocked Events vs retained Events from `count_blocked_events`: warning when blocked Events exist, critical when every retained Event is blocked (retention cannot progress) | none — structural | Yes |
+| `retention_last_result_failed` | `retention_state.last_retention_result`: critical on `failed`, warning on any other unrecognized value | none — structural | Yes |
+
+The `retention` object carries the reported snapshot: `earliest_available_seq`, `legal_hold`, `last_result`, `last_run_at`, `blocked_events`, `retained_events`; it is empty while retention is disabled or the state read fails.
+
+Not implemented (stated gap, not a closed claim): the archived and dead-letter directory and audit-log sizes, the total event count, the purge-eligible count, and per-cycle deleted-event counts are not measured or reported. The age of the oldest retained event is not reported at all: `events` carries no EventBus-generated event timestamp and this feature adds none, so no age threshold or field exists.
+
+- **Retention health state**: `retention_task` reports `disabled`, `running`, or `stopped`, separate from `dlq_task` and `authz_sweep_task`, so a stopped retention task is reported as `retention_task_stopped` and not as a DLQ or authorization failure. It is emitted only while `retention_enabled` is true.
 
 ## Metric Definitions
 

@@ -6,11 +6,16 @@ does not apply and why, or open question) in its Design or Risks. Each item stat
 it matters in this repository, and a verification (a command, a test, or the scratch-database
 recipe below). Framework files are cited by path only; read them for current facts.
 
-Framework files: `scripts/shared/db_migrations.py` (runner, ledger, refusal semantics),
-`scripts/db/migrations_workflow.py` (workflow registry), `scripts/eventbus/migrations.py` and
-`scripts/eventbus/migrate.py` (event bus registry and CLI), `scripts/db/schema_sql.py` and
-`scripts/eventbus/schema.sql` (canonical DDL), `scripts/shared/eventbus_schema_fingerprint.py`
-(shape fingerprint).
+Framework files: `scripts/shared/schema_fingerprint.py` (shape fingerprint; `assert_matches` is
+the only mechanism that accepts or refuses a persisted database), `scripts/db/schema_sql.py` and
+`scripts/eventbus/schema.sql` (canonical DDL), `scripts/eventbus/schema.py::_init_schema` and
+`scripts/eventbus/db_conn.py::open_db` (startup apply path), and `scripts/eventbus/db_tools.py`
+(`ensure` CLI). Historical note: the migration runner and registry (`scripts/shared/db_migrations.py`,
+`scripts/db/migrations_workflow.py`, `scripts/eventbus/migrations.py`, `scripts/eventbus/migrate.py`)
+and the marker tables (`schema_migrations`, `workflow_schema_version`) were removed by plans
+compatrm004 and adrrev005; items below that describe registering a migration step or stamping a
+version marker are historical context, not an available mechanism — a shape deviation is refused and
+the operator archives and recreates the database.
 
 ## Scratch-database recipe
 
@@ -46,7 +51,7 @@ Used by items 3, 4, 5 and 7. Never run it against a database under `/opt/llm/`.
 ## 2. A shape change moves the fingerprint, so it needs a version stamp and a baseline step
 
 - Rule: any table, column, index, constraint, foreign key, or trigger change alters the schema
-  fingerprint (`scripts/shared/eventbus_schema_fingerprint.py` for the event bus). Register a
+  fingerprint (`scripts/shared/schema_fingerprint.py`). Register a
   migration step that stamps the new version and, for a new ledger-like table, the baseline row;
   do not edit canonical DDL alone.
 - Why: the startup shape gate compares a database with canonical DDL even when the version number

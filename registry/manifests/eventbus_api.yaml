@@ -23,6 +23,12 @@ entries:
   signature: async def update_topics_authorization(request, principal) -> dict[str,
     Any] | JSONResponse
   summary: Update `consumer_authorization` at runtime and
+- file: scripts/eventbus/admin_route.py
+  kind: async function
+  name: decommission_consumer
+  signature: async def decommission_consumer(request, consumer_id, principal) -> dict[str,
+    Any]
+  summary: Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042).
 - file: scripts/eventbus/app.py
   kind: async function
   name: lifespan
@@ -432,6 +438,36 @@ entries:
   signature: async def replay(request, principal, since_seq, fmt, limit, offset) ->
     Any
   summary: Replay events from a given sequence number via SSE or JSON response.
+- file: scripts/eventbus/retention.py
+  kind: function
+  name: get_retention_state
+  signature: def get_retention_state(conn) -> dict[str, Any]
+  summary: Return the persisted retention maintenance state.
+- file: scripts/eventbus/retention.py
+  kind: function
+  name: get_earliest_available_seq
+  signature: def get_earliest_available_seq(conn) -> int
+  summary: Return the persisted replay floor (0 when no purge has ever run).
+- file: scripts/eventbus/retention.py
+  kind: function
+  name: get_legal_hold
+  signature: def get_legal_hold(conn) -> bool
+  summary: Return the persisted legal-hold flag (False when no state row exists).
+- file: scripts/eventbus/retention.py
+  kind: function
+  name: count_blocked_events
+  signature: def count_blocked_events(conn) -> tuple[int, int]
+  summary: Return (blocked Event count, retained Event count) for the health signal.
+- file: scripts/eventbus/retention.py
+  kind: function
+  name: run_retention_cycle
+  signature: def run_retention_cycle(conn, clock) -> dict[str, Any]
+  summary: Run one retention cycle and return its outcome.
+- file: scripts/eventbus/retention.py
+  kind: async function
+  name: retention_loop
+  signature: async def retention_loop(app) -> None
+  summary: Dedicated retention maintenance task (ADR-006 Decision Detail 20, INV-22).
 - file: scripts/eventbus/route_helpers.py
   kind: function
   name: get_histogram_avg

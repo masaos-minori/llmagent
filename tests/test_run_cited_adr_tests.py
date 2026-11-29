@@ -153,5 +153,8 @@ class TestRealMatrixRegression:
         # the row (adrdoc001, commit 5aea6013e; the pin update was missed in that commit).
         # 91 after 2026-11-29: adrr003 procedure 20261128-174125_02 registered the ADR-013
         # INV-01, INV-03, INV-04, INV-05 and INV-06 matrix rows (16 newly cited node ids).
+        # 104 after 2026-11-29: adrr004 procedure 20261129-075743_18 turned the ADR-006
+        # INV-19 to INV-22 rows Confirmed with retention, replay-floor, and health citations
+        # (13 newly counted node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 91
+        assert len(helper.extract_cited_node_ids(lines)) == 104

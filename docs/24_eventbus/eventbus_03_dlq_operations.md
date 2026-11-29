@@ -75,7 +75,7 @@ A hybrid model combining replay and push, streaming events to the caller.
 
 If `Last-Event-ID` exceeds the current max seq in SQLite, the server returns HTTP 412 Precondition Failed with the current max seq in the response body.
 
-If the resolved start position is before `earliest_available_seq`, the server returns HTTP 410 with the error code `replay_position_expired` and advances no consumer offset (ADR-006 INV-20). The retention floor and this check are not yet implemented (EVENTBUS-002); see `eventbus_05_dlq_offsets_and_delivery_semantics.md` and `eventbus_11_replay_endpoint.md`.
+If the resolved start position is before `earliest_available_seq`, the server returns HTTP 410 with the error code `replay_position_expired` and advances no consumer offset (ADR-006 INV-20); see `eventbus_05_dlq_offsets_and_delivery_semantics.md` and `eventbus_11_replay_endpoint.md`.
 
 **Phase 1 — Replay**: Upon connection, events matching the topic filter that follow the starting position are retrieved from SQLite in batches (`replay_batch_size`), each batch continuing after the last event sent until a batch shorter than `replay_batch_size` ends the phase, and output as `id:<seq>\ndata: {...}\n\n` SSE frames.
 
@@ -176,7 +176,7 @@ Failure behavior of the other endpoints is in their reference documents above.
 |---|---|
 | JSON Schema validation failure during `publish` | 422, event is not saved |
 | Broker notification failure after SQLite commit | 200 returned, failure logged and counted, event remains in SQLite and is delivered by replay |
-| Resume position before the retention floor | 410 `replay_position_expired`, no offset advanced (not yet implemented, EVENTBUS-002) |
+| Resume position before the retention floor | 410 `replay_position_expired`, no offset advanced |
 | Duplicate `event_id` with conflicting content during `publish` | 409 Conflict, event is not saved |
 | Duplicate `event_id` during `publish` (Idempotency skip) | 200 returned (existing `seq`), broker notification skipped |
 | Subscriber queue full | Subscriber disconnected; client must reconnect using its last committed offset |

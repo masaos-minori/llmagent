@@ -46,6 +46,7 @@ from eventbus.health_route import router as health_router
 from eventbus.json_utils import now_iso
 from eventbus.publish_route import router as publish_router
 from eventbus.replay_route import router as replay_router
+from eventbus.retention import retention_loop
 from eventbus.route_helpers import (
     app_get_config as get_config,
 )
@@ -99,6 +100,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.last_authz_sweep_time = None
     app.state.dlq_task = asyncio.create_task(_dlq_loop(app))
     app.state.authz_sweep_task = asyncio.create_task(authz_sweep_loop(app))
+    # Dedicated retention maintenance task (ADR-006 Decision Detail 20): a
+    # separate task object, inert while retention_enabled is false.
+    app.state.retention_task = asyncio.create_task(retention_loop(app))
     if _is_public_host(app.state.config.host):
         logger.warning(
             "eventbus bound to public address %s:%d without loopback-only protection",
@@ -146,6 +150,7 @@ async def _shutdown_lifespan(app: FastAPI) -> None:
     # authz_sweep_task is set by lifespan(); tests that call this function with a
     # manually built app.state may not have it — getattr keeps shutdown total.
     await _stop_task(getattr(app.state, "authz_sweep_task", None), "authz_sweep_task")
+    await _stop_task(getattr(app.state, "retention_task", None), "retention_task")
     # 2. Broker shutdown (unchanged order).
     if app.state.broker:
         app.state.broker.shutdown()
