@@ -68,7 +68,7 @@ The retryable side is the registered exception: a store acquisition failure for 
 
 ## Dry-Run Support
 
-`dry_run=True` previews a call without side effects. It is supported by the file-write tools, the file-delete tools, `shell_run`, the five git write tools, and cicd-mcp `trigger_workflow`; see each server in the Server Catalog.
+`dry_run=True` previews a call without side effects. It is supported by the file-write tools, the file-delete tools, `shell_run`, the five git write tools, cicd-mcp `trigger_workflow`, and mdq-mcp `index_paths` and `refresh_index`; see each server in the Server Catalog.
 
 **Note on cicd-mcp:** Repository and workflow allowlist checks are executed before the `dry_run` bypass inside `handle_trigger_workflow`. Requests subject to denial are always rejected even with `dry_run=True`.
 
@@ -83,11 +83,11 @@ Safety tiers are declared per tool as `agent_safety_tier` by the tool's producer
 | Tier | Default risk | Approval Method | Plan-mode blocking | Examples |
 |---|---|---|---|---|
 | `READ_ONLY` | `none` | Automatic approval | Allowed (the only tier plan mode permits) | `read_text_file`, `git_status`, `search_web`, `rag_run_pipeline` |
-| `WRITE_SAFE` | `none` | Automatic approval | Blocked | `git_add`, `git_commit`, `index_paths`, `write_file`, `edit_file`, `create_directory`, `github_create_issue` |
-| `WRITE_DANGEROUS` | `medium` | `y/N` prompt; escalates to `high` (full `yes`) when a path argument is under `approval_protected_paths`, when `delete_directory` is called with `recursive=true` or a `force`/`overwrite`/`clobber` argument is true, or when a declared branch-kind argument is in `high_risk_branches` | Blocked | `delete_file`, `github_push_files`, `git_checkout`, `git_pull`, `git_push`, `trigger_workflow`, `rag_delete_document` |
+| `WRITE_SAFE` | `none` | Automatic approval | Blocked | `git_add`, `git_commit`, `write_file`, `edit_file`, `create_directory`, `github_create_issue` |
+| `WRITE_DANGEROUS` | `medium` | `y/N` prompt; escalates to `high` (full `yes`) when a path argument is under `approval_protected_paths`, when `delete_directory` is called with `recursive=true` or a `force`/`overwrite`/`clobber` argument is true, or when a declared branch-kind argument is in `high_risk_branches` | Blocked | `delete_file`, `github_push_files`, `git_checkout`, `git_pull`, `git_push`, `trigger_workflow`, `rag_delete_document`, `index_paths`, `refresh_index` |
 | `ADMIN` | `high` | Requires `yes` (full word) input | Blocked | `shell_run` |
 
-Reachability under the shipped declarations (64 declared tiers: 39 `READ_ONLY`, 11 `WRITE_SAFE`, 13 `WRITE_DANGEROUS`, 1 `ADMIN`): a base of `none` returns from `classify_risk()` before special-case and protected-path escalation, so the 50 tier-`none` tools — all 39 `READ_ONLY` tools plus all 11 `WRITE_SAFE` tools — never reach escalation. Only the 13 `WRITE_DANGEROUS` tools and `shell_run` can take a call to the prompt. The evaluation order itself is canonical in [agent_06_02](../23_agent/agent_06_02_tool-execution-and-approval-approval.md). Proven by `tests/agent/test_tool_approval_risk.py` (`test_declared_tier_is_the_only_risk_source`, `test_read_only_tier_tool_returns_none`, `test_write_to_protected_path_escalates_to_high`).
+Reachability under the shipped declarations (64 declared tiers: 39 `READ_ONLY`, 9 `WRITE_SAFE`, 15 `WRITE_DANGEROUS`, 1 `ADMIN`): a base of `none` returns from `classify_risk()` before special-case and protected-path escalation, so the 49 tier-`none` tools — all 39 `READ_ONLY` tools plus all 9 `WRITE_SAFE` tools — never reach escalation. Only the 15 `WRITE_DANGEROUS` tools and `shell_run` can take a call to the prompt. The evaluation order itself is canonical in [agent_06_02](../23_agent/agent_06_02_tool-execution-and-approval-approval.md). Proven by `tests/agent/test_tool_approval_risk.py` (`test_declared_tier_is_the_only_risk_source`, `test_read_only_tier_tool_returns_none`, `test_write_to_protected_path_escalates_to_high`).
 
 Plan mode blocks a call unless the tool's declared tier is `READ_ONLY`; a tool absent from the registry, and a call without a registry, is blocked (fail closed). `cfg.tool.plan_blocked_tools` is an explicit operational extension that names tools blocked regardless of their tier.
 

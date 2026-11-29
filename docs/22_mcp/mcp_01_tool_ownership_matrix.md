@@ -30,7 +30,7 @@ The ownership facts in this matrix are machine-readable in `registry/manifests/t
 | trigger_workflow | cicd-mcp | CICD_WRITE_TOOLS | WRITE_DANGEROUS | Yes, `y/N` (`medium` via tier mapping) | execute |
 | get_workflow_runs, get_workflow_status, get_workflow_logs | cicd-mcp | CICD_READ_TOOLS | READ_ONLY | No (`none`) | verify |
 | search_docs, get_chunk, outline, stats, grep_docs | mdq-mcp | MDQ_TOOLS | READ_ONLY | No (`none`) | plan, verify |
-| index_paths, refresh_index | mdq-mcp | MDQ_TOOLS | WRITE_SAFE | No by default (`none` via tier mapping; no `approval_risk_rules` entry) | plan, verify |
+| index_paths, refresh_index | mdq-mcp | MDQ_TOOLS | WRITE_DANGEROUS | Yes, `y/N` (`medium` via tier mapping) | plan, verify |
 | git_status, git_log, git_diff, git_branch, git_show | git-mcp | GIT_READ_TOOLS | READ_ONLY | No (`none`) | plan, verify |
 | git_add, git_commit | git-mcp | GIT_WRITE_TOOLS | WRITE_SAFE | No by default (`none` via tier mapping; no `approval_risk_rules` entry) | execute |
 | git_checkout, git_pull, git_push | git-mcp | GIT_WRITE_TOOLS | WRITE_DANGEROUS | Yes, full `yes` (`high` via `approval_risk_rules`) | execute |
