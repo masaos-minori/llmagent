@@ -26,6 +26,11 @@ Covers:
 - Live repository checks: the active document set holds no value violation or
   template leftover, and the
   ``templates/execution-status.md`` options line equals the shared vocabulary.
+- Advisory length rule for documentation-only procedures: a ``docs/``-target procedure
+  (bare path or list item) over ``tools/_workitem_length_check.PROCEDURE_LINE_LIMIT`` is
+  reported as ``procedure-length`` without changing the exit code; a document of exactly
+  the limit, a short document, and a long ``scripts/``-target document are not reported,
+  and a length finding does not mask a blocking finding.
 
 The tool reads ``ROOT_DIR`` (a module constant) to locate templates and to build
 relative file paths, so every test that exercises path handling monkeypatches
@@ -44,6 +49,7 @@ import pytest
 import tools.check_workitem_structure as cwis
 from tools import _workitem_leftover_rules as wlr
 from tools._workitem_companion_kinds import companion_kind
+from tools._workitem_length_check import PROCEDURE_LINE_LIMIT
 from tools._workitem_status_table import STATUS_VOCABULARY
 
 _SRC_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -993,6 +999,18 @@ def _docs_procedure(target_line: str, extra_lines: int) -> str:
     )
 
 
+def _docs_procedure_at(target_line: str, total_lines: int) -> str:
+    """Return a filled procedure document of exactly `total_lines` lines.
+
+    The padding is derived from the filled template body, so the length tests track
+    ``PROCEDURE_LINE_LIMIT`` instead of a hardcoded line count.
+    """
+    base = _docs_procedure(target_line, 0)
+    pad = total_lines - len(base.splitlines())
+    assert pad >= 0
+    return base + "Padding line.\n" * pad
+
+
 @pytest.mark.parametrize("target_line", ["`docs/a.md`", "- `docs/a.md`"])
 def test_long_docs_procedure_is_reported_but_does_not_fail(
     doc_root: Path, target_line: str
@@ -1000,7 +1018,7 @@ def test_long_docs_procedure_is_reported_but_does_not_fail(
     doc = _write(
         doc_root / "implementations",
         "20260105-000020_procedure.md",
-        _docs_procedure(target_line, 160),
+        _docs_procedure_at(target_line, PROCEDURE_LINE_LIMIT + 1),
     )
     findings = [
         f
@@ -1010,6 +1028,23 @@ def test_long_docs_procedure_is_reported_but_does_not_fail(
     assert len(findings) == 1
     assert findings[0]["file"] == "implementations/20260105-000020_procedure.md"
     assert cwis.main(["--file", str(doc)]) == 0
+
+
+@pytest.mark.parametrize("target_line", ["`docs/a.md`", "- `docs/a.md`"])
+def test_docs_procedure_at_the_line_limit_is_not_reported(
+    doc_root: Path, target_line: str
+) -> None:
+    """The limit is exclusive: a document of exactly the limit number of lines is clean."""
+    doc = _write(
+        doc_root / "implementations",
+        "20260105-000024_procedure.md",
+        _docs_procedure_at(target_line, PROCEDURE_LINE_LIMIT),
+    )
+    assert [
+        f
+        for f in cwis.collect_single_file_findings(doc)
+        if f["category"] == "procedure-length"
+    ] == []
 
 
 def test_short_docs_procedure_and_long_code_procedure_are_not_reported(
@@ -1023,7 +1058,7 @@ def test_short_docs_procedure_and_long_code_procedure_are_not_reported(
     code = _write(
         doc_root / "implementations",
         "20260105-000022_procedure.md",
-        _docs_procedure("`scripts/a.py`", 160),
+        _docs_procedure_at("`scripts/a.py`", PROCEDURE_LINE_LIMIT + 10),
     )
     for doc in (short, code):
         assert [
@@ -1034,11 +1069,17 @@ def test_short_docs_procedure_and_long_code_procedure_are_not_reported(
 
 
 def test_length_finding_does_not_mask_a_blocking_finding(doc_root: Path) -> None:
+    # Three heading lines plus padding past the limit: the advisory length finding and
+    # the blocking `missing-section` finding coexist, and the exit code is 1.
     doc = _write(
         doc_root / "implementations",
         "20260105-000023_procedure.md",
-        "## Goal\n### Target file\n`docs/a.md`\n" + "Padding line.\n" * 160,
+        "## Goal\n### Target file\n`docs/a.md`\n"
+        + "Padding line.\n" * (PROCEDURE_LINE_LIMIT - 2),
     )
+    findings = cwis.collect_single_file_findings(doc)
+    assert [f for f in findings if f["category"] == "procedure-length"]
+    assert [f for f in findings if f["category"] == "missing-section"]
     assert cwis.main(["--file", str(doc)]) == 1
 
 
