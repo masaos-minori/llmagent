@@ -57,8 +57,8 @@ The section describes the post-fix behavior, lists no defect, and the three chec
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the three passages of the section | Pending | — | — | |
-| 2 | Run the skill checkers | Pending | — | — | |
+| 1 | Edit the three passages of the section | Completed | 20261129-095500 | 20261129-095500 | Changed workflow-edge.md; also aligned the first paragraph and the checklist bullet with the new behavior |
+| 2 | Run the skill checkers | Completed | 20261129-095500 | 20261129-095500 | skill checkers pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

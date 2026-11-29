@@ -55,8 +55,8 @@ Both rows describe the new behavior and the sync checker exits 0.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the three phrases in the two rows | Pending | — | — | |
-| 2 | Run `tools/check_tool_descriptions_sync.py` | Pending | — | — | |
+| 1 | Edit the three phrases in the two rows | Completed | 20261129-095500 | 20261129-095500 | Changed tools/TOOL_DESCRIPTIONS.md |
+| 2 | Run `tools/check_tool_descriptions_sync.py` | Completed | 20261129-095500 | 20261129-095500 | check_tool_descriptions_sync passes |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

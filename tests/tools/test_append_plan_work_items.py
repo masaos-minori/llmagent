@@ -37,6 +37,11 @@ PLAN_TEMPLATE = """# Plan
 
 3. **Phase 3: Tests**
    - [ ] Cover the row (`tests/c.py`).
+4. **Phase 4: Skill**
+   - [ ] Edit the skill (`skills/d/workflow.md`).
+
+### Release units
+{units}
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -49,26 +54,42 @@ PLAN_TEMPLATE = """# Plan
 """
 
 
+NO_UNIT = "N/A: no release unit"
+
+
 def _plan(
-    tmp_path: Path, target_rows: str = "", rows: str = PLACEHOLDER, marker: str = "plan"
+    tmp_path: Path,
+    target_rows: str = "",
+    rows: str = PLACEHOLDER,
+    marker: str = "plan",
+    units: str = NO_UNIT,
 ) -> Path:
     plan = tmp_path / "plans" / "plan.md"
     plan.parent.mkdir(parents=True, exist_ok=True)
     plan.write_text(
-        PLAN_TEMPLATE.format(target_rows=target_rows, rows=rows, marker=marker),
+        PLAN_TEMPLATE.format(
+            target_rows=target_rows, rows=rows, marker=marker, units=units
+        ),
         encoding="utf-8",
     )
     return plan
 
 
 def _target_row(path: str) -> str:
-    return f"| {path} | code | 1 | 1 | — | — | — |"
+    return f"| `{path}` | code | 1 | 1 | — | — | — |"
 
 
-def _doc(batch: Path, name: str, target: str, phase: int = 1) -> Path:
+def _doc(
+    batch: Path,
+    name: str,
+    target: str,
+    unit: str = "N/A: not part of a release unit",
+    source_plan: str | None = None,
+) -> Path:
     doc = batch / name
+    source = f"- **Source plan**: {source_plan}\n\n" if source_plan else ""
     doc.write_text(
-        f"**Release unit**: unit (Phase {phase})\n\n"
+        f"**Release unit**: {unit}\n\n{source}"
         "### Target file\n"
         f"`{target}`\n\n"
         "### Companion test files\n\n"
@@ -118,9 +139,9 @@ def test_appends_one_row_per_document_of_the_pass(
         tmp_path,
         "\n".join(_target_row(p) for p in ("docs/a.md", "scripts/b.py", "tests/c.py")),
     )
-    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md", phase=1)
-    _doc(batch, f"{TIMESTAMP}_02_scripts_b.py.md", "scripts/b.py", phase=2)
-    _doc(batch, f"{TIMESTAMP}_03_tests_c.py.md", "tests/c.py", phase=3)
+    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md")
+    _doc(batch, f"{TIMESTAMP}_02_scripts_b.py.md", "scripts/b.py")
+    _doc(batch, f"{TIMESTAMP}_03_tests_c.py.md", "tests/c.py")
 
     assert _run(monkeypatch, plan) == 0
     rows = _rows(plan)
@@ -186,3 +207,100 @@ def test_dry_run_prints_the_rows_and_writes_nothing(
 
     assert _run(monkeypatch, plan, ["--dry-run"]) == 0
     assert plan.read_text(encoding="utf-8") == before
+
+
+UNITS = "**Unit**: pair | **Phases**: 1, 2 | **Reason**: land together"
+
+
+def test_a_named_declared_unit_that_cites_the_row_passes(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(tmp_path, _target_row("docs/a.md"), units=UNITS)
+    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md", unit="pair")
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 0
+
+
+def test_a_unit_that_the_plan_does_not_declare_is_a_finding(
+    batch: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan(tmp_path, _target_row("docs/a.md"), units=UNITS)
+    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md", unit="other")
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 1
+    assert "not declared in Release units" in capsys.readouterr().out
+
+
+def test_a_unit_whose_phases_do_not_cite_the_row_is_a_finding(
+    batch: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan(tmp_path, _target_row("tests/c.py"), units=UNITS)
+    _doc(batch, f"{TIMESTAMP}_01_tests_c.py.md", "tests/c.py", unit="pair")
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 1
+    assert "the plan cites the row in [3]" in capsys.readouterr().out
+
+
+def test_na_with_a_row_phase_inside_a_unit_is_a_finding(
+    batch: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan(tmp_path, _target_row("docs/a.md"), units=UNITS)
+    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md")
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 1
+    assert (
+        "Release unit is N/A but Phase 1 belongs to unit pair"
+        in capsys.readouterr().out
+    )
+
+
+def test_a_row_outside_the_listed_directories_gets_its_phase(
+    batch: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan(tmp_path, _target_row("skills/d/workflow.md"))
+    _doc(batch, f"{TIMESTAMP}_01_skills_d_workflow.md.md", "skills/d/workflow.md")
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 0
+    assert "| 4 | Procedure | Pending |" in capsys.readouterr().out
+
+
+def test_a_row_covered_by_an_archived_document_of_the_same_plan_is_skipped(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(
+        tmp_path, "\n".join(_target_row(p) for p in ("docs/a.md", "scripts/b.py"))
+    )
+    _doc(batch, f"{TIMESTAMP}_02_scripts_b.py.md", "scripts/b.py")
+    done = batch / "done"
+    done.mkdir()
+    _doc(
+        done,
+        "20261101-000000_01_docs_a.md.md",
+        "docs/a.md",
+        source_plan="plans/done/plan.md",
+    )
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 0
+
+
+def test_a_row_covered_only_by_another_plans_document_is_a_finding(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(tmp_path, _target_row("docs/a.md"))
+    _doc(
+        batch, "20261101-000000_01_docs_a.md.md", "docs/a.md", source_plan="plans/x.md"
+    )
+
+    assert _run(monkeypatch, plan, ["--dry-run"]) == 1

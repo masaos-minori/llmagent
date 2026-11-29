@@ -114,25 +114,24 @@ the same pass, breaking the "one shared timestamp per pass" guarantee.
 
 `uv run python tools/append_plan_work_items.py {prefix} {plan_path}` verifies one document
 per code or standalone row, companion coverage and exclusivity, one target file per document,
-`Pending` Execution Status, and the phase each document names against the phases citing its
-row, then writes the `### Work Items Created` rows (`--dry-run` writes nothing).
+`Pending` Execution Status, and the release unit each document names against the Plan's
+`### Release units`, then writes the `### Work Items Created` rows (`--dry-run` writes nothing).
 
 It does not check, so Step 4's checklist still applies (by hand, or `tools/finalize_procedures.py`):
 - `tools/check_workitem_traceability.py --plan-coverage`;
 - that no file outside `Implementation Target Files` was added;
 - the Plan's `### Execution Status` updates (`manage_workitem_stage.py set-step-status`);
-- the `Needs confirmation` caveats in each document's `Assumptions`;
-- rows covered by an earlier pass (`Already implemented`, `Partially implemented`): it
-  reports them as `rows with no document`.
+- the `Needs confirmation` caveats in each document's `Assumptions`.
 
-Known refusals on 2026-11-29 (the Issue flowopt014, append-work-items-current-formats, fixes
-them): it compares the backticked `File Path` cell with the document's unbackticked target; it
-requires `**Release unit**: ... (Phase N)`, which current documents lack; its path pattern
-omits `skills/`, `rules/`, `prompts/`, `issues/`.
+It reads backticked `File Path` cells, takes the phase check from the Plan's `### Release units`
+(a document naming a unit needs that unit declared and the row cited in one of its phases; a
+document with `N/A` needs the row's citing phases outside every unit), counts any backticked
+path in `Implementation steps`, and skips a row already covered by an earlier document of the
+same Plan (same `Source plan` file name, the row as target or companion, under
+`implementations/` or `implementations/done/`).
 
-A refusal naming one of these parser causes allows the direct edit once Step 4's checklist is
-verified by hand. A finding that is a real coverage failure is `Blocked` per Step 4, not a
-reason to edit by hand.
+A finding is a real coverage failure and is `Blocked` per Step 4, not a reason to edit by hand;
+the direct edit is for a run where the tool is unavailable.
 
 ### Final report: full form
 

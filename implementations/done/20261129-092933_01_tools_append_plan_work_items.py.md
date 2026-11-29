@@ -69,10 +69,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the parsers, add `parse_release_units` (new), `_phase_findings` (new), `covered_earlier` (new), and split `main` | Pending | — | — | |
-| 2 | Update the fixtures and add the tests (companion) | Pending | — | — | |
-| 3 | Run ruff, mypy, bandit, radon, and the scratch run | Pending | — | — | |
-| 4 | Update the two tool rows' wording if the Details changed it (`N/A` when row 4 owns it) | Pending | — | — | |
+| 1 | Edit the parsers, add `parse_release_units` (new), `_phase_findings` (new), `covered_earlier` (new), and split `main` | Completed | 20261129-095500 | 20261129-095500 | Changed tools/append_plan_work_items.py; stale check clean; main complexity D(26) -> B(7) |
+| 2 | Update the fixtures and add the tests (companion) | Completed | 20261129-095500 | 20261129-095500 | Changed tests/tools/test_append_plan_work_items.py (companion); 13 tests pass |
+| 3 | Run ruff, mypy, bandit, radon, and the scratch run | Completed | 20261129-095500 | 20261129-095500 | ruff, mypy, bandit pass; scratch run on the adrr003 copy exits 0 with 3 rows; full suite 3 baselined git MCP failures only (compare_test_baseline exit 0); diff-cover N/A: tools/ not measured |
+| 4 | Update the two tool rows' wording if the Details changed it (`N/A` when row 4 owns it) | Completed | 20261129-095500 | 20261129-095500 | N/A: wording owned by row 4 (TOOL_DESCRIPTIONS.md) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
