@@ -8,7 +8,7 @@ Low
 - **In-Scope**: citation normalization in `tools/check_adr_preservation.py` with tests; `DD-NN` on ADR-008's list and its 47 in-file citations; the ADR-006 attribution (`:76`, `:203`); the two size-ceiling re-acceptances; the two documents that describe the gate.
 - **Out-of-Scope**: the other 13 ADRs with a `### Decision Details` list (maintainer decision 2026-11-29: ADR-008 first); rewriting the 19 attributed citations of ADR-008 items in 8 other files (`docs/23_agent/`, `docs/41_db/`, `docs/90_deployment/`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, and a comment in `tools/check_db_separation.py`): they stay valid because an identifier equals the item's list number; the invariant manifest and `adr_01_index.md` (neither cites an ADR-008 item, checked in Step 2); the convention text itself (adrr011).
 - **Dependencies**: the identifier convention and the checker rules come from the adrr011 Plan (decision items and their rules); this Plan cannot be implemented before it lands.
-  - **Depends on**: plans/20261128-230626_adrr011_adr-stable-decision-ids.md | phase all | the `DD-NN` convention in `governance_01` and the `check_adr_structure.py` rules this migration must satisfy
+  - **Depends on**: plans/20261128-230626_adrr011_adr-stable-decision-ids.md | phase 2 | the `DD-NN` convention in `governance_01` (phase 1) and the `check_adr_structure.py` rules (phase 2) this migration must satisfy; phase 3 only documents them
 
 ## Background
 - Maintainer decisions of 2026-11-29: ADR-008 first; a citation-form rewrite inside `## Approval` or `## Known Deviations` is approval-neutral; ADR-006 `:76,203` mean ADR-008 item 22.
@@ -36,9 +36,7 @@ Teach the gate that `Decision Detail #N`, `Decision Details #N`, `Decision N`, a
 - `REQ-006`: after the change `check_adr_preservation.py` reports no ERROR for the migration diff, and the adrr011 checker rules accept the result.
 
 ## Implementation Target Files
-**Freeze status**: Draft (set to `Frozen` only once `issue-to-plan` Step 8's
-Implementation Target Files Validation passes — see `rules/workflow-lifecycle.md`
-Implementation Target Files Validation (Plan Freeze)).
+**Freeze status**: Frozen
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -82,13 +80,14 @@ Yes. The two ADRs, `rules/tool-gates.md`, and `tools/TOOL_DESCRIPTIONS.md` (`REQ
 
 ## Assumptions
 - The 19 attributed citations of ADR-008 items in other files stay positional (`ADR-008 Decision Detail #N`): the identifier equals the list number, so they stay correct, and the decision list is append-only under the adrr011 convention.
-- Overlap (Step 8b, to be re-run at freeze): `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` is also targeted by adrr005 and adrr009, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` by adrr004 and adrr005, `tools/TOOL_DESCRIPTIONS.md` by adrr009 and adrr011; the edits here are citation-form only, so they are compatible if those Plans land first and their line numbers are re-read.
+- Size ceilings now live in `tools/_docs_size_exceptions.py` (commit `b373a3909`); the Plans adrr007, adrr008, adrr009, and adrr010 re-accept ceilings in the same table (corrected 2026-11-29), so whichever lands later re-reads the current value, and row 5 here must do the same (UNK-02 covers the citation count; the ADR-008 ceiling is 55003 B today, not 54865 B).
+- Overlap (Step 8b, judged 2026-11-29): `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` is also targeted by adrr005 and adrr009, `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` by adrr004 and adrr005, `tools/TOOL_DESCRIPTIONS.md` by adrr009 and adrr011; the edits here are citation-form only, so they are compatible if those Plans land first and their line numbers are re-read.
 - Design decision: an added attribution is a WARNING, not neutral, because pointing a citation at a named ADR is a meaning change that the maintainer approved for ADR-006 only; alternative considered: strip attributions before comparing, rejected because it would also hide a changed attribution.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether the adrr011 Plan has landed: the `DD-NN` convention and checker rules this migration must satisfy do not exist yet | Its Execution Status rows are `Pending` and `Implementation steps` unimplemented (`plans/20261128-230626_adrr011_adr-stable-decision-ids.md`, checked in Step 6) | Implement and archive the adrr011 Plan, then re-enter this Plan at Step 8 | True |
+| UNK-01 | Whether the adrr011 Plan has landed: the `DD-NN` convention and checker rules this migration must satisfy do not exist yet | Its Execution Status rows are `Pending` and `Implementation steps` unimplemented (`plans/20261128-230626_adrr011_adr-stable-decision-ids.md`, checked in Step 6) | Implement and archive the adrr011 Plan, then re-enter this Plan at Step 8 Reclassified 2026-11-29 (owner-approved integration review): the dependency is a structured `Depends on` that `tools/plan_dependency_order.py` reports as gated until adrr011 phase 2 completes, so plan-to-implementation-procedure stops there; no separate blocking Unknown is needed. | False |
 | UNK-02 | The citation count after adrr004, adrr005, and adrr009 edit ADR-008 | Those Plans are open and target the same file | Re-measure the 47 citations with the Step 2 section count before generating the procedure | False |
 
 ## Affected areas
