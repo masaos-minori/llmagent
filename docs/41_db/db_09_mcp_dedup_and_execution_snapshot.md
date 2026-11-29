@@ -156,11 +156,21 @@ Agent-side only: `pending_timeout_minutes` (10) in `config/agent.toml` via
 The `execution_snapshots` table and the `tool_call_state.snapshot_id` foreign key are never written by any code path and are retired. Fresh databases do not create them; a legacy database that still carries the empty table fails startup under exact fingerprint matching and is archived and recreated by the operator.
 
 Snapshot state is carried in the `execution_snapshot` component map instead
-(`scripts/shared/execution_snapshot.py`): five component keys — `deployed_rev`, `git_sha`,
-`config_hash`, `schema_versions`, and `dedup`. The `dedup` component is read from the dedup
+(`scripts/shared/execution_snapshot.py`): six component keys — `deployed_rev`, `git_sha`,
+`config_hash`, `schema_versions`, `dedup`, and `mdq_schema`. The `dedup` component is read from the dedup
 store identity via a read-only `read_store_identity()` lookup and renders as
 `gen=<generation>;schema=<schema-fingerprint>`, or `absent` when the store is unconfigured,
 unopenable, or identity-less; building a snapshot never creates or mutates the store.
+
+The `mdq_schema` component is the shape identity of the canonical mdq DDL text: SHA-256 over the normalized
+text owned by `scripts/shared/mdq_schema.py`. It is computed from that text rather than read from a live
+database header, which is what distinguishes it from `schema_versions` and makes the component present for
+every configured build. The identity covers the table definitions and the trigger definitions, so formatting
+does not move the component while an added column or a changed trigger body does. `mismatching_components`
+names `mdq_schema` when the identity changes; a snapshot recorded before the component existed lacks the key,
+so the comparison names it for the missing-key case rather than for an identity change. Proven by
+`tests/mcp_servers/mdq/test_mdq_schema_identity.py` (`test_shape_change_flags_only_the_component`) and
+`tests/shared/test_execution_snapshot.py`.
 
 `tool_call_state` lives in `workflow.sqlite`, defined in the canonical create-path DDL
 `db/schema_sql.py` and created at database creation; the fingerprint gate compares the

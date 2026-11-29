@@ -57,6 +57,22 @@ The reason codes a `/health` body reports are a closed vocabulary defined once b
 - The canonical constants are owned outside the contract module: `config_missing` by `result_dto.py` and the two availability hints by `mcp_health.py`. The contract references them instead of redefining them, which is what makes a mistyped name fail at import.
 - The vocabulary is a parse-time rule for the body. It does not store a reason per server, consistent with "Degraded Reasons Are Not Stored" above.
 
+##### mdq Readiness Conditions
+
+The mdq health path names the condition its probe observed as a `details` entry, `readiness_condition`. Each condition reports through the closed vocabulary above; the condition names themselves are neither capability states nor reason codes, and both closed sets are unchanged.
+
+| Readiness condition | Capability state it reports | Reason code |
+|---------------------|-----------------------------|-------------|
+| `healthy` | `ok` | none |
+| `rebuild_in_progress` | `degraded` | none |
+| `degraded` | `degraded` | none |
+| `inconsistent` | `degraded` | none |
+| `failed` | `unavailable` | none |
+
+- A condition reports its state without a reason code, so the mapping adds no code and no new producer rule. A condition that does not block readiness still reports its state, and `ready` is derived from the dependency result plus the posture's validated flag, not from the condition name alone.
+- A reason code appears only when a dependency or configuration check supplies one: `config_missing` for a prerequisite that is not configured, and `server_unavailable` when the corpus cannot be served at all. A `failed` condition therefore reports `unavailable` with no code when nothing else supplies one.
+- The condition names are internal labels for what the probe observed, so they are not part of the parse-time rule and a body carrying one as a reason is a contract violation. Proven by `tests/mcp_servers/mdq/test_mdq_health_endpoint.py` (`test_details_names_the_readiness_condition`, `test_definition_refusal_names_the_failed_condition`, `test_degraded_body_names_the_capability_as_unavailable`) and `tests/mcp_servers/mdq/test_mdq_health_posture.py` (`test_empty_index_over_rows_is_not_validated_and_refuses_bind`). The `healthy` and `failed` rows of the table are the ones pinned by tests; the three middle rows are the mapping as the code applies it, and no test drives a `rebuild_in_progress`, `degraded`, or `inconsistent` condition, so those rows carry no test provenance.
+
 ---
 
 ## Availability Hint Reason Codes

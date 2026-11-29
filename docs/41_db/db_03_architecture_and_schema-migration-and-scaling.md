@@ -59,7 +59,7 @@ The EventBus service (`open_db()`) and the EventBus-owned tool (`python -m event
 
 ### 8d. Create-Only Tables for `mdq.sqlite`
 
-`scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` creates the `mdq.sqlite` tables, triggers, and index state with `IF NOT EXISTS` statements every time the MDQ service starts; nothing is dropped or rewritten. An existing `mdq.sqlite` is accepted only when its shape matches the canonical DDL by the shared fingerprint; a mismatch is refused. `mdq.sqlite` is a derived store: a store older than the supported baseline is recovered by deleting the file and re-indexing the Markdown files (section 8e).
+`scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` creates the `mdq.sqlite` tables, triggers, and index state with `IF NOT EXISTS` statements every time the MDQ service starts; nothing is dropped or rewritten. An existing `mdq.sqlite` is accepted only when each stored definition matches the canonical DDL after normalization — the tables, the FTS5 table, and the three `chunks` trigger bodies — so a name-only match is not acceptance, and a mismatch is refused. The canonical text the stored definitions are compared against has one source, `scripts/shared/mdq_schema.py`, and its shape identity is the value the health body and the execution snapshot publish. `mdq.sqlite` is a derived store: a store older than the supported baseline is recovered by deleting the file and re-indexing the Markdown files (section 8e).
 
 The `chunks_vec` (`rag.sqlite`) and `memories_vec` (`session.sqlite`) tables defined in `db/schema_sql.py` are unrelated to the MDQ schema and are unaffected.
 
@@ -71,7 +71,7 @@ The only supported source schema of each database is the schema of the current r
 |---|---|---|---|
 | `workflow.sqlite` | Canonical task-table shape validated by the shared fingerprint | Archive and recreate (runbook below) | The workflow engine |
 | `eventbus.sqlite` | Canonical `schema.sql` shape validated by the shared fingerprint | Archive and recreate (runbook below) | The EventBus service |
-| `mdq.sqlite` | The current `chunks` shape, keyed by `chunk_id` | Archive the file, quarantine its `-wal`/`-shm` sidecars before removal, then delete and re-index the Markdown files; the recreated store must be accepted by the shared fingerprint and the re-indexed counts must match the Markdown sources (section 8d, db_07 section 11) | The `mdq-mcp` server |
+| `mdq.sqlite` | The current `chunks` shape, keyed by `chunk_id`, carrying the FTS5 definition and the three trigger bodies as the canonical text defines them | Archive the file, quarantine its `-wal`/`-shm` sidecars before removal, then delete and re-index the Markdown files; the recreated store must be accepted by the shared fingerprint, the readiness conditions must report `healthy` — the definition comparison and the trigger synchronization probe passing and the FTS index not empty over the rows it should cover — before the store is accepted, and the re-indexed counts must match the Markdown sources (section 8d, db_07 section 11) | The `mdq-mcp` server |
 | `rag.sqlite`, `session.sqlite` | Current create-only shape | Archive and recreate (runbook below) | RAG / session layers |
 | `mcp_dedup.sqlite` | Current three-table ledger shape carrying the identity stamp (`store_meta` row, `PRAGMA user_version = 2`, installation marker) and the nullable result-metadata columns on `dedup_call_state` | Operator archives the refused file; `resolve_store` creates a new store generation (db_08 runbook) | The shared MCP dispatcher |
 
@@ -106,7 +106,7 @@ Schema evolution rules per database are defined in sections 8 through 8d. A cano
 
 ## 10. Source of Truth
 
-DDL source: `db/schema_sql.py`; schema initialization entry point: `db/create_schema.py::create_schema()`; deploy initialization entry point: `deploy/init_db.sh`; DB connection helper: `db/helper.py::SQLiteHelper`; DB files: `rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`; Event Bus schema (DDL only): `scripts/eventbus/schema.sql`; mdq.sqlite schema creation source: `scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` (see section 8d).
+DDL source: `db/schema_sql.py`; schema initialization entry point: `db/create_schema.py::create_schema()`; deploy initialization entry point: `deploy/init_db.sh`; DB connection helper: `db/helper.py::SQLiteHelper`; DB files: `rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`; Event Bus schema (DDL only): `scripts/eventbus/schema.sql`; mdq.sqlite canonical DDL text and its shape identity: `scripts/shared/mdq_schema.py` (the single source the definition comparison reads), mdq.sqlite schema creation entry point: `scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` (see section 8d).
 
 ## 11. Storage Growth
 
