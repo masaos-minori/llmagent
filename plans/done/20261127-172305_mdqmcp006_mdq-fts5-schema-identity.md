@@ -222,11 +222,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization tests first | In Progress | — | — | Name-only comparison and plain-table readiness pass pinned before behavior change |
-| 2 | Phase 2: FTS5 definition comparison and functional probes | In Progress | — | — | FTS5 text comparison, trigger SQL, functional probes, empty-index not ready |
-| 3 | Phase 3: canonical identity and snapshot component | In Progress | — | — | Identity from canonical DDL; snapshot component added |
-| 4 | Phase 4: readiness vocabulary and runbook alignment | In Progress | — | — | Mapping onto the closed vocabulary; docs alignment |
-| 5 | Phase 5: recovery verification and full validation | In Progress | — | — | Scratch-database recovery run; deploy pre-flight check; full validation |
+| 1 | Phase 1: characterization tests first | Completed | 20261129-144409 | 20261129-144409 | Name-only comparison and plain-table readiness pass pinned before behavior change 16 procedures processed one per cycle in seq order. Rows 9, 10, 12, 13 were not given procedure documents (maintainer decision): their coverage runs through the companion test steps of rows 02, 03, 04, 05, and check_workitem_traceability --plan-coverage reports no findings for the plan as written. Test classification recorded per file: row 02's module stays characterization, rows 06, 07, 08, 11, 14 carry no taxonomy marker and are outside CLASSIFIED_AREAS, so the taxonomy gate does not apply; row 14's file is a characterization file whose two added cases are new-behavior pins. Intermediate red caused by pins a later member flips was accepted and logged. |
+| 2 | Phase 2: FTS5 definition comparison and functional probes | Completed | 20261129-144409 | 20261129-144409 | FTS5 text comparison, trigger SQL, functional probes, empty-index not ready Implemented: the FTS5 virtual table is compared by normalized stored text, trigger bodies are compared, the functional insert, update, and delete probe runs on a scratch apply so readiness never writes, and an empty FTS index over rows is FAILED, which is the level that blocks Ready. Batch-end confirmation on scratch databases: canonical shape accepted, plain table named chunks_fts refused with `mdq.sqlite.chunks_fts: definition differ`, no-op trigger bodies refused with `mdq.sqlite.chunks: triggers differ`. Rows 04, 05, 06, 07, 11, 14, 20 plus the companion coverage of rows 09, 10, 12, 13. |
+| 3 | Phase 3: canonical identity and snapshot component | Completed | 20261129-144409 | 20261129-144409 | Identity from canonical DDL; snapshot component added Canonical DDL text and the identity live in scripts/shared/mdq_schema.py, so the mdq entry point and the snapshot builder read one source; mdq_schema_id is SHA-256 over the normalized text. The snapshot gains mdq_schema as the sixth component and mismatching_components names it, including the missing-key case for a legacy five-component snapshot. db_schema.py keeps _CREATE_STATEMENTS as an alias because tests/mcp_servers/mdq/test_schema_validation_per_database.py imports it. |
+| 4 | Phase 4: readiness vocabulary and runbook alignment | Completed | 20261129-144409 | 20261129-144409 | Mapping onto the closed vocabulary; docs alignment Docs aligned with no new vocabulary: the condition-to-state mapping is recorded once in the health-reasons doc (healthy to ok, rebuild_in_progress, degraded, inconsistent to degraded, failed to unavailable), mcp_04_04_mdq.md cross-references it, the db_03 runbook row states the readiness verification on top of the existing counts-based step and cross-references db_07 section 11, and db_09 names the sixth component. Citation corrections were content-based: mcp_health_contract.py constants and the closed set are 34-41, the db_09 code citations are docstring 7-25 and COMPONENT_KEYS 49-56, the Ready rule is result_dto.py:98, and the mcp_04_04_mdq bullet is at 133 under the heading at 128. |
+| 5 | Phase 5: recovery verification and full validation | Completed | 20261129-144409 | 20261129-144409 | Scratch-database recovery run; deploy pre-flight check; full validation Scratch runbook run (/tmp/opencode/recovery_mdq_run.py): stop, refuse, archive and quarantine sidecars, delete, recreate from the canonical statements, re-index two Markdown sources, verify. Gate accepts the canonical shape; refuses the plain-table chunks_fts and the no-op trigger bodies; after recreation the gate accepts, the condition is healthy, the functional probe returns no finding, counts 2 documents / 3 chunks / 3 FTS rows match the sources, and the published identity is afbb67aafde5611ef5d644575a06bea8ab33823a760b11c894b82773512153c8. Scratch rag deploy pre-flight (/tmp/opencode/preflight_rag.py): baseline and spaced declaration accept, plain stand-in and tokenizer drift refuse; nothing was run against a database under /opt/llm/. Full suite: 16507 passed, 4 skipped. Diff coverage 93% against master, above the 90 gate. Fast gates pass (base master), mypy clean (484 files), lint-imports 6 contracts kept. Test gap recorded: the rebuild_in_progress, degraded, and inconsistent condition branches have no pins and the probe row-mismatch branch is uncovered (diff-cover missing lines 109, 203, 212, 215-217, 305, 311, 316, 318); the docs state those rows as the mapping as the code applies it. Pre-existing unrelated red in tests/integration/test_call_state_matrix_across_processes.py (16 args_hash TypeErrors) is excluded by the integration marker. Post-implementation stale_detector findings on the archived documents are tool artifacts: the tool compares citations against the changed worktree, so renamed symbols and shifted lines that the documents describe as the change are reported. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -236,22 +236,22 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261128-003946_01_scripts_mcp_servers_mdq_db_schema.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_02_scripts_shared_schema_fingerprint.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_03_scripts_shared_execution_snapshot.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_04_scripts_mcp_servers_mdq_health_check.py.md` | 2, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_05_scripts_mcp_servers_mdq_mdq_security_validation.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_06_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_07_tests_mcp_servers_mdq_test_mdq_fts_trigger_sync.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_08_tests_mcp_servers_mdq_test_mdq_schema_identity.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_11_tests_mcp_servers_mdq_test_mdq_health.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_14_tests_mcp_servers_mdq_test_db_schema.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_15_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_16_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_17_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_18_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_19_scripts_shared_mdq_schema.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-003946_20_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 2 | Procedure | Pending | — | — |
+| `implementations/20261128-003946_01_scripts_mcp_servers_mdq_db_schema.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_02_scripts_shared_schema_fingerprint.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_03_scripts_shared_execution_snapshot.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_04_scripts_mcp_servers_mdq_health_check.py.md` | 2, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_05_scripts_mcp_servers_mdq_mdq_security_validation.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_06_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_07_tests_mcp_servers_mdq_test_mdq_fts_trigger_sync.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_08_tests_mcp_servers_mdq_test_mdq_schema_identity.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_11_tests_mcp_servers_mdq_test_mdq_health.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_14_tests_mcp_servers_mdq_test_db_schema.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_15_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_16_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_17_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_18_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_19_scripts_shared_mdq_schema.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-003946_20_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

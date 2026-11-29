@@ -194,10 +194,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization tests first | In Progress | — | — | Partial state confirmed on current code before behavior change |
-| 2 | Phase 2: caller-owned transaction | In Progress | — | — | Writers and delete helpers stop committing; state written inside the transaction after postconditions |
-| 3 | Phase 3: non-retryable classification | In Progress | — | — | Declared policy and reference data move together |
-| 4 | Phase 4: documentation and full validation | In Progress | — | — | mdq doc statements; store-failure refusal tests; full validation sequence |
+| 1 | Phase 1: characterization tests first | Completed | — | 20261129-103008 | Partial state confirmed on current code before behavior change |
+| 2 | Phase 2: caller-owned transaction | Completed | — | 20261129-103008 | Writers and delete helpers stop committing; state written inside the transaction after postconditions |
+| 3 | Phase 3: non-retryable classification | Completed | — | 20261129-103008 | Declared policy and reference data move together |
+| 4 | Phase 4: documentation and full validation | Completed | — | 20261129-103008 | mdq doc statements; store-failure refusal tests; full validation sequence |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -207,17 +207,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261128-002340_01_scripts_mcp_servers_mdq_index_write.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_02_scripts_mcp_servers_mdq_index_delete.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_03_scripts_mcp_servers_mdq_indexer.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_04_scripts_mcp_servers_mdq_mdq_tools.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_05_scripts_shared_tool_constants.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_08_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_09_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_10_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_11_tests_shared_test_tool_constants.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_12_tests_mcp_servers_test_mcp_dispatch.py.md` | 3, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-002340_13_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261128-002340_01_scripts_mcp_servers_mdq_index_write.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_02_scripts_mcp_servers_mdq_index_delete.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_03_scripts_mcp_servers_mdq_indexer.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_04_scripts_mcp_servers_mdq_mdq_tools.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_05_scripts_shared_tool_constants.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_08_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_09_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_10_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_11_tests_shared_test_tool_constants.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_12_tests_mcp_servers_test_mcp_dispatch.py.md` | 3, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-002340_13_docs_22_mcp_mcp_04_04_mdq.md.md` | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
