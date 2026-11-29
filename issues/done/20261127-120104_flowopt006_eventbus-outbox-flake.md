@@ -20,7 +20,7 @@ Identify what the test waits for, replace the wait with a deterministic conditio
 
 ## Target Files or Areas
 - `tests/eventbus/test_eventbus_dlq_outbox.py`
-- `scripts/eventbus/dlq.py`
+- `scripts/eventbus/dlq.py` (read only: no change needed, see Unresolved Questions)
 
 ## Required Changes
 - Read the test and the DLQ outbox generation path it exercises; list every time-based or ordering assumption.
@@ -49,7 +49,7 @@ N/A: test change; if production code changes, the eventbus persistence document 
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether the race is in the test or in the outbox generation path.
+- Answered 2026-11-29 (issue-to-plan): the race is in the test. Its first lifespan runs the real periodic `_dlq_loop`; under load that loop's first cycle writes the artifact and is cancelled before completing the row, so the explicit cycle in the second lifespan takes the idempotence branch and reports `generated == 0` (reproduced 5 of 100 runs under load; 0 of 80 with the loop suppressed). `scripts/eventbus/dlq.py` needs no change.
 
 ## AI Implementation Instruction
 Reproduce first. If the race is in production code, report it before changing `scripts/`.

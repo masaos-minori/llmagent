@@ -375,8 +375,14 @@ def test_restart_with_pending_rows(
     db1 = open_db(str(tmp_path / "eventbus.sqlite"))
 
     async def _no_loop(app: Any) -> None:
-        """Suspend the periodic loop: the test drives the first cycle explicitly."""
+        """Suspend the periodic loop: the test drives the only cycle explicitly.
 
+        Both lifespans run without it. The loop's first cycle can write the artifact
+        between promotion and shutdown; the explicit cycle of the second lifespan then
+        takes the idempotence branch and reports `generated == 0` under load.
+        """
+
+    monkeypatch.setattr(eb_app, "_dlq_loop", _no_loop)
     with TestClient(eb_app.app) as c1:
         c1.headers["Authorization"] = eventbus_auth_headers("publisher")[
             "Authorization"
@@ -388,8 +394,7 @@ def test_restart_with_pending_rows(
 
     # Shut down (dlq_task is joined on lifespan shutdown) and start a new lifespan:
     # the pending row survives; the first explicit cycle on a fresh connection
-    # processes it. The periodic loop is suspended so the cycle is test-driven.
-    monkeypatch.setattr(eb_app, "_dlq_loop", _no_loop)
+    # processes it. The periodic loop stays suspended so the cycle is test-driven.
     with TestClient(eb_app.app) as c2:
         db2 = open_db(str(tmp_path / "eventbus.sqlite"))
         assert _outbox_row(db2, ev["event_id"])["status"] == "pending"
