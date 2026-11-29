@@ -129,6 +129,8 @@ report's Execution Status table. This update is never itself a claim about curre
 source that Step 3a's Adversarial Verification would need to re-check on a later
 cycle.
 
+**Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/set_execution_status.py {path} --all --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
+
 **Row mapping.** The procedure document's own table has the four rows of
 `templates/implementation-procedure.md`, numbered independently of this workflow's Steps:
 
@@ -338,7 +340,7 @@ changes that are not this cycle's: stop and report
 (`skills/git-commit-and-sync/workflow.md` Phase 6), so re-check before deciding. A path
 listed in the Notes of a member of the same Plan whose row 3 is `In Progress` counts as
 changed by an earlier cycle of this batch, including a cycle of an earlier session
-(Multi-file processing > Batch mode (plan batch), Resume).
+(Multi-file processing > Batch mode (plan batch), Resume). A path in the `Files:` note of this procedure's own row 1 (Progress recording, reduced cadence) counts the same way.
 
 Implement the feature per the (possibly corrected) procedure, applying the guidance
 loaded in Step 0 from `skills/python-implementation/SKILL.md` and
