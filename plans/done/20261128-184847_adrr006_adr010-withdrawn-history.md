@@ -176,9 +176,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Convert the ADR-010 body in `docs/10_adr/adr_02_06_010_rag-fallback.md` and register the Part 3 entry in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | In Progress | — | — | One commit: conversion plus registration |
-| 2 | Close the Part 3 entry in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` after the checkers pass and re-point the citation in `docs/21_rag/rag_01_system_overview.md` | In Progress | — | — | Blocked on the step 1 checkers passing |
-| 3 | Run the Validation plan commands and confirm no `scripts/` or `config/` change | Pending | — | — | No deploy hand-off applies |
+| 1 | Convert the ADR-010 body in `docs/10_adr/adr_02_06_010_rag-fallback.md` and register the Part 3 entry in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Completed | 2026-11-29 | 2026-11-29 | One commit: conversion plus registration |
+| 2 | Close the Part 3 entry in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` after the checkers pass and re-point the citation in `docs/21_rag/rag_01_system_overview.md` | Completed | 2026-11-29 | 2026-11-29 | The six checkers passed in commit f87cbfa9a; the entry was removed in the closing commit |
+| 3 | Run the Validation plan commands and confirm no `scripts/` or `config/` change | Completed | 2026-11-29 | 2026-11-29 | No deploy hand-off applies |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

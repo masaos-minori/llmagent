@@ -422,21 +422,7 @@ An item is removed from this active inventory once it is resolved (exactly one n
 
 ### Active Items
 
-#### CSC-002
-
-- **ID:** CSC-002
-- **Decision target:** The authority for the current production claim that RAG HTTP delegation (`rag_query_service_url`) is not used, and the decision wording of the Withdrawn ADR-010
-- **Claim type:** Present-behavior claim retained in a Withdrawn ADR
-- **Canonical source:** `docs/00_governance/governance_01_documentation-policy.md` `Withdrawn` rule (`:284-286`) and ADR-004 Decision Group 10 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md:350`, INV-15 at `:236`)
-- **Conflicting source or evidence:** `docs/10_adr/adr_02_06_010_rag-fallback.md` Summary, Context, Assumptions, Decision Details 1 to 10 and 12 to 13, Consequences, Failure Policy, Data Ownership and Persistence, Verification, and Review Triggers still read as live rules, and `docs/21_rag/rag_01_system_overview.md:180` cites ADR-010 as the authority for a current production claim
-- **Conflict category:** Canonical source conflict: a Withdrawn ADR with surviving present-tense decision wording cited as authority for a current claim
-- **Impact:** Readers take the withdrawn fallback decision and the delegation claim it states as current policy, although the current rule is owned by ADR-004 and the rejected-keys rule in the configuration reference
-- **Severity:** Medium
-- **Blocking status:** Non-blocking
-- **Required action:** Rewrite the ADR-010 body sections listed above in the past tense with a non-normative `## Status` declaration and invariant and manual-review framing sentences, and re-point the `docs/21_rag/rag_01_system_overview.md` citation to ADR-004 Decision Group 10 and the configuration-reference rejected-keys rule
-- **Owner:** Repository owner
-- **Validation evidence:** Pending: `uv run python tools/check_adr_structure.py`, `uv run python tools/check_adr_reference.py`, `uv run python tools/check_adr_preservation.py`, `uv run python tools/check_adr_authority.py`, `uv run python tools/check_canonical_source_conflicts.py`, `uv run python tools/check_canonical_source_registry.py`
-- **Status**: investigating
+No active Canonical Source Conflict items remain.
 
 ## Part 4: Configuration Drift
 
