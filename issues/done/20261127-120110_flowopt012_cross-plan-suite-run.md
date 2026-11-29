@@ -46,7 +46,7 @@ Yes. The batch mode section.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether the owner accepts sharing across Plans, and under which conditions.
+- Decided 2026-11-29 (owner, asked by issue-to-plan): sharing across Plans is accepted when (1) no member Plan changes `scripts/` or `config/`, (2) every member's targeted tests passed, (3) each member's changed files are in its Notes, and (4) one run follows the last member; a failure is attributed by the failing test's module and imports against the Notes lists, and an unattributable one is reported and asked about, never rolled back on a guess.
 
 ## AI Implementation Instruction
 Write the decided text; do not decide the policy yourself.

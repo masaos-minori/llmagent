@@ -46,7 +46,7 @@ Yes. The Progress recording section.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether the owner accepts the lower recovery granularity for these procedures.
+- Decided 2026-11-29 (owner, asked by issue-to-plan): accepted, with the start write listing the target files in Notes so an interrupted run can tell its own edits from another session's (Step 3d). Verified: the ceiling is 42112 B, not 42118 B (headroom 1931 B), and recent cycles already wrote only a completion `--all`.
 
 ## AI Implementation Instruction
 Do not decide the policy yourself; write the accepted text only after the owner decides.

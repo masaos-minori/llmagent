@@ -54,7 +54,7 @@ Yes. The listed skill files.
 - Optional: issues/20261127-120106_flowopt008_markdown-section-move-tool.md (a verified move tool), and issues/20261127-120059_flowopt001_skill-size-fallout-check.md (headroom reporting).
 
 ## Unresolved Questions
-- `不明`: how to count section use per cycle from the archived documents.
+- Answered 2026-11-29 (issue-to-plan, owner-approved scope): only triggers with a trace in the archive can be counted (standalone unknown or risk files 34 of 3202 Plans, release units 166 of 3202, gated procedures 56 of 10897, superseded 41 of 10897, Path B 467 of 1106); most conditional sections leave no trace, so the Plan moves only the Step 6 standalone-file mechanics of `issue-to-plan` (about 1500 B net) and does not touch the other phases. The ceilings of the other base files are unchanged.
 
 ## AI Implementation Instruction
 Measure before moving. Stop and report if a section's trigger frequency cannot be established.
