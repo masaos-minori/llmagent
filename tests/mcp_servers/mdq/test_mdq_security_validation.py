@@ -25,6 +25,7 @@ from mcp_servers.mdq.mdq_security_validation import (
     validate_mdq_security,
 )
 from mcp_servers.mdq.startup_config import StartupConfig
+from shared.mdq_schema import MDQ_CREATE_STATEMENTS
 from shared.security.posture_contract import (
     COMMON_CHECK_IDS,
     REQUIRED_CHECK_IDS,
@@ -60,33 +61,18 @@ EMPTY_INDEX_STATS = {"document_count": 4, "chunk_count": 5, "fts_row_count": 0}
 
 
 def _create_db(tmp_path: Path) -> str:
-    """Create the smallest schema check_health() accepts: tables, triggers, FTS5 probe column."""
+    """Create the database from the canonical mdq statements, not from a copy of them.
+
+    The plain-table `chunks_fts` and the no-op trigger stubs this fixture used before are shapes the
+    definition comparison refuses, so the health tests that read the posture could only pass while the
+    comparison was a name check. The fixture now applies the canonical statements, which is the shape the
+    health path accepts.
+    """
     path = str(tmp_path / "mdq_security_test.sqlite")
     conn = sqlite3.connect(path)
     try:
-        conn.execute(
-            "CREATE TABLE documents (doc_id TEXT PRIMARY KEY, source_path TEXT, mtime_ns "
-            "INTEGER, size_bytes INTEGER, path_mtime_fingerprint TEXT, "
-            "source_content_hash TEXT, indexed_at REAL)"
-        )
-        conn.execute(
-            "CREATE TABLE chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, "
-            "source_path TEXT, content TEXT, original_char_count INTEGER, is_truncated INTEGER, "
-            "section_content_hash TEXT, content_hash TEXT, indexed_at REAL)"
-        )
-        conn.execute(
-            "CREATE TABLE chunks_fts (rowid INTEGER PRIMARY KEY, chunks_fts TEXT, "
-            "normalized_content TEXT, source_path TEXT)"
-        )
-        conn.execute(
-            "CREATE TRIGGER chunks_ai AFTER INSERT ON chunks BEGIN SELECT 1; END"
-        )
-        conn.execute(
-            "CREATE TRIGGER chunks_ad AFTER DELETE ON chunks BEGIN SELECT 1; END"
-        )
-        conn.execute(
-            "CREATE TRIGGER chunks_au AFTER UPDATE ON chunks BEGIN SELECT 1; END"
-        )
+        for statement in MDQ_CREATE_STATEMENTS:
+            conn.execute(statement)
         conn.commit()
     finally:
         conn.close()
@@ -284,18 +270,19 @@ class TestSchemaValid:
 
 
 class TestIndexAvailable:
-    """An empty FTS index over existing documents is a finding, not a policy violation."""
+    """An empty FTS index over existing documents is a failure, which is what blocks readiness (AC-4)."""
 
     def test_missing_stats_are_not_applicable(self, tmp_path: Path) -> None:
         result = _results(tmp_path, index_stats=None)["server.index_available"]
         assert result.status is SecurityCheckStatus.NOT_APPLICABLE
         assert result.reason_code == REASON_NOT_APPLICABLE
 
-    def test_empty_index_over_documents_is_a_warning(self, tmp_path: Path) -> None:
+    def test_empty_index_over_documents_is_failed(self, tmp_path: Path) -> None:
+        """Only FAILED blocks Ready, so the case that reported WARNING had to move (AC-4)."""
         result = _results(tmp_path, index_stats=EMPTY_INDEX_STATS)[
             "server.index_available"
         ]
-        assert result.status is SecurityCheckStatus.WARNING
+        assert result.status is SecurityCheckStatus.FAILED
         assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
 
     def test_empty_database_is_ok(self, tmp_path: Path) -> None:
@@ -350,7 +337,7 @@ class TestConfigView:
 
 
 class TestPostureOutcome:
-    """validated and ready follow the checks, and an audit-only finding stays non-fatal."""
+    """validated and ready follow the checks, and a FAILED check blocks both (AC-4)."""
 
     def test_healthy_config_is_validated_and_ready(self, tmp_path: Path) -> None:
         posture = _posture(tmp_path)
@@ -363,12 +350,13 @@ class TestPostureOutcome:
         assert posture.validated is False
         assert posture.ready is False
 
-    def test_empty_index_warning_keeps_the_posture_validated(
+    def test_empty_index_failure_makes_the_posture_not_ready(
         self, tmp_path: Path
     ) -> None:
+        """The check moved to FAILED, so the posture cannot report validated or ready (AC-4)."""
         posture = _posture(tmp_path, index_stats=EMPTY_INDEX_STATS)
-        assert posture.validated is True
-        assert posture.ready is True
+        assert posture.validated is False
+        assert posture.ready is False
 
     def test_no_message_carries_a_secret_value(self, tmp_path: Path) -> None:
         startup = _startup(

@@ -45,6 +45,7 @@ _SNAP = {
     "config_hash": "cafef00d",
     "schema_versions": "rag=17;skill=8",
     "dedup": "gen=1;schema=deadbeef",
+    "mdq_schema": "deadbeef",
 }
 
 

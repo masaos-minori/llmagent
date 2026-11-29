@@ -1,9 +1,9 @@
 """tests/test_mdq_schema_migration.py
 Unit tests for mdq-mcp document/chunks schema migration.
 
-The fixture shape comes from the canonical DDL constants, so the fixture cannot drift from the shape
-`create_production_tables()` validates (REQ-001, REQ-002). The FTS5 definition and its trigger stubs
-are mdqmcp006's scope and stay as they are here.
+The fixture shape comes from the canonical DDL constants in `scripts/shared/mdq_schema.py`, so the
+fixture cannot drift from the shape `create_production_tables()` validates (REQ-001, REQ-002). The FTS5
+definition and its trigger stubs are mdqmcp006's scope and stay as they are here.
 
 Requirement source: `issues/20261119-142126_mdqmcp004_mdq-file-identity-stale.md` (REQ-001, REQ-002).
 """
@@ -16,9 +16,9 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from mcp_servers.mdq.db_schema import _CHUNKS_DDL, _DOCUMENTS_DDL
 from mcp_servers.mdq.mdq_models import StatsRequest
 from mcp_servers.mdq.mdq_service import MdqService
+from shared.mdq_schema import _CHUNKS_DDL, _DOCUMENTS_DDL
 
 from tests.mcp_servers.mdq._startup import make_startup
 

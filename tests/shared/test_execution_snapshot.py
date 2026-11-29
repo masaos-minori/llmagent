@@ -2,13 +2,16 @@
 
 Covers the component-keyed build, snapshot equality, per-component mismatch
 reporting, missing DEPLOYED_REV tolerance, cross-process/cross-cwd
-determinism, and the mcpdl002 dedup identity component (gen rollover, swap,
-absent). SQLite fixtures are file-backed with a committed header because
-schema_versions reads the file header (offset 28), which :memory: DBs lack.
+determinism, the mcpdl002 dedup identity component (gen rollover, swap,
+absent), and the mdqmcp006 mdq schema identity component (canonical-text value
+and its mismatch naming). SQLite fixtures are file-backed with a committed
+header because schema_versions reads the file header (offset 28), which
+:memory: DBs lack.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -17,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from shared import mdq_schema
 from shared.execution_snapshot import (
     COMPONENT_KEYS,
     build_execution_snapshot,
@@ -28,6 +32,7 @@ from shared.mcp_dedup import (
     DedupStore,
     resolve_store,
 )
+from shared.schema_fingerprint import normalize_ddl
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT_TYPE = dict[str, str]
@@ -124,6 +129,14 @@ class TestBuild:
         snap = _build(fx, db_paths=None)
         assert snap["schema_versions"] == "rag=7;session=3;workflow=1"
 
+    def test_mdq_component_carries_the_canonical_identity(
+        self, fx: dict[str, Any]
+    ) -> None:
+        # The component is the shared module's identity, not a DB header read.
+        snap = _build(fx)
+        assert snap["mdq_schema"] == mdq_schema.mdq_schema_id
+        assert len(snap["mdq_schema"]) == 64
+
 
 class TestEquality:
     def test_identical_inputs_are_equal(self, fx: dict[str, Any]) -> None:
@@ -179,6 +192,24 @@ class TestPerComponentMismatch:
         fx["deploy_rev"].write_text(json.dumps({"commit": "def456abc123"}))
         other = _build(fx)
         assert mismatching_components(base, other) == ["deployed_rev", "git_sha"]
+
+    def test_canonical_shape_change_flags_only_mdq_schema(
+        self, fx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        base = _build(fx)
+        # One added statement is a shape change, so the identity changes; a
+        # formatting-only difference does not (row 2 normalization).
+        variant_ddl = (
+            mdq_schema.MDQ_CANONICAL_DDL + ";\nCREATE INDEX mdq_probe ON chunks(doc_id)"
+        )
+        variant_id = hashlib.sha256(
+            normalize_ddl(variant_ddl).encode("utf-8")
+        ).hexdigest()
+        assert variant_id != mdq_schema.mdq_schema_id
+        monkeypatch.setattr(mdq_schema, "mdq_schema_id", variant_id)
+        other = _build(fx)
+        assert other["mdq_schema"] == variant_id
+        assert mismatching_components(base, other) == ["mdq_schema"]
 
     def test_no_difference_returns_empty_list(self, fx: dict[str, Any]) -> None:
         assert mismatching_components(_build(fx), _build(fx)) == []

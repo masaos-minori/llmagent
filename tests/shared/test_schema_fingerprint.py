@@ -85,7 +85,15 @@ def _apply_full_ddl(ddl: str, *, load_vec_extension: bool) -> sqlite3.Connection
 
 
 def _virtual_base_names(ddl: str) -> set[str]:
-    return set(schema_fingerprint._strip_virtual_statements(ddl)[1])
+    """Return the virtual bases the canonical DDL declares (plan row 9)."""
+    bases = schema_fingerprint._strip_virtual_statements(ddl)[1]
+    return {name for name, _definition in bases}
+
+
+def _fts5_bases(ddl: str) -> set[str]:
+    """Return the virtual bases whose module is FTS5, the ones compared by text (row 9)."""
+    bases = schema_fingerprint._strip_virtual_statements(ddl)[1]
+    return {name for name, definition in bases if definition}
 
 
 class TestCanonicalBuildsPass:
@@ -99,16 +107,19 @@ class TestCanonicalBuildsPass:
             conn.close()
 
     @pytest.mark.parametrize("domain", ["rag", "session"])
-    def test_virtual_tables_satisfied_by_name_without_extension(
-        self, domain: str
-    ) -> None:
-        """Plain stand-in tables with the virtual names satisfy the name-only
-        requirement — the stdlib-only fallback provisioning shape."""
+    def test_virtual_bases_are_satisfied_without_extension(self, domain: str) -> None:
+        """The stdlib-only fallback provisioning shape: an FTS5 base is satisfied by the
+        definition text the stdlib module can create, while an extension-backed base is
+        satisfied by its name alone."""
         ddl = _canonical_ddls()[domain]
         conn = schema_fingerprint.apply_ddl_in_memory(ddl)
+        bases = schema_fingerprint._strip_virtual_statements(ddl)[1]
         try:
-            for name in _virtual_base_names(ddl):
-                conn.execute(f"CREATE TABLE {name} (id INTEGER PRIMARY KEY)")  # nosec B608 — names from the canonical DDL
+            for name, definition in bases:
+                if definition:
+                    conn.execute(definition)  # nosec B608 — text from the canonical DDL
+                else:
+                    conn.execute(f"CREATE TABLE {name} (id INTEGER PRIMARY KEY)")  # nosec B608 — names from the canonical DDL
             schema_fingerprint.assert_matches(conn, ddl, label=domain)
         finally:
             conn.close()
@@ -165,11 +176,53 @@ class TestDomainShape:
         finally:
             conn.close()
 
-    def test_rag_virtual_bases_are_name_only(self) -> None:
+    def test_rag_fts5_base_carries_text_and_vec0_stays_name_only(self) -> None:
+        """The FTS5 base is compared by text, the extension-backed base by name (REQ-001)."""
         expected = schema_fingerprint.expected_fingerprint(build_rag_schema_sql(DIMS))
         names = {str(entry[0]): entry for entry in expected}
-        for base in ("chunks_vec", "chunks_fts"):
-            assert names[base] == (base, (), (), (), (), ())
+        fts = names["chunks_fts"]
+        assert "using fts5" in str(fts[1])
+        assert fts[2:] == ((), (), (), ())
+        assert names["chunks_vec"] == ("chunks_vec", "", (), (), (), ())
+
+    def test_every_domain_compares_its_fts5_bases_by_text(self) -> None:
+        """The split is per module: an FTS5 base carries its definition text, every other
+        virtual base stays the name-only marker (REQ-001)."""
+        for domain, ddl in _canonical_ddls().items():
+            entries = schema_fingerprint.expected_fingerprint(ddl)
+            names = {str(entry[0]): entry for entry in entries}
+            for base in _fts5_bases(ddl):
+                assert "using fts5" in str(names[base][1]), f"{domain}:{base}"
+            for base in _virtual_base_names(ddl) - _fts5_bases(ddl):
+                assert names[base][1] == "", f"{domain}:{base}"
+
+    def test_plain_table_named_chunks_fts_is_refused(self) -> None:
+        """AC-1: the name alone no longer satisfies the canonical FTS5 definition."""
+        ddl = build_rag_schema_sql(DIMS)
+        conn = schema_fingerprint.apply_ddl_in_memory(ddl)
+        try:
+            conn.execute("CREATE TABLE chunks_vec (id INTEGER PRIMARY KEY)")  # nosec B608 — name from the canonical DDL
+            conn.execute("CREATE TABLE chunks_fts (id INTEGER PRIMARY KEY)")
+            with pytest.raises(RuntimeError, match="definition differ") as excinfo:
+                schema_fingerprint.assert_matches(conn, ddl, label="rag")
+            assert "chunks_fts" in str(excinfo.value)
+        finally:
+            conn.close()
+
+    def test_name_only_base_is_still_satisfied_by_a_plain_stand_in(self) -> None:
+        """The pin for the extension-backed case: a stand-in table satisfies `vec0`."""
+        ddl = build_rag_schema_sql(DIMS)
+        conn = schema_fingerprint.apply_ddl_in_memory(ddl)
+        try:
+            conn.execute("CREATE TABLE chunks_vec (id INTEGER PRIMARY KEY)")
+            conn.execute(
+                "CREATE VIRTUAL TABLE chunks_fts USING fts5("
+                "content, content = 'chunks', content_rowid = 'chunk_id', "
+                "tokenize = 'unicode61')"
+            )
+            schema_fingerprint.assert_matches(conn, ddl, label="rag")
+        finally:
+            conn.close()
 
     @requires_vec_extension
     def test_rag_real_virtual_tables_compare_by_name_and_shadows_are_omitted(
@@ -322,6 +375,86 @@ class TestDomainDriftRefusals:
         )
         message = self._refuses(canonical, drifted, "workflow")
         assert "unexpected table 'workflow_extra'" in message
+
+
+class TestFts5DefinitionDriftRefusals:
+    """Each case creates one drifted FTS5 definition on a scratch apply of the canonical
+    non-virtual DDL and asserts refusal against the canonical definition (REQ-001, AC-2).
+    FTS5 comes from the standard library, so no extension is loaded in this class.
+    """
+
+    def _refuses(self, fts_statement: str, *, label: str = "rag") -> str:
+        canonical = build_rag_schema_sql(DIMS)
+        conn = schema_fingerprint.apply_ddl_in_memory(canonical)
+        try:
+            # The extension-backed base is satisfied by its name alone, so the refusal
+            # under test is the FTS5 definition and nothing else.
+            conn.execute("CREATE TABLE chunks_vec (id INTEGER PRIMARY KEY)")  # nosec B608 — name from the canonical DDL
+            conn.execute(fts_statement)
+            with pytest.raises(RuntimeError) as excinfo:
+                schema_fingerprint.assert_matches(conn, canonical, label=label)
+        finally:
+            conn.close()
+        message = str(excinfo.value)
+        assert label in message
+        assert schema_fingerprint.REFUSAL_MESSAGE in message
+        assert "definition differ" in message
+        return message
+
+    def test_tokenizer_drift_refuses(self) -> None:
+        message = self._refuses(
+            "CREATE VIRTUAL TABLE chunks_fts USING fts5(content, content = 'chunks', "
+            "content_rowid = 'chunk_id', tokenize = 'porter unicode61')"
+        )
+        assert "porter unicode61" in message
+
+    def test_column_list_drift_refuses(self) -> None:
+        message = self._refuses(
+            "CREATE VIRTUAL TABLE chunks_fts USING fts5(normalized_content, "
+            "content = 'chunks', content_rowid = 'chunk_id', tokenize = 'unicode61')"
+        )
+        assert "normalized_content" in message
+
+    def test_option_drift_refuses(self) -> None:
+        message = self._refuses(
+            "CREATE VIRTUAL TABLE chunks_fts USING fts5(content, content = 'chunks', "
+            "content_rowid = 'rowid', tokenize = 'unicode61')"
+        )
+        assert "content_rowid = 'rowid'" in message
+
+    def test_formatting_only_difference_does_not_refuse(self) -> None:
+        """The same definition written with different spacing, comments, or line breaks
+        compares equal, so the identity and the comparison agree on formatting (AC-2)."""
+        canonical = build_rag_schema_sql(DIMS)
+        conn = schema_fingerprint.apply_ddl_in_memory(canonical)
+        try:
+            conn.execute("CREATE TABLE chunks_vec (id INTEGER PRIMARY KEY)")  # nosec B608 — name from the canonical DDL
+            conn.execute(
+                "CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts  USING fts5(\n"
+                "    content,\n"
+                "    content = 'chunks',  -- re-written spacing\n"
+                "    content_rowid = 'chunk_id',\n"
+                "    tokenize = 'unicode61'\n"
+                ");"
+            )
+            schema_fingerprint.assert_matches(conn, canonical, label="rag")
+        finally:
+            conn.close()
+
+    def test_punctuation_spacing_does_not_refuse(self) -> None:
+        """`fts5(content` and `fts5( content` are the same definition, and so are
+        `content,` and `content ,` (AC-2)."""
+        canonical = build_rag_schema_sql(DIMS)
+        conn = schema_fingerprint.apply_ddl_in_memory(canonical)
+        try:
+            conn.execute("CREATE TABLE chunks_vec (id INTEGER PRIMARY KEY)")  # nosec B608 — name from the canonical DDL
+            conn.execute(
+                "CREATE VIRTUAL TABLE chunks_fts USING fts5(content , "
+                "content = 'chunks' , content_rowid = 'chunk_id' , tokenize = 'unicode61');"
+            )
+            schema_fingerprint.assert_matches(conn, canonical, label="rag")
+        finally:
+            conn.close()
 
 
 class TestStatementSplitting:

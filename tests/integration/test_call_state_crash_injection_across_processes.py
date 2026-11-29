@@ -52,6 +52,7 @@ _SNAPSHOT = {
     "config_hash": "cafef00d",
     "schema_versions": "rag=17;skill=8",
     "dedup": "gen=1;schema=deadbeef",
+    "mdq_schema": "deadbeef",
 }
 # A past seed is the deterministic way to reach an expired lease: the claim is decided at
 # the seeded time, where the fixture's lease is still live, and the same row is read as

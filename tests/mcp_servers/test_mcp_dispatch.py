@@ -158,8 +158,8 @@ class TestDispatchIdempotencyCache:
             "_tool_retry_policies",
             {
                 "write_file": "same_logical_call_only",
-                "index_paths": "same_logical_call_only",
-                "refresh_index": "same_logical_call_only",
+                "index_paths": "never",
+                "refresh_index": "never",
             },
         )
         yield
@@ -230,8 +230,9 @@ class TestDispatchIdempotencyCache:
         assert len(_duplicate_cache) == 1
 
     @pytest.mark.asyncio
-    async def test_keyed_mdq_duplicate_is_deduplicated(self) -> None:
-        """MDQ index_paths/refresh_index dedup via the canonical set (REQ-002)."""
+    async def test_keyed_mdq_call_is_refused_in_the_degraded_path(self) -> None:
+        """MDQ index_paths/refresh_index are declared `never` (REQ-005), so in the storeless path the
+        refusal comes before the overlay comparison and no keyed duplicate is served (REQ-001, REQ-007)."""
 
         calls: list[int] = []
 
@@ -248,10 +249,12 @@ class TestDispatchIdempotencyCache:
             r2 = await dispatch_tool(
                 {tool: handler}, tool, {"p": "a"}, context=_ctx(key)
             )
-            assert not r1.is_error and not r2.is_error
-            assert r1.output == r2.output == "indexed"
-        assert len(calls) == 2  # once per tool; both keyed duplicates served
-        assert len(_duplicate_cache) == 2
+            assert r1.is_error and r2.is_error
+            assert r1.error_type == r2.error_type == "dedup_store_error"
+        assert (
+            len(calls) == 0
+        )  # refused before the handler runs, so nothing is recorded
+        assert len(_duplicate_cache) == 0
 
     @pytest.mark.asyncio
     async def test_same_key_different_tool_rejected(self) -> None:
@@ -1003,6 +1006,54 @@ class TestDurableDedup:
         assert r2.is_error
         assert r2.error_type == "dedup_store_error"
         assert len(calls2) == 0
+
+    @pytest.mark.asyncio
+    async def test_store_failure_refuses_index_paths(
+        self, durable: dict, monkeypatch: Any
+    ) -> None:
+        """`index_paths` is declared `never`, so store acquisition failure refuses it with
+        dedup_store_error instead of degrading to the overlay (REQ-005, AC-3)."""
+        calls: list[int] = []
+
+        def _boom(*a: Any, **kw: Any) -> None:
+            raise sqlite3.OperationalError("disk is locked")
+
+        monkeypatch.setattr(durable["store"], "try_acquire_execution", _boom)
+        durable["mod"]._tool_retry_policies = {"index_paths": "never"}
+
+        r = await dispatch_tool(
+            {"index_paths": self._handler(calls)},
+            "index_paths",
+            {"p": "a"},
+            context=_ctx("k-index-paths"),
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_store_error"
+        assert len(calls) == 0
+
+    @pytest.mark.asyncio
+    async def test_store_failure_refuses_refresh_index(
+        self, durable: dict, monkeypatch: Any
+    ) -> None:
+        """`refresh_index` is declared `never`, so the same boundary refuses it with
+        dedup_store_error and the handler never runs (REQ-005, AC-3)."""
+        calls: list[int] = []
+
+        def _boom(*a: Any, **kw: Any) -> None:
+            raise sqlite3.OperationalError("disk is locked")
+
+        monkeypatch.setattr(durable["store"], "try_acquire_execution", _boom)
+        durable["mod"]._tool_retry_policies = {"refresh_index": "never"}
+
+        r = await dispatch_tool(
+            {"refresh_index": self._handler(calls)},
+            "refresh_index",
+            {"p": "a"},
+            context=_ctx("k-refresh-index"),
+        )
+        assert r.is_error
+        assert r.error_type == "dedup_store_error"
+        assert len(calls) == 0
 
     @pytest.mark.asyncio
     async def test_not_configured_fails_closed_and_degrades(

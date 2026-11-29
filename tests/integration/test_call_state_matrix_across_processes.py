@@ -53,6 +53,7 @@ _SNAPSHOT = {
     "config_hash": "cafef00d",
     "schema_versions": "rag=17;skill=8",
     "dedup": "gen=1;schema=deadbeef",
+    "mdq_schema": "deadbeef",
 }
 # Fixed values rather than wall-clock: an expired lease is seeded with a past now_epoch,
 # and the fixture's long lease keeps live-lease classification stable between the write

@@ -11,6 +11,7 @@ carries every check as OK and stays validated.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from types import MappingProxyType
 
 import pytest
@@ -18,6 +19,10 @@ from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.mdq_security_validation import build_mdq_posture
 from mcp_servers.mdq.startup_config import StartupConfig
 from shared.mcp_health_contract import HEALTH_REASON_SERVER_UNAVAILABLE
+from shared.security.result_dto import (
+    REASON_DEPENDENCY_UNREACHABLE,
+    SecurityCheckStatus,
+)
 
 
 def _let_the_module_log(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -29,6 +34,15 @@ def _unvalidated_startup() -> StartupConfig:
     """The startup result as it looks when nothing about the deployment is usable."""
     return StartupConfig(
         values=MappingProxyType({}), db_path="", auth_token="test-token"
+    )
+
+
+def _validated_startup(tmp_path: Path) -> StartupConfig:
+    """A startup result every check passes, so a posture failure can only come from one check."""
+    return StartupConfig(
+        values=MappingProxyType({"allowed_dirs": [str(tmp_path)]}),
+        db_path=str(tmp_path / "mdq.sqlite"),
+        auth_token="test-token",
     )
 
 
@@ -73,3 +87,40 @@ class TestBindGate:
         assert gate_lines, "the gate did not log a refusal"
         for expected in failed:
             assert expected in gate_lines[0]
+
+    def test_empty_index_over_rows_is_not_validated_and_refuses_bind(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        tmp_path: Path,
+    ) -> None:
+        """AC-4: an empty FTS index over rows is a FAILED check, so the gate refuses the bind."""
+        posture = build_mdq_posture(
+            _validated_startup(tmp_path),
+            db_file_present=True,
+            schema_error=None,
+            schema_checked=True,
+            index_stats={"document_count": 4, "chunk_count": 5, "fts_row_count": 0},
+        )
+        monkeypatch.setattr(mdq_server, "_security_posture", posture)
+        _let_the_module_log(monkeypatch)
+
+        # Every other check is OK on this startup, so the empty index is the only failure the gate sees.
+        assert posture.validated is False
+        index_check = {check.check_id: check for check in posture.checks}[
+            "server.index_available"
+        ]
+        assert index_check.status is SecurityCheckStatus.FAILED
+        assert index_check.reason_code == REASON_DEPENDENCY_UNREACHABLE
+
+        with pytest.raises(SystemExit) as excinfo:
+            mdq_server._enforce_posture_gate()
+
+        assert excinfo.value.code == 1
+        gate_lines = [
+            record.getMessage()
+            for record in caplog.records
+            if "refusing to bind" in record.getMessage()
+        ]
+        assert gate_lines, "the gate did not log a refusal"
+        assert "server.index_available:dependency_unreachable" in gate_lines[0]

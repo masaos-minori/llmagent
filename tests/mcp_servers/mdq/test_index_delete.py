@@ -4,9 +4,11 @@ Characterization tests for scripts/mcp_servers/mdq/index_delete.py.
 Locks current behavior of delete_file_from_index() before refactoring:
 - chunks/documents rows are removed by doc_id = sha256(str(path)).hexdigest()
 - chunks_fts stays in sync via the chunks_ad trigger (no manual FTS cleanup needed)
-- index_state rows are removed via a `LIKE 'mtime:<path>%'` prefix match
+- index_state rows are removed by the exact canonical key `mtime:<path>` (REQ-003), so a
+  key that is a literal prefix of another key does not sweep up the longer key
 - rows belonging to an unrelated doc_id / index_state key are left untouched
-- the transaction is committed (visible from a second connection to the same file)
+- the helper executes statements only and never commits; the delete becomes visible from a
+  second connection only after the caller commits (REQ-001)
 - calling with no matching rows at all is a no-op, not an error
 - the `service` argument is accepted but not read by the function body (see the
   refactor report's Proposals section -- this is characterized as-is, not endorsed)
@@ -180,22 +182,21 @@ class TestLeavesUnrelatedRowsUntouched:
         assert remaining == [(other_key,)]
 
 
-class TestIndexStateWildcardMatchIsCharacterizedAsIs:
-    """The index_state delete uses `LIKE 'mtime:<path>%'`, i.e. a trailing wildcard,
-    not an exact-key match. This test locks that current behavior; it is not an
-    endorsement -- see the refactor report's Proposals section for the associated
-    over-match risk when one path's key string is a literal prefix of another's."""
+class TestIndexStateUsesTheExactCanonicalKey:
+    """REQ-003, AC-2: the delete binds the exact canonical key. A path whose key is a
+    literal prefix of another key keeps the longer key, and `%` and `_` in a path are
+    characters, not LIKE wildcards."""
 
-    def test_trailing_wildcard_also_matches_a_longer_shared_prefix_key(
+    def test_deleting_a_file_leaves_a_longer_shared_prefix_key(
         self, tmp_path: Path
     ) -> None:
         db_path = str(tmp_path / "db.sqlite")
         conn = _make_conn(db_path)
         path = tmp_path / "a.md"
         longer_key = f"mtime:{path}.bak"
+        exact_key = f"mtime:{path}"
         conn.execute(
-            "INSERT INTO index_state (key, value) VALUES (?, '1')",
-            (f"mtime:{path}",),
+            "INSERT INTO index_state (key, value) VALUES (?, '1')", (exact_key,)
         )
         conn.execute(
             "INSERT INTO index_state (key, value) VALUES (?, '2')", (longer_key,)
@@ -204,12 +205,51 @@ class TestIndexStateWildcardMatchIsCharacterizedAsIs:
 
         _call(conn, path)
 
-        # Current behavior: the trailing '%' sweeps up the longer, distinct key too.
-        assert conn.execute("SELECT * FROM index_state").fetchall() == []
+        assert conn.execute("SELECT key FROM index_state").fetchall() == [(longer_key,)]
+
+    def test_percent_in_a_path_is_not_a_wildcard(self, tmp_path: Path) -> None:
+        db_path = str(tmp_path / "db.sqlite")
+        conn = _make_conn(db_path)
+        path = tmp_path / "a%b.md"
+        other_key = "mtime:aXb.md"
+        conn.execute(
+            "INSERT INTO index_state (key, value) VALUES (?, '1')", (f"mtime:{path}",)
+        )
+        conn.execute(
+            "INSERT INTO index_state (key, value) VALUES (?, '2')", (other_key,)
+        )
+        conn.commit()
+
+        _call(conn, path)
+
+        assert conn.execute("SELECT key FROM index_state").fetchall() == [(other_key,)]
+
+    def test_underscore_in_a_path_is_not_a_single_character_wildcard(
+        self, tmp_path: Path
+    ) -> None:
+        db_path = str(tmp_path / "db.sqlite")
+        conn = _make_conn(db_path)
+        path = tmp_path / "a_b.md"
+        other_key = "mtime:aXb.md"
+        conn.execute(
+            "INSERT INTO index_state (key, value) VALUES (?, '1')", (f"mtime:{path}",)
+        )
+        conn.execute(
+            "INSERT INTO index_state (key, value) VALUES (?, '2')", (other_key,)
+        )
+        conn.commit()
+
+        _call(conn, path)
+
+        assert conn.execute("SELECT key FROM index_state").fetchall() == [(other_key,)]
 
 
-class TestCommitsTheTransaction:
-    def test_delete_is_visible_from_a_second_connection(self, tmp_path: Path) -> None:
+class TestCallerOwnsTheTransaction:
+    """REQ-001: the helper is a statement executor; the commit belongs to its caller."""
+
+    def test_delete_is_visible_from_a_second_connection_only_after_the_caller_commits(
+        self, tmp_path: Path
+    ) -> None:
         db_path = str(tmp_path / "db.sqlite")
         conn = _make_conn(db_path)
         path = tmp_path / "a.md"
@@ -219,10 +259,18 @@ class TestCommitsTheTransaction:
 
         _call(conn, path)
 
+        # The statements ran, but the helper did not commit: the transaction is still open.
+        assert conn.in_transaction
         second_conn = sqlite3.connect(db_path)
         try:
             rows = second_conn.execute(
-                "SELECT * FROM documents WHERE doc_id = ?", (doc_id,)
+                "SELECT doc_id FROM documents WHERE doc_id = ?", (doc_id,)
+            ).fetchall()
+            assert rows == [(doc_id,)]
+
+            conn.commit()
+            rows = second_conn.execute(
+                "SELECT doc_id FROM documents WHERE doc_id = ?", (doc_id,)
             ).fetchall()
             assert rows == []
         finally:

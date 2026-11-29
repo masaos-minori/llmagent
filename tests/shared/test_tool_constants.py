@@ -162,3 +162,14 @@ class TestRetryClassDriftConsistency:
         assert not retry_policy_is_retryable(policies["trigger_workflow"])
         assert "trigger_workflow" not in RETRYABLE_TOOLS
         assert "trigger_workflow" in ALL_SIDE_EFFECTING_TOOLS
+
+    def test_mdq_write_tools_are_explicitly_non_retryable(self) -> None:
+        """`index_paths` and `refresh_index` write inside a transaction, so their classifications are
+        asserted here rather than implied by absence from the reference data (REQ-005)."""
+        policies = self._declared_policies()
+
+        for name in ("index_paths", "refresh_index"):
+            assert name in policies
+            assert not retry_policy_is_retryable(policies[name])
+            assert name not in RETRYABLE_TOOLS
+            assert name in ALL_SIDE_EFFECTING_TOOLS

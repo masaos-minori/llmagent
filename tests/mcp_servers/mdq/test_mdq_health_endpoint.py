@@ -23,68 +23,40 @@ from shared.mcp_health_contract import (
     HEALTH_REASON_SERVER_UNAVAILABLE,
     parse_health_body,
 )
+from shared.mdq_schema import (
+    _CHUNKS_DDL,
+    _CHUNKS_FTS_DDL,
+    _DOCUMENTS_DDL,
+    _FTS_SYNC_TRIGGERS_DDL,
+    _INDEX_STATE_DDL,
+    MDQ_CREATE_STATEMENTS,
+    mdq_schema_id,
+)
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
-DOCUMENTS_SQL = """
-CREATE TABLE documents (
-    doc_id TEXT PRIMARY KEY,
-    source_path TEXT NOT NULL,
-    mtime_ns INTEGER NOT NULL,
-    size_bytes INTEGER NOT NULL,
-    path_mtime_fingerprint TEXT NOT NULL,
-    source_content_hash TEXT NOT NULL,
-    indexed_at REAL NOT NULL
-)
-"""
-CHUNKS_SQL = """
-CREATE TABLE chunks (
-    chunk_id TEXT UNIQUE NOT NULL,
-    doc_id TEXT NOT NULL,
-    source_path TEXT NOT NULL,
-    heading TEXT NOT NULL,
-    content TEXT NOT NULL,
-    original_char_count INTEGER,
-    is_truncated INTEGER,
-    section_content_hash TEXT,
-    indexed_at REAL NOT NULL
-)
-"""
-FTS_SQL = """
-CREATE TABLE chunks_fts (
-    rowid INTEGER PRIMARY KEY,
-    normalized_content TEXT,
-    source_path TEXT,
-    heading TEXT,
-    heading_path TEXT,
-    content_hash TEXT,
-    content TEXT,
-    chunks_fts TEXT
-)
-"""
+# The statements are the canonical source, not a copy, so a fixture cannot pass readiness on a
+# shape the canonical definitions do not define.
+DOCUMENTS_SQL = _DOCUMENTS_DDL
+CHUNKS_SQL = _CHUNKS_DDL
+FTS_SQL = _CHUNKS_FTS_DDL
+INDEX_STATE_SQL = _INDEX_STATE_DDL
+FULL_TRIGGERS = _FTS_SYNC_TRIGGERS_DDL
 # A regular table named chunks_fts without the probe column: the FTS5 probe query fails on it.
 CORRUPT_FTS_SQL = "CREATE TABLE chunks_fts (rowid INTEGER PRIMARY KEY, col1 TEXT)"
-FULL_TRIGGERS = ("chunks_ai", "chunks_ad", "chunks_au")
 
 
-def _create_db(
-    tmp_path: Path,
-    name: str,
-    tables: dict[str, str],
-    triggers: tuple[str, ...] = FULL_TRIGGERS,
-) -> str:
-    """Create a test database from the given tables and trigger stubs."""
+def _create_db(tmp_path: Path, name: str, statements: tuple[str, ...]) -> str:
+    """Create a test database by applying the given statements.
+
+    A trigger statement is only included when its `chunks` table is included, so a fixture that
+    omits `chunks` does not carry the FTS sync triggers.
+    """
     path = str(tmp_path / name)
     conn = sqlite3.connect(path)
     try:
-        for sql in tables.values():
+        for sql in statements:
             conn.execute(sql)
-        # A trigger needs its table, so trigger stubs are only created when chunks exists.
-        if "chunks" in tables:
-            for trigger in triggers:
-                conn.execute(
-                    f"CREATE TRIGGER {trigger} AFTER INSERT ON chunks BEGIN SELECT 1; END"  # nosec B608 — trigger names are fixed constants
-                )
         conn.commit()
     finally:
         conn.close()
@@ -92,12 +64,8 @@ def _create_db(
 
 
 def _create_test_db(tmp_path: Path) -> str:
-    """The full production-shape schema: documents, chunks, chunks_fts, and the three triggers."""
-    return _create_db(
-        tmp_path,
-        "mdq_health_test.sqlite",
-        {"documents": DOCUMENTS_SQL, "chunks": CHUNKS_SQL, "chunks_fts": FTS_SQL},
-    )
+    """The full production-shape schema: the canonical statements applied as written."""
+    return _create_db(tmp_path, "mdq_health_test.sqlite", MDQ_CREATE_STATEMENTS)
 
 
 def _create_test_db_no_documents(tmp_path: Path) -> str:
@@ -105,7 +73,7 @@ def _create_test_db_no_documents(tmp_path: Path) -> str:
     return _create_db(
         tmp_path,
         "mdq_no_documents.sqlite",
-        {"chunks": CHUNKS_SQL, "chunks_fts": FTS_SQL},
+        (CHUNKS_SQL, FTS_SQL, *FULL_TRIGGERS, INDEX_STATE_SQL),
     )
 
 
@@ -114,7 +82,7 @@ def _create_test_db_no_chunks(tmp_path: Path) -> str:
     return _create_db(
         tmp_path,
         "mdq_no_chunks.sqlite",
-        {"documents": DOCUMENTS_SQL, "chunks_fts": FTS_SQL},
+        (DOCUMENTS_SQL, FTS_SQL, INDEX_STATE_SQL),
     )
 
 
@@ -123,41 +91,53 @@ def _create_test_db_no_chunks_fts(tmp_path: Path) -> str:
     return _create_db(
         tmp_path,
         "mdq_no_fts.sqlite",
-        {"documents": DOCUMENTS_SQL, "chunks": CHUNKS_SQL},
+        (DOCUMENTS_SQL, CHUNKS_SQL, *FULL_TRIGGERS, INDEX_STATE_SQL),
     )
 
 
 def _create_test_db_no_triggers(tmp_path: Path) -> str:
-    """A test database with the tables but no triggers."""
+    """A test database with the canonical tables but no triggers."""
     return _create_db(
         tmp_path,
         "mdq_no_triggers.sqlite",
-        {"documents": DOCUMENTS_SQL, "chunks": CHUNKS_SQL, "chunks_fts": FTS_SQL},
-        triggers=(),
+        (DOCUMENTS_SQL, CHUNKS_SQL, FTS_SQL, INDEX_STATE_SQL),
     )
 
 
 def _create_test_db_no_ai_trigger(tmp_path: Path) -> str:
-    """A test database missing only the chunks_ai trigger."""
+    """A test database missing only the insert trigger."""
     return _create_db(
         tmp_path,
         "mdq_no_ai.sqlite",
-        {"documents": DOCUMENTS_SQL, "chunks": CHUNKS_SQL, "chunks_fts": FTS_SQL},
-        triggers=("chunks_ad", "chunks_au"),
+        (DOCUMENTS_SQL, CHUNKS_SQL, FTS_SQL, *FULL_TRIGGERS[1:], INDEX_STATE_SQL),
     )
 
 
 def _create_test_db_corrupt_fts(tmp_path: Path) -> str:
-    """A test database with a regular table named chunks_fts (corrupt FTS5) and trigger stubs."""
+    """A test database with a regular table named chunks_fts (corrupt FTS5) and the triggers."""
     return _create_db(
         tmp_path,
         "mdq_corrupt_fts.sqlite",
-        {
-            "documents": DOCUMENTS_SQL,
-            "chunks": CHUNKS_SQL,
-            "chunks_fts": CORRUPT_FTS_SQL,
-        },
+        (DOCUMENTS_SQL, CHUNKS_SQL, CORRUPT_FTS_SQL, *FULL_TRIGGERS, INDEX_STATE_SQL),
     )
+
+
+def _create_test_db_broken_fts_index(tmp_path: Path) -> str:
+    """A test database with the canonical shape but an FTS5 index that cannot answer a query.
+
+    The shadow table holding the index content is dropped, so the definition comparison still passes
+    and only the read-only query probe can show the failure.
+    """
+    path = str(tmp_path / "mdq_broken_index.sqlite")
+    conn = sqlite3.connect(path)
+    try:
+        for statement in MDQ_CREATE_STATEMENTS:
+            conn.execute(statement)
+        conn.execute("DROP TABLE chunks_fts_data")
+        conn.commit()
+    finally:
+        conn.close()
+    return path
 
 
 def _startup(db_path: str, values: dict[str, object] | None = None) -> StartupConfig:
@@ -212,7 +192,33 @@ class TestHealthEndpointReady:
         assert details["service"] == "mdq-mcp"
         assert details["allowed_dirs_count"] == 1
         assert details["deny_all"] is False
-        assert set(details) <= {"service", "allowed_dirs_count", "deny_all", "dedup"}
+        assert set(details) <= {
+            "service",
+            "allowed_dirs_count",
+            "deny_all",
+            "dedup",
+            "mdq_schema_id",
+            "readiness_condition",
+        }
+
+    async def test_details_publishes_the_canonical_identity(
+        self, tmp_path: Path
+    ) -> None:
+        """The details map carries the canonical schema identity (AC-2)."""
+        _, body = await _get_health(_startup(_create_test_db(tmp_path)))
+        assert body["details"]["mdq_schema_id"] == mdq_schema_id
+
+    async def test_details_names_the_readiness_condition(self, tmp_path: Path) -> None:
+        """The details map names the condition the probe observed (REQ-006)."""
+        _, body = await _get_health(_startup(_create_test_db(tmp_path)))
+        assert body["details"]["readiness_condition"] == "healthy"
+
+    async def test_definition_refusal_names_the_failed_condition(
+        self, tmp_path: Path
+    ) -> None:
+        """A shape refusal names `failed`, which is the condition the refusal is."""
+        _, body = await _get_health(_startup(_create_test_db_corrupt_fts(tmp_path)))
+        assert body["details"]["readiness_condition"] == "failed"
 
     async def test_ready_body_reports_the_capability_state(
         self, tmp_path: Path
@@ -259,9 +265,19 @@ class TestHealthEndpointMissingSchema:
         assert body["ready"] is False
         assert body["dependencies"]["db_schema"] == HEALTH_REASON_SERVER_UNAVAILABLE
 
-    async def test_fts5_query_failure_returns_ready_false(self, tmp_path: Path) -> None:
-        """FTS5 query failure → ready:false on its own dependency key."""
+    async def test_plain_table_named_chunks_fts_returns_ready_false(
+        self, tmp_path: Path
+    ) -> None:
+        """A regular table named chunks_fts is a shape deviation, so readiness refuses (AC-1)."""
         _, body = await _get_health(_startup(_create_test_db_corrupt_fts(tmp_path)))
+        assert body["ready"] is False
+        assert body["dependencies"]["db_schema"] == HEALTH_REASON_SERVER_UNAVAILABLE
+
+    async def test_fts5_query_failure_returns_ready_false(self, tmp_path: Path) -> None:
+        """An FTS5 index that cannot answer the probe query refuses on its own dependency key."""
+        _, body = await _get_health(
+            _startup(_create_test_db_broken_fts_index(tmp_path))
+        )
         assert body["ready"] is False
         assert body["dependencies"]["fts5"] == HEALTH_REASON_SERVER_UNAVAILABLE
 
@@ -304,8 +320,20 @@ class TestHealthEndpointNonSensitiveBody:
                 ("doc1", "/test/file.md", 1000000, 1024, "fp", "abc", 1000.0),
             )
             conn.execute(
-                "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, indexed_at) VALUES (?, ?, ?, ?, ?, ?)",
-                ("chunk1", "doc1", "/test/file.md", "Heading", "content", 1000.0),
+                "INSERT INTO chunks (chunk_id, doc_id, source_path, heading, content, normalized_content, start_line, end_line, section_content_hash, content_hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "chunk1",
+                    "doc1",
+                    "/test/file.md",
+                    "Heading",
+                    "content",
+                    "content",
+                    1,
+                    1,
+                    "abc",
+                    "abc",
+                    1000.0,
+                ),
             )
             conn.commit()
         finally:

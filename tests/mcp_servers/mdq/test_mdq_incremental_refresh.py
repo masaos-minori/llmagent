@@ -286,20 +286,26 @@ def _index_state_value(service: MdqService, key: str) -> str | None:
 
 
 def _fail_on_nth(n: int) -> Callable[..., Awaitable[FileOutcome]]:
-    """A stand-in for _index_single_file that fails on its nth call and succeeds before it."""
-    calls = 0
+    """A stand-in for _index_single_file that fails on its nth call and succeeds before it.
 
-    async def _fail(service: MdqService, path: Path) -> FileOutcome:
+    The succeeding calls delegate to the real handler, so a file that succeeded still
+    records its state through the transaction owner, which is where the state write lives
+    under the caller-owned transaction (REQ-002).
+    """
+    calls = 0
+    real = indexer._index_single_file
+
+    async def _fail(service: MdqService, path: Path, **state: object) -> FileOutcome:
         nonlocal calls
         calls += 1
         if calls == n:
             raise RuntimeError(f"indexing failed on call {calls}")
-        return FileOutcome(path=path.name, status="indexed")
+        return await real(service, path, **state)
 
     return _fail
 
 
-async def _always_fail(service: MdqService, path: Path) -> None:
+async def _always_fail(service: MdqService, path: Path, **_state: object) -> None:
     """A stand-in for _index_single_file that always fails."""
     raise RuntimeError("indexing failed")
 
@@ -628,10 +634,16 @@ class TestRefreshFailureCounters:
             ns = path.stat().st_mtime_ns + 1_000_000_000
             os.utime(path, ns=(ns, ns))
 
-        async def _fail_b(_service: MdqService, path: Path) -> FileOutcome:
+        real = indexer._index_single_file
+
+        async def _fail_b(
+            service: MdqService, path: Path, **state: object
+        ) -> FileOutcome:
             if path.name == "b.md":
                 raise RuntimeError("transient indexing failure")
-            return FileOutcome(path=path.name, status="indexed")
+            # The successful file still records its state through the transaction owner,
+            # so the third run sees the mtime this run advanced (REQ-002).
+            return await real(service, path, **state)
 
         monkeypatch.setattr(indexer, "_index_single_file", _fail_b)
         result = asyncio.run(
@@ -827,7 +839,11 @@ def _documents_row_count(service: MdqService, path: Path) -> int:
 
 
 class _RecordingConnection:
-    """Wraps a real connection and records every statement it is asked to execute."""
+    """Wraps a real connection and records every statement it is asked to execute.
+
+    `commit` is recorded as well, so a test can tell a statement executor from the module
+    that owns the transaction (REQ-001).
+    """
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
@@ -836,6 +852,10 @@ class _RecordingConnection:
     def execute(self, sql: str, params: tuple[object, ...] = ()) -> sqlite3.Cursor:
         self.statements.append(sql)
         return self._conn.execute(sql, params)
+
+    def commit(self) -> None:
+        self.statements.append("COMMIT")
+        self._conn.commit()
 
     def close(self) -> None:
         self._conn.close()
@@ -898,8 +918,9 @@ class TestIndexSingleFileWriteFailure:
         indexer._rollback_quietly(conn)
 
 
-class TestWriteDocumentChunksTransaction:
-    """Characterization: index_write owns one BEGIN IMMEDIATE ... COMMIT per document."""
+class TestCallerOwnsTheTransactionShape:
+    """REQ-001: index_write executes statements only; the per-file caller in the indexer
+    brackets them and commits after the postcondition check (REQ-006)."""
 
     @pytest.fixture()
     def service(self, tmp_path: Path) -> MdqService:
@@ -911,7 +932,7 @@ class TestWriteDocumentChunksTransaction:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """The document and chunk statements run inside one committed transaction."""
+        """The document and chunk statements run inside one transaction the caller commits."""
         target = tmp_path / "a.md"
         target.write_text("# A\n\nOne")
 
@@ -923,7 +944,47 @@ class TestWriteDocumentChunksTransaction:
         assert recorded.statements[0] == "BEGIN IMMEDIATE"
         assert recorded.statements[-1] == "COMMIT"
         assert "ROLLBACK" not in recorded.statements
+        postcondition_reads = [
+            s for s in recorded.statements if s.startswith("SELECT COUNT(*)")
+        ]
+        # The postcondition check runs inside the transaction, before the commit (REQ-006).
+        assert postcondition_reads
+        assert recorded.statements.index("COMMIT") > max(
+            recorded.statements.index(s) for s in postcondition_reads
+        )
         assert _documents_row_count(service, target) == 1
+
+
+class TestForcedRefreshRecordsState:
+    """REQ-004: forced refresh records index_state for each file it indexes, so the next
+    incremental run reports no change. The filename-key identity side of this boundary is
+    asserted in `tests/mcp_servers/mdq/test_mdq_index_state_consistency.py` (row 10)."""
+
+    @pytest.fixture()
+    def service(self, tmp_path: Path) -> MdqService:
+        return _fresh_service(tmp_path)
+
+    def test_forced_then_incremental_reports_no_change(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        target = tmp_path / "a.md"
+        target.write_text("# A\n\nOne")
+
+        result = asyncio.run(
+            _refresh_paths(
+                service, RefreshIndexRequest(paths=[str(target)], force=True)
+            )
+        )
+        assert _counters(result) == (1, 0, 0)
+        assert _index_state_value(service, f"mtime:{target}") == str(
+            target.stat().st_mtime_ns
+        )
+
+        result = asyncio.run(
+            _refresh_paths(service, RefreshIndexRequest(paths=[str(target)]))
+        )
+        assert _counters(result) == (0, 1, 0)
+        assert _unchanged_count(result) == 1
 
 
 class TestDeletedFileDetectionFailureIsolation:

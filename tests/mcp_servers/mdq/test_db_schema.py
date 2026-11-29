@@ -4,6 +4,10 @@ Characterization tests for scripts/mcp_servers/mdq/db_schema.py.
 Locks current behavior of create_production_tables() before refactoring:
 - production table/FTS5/trigger creation
 - error logging + re-raise on sqlite3.OperationalError
+
+The added cases are new behavior, not characterization: a plain table named `chunks_fts` and a no-op
+trigger body are refused through the entry point, which is the refusal the name-only comparison accepted
+before (REQ-001, AC-2).
 """
 
 from __future__ import annotations
@@ -156,6 +160,42 @@ class TestFingerprintGate:
             conn.commit()
             with pytest.raises(
                 RuntimeError, match="unexpected table 'legacy_mdq_extra'"
+            ):
+                create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
+        finally:
+            conn.close()
+
+    def test_plain_table_named_chunks_fts_is_refused(self, tmp_path: Path) -> None:
+        """AC-1: the name matches while the shape is a plain table, which names cannot show (REQ-001)."""
+        db_path = str(tmp_path / "fts_drift.sqlite")
+        conn = sqlite3.connect(db_path)
+        try:
+            create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
+            conn.execute("DROP TABLE chunks_fts")
+            conn.execute(
+                "CREATE TABLE chunks_fts (rowid INTEGER PRIMARY KEY, normalized_content TEXT)"
+            )
+            conn.commit()
+            with pytest.raises(
+                RuntimeError, match="mdq.sqlite.chunks_fts: definition differ"
+            ):
+                create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
+        finally:
+            conn.close()
+
+    def test_noop_trigger_body_is_refused(self, tmp_path: Path) -> None:
+        """AC-2: the trigger name stays and only the body differs, so the refusal names `chunks`."""
+        db_path = str(tmp_path / "trigger_drift.sqlite")
+        conn = sqlite3.connect(db_path)
+        try:
+            create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
+            conn.execute("DROP TRIGGER chunks_ai")
+            conn.execute(
+                "CREATE TRIGGER chunks_ai AFTER INSERT ON chunks BEGIN SELECT 1; END"
+            )
+            conn.commit()
+            with pytest.raises(
+                RuntimeError, match="mdq.sqlite.chunks: triggers differ"
             ):
                 create_production_tables(conn, db_path, sqlite_busy_timeout=5000)
         finally:
