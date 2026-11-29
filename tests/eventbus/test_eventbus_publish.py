@@ -67,8 +67,15 @@ def test_publish_inserts_event(client: TestClient, tmp_path: Path) -> None:
     body = r.json()
     assert body["event_id"] == ev["event_id"]
     assert body["seq"] >= 1
-    jsonl = (tmp_path / "storage" / "events.jsonl").read_text()
-    assert ev["event_id"] in jsonl
+    assert not (tmp_path / "storage" / "events.jsonl").exists()
+
+
+def test_publish_creates_no_events_jsonl(client: TestClient, tmp_path: Path) -> None:
+    """ADR-006 INV-18: a successful publish creates no events.jsonl file."""
+    ev = _event()
+    r = client.post("/publish", json=ev)
+    assert r.status_code == 200
+    assert not (tmp_path / "storage" / "events.jsonl").exists()
 
 
 def test_publish_idempotent(client: TestClient) -> None:
@@ -83,36 +90,6 @@ def test_publish_idempotent(client: TestClient) -> None:
 def test_publish_invalid_schema(client: TestClient) -> None:
     r = client.post("/publish", json={"invalid": "body"})
     assert r.status_code == 422
-
-
-def test_publish_succeeds_if_jsonl_append_fails(client: TestClient) -> None:
-    """JSONL append failure after SQLite commit must still return 200."""
-    ev = _event()
-
-    # Patch Path.open to raise OSError for JSONL writes
-    original_open = Path.open
-
-    def failing_open(self, *args, **kwargs):
-        if "events.jsonl" in str(self):
-            raise OSError("disk full")
-        return original_open(self, *args, **kwargs)
-
-    with patch.object(Path, "open", failing_open):
-        resp = client.post("/publish", json=ev)
-    assert resp.status_code == 200
-    assert resp.json()["event_id"] == ev["event_id"]
-
-    # Event should be retrievable from SQLite
-    # Event should be retrievable from SQLite
-    replay = client.get(
-        "/replay",
-        params={"since_seq": 0, "format": "json"},
-        headers=eventbus_auth_headers("operator"),
-    )
-    assert replay.status_code == 200
-    body = replay.json()
-    event_ids = [e["event_id"] for e in body["items"]]
-    assert ev["event_id"] in event_ids
 
 
 class _CommitFailingConn:
@@ -146,7 +123,7 @@ def test_publish_sqlite_write_failure_reports_failure_without_side_effects(
 ) -> None:
     """ADR-006 INV-02: a SQLite write failure is never reported as a successful publish.
 
-    Verifies HTTP response, SQLite state, JSONL append and broker notification together.
+    Verifies HTTP response, SQLite state and broker notification together.
     """
     import eventbus.app as eb_app
 
@@ -170,8 +147,7 @@ def test_publish_sqlite_write_failure_reports_failure_without_side_effects(
         ).fetchone()[0]
     assert count == 0
 
-    jsonl_path = tmp_path / "storage" / "events.jsonl"
-    assert not jsonl_path.exists() or ev["event_id"] not in jsonl_path.read_text()
+    assert not (tmp_path / "storage" / "events.jsonl").exists()
     broker_publish.assert_not_called()
 
 
@@ -304,10 +280,7 @@ def _ensure_prometheus_counters_registered() -> None:
     import eventbus.publish_route
     from prometheus_client import REGISTRY
 
-    for counter in (
-        eventbus.publish_route._jsonl_append_failure_counter,
-        eventbus.publish_route._broker_notify_failure_counter,
-    ):
+    for counter in (eventbus.publish_route._broker_notify_failure_counter,):
         if counter not in REGISTRY._collector_to_names:
             try:
                 REGISTRY.register(counter)
@@ -319,42 +292,6 @@ def _ensure_prometheus_counters_registered() -> None:
     from tests.eventbus.conftest import _ensure_route_helpers_metrics_registered
 
     _ensure_route_helpers_metrics_registered()
-
-
-def test_jsonl_append_failure_increments_metric(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """JSONL append failure increments eventbus_jsonl_append_failure_total counter."""
-    ev = _event()
-
-    original_open = Path.open
-
-    def failing_open(self, *args, **kwargs):
-        if "events.jsonl" in str(self):
-            raise OSError("disk full")
-        return original_open(self, *args, **kwargs)
-
-    with patch.object(Path, "open", failing_open):
-        resp = client.post("/publish", json=ev)
-
-    assert resp.status_code == 200
-    assert resp.json()["event_id"] == ev["event_id"]
-
-    _ensure_prometheus_counters_registered()
-
-    from prometheus_client import generate_latest
-
-    text = generate_latest().decode("utf-8")
-    counter_name = "eventbus_jsonl_append_failure_total"
-    found_line = False
-    for line in text.splitlines():
-        if counter_name in line and not line.startswith("#"):
-            parts = line.split()
-            value = float(parts[-1])
-            assert value >= 1
-            found_line = True
-            break
-    assert found_line
 
 
 def test_broker_notify_failure_increments_metric(
@@ -445,41 +382,3 @@ def test_sequential_publish_seq_matches_persistence_order(client: TestClient) ->
     seq_b = r_b.json()["seq"]
 
     assert seq_a < seq_b
-
-
-def test_duplicate_publish_after_jsonl_failure_returns_same_seq_and_does_not_backfill(
-    client: TestClient, tmp_path: Path
-) -> None:
-    """A retry of the same event after a failed JSONL append returns the same seq
-    and does not backfill the missing JSONL line (REQ-006)."""
-    original_open = Path.open
-
-    def failing_open(self: Any, *args: Any, **kwargs: Any) -> Any:
-        if "events.jsonl" in str(self):
-            raise OSError("disk full")
-        return original_open(self, *args, **kwargs)
-
-    ev = _event()
-    with patch.object(Path, "open", failing_open):
-        first = client.post("/publish", json=ev)
-    assert first.status_code == 200
-    first_seq = first.json()["seq"]
-
-    # Retry the identical event without the patch: idempotent, same seq, no backfill.
-    second = client.post("/publish", json=ev)
-    assert second.status_code == 200
-    assert second.json()["seq"] == first_seq
-
-    jsonl_path = tmp_path / "storage" / "events.jsonl"
-    if jsonl_path.exists():
-        assert ev["event_id"] not in jsonl_path.read_text()
-
-    replay = client.get(
-        "/replay",
-        params={"since_seq": 0, "format": "json"},
-        headers=eventbus_auth_headers("operator"),
-    )
-    assert replay.status_code == 200
-    body = replay.json()
-    event_ids = [e["event_id"] for e in body["items"]]
-    assert event_ids.count(ev["event_id"]) == 1

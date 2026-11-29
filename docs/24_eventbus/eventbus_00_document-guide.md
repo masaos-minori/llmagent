@@ -70,7 +70,7 @@ See EventBus runtime-behavior and EventBus persistence-schema in the Canonical S
 
 ## Known Issues / Deferred Items
 
-Known limitations, specification gaps, and pending items are centrally managed in `governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus). Do not duplicate them in individual chapters; the chapters cite the Known Issue ID where current code differs from the documented contract (EVENTBUS-001: the code still appends `events.jsonl`).
+Known limitations, specification gaps, and pending items are centrally managed in `governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus). Do not duplicate them in individual chapters; the chapters cite the Known Issue ID where current code differs from the documented contract.
 
 ## Reference API
 

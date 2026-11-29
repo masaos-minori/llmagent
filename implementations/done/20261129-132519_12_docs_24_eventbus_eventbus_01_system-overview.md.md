@@ -1,21 +1,21 @@
 ## Goal
-- Drop the stale "the current code still appends one (EVENTBUS-001)" clause from the post-commit side effects paragraph at `:59` (REQ-005; AC-5).
+- Drop the stale `EVENTBUS-001` citation from the known-issues sentence at `:61` of the EventBus system overview (REQ-005; AC-5).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 - Citation cleanup landing with procedures 06-10 after the `jsonl-removal` unit passes (Plan Step 4).
 
 ## Assumptions
-- The first clause ("The EventBus creates no `events.jsonl` (ADR-006 INV-18)") stays; it becomes the plain statement of the now-implemented contract.
+- The pointer sentence keeps its governance reference and area; only the `: EVENTBUS-001 (...)` citation tail is removed. The following offset/resume sentence stays unchanged.
 
 ## Design decisions
-- N/A: clause-level deletion.
+- N/A: single-citation deletion.
 
 ## Alternatives considered
 - N/A.
 
 ## Compatibility considerations
-- `tools/check_known_deviation_sync.py` must see no dangling `EVENTBUS-001` citation; the ID is removed from all citing files in the same commit (procedures 06-09, 11, 12, 14, 15).
+- `tools/check_known_deviation_sync.py` must see no dangling `EVENTBUS-001` citation; the ID is removed from all citing files in the same commit (procedures 06-09, 11, 13-15).
 
 ## Security considerations
 - N/A: documentation edit.
@@ -25,9 +25,9 @@
 
 ## Implementation
 ### Target file
-`docs/24_eventbus/eventbus_03_dlq_operations.md`
+`docs/24_eventbus/eventbus_01_system-overview.md`
 ### Procedure
-1. At `:59`, delete `; the current code still appends one (EVENTBUS-001)` so the sentence ends at "The EventBus creates no `events.jsonl` (ADR-006 INV-18)."
+1. At `:61`, delete `: EVENTBUS-001 (the code still appends `events.jsonl`, which ADR-006 no longer permits)` so the sentence ends at "...(Part 1, Area: EventBus)."
 ### Method
 - Single in-sentence deletion.
 ### Details
@@ -40,18 +40,18 @@
 | Known-deviation sync | `uv run python tools/check_known_deviation_sync.py` | Exit 0 |
 
 ## Completion criteria
-- AC-5: the file contains no `EVENTBUS-001` citation and the rest of the paragraph is unchanged.
+- AC-5: the file contains no `EVENTBUS-001` citation and the rest of the sentence is unchanged.
 
 ## Out of Scope
-- The rest of the DLQ operations document and the other four EventBus docs (procedures 11, 12, 14, 15).
+- The offset/resume sentence in the same line group and the other four EventBus docs (procedures 11, 13-15).
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the clause per Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the citation per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@
 - **Source plan**: plans/20261128-183615_adrr005_eventbus-jsonl-removal.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261129-132519
-- **Related target files**: `docs/24_eventbus/eventbus_03_dlq_operations.md`
+- **Related target files**: `docs/24_eventbus/eventbus_01_system-overview.md`

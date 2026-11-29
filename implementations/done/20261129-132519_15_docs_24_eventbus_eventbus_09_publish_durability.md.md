@@ -1,21 +1,21 @@
 ## Goal
-- Drop the stale "current code still appends" sentence at `:59` of the persistence-schema-and-replay document (REQ-005; AC-5).
+- Drop the stale "current code still appends" sentence at `:21` of the publish-durability document (REQ-005; AC-5).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
 - Citation cleanup landing with procedures 06-10 after the `jsonl-removal` unit passes (Plan Step 4). This file was also edited by the executed adrr004 procedures; this row touches only the JSONL sentence.
 
 ## Assumptions
-- The whole sentence at `:59` ("The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is never read as primary data and is not part of the contract.") is deleted, per the frozen row "drop the 'current code still appends' sentence": with the append removed, no part of the sentence remains informative.
+- The whole sentence at `:21` ("The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is not part of the contract.") is deleted, per the frozen row "drop the 'current code still appends' sentence".
 
 ## Design decisions
-- Delete the full sentence rather than only its first clause: the second clause ("never read as primary data") only qualifies a file that will no longer exist.
+- Delete the full sentence rather than only its first clause: the second clause only qualifies a file that will no longer exist, and the preceding sentence already states the SQLite-only contract.
 
 ## Alternatives considered
-- Rewrite as "No `events.jsonl` file is part of the contract": rejected — the preceding sentence already states the no-replica contract, so the rewrite would duplicate it (`check_docs_quality.py` penalizes duplicate wording).
+- Rewrite as "No `events.jsonl` file is part of the contract": rejected — duplicative of the preceding contract statement.
 
 ## Compatibility considerations
-- `tools/check_known_deviation_sync.py` must see no dangling `EVENTBUS-001` citation; the ID is removed from all citing files in the same commit (procedures 06-09, 11-12, 15).
+- `tools/check_known_deviation_sync.py` must see no dangling `EVENTBUS-001` citation; the ID is removed from all citing files in the same commit (procedures 06-09, 11-14).
 
 ## Security considerations
 - N/A: documentation edit.
@@ -25,9 +25,9 @@
 
 ## Implementation
 ### Target file
-`docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md`
+`docs/24_eventbus/eventbus_09_publish_durability.md`
 ### Procedure
-1. At `:59`, delete the sentence "The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is never read as primary data and is not part of the contract."
+1. At `:21`, delete the sentence "The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is not part of the contract."
 ### Method
 - Single sentence deletion.
 ### Details
@@ -43,15 +43,15 @@
 - AC-5: the file contains no `EVENTBUS-001` citation and no "current code still appends" claim.
 
 ## Out of Scope
-- The replay/retention text adrr004 already updated in this file, and the other four EventBus docs (procedures 11-13, 15).
+- The durability and audit text adrr004 already updated in this file, and the other four EventBus docs (procedures 11-14).
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the sentence per Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Delete the sentence per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -71,4 +71,4 @@
 - **Source plan**: plans/20261128-183615_adrr005_eventbus-jsonl-removal.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261129-132519
-- **Related target files**: `docs/24_eventbus/eventbus_06_persistence_schema_and_replay.md`
+- **Related target files**: `docs/24_eventbus/eventbus_09_publish_durability.md`

@@ -197,10 +197,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the append and the metric in `scripts/eventbus/publish_route.py` | In Progress | — | — | Lands with step 2 as one release unit |
-| 2 | Rewrite and add tests in `tests/eventbus/test_eventbus_publish.py`, `tests/eventbus/test_eventbus_phase1.py`, `tests/eventbus/test_eventbus_publish_contract.py`, `tests/tools/test_no_eventbus_jsonl_paths.py` | In Progress | — | — |  |
-| 3 | Close `EVENTBUS-001` and register evidence in the ADR, index, ADR-008 prose, and manifest rows | In Progress | — | — | Only after step 1-2 tests pass |
-| 4 | Drop stale citations in the five `docs/24_eventbus/` rows, run validation, deploy hand-off | In Progress | — | — |  |
+| 1 | Remove the append and the metric in `scripts/eventbus/publish_route.py` | Completed | 2026-11-29 | 2026-11-29 | Lands with step 2 as one release unit |
+| 2 | Rewrite and add tests in `tests/eventbus/test_eventbus_publish.py`, `tests/eventbus/test_eventbus_phase1.py`, `tests/eventbus/test_eventbus_publish_contract.py`, `tests/tools/test_no_eventbus_jsonl_paths.py` | Completed | 2026-11-29 | 2026-11-29 |  |
+| 3 | Close `EVENTBUS-001` and register evidence in the ADR, index, ADR-008 prose, and manifest rows | Completed | 2026-11-29 | 2026-11-29 | Only after step 1-2 tests pass |
+| 4 | Drop stale citations in the five `docs/24_eventbus/` rows, run validation, deploy hand-off | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

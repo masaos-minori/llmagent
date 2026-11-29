@@ -232,9 +232,13 @@ entries:
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
+  cited:
+  - tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl
+  - tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl
+  - tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path
   gate: Non-Blocking
   invariant: INV-18
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-006
   check_type: Integration Test
@@ -360,9 +364,11 @@ entries:
   timing: CI
 - adr: ADR-008
   check_type: Static Check
+  cited:
+  - tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path
   gate: Non-Blocking
   invariant: INV-22
-  status: Not verified
+  status: Partial
   timing: CI
 - adr: ADR-008
   check_type: Integration Test

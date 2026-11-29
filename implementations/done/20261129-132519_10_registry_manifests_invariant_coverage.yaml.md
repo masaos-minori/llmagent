@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest after procedure 08 per Implementation > Procedure | Pending | — | — | Same commit as procedure 08 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Regenerate the manifest after procedure 08 per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 | Same commit as procedure 08 |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -43,7 +43,7 @@
 
 ### Companion test files
 - `tests/eventbus/test_eventbus_publish.py`
-  - Procedure: rewrite `test_publish_inserts_event` — replace the JSONL assertions at `:70-71` with an assertion that `(tmp_path / "storage" / "events.jsonl")` does not exist; delete `test_publish_succeeds_if_jsonl_append_fails` (`:88-115`); simplify the failure-path JSONL assertion at `:173-174` to `assert not jsonl_path.exists()`; drop `_jsonl_append_failure_counter` from the counter tuple at `:307-310`; delete `test_jsonl_append_failure_increments_metric` (`:324-357`) and `test_duplicate_publish_after_jsonl_failure_returns_same_seq_and_does_not_backfill` (`:450-485`, its retry semantics stay covered by `test_identical_content_retry_returns_same_seq` `:178-189`); add `test_publish_creates_no_events_jsonl` (new) asserting 200 plus file absence after a successful publish (REQ-003).
+  - Procedure: rewrite `test_publish_inserts_event` — replace the JSONL assertions at `:70-71` with an assertion that `(tmp_path / "storage" / "events.jsonl")` does not exist; delete `test_publish_succeeds_if_jsonl_append_fails` (`:88-115`); simplify the failure-path JSONL assertion at `:173-174` to `assert not jsonl_path.exists()`; drop `_jsonl_append_failure_counter` from the counter tuple at `:307-310`; delete `test_jsonl_append_failure_increments_metric` (`:324-357`) and `test_duplicate_publish_after_jsonl_failure_returns_same_seq_and_does_not_backfill` (`:450-485`, its retry semantics stay covered by `test_identical_content_retry_returns_same_seq` `:178-189`); add `test_publish_creates_no_events_jsonl` (new) asserting 200 plus file absence after a successful publish (REQ-003); amend the docstring of `test_publish_sqlite_write_failure_reports_failure_without_side_effects` — the sentence at `:149` "Verifies HTTP response, SQLite state, JSONL append and broker notification together." claims the removed append and must become "Verifies HTTP response, SQLite state and broker notification together." (adversarial verification 2026-11-29; not in the original text of this row's spec).
   - Validation: `uv run pytest tests/eventbus/test_eventbus_publish.py -q` passes and no `events.jsonl` patch or read remains in the file.
 
 ## Validation plan
@@ -67,9 +67,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands with the companion tests as one commit (Release unit jsonl-removal) |
-| 2 | Apply the companion test rewrite in `tests/eventbus/test_eventbus_publish.py` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-11-29 | 2026-11-29 | Lands with the companion tests as one commit (Release unit jsonl-removal) |
+| 2 | Apply the companion test rewrite in `tests/eventbus/test_eventbus_publish.py` | Completed | 2026-11-29 | 2026-11-29 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

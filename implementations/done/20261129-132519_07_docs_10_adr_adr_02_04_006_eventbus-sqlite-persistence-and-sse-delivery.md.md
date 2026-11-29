@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the three edits per Implementation > Procedure | Pending | — | — | Only after procedures 01-05 are implemented and their tests pass |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Apply the three edits per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 | Only after procedures 01-05 are implemented and their tests pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

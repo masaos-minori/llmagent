@@ -32,7 +32,7 @@
 ### Method
 - Replace the one test body in place; verify with the file-wide grep that no `Path.open` patch against `events.jsonl` remains.
 ### Details
-- The `Path` and `patch` imports stay: other tests in the file use them; check `uv run ruff check` output for any newly unused import.
+- Import handling (corrected by adversarial verification 2026-11-29): the `Path` import (`:10`) stays — it is used outside the deleted test at `:20`, `:34`, `:160`. The `patch` import (`from unittest.mock import patch`, `:11`) is used only at `:276` inside the deleted test (`patch.object(Path, "open", failing_open)`); the `monkeypatch` at `:20`, `:32`, `:36` is a pytest fixture argument, not this import. Deleting the test therefore leaves `patch` unused (ruff F401), so the import line must be deleted in the same edit.
 
 ## Validation plan
 | Check | Command | Expected |
@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the append-failure contract test per Implementation > Procedure | Pending | — | — | Lands with the jsonl-removal commit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Replace the append-failure contract test per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 | Lands with the jsonl-removal commit |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

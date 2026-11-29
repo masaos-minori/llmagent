@@ -8,7 +8,6 @@ from __future__ import annotations
 import sqlite3
 import uuid
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -262,32 +261,16 @@ class TestPublishEnvelopeSchemaContract:
 
 
 class TestPublishContract:
-    def test_publish_succeeds_if_jsonl_append_fails(self, client: TestClient) -> None:
-        """JSONL append 失敗後も SQLite commit 済みなら 200 を返す。"""
-
-        # Patch Path.open to raise OSError for JSONL writes
-        original_open = Path.open
-
-        def failing_open(self, *args, **kwargs):
-            if "events.jsonl" in str(self):
-                raise OSError("disk full")
-            return original_open(self, *args, **kwargs)
-
-        with patch.object(Path, "open", failing_open):
-            resp = client.post(
-                "/publish",
-                json=_event(),
-            )
-        assert resp.status_code == 200
-        # Event should be retrievable from SQLite
-        replay_resp = client.get(
-            "/replay",
-            params={"since_seq": 0, "format": "json"},
-            headers=eventbus_auth_headers("operator"),
+    def test_publish_creates_no_events_jsonl(
+        self, client: TestClient, tmp_path: Path
+    ) -> None:
+        """publish 成功時に events.jsonl が作成されないこと（ADR-006 INV-18）。"""
+        resp = client.post(
+            "/publish",
+            json=_event(),
         )
-        assert replay_resp.status_code == 200
-        events = replay_resp.json()
-        assert len(events) >= 1
+        assert resp.status_code == 200
+        assert not (tmp_path / "storage" / "events.jsonl").exists()
 
 
 class TestCanonicalEquality:

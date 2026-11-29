@@ -56,7 +56,7 @@ Publishes an event. Idempotent: a duplicate `event_id` with identical content is
 
 **Response**: On success, returns `{event_id, seq}` (the existing `seq` for an identical duplicate). A 422 error indicates a JSON Schema validation error, and a 409 error indicates that the `event_id` already exists with conflicting content.
 
-**Post-commit side effects**: A successful SQLite commit is publish success. Broker notification is a best-effort side effect after the commit and cannot roll back a committed event. The EventBus creates no `events.jsonl` (ADR-006 INV-18); the current code still appends one (EVENTBUS-001).
+**Post-commit side effects**: A successful SQLite commit is publish success. Broker notification is a best-effort side effect after the commit and cannot roll back a committed event. The EventBus creates no `events.jsonl` (ADR-006 INV-18).
 
 ---
 

@@ -18,7 +18,7 @@ related:
 
 ## Canonical Store
 
-**`eventbus.sqlite` is the only EventBus system of record.** The EventBus keeps no event replica; structured security audit records are separate operational logs, and the DLQ JSON files are derived artifacts (see Recovery Procedure). The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is not part of the contract.
+**`eventbus.sqlite` is the only EventBus system of record.** The EventBus keeps no event replica; structured security audit records are separate operational logs, and the DLQ JSON files are derived artifacts (see Recovery Procedure).
 
 Authority model: SQLite is canonical for events and for DLQ state (`events.dlq_at`); a committed DLQ state is paired with a durable DLQ outbox generation request committed in the same transaction; the DLQ JSON files are derived artifacts, fulfilled by the background DLQ outbox worker after the commit (see [eventbus_03](eventbus_03_dlq_operations.md)); broker notification is best-effort and recoverable through SQLite replay; the publish guarantee is the database commit.
 

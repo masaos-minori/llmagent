@@ -279,6 +279,7 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 | A start position below `earliest_available_seq` returns HTTP 410 `replay_position_expired` on `/replay` and `/subscribe` and writes no consumer offset | INV-20 | Integration | No | `tests/eventbus/test_eventbus_replay_floor.py::TestReplayFloor`, `tests/eventbus/test_eventbus_replay_floor.py::TestSubscribeFloor`, `tests/eventbus/test_eventbus_replay_floor.py::TestFloorMovesOnlyByPurge` |
 | `pending` and `failed` `dlq_outbox` rows block purge and survive until terminal; a purge failure rolls the whole unit back | INV-21 | Integration | No | `tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility::test_blocker_blocks_purge`, `tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility::test_cleared_blocker_allows_purge`, `tests/eventbus/test_eventbus_retention.py::TestPurgeUnit::test_terminal_dlq_state_leaves_with_the_purge_unit`, `tests/eventbus/test_eventbus_retention.py::TestPurgeUnit::test_rollback_keeps_every_row_of_the_unit` |
 | Retention runs as a dedicated task stopped with the lifespan, and signal levels drive 503 and readiness | INV-22 | Integration | No | `tests/eventbus/test_eventbus_retention.py::TestRetentionTask`, `tests/eventbus/test_eventbus_health.py::TestCapacityRetentionSignals` |
+| A successful publish creates no `events.jsonl` file | INV-18 | Integration | Yes | `tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl`, `tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl`, `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path` |
 
 ### Startup Validation
 
@@ -302,7 +303,7 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 - Investigation of DLQ promotions
 - DB Schema verification before deployment
 - INV-10 connection exclusivity is verified for `GET /subscribe`; its consumer binding is governed by ADR-013 INV-02 and verified by the ADR-013 Verification tests
-- INV-18 remains Not verified: no test proves that no `events.jsonl` is written while the EVENTBUS-001 append remains in `scripts/eventbus/publish_route.py`. INV-19 to INV-22 are verified: purge-eligibility, purge-unit, and participant-registry tests in `tests/eventbus/test_eventbus_retention.py`; HTTP 410 `replay_position_expired` tests on `/replay` and `/subscribe` in `tests/eventbus/test_eventbus_replay_floor.py`; and capacity-signal and retention-task readiness tests in `tests/eventbus/test_eventbus_health.py`. Cadence: CI. INV-17 is Not verified as a whole: the publish-failure test in the Automated Tests table covers only the failure side of commit-decides-success, and no test covers broker notification after a commit
+- INV-18 is verified: the two `test_publish_creates_no_events_jsonl` tests prove a successful publish creates no `events.jsonl`, and `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path` scans `scripts/`, `deploy/`, `tools/`, and `config/` for EventBus JSONL paths. INV-19 to INV-22 are verified: purge-eligibility, purge-unit, and participant-registry tests in `tests/eventbus/test_eventbus_retention.py`; HTTP 410 `replay_position_expired` tests on `/replay` and `/subscribe` in `tests/eventbus/test_eventbus_replay_floor.py`; and capacity-signal and retention-task readiness tests in `tests/eventbus/test_eventbus_health.py`. Cadence: CI. INV-17 is Not verified as a whole: the publish-failure test in the Automated Tests table covers only the failure side of commit-decides-success, and no test covers broker notification after a commit
 - INV-01 has no dedicated automated test (it is exercised indirectly by every persistence test); INV-06 has dedicated tests in the Automated Tests table and is bounded by the envelope schema's `event_id` format check in `tests/eventbus/test_eventbus_publish_contract.py::TestPublishEnvelopeSchemaContract`
 
 ## Implementation Notes
@@ -317,8 +318,6 @@ Not applicable (no Fallback exists: neither structured audit logs nor SSE delive
 - Shutdown closes the shared connection only after acquiring the global database lock within a bounded wait, and refuses to close it otherwise (INV-01).
 
 ## Known Deviations
-
-- **Known Issue:** EVENTBUS-001 — `scripts/eventbus/publish_route.py` still appends `events.jsonl` and exposes the `eventbus_jsonl_append_failure_total` metric, which this ADR no longer permits (INV-18).
 
 ## Review Triggers
 

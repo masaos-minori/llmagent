@@ -191,26 +191,6 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** the owner decides whether to add an Invariant for the HEAD-destination check (pending amendment via the ADR Approval Ledger, with its index row and citation count handled in a separate Plan) or record it as out of scope. No approval is written here.
 - **Resolution Target:** maintainer decision recorded in ADR-012 (Invariant plus pending amendment, or explicit out-of-scope statement)
 
-#### EVENTBUS-001
-
-- **ID:** EVENTBUS-001
-- **Title:** EventBus still appends events.jsonl although ADR-006 no longer permits it
-- **Status**: open
-- **Severity:** Medium
-- **Area:** EventBus
-- **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
-- **Owner:** Repository owner
-- **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` (approved through task `memo-issue.md`; previously AAL-040)
-- **Summary:** ADR-006 states that the EventBus creates no events.jsonl (INV-18), but the publish route still appends it.
-- **Current Description:** ADR-006 Decision Detail 15 and INV-18 make eventbus.sqlite the sole source of truth and prohibit events.jsonl.
-- **Observed Implementation:** `scripts/eventbus/publish_route.py` appends to events.jsonl after the SQLite commit and increments eventbus_jsonl_append_failure_total.
-- **Impact:** The file is an incomplete replica that can be mistaken for a backup or recovery source.
-- **Recommended Action:** Remove the JSONL append and its metric through an implementation issue, then remove this entry.
-- **Resolution Target:** implementation removes the JSONL append and the ADR-006 INV-18 test exists
-
 #### SHARED-003
 
 - **ID:** SHARED-003

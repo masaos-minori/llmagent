@@ -58,7 +58,7 @@ The Agent runtime does not use the Event Bus:
 
 ## Known Issues
 
-Known issues for this area are tracked in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus): EVENTBUS-001 (the code still appends `events.jsonl`, which ADR-006 no longer permits). Offset and resume semantics, including the ACK-order obligation, are described in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
+Known issues for this area are tracked in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: EventBus). Offset and resume semantics, including the ACK-order obligation, are described in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
 
 ## Keywords
 

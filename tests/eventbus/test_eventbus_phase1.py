@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import uuid
 from pathlib import Path
 
@@ -62,8 +63,13 @@ def test_publish_inserts_event(client: TestClient, tmp_path: Path) -> None:
     body = r.json()
     assert body["event_id"] == ev["event_id"]
     assert body["seq"] >= 1
-    jsonl = (tmp_path / "storage" / "events.jsonl").read_text()
-    assert ev["event_id"] in jsonl
+    with sqlite3.connect(tmp_path / "eventbus.sqlite") as conn:
+        count = conn.execute(
+            "SELECT COUNT(*) FROM events WHERE event_id = ?",
+            (ev["event_id"],),
+        ).fetchone()[0]
+    assert count == 1
+    assert not (tmp_path / "storage" / "events.jsonl").exists()
 
 
 def test_publish_idempotent(client: TestClient) -> None:

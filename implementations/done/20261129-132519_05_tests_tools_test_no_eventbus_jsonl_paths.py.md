@@ -35,6 +35,7 @@
 ### Method
 - `Path(__file__).resolve().parents[2]` as the repository root; read files with `encoding="utf-8"` and `errors="replace"`.
 ### Details
+- Apply the `@pytest.mark.repo_scan` marker to the test (adversarial verification 2026-11-29: required by the repo-scan test convention established in `tests/tools/test_no_compatibility_policy_gate.py` — module docstring naming the source plan/REQ and reason for the scan, `REPO_ROOT = Path(__file__).resolve().parents[2]`, marker registered at `pyproject.toml:145-151`). The marker matters because procedure 08 cites this node in the invariant matrix and CI runs cited nodes; local suite runs deselect `repo_scan`.
 - Mark the file `# nosec`-free: no shell, no dynamic execution; keep the helper pure so `bandit` reports nothing.
 
 ## Validation plan
@@ -54,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the scan test file per Implementation > Procedure/Details | Pending | — | — | Lands with the jsonl-removal commit; passes only after procedure 01 lands |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the scan test file per Implementation > Procedure/Details | Completed | 2026-11-29 | 2026-11-29 | Lands with the jsonl-removal commit; passes only after procedure 01 lands |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -156,5 +156,8 @@ class TestRealMatrixRegression:
         # 104 after 2026-11-29: adrr004 procedure 20261129-075743_18 turned the ADR-006
         # INV-19 to INV-22 rows Confirmed with retention, replay-floor, and health citations
         # (13 newly counted node ids).
+        # 107 after 2026-11-29: adrr005 procedures 20261129-132519_08 turned the ADR-006
+        # INV-18 row Confirmed and the ADR-008 INV-22 row Partial with the new no-JSONL tests
+        # (3 newly counted node ids; the guard-test citation is deduplicated across the rows).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 104
+        assert len(helper.extract_cited_node_ids(lines)) == 107

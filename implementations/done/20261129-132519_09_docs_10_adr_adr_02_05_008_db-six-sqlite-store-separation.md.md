@@ -31,6 +31,7 @@
 1. In the bullet at `:361`, change the opening "INV-20 to INV-23 are Not verified" to "INV-20, INV-21 and INV-23 are Not verified".
 2. Replace the sentence pair about INV-22 ("INV-22 covers two absences whose approval and implementation states differ and are tracked separately: ... stays Not verified (open under EVENTBUS-001).") with: "INV-22 is Partial: the Agent Memory JSONL absence is approved by the ADR-008 memory-model decision and stays Not verified (open under SHARED-003), and the EventBus `events.jsonl` absence rests on ADR-006 INV-18 and is verified by `tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl`, `tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl`, and the repository scan `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path`."
 3. Keep the Expected-evidence sentence (Repository Context / Episodic Memory / memory JSONL scan), the Cadence sentence, and the INV-19 Partial sentence unchanged.
+4. Add one row to the `### Automated Tests` table (heading `:325`), after the last row: `| No EventBus JSONL path exists: a repository scan of `scripts/`, `deploy/`, `tools/`, and `config/` finds no `events.jsonl` write or read path; the Agent memory half of this invariant is Not verified (SHARED-003) | INV-22 (the EventBus half) | Static check | No | `tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path` |` (discovered dependency: `tools/check_adr_invariant_matrix.py` rule 4 reports an index row that cites test files when no ADR body Automated Tests row names that invariant with a test citation; the new index row at `adr_01_index.md:222` cites the scan test, so the body row is mandatory).
 ### Method
 - Sentence-level edits in one verification bullet; no table or decision-text changes.
 ### Details
@@ -54,8 +55,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the sentence edits per Implementation > Procedure | Pending | — | — | Only after procedures 01-05 are implemented and their tests pass |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Apply the sentence edits per Implementation > Procedure | Completed | 2026-11-29 | 2026-11-29 | Only after procedures 01-05 are implemented and their tests pass |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-11-29 | 2026-11-29 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

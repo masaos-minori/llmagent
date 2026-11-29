@@ -65,7 +65,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 55003 (2026-11-29, adrr004 procedure 20261129-075743_35): the
     # `retention_participants` and `retention_state` table names in Decision Detail 4 and the
     # store inventory grew the ADR 54845 -> 55003; the ceiling equals the accepted size.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 55003,
+    # Re-accepted at 55499 (2026-11-29, adrr005 procedure 20261129-132519_09): the INV-22
+    # Automated Tests row and the rewritten INV-20 to INV-23 verification bullet grew the
+    # ADR 55003 -> 55499; the ceiling equals the accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 55499,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -79,7 +82,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # capacity-signal verification row, the recorded AAL-042 approval bullet, and the removed
     # EVENTBUS-002 Known Deviation bullet grew the ADR 40950 -> 42729; the ceiling equals the
     # accepted size.
-    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 42729,
+    # Re-accepted at 43033 (2026-11-29, adrr005 procedure 20261129-132519_07): the INV-18
+    # Automated Tests row, the INV-18 verified-evidence sentence, and the removed
+    # EVENTBUS-001 Known Deviation bullet grew the ADR 42729 -> 43033; the ceiling equals the
+    # accepted size.
+    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 43033,
     # Re-accepted at 34153 (2026-11-29, adrr001 procedure 20261128-173757_04): the one
     # sentence appended to Decision Detail 12 (a body without `consumer_authorization` is
     # rejected with HTTP 422) grew the ADR 33889 -> 34153. Re-accepted again at 34188
@@ -120,7 +127,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # ADR-006 INV-19 to INV-22 coverage-status cells became Confirmed with the retention,
     # replay-floor, and health test node ids, growing the index 45685 -> 46268; the ceiling
     # equals the accepted size.
-    "adr_01_index.md": 46268,
+    # Re-accepted at 46567 (2026-11-29, adrr005 procedure 20261129-132519_08): the ADR-006
+    # INV-18 row became Confirmed with the three no-JSONL test node ids and the ADR-008
+    # INV-22 row became Partial with the scan-test node id, growing the index
+    # 46268 -> 46567; the ceiling equals the accepted size.
+    "adr_01_index.md": 46567,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

@@ -2,8 +2,6 @@
 """scripts/eventbus/publish_route.py — Publish endpoint handler."""
 
 import logging
-import os
-from pathlib import Path
 from typing import Any
 
 import jsonschema
@@ -16,17 +14,11 @@ from eventbus.json_utils import dumps as json_dumps
 from eventbus.route_helpers import (
     ERR_EVENT_CONFLICT,
     get_broker,
-    get_config,
     get_db,
     run_with_db_lock,
 )
 
 logger = logging.getLogger(__name__)
-
-_jsonl_append_failure_counter = Counter(
-    "eventbus_jsonl_append_failure_total",
-    "Number of JSONL append failures after successful database commit",
-)
 
 _broker_notify_failure_counter = Counter(
     "eventbus_broker_notify_failure_total",
@@ -77,25 +69,9 @@ async def publish(
 
     seq, inserted, status = await run_with_db_lock(_insert)
 
-    # Handle conflict before JSONL append
+    # Handle conflict
     if status == "conflict":
         raise HTTPException(status_code=409, detail=ERR_EVENT_CONFLICT)
-
-    # Only append JSONL for newly inserted events
-    if inserted:
-        try:
-            cfg = get_config(request)
-            path = Path(cfg.storage_dir) / "events.jsonl"
-            line = json_dumps({**body, "seq": seq}) + "\n"
-            with path.open("a", encoding="utf-8") as f:
-                f.write(line)
-                f.flush()
-                os.fsync(f.fileno())
-        except OSError as exc:
-            _jsonl_append_failure_counter.inc()
-            logger.warning(
-                "eventbus: JSONL append failed (event still committed): %s", exc
-            )
 
     if inserted:
         event_dict = {

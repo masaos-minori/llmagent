@@ -56,7 +56,7 @@ Recreate procedure:
 
 ## No Event Replica
 
-`eventbus.sqlite` is the only EventBus system of record (ADR-006). The EventBus keeps no event replica: structured security audit records are separate operational logs and are not a backup, replay source, or recovery source, and the dead-letter JSON files are derived artifacts that can be reconstructed from SQLite. The current code still appends an `events.jsonl` file after the commit (EVENTBUS-001); it is never read as primary data and is not part of the contract.
+`eventbus.sqlite` is the only EventBus system of record (ADR-006). The EventBus keeps no event replica: structured security audit records are separate operational logs and are not a backup, replay source, or recovery source, and the dead-letter JSON files are derived artifacts that can be reconstructed from SQLite.
 
 ### Idempotency Contract
 
