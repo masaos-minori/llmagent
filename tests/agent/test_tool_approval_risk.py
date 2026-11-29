@@ -324,6 +324,49 @@ class TestClassifyRisk:
             == "none"
         )
 
+    def test_mdq_index_paths_resolves_medium_from_declared_tier(self) -> None:
+        """Plan row 12 (REQ-001, AC-1): index_paths declares WRITE_DANGEROUS, so the
+        tier branch alone resolves medium with no argument that triggers a branch."""
+        cfg = _make_cfg()
+        assert (
+            _classify_risk(cfg, "index_paths", {}, make_producer_registry()) == "medium"
+        )
+
+    def test_refresh_index_resolves_medium_without_force(self) -> None:
+        """Plan row 12 (REQ-001, AC-1): the same tier for refresh_index; no force means
+        the force special case is not reached."""
+        cfg = _make_cfg()
+        assert (
+            _classify_risk(cfg, "refresh_index", {}, make_producer_registry())
+            == "medium"
+        )
+
+    def test_forced_refresh_escalates_to_high(self) -> None:
+        """Plan row 12 (REQ-002, AC-1): the force special case is reachable because the
+        base is no longer NONE, which is what the tier change makes true."""
+        cfg = _make_cfg()
+        assert (
+            _classify_risk(
+                cfg,
+                "refresh_index",
+                {"paths": ["/opt/llm/docs/a.md"], "force": True},
+                make_producer_registry(),
+            )
+            == "high"
+        )
+
+    def test_mdq_write_on_protected_in_jail_path_escalates_to_high(self) -> None:
+        """Plan row 12 (REQ-002, AC-1): the tools declare the path-kind key `paths`, so
+        _escalate_for_path() iterates the list and a protected path inside the jail raises
+        the medium base. The path is inside allowed_root, so the jail does not deny first."""
+        cfg = _make_cfg(approval_protected_paths=SHIPPED_APPROVAL_PROTECTED_PATHS)
+        reg = make_producer_registry()
+        for tool in ("index_paths", "refresh_index"):
+            assert (
+                _classify_risk(cfg, tool, {"paths": ["/opt/llm/docs/a.md"]}, reg)
+                == "high"
+            )
+
 
 # ── _build_preview() ──────────────────────────────────────────────────────────
 

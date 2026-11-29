@@ -42,3 +42,11 @@ def test_serial_tools_flagged_requires_serial() -> None:
     for t in TOOL_LIST:
         if t["name"] in MDQ_WRITE_TOOLS:
             assert t.get("requires_serial") is True
+
+
+def test_write_tools_declare_dry_run_capability() -> None:
+    for t in TOOL_LIST:
+        if t["name"] in MDQ_WRITE_TOOLS:
+            assert t.get("preview_capability") == "dry_run"
+        else:
+            assert t.get("preview_capability") == "none"

@@ -2138,7 +2138,7 @@ class TestTierNoneGapProvenance:
     to NONE) return none even with a protected path argument (Plan row 11); the
     tiers here come from the registry declaration, not the cfg map."""
 
-    SHIPPED_NONE_TIER_TOOLS = ["git_add", "git_commit", "index_paths", "refresh_index"]
+    SHIPPED_NONE_TIER_TOOLS = ["git_add", "git_commit"]
 
     @staticmethod
     def _tier_reg(*tools: str) -> RuntimeToolRegistry:
@@ -2172,6 +2172,67 @@ class TestTierNoneGapProvenance:
         reg = self._tier_reg("git_status")
         assert (
             classify_risk(cfg, "git_status", {"path": "/opt/llm/data/x"}, reg) == "none"
+        )
+
+
+class TestMdqWriteToolTierProvenance:
+    """REQ-001/REQ-002 (AC-1): the tier the two mdq writes declare is what the
+    classify_risk() branches see, so the cases assert the resolved risk rather
+    than a hand-set tier value."""
+
+    MDQ_WRITE_TOOLS = ["index_paths", "refresh_index"]
+
+    @staticmethod
+    def _tier_reg(*tools: str) -> RuntimeToolRegistry:
+        """Registry entries carrying the declared tier and the declared `paths` scope key.
+
+        The escalation branch reads the registered scope key, so the cases use the key the
+        producer declares rather than the generic `path` key the provenance helper stubs.
+        """
+        return RuntimeToolRegistry(
+            tools={
+                t: _runtime_tool(
+                    t,
+                    {"paths": "path"},
+                    tier=PRODUCER_TIERS[t],
+                    is_write=True,
+                    side_effect_class="local_write",
+                )
+                for t in tools
+            },
+            allowed_servers=frozenset({"test_server"}),
+        )
+
+    @pytest.mark.parametrize("tool", MDQ_WRITE_TOOLS)
+    def test_declared_tier_resolves_to_medium_without_arguments(
+        self, tool: str
+    ) -> None:
+        # Declared-tier branch: the two tools now map to medium, so they no longer
+        # return before the escalation branches.
+        cfg = _cfg()
+        reg = self._tier_reg(tool)
+        assert classify_risk(cfg, tool, {}, reg) == "medium"
+
+    @pytest.mark.parametrize("tool", MDQ_WRITE_TOOLS)
+    def test_protected_in_jail_path_escalates_to_high(self, tool: str) -> None:
+        # _escalate_for_path() branch: a protected prefix inside the jail raises the
+        # medium base, which the declaration now makes reachable.
+        cfg = _cfg(approval_protected_paths=["/opt/llm/"])
+        reg = self._tier_reg(tool)
+        assert classify_risk(cfg, tool, {"paths": ["/opt/llm/data/x"]}, reg) == "high"
+
+    def test_force_resolves_to_high_for_refresh_index(self) -> None:
+        # _special_case_risk() force branch: reached because the base is not NONE.
+        cfg = _cfg()
+        reg = self._tier_reg("refresh_index")
+        assert (
+            classify_risk(
+                cfg,
+                "refresh_index",
+                {"paths": ["/opt/llm/data/x"], "force": True},
+                reg,
+            )
+            == "high"
         )
 
 

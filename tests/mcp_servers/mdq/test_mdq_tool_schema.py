@@ -79,6 +79,14 @@ def test_index_paths_and_refresh_index_paths_items_and_min_items() -> None:
         assert props["paths"]["minItems"] == 1, tool_name
 
 
+def test_write_tools_advertise_optional_dry_run_property() -> None:
+    for tool_name in ("index_paths", "refresh_index"):
+        schema = _tool_schema(tool_name)
+        props = schema["properties"]
+        assert props["dry_run"]["type"] == "boolean", tool_name
+        assert "dry_run" not in schema["required"], tool_name
+
+
 def test_grep_docs_bounds_and_items() -> None:
     props = _tool_schema("grep_docs")["properties"]
     assert (

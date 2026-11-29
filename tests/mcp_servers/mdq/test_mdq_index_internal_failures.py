@@ -5,6 +5,9 @@ Each branch of _index_single_file() reports a FileOutcome, and every caller tall
 its status: a skipped or failed file never advances index_state, never counts as
 committed, and a run whose every file failed reports the tool error instead of a summary
 or a text the caller would read as completed.
+
+The decision-time authorization is patched on `index_decision`, the module that owns the
+per-file decision; the entry point stays patched through `indexer`.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import os
 import sqlite3
 from pathlib import Path
 
+import mcp_servers.mdq.index_decision as index_decision
 import mcp_servers.mdq.indexer as indexer
 import pytest
 from mcp_servers.mdq.indexer import refresh_paths as _refresh_paths
@@ -178,7 +182,11 @@ class TestScanToReadGap:
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """The first authorization (the scan) passes; the read-time re-authorization does not."""
+        """The first authorization (the scan) passes; the read-time re-authorization does not.
+
+        The scan-time check is `indexer`'s, the decision-time check is `index_decision`'s, so the
+        flaky one is installed on the module that runs it at decision time.
+        """
         target = tmp_path / "a.md"
         target.write_text("# A\n\nOne")
         calls = 0
@@ -188,7 +196,7 @@ class TestScanToReadGap:
             calls += 1
             return calls == 1
 
-        monkeypatch.setattr(indexer, "authorize_path", _flaky_authorize)
+        monkeypatch.setattr(index_decision, "authorize_path", _flaky_authorize)
 
         with pytest.raises(MdqServiceError, match="discovered files failed"):
             asyncio.run(index_paths_all(service, [str(target)]))

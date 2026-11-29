@@ -11,6 +11,7 @@ import sqlite3
 from pathlib import Path
 from tempfile import mkstemp
 
+import mcp_servers.mdq.index_decision as index_decision
 import pytest
 from mcp_servers.mdq.index_counters import RefreshSummary
 from mcp_servers.mdq.mdq_models import (
@@ -224,7 +225,7 @@ def test_failed_first_call_leaves_no_partial_state_for_the_second_call(
 
     original_refresh_paths = service_module._refresh_paths
     original_postconditions = indexer._postconditions_ok
-    original_snapshot = indexer.stored_document_snapshot
+    original_snapshot = index_decision.stored_document_snapshot
 
     order: list[str] = []
     summaries: list[RefreshSummary] = []
@@ -269,7 +270,10 @@ def test_failed_first_call_leaves_no_partial_state_for_the_second_call(
 
     monkeypatch.setattr(service_module, "_refresh_paths", slow_refresh_paths)
     monkeypatch.setattr(indexer, "_postconditions_ok", failing_first_call)
-    monkeypatch.setattr(indexer, "stored_document_snapshot", recorded_second_call_view)
+    # The snapshot read happens at decision time, in the module that owns the decision.
+    monkeypatch.setattr(
+        index_decision, "stored_document_snapshot", recorded_second_call_view
+    )
 
     async def _run_both() -> None:
         await asyncio.gather(tracked_refresh(), tracked_refresh())

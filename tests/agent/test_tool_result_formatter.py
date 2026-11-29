@@ -292,6 +292,64 @@ class TestBuildPreview:
         preview = build_preview("git_checkout", {})
         assert "?" in preview
 
+    def test_index_paths_shows_common_root_and_sample(self) -> None:
+        preview = build_preview(
+            "index_paths",
+            {"paths": ["/docs/a/one.md", "/docs/a/two.md", "/docs/b/three.md"]},
+        )
+        assert "common_root=/docs" in preview
+        assert "paths=3" in preview
+        assert "one.md" in preview
+        assert "three.md" in preview
+        assert '"paths"' not in preview
+
+    def test_refresh_index_uses_the_same_preview_branch(self) -> None:
+        preview = build_preview(
+            "refresh_index", {"paths": ["/docs/a.md", "/docs/b.md"]}
+        )
+        assert "common_root=/docs" in preview
+        assert "paths=2" in preview
+
+    def test_index_paths_sample_is_bounded_by_the_representative_limit(self) -> None:
+        paths = [f"/docs/{i}.md" for i in range(1, 13)]
+        preview = build_preview("index_paths", {"paths": paths})
+        assert "paths=12" in preview
+        assert "/docs/10.md" in preview
+        assert "/docs/11.md" not in preview
+
+    def test_index_paths_skips_non_string_path_elements(self) -> None:
+        preview = build_preview("index_paths", {"paths": ["/docs/a.md", 7, None]})
+        assert "common_root=/docs" in preview
+        assert "paths=1" in preview
+
+    def test_index_paths_mixed_absolute_and_relative_paths_show_no_root(self) -> None:
+        preview = build_preview("index_paths", {"paths": ["/docs/a.md", "b.md"]})
+        assert "common_root=?" in preview
+        assert "paths=2" in preview
+
+    def test_index_paths_missing_argument_shows_placeholder(self) -> None:
+        assert build_preview("index_paths", {}) == "?"
+        assert build_preview("index_paths", {"paths": [{"name": "a.md"}]}) == "?"
+
+    def test_index_paths_large_path_list_stays_within_the_display_ceiling(self) -> None:
+        paths = [f"/docs/{'x' * 60}/{i}.md" for i in range(50)]
+        preview = build_preview("index_paths", {"paths": paths})
+        assert len(preview) <= 300
+        assert "paths=50" in preview
+        assert "/docs/49.md" not in preview
+
+    def test_index_paths_shows_masked_values_as_they_arrive(self) -> None:
+        masked = mask_args({"paths": ["/docs/a.md"]}, ["paths"])
+        preview = build_preview("index_paths", masked)
+        assert masked["paths"] == "***"
+        assert "common_root=***" in preview
+        masked_secret = mask_args(
+            {"paths": ["/docs/a.md"], "token": "s3cret"}, ["token"]
+        )
+        preview = build_preview("index_paths", masked_secret)
+        assert "s3cret" not in preview
+        assert "common_root=/docs" in preview
+
 
 class TestTurnLimitHint:
     def test_turn_limit_hint_multi_line_reports_chars_and_lines(self) -> None:

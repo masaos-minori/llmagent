@@ -91,12 +91,12 @@ class TestMdqSafetyTiers:
             assert tool_name in declared, (
                 f"MDQ tool '{tool_name}' has no declared agent_safety_tier in TOOL_LIST"
             )
-        write_safe = {"index_paths", "refresh_index"}
-        for tool_name in write_safe:
-            assert declared[tool_name] == "WRITE_SAFE", (
-                f"{tool_name} should be WRITE_SAFE, got {declared[tool_name]}"
+        write_dangerous = {"index_paths", "refresh_index"}
+        for tool_name in write_dangerous:
+            assert declared[tool_name] == "WRITE_DANGEROUS", (
+                f"{tool_name} should be WRITE_DANGEROUS, got {declared[tool_name]}"
             )
-        for tool_name in MDQ_TOOLS - write_safe:
+        for tool_name in MDQ_TOOLS - write_dangerous:
             assert declared[tool_name] == "READ_ONLY", (
                 f"{tool_name} should be READ_ONLY, got {declared[tool_name]}"
             )
