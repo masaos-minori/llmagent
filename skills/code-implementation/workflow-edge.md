@@ -24,6 +24,8 @@ exceptions, for a plan batch only:
   cycle and required gates before loading the next target", is excepted for the full suite, the
   diff-cover gate, and Step 7 only; every other step and gate completes per member.
 
+**Several Plans in one run.** Consecutive plan batches of one session may share the one full-suite run and diff-cover gate when: (1) no member Plan changes a file under `scripts/` or `config/`; (2) every member's targeted tests passed in its own cycles; (3) each member's changed-file list is in its Notes (Step 3d); and (4) the shared run starts after the last member of the last Plan finished Steps 1-6, Plans in filename order. A failure is attributed by matching the failing test's module and the modules it imports against the Notes lists; a failure that matches no list, or the lists of more than one Plan, is reported as `Blocked` for the shared run and asked about (Question policy), never rolled back on a guess. When a condition does not hold, each Plan batch runs its own full suite.
+
 Per member, in `seq` order: Steps 1-3e, 5 and 6 run as usual, and Step 4's impact-selected
 targeted tests still run and MUST pass. Unlike a declared unit there are no allowed red states:
 a targeted-test failure or a Step 3e finding stops the cycle under the Attempt Limit (3

@@ -105,8 +105,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the paragraph | Pending | — | — | |
-| 2 | Validation | Pending | — | — | |
+| 1 | Add the paragraph | Completed | — | 20261129-135626 |  |
+| 2 | Validation | Completed | — | 20261129-140600 | skill checkers pass; diff reviewed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -116,7 +116,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261129-134649_01_skills_code-implementation_workflow-edge.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -135,3 +135,5 @@ N/A: no release unit
 | REQ-002 | Constraints (attributable per Plan); Acceptance Criteria 2 | `skills/code-implementation/workflow-edge.md` | 1 | AC-2 | diff review | Explicit in issue |
 | REQ-003 | Required Changes 2 (single-Plan text stays the default) | `skills/code-implementation/workflow-edge.md` | 1 | AC-3 | diff review | Explicit in issue |
 | REQ-004 | Constraints (size); Testing Expectations | `skills/code-implementation/workflow-edge.md` | 2 | AC-4 | skill checkers | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261129-134649 -->
