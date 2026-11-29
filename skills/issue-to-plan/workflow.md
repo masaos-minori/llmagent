@@ -498,6 +498,7 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   format of `templates/requirement-traceability.md` (Requirement ID, Source Issue section
   or evidence, Target file, Implementation step, Acceptance criterion, Test or validation
   item, Status); Status is the Step 2 evidence classification of the Requirement.
+  The mechanical columns come from `uv run python tools/generate_requirement_traceability.py plans/{filename}.md`.
 
 ---
 

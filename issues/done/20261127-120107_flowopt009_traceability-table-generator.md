@@ -52,7 +52,7 @@ Yes. The tool row and the Step 7 reference.
 - Related: issues/20261127-120059_flowopt001_skill-size-fallout-check.md (size headroom of `skills/issue-to-plan/workflow.md`).
 
 ## Unresolved Questions
-- `不明`: the variants of the requirement cell across Plans (ranges, lists, acceptance-criterion ids); the first Required Change measures them.
+- Measured 2026-11-29 (issue-to-plan) over 8228 target rows: ids joined by `,` `;` `/`; 55 cells use a range (`..`, `to`, `–`); 188 hold no `REQ` id; 2795 cells carry no AC id. The Acceptance Criterion "rows equal" is not achievable literally: over the last 80 archived Plans 90% of the 1242 hand-written (requirement, file) pairs are derivable (the rest are reference-file rows or requirements the target row does not name), and the step column matches in 53%; the Plan replaces it by "every derivable pair present, differences listed".
 
 ## AI Implementation Instruction
 Reuse the section parsing of `tools/amend_plan.py` as `tools/fill_affected_areas.py` does. Stop and report if the cells cannot be parsed deterministically.
