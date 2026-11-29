@@ -461,11 +461,11 @@ def classify_risk(
     Lookup order: the registered tool's declared ``agent_safety_tier`` mapped
     through ``_TIER_TO_RISK``, then `_special_case_risk()`, `_escalate_for_path()`
     and `_escalate_for_github_branch()`. A base of RiskLevel.NONE returns before
-    those, so a tier-NONE tool (index_paths, refresh_index, git_add, git_commit,
-    write_file, edit_file, create_directory, move_file, every READ_ONLY tool) is
-    never escalated by approval_protected_paths. A tier-MEDIUM path-bearing tool
-    whose path is protected (delete_file, delete_directory, the git writes under
-    the shipped approval_protected_paths) escalates to HIGH; check_allowed_root()
+    those, so a tier-NONE tool (git_add, git_commit, write_file, edit_file,
+    create_directory, move_file, every READ_ONLY tool) is never escalated by
+    approval_protected_paths. A tier-MEDIUM path-bearing tool whose path is
+    protected (delete_file, delete_directory, the git writes under the shipped
+    approval_protected_paths) escalates to HIGH; check_allowed_root()
     rejects jail-external paths first, and an empty approval_github_allowed_repos
     denies all GitHub writes (check_allowed_repo()).
     A tool absent from the registry, and a call without a registry, resolves to

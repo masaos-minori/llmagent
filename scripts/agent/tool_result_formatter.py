@@ -5,6 +5,7 @@ Tool argument masking and result preview/display helpers.
 
 from __future__ import annotations
 
+import os
 from typing import Any, cast
 
 from shared.json_utils import dumps as _json_dumps
@@ -106,6 +107,37 @@ def _preview_shell_cmd(args: dict[str, Any]) -> str:
     return raw_cmd if isinstance(raw_cmd, str) else "?"
 
 
+_MDQ_PREVIEW_TOOLS = ("index_paths", "refresh_index")
+_MDQ_PREVIEW_SAMPLE_LIMIT = 10
+
+
+def _preview_mdq_paths(args: dict[str, Any]) -> str:
+    """Generate a preview string for the mdq write tools: common root and a bounded sample.
+
+    The display describes the requested paths only, since the formatter receives the masked
+    arguments and not the server-side decision; the planned counts come from the tool result
+    metadata, not from here. A list-valued argument is read element by element and a non-string
+    element is skipped, and an argument with nothing usable returns the same `?` the other path
+    helpers return. The result stays inside the 300-character display ceiling the JSON
+    fallthrough applies, so a large path list does not expand the approval prompt.
+    """
+    raw_paths = args.get("paths")
+    if isinstance(raw_paths, str):
+        values = [raw_paths]
+    elif isinstance(raw_paths, list):
+        values = [p for p in raw_paths if isinstance(p, str)]
+    else:
+        return "?"
+    if not values:
+        return "?"
+    try:
+        root = os.path.commonpath(values)
+    except ValueError:  # mixed absolute and relative paths have no common root
+        root = "?"
+    sample = ", ".join(values[:_MDQ_PREVIEW_SAMPLE_LIMIT])
+    return f"common_root={root} paths={len(values)} sample={sample}"[:300]
+
+
 def build_preview(tool_name: str, args: dict[str, Any]) -> str:
     """Build a human-readable operation preview shown before approval prompts."""
     if tool_name in ("write_file", "edit_file"):
@@ -128,4 +160,6 @@ def build_preview(tool_name: str, args: dict[str, Any]) -> str:
         if remote:
             parts.append(f"remote={remote}")
         return " ".join(parts)
+    if tool_name in _MDQ_PREVIEW_TOOLS:
+        return _preview_mdq_paths(args)
     return _json_dumps(args)[:300]

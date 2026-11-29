@@ -249,8 +249,12 @@ async def _handle_outline(args: ToolArgs) -> str:
 
 
 async def _handle_index_paths(args: ToolArgs) -> str:
-    """Dispatch index_paths tool call to the mdq service."""
-    req = IndexPathsRequest(paths=args["paths"])
+    """Dispatch index_paths tool call to the mdq service.
+
+    `dry_run` is passed through, not decided here: the mode is resolved by the shared
+    execution-mode contract, and the service chooses between the decision-only path and the write.
+    """
+    req = IndexPathsRequest(paths=args["paths"], dry_run=args.get("dry_run", False))
     text, metadata = await _service.index_paths(req)
     _mdq_metadata_var.set(dict(metadata))
     return text
@@ -261,6 +265,7 @@ async def _handle_refresh_index(args: ToolArgs) -> str:
     req = RefreshIndexRequest(
         paths=args["paths"],
         force=args.get("force", False),
+        dry_run=args.get("dry_run", False),
     )
     text, metadata = await _service.refresh_index(req)
     _mdq_metadata_var.set(dict(metadata))

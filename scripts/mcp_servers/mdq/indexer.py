@@ -2,6 +2,15 @@
 """scripts/mcp_servers/mdq/indexer.py
 
 Indexing logic for Markdown files — writes to SQLite documents/chunks tables.
+
+The per-file decision lives in mcp_servers.mdq.index_decision: this module applies the decision
+it is given and commits it, so a dry-run call can run the same decision without ever reaching a
+writer here. The decision, path validation, and the deletion set are read from that module;
+this one owns the connection, the tallies, and the transaction.
+
+Dependency direction: indexer → index_decision, index_counters, index_delete, index_scan,
+index_state, index_write, models, parser's caller contracts only
+Import from here:  from mcp_servers.mdq.indexer import index_paths, refresh_paths
 """
 
 from __future__ import annotations
@@ -16,8 +25,6 @@ from typing import TYPE_CHECKING
 
 from shared.json_utils import dumps as _json_dumps
 
-from mcp_servers.audit import path_identifier
-from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.index_counters import (
     RefreshSummary,
     _all_files_failed,
@@ -27,41 +34,31 @@ from mcp_servers.mdq.index_counters import (
     _tally_path_level,
     _tally_path_level_from_status,
 )
+from mcp_servers.mdq.index_decision import (
+    WRITE_LABELS,
+    FileDecision,
+    _outcome_path,
+    _validated_indexable_path,
+    compute_dirs_to_scan,
+    decide_file,
+    plan_stale_keys,
+)
 from mcp_servers.mdq.index_delete import delete_file_from_index
 from mcp_servers.mdq.index_scan import iter_indexable_files
-from mcp_servers.mdq.index_state import (
-    is_stale_index_key,
-    load_index_state,
-    stored_document_snapshot,
-)
-from mcp_servers.mdq.index_write import (
-    compute_source_content_hash,
-    write_document_chunks,
-)
+from mcp_servers.mdq.index_state import load_index_state
+from mcp_servers.mdq.index_write import write_document_chunks
 from mcp_servers.mdq.mdq_models import (
     FileOutcome,
     IndexPathsMetadata,
     IndexPathsRequest,
-    MdqAuthorizationError,
-    ParseMarkdownRequest,
     RefreshIndexRequest,
     outcome_text,
 )
-from mcp_servers.mdq.parser import parse_markdown
 
 if TYPE_CHECKING:
     from mcp_servers.mdq.mdq_service import MdqService
 
 logger = logging.getLogger(__name__)
-
-# One wording for "this requested path is not something the indexer can read", shared by
-# index_paths() and both refresh modes so the same input reports the same way.
-_NON_MARKDOWN_PATH_WARNING = "Skipping non-Markdown path: %s"
-
-
-def _outcome_path(service: MdqService, path: Path) -> str:
-    """Root-relative identifier for a DTO, so no absolute path enters an outcome record."""
-    return path_identifier(str(path), service.allowed_dirs)
 
 
 def _rollback_quietly(conn: sqlite3.Connection) -> None:
@@ -109,6 +106,48 @@ def _postconditions_ok(
     )
 
 
+def _write_decided_file(
+    service: MdqService, conn: sqlite3.Connection, decision: FileDecision
+) -> FileOutcome:
+    """Commit one decision's write inside the transaction the caller owns (REQ-001).
+
+    Runs only for the labels that mean "write this file", and reuses the parse result the
+    decision already produced, so the file is read once. A failed postcondition check rolls back
+    and reports failure, so state is never recorded for a partial write (REQ-006).
+    """
+    outcome_path = _outcome_path(service, decision.path)
+    doc_id = hashlib.sha256(str(decision.path).encode()).hexdigest()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        write_document_chunks(
+            conn,
+            service,
+            decision.path,
+            decision.sections or [],
+            _json_dumps(decision.tags),
+        )
+        if decision.state_key is not None and decision.state_value is not None:
+            conn.execute(
+                "INSERT OR REPLACE INTO index_state (key, value) VALUES (?, ?)",
+                (decision.state_key, decision.state_value),
+            )
+        if not _postconditions_ok(conn, doc_id, decision.state_key):
+            _rollback_quietly(conn)
+            logger.error("Postconditions not met for %s", decision.path)
+            return FileOutcome(
+                path=outcome_path, status="failed", reason_code="write_failure"
+            )
+        conn.commit()
+    except sqlite3.Error as e:
+        _rollback_quietly(conn)
+        logger.error("Failed to write chunks for %s: %s", decision.path, e)
+        return FileOutcome(
+            path=outcome_path, status="failed", reason_code="write_failure"
+        )
+
+    return decision.outcome
+
+
 async def _index_single_file(
     service: MdqService,
     path: Path,
@@ -116,112 +155,39 @@ async def _index_single_file(
     state_key: str | None = None,
     state_value: str | None = None,
     record_state: bool = False,
+    decision: FileDecision | None = None,
 ) -> FileOutcome:
     """Index one Markdown file and report what actually happened to it.
 
     The DTO is the only signal the callers tally from, so every branch returns one instead
     of returning `None` and letting the caller read "no exception" as success (REQ-001).
 
-    The path is re-authorized and re-statted here rather than trusting the earlier scan
-    decision: a file that disappeared or left the authorized roots between the scan and the
-    read is reported as a file outcome instead of being indexed (REQ-005).
+    `decision` is the decision the caller already ran; when it has none, this call runs the
+    decision itself, so a single-file call still re-authorizes and re-stats the file and reports
+    one that disappeared or left the authorized roots between the scan and the read (REQ-005).
+    Only the labels that mean "write this file" reach the transaction.
 
-    This is the transaction owner for one file operation (REQ-001): it begins the
-    transaction, runs `write_document_chunks()` and the state insert as statements, checks
-    postconditions, and commits only when they hold. A failed postcondition check rolls
-    back and reports failure, so state is never recorded for a partial write (REQ-006).
-
-    `state_key` and `state_value` are the pair the caller decided on: incremental mode
-    compares the mtime it read before the call. `record_state` derives the same canonical
-    pair from this call's own stat, which is what forced mode uses (REQ-004).
+    This is the transaction owner for one file operation (REQ-001): the write it starts here
+    begins the transaction, runs the statements, checks postconditions, and commits only when
+    they hold. `state_key` and `state_value` are the pair the caller decided on: incremental mode
+    compares the mtime it read before the call. `record_state` derives the same canonical pair
+    from the decision's own stat, which is what forced mode uses (REQ-004).
     """
-    logger.info("Indexing file: %s", path)
-
-    if not authorize_path(path, service.allowed_dirs):
-        # The identifier is what an unauthorized path looks like in an outcome, so the
-        # refusal text carries no absolute path either.
-        raise MdqAuthorizationError(
-            f"Access denied: {_outcome_path(service, path)} is outside allowed directories"
-        )
-
-    outcome_path = _outcome_path(service, path)
-
-    try:
-        current_stat = path.stat()
-    except FileNotFoundError:
-        logger.error("File disappeared before it could be read: %s", path)
-        return FileOutcome(
-            path=outcome_path, status="failed", reason_code="file_disappeared"
-        )
-
-    file_size = current_stat.st_size
-    if record_state:
-        # Forced mode records the same canonical pair incremental mode uses, so a forced
-        # run followed by an incremental run reports no change (REQ-004).
-        state_key = f"mtime:{path}"
-        state_value = str(current_stat.st_mtime_ns)
-
-    # The gate measures bytes on disk; character counts are a separate measure the DTO
-    # carries, so a multi-byte file is not gated by its decoded length (REQ-004).
-    if file_size > service.max_file_bytes:
-        logger.warning(
-            "Skipping %s: file size %d bytes exceeds max_file_bytes=%d",
-            path,
-            file_size,
-            service.max_file_bytes,
-        )
-        return FileOutcome(
-            path=outcome_path, status="skipped_size_limit", reason_code="size_limit"
-        )
-
-    try:
-        sections, tags, frontmatter_warning = await parse_markdown(
-            service, ParseMarkdownRequest(path=str(path))
-        )
-    except FileNotFoundError as e:
-        logger.error("Failed to parse %s: %s", path, e)
-        return FileOutcome(
-            path=outcome_path, status="failed", reason_code="file_disappeared"
-        )
-
-    if not sections:
-        logger.info("No sections found in %s", path)
-        return FileOutcome(
-            path=outcome_path,
-            status="skipped_no_content",
-            reason_code="no_content",
-            **frontmatter_warning,
-        )
-
-    tags_json = _json_dumps(tags)
-    doc_id = hashlib.sha256(str(path).encode()).hexdigest()
-
     conn = service._get_db_connection()
     try:
-        conn.execute("BEGIN IMMEDIATE")
-        write_document_chunks(conn, service, path, sections, tags_json)
-        if state_key is not None:
-            conn.execute(
-                "INSERT OR REPLACE INTO index_state (key, value) VALUES (?, ?)",
-                (state_key, state_value),
-            )
-        if not _postconditions_ok(conn, doc_id, state_key):
-            _rollback_quietly(conn)
-            logger.error("Postconditions not met for %s", path)
-            return FileOutcome(
-                path=outcome_path, status="failed", reason_code="write_failure"
-            )
-        conn.commit()
-    except sqlite3.Error as e:
-        _rollback_quietly(conn)
-        logger.error("Failed to write chunks for %s: %s", path, e)
-        return FileOutcome(
-            path=outcome_path, status="failed", reason_code="write_failure"
+        chosen = decision or await decide_file(
+            service,
+            conn,
+            path,
+            state_key=state_key,
+            state_value=state_value,
+            record_state=record_state,
         )
+        if chosen.label not in WRITE_LABELS:
+            return chosen.outcome
+        return _write_decided_file(service, conn, chosen)
     finally:
         conn.close()
-
-    return FileOutcome(path=outcome_path, status="indexed", **frontmatter_warning)
 
 
 async def _index_single_file_path(
@@ -302,36 +268,6 @@ async def _tally_indexing(
     _tally_path_level(tally, outcomes)
 
 
-def _is_indexable_path(path: Path) -> bool:
-    """True when the indexer can read this path: a Markdown file or a directory."""
-    return (path.is_file() and path.suffix == ".md") or path.is_dir()
-
-
-def _validated_indexable_path(
-    service: MdqService, path_str: str, tally: _PathTally
-) -> Path | None:
-    """Return the path to process, or None when it is tallied as skipped.
-
-    Shared by index_paths() and both refresh modes so the same input is counted the
-    same way. A path outside allowed_dirs raises instead of being skipped: that is an
-    authorization failure, not an indexable-path failure.
-    """
-    p = Path(path_str)
-    if not p.exists():
-        logger.warning("Path does not exist: %s", path_str)
-        tally.skipped += 1
-        return None
-    if not authorize_path(p, service.allowed_dirs):
-        raise MdqAuthorizationError(
-            f"Access denied: {path_str} is outside allowed directories"
-        )
-    if not _is_indexable_path(p):
-        logger.warning(_NON_MARKDOWN_PATH_WARNING, path_str)
-        tally.skipped += 1
-        return None
-    return p
-
-
 async def _index_one_path(
     service: MdqService, path_str: str, tally: _PathTally
 ) -> None:
@@ -386,18 +322,6 @@ async def index_paths(
     )
 
 
-def _compute_dirs_to_scan(paths: list[str]) -> set[Path]:
-    """Determine which directories to scan for deletion detection."""
-    dirs_to_scan: set[Path] = set()
-    for path_str in paths:
-        p = Path(path_str)
-        if p.is_dir():
-            dirs_to_scan.add(p)
-        elif p.is_file():
-            dirs_to_scan.add(p.parent)
-    return dirs_to_scan
-
-
 def _delete_stale_entries(
     service: MdqService,
     conn: sqlite3.Connection,
@@ -414,9 +338,7 @@ def _delete_stale_entries(
     """
     try:
         current_md_files = {str(f) for f in iter_indexable_files(service, dir_path)}
-        for path_str_key in list(current_state):
-            if not is_stale_index_key(path_str_key, current_md_files, dir_path):
-                continue
+        for path_str_key in plan_stale_keys(current_state, current_md_files, dir_path):
             # File was deleted — remove from index
             delete_file_from_index(service, conn, Path(path_str_key[6:]))
             conn.commit()
@@ -483,52 +405,33 @@ async def _refresh_changed_file(
     current_state: dict[str, str],
     file_path: Path,
 ) -> FileOutcome:
-    """Re-index one file and advance index_state only when the write committed.
+    """Decide one file, then write only when the decision says to.
 
-    The skip decision compares the recorded mtime with the current mtime, size, and source hash, so
-    a same-mtime content change and a timestamp rollback both re-index (REQ-003).
+    The decision is the shared one in `scripts/mcp_servers/mdq/index_decision.py`: the skip
+    comparison is the recorded mtime, the size from the current stat, and the hash of the current
+    bytes, so a same-mtime content change and a timestamp rollback both re-index (REQ-003). A skip
+    or a per-file failure returns the decision's outcome and never reaches the writer.
 
     The index_state row and the in-memory copy move forward only on the `indexed` status,
     so a skipped or failed file keeps the mtime the index already recorded and the next run
     reads the file again (REQ-002). Both copies are updated only after a successful
     re-index, so a path listed twice in one request is indexed once and skipped the second
-    time. The mtime is read here, after the scan that listed the file, so a file that
-    disappeared in between is reported as a failed file instead of indexed (REQ-005).
+    time. The decision reads the file's current state after the scan that listed the file, so a
+    file that disappeared in between is reported as a failed file instead of indexed (REQ-005).
     """
-    outcome_path = _outcome_path(service, file_path)
-    state_key = f"mtime:{str(file_path)}"
-    try:
-        current_stat = file_path.stat()
-    except FileNotFoundError:
-        logger.error("File disappeared before it could be refreshed: %s", file_path)
-        return FileOutcome(
-            path=outcome_path, status="failed", reason_code="file_disappeared"
-        )
+    decision = await decide_file(service, conn, file_path, current_state=current_state)
+    if decision.label not in WRITE_LABELS:
+        return decision.outcome
 
-    current_mtime = str(current_stat.st_mtime_ns)
-    stored = stored_document_snapshot(conn, file_path)
-    # The three factors are the recorded mtime, the size from the current stat, and the hash of the
-    # current bytes, compared with the row the writer stored for the same path.
-    if (
-        stored is not None
-        and current_state.get(state_key) == current_mtime
-        and stored[0] == current_stat.st_size
-        and stored[1] == compute_source_content_hash(file_path)
-    ):
-        return FileOutcome(
-            path=outcome_path, status="skipped_unchanged", reason_code="unchanged"
-        )
-
-    outcome = await _index_single_file(
-        service, file_path, state_key=state_key, state_value=current_mtime
-    )
+    outcome = await _index_single_file(service, file_path, decision=decision)
     if outcome.status != "indexed":
         return outcome
 
     # The state row commits in the same transaction as the document and chunk rows, after
     # the postcondition check, so the in-memory copy advances only for a committed file
     # (REQ-002).
-    current_state[state_key] = current_mtime
+    if decision.state_key is not None:
+        current_state[decision.state_key] = str(decision.state_value)
     return outcome
 
 
@@ -629,7 +532,7 @@ async def refresh_paths(
         current_state = load_index_state(conn)
 
         # Determine which directories to scan for deletion detection
-        dirs_to_scan = _compute_dirs_to_scan(req.paths)
+        dirs_to_scan = compute_dirs_to_scan(req.paths)
 
         # Index or skip each requested path
         for path_str in req.paths:

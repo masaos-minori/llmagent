@@ -17,6 +17,12 @@ from db.helper import apply_connection_pragmas
 from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.db_grep import grep_docs
 from mcp_servers.mdq.db_schema import create_production_tables
+from mcp_servers.mdq.index_decision import (
+    preview_index_paths as _preview_index_paths,
+)
+from mcp_servers.mdq.index_decision import (
+    preview_refresh_paths as _preview_refresh_paths,
+)
 from mcp_servers.mdq.indexer import (
     RefreshSummary,
 )
@@ -40,6 +46,7 @@ from mcp_servers.mdq.mdq_models import (
     MdqValidationError,
     OutlineHeading,
     OutlineRequest,
+    PlannedOutcomeMetadata,
     RefreshIndexRequest,
     SearchDocsMetadata,
     SearchDocsRequest,
@@ -286,12 +293,19 @@ class MdqService:
 
     async def index_paths(
         self, req: IndexPathsRequest
-    ) -> tuple[str, IndexPathsMetadata]:
-        """Index a set of paths into the in-process SQLite DB."""
+    ) -> tuple[str, IndexPathsMetadata | PlannedOutcomeMetadata]:
+        """Index a set of paths into the in-process SQLite DB.
+
+        A `dry_run` request runs the decision-only path in `index_decision` and reports the
+        planned counts instead of the executed ones; the lock and the path validation are the same
+        on both paths, so a preview still serializes against a running index.
+        """
         lock = self._ensure_index_lock()
         async with lock:
             self._is_indexing = True
             try:
+                if req.dry_run:
+                    return await _preview_index_paths(self, req)
                 text, metadata = await _index_paths(self, req)
                 return text, metadata
             finally:
@@ -299,13 +313,20 @@ class MdqService:
 
     async def refresh_index(
         self, req: RefreshIndexRequest
-    ) -> tuple[str, RefreshSummary]:
-        """Incrementally refresh the index for a set of paths."""
+    ) -> tuple[str, RefreshSummary | PlannedOutcomeMetadata]:
+        """Incrementally refresh the index for a set of paths.
+
+        A `dry_run` request counts the planned decisions and deletions without deleting anything:
+        `planned_refresh_paths()` reads the recorded state and the discovered files, and the
+        execution branch below is the only path that reaches the writer.
+        """
         lock = self._ensure_index_lock()
         async with lock:
             self._is_indexing = True
             try:
                 self._validate_paths(req.paths)
+                if req.dry_run:
+                    return await _preview_refresh_paths(self, req)
                 summary = await _refresh_paths(self, req)
                 text = "\n".join(self._format_refresh_summary(summary))
                 return text, summary

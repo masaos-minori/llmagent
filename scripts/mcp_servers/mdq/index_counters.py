@@ -9,14 +9,14 @@ index/refresh flow; this module owns only counting, so it reads no database and 
 nothing.
 
 Dependency direction: index_counters → none at runtime
-Import from here:  from mcp_servers.mdq.index_counters import RefreshSummary, _PathTally, _tally_file_outcome, _tally_path_level, _tally_path_level_from_status, _all_files_failed, _all_files_failed_error
+Import from here:  from mcp_servers.mdq.index_counters import RefreshSummary, _PathTally, _PlannedTally, _PathTallyShape, _tally_file_outcome, _tally_path_level, _tally_path_level_from_status, _tally_planned_decision, _all_files_failed, _all_files_failed_error
 """
 
 from __future__ import annotations
 
 import dataclasses
 from collections.abc import Sequence
-from typing import TypedDict
+from typing import Protocol, TypedDict
 
 from mcp_servers.mdq.mdq_models import FileOutcome, MdqServiceError
 
@@ -61,6 +61,61 @@ class _PathTally:
     skipped_files: int = 0
     failed_files: int = 0
     unchanged_files: int = 0
+
+
+class _PathTallyShape(Protocol):
+    """The path-level counters the shared path validation reads from either tally shape.
+
+    _PathTally and _PlannedTally both satisfy it, so _validated_indexable_path() counts a
+    skipped or failed requested path the same way for an executed run and a decision-only run.
+    """
+
+    skipped: int
+    failed: int
+
+
+@dataclasses.dataclass
+class _PlannedTally:
+    """Mutable counters for one decision-only (dry-run) run, the same tally shape as _PathTally.
+
+    The planned fields name discovered files: add and update are the files the decision would
+    write, skip and failure are the files it would not, and delete is the recorded entries whose
+    files are gone. `warning` is an overlay count, so a file that would write with a parser
+    warning is counted both under its label and here, which is how the executed DTO reports it.
+    """
+
+    path_count: int = 0
+    skipped: int = 0
+    failed: int = 0
+    discovered_files: int = 0
+    add_files: int = 0
+    update_files: int = 0
+    delete_files: int = 0
+    skip_files: int = 0
+    warning_files: int = 0
+    failed_files: int = 0
+
+
+def _tally_planned_decision(
+    tally: _PlannedTally, label: str, warning_codes: Sequence[str]
+) -> None:
+    """Count one decision under the planned field its label names.
+
+    `warning` is the overlay count, not a primary label: the file keeps the count its label
+    names and is counted again here when the parser produced a warning record (REQ-004).
+    """
+    tally.discovered_files += 1
+    match label:
+        case "add":
+            tally.add_files += 1
+        case "update":
+            tally.update_files += 1
+        case "skip":
+            tally.skip_files += 1
+        case "failure":
+            tally.failed_files += 1
+    if warning_codes:
+        tally.warning_files += 1
 
 
 def _tally_file_outcome(tally: _PathTally, outcome: FileOutcome) -> None:

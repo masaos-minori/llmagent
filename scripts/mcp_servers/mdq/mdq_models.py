@@ -237,6 +237,7 @@ class IndexPathsRequest(BaseModel):
     """Pydantic model for indexing specified paths."""
 
     paths: list[str]
+    dry_run: bool = False
 
 
 class RefreshIndexRequest(BaseModel):
@@ -244,6 +245,7 @@ class RefreshIndexRequest(BaseModel):
 
     paths: list[str]
     force: bool = False
+    dry_run: bool = False
 
 
 class StatsRequest(BaseModel):
@@ -585,6 +587,25 @@ class IndexPathsMetadata(TypedDict):
     skipped_file_count: int
     failed_file_count: int
     duration_ms: float
+
+
+class PlannedOutcomeMetadata(TypedDict):
+    """Structured metadata for a preview call: what the run decided, never what it wrote.
+
+    The planned counters name the same unit the executed counters do — discovered files —
+    so a reader can compare one against the other for the same input. The shared
+    execution-mode fields are not carried here: they come from the dispatcher envelope.
+    """
+
+    planned_path_count: int
+    planned_discovered_count: int
+    planned_add_count: int
+    planned_update_count: int
+    planned_delete_count: int
+    planned_skip_count: int
+    planned_warning_count: int
+    planned_failed_count: int
+    representative_paths: list[str]
 
 
 class GrepDocsMetadata(TypedDict):
