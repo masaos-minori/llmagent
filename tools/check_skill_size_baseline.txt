@@ -11,7 +11,7 @@
 skills/code-implementation/workflow.md	42112
 skills/git-commit-and-sync/workflow.md	22947
 skills/issue-creator/workflow.md	22841
-skills/issue-to-plan/workflow.md	42533
+skills/issue-to-plan/workflow.md	40965
 skills/plan-to-implementation-procedure/workflow.md	34853
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436

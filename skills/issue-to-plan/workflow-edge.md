@@ -50,6 +50,34 @@ name still resolves there.
   Record each decision (alternatives, compatibility impact) in the Plan's `Design` section,
   and a choice that stays open as an Unknown.
 
+### Step 6: unknown and risk issue files
+
+- Write any generated `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md`
+  file in English (see `SKILL.md` Core Execution Rules), same as the Plan. These names
+  are a deliberate exception to `skills/issue-creator`'s `{timestamp}_{id}_{slug}.md`
+  convention: they follow `templates/unknowns-issue.md` / `templates/risks-issue.md`. Optionally
+  scaffold the empty file first with `uv run python tools/generate_workitem.py --kind
+  unknowns` / `--kind risks` — it reproduces `templates/unknowns-issue.md` /
+  `templates/risks-issue.md`'s current field order exactly. The tool refuses (non-zero
+  exit, no write) on a base-path collision rather than auto-incrementing; on that
+  refusal, retry once with `--seq {NN}` matching the zero-padded sequence rule below,
+  not as a workflow failure.
+  After a `0` exit, verify the output path(s) exist and contain
+  the expected `## ` headings before filling them in (same as Step 5).
+- Reuse the base timestamp from Step 5 (`date +%Y%m%d-%H%M%S`) for both files — MUST NOT
+  regenerate.
+- If either path already exists, apply the same lowest-available zero-padded sequence
+  rule as Step 5 (`issues/{timestamp}_01_unknowns.md`, `issues/{timestamp}_01_risks.md`,
+  ...). An existing file MUST NOT be overwritten.
+  Step 5's 3-attempt bound applies: after 3
+  collisions on either path, stop and report `Blocked: repeated filename collision —
+  {path}`.
+- Each generated Unknown or Risk issue MUST include a Traceability section (per
+  `templates/unknowns-issue.md` / `templates/risks-issue.md` — a deliberately
+  narrower field subset than `templates/traceability.md`'s, since these trace to
+  exactly one Issue and one Plan): Source issue = current
+  Issue path; Source plan = the Step 5 Plan file.
+
 ### Step 8c: re-entry after a failed Step 8
 
 If Step 8 reports `Fail` or `Partial`, resume from the Step matching the failure's cause,

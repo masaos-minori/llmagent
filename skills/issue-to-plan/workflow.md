@@ -421,18 +421,7 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
 
 ## Step 6: Analyze Unknowns and Risks
 
-- Write any generated `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md`
-  file in English (see `SKILL.md` Core Execution Rules), same as the Plan. These names
-  are a deliberate exception to `skills/issue-creator`'s `{timestamp}_{id}_{slug}.md`
-  convention: they follow `templates/unknowns-issue.md` / `templates/risks-issue.md`. Optionally
-  scaffold the empty file first with `uv run python tools/generate_workitem.py --kind
-  unknowns` / `--kind risks` — it reproduces `templates/unknowns-issue.md` /
-  `templates/risks-issue.md`'s current field order exactly. The tool refuses (non-zero
-  exit, no write) on a base-path collision rather than auto-incrementing; on that
-  refusal, retry once with `--seq {NN}` matching the zero-padded sequence rule below,
-  not as a workflow failure.
-  After a `0` exit, verify the output path(s) exist and contain
-  the expected `## ` headings before filling them in (same as Step 5).
+- Standalone `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md` files, only when a Blocking Unknown or an incomplete mitigation needs one: load `skills/issue-to-plan/workflow-edge.md` and follow its "Step 6: unknown and risk issue files" section.
 - Include the items carried forward from Step 2's `Needs confirmation` classifications
   as Unknowns, in addition to any Unknowns identified during Steps 3-5.
 - Check every Issue `Dependencies` entry that names another Issue or Plan: find it with
@@ -469,19 +458,6 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   further confirmation belongs to the implementation phase.
 - Apply `rules/workflow-lifecycle.md` Requirement Reference Format when an Unknown/Risk
   issue file (or the Step 7 Requirement Traceability table) references a Requirement.
-- Reuse the base timestamp from Step 5 (`date +%Y%m%d-%H%M%S`) for both files — MUST NOT
-  regenerate.
-- If either path already exists, apply the same lowest-available zero-padded sequence
-  rule as Step 5 (`issues/{timestamp}_01_unknowns.md`, `issues/{timestamp}_01_risks.md`,
-  ...). An existing file MUST NOT be overwritten.
-  Step 5's 3-attempt bound applies: after 3
-  collisions on either path, stop and report `Blocked: repeated filename collision —
-  {path}`.
-- Each generated Unknown or Risk issue MUST include a Traceability section (per
-  `templates/unknowns-issue.md` / `templates/risks-issue.md` — a deliberately
-  narrower field subset than `templates/traceability.md`'s, since these trace to
-  exactly one Issue and one Plan): Source issue = current
-  Issue path; Source plan = the Step 5 Plan file.
 
 ---
 
