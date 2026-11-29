@@ -16,6 +16,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from agent.config_builders import (
     ConfigLoadError,
+    agent_config_payload,
     build_agent_config,
     load_config,
 )
@@ -947,3 +948,64 @@ class TestStartupRunsRegistryValidators:
             build_agent_config({**_MIN_CFG, "max_tool_turns": 0})
 
         assert "max_tool_turns" in str(excinfo.value)
+
+
+# ── MCP payload key ownership (ADR-002 INV-04) ─────────────────────────────────
+
+# Test-owned copy of the Agent-side connection MCP key set. Deliberately not
+# derived from scripts/shared/mcp_config.py: widening the source set must fail
+# this test rather than widen the expectation with it (REQ-002).
+CONNECTION_OWNED_SERVER_KEYS = frozenset(
+    {
+        "transport",
+        "url",
+        "startup_mode",
+        "cmd",
+        "env",
+        "credential_env",
+        "call_timeout_sec",
+        "health_timeout",
+        "startup_timeout_sec",
+        "startup_stagger_delay_sec",
+        "max_stderr_log_size_mb",
+        "max_stderr_log_files",
+        "auth_token",
+        "control_auth_token",
+        "role",
+        "required",
+    }
+)
+
+
+class TestMcpPayloadConnectionOnlyKeys:
+    """ADR-002 INV-04: the Agent-side MCP payload carries no server-owned
+    setting; each server section holds only the connection-owned keys."""
+
+    def test_payload_server_sections_carry_only_connection_owned_keys(self) -> None:
+        cfg_dict = {
+            **_MIN_CFG,
+            "mcp_servers": {
+                "test-server": {
+                    "transport": "http",
+                    "url": "http://127.0.0.1:9999",
+                    "auth_token": "test-token",
+                },
+                "second-server": {
+                    "transport": "http",
+                    "url": "http://127.0.0.1:9998",
+                    "auth_token": "second-token",
+                    "role": "search",
+                    "env": {"SECOND": "value"},
+                    "credential_env": ("SECOND_TOKEN",),
+                    "required": False,
+                },
+            },
+        }
+        payload = agent_config_payload(build_agent_config(cfg_dict))
+        servers = payload["mcp_servers"]
+        assert set(servers) == {"test-server", "second-server"}
+        for server_key, section in servers.items():
+            extra = sorted(set(section) - CONNECTION_OWNED_SERVER_KEYS)
+            missing = sorted(CONNECTION_OWNED_SERVER_KEYS - set(section))
+            assert not extra, f"{server_key}: unexpected keys {extra}"
+            assert not missing, f"{server_key}: missing keys {missing}"
