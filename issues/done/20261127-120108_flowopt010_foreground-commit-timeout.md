@@ -7,7 +7,7 @@ Low
 State in the commit workflow that `git commit` runs its pre-commit hooks in the foreground with the longest allowed timeout, so no wait-and-poll turns are needed.
 
 ## Background
-Evidence (`Explicit in code`, by observation): the pre-commit hooks of a commit took about two to three minutes on 2026-11-27 (whole-repository mypy and other checks). With the default 120 s command timeout the commit moved to the background and needed extra check-in turns; with a 600000 ms foreground timeout the commit would have returned in one call. The exact hook duration was not instrumented (`不明`).
+Evidence (`Explicit in code`, by observation): the pre-commit hooks of a commit took about two to three minutes on 2026-11-27 (whole-repository mypy and other checks). With the default 120 s command timeout the commit moved to the background and needed extra check-in turns; with a 600000 ms foreground timeout the commit would have returned in one call. The exact hook duration was not instrumented (`不明`). Measured 2026-11-29 (issue-to-plan): `uv run pre-commit run --files` on a commit-sized change (a tool, its test, and `tools/TOOL_DESCRIPTIONS.md`) took 55 s with 15 hooks; larger commits and chained gates exceeded the 120 s default.
 
 ## Problem
 The workflow does not say how to run a long commit, so each commit adds waiting turns.
@@ -46,7 +46,7 @@ Yes. One sentence in the workflow.
 N/A: none
 
 ## Unresolved Questions
-- `不明`: whether this belongs in the commit skill or in a shared tool-usage rule (`rules/ai-execution.md` Tool Usage), because the timeout limit is a property of the agent environment.
+- Decided 2026-11-29 (issue-to-plan): the commit skill, with the limit worded as "the longest command timeout the environment allows"; `rules/ai-execution.md` Tool Usage has no timeout rule and a shared rule is a separate decision.
 
 ## AI Implementation Instruction
 Edit one sentence; if the limit is environment-specific, say so in the sentence.

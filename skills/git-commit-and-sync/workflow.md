@@ -206,6 +206,8 @@ git commit -m "<type>[(<scope>)]: <summary>" -m "<body>" -m "<trailer>"
 Omit the `-m` parts that are not needed (each `-m` adds one paragraph). The trailer goes
 last, as its own `-m`, so it stays separated from the body by a blank line.
 
+Run `git commit` in the foreground with the longest command timeout the environment allows (600000 ms in Claude Code): hooks can take over two minutes. Use a background run only when that limit is exceeded.
+
 Then verify:
 
 ```bash
