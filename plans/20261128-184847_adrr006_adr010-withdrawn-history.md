@@ -35,7 +35,7 @@ Keep the ADR's identity, headings, invariant statements, and approval evidence b
 - `REQ-002`: the ADR's structural contract is preserved: identical front matter, identical `##` heading sequence and names, the `INV-01` to `INV-10` statements verbatim, `## Known Deviations` and `## Approval` byte-identical, the Related ADRs and Implementation References lists unchanged, no test citation added or removed, and the uppercase normative-keyword counts unchanged (they are zero).
 - `REQ-003`: the `## Invariants` section and `## Verification` > Manual Review carry a framing sentence stating that the invariant statements and the manual-review gaps describe the withdrawn design and are not current requirements, so a reader cannot take INV-01, INV-03, INV-04, INV-06, INV-07, or INV-10 as live claims.
 - `REQ-004`: a Canonical Source Conflict entry carrying the 13 fields of the governance Part 3 Entry Template is added to its Active Items list, naming ADR-010 as the decision target and `governance_01` `Withdrawn` rule plus ADR-004 Decision Group 10 as the canonical sources, and is removed from the active inventory once the ADR checkers pass, with the passing commands recorded as the closing evidence in the change description; Part 3 returns to its no-active-items state.
-- `REQ-005`: the `Withdrawal Reference` line, its approver, its date, and the approval sentences are not altered, and no reference is invented; the deferred replacement is tracked as UNK-01 and its companion unknowns issue pending maintainer-supplied durable repository evidence.
+- `REQ-005`: the `Withdrawal Reference` line, its approver, its date, and the approval sentences are not altered, and no reference is invented; the deferred replacement is closed as UNK-01 (the in-ADR Withdrawal Approval Record is accepted as sufficient, 2026-11-29).
 - `REQ-006`: `docs/21_rag/rag_01_system_overview.md` supports the same claim through sources that own it — ADR-004's fallback prohibition and the configuration reference's rule that the remote-delegation keys are rejected at load — instead of citing the withdrawn ADR.
 
 ## Implementation Target Files
@@ -165,7 +165,7 @@ N/A: no release unit
 - **Risk**: the rewrite loses decision history or silently changes a decision → **Mitigation**: `tools/check_adr_preservation.py` treats front matter, heading-sequence, invariant, reference, `## Known Deviations`, and `## Approval` changes as ERROR (`:131-164`); every WARNING-level section change carries a sentence-level mapping in the commit message, and Phase 3 confirms the diff touches only the three target documents.
 - **Risk**: keeping the `INV-NN` statements verbatim under a non-normative frame leaves a reader with false-sounding invariant lines → **Mitigation**: the `## Status` declaration plus the `## Invariants` and Manual Review framing sentences state that the statements describe the withdrawn design, and UNK-02 tracks whether the maintainer wants the staleness registered separately.
 - **Risk**: the Part 3 entry stays open because a checker fails after Phase 1 → **Mitigation**: Phase 2 removes the entry only after all five checkers report no findings; a failing checker keeps the entry open with its evidence field updated and is recorded in the Blocker Log rather than bypassed.
-- **Risk**: an approval text is invented to fill the missing withdrawal reference → **Mitigation**: `REQ-005` forbids it, `## Approval` stays byte-identical under the preservation checker, and UNK-01 is filed as a companion unknowns issue owned by the maintainer.
+- **Risk**: an approval text is invented to fill the missing withdrawal reference → **Mitigation**: `REQ-005` forbids it, `## Approval` stays byte-identical under the preservation checker, and UNK-01 is closed by the maintainer's decision of 2026-11-29.
 - **Risk**: the governance inventory edit conflicts with the two other active Plans that edit the same file → **Mitigation**: the sequencing note in `Scope`, the compatibility judgement in `Assumptions`, and a rebase between the Plan commits; this Plan only adds and then removes one Part 3 entry while the other Plans edit Part 1 entries and ADR index rows.
 
 ## Execution Status
@@ -183,7 +183,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | The `Withdrawal Reference` replacement in `docs/10_adr/adr_02_06_010_rag-fallback.md` needs a durable repository reference the maintainer must supply (UNK-01); it is out of this Plan's scope and tracked in the companion unknowns issue | No | — |
+| — | The `Withdrawal Reference` replacement in `docs/10_adr/adr_02_06_010_rag-fallback.md` needs a durable repository reference the maintainer must supply (UNK-01); closed 2026-11-29: the in-ADR record is accepted as sufficient, so no replacement is planned | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

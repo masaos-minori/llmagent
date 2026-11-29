@@ -81,3 +81,7 @@ Do not implement migration, JSONL import, or user-facing Memory operations. Stop
 
 ## Decision Note (2026-11-29)
 - The cutover owner is `issues/20261127-085936_amem008_legacy-memory-removal.md` (user decision): code removal is made once there, after amem003, amem005, and amem007. `issues/done/20261125-103316_adrr010_agent-memory-schema.md` keeps its document corrections, removal inventory and gate, and fence test only.
+
+## Handed-over decisions (2026-11-29)
+- Decided at this Issue's plan time (user decision), not in adrr010: the canonical Episodic schema, including whether `memory_links` is the relation table, a legacy artifact to drop, or renamed (its `ON DELETE CASCADE` at `scripts/db/schema_sql.py:126-127` is behavior); record it in `docs/23_agent/agent_11_01_memory-overview-and-modes.md` under the ADR-008 delegation.
+- Also carried here and in `issues/20261127-085938_amem010_final-validation-gate.md`: how `ADR-008 INV-20` and `INV-21` (`docs/10_adr/adr_01_index.md:220-221`) get their Integration Test evidence; neither test can be written before Repository Context (amem002) and the Episodic tables exist.
