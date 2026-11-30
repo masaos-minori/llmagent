@@ -295,7 +295,7 @@ separate scope-of-record.
    - [ ] Remove the 9 unreferenced response models and the empty `IndexMetadata` placeholder (REQ-004; `scripts/mcp_servers/mdq/mdq_models.py`)
    - [ ] Flip the inventory pin to the guard assertion that every model has a consumer in `scripts/` (REQ-004; `tests/mcp_servers/mdq/test_mdq_model_usage.py`)
 4. **Phase 4: Test-taxonomy markers**
-   - [ ] Add the module-level `pytestmark` to each of the 50 MDQ test modules — the 38 listed here plus the 12 named by the amendment checkboxes below — through `tools/apply_test_taxonomy_markers.py` from a records JSON array (REQ-003; `tests/mcp_servers/mdq/test_audit_target.py`, `tests/mcp_servers/mdq/test_auth.py`, `tests/mcp_servers/mdq/test_db_grep.py`, `tests/mcp_servers/mdq/test_db_schema.py`, `tests/mcp_servers/mdq/test_index_delete.py`, `tests/mcp_servers/mdq/test_mdq_authentication.py`, `tests/mcp_servers/mdq/test_mdq_config.py`, `tests/mcp_servers/mdq/test_mdq_config_error_degradation.py`, `tests/mcp_servers/mdq/test_mdq_disabled_tools.py`, `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py`, `tests/mcp_servers/mdq/test_mdq_exception_audit.py`, `tests/mcp_servers/mdq/test_mdq_exception_handlers.py`, `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`, `tests/mcp_servers/mdq/test_mdq_get_chunk_behavior.py`, `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/mdq/test_mdq_health_posture.py`, `tests/mcp_servers/mdq/test_mdq_health_stale.py`, `tests/mcp_servers/mdq/test_mdq_incremental_refresh.py`, `tests/mcp_servers/mdq/test_mdq_index_serialization.py`, `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py`, `tests/mcp_servers/mdq/test_mdq_outline_stale_helper.py`, `tests/mcp_servers/mdq/test_mdq_path_jail.py`, `tests/mcp_servers/mdq/test_mdq_rag_boundary.py`, `tests/mcp_servers/mdq/test_mdq_read_authorization.py`, `tests/mcp_servers/mdq/test_mdq_routing.py`, `tests/mcp_servers/mdq/test_mdq_schema_migration.py`, `tests/mcp_servers/mdq/test_mdq_search_counts.py`, `tests/mcp_servers/mdq/test_mdq_search_limits.py`, `tests/mcp_servers/mdq/test_mdq_search_modes.py`, `tests/mcp_servers/mdq/test_mdq_security_validation.py`, `tests/mcp_servers/mdq/test_mdq_server.py`, `tests/mcp_servers/mdq/test_mdq_service.py`, `tests/mcp_servers/mdq/test_mdq_stale_detection.py`, `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py`, `tests/mcp_servers/mdq/test_mdq_tool_schema.py`, `tests/mcp_servers/mdq/test_parser.py`, `tests/mcp_servers/mdq/test_search.py`)
+   - [ ] Add the module-level `pytestmark` to each of the 51 MDQ test modules — the 38 listed here plus the 13 named by the amendment checkboxes below — through `tools/apply_test_taxonomy_markers.py` from a records JSON array (REQ-003; `tests/mcp_servers/mdq/test_audit_target.py`, `tests/mcp_servers/mdq/test_auth.py`, `tests/mcp_servers/mdq/test_db_grep.py`, `tests/mcp_servers/mdq/test_db_schema.py`, `tests/mcp_servers/mdq/test_index_delete.py`, `tests/mcp_servers/mdq/test_mdq_authentication.py`, `tests/mcp_servers/mdq/test_mdq_config.py`, `tests/mcp_servers/mdq/test_mdq_config_error_degradation.py`, `tests/mcp_servers/mdq/test_mdq_disabled_tools.py`, `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py`, `tests/mcp_servers/mdq/test_mdq_exception_audit.py`, `tests/mcp_servers/mdq/test_mdq_exception_handlers.py`, `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`, `tests/mcp_servers/mdq/test_mdq_get_chunk_behavior.py`, `tests/mcp_servers/mdq/test_mdq_health.py`, `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`, `tests/mcp_servers/mdq/test_mdq_health_posture.py`, `tests/mcp_servers/mdq/test_mdq_health_stale.py`, `tests/mcp_servers/mdq/test_mdq_incremental_refresh.py`, `tests/mcp_servers/mdq/test_mdq_index_serialization.py`, `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py`, `tests/mcp_servers/mdq/test_mdq_outline_stale_helper.py`, `tests/mcp_servers/mdq/test_mdq_path_jail.py`, `tests/mcp_servers/mdq/test_mdq_rag_boundary.py`, `tests/mcp_servers/mdq/test_mdq_read_authorization.py`, `tests/mcp_servers/mdq/test_mdq_routing.py`, `tests/mcp_servers/mdq/test_mdq_schema_migration.py`, `tests/mcp_servers/mdq/test_mdq_search_counts.py`, `tests/mcp_servers/mdq/test_mdq_search_limits.py`, `tests/mcp_servers/mdq/test_mdq_search_modes.py`, `tests/mcp_servers/mdq/test_mdq_security_validation.py`, `tests/mcp_servers/mdq/test_mdq_server.py`, `tests/mcp_servers/mdq/test_mdq_service.py`, `tests/mcp_servers/mdq/test_mdq_stale_detection.py`, `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py`, `tests/mcp_servers/mdq/test_mdq_tool_schema.py`, `tests/mcp_servers/mdq/test_parser.py`, `tests/mcp_servers/mdq/test_search.py`)
    - [ ] Add the `REQ-003` citation to the 7 contract modules that still lack one (REQ-003; `tests/mcp_servers/mdq/test_auth.py`, `tests/mcp_servers/mdq/test_mdq_authentication.py`, `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py`, `tests/mcp_servers/mdq/test_mdq_path_jail.py`, `tests/mcp_servers/mdq/test_mdq_search_counts.py`, `tests/mcp_servers/mdq/test_mdq_search_limits.py`, `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py`); the 16 contract modules that already carry an accepted citation keep it (corrected at current HEAD: the checker reads a Canonical Source Registry path named in the module text as a citation, which is why `test_mdq_rag_boundary.py` and `test_mdq_tool_schema.py` no longer need one, and `test_mdq_error_taxonomy.py` and `test_mdq_read_authorization.py` gained a requirement-number citation)
    - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_content_hash_semantics.py`) — amendment 2026-11-30
    - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_dry_run.py`) — amendment 2026-11-30
@@ -309,6 +309,7 @@ separate scope-of-record.
    - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_search_cancellation.py`) — amendment 2026-11-30
    - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py`) — amendment 2026-11-30
    - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_validation_parity.py`) — amendment 2026-11-30
+   - [ ] Add `pytestmark = pytest.mark.contract`; the module cites a requirement source (citation present) (REQ-003; `tests/mcp_servers/mdq/test_mdq_model_usage.py`) — amendment 2026-11-30: the target row names the module-level `contract` marker, which the module did not carry when its Phase 3 cycle ran (only the `@pytest.mark.repo_scan` decorator on the guard), so the marker is added at the release-unit boundary under the row 09 procedure rather than a new procedure; the decorator is unchanged, so `-m repo_scan` still selects the guard
 5. **Phase 5: Taxonomy gate activation**
    - [ ] Add `tests/mcp_servers/mdq` to `CLASSIFIED_AREAS` and confirm the checker reports no finding for the MDQ modules (REQ-003; `tools/check_test_taxonomy.py`)
 6. **Phase 6: Benchmark harness**
@@ -355,8 +356,8 @@ separate scope-of-record.
 | 1 | Phase 1: characterization pins for fence behavior, the dead-model inventory, and the status fallback | Completed | — | 20261130-141250 | Golden fence pins executed (row 08 archived); dead-model inventory pin executed (row 09 archived); the `enabled`/`disabled_reason` pin for `test_mdq_metadata_consistency.py` is executable after the 2026-11-30 scope amendment added the assertion to that row |
 | 2 | Phase 2: fence semantics stated in the parser feature list and the tool descriptions | Completed | — | 20261130-142317 | No behavior change; the descriptions state the documented subset |
 | 3 | Phase 3: response-model cleanup | Completed | — | 20261130-143646 | Removes the 9 dead models and flips the inventory pin to the guard |
-| 4 | Phase 4: test-taxonomy markers on the 50 MDQ modules | In Progress | — | — | Applied through `tools/apply_test_taxonomy_markers.py`; 34 contract, 16 characterization (38 frozen rows: 23 contract, 15 characterization; 12 amendment rows: 11 contract, 1 characterization) |
-| 5 | Phase 5: taxonomy gate activation for `tests/mcp_servers/mdq` | In Progress | — | — | Cannot be validated before Phase 4 (release unit) |
+| 4 | Phase 4: test-taxonomy markers on the 51 MDQ modules | Completed | — | 20261130-165817 | Applied one cycle per procedure through `tools/apply_phase4_cycle.py` and closed with each cycle's own evidence through `tools/close_phase4_cycles.py`; 35 contract, 16 characterization (38 frozen rows: 23 contract, 15 characterization; 13 amendment rows: 12 contract, 1 characterization); `test_mdq_rag_boundary.py` was written by hand as the list form `[pytest.mark.repo_scan, pytest.mark.contract]`, which `apply_test_taxonomy_markers.py` refuses, and `test_mdq_model_usage.py` was closed with the module-level `contract` marker added under the row 09 procedure; the 3 contract modules that lacked a citation gained the `REQ-003` clause; the gate sequence and the full suite are run once at the release-unit boundary, where the suite reports 17016 passed, 6 skipped, and 17 failures in the cross-process integration tests that are pre-existing at `origin/master` (`ToolCallState` requires `args_hash` since `0cd2e42e2`, while `tests/integration/test_call_state_matrix_across_processes.py` still constructs it without that argument) |
+| 5 | Phase 5: taxonomy gate activation for `tests/mcp_servers/mdq` | Completed | — | 20261130-170020 | Cannot be validated before Phase 4 (release unit); `CLASSIFIED_AREAS` gained `tests/mcp_servers/mdq` as the continuation-line form at `tools/check_test_taxonomy.py:66`, and the checker reports no finding for the 51 MDQ modules; `tests/tools/test_check_test_taxonomy.py` 22 passed (the checker run is the test this row names) |
 | 6 | Phase 6: benchmark marker and harness | In Progress | — | — | Marker registered before the harness that uses it (release unit) |
 | 7 | Phase 7: documentation | In Progress | — | — | mdq per-server section and tool-runtime-availability-metadata document |
 | 8 | Phase 8: deployment and verification | Pending | — | — | Hand-off to `skills/deploy/SKILL.md` after commit and push |
@@ -373,61 +374,61 @@ separate scope-of-record.
 | `implementations/20261128-095153_02_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2, 8 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_03_scripts_mcp_servers_mdq_mdq_models.py.md` | 3 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_04_pyproject.toml.md` | 6 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_05_tools_check_test_taxonomy.py.md` | 5 | Procedure | Pending | — | — |
+| `implementations/20261128-095153_05_tools_check_test_taxonomy.py.md` | 5 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_06_docs_22_mcp_mcp_04_04_mdq.md.md` | 7 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_07_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md` | 7 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_08_tests_mcp_servers_mdq_test_parser.py.md` | 1, 4 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_09_tests_mcp_servers_mdq_test_mdq_model_usage.py.md` | 1, 3 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_10_tests_mcp_servers_mdq_test_mdq_benchmark.py.md` | 6, 8 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_11_tests_mcp_servers_mdq_test_audit_target.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_12_tests_mcp_servers_mdq_test_auth.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_13_tests_mcp_servers_mdq_test_db_grep.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_14_tests_mcp_servers_mdq_test_db_schema.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_15_tests_mcp_servers_mdq_test_index_delete.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_16_tests_mcp_servers_mdq_test_mdq_authentication.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_17_tests_mcp_servers_mdq_test_mdq_config.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_18_tests_mcp_servers_mdq_test_mdq_config_error_degradation.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_19_tests_mcp_servers_mdq_test_mdq_error_taxonomy.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_20_tests_mcp_servers_mdq_test_mdq_exception_handlers.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_21_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_22_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_23_tests_mcp_servers_mdq_test_mdq_health.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_24_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_25_tests_mcp_servers_mdq_test_mdq_health_posture.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_26_tests_mcp_servers_mdq_test_mdq_health_stale.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_27_tests_mcp_servers_mdq_test_mdq_incremental_refresh.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_28_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261128-095153_11_tests_mcp_servers_mdq_test_audit_target.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_12_tests_mcp_servers_mdq_test_auth.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_13_tests_mcp_servers_mdq_test_db_grep.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_14_tests_mcp_servers_mdq_test_db_schema.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_15_tests_mcp_servers_mdq_test_index_delete.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_16_tests_mcp_servers_mdq_test_mdq_authentication.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_17_tests_mcp_servers_mdq_test_mdq_config.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_18_tests_mcp_servers_mdq_test_mdq_config_error_degradation.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_19_tests_mcp_servers_mdq_test_mdq_error_taxonomy.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_20_tests_mcp_servers_mdq_test_mdq_exception_handlers.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_21_tests_mcp_servers_mdq_test_mdq_foreign_keys.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_22_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_23_tests_mcp_servers_mdq_test_mdq_health.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_24_tests_mcp_servers_mdq_test_mdq_health_endpoint.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_25_tests_mcp_servers_mdq_test_mdq_health_posture.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_26_tests_mcp_servers_mdq_test_mdq_health_stale.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_27_tests_mcp_servers_mdq_test_mdq_incremental_refresh.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_28_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 4 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_29_tests_mcp_servers_mdq_test_mdq_metadata_consistency.py.md` | 1, 4 | Procedure | Completed | — | — |
-| `implementations/20261128-095153_30_tests_mcp_servers_mdq_test_mdq_outline_stale_helper.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_31_tests_mcp_servers_mdq_test_mdq_path_jail.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_32_tests_mcp_servers_mdq_test_mdq_rag_boundary.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_33_tests_mcp_servers_mdq_test_mdq_read_authorization.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_34_tests_mcp_servers_mdq_test_mdq_routing.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_35_tests_mcp_servers_mdq_test_mdq_schema_migration.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_36_tests_mcp_servers_mdq_test_mdq_search_counts.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_37_tests_mcp_servers_mdq_test_mdq_search_limits.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_38_tests_mcp_servers_mdq_test_mdq_search_modes.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_39_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_40_tests_mcp_servers_mdq_test_mdq_service.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_41_tests_mcp_servers_mdq_test_mdq_stale_detection.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_42_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_43_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_44_tests_mcp_servers_mdq_test_search.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-115656_45_tests_mcp_servers_mdq_test_mdq_disabled_tools.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-115656_46_tests_mcp_servers_mdq_test_mdq_exception_audit.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-115656_47_tests_mcp_servers_mdq_test_mdq_server.py.md` | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_48_tests_mcp_servers_mdq_test_mdq_content_hash_semantics.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_49_tests_mcp_servers_mdq_test_mdq_dry_run.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_50_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_51_tests_mcp_servers_mdq_test_mdq_fts_trigger_sync.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_52_tests_mcp_servers_mdq_test_mdq_index_internal_failures.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_53_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_54_tests_mcp_servers_mdq_test_mdq_read_consistency_metadata.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_55_tests_mcp_servers_mdq_test_mdq_scan_semantics.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_56_tests_mcp_servers_mdq_test_mdq_schema_identity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_57_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_58_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261128-095153_59_tests_mcp_servers_mdq_test_mdq_validation_parity.py.md | 4 | Procedure | Pending | — | — |
+| `implementations/20261128-095153_30_tests_mcp_servers_mdq_test_mdq_outline_stale_helper.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_31_tests_mcp_servers_mdq_test_mdq_path_jail.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_32_tests_mcp_servers_mdq_test_mdq_rag_boundary.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_33_tests_mcp_servers_mdq_test_mdq_read_authorization.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_34_tests_mcp_servers_mdq_test_mdq_routing.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_35_tests_mcp_servers_mdq_test_mdq_schema_migration.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_36_tests_mcp_servers_mdq_test_mdq_search_counts.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_37_tests_mcp_servers_mdq_test_mdq_search_limits.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_38_tests_mcp_servers_mdq_test_mdq_search_modes.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_39_tests_mcp_servers_mdq_test_mdq_security_validation.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_40_tests_mcp_servers_mdq_test_mdq_service.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_41_tests_mcp_servers_mdq_test_mdq_stale_detection.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_42_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_43_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-095153_44_tests_mcp_servers_mdq_test_search.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-115656_45_tests_mcp_servers_mdq_test_mdq_disabled_tools.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-115656_46_tests_mcp_servers_mdq_test_mdq_exception_audit.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-115656_47_tests_mcp_servers_mdq_test_mdq_server.py.md` | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_48_tests_mcp_servers_mdq_test_mdq_content_hash_semantics.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_49_tests_mcp_servers_mdq_test_mdq_dry_run.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_50_tests_mcp_servers_mdq_test_mdq_fts_schema.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_51_tests_mcp_servers_mdq_test_mdq_fts_trigger_sync.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_52_tests_mcp_servers_mdq_test_mdq_index_internal_failures.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_53_tests_mcp_servers_mdq_test_mdq_index_state_consistency.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_54_tests_mcp_servers_mdq_test_mdq_read_consistency_metadata.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_55_tests_mcp_servers_mdq_test_mdq_scan_semantics.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_56_tests_mcp_servers_mdq_test_mdq_schema_identity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_57_tests_mcp_servers_mdq_test_mdq_search_cancellation.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_58_tests_mcp_servers_mdq_test_mdq_transaction_atomicity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261128-095153_59_tests_mcp_servers_mdq_test_mdq_validation_parity.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
