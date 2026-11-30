@@ -34,7 +34,7 @@ def _prepare(tmp_path: Path, module: str, citation_step: bool = False) -> Path:
     doc = tmp_path / "procedure.md"
     steps = "1. Add the marker.\n"
     if citation_step:
-        steps += "- 2. Add the `REQ-003` citation clause to the module docstring.\n"
+        steps += "2. Add the `REQ-003` citation clause to the module docstring.\n"
     doc.write_text(
         "## Implementation\n"
         "### Target file\n"
@@ -178,7 +178,8 @@ def test_verify_reports_a_contract_module_with_no_citation(tmp_path: Path) -> No
     doc = _prepare(tmp_path, MODULE_WITHOUT_PYTEST)
     assert build.main(["--verify", str(doc)]) == 1
     doc.write_text(
-        doc.read_text(encoding="utf-8") + "\n- 2. Add the `REQ-003` citation clause.\n",
+        doc.read_text(encoding="utf-8")
+        + "\n2. Add the `REQ-003` citation clause to the module docstring.\n",
         encoding="utf-8",
     )
     assert build.main(["--verify", str(doc)]) == 0

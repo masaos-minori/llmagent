@@ -58,7 +58,7 @@ import tools.check_test_taxonomy as taxonomy
 RECORD_RE = re.compile(r"^- Records record: `(?P<record>[^`]*)`", re.MULTILINE)
 TARGET_RE = re.compile(r"^### Target file\n`(?P<target>.*)`\n", re.MULTILINE)
 CITATION_STEP_RE = re.compile(
-    r"^- \d+\. Add the `REQ-\d+` citation clause", re.MULTILINE
+    r"^\d+\.\s+Add the `REQ-\d+` citation clause", re.MULTILINE
 )
 REQUIRED_FIELDS = ("path", "pytestmark")
 
@@ -189,7 +189,7 @@ def record_problems(record: Record, state: ModuleState) -> list[str]:
 
 
 def citation_problems(
-    doc: Path, record: Record, state: ModuleState, registry_paths: frozenset[str]
+    doc: Path, record: Record, registry_paths: frozenset[str]
 ) -> list[str]:
     """The citation claim the procedure makes against the module text, for `contract` procedures."""
     if record["pytestmark"] != "contract":
@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         problems = record_problems(record, state)
         if args.verify:
-            problems += citation_problems(doc, record, state, registry_paths)
+            problems += citation_problems(doc, record, registry_paths)
         if problems:
             print(f"{doc}: " + "; ".join(problems), file=sys.stderr)
             failures += 1
