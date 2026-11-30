@@ -11,7 +11,7 @@ Plan row 4, Phase 2. Land in the same commit as procedure 03, which removes the 
 - The removal is the whole entry: the `#### MCP-005` heading and its 17 fields, at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:174-193`; nothing is moved to another Part.
 - Part 1 has no closing ID list, so `check_issue_inventory_conformance.py` has no closing-summary field to update (`check_closing_summary` returns nothing when no closing line exists).
 - The file shrinks from 38712 B against its recorded ceiling 41548 B in `tools/_docs_size_exceptions.py`, so no size action is needed here.
-- `tools/_docs_size_exceptions.py:147` still names MCP-005 inside a dated historical re-acceptance comment and stays as written; no checker resolves a known-issue ID outside `docs/`.
+- `tools/_docs_size_exceptions.py:152-154` (recorded as `:147` at HEAD `6836c63a2`, moved by commit `01543a92a`) still names MCP-005 inside a dated historical re-acceptance comment and stays as written; no checker resolves a known-issue ID outside `docs/`.
 
 ## Design decisions
 - No replacement pointer is left in Part 1: the governance policy treats historical content removal as a separate later change, and a removed entry is not re-added as a stub.

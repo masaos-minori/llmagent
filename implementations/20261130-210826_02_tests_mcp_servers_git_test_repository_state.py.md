@@ -10,7 +10,7 @@ Plan row 2, Phase 1. Docstring text only; no assertion, no fixture, no parametri
 ## Assumptions
 - AC-4 is a Plan obligation, not an enforceable gate: no checker reads a known-issue ID in a test docstring (`check_known_deviation_sync.py` scans `docs/` only), so correctness here is reviewed against the Plan.
 - The class name and the parametrization stay unchanged so the citation `tests/mcp_servers/git/test_repository_state.py::TestHeadDestinationProtection` that procedures 03 and 05 add keeps resolving.
-- The MCP-005 citation at `tests/mcp_servers/git/test_repository_state.py:1227` must go with the entry procedure 04 removes; `tools/_docs_size_exceptions.py:147` still names MCP-005 in a dated historical comment and is not a finding (no checker resolves an ID outside `docs/`).
+- The MCP-005 citation at `tests/mcp_servers/git/test_repository_state.py:1227` must go with the entry procedure 04 removes; `tools/_docs_size_exceptions.py:152-154` (recorded as `:147` at HEAD `6836c63a2`, moved by commit `01543a92a`) still names MCP-005 in a dated historical comment and is not a finding (no checker resolves an ID outside `docs/`).
 
 ## Design decisions
 - Keep the docstring one clause long enough to record the mandate and the covered tools; do not restate the implementation (the destination rule lives in the ADR and the MCP domain doc).

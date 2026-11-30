@@ -9,7 +9,7 @@ Plan row 6, Phase 3, after procedure 05 writes the index row it is generated fro
 
 ## Assumptions
 - The direction is index → manifest: `tools/generate_reference_table.py:525` names `docs/10_adr/adr_01_index.md` as the source of `invariant_coverage`, and `UNBOUND_MANIFESTS` at `:546-550` is the set that includes it, so writing the YAML by hand would fail the drift check.
-- Only the ADR-012 rows change (`:453-464` for `INV-01, INV-02, INV-03`; `:465-472` for `INV-04` is untouched), and the generator's own ordering of the `cited` entries is the expected output, not an ordering this document chooses.
+- Only the ADR-012 rows change (`:458-468` for `INV-01, INV-02, INV-03`; `:470-480` for `INV-04` is untouched; recorded as `:453-464` and `:465-472` at HEAD `6836c63a2`, shifted by commit `01543a92a`), and the generator's own ordering of the `cited` entries is the expected output, not an ordering this document chooses.
 - `check_type`, `gate`, `status`, and `timing` values come from the index row's fields, so they stay as recorded.
 
 ## Design decisions
