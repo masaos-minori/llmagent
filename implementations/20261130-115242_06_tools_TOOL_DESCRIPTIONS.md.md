@@ -27,6 +27,11 @@ Lands in the same commit as procedures 01 to 05.
   `| File | Category | Purpose |` at `:63`, and the rows run `:65-197`. Row `:98` is
   `| `check_adr_structure.py` | ADR | Verify ADR structure: … |`, sitting between `check_adr_reference.py`
   at `:97` and `check_auto_check_inventory.py` at `:99`.
+  Re-read 2026-11-30 at HEAD `11e652e6e`: row `:98` still holds the same content and the same neighbours at `:97`
+  and `:99`; the file is 154064 B / 418 lines / 134 Index rows and the Index table rows now run `:65-198`. Every `:235`
+  reference in this document is the `bc57bc48a` anchor; at HEAD the `check_adr_structure.py` mapping row is at `:236`
+  (`:235` is the `check_adr_reference.py` row), the `## Domain Documentation Consistency Checkers` heading is at `:211`
+  and its table rows run `:216-245`, so steps that read the mapping row must read `:236`.
 - Current row `:98` text (the cell this procedure rewrites):
   `Verify ADR structure: Known Deviations heading, Implementation Notes/References consistency, allowed heading
   list and order, leftover template instructions and legacy `INV-NNN` IDs, allowed Status values, pending approval
