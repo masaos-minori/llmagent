@@ -13,6 +13,7 @@ related:
   - mcp_04_05_git.md
   - security_02_high-risk-tool-common-policy.md
   - mcp_06_04_verification-methods.md
+  - mcp_03_06_tool-runtime-availability-metadata.md
 ---
 
 # MCP Server Catalog: mdq-mcp
@@ -159,6 +160,8 @@ Tool-domain failures return HTTP 200 with `is_error=true` and the code, per `mcp
 
 > Frontmatter `tags` real-data storage and `search_docs` `tag_filter` support are described under "Stored data" above; this table covers heading/structural features only.
 
+The fence-content exclusion is a retrieval scope decision, stated by the parser feature list, the two tool descriptions, and this table.
+
 ### Search Result Limits
 
 - **Effective SQL limit:** `effective_limit = min(request limit, server max_results_limit)` is applied directly to the SQL `LIMIT` clause, so a large requested `limit` never fetches more rows than the server setting.
@@ -169,6 +172,20 @@ Tool-domain failures return HTTP 200 with `is_error=true` and the code, per `mcp
 The audit `detail` field is built from structured metadata (a `(text, metadata)` tuple) returned by each `MdqService` method, not by parsing output text, so audit values stay consistent when output wording changes. It carries result, shown, indexed, skipped, deleted, and failed counts and a `truncated=true` flag where applicable; for the indexing tools the counts recorded in the audit detail are the path-level unit described under "Indexing outcomes and counters" — the file-level counters stay in the structured metadata the service returns and are not added to the audit record; for `get_chunk`, `truncated=true` is the `truncated` field of the structured metadata the service returns, not a value read from the `"[Truncated"` marker in the output text (the fields are named under Input contract). For the indexing tools it also carries the request's own path count and the authorized root as a hash, because the metadata carries counts only and the root path itself must not reach the record.
 
 `detail` carries no exception-class names and `error_type` carries a code from the closed error-code vocabulary above, not an exception class name. The record is emitted from the single audit boundary in `call_tool()`, not from an exception handler.
+
+### Production-readiness criteria
+
+Criteria are satisfied by a named module or unmeasured; the status vocabulary and the change process belong to `mcp_03_06_tool-runtime-availability-metadata.md`.
+
+- **Integrity** — FK enforcement on the service connection: `tests/mcp_servers/mdq/test_mdq_foreign_keys.py`.
+- **Security** — fail-closed path authorization and authentication: `tests/mcp_servers/mdq/test_mdq_path_jail.py`, `tests/mcp_servers/mdq/test_auth.py`.
+- **Observability** — health and posture report the closed vocabularies: `tests/mcp_servers/mdq/test_mdq_health_posture.py`.
+- **Performance** — unmeasured: no percentile threshold agreed.
+- **Recovery** — unmeasured: mdq is not a recovery-drill domain.
+
+### Measured scale
+
+The dimensions are chunk count, database size, chunk length, and concurrency; p50, p95, and p99 come from `tests/mcp_servers/mdq/test_mdq_benchmark.py`, and values come from a run outside xdist, where the plugin measures.
 
 ### Dry-Run Preview
 

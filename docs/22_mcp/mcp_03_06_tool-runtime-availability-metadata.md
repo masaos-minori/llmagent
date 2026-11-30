@@ -13,6 +13,7 @@ related:
   - mcp_04_02_file-write-file-delete-shell.md
   - mcp_04_03_rag-pipeline-and-cicd.md
   - mcp_04_05_git.md
+  - mcp_04_04_mdq.md
   - agent_08_04_configuration-mcp-approval-obs.md
   - governance_03_issue-and-uncertainty-management.md
   - mcp_03_01_dispatch-and-routing.md
@@ -48,7 +49,23 @@ Added to each tool dict in the live `/v1/tools` response body, computed per-requ
 | `"GITHUB_TOKEN is not set"` | github |
 | `"embed_url is not configured"` | rag_pipeline (`rag_run_pipeline`, `rag_debug_pipeline`) |
 
+The table lists the policy reasons a server computes. When no policy reason exists, `diagnostics()` reports the tool's status string as the reason, so a tool whose status is `production` can appear as `enabled=False` with `disabled_reason="production"` while no configuration condition failed. That is why the MDQ tools report `disabled_reason="production"`: their entries declare the status, and no policy reason applies. The fallback is pinned by `tests/shared/test_runtime_tool_registry.py` and `tests/shared/test_tool_routing_validation.py`, so `enabled=False` stays equivalent to a non-empty reason under it.
+
 Every server computes `enabled`/`disabled_reason` per tool in its own `/v1/tools` handler. See [git-mcp availability metadata](./mcp_04_05_git.md#availability-metadata) for git's precedence rules.
+
+## Production status criteria
+
+A criterion is a measurable condition that is either satisfied by named evidence or recorded as unmeasured with the reason, and a status claim rests on that outcome. The dimensions are the five the criteria below name; the modules that satisfy each area are recorded in [mcp_04_04_mdq.md](./mcp_04_04_mdq.md), so they are not listed twice here.
+
+- **Integrity** — the stored rows agree with the schema contract on the connection the service opens. Satisfied by the contract module named in the per-server section.
+- **Security** — path authorization is fail-closed and authentication is required for every tool. Satisfied by the contract modules named in the per-server section.
+- **Observability** — health and posture report state and reason codes from the closed vocabularies. Satisfied by the contract module named in the per-server section.
+- **Performance** — unmeasured: no p50, p95, or p99 threshold is agreed, so no measurement can satisfy the criterion yet.
+- **Recovery** — unmeasured: mdq is not a recovery-drill domain, so no drill result exists to satisfy it.
+
+## Status change process
+
+A status change is decided by the contract owner. It requires a criterion that is satisfied plus the measurement that justifies it, is recorded in the per-server catalog section for the tool, and is reported as a documentation change rather than as a runtime flag. A status value does not change until the performance thresholds are agreed, because performance is one of the criteria a change must satisfy. The owner confirms the process before any tool's status changes, so this section states the process and does not approve any change.
 
 ## 4. `/v1/tools` behavioral rules
 
