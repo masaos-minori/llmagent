@@ -24,6 +24,8 @@ from mcp_servers.mdq.parser import parse_markdown
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.characterization
+
 
 @pytest.fixture
 def service(tmp_path: Path) -> MdqService:
@@ -127,3 +129,83 @@ class TestFrontmatterInvalidYamlSyntax:
         assert "title: Test" in root_section["content"]
         title_section = next(s for s in sections if s["heading"] == "Title")
         assert title_section["content"] == "Body."
+
+
+class TestFenceGolden:
+    """Golden pins for fence handling (REQ-001): the four fence languages the plan
+    names. Each case asserts the two facts the tool descriptions and the canonical
+    document state — a `#` line inside a fence is not a heading, and fence content is
+    not part of the section body, so it is never indexed. The assertion compares
+    against an inline literal, so a change to the accumulation loop is caught rather
+    than mirrored. These pins are written before any wording change.
+    """
+
+    def test_python_fence_excludes_content_and_heading(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        f = tmp_path / "python_fence.md"
+        f.write_text(
+            "# Title\n\nBefore fence.\n"
+            '```python\n# Not a heading\nprint("FENCE_ONLY_TOKEN_PY")\n```\n'
+            "After fence.",
+            encoding="utf-8",
+        )
+        sections, _tags, _warning = asyncio.run(
+            parse_markdown(service, ParseMarkdownRequest(path=str(f)))
+        )
+        assert [s["heading"] for s in sections] == ["Title"]
+        assert sections[0]["content"] == "Before fence.\nAfter fence."
+        assert "FENCE_ONLY_TOKEN_PY" not in sections[0]["content"]
+
+    def test_json_fence_excludes_content_and_heading(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        f = tmp_path / "json_fence.md"
+        f.write_text(
+            "# Title\n\nBefore fence.\n"
+            '```json\n{"note": "# Not a heading", "token": "FENCE_ONLY_TOKEN_JSON"}\n```\n'
+            "After fence.",
+            encoding="utf-8",
+        )
+        sections, _tags, _warning = asyncio.run(
+            parse_markdown(service, ParseMarkdownRequest(path=str(f)))
+        )
+        assert [s["heading"] for s in sections] == ["Title"]
+        assert sections[0]["content"] == "Before fence.\nAfter fence."
+        assert "FENCE_ONLY_TOKEN_JSON" not in sections[0]["content"]
+
+    def test_shell_fence_excludes_content_and_heading(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        """The tilde fence form is the same rule as the backtick fence, so it is pinned
+        through the shell example the plan names."""
+        f = tmp_path / "shell_fence.md"
+        f.write_text(
+            "# Title\n\nBefore fence.\n"
+            "~~~bash\n# Not a heading, a shell comment\necho FENCE_ONLY_TOKEN_SHELL\n~~~\n"
+            "After fence.",
+            encoding="utf-8",
+        )
+        sections, _tags, _warning = asyncio.run(
+            parse_markdown(service, ParseMarkdownRequest(path=str(f)))
+        )
+        assert [s["heading"] for s in sections] == ["Title"]
+        assert sections[0]["content"] == "Before fence.\nAfter fence."
+        assert "FENCE_ONLY_TOKEN_SHELL" not in sections[0]["content"]
+
+    def test_mermaid_fence_excludes_content_and_heading(
+        self, service: MdqService, tmp_path: Path
+    ) -> None:
+        f = tmp_path / "mermaid_fence.md"
+        f.write_text(
+            "# Title\n\nBefore fence.\n"
+            "```mermaid\ngraph TD;\n# Not a heading\nA-->B; %% FENCE_ONLY_TOKEN_MERMAID\n```\n"
+            "After fence.",
+            encoding="utf-8",
+        )
+        sections, _tags, _warning = asyncio.run(
+            parse_markdown(service, ParseMarkdownRequest(path=str(f)))
+        )
+        assert [s["heading"] for s in sections] == ["Title"]
+        assert sections[0]["content"] == "Before fence.\nAfter fence."
+        assert "FENCE_ONLY_TOKEN_MERMAID" not in sections[0]["content"]
