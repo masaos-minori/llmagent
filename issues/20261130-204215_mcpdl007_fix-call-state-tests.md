@@ -41,8 +41,8 @@ provide is not executing.
 
 ## Reason for Change
 - master's CI test job has failed on these 16 tests since 2026-11-25, so every push to master
-  carries a red test job. Whether that job is configured as a required status check is a
-  repository setting, not defined in `.github/workflows/ci.yml`: Needs confirmation.
+  carries a red test job. Branch protection's required status checks are the `test` and `lint`
+  contexts (confirmed 2026-11-30), so this failure blocks merges.
 - `args_hash` exists so a replay directive survives a restart. The modules that verify state
   classification across a process boundary are the ones that would have caught fixture drift,
   and today they verify nothing.
