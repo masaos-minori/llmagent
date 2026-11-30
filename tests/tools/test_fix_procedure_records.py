@@ -196,6 +196,30 @@ def test_an_unreadable_module_is_refused(tmp_path: Path) -> None:
     assert fix.main([str(doc)]) == 1
 
 
+def test_a_registry_path_in_the_module_text_is_an_accepted_citation(
+    tmp_path: Path,
+) -> None:
+    doc = _prepare(
+        tmp_path,
+        "import pytest\n\n# scripts/mcp_servers/mdq\n",
+        '{"path": "{module}", "pytestmark": "contract", "add_import": false}',
+        steps="1. Add the marker.\n2. Add the `REQ-003` citation clause to the module docstring.\n",
+    )
+    state = fix.module_facts(tmp_path / "test_a.py")
+    assert state is not None
+    found = fix.findings(
+        doc,
+        '{"path": "%s", "pytestmark": "contract", "add_import": false}'
+        % (tmp_path / "test_a.py"),
+        state,
+        frozenset({"scripts/mcp_servers/mdq"}),
+    )
+    assert found == [
+        f"{tmp_path / 'test_a.py'}: carries the `registry path scripts/mcp_servers/mdq` citation "
+        "at line 3, so the procedure's citation step is stale and the row writes the marker only."
+    ]
+
+
 def test_no_procedure_is_a_usage_error() -> None:
     with pytest.raises(SystemExit):
         fix.main([])

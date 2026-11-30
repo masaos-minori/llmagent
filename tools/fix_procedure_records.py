@@ -80,7 +80,7 @@ def citation_line(text: str, registry_paths: frozenset[str]) -> tuple[int, str] 
             return number, match.group(1)
         for source in registry_paths:
             if source and source in line:
-                return number, f"registry path `{source}`"
+                return number, f"registry path {source}"
     return None
 
 
