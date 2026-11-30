@@ -27,6 +27,12 @@ Behavior:
   already `Completed` keeps its existing notes and is archived.
 - A procedure is closed only when its record line still equals the record the cycle reported, so a
   procedure whose record changed after its cycle ran is refused rather than closed with stale evidence.
+- The module is taken from the record, because a report names the procedure, not the module.
+- A procedure that documents a citation step is closed only when the module carries an accepted
+  citation, read with `fix_procedure_records.py`'s `citation_line()` over the registry paths
+  `check_test_taxonomy.py` reads. A documented step the module contradicts is refused, since closing
+  the row would claim a step that was not executed. The clause and its line are part of the row's note,
+  which the report cannot carry because a cycle writes the marker only.
 - `--dry-run` prints every intended change and writes nothing.
 
 Exit codes: 0 when every procedure closed, 1 when any procedure was refused or failed to archive,
@@ -50,7 +56,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import tools.build_taxonomy_records as builder
+import tools.check_test_taxonomy as taxonomy
 import tools.close_procedures_batch as closer
+import tools.fix_procedure_records as finder
 from tools._atomic_write import atomic_write_text
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
@@ -91,12 +99,14 @@ class Cycle:
             return False
         return bool(result) and not result.startswith("failed")
 
-    def note(self) -> str:
+    def note(self, citation: str | None = None) -> str:
         """The evidence a procedure's row records for its cycle."""
         parts = [
             f"Plan Phase 4 cycle (tools/apply_phase4_cycle.py): {self.field('applied')}",
             f"{self.module()}: {self.field('pytest').strip('=')}",
         ]
+        if citation:
+            parts.append(citation)
         if self.field("preflight"):
             parts.append("preflight findings recorded in Assumptions")
         parts.append(GATE_NOTE)
@@ -128,8 +138,34 @@ def _record_of(path: Path) -> str | None:
     return None if record is None else json.dumps(record, sort_keys=True)
 
 
+def citation_evidence(
+    doc: Path, module: Path, registry_paths: frozenset[str]
+) -> str | None:
+    """The citation clause a procedure documents, read from the module it names.
+
+    None when the procedure documents no citation step. The cycle report cannot carry this, because
+    the cycle writes the marker only; the clause is a separate step, so it is verified here against
+    the module text the checker reads. A procedure that documents the step and a module that carries
+    no accepted citation has an unexecuted step, which the caller refuses.
+    """
+    if not finder.CITATION_STEP_RE.search(doc.read_text(encoding="utf-8")):
+        return None
+    citation = finder.citation_line(module.read_text(encoding="utf-8"), registry_paths)
+    return (
+        None
+        if citation is None
+        else f"citation clause `{citation[1]}` at line {citation[0]}"
+    )
+
+
 def close_cycles(
-    cycles: list[Cycle], plan_path: Path, steps: list[int], *, dry_run: bool, stamp: str
+    cycles: list[Cycle],
+    plan_path: Path,
+    steps: list[int],
+    registry_paths: frozenset[str],
+    *,
+    dry_run: bool,
+    stamp: str,
 ) -> tuple[list[str], list[str], list[str]]:
     """Close each completed cycle; return (closed, refused, plan lines)."""
     closed: list[str] = []
@@ -147,6 +183,16 @@ def close_cycles(
                 f"{cycle.procedure}: the record line is no longer the record the cycle reported"
             )
             continue
+        text = path.read_text(encoding="utf-8")
+        citation = None
+        if finder.CITATION_STEP_RE.search(text):
+            citation = citation_evidence(path, Path(cycle.module()), registry_paths)
+            if citation is None:
+                refused.append(
+                    f"{cycle.procedure}: documents a citation step, but {cycle.module()} "
+                    "carries no accepted citation"
+                )
+                continue
         check = closer.verify_procedure(path, complete_rows=True, plan_path=plan_path)
         if check.refusal:
             refused.append(f"{cycle.procedure}: {check.refusal}")
@@ -154,9 +200,9 @@ def close_cycles(
         if dry_run:
             closed.append(cycle.procedure)
             related[cycle.procedure] = check.related
-            print(f"[dry-run] {cycle.procedure}\n  note: {cycle.note()}")
+            print(f"[dry-run] {cycle.procedure}\n  note: {cycle.note(citation)}")
             continue
-        result = closer.apply_procedure(check, note=cycle.note(), stamp=stamp)
+        result = closer.apply_procedure(check, note=cycle.note(citation), stamp=stamp)
         if result.error:
             refused.append(f"{cycle.procedure}: {result.error}")
             continue
@@ -292,7 +338,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     closed, refused, lines = close_cycles(
-        cycles, plan_path, args.plan_steps or [], dry_run=args.dry_run, stamp=_stamp()
+        cycles,
+        plan_path,
+        args.plan_steps or [],
+        taxonomy.load_registry_paths(Path.cwd()),
+        dry_run=args.dry_run,
+        stamp=_stamp(),
     )
     for line in lines:
         print(line)
