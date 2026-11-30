@@ -77,8 +77,8 @@ Compare the two validation paths for the MDQ tools, so a divergence between the 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 (pin) and Phase 2 (parity) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-204834 | 20261129-205141 | Plan Phase 1 (pin) and Phase 2 (parity) Verdict: executable, with the Phase 1 pin skipped as moot. Row 01 already declared strict=True, so the wrong-type case is green under the equality assertion; no divergence pin was committed. 31 cases across the four case classes (unknown fields 3, empty values 5, wrong types 7, boundary values 16) plus the two AC-1 named outcome tests. Empty-value cases assert equality, not rejection, as the procedure states: no minLength is published, so both paths accept an empty query, pattern, or path, while the two write tools' empty paths are rejected by both. Module-level tests with a case table and the _model_decision() normalizer; pytestmark contract and REQ-001 citation in the docstring. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-205141 | 20261130-073844 | ruff format --check, ruff check, mypy, check_test_taxonomy (no findings), check_docstrings, lint-imports pass. Targeted run tests/mcp_servers/mdq/test_mdq_validation_parity.py: 33 passed. Full suite + diff-cover at batch end. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

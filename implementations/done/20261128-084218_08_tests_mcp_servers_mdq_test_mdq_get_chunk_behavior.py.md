@@ -32,6 +32,10 @@ Flip the assertion that pins silent ignoring of extra fields, and read `get_chun
 1. Rename `test_use_summary_field_silently_ignored` to a rejection case and assert `pytest.raises(ValidationError)` on `GetChunkRequest(chunk_id="x", use_summary=True)`; update its docstring and the class name `TestUseSummaryFieldRemoved` wording.
 2. Unpack `result` into text and metadata in `test_get_chunk_truncates_large_content` and assert `metadata["truncated"] is True` with `truncation_char_count` set.
 
+   Additional change required by row 04 (recorded during implementation): `test_get_chunk_returns_raw_content` (53-55 at HEAD) also read the returned value as text, so it unpacks the pair and asserts `metadata["truncated"] is False`; the text assertions are unchanged. Without it the module fails after row 04, and it is in this row's target file.
+
+3. The `mypy call-arg` finding on the intentional invalid kwarg is suppressed with the Step 4 justification comment, following the repo precedent for contract tests that pass a removed field (`tests/eventbus/test_eventbus_ack_nack.py:392`, `tests/db/test_db_store_impl.py:183`). Rewriting the call as `model_validate({...})` would clear the finding but move the assertion away from the constructor path the procedure names.
+
 ### Method
 
 - Both changes are inside the existing classes and fixtures; no new fixture is needed.
@@ -73,8 +77,8 @@ Flip the assertion that pins silent ignoring of extra fields, and read `get_chun
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 2 and Phase 4 (test assertions) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-202620 | 20261129-202813 | Plan Phase 2 and Phase 4 (test assertions) test_use_summary_field_silently_ignored renamed to test_use_summary_field_is_rejected and asserts pytest.raises(ValidationError) on the removed field; class name TestUseSummaryFieldRemoved kept. test_get_chunk_truncates_large_content asserts metadata truncated/truncation_char_count/char_count and no longer reads the display marker. test_get_chunk_returns_raw_content unpacks the pair (row 04 fallout) and asserts truncated is False. Module docstring records the rejection instead of silent ignoring. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-202813 | 20261130-073844 | ruff format --check, ruff check, mypy (call-arg suppressed with Step 4 justification), check_test_taxonomy, check_docstrings pass. Targeted run tests/mcp_servers/mdq/test_mdq_get_chunk_behavior.py + test_mdq_exception_handlers.py: 13 passed (3 failed before this row). Full suite + diff-cover run once at the end of the batch (plan batch). End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. Format correction at batch end (pre-commit gate): tools/check_suppression_justification.py reads only the line that carries the suppression marker, so the Step 4 justification must follow the marker on the same line with an em-dash. The justification comment was moved onto the type: ignore[call-arg] line; the wording is unchanged. Gate rerun on this file: ruff format, ruff check, check_suppression_justification, check_docstrings, check_test_taxonomy, mypy, 4 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -5,13 +5,13 @@ Resolve a store-kind write that declares no scope keys to the store identity `<k
 ## Scope
 **Release unit**: N/A: not part of a release unit
 
-- `resolve_resource_scopes()` gains one branch for a store-kind write with no declared keys, placed before the `_FALLBACK_WRITE_SCOPE` return (132-134).
+- `resolve_resource_scopes()` gains one branch for a store-kind write with no declared keys, placed before the `_FALLBACK_WRITE_SCOPE` return (132-134 at the evidence revision; 132-133 at HEAD before this row, 141-145 after it).
 - Store kinds that declare keys keep the current behavior, including the `str(value)` normalization at 129.
 
 ## Assumptions
 
-- `mdq_store` is already in `_KNOWN_SCOPE_KINDS` (52) and is not in `_FILESYSTEM_LIKE_KINDS` (59), so the change is a new branch for the no-keys case, not a change to normalization.
-- The identity source is `RuntimeTool.server_key` (`scripts/shared/runtime_tool.py:83`), because the schema-2.1 contract requires every `resource_scope_keys` entry to be an argument property (`_scope_keys_problems()`, 169-175) and a store identity cannot come from args without a client-controlled field. The alternative is the Plan's UNK-03, not decided here.
+- `mdq_store` is already in `_KNOWN_SCOPE_KINDS` (52; the frozenset definition starts at 41) and is not in `_FILESYSTEM_LIKE_KINDS` (59), so the change is a new branch for the no-keys case, not a change to normalization. Verified at HEAD. The branch keys on the two store values through a named `_STORE_KINDS` constant added in this row's target file (Details).
+- The identity source is `RuntimeTool.server_key` (`scripts/shared/runtime_tool.py:83`), because the schema-2.1 contract requires every `resource_scope_keys` entry to be an argument property (`_scope_keys_problems()`, 169-175; it is at `scripts/shared/resource_scope.py:185` at HEAD — the citation is drift) and a store identity cannot come from args without a client-controlled field. The alternative is the Plan's UNK-03, not decided here.
 - The rule is defined by kind, so the other store-kind write, `rag_store` (`scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py:131`, already declaring no keys), changes its resolved scope string from `global:write` to `rag_store:<server_key>`. Both are `requires_serial: True`, so serialization is unchanged; only the conflict-graph name changes. Recorded as the Plan's UNK-04 and confirmed with the scheduler owner before merging.
 - The tests that pin the global fallback pin `filesystem` and `github_branch` kinds only (`tests/shared/test_resource_scope.py:187-199`, `tests/shared/test_runtime_tool_registry.py:102,143`, `tests/shared/test_tool_routing_validation.py:100,144`, `tests/agent/test_tool_scheduler_serialization.py:178`), so they are unaffected by the store-kind branch; the closed `ResourceKeyKind` set pinned by `tests/shared/test_tool_metadata.py:53` is not touched.
 - MDQ is a single store (`config/mdq_mcp_server.toml:16`, `scripts/mcp_servers/mdq/health_check.py:190`), so the server key identifies it.
@@ -37,7 +37,7 @@ Resolve a store-kind write that declares no scope keys to the store identity `<k
 ### Method
 
 - The convention `f"{kind}:{identity}"` is the one already documented in the resolver's docstring (90-91); the new branch fills the identity from a server-owned value instead of an argument value.
-- `_scopes_conflict()` is not modified: equal scope strings already conflict (the exact-equal case in the predicate, 138-141), so two calls to `index_paths` and `refresh_index` conflict once they resolve to the same string.
+- `_scopes_conflict()` is not modified: equal scope strings already conflict (the exact-equal case in the predicate, 138-141 at the evidence revision; `_scopes_conflict()` is at 152 and the exact-equal case at 163 at HEAD — the citation is drift), so two calls to `index_paths` and `refresh_index` conflict once they resolve to the same string.
 
 ### Details
 
@@ -79,10 +79,10 @@ Resolve a store-kind write that declares no scope keys to the store identity `<k
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Assertions live in rows 07, 11 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Row 15 records the rule in the dispatch-and-routing doc |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-201644 | 20261129-201807 | Plan Phase 3 Store-kind write with no declared keys resolves to f"{kind}:{server_key}" before the fail-closed fallback, through the named _STORE_KINDS constant; the declared-key loop and the fallback are unchanged. The resolver docstring records the rule. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | Assertions live in rows 07, 11 Assertions live in rows 07 and 11. Per-cycle Step 5 test gate is N/A in Batch mode (plan batch). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-201807 | 20261130-073844 | ruff format --check, ruff check, mypy, bandit, check_module_size, check_docstrings, run_validation_gates, lint-imports pass. Targeted run tests/shared/test_resource_scope.py + test_runtime_tool_registry.py + test_tool_routing_validation.py + tests/agent/test_tool_scheduler_serialization.py + tests/shared/test_tool_metadata.py: 168 passed (the global-fallback pins name filesystem and github_branch kinds, so they are unaffected, as Assumptions states). tests/mcp_servers/mdq/test_mdq_routing.py: 18 passed. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Row 15 records the rule in the dispatch-and-routing doc Row 15 records the rule in docs/22_mcp/mcp_03_01_dispatch-and-routing.md; no docs/ or tools/ file changed by this row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

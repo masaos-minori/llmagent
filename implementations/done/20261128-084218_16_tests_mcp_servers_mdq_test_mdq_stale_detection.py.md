@@ -71,8 +71,8 @@ Assert the outline consistency state through metadata instead of the warning tex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 4 (amendment 2026-11-28) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-205947 | 20261129-210043 | Plan Phase 4 (amendment 2026-11-28) Verdict: executable, with line drift: the two outline cases are at lines 400-401 and 430-431, not 89/118. Asserted metadata["stale"] in both, as Details states. Deviation: the presence case docstring second paragraph named the warning as the source of the asserted state, which the new assertion no longer reads, so that sentence now says the state is asserted through metadata; the "must still be flagged" wording is unchanged. STALE_STATES stays imported because the closed-vocabulary cases still use it. The predicate and SQL-condition agreement cases are unchanged. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-210037 | 20261130-073844 | ruff format --check, ruff check, mypy, check_test_taxonomy, check_docstrings, lint-imports pass. Targeted run tests/mcp_servers/mdq/test_mdq_stale_detection.py: 17 passed. Full suite + diff-cover at batch end. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

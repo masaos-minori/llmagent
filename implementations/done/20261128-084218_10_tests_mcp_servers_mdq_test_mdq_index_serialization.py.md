@@ -74,8 +74,8 @@ Assert the machine-readable consistency state during an active refresh, and keep
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 4 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-204328 | 20261129-204417 | Plan Phase 4 Verdict: executable. The shared slow-_index_paths setup is extracted into async helper _index_in_flight so both tests read the state during the real transition. The state test is named test_is_indexing_state_reported_as_metadata_during_active_index (procedure asked for the docstring rename only; the name was renamed too so it matches what the test asserts). The wording test keeps the original name and asserts the substring. Line drift: method at 298, assertion at 320. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-204417 | 20261130-073844 | ruff format --check, ruff check, check_test_taxonomy, check_mock_patch_targets, check_docstrings pass. mypy: 1 finding at line 267, pre-existing at HEAD, none added. Targeted run: 6 passed. Full suite + diff-cover at batch end. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

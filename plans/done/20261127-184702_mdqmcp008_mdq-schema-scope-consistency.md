@@ -239,11 +239,11 @@ N/A: no release unit — every phase changes its own pins and passes validation 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization pins for parity, store scope, and read consistency | In Progress | — | — | Pins the current behavior before any production change |
-| 2 | Phase 2: single-source request contract | In Progress | — | — | Strict models, generated schema, handler validation path, `with_neighbors` removal |
-| 3 | Phase 3: store scope identity | In Progress | — | — | Declaration change plus the store-kind identity rule in the resolver |
-| 4 | Phase 4: read consistency and `get_chunk` metadata | In Progress | — | — | Machine-readable state in metadata; audit detail reads metadata |
-| 5 | Phase 5: documentation | In Progress | — | — | mdq per-server section and dispatch-and-routing rule |
+| 1 | Phase 1: characterization pins for parity, store scope, and read consistency | Completed | — | — | Pins the current behavior before any production change Phase 1 pins were not committed as pins. Rows 12 and 13 recorded the pin form as moot because rows 01 and 04 already produced the final behavior, so the cited test modules carry the final-form assertions. Row 11 added the store-kind case that pins the resolver rule, and row 10 keeps the display-wording pin. Recorded by the Final Report. |
+| 2 | Phase 2: single-source request contract | Completed | — | 20261130-074200 | Strict models, generated schema, handler validation path, `with_neighbors` removal |
+| 3 | Phase 3: store scope identity | Completed | — | 20261130-074200 | Declaration change plus the store-kind identity rule in the resolver |
+| 4 | Phase 4: read consistency and `get_chunk` metadata | Completed | — | 20261130-074200 | Machine-readable state in metadata; audit detail reads metadata |
+| 5 | Phase 5: documentation | Completed | — | 20261130-074200 | mdq per-server section and dispatch-and-routing rule |
 | 6 | Phase 6: deployment and verification | Pending | — | — | Hand-off to `skills/deploy/SKILL.md` after commit and push |
 
 ### Blocker Log
@@ -254,23 +254,23 @@ N/A: no release unit — every phase changes its own pins and passes validation 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261128-084218_01_scripts_mcp_servers_mdq_mdq_models.py.md` | 2, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_02_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2, 3 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_03_scripts_mcp_servers_mdq_mdq_server.py.md` | 2, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_05_scripts_shared_resource_scope.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_06_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_07_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_08_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md` | 1, 2 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_09_tests_mcp_servers_mdq_test_mdq_service.py.md` | 2, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_10_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 1, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_11_tests_shared_test_resource_scope.py.md` | 1, 3 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_12_tests_mcp_servers_mdq_test_mdq_validation_parity.py.md` | 1, 2 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_13_tests_mcp_servers_mdq_test_mdq_read_consistency_metadata.py.md` | 1, 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_14_docs_22_mcp_mcp_04_04_mdq.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_15_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_16_tests_mcp_servers_mdq_test_mdq_stale_detection.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-084218_17_tests_mcp_servers_mdq_test_mdq_outline_stale_helper.py.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261128-084218_01_scripts_mcp_servers_mdq_mdq_models.py.md` | 2, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_02_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2, 3 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_03_scripts_mcp_servers_mdq_mdq_server.py.md` | 2, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_04_scripts_mcp_servers_mdq_mdq_service.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_05_scripts_shared_resource_scope.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_06_tests_mcp_servers_mdq_test_mdq_tool_schema.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_07_tests_mcp_servers_mdq_test_mdq_tool_layer_consistency.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_08_tests_mcp_servers_mdq_test_mdq_get_chunk_behavior.py.md` | 1, 2 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_09_tests_mcp_servers_mdq_test_mdq_service.py.md` | 2, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_10_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 1, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_11_tests_shared_test_resource_scope.py.md` | 1, 3 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_12_tests_mcp_servers_mdq_test_mdq_validation_parity.py.md` | 1, 2 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_13_tests_mcp_servers_mdq_test_mdq_read_consistency_metadata.py.md` | 1, 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_14_docs_22_mcp_mcp_04_04_mdq.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_15_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_16_tests_mcp_servers_mdq_test_mdq_stale_detection.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261128-084218_17_tests_mcp_servers_mdq_test_mdq_outline_stale_helper.py.md` | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

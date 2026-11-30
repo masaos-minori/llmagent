@@ -75,8 +75,8 @@ Record the store-kind scope identity rule in the dispatch-and-routing document, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 5 |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | The "Add or update tests" step does not apply to a docs-only row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-205717 | 20261129-205753 | Plan Phase 5 Verdict: executable, no line drift (is_write bullet at 122, Key distinction conflict row at 171). The exception is stated in both places in the <kind>:<identity> form the document already uses, and the rule is stated by kind class rather than by server, so the RAG store-kind write is covered (Plan UNK-04). The fail-closed clause for a key-declaring write that resolves nothing and the reads-are-not-in-the-conflict-graph clause are unchanged. One added clause names what the store identity means for the conflict graph: two calls to the same store conflict by identity. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261129-205753 | 20261130-073844 | The "Add or update tests" step does not apply to a docs-only row check_docs_content_policy: 1 warning, pre-existing in 22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85, not from this change. check_docs_structure, check_docs_quality, check_docs_consistency --domain mcp, generate_reference_table --check pass. The added rule matches scripts/shared/resource_scope.py::_STORE_KINDS as row 05 implemented it. Docs-only row: the test step does not apply. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

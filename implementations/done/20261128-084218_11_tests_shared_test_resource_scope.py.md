@@ -75,8 +75,8 @@ Add the store-kind case for a write tool that declares no scope keys, so the res
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-204613 | Plan Phase 3 Verdict: executable. Line drift: test_mdq_store_resolves_fixed_scope at 164-171, fallback cases at 187-217. Names follow the module's kind-prefixed style. One case beyond the Procedure's three steps is added (test_store_kind_write_that_declares_keys_still_falls_back_when_nothing_resolves) because no existing case pins the branch condition on a store kind that declares keys; the existing fallback cases use filesystem and github_branch. Classification unchanged: module stays unclassified with no marker, baseline line 220 untouched. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-204613 | 20261130-073844 | ruff format (the two added signatures were split to the module's style), ruff check, mypy, check_test_taxonomy, check_docstrings pass. Targeted run tests/shared/test_resource_scope.py: 59 passed. Full suite + diff-cover at batch end. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

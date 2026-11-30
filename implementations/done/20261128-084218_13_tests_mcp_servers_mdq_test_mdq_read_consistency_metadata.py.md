@@ -78,8 +78,8 @@ Assert that each MDQ read path reports its consistency state as metadata while a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 (pin) and Phase 4 (metadata assertions) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261129-205252 | 20261129-205426 | Plan Phase 1 (pin) and Phase 4 (metadata assertions) Verdict: executable, with the Phase 1 pins skipped as moot (rows 01/04 already produce the metadata; the final Phase 4 form is written). 7 cases: 5 during-refresh cases (one per read path), 1 post-refresh case, 1 get_chunk truncation case. The shared setup is a helper that completes one refresh and holds a second open, so the asserted generation is the value the read is looking at (1), not a post-refresh value. The post-refresh case asserts through a read path because refresh_index() returns RefreshSummary, which carries no consistency fields (scripts/mcp_servers/mdq/index_counters.py:24); the generation advances 1 -> 2 there. Stale case not duplicated, per Details (row 17 owns it). |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-205426 | 20261130-073844 | ruff format --check, ruff check, mypy, check_test_taxonomy (no findings), check_mock_patch_targets, check_docstrings, lint-imports pass. Targeted run tests/mcp_servers/mdq/test_mdq_read_consistency_metadata.py: 7 passed. Full suite + diff-cover at batch end. End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

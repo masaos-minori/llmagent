@@ -6,12 +6,12 @@ Add the two guardrails this module lacks: each tool entry publishes its model's 
 **Release unit**: N/A: not part of a release unit
 
 - Two new test functions: each entry's `inputSchema` equals `build_input_schema(model)`; the write entries resolve to the same store scope, both through the resolver and through the `ToolSpec` the scheduler receives.
-- The existing 6 name/registry/write-flag assertions are unchanged.
+- The existing 6 name/registry/write-flag assertions are unchanged. Verified at HEAD: the module has 7 test functions, the seventh being `test_write_tools_declare_dry_run_capability` (added by the mdqmcp007 plan); all 7 are kept as they are.
 
 ## Assumptions
 
-- The name-to-model mapping is the one row 02 uses: `search_docs`/`SearchDocsRequest`, `get_chunk`/`GetChunkRequest`, `outline`/`OutlineRequest`, `index_paths`/`IndexPathsRequest`, `refresh_index`/`RefreshIndexRequest`, `stats`/`StatsRequest`, `grep_docs`/`GrepDocsRequest` (`scripts/mcp_servers/mdq/mdq_models.py`).
-- `resolve_resource_scopes()` needs a `RuntimeTool`, and a `TOOL_LIST` entry has no `server_key` field: the server key comes from the registry route (`shared.tool_registry.get_registry().get_server_for_tool()`, `mdq` for all 7 entries), so the new scope test builds the fixture with `server_key="mdq"` from the entry's declared `resource_scope_kind` and `resource_scope_keys`.
+- The name-to-model mapping is the one row 02 uses: `search_docs`/`SearchDocsRequest`, `get_chunk`/`GetChunkRequest`, `outline`/`OutlineRequest`, `index_paths`/`IndexPathsRequest`, `refresh_index`/`RefreshIndexRequest`, `stats`/`StatsRequest`, `grep_docs`/`GrepDocsRequest` (`scripts/mcp_servers/mdq/mdq_models.py`). Verified at HEAD: a `TOOL_LIST` entry has no `model` field (`scripts/mcp_servers/models.py:230` declares `McpTool` without it), so row 02 passes the models to `build_input_schema()` at the entry literal and the mapping here is the test-side restatement of that mapping.
+- `resolve_resource_scopes()` needs a `RuntimeTool`, and a `TOOL_LIST` entry has no `server_key` field: the server key comes from the registry route (`shared.tool_registry.get_registry().get_server_for_tool()`, `mdq` for all 7 entries), so the new scope test builds the fixture with `server_key="mdq"` from the entry's declared `resource_scope_kind` and `resource_scope_keys`. Verified at HEAD: `get_server_for_tool()` is at `scripts/shared/tool_registry.py:105` and returns `str | None`, so the test asserts the route resolves before using it. The entry type is `McpTool`, so the helpers are annotated with it rather than `dict[str, Any]`.
 - Cross-area import of `tests.shared.runtime_tool_factory.build_fixture_runtime_tool()` is the established convention (`tests/agent/` and `tests/integration/` already import it), and import-linter contracts cover `scripts/` packages only, so the test import is not a boundary finding.
 - The `ToolSpec` assertion goes through `RuntimeToolRegistry.tool_spec_for_call()` (`scripts/shared/runtime_tool_registry.py:253`), whose `resource_scopes` come from `resolve_resource_scopes()`; the fixture is built with `build_runtime_tool()`, the same single construction point the discovery path uses (`scripts/agent/services/mcp_tool_discovery_registry.py:82`), so the assertion covers the discovery-to-`ToolSpec` route without starting a server.
 - Module classification stays as it is: `tests/mcp_servers/mdq/` is not a classified area and the module carries no marker.
@@ -78,8 +78,8 @@ Add the two guardrails this module lacks: each tool entry publishes its model's 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 2 and Phase 3 (guardrail tests) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261129-202540 | Plan Phase 2 and Phase 3 (guardrail tests) Three new guardrail tests: TOOL_MODELS mapping plus entry schema equality with build_input_schema(model); store scope equality through resolve_resource_scopes() for two argument orders; the same equality through RuntimeToolRegistry.tool_spec_for_call(). Existing 7 functions unchanged; the module docstring records the RAG store-kind consequence (Plan UNK-04). Helpers annotated with McpTool. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261129-202540 | 20261130-073844 | ruff format --check, ruff check, mypy, check_test_taxonomy, check_docstrings, lint-imports pass. Targeted run tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py: 10 passed. Full suite + diff-cover run once at the end of the batch (plan batch). End-of-batch run: full suite 16764 passed, 4 skipped, no failures (224s); diff-cover 94% against master, above the 90 gate. Uncovered diff lines: scripts/mcp_servers/mdq/mdq_server.py 231-232,236,266-267 (validation-error branch, outline handler body), recorded in the Final Report. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
