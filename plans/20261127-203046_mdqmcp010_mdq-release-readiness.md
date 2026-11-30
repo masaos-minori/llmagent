@@ -352,7 +352,7 @@ separate scope-of-record.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: characterization pins for fence behavior, the dead-model inventory, and the status fallback | In Progress | — | — | Golden fence pins executed (row 08 archived); dead-model inventory pin executed (row 09 archived); the `enabled`/`disabled_reason` pin for `test_mdq_metadata_consistency.py` is executable after the 2026-11-30 scope amendment added the assertion to that row |
+| 1 | Phase 1: characterization pins for fence behavior, the dead-model inventory, and the status fallback | Completed | — | 20261130-141250 | Golden fence pins executed (row 08 archived); dead-model inventory pin executed (row 09 archived); the `enabled`/`disabled_reason` pin for `test_mdq_metadata_consistency.py` is executable after the 2026-11-30 scope amendment added the assertion to that row |
 | 2 | Phase 2: fence semantics stated in the parser feature list and the tool descriptions | In Progress | — | — | No behavior change; the descriptions state the documented subset |
 | 3 | Phase 3: response-model cleanup | In Progress | — | — | Removes the 9 dead models and flips the inventory pin to the guard |
 | 4 | Phase 4: test-taxonomy markers on the 50 MDQ modules | In Progress | — | — | Applied through `tools/apply_test_taxonomy_markers.py`; 34 contract, 16 characterization (38 frozen rows: 23 contract, 15 characterization; 12 amendment rows: 11 contract, 1 characterization) |
@@ -397,7 +397,7 @@ separate scope-of-record.
 | `implementations/20261128-095153_26_tests_mcp_servers_mdq_test_mdq_health_stale.py.md` | 4 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_27_tests_mcp_servers_mdq_test_mdq_incremental_refresh.py.md` | 4 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_28_tests_mcp_servers_mdq_test_mdq_index_serialization.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261128-095153_29_tests_mcp_servers_mdq_test_mdq_metadata_consistency.py.md` | 1, 4 | Procedure | Pending | — | — |
+| `implementations/20261128-095153_29_tests_mcp_servers_mdq_test_mdq_metadata_consistency.py.md` | 1, 4 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_30_tests_mcp_servers_mdq_test_mdq_outline_stale_helper.py.md` | 4 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_31_tests_mcp_servers_mdq_test_mdq_path_jail.py.md` | 4 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_32_tests_mcp_servers_mdq_test_mdq_rag_boundary.py.md` | 4 | Procedure | Pending | — | — |
