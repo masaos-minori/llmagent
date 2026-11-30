@@ -9,6 +9,7 @@ Produces section records with:
 Supported Markdown features:
 - ATX headings (## Heading) — all levels 1-6
 - Fenced code blocks (```, ~~~) — # inside fences are not headings
+- Content inside a fence is not part of the section body, so it is not indexed and not searchable.
 - Content before first heading (as <root> section)
 - Repeated heading names (distinct chunk identities via ordinal)
 - Nested heading hierarchy (heading_path includes ancestors)

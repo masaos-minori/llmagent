@@ -30,7 +30,7 @@ from mcp_servers.request_contract import build_input_schema
 TOOL_LIST: list[McpTool] = [
     {
         "name": "search_docs",
-        "description": "Search indexed Markdown documents using BM25/FTS5. Markdown-only, structure-aware retrieval.",
+        "description": "Search indexed Markdown documents using BM25/FTS5. Markdown-only, structure-aware retrieval: ATX headings and fenced code blocks are the supported features, the searchable text is the section body, and content inside a fence is not part of it.",
         "inputSchema": build_input_schema(SearchDocsRequest),
         "status": "production",
         "config_dependent": True,
@@ -138,7 +138,7 @@ TOOL_LIST: list[McpTool] = [
     },
     {
         "name": "grep_docs",
-        "description": "Search Markdown chunks with a regex pattern. Structure-aware, Markdown-only.",
+        "description": "Search Markdown chunks with a regex pattern. Structure-aware, Markdown-only: ATX headings and fenced code blocks are the supported features, the searchable text is the indexed section body, and content inside a fence is not part of it.",
         "inputSchema": build_input_schema(GrepDocsRequest),
         "status": "production",
         "config_dependent": True,
