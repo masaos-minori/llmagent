@@ -12,13 +12,21 @@ own: the runner's behaviour and the test's structure are unchanged, only the pin
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`: the pin is
+- Line citations re-verified 2026-11-30 at `eb8797995` after procedure 04 was applied. Stale values corrected
+  before editing, in the direction this row's Compatibility section predicts: adrr008 procedure
+  `20261130-075437_05` landed first and re-pinned the count to 114, so the assertion being replaced is
+  `== 114` at `:169-170` (not `== 110` at `:165-166`) and the measured-value comment history runs `:136-168`,
+  ending with the adrr008 entry. The measured count after procedure 04 is 119, not the predicted 115, because
+  114 already included the adrr008 citations; procedure 04's five new node ids are the only ones this Plan adds.
+- The measured 119 came from the test's own failing assertion (`assert 119 == 114`), not a manual count.
+- `tools/detect_stale_references.py` reported "Procedure is not stale — all referenced constructs found."; the
+  module is 7937 B after the change and test modules are not size-gated, so no ceiling work applies.
+- Line citations as generated: the pin is
   `tests/test_run_cited_adr_tests.py:165-166` — `lines = helper.ADR_INDEX.read_text(...)` then
   `assert len(helper.extract_cited_node_ids(lines)) == 110` — inside
   `TestRealMatrixRegression::test_matrix_has_expected_unique_citation_count` (`:134`), whose measured-value
   comment history is `:136-164` (last entry: "110 after 2026-11-29: adrr013 procedure 20261129-193507_01 …").
-- The measured value 110 is current (re-measured 2026-11-30 against `docs/10_adr/adr_01_index.md` with the same
-  pattern), and the fixture `helper` (`:33-35`) loads `.github/run_cited_adr_tests.py` by file path through
+- As generated, the value 110 was current then (re-measured 2026-11-30 at `db652d4d4`), and the fixture `helper` (`:33-35`) loads `.github/run_cited_adr_tests.py` by file path through
   `_load_helper()` (`:24-30`), so the test pins the runner's own extractor rather than a copy of it.
 - `extract_cited_node_ids()` (`.github/run_cited_adr_tests.py:60-72`) walks every line of the index, matches
   `` `file.py::node` `` with the matrix checker's regex (reused at `:47`), and drops duplicates keeping first
@@ -151,10 +159,10 @@ with the matrix row whose citations changed the count.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply procedure 04, run the test, and record the reported count | Pending | — | — | measure, do not predict |
-| 2 | Replace `110` at `:166` with the measured count | Pending | — | — | REQ-008 |
-| 3 | Append the dated measured-value comment after `:164` | Pending | — | — | names Plan and procedure id |
-| 4 | Run the cited-test gates | Pending | — | — | AC-7 |
+| 1 | Apply procedure 04, run the test, and record the reported count | Completed | 2026-11-30 | 2026-11-30 | Measured from the failing assertion: `assert 119 == 114` |
+| 2 | Replace `110` at `:166` with the measured count | Completed | 2026-11-30 | 2026-11-30 | REQ-008; replaced `== 114` at `:169-170` with `== 119` |
+| 3 | Append the dated measured-value comment after `:164` | Completed | 2026-11-30 | 2026-11-30 | Appended after the adrr008 entry; names adrr009, `20261130-091329_04`, the date, and the five counted ids |
+| 4 | Run the cited-test gates | Completed | 2026-11-30 | 2026-11-30 | AC-7; `tests/test_run_cited_adr_tests.py` 11 passed, `tests/tools/test_run_cited_adr_tests.py` 13 passed, `.github/run_cited_adr_tests.py` exit 0 with "All 119 cited ADR invariant tests passed" (119 [PASS], 0 [FAIL]) and all six `tests/tools/test_check_db_separation.py` nodes PASS; `git diff` shows only the assertion and the appended comment. ruff format/check and mypy clean. Changed files: `tests/test_run_cited_adr_tests.py` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

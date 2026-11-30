@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""check_db_separation.py — Verify the ADR-008 SQLite 4DB separation boundaries.
+"""check_db_separation.py — Verify the ADR-008 SQLite six-store separation boundaries.
 
-Statically verifies that the four core logical databases (rag, session, workflow,
-eventbus) plus the disposable mcp_dedup store stay physically and logically
-separated:
+Statically verifies that the six logical databases — the four core ones (rag,
+session, workflow, eventbus), the disposable mcp_dedup store, and the
+Markdown-derived mdq store — stay physically and logically separated:
 
   1. Table ownership: the tables created by each database's schema DDL equal the
      canonical ownership inventory below (a table placed in the wrong database, or
@@ -21,7 +21,10 @@ separated:
      and `session` (the databases that own a vec0 table),
      and an explicit `load_vec=True` appears only in sanctioned call sites.
   5. Cross-DB access in code: no `ATTACH` statement and no schema-qualified
-     `FROM`/`JOIN` (`rag.`, `session.`, `workflow.`, `eventbus.`) in `scripts/`.
+     `FROM`/`JOIN` (`rag.`, `session.`, `workflow.`, `eventbus.`, `mdq.`) in
+     `scripts/`.
+  6. Table-name overlap: no table name is created by two stores outside the
+     `SHARED_TABLE_NAMES` allowlist (the legitimate rag/mdq shared-name pair).
 
 Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md).
 mcp_dedup is ADR-008's disposable store: registered here for ownership and path
@@ -95,12 +98,26 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
     # dedup_call_state removed the old collision with workflow's
     # tool_call_state).
     "mcp_dedup": frozenset({"dedup_call_state", "store_meta", "call_attempt_history"}),
+    # ADR-008 derived store (adrr009): the Markdown-derived document mirror.
+    # documents, chunks, and chunks_fts are shared with rag.sqlite under
+    # SHARED_TABLE_NAMES below; index_state is mdq-only.
+    "mdq": frozenset({"documents", "chunks", "chunks_fts", "index_state"}),
 }
 
 # Virtual tables backed by the sqlite-vec extension, by owning database.
 VEC_TABLES: dict[str, frozenset[str]] = {
     "rag": frozenset({"chunks_vec"}),
     "session": frozenset({"memories_vec"}),
+}
+
+# Table names two stores legitimately create, and the only pair allowed to share
+# each one (ADR-008 lists the same three names for rag.sqlite and mdq.sqlite,
+# :449 and :454). INV-19 prohibits shared paths and cross-store access, not
+# shared names.
+SHARED_TABLE_NAMES: dict[str, frozenset[str]] = {
+    "documents": frozenset({"rag", "mdq"}),
+    "chunks": frozenset({"rag", "mdq"}),
+    "chunks_fts": frozenset({"rag", "mdq"}),
 }
 
 # Sanctioned explicit `load_vec=True` call sites (path relative to the repo root).
@@ -114,7 +131,7 @@ _CREATE_RE = re.compile(
 _REFERENCES_RE = re.compile(r"\bREFERENCES\s+(?P<name>\w+)", re.IGNORECASE)
 _ATTACH_RE = re.compile(r"\bATTACH\s+(?:DATABASE\s+)?\S+\s+AS\s+\w+", re.IGNORECASE)
 _QUALIFIED_RE = re.compile(
-    r"\b(?:FROM|JOIN)\s+(?:rag|session|workflow|eventbus)\.\w+", re.IGNORECASE
+    r"\b(?:FROM|JOIN)\s+(?:rag|session|workflow|eventbus|mdq)\.\w+", re.IGNORECASE
 )
 _LOAD_VEC_TRUE_RE = re.compile(r"\bload_vec\s*=\s*True\b")
 _DEFAULT_LOAD_VEC_RE = re.compile(
@@ -146,6 +163,7 @@ def _schema_ddl() -> dict[str, str]:
     """Return the schema DDL text per database."""
     import db.schema_sql as schema_sql  # noqa: PLC0415
     from shared.mcp_dedup import _CANONICAL_DDL  # noqa: PLC0415
+    from shared.mdq_schema import MDQ_CANONICAL_DDL  # noqa: PLC0415
 
     return {
         "rag": schema_sql.build_rag_schema_sql(8),
@@ -155,6 +173,7 @@ def _schema_ddl() -> dict[str, str]:
             encoding="utf-8"
         ),
         "mcp_dedup": _CANONICAL_DDL,
+        "mdq": MDQ_CANONICAL_DDL,
     }
 
 
@@ -222,6 +241,7 @@ def check_db_paths() -> list[str]:
         "workflow": str(defaults["workflow_db_path"]),
         "eventbus": "",
         "mcp_dedup": "",
+        "mdq": "",
     }
     # eventbus.sqlite belongs to the EventBus service: its path is the db_path of
     # config/eventbus.toml, never a key of agent.toml.
@@ -264,6 +284,20 @@ def check_db_paths() -> list[str]:
                 "[db-path] server [dedup].db_path values disagree: "
                 + ", ".join(f"{k}={v!r}" for k, v in sorted(dedup_paths.items()))
             )
+    # mdq.sqlite belongs to the Markdown-derived MDQ store: its path is the top-level
+    # db_path of config/mdq_mcp_server.toml, read here rather than through _flatten(),
+    # which keeps only the last db_path in a file that legitimately holds two of them.
+    mdq_toml = CONFIG_DIR / "mdq_mcp_server.toml"
+    if mdq_toml.is_file():
+        mdq_data = tomllib.loads(mdq_toml.read_text(encoding="utf-8"))
+        configured_mdq = mdq_data.get("db_path")
+        if isinstance(configured_mdq, str):
+            paths["mdq"] = configured_mdq
+            if Path(configured_mdq).name != "mdq.sqlite":
+                problems.append(
+                    f"[db-path] config/mdq_mcp_server.toml: db_path = "
+                    f"{configured_mdq!r} is not named mdq.sqlite"
+                )
     agent_toml = CONFIG_DIR / "agent.toml"
     if agent_toml.is_file():
         data = tomllib.loads(agent_toml.read_text(encoding="utf-8"))
@@ -275,11 +309,14 @@ def check_db_paths() -> list[str]:
     for db_name, path in paths.items():
         if not path:
             registered = DB_PATH_REGISTRATIONS.get((f"{db_name}.toml", "db_path"))
-            source = (
-                f"config/{db_name}.toml db_path"
-                if registered == db_name
-                else f"{db_name}_db_path"
-            )
+            if db_name == "mdq":
+                source = "config/mdq_mcp_server.toml db_path"
+            else:
+                source = (
+                    f"config/{db_name}.toml db_path"
+                    if registered == db_name
+                    else f"{db_name}_db_path"
+                )
             problems.append(f"[db-path] {source} is not configured")
     configured = {d: _normalize(p) for d, p in paths.items() if p}
     seen: dict[str, str] = {}
@@ -380,13 +417,35 @@ def check_cross_db_access() -> list[str]:
     return problems
 
 
+def check_table_name_overlaps(ddl: dict[str, str]) -> list[str]:
+    """Check 6: one table name created by two stores outside SHARED_TABLE_NAMES."""
+    problems: list[str] = []
+    creators: dict[str, list[str]] = {}
+    for db_name, sql in ddl.items():
+        for m in _CREATE_RE.finditer(_strip_sql_comments(sql)):
+            creators.setdefault(m.group("name"), []).append(db_name)
+    for name, dbs in sorted(creators.items()):
+        if len(dbs) < 2:
+            continue
+        allowed = SHARED_TABLE_NAMES.get(name)
+        if allowed is not None and frozenset(dbs) == allowed:
+            continue
+        problems.append(
+            f"[table-name-overlap] {name!r} is created in "
+            + ", ".join(f"{d}.sqlite" for d in sorted(dbs))
+        )
+    return problems
+
+
 def run_checks() -> list[str]:
     """Run every check and return the combined problem list."""
+    ddl = _schema_ddl()
     return (
-        check_table_ownership(_schema_ddl())
+        check_table_ownership(ddl)
         + check_db_paths()
         + check_vec_loading()
         + check_cross_db_access()
+        + check_table_name_overlaps(ddl)
     )
 
 

@@ -14,6 +14,10 @@ procedure 05's re-accepted ceiling in the same commit.
 
 ## Assumptions
 
+- Line citations re-verified 2026-11-30 at `eb8797995` before editing: `:323`, `:325`, `:327-328`, `:330`,
+  `:357`, `:362`, `:283`, `:454` all resolve unchanged; before size 55499 B confirmed. Note: the AC-9 grep
+  counts citation *lines* (the `:330` line holds five `::` tokens); its pre-change value is 2 and stayed 2.
+
 - Line citations re-verified 2026-11-30 at `db652d4d4`: the `## Verification` heading is `:323`, the
   `### Automated Tests` heading is `:325` with its `Test | Verifies | Type | Blocking | Implementation`
   header at `:327` and separator at `:328`; the row being rewritten is `:330`; the `### Manual Review`
@@ -182,10 +186,10 @@ Manual Review gap clause together with the checker extensions, matrix row, manif
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `### Automated Tests` row at `:330` and the `:362` trailing clause | Pending | — | — | REQ-007 |
-| 2 | Confirm no citation token was added or removed | Pending | — | — | AC-9 |
-| 3 | Run the ADR preservation, matrix, and docs-structure gates | Pending | — | — | AC-7 to AC-9 |
-| 4 | Hand the measured byte count to procedure 05 | Pending | — | — | Ceiling must be measured |
+| 1 | Rewrite the `### Automated Tests` row at `:330` and the `:362` trailing clause | Completed | 2026-11-30 | 2026-11-30 | REQ-007; `git diff` shows exactly the two lines changed |
+| 2 | Confirm no citation token was added or removed | Completed | 2026-11-30 | 2026-11-30 | AC-9; `check_adr_preservation.py --base eb8797995`: no issues; citation-line count 2 unchanged |
+| 3 | Run the ADR preservation, matrix, and docs-structure gates | Completed | 2026-11-30 | 2026-11-30 | Changed files: `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`. Preservation gate exit 0; matrix gate (`check_adr_invariant_matrix.py`, procedure 04 cycle) exit 0; docs-structure gate exit 0 on both the two-file invocation and the default run. The end-of-batch full-suite run is recorded at plan level |
+| 4 | Hand the measured byte count to procedure 05 | Completed | 2026-11-30 | 2026-11-30 | Measured: 55792 B (before: 55499 B, +293) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

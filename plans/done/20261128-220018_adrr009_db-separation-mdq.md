@@ -244,8 +244,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Register `mdq` in `tools/check_db_separation.py` and add the eight MDQ fixtures to `tests/tools/test_check_db_separation.py`, proving each assertion can fail | Pending | — | — | Rows 1-2; passes validation on its own |
-| 2 | Update ADR-008's evidence rows, rewrite the `ADR-008 INV-19` matrix row and its manifest entry, re-accept `tools/_docs_size_exceptions.py`, re-pin `tests/test_run_cited_adr_tests.py`, update `tools/TOOL_DESCRIPTIONS.md`, run the gate set, and file the maintainer decision items | Pending | — | — | Rows 3-8 land in one commit |
+| 1 | Register `mdq` in `tools/check_db_separation.py` and add the eight MDQ fixtures to `tests/tools/test_check_db_separation.py`, proving each assertion can fail | Completed | — | 20261130-202224 | Rows 1-2; passes validation on its own End-of-batch run 2026-11-30: 17101 passed, 6 skipped, 17 failed; the same 17 node ids fail identically at base eb8797995 with no change applied (16 integration ToolCallState.args_hash TypeError in tests/integration/test_call_state_*.py, 1 contract failure from the stale /opt/llm/db/mdq.sqlite chunks schema), none in this Plan's target files; recorded as pre-existing per maintainer decision. diff-cover clean (no scripts/ line changed); all fast-mode gates pass; 119 cited ADR invariant tests pass. |
+| 2 | Update ADR-008's evidence rows, rewrite the `ADR-008 INV-19` matrix row and its manifest entry, re-accept `tools/_docs_size_exceptions.py`, re-pin `tests/test_run_cited_adr_tests.py`, update `tools/TOOL_DESCRIPTIONS.md`, run the gate set, and file the maintainer decision items | Completed | — | 20261130-202224 | Rows 3-8 land in one commit End-of-batch run 2026-11-30: 17101 passed, 6 skipped, 17 failed; the same 17 node ids fail identically at base eb8797995 with no change applied (16 integration ToolCallState.args_hash TypeError in tests/integration/test_call_state_*.py, 1 contract failure from the stale /opt/llm/db/mdq.sqlite chunks schema), none in this Plan's target files; recorded as pre-existing per maintainer decision. diff-cover clean (no scripts/ line changed); all fast-mode gates pass; 119 cited ADR invariant tests pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -259,14 +259,14 @@ Table structure, status/type vocabulary, and general guidance: see
 | UNK-02 gate alignment between ADR-008 `:330` (`Blocking: Yes`) and `docs/10_adr/adr_01_index.md:220` (`Non-Blocking`) | Step 2 | Maintainer decision | Open | Maintainer | — |
 | UNK-03 whether ADR-008 `## Decision` Verification cells name specific tests | Step 2 | Maintainer decision | Open | Maintainer | — |
 | UNK-04 ownership-boundary reading of the Agent-layer `rebuild_fts()` call on `rag.sqlite` | Step 1 | Follow-on work item | Open | Maintainer | — |
-| implementations/20261130-091329_01_tools_check_db_separation.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_02_tests_tools_test_check_db_separation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-091329_03_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_04_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_05_tools__docs_size_exceptions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_06_tests_test_run_cited_adr_tests.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_07_registry_manifests_invariant_coverage.yaml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-091329_08_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261130-091329_01_tools_check_db_separation.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_02_tests_tools_test_check_db_separation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261130-091329_03_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_04_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_05_tools__docs_size_exceptions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_06_tests_test_run_cited_adr_tests.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_07_registry_manifests_invariant_coverage.yaml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-091329_08_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

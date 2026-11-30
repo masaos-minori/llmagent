@@ -11,7 +11,23 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`, re-checked 2026-11-30 at HEAD `4839a4bd2`, and re-anchored 2026-11-30 at HEAD `919a37684`, and re-anchored again 2026-11-30 at HEAD `bc57bc48a`: the row is
+- Re-verified 2026-11-30 at `eb8797995` after procedure 01 was applied: the row is at
+  `tools/TOOL_DESCRIPTIONS.md:179` (not `:178`: sibling Plans added one row above it) and its Purpose cell is the
+  "SQLite 4DB separation" text the Before block shows; neighbors are `check_chunks_fts_invariant.py` at `:178` and
+  `check_db_config_call_sites.py` at `:180`. The file is 153963 B before the change and 154064 B after, and the
+  only `4DB` occurrence in the file is this row. `tools/detect_stale_references.py` reported "Procedure is not
+  stale — all referenced constructs found."
+- Written wording deviates from the Method After block in two places, recorded here: the row keeps the word
+  `SQLite` to match the docstring title procedure 01 wrote at `tools/check_db_separation.py:2` ("Verify the
+  ADR-008 SQLite six-store separation boundaries"), and it says "distinct file paths named after each of the six
+  stores" instead of "store-name matching for all six stores", which is the wording `check_db_paths()` actually
+  enforces. The `SHARED_TABLE_NAMES` naming and the exit-code clause are as the Method block states.
+- Claim-by-claim match against `run_checks()` (`tools/check_db_separation.py:440-449`): table ownership per store
+  and cross-store `REFERENCES` -> `check_table_ownership(ddl)`; distinct file paths named after each store ->
+  `check_db_paths()`; sqlite-vec scope -> `check_vec_loading()`; `ATTACH`/schema-qualified access in `scripts/` SQL
+  strings -> `check_cross_db_access()`; shared table names against `SHARED_TABLE_NAMES` ->
+  `check_table_name_overlaps(ddl)`.
+- Line citations as generated: the row is
   `tools/TOOL_DESCRIPTIONS.md:178` in the `## Index` table (`:61`), whose header is
   `| File | Category | Purpose |` at `:63-64`. The neighbors are `check_chunks_fts_invariant.py` at `:177` and
   `check_db_config_call_sites.py` at `:179`; the row's File cell is
@@ -142,9 +158,9 @@ inaccurate.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Purpose cell of the row at `:178` | Pending | — | — | REQ-008 |
-| 2 | Verify the File and Category cells are unchanged | Pending | — | — | sync checker contract |
-| 3 | Run the tool-description sync gate | Pending | — | — | AC-8 |
+| 1 | Rewrite the Purpose cell of the row at `:178` | Completed | 2026-11-30 | 2026-11-30 | REQ-008; rewrote the Purpose cell of the row at `:179` |
+| 2 | Verify the File and Category cells are unchanged | Completed | 2026-11-30 | 2026-11-30 | `git diff` shows 1 insertion / 1 deletion on one line; File cell `` `check_db_separation.py` `` and Category cell `Consistency checker` byte-identical, neighbors `:178` and `:180` untouched |
+| 3 | Run the tool-description sync gate | Completed | 2026-11-30 | 2026-11-30 | AC-8; `check_tool_descriptions_sync.py` "No issues found" exit 0, `tests/tools/test_check_tool_descriptions_sync.py` 8 passed. Claims verified against `run_checks()` (`:440-449`). Changed files: `tools/TOOL_DESCRIPTIONS.md` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

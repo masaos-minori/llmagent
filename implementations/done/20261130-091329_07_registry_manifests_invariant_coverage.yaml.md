@@ -12,7 +12,17 @@ after procedure 04 is applied, and it must land in the same commit as procedures
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`: the current entry is
+- Re-verified 2026-11-30 at `eb8797995` after procedures 03, 04, 05, 06 were applied: the `ADR-008 INV-19`
+  entry is still at `:355-365` with the same `cadence`, single `cited:` entry, `expected_evidence`, `gate`,
+  `invariant`, `status`, and `timing` values the Before block shows. Stale values corrected: sibling Plans landed
+  first, so the file is 23482 B with 68 entries (not 15245 B and 64); `ADR-008` appears in 7 entries and the
+  entry count stays unchanged by this Plan, which rewrites one entry only. `tools/detect_stale_references.py`
+  reported "Procedure is not stale — all referenced constructs found."
+- Regenerated values matched the Method After block byte-for-byte apart from YAML line wrapping, as the Details
+  section allows: the generator wrapped `expected_evidence` after "covering" rather than after "store".
+- Before regeneration `--check` exited 1 with `DRIFT: registry/manifests/invariant_coverage.yaml (manifest
+  stale)` and no other manifest reported drift, which is the evidence the regeneration belongs in this commit.
+- Line citations as generated: the current entry is
   `registry/manifests/invariant_coverage.yaml:355-365` — `adr: ADR-008`, `cadence: CI once the check covers
   them.`, `check_type: Static Check`, one `cited:` entry
   (`tests/tools/test_check_db_separation.py::test_live_repository_has_no_violations`), `expected_evidence`
@@ -34,9 +44,11 @@ after procedure 04 is applied, and it must land in the same commit as procedures
   (`:953-957`), and the `ADR-008 INV-19` cell keeps its `Partial` prefix.
 - `check_type` is the matrix `Type` column verbatim (`:952`, `:962`); procedure 04 does not change that cell, so
   the regenerated entry keeps `check_type: Static Check`, and `timing` keeps `CI` (`:963`).
-- Entry count stays 64 (counted 2026-11-30): this Plan rewrites an existing entry and adds no matrix row.
-- The file is 15245 B and has no entry in `tools/_docs_size_exceptions.py`; it lives under `registry/`, which
-  `tools/check_docs_structure.py` does not collect (`docs/**/*.md` glob default, `:442`).
+- Entry count stays 64 as generated (68 today: sibling Plans added entries; see the first bullet): this Plan
+  rewrites an existing entry and adds no matrix row.
+- The file is 23482 B before regeneration and 23918 B after it, with no entry in
+  `tools/_docs_size_exceptions.py`; it lives under `registry/`, which `tools/check_docs_structure.py` does not
+  collect (`docs/**/*.md` glob default, `:442`).
 - Overlap judgment (`tools/check_plan_target_rows.py`, re-run 2026-11-30): Plans `adrr011` and `adrr012` also
   target this file. Judged **compatible**: each Plan regenerates the whole file from the index as it exists at
   its own commit, so no hand-written entry is shared between Plans.
@@ -184,12 +196,12 @@ body row, ceilings, and tool-description row that the entry mirrors.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply procedures 04 and 03, then run `--manifests` | Pending | — | — | REQ-007 |
-| 2 | Confirm the regenerated `ADR-008 INV-19` entry matches the Method After block, six `cited:` entries | Pending | — | — | AC-7 |
-| 3 | Re-run `--manifests` and confirm the file is byte-identical | Pending | — | — | idempotence |
-| 4 | Run `--check` -> exit 0 | Pending | — | — | AC-7, AC-10 |
-| 5 | Run `uv run pytest tests/tools/test_generate_reference_table.py -q` | Pending | — | — | AC-10 |
-| 6 | Confirm `git diff` touches only the `ADR-008 INV-19` entry and no other manifest | Pending | — | — | AC-7 |
+| 1 | Apply procedures 04 and 03, then run `--manifests` | Completed | 2026-11-30 | 2026-11-30 | REQ-007; generator exit 0 |
+| 2 | Confirm the regenerated `ADR-008 INV-19` entry matches the Method After block, six `cited:` entries | Completed | 2026-11-30 | 2026-11-30 | AC-7; six sorted `cited:` entries, `cadence: CI.`, `gate`/`status`/`check_type`/`timing` unchanged; `expected_evidence` differs only in YAML wrap position |
+| 3 | Re-run `--manifests` and confirm the file is byte-identical | Completed | 2026-11-30 | 2026-11-30 | md5sum -c: OK (idempotent) |
+| 4 | Run `--check` -> exit 0 | Completed | 2026-11-30 | 2026-11-30 | AC-7, AC-10; before: exit 1 with "manifest stale", after: exit 0 "No drift found" |
+| 5 | Run `uv run pytest tests/tools/test_generate_reference_table.py -q` | Completed | 2026-11-30 | 2026-11-30 | AC-10; 33 passed |
+| 6 | Confirm `git diff` touches only the `ADR-008 INV-19` entry and no other manifest | Completed | 2026-11-30 | 2026-11-30 | AC-7; `git diff --stat registry/manifests/` shows 1 file, 8 insertions / 3 deletions, all inside the `ADR-008 INV-19` entry. CI shape check: staged, regenerated, `git diff --exit-code registry/manifests/` exit 0. Changed files: `registry/manifests/invariant_coverage.yaml` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

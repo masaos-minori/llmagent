@@ -12,6 +12,23 @@ then cites five of them in the `ADR-008 INV-19` matrix row, so 02 must land befo
 
 ## Assumptions
 
+- Line citations re-verified 2026-11-30 at `eb8797995` before implementation;
+  `tools/detect_stale_references.py` reported "Procedure is not stale — all referenced
+  constructs found." One off-by-one each: `tests/conftest.py` `_guard_production_db_files` is at
+  `:444` (not `:443`) and the `check_test_taxonomy.py` classification list is at `:67-68` (not `:66`);
+  no behavioral impact.
+- AC-6 proof results (2026-11-30, procedure 01 applied, each removal restored to 22 green):
+  removing the `mdq` inventory entry -> 9 fixtures fail (`KeyError` in `check_table_ownership`);
+  the `mdq` DDL entry -> `test_mdq_store_registered_in_ownership_inventory`; the MDQ path block ->
+  `test_detects_mdq_path_not_named_after_store`, `test_detects_mdq_shared_physical_path`, and the
+  live-repository pin; the not-configured label branch -> `test_detects_mdq_path_key_absent`; the
+  `mdq` alias -> `test_detects_qualified_mdq_table_access`; `check_table_name_overlaps()` ->
+  `test_table_name_overlap_outside_allowlist_reported` and the live-repository pin.
+  Observation: removing only the `run_checks()` call line (keeping the function) leaves the suite
+  green — the overlap rule is tested through the direct function call, and the `run_checks()` wiring
+  is pinned only by `test_live_repository_has_no_violations`, matching how the existing five
+  categories are wired.
+
 - Line citations re-verified 2026-11-30 at `db652d4d4`: `_ddl()` `:14-15` copies `mod._schema_ddl()`;
   `test_live_repository_has_no_violations` `:18-19` pins `mod.run_checks() == []`; the wrong-database,
   unregistered-table, and cross-database-foreign-key fixtures are `:22-26`, `:29-33`, `:36-42`; the
@@ -232,10 +249,10 @@ procedure 01 and the citations in procedures 04 and 07.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the eight MDQ fixtures in the positions listed in Procedure | Pending | — | — | REQ-006 |
-| 2 | Prove each new assertion fails when its checker extension is removed | Pending | — | — | AC-6, record each removal |
-| 3 | Run the targeted module, the checker, and the full suite | Pending | — | — | AC-1 to AC-5 |
-| 4 | Confirm the five cited names match procedure 04's citations | Pending | — | — | AC-7 |
+| 1 | Add the eight MDQ fixtures in the positions listed in Procedure | Completed | 2026-11-30 | 2026-11-30 | REQ-006; all 8 names exactly as in the Method block |
+| 2 | Prove each new assertion fails when its checker extension is removed | Completed | 2026-11-30 | 2026-11-30 | AC-6; removal matrix recorded in Assumptions; suite restored to 22 green after each removal |
+| 3 | Run the targeted module, the checker, and the full suite | Completed | 2026-11-30 | 2026-11-30 | Changed files: `tests/tools/test_check_db_separation.py`. Targeted: 22 passed; checker exit 0. End-of-batch run 2026-11-30: 17101 passed, 6 skipped, 17 failed; the same 17 node ids fail identically at base `eb8797995` with no change applied, and none is in `tests/tools/test_check_db_separation.py` or imports this procedure's checker, so they are recorded as pre-existing (AC-2) |
+| 4 | Confirm the five cited names match procedure 04's citations | Completed | 2026-11-30 | 2026-11-30 | AC-7; verified in the procedure 04 cycle: `check_adr_invariant_matrix.py` exit 0 and the CI extractor reports exactly the six `tests/tools/test_check_db_separation.py` node ids the row cites (the five new ones plus `test_live_repository_has_no_violations`), all reported PASS by `.github/run_cited_adr_tests.py` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

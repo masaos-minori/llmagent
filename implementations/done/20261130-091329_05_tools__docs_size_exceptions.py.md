@@ -11,6 +11,12 @@ the before values are exactly the current file sizes (`check_size()`, `tools/che
 
 ## Assumptions
 
+- Re-verified 2026-11-30 at `eb8797995` before editing. The index half of this procedure was stale in the
+  expected direction its Compatibility section predicts: `adr_01_index.md` was already 50216 B at entry `:145`
+  (adrr008 procedure `20261130-075437_05` re-accepted 47753 -> 50216 first), so the before value recorded in
+  the new comment is 50216 and the adr008 entry stayed at `:71` / 55499. `tools/detect_stale_references.py`
+  reported "Procedure is not stale — all referenced constructs found."
+
 - Line citations re-verified 2026-11-30 at `db652d4d4`: the adr008 entry is `SIZE_EXCEPTIONS["adr_02_05_008_db-six-sqlite-store-separation.md"] = 55499` at
   `:71` with its dated comment history at `:65-70`, and the index entry is `SIZE_EXCEPTIONS["adr_01_index.md"] = 47753` at
   `:141` with its comment at `:137-140`. The measured file sizes today are 55499 B and 47753 B, so both
@@ -143,10 +149,10 @@ made the increase necessary; reverting only this file would fail `check_docs_str
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure both docs files after procedures 03 and 04 are applied | Pending | — | — | Values must be measured |
-| 2 | Rewrite the adr008 entry and its dated comment | Pending | — | — | REQ-008 |
-| 3 | Rewrite the index entry and its dated comment | Pending | — | — | REQ-008 |
-| 4 | Run the docs-structure and `tools/` module-size gates | Pending | — | — | AC-8 |
+| 1 | Measure both docs files after procedures 03 and 04 are applied | Completed | 2026-11-30 | 2026-11-30 | Measured 55792 and 50862; index before value was 50216, not 47753 (adrr008 procedure 20261130-075437_05 landed first and re-accepted 47753 -> 50216; the index entry moved to `:145`) |
+| 2 | Rewrite the adr008 entry and its dated comment | Completed | 2026-11-30 | 2026-11-30 | REQ-008; 55499 -> 55792 |
+| 3 | Rewrite the index entry and its dated comment | Completed | 2026-11-30 | 2026-11-30 | REQ-008; 50216 -> 50862 |
+| 4 | Run the docs-structure and `tools/` module-size gates | Completed | 2026-11-30 | 2026-11-30 | AC-8; two-file gate exit 0, default `docs/**/*.md` gate exit 0, module-size gate exit 0, `stat` equals both written values, `tests/tools/test_check_docs_structure.py` 82 passed; ruff/mypy clean. Changed files: `tools/_docs_size_exceptions.py` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

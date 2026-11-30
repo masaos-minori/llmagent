@@ -15,7 +15,18 @@ before Phase 2 starts.
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`. `TABLE_OWNERSHIP` `:61-98` has five entries
+- Line citations re-verified 2026-11-30 at `db652d4d4` and again at `eb8797995` before
+  implementation: every citation above resolves unchanged; `tools/detect_stale_references.py`
+  reported "Procedure is not stale — all referenced constructs found."
+- Verification findings applied during implementation (2026-11-30, `eb8797995`): the docstring's
+  check-5 alias parenthetical (`:23-24`) also gained `mdq.` — leaving it out would desync it from the
+  `_QUALIFIED_RE` change in step 4 of the Procedure. Confirmed with `rg`: no `FROM mdq.` / `JOIN mdq.`
+  string in `scripts/` today, so the new alias creates no existing hit; `config/mdq_mcp_server.toml`
+  top-level `db_path` is at `:16` and the `[dedup]` value at `:80`, matching the `_flatten()` masking
+  claim; the existing tmp-config tests use `any(...)` assertions only, so the new not-configured MDQ
+  finding cannot break them (all 14 pass); the reverse-owner `next(...)` lookups resolve shared names
+  to `rag` (dict order puts `rag` first), keeping `test_detects_cross_db_foreign_key` green.
+- Line citations re-verified 2026-11-30 at `db652d4d4`: `TABLE_OWNERSHIP` `:61-98` has five entries
   (`rag` `:62`, `session` `:63-73`, `workflow` `:74-82`, `eventbus` `:83-92`, `mcp_dedup` `:97`) and no
   `mdq` key; `VEC_TABLES` `:101-104`; `_CREATE_RE` `:109-113`; `_REFERENCES_RE` `:114`; `_ATTACH_RE`
   `:115`; `_QUALIFIED_RE` `:116-118` (the four aliases sit in the pattern at `:117`); `_DB_PATH_KEY_RE`
@@ -265,10 +276,10 @@ check together with the fixtures (procedure 02) and the evidence rows (procedure
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `mdq` inventory and DDL entries, the alias, the path block, the allowlist, and the overlap check | Pending | — | — | REQ-001 to REQ-005 |
-| 2 | Prove each new fixture fails when its extension is removed, with procedure 02 | Pending | — | — | AC-6 |
-| 3 | Run the checker, targeted pytest, and the `tools/` module-size gate | Pending | — | — | AC-1 to AC-5, AC-8 |
-| 4 | Confirm the six-store docstring wording handed to procedure 08 | Pending | — | — | AC-10 |
+| 1 | Add the `mdq` inventory and DDL entries, the alias, the path block, the allowlist, and the overlap check | Completed | 2026-11-30 | 2026-11-30 | REQ-001 to REQ-005 |
+| 2 | Prove each new fixture fails when its extension is removed, with procedure 02 | Completed | 2026-11-30 | 2026-11-30 | AC-6; executed in the procedure 02 cycle. Removal matrix recorded in that document's Assumptions: each of the six extensions produced a failing fixture (or fixtures) and the module was restored to 22 green after each removal |
+| 3 | Run the checker, targeted pytest, and the `tools/` module-size gate | Completed | 2026-11-30 | 2026-11-30 | Changed files: `tools/check_db_separation.py`. Checker exit 0, 14 existing tests green, size gate OK. End-of-batch run 2026-11-30: 17101 passed, 6 skipped, 17 failed; the 17 failing node ids reproduce identically at base `eb8797995` in a pristine worktree and none names a module this procedure touched, so they are recorded as pre-existing (AC-2) |
+| 4 | Confirm the six-store docstring wording handed to procedure 08 | Completed | 2026-11-30 | 2026-11-30 | Title now "SQLite six-store separation boundaries"; scope sentence names the six stores |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

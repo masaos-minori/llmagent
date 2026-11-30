@@ -353,12 +353,17 @@ entries:
   status: Confirmed
   timing: CI, Pre-deploy
 - adr: ADR-008
-  cadence: CI once the check covers them.
+  cadence: CI.
   check_type: Static Check
   cited:
+  - tests/tools/test_check_db_separation.py::test_detects_attach_of_mdq_store
+  - tests/tools/test_check_db_separation.py::test_detects_cross_store_foreign_key_into_mdq
+  - tests/tools/test_check_db_separation.py::test_detects_mdq_shared_physical_path
+  - tests/tools/test_check_db_separation.py::test_detects_qualified_mdq_table_access
   - tests/tools/test_check_db_separation.py::test_live_repository_has_no_violations
-  expected_evidence: extend the check to `mcp_dedup.sqlite` and `mdq.sqlite` with
-    a real automated test.
+  - tests/tools/test_check_db_separation.py::test_table_name_overlap_outside_allowlist_reported
+  expected_evidence: maintainer decision on the `mcp_dedup.` store alias and on covering
+    store paths beyond the six registered values.
   gate: Non-Blocking
   invariant: INV-19
   status: Partial

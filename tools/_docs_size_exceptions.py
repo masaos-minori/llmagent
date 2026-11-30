@@ -68,7 +68,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 55499 (2026-11-29, adrr005 procedure 20261129-132519_09): the INV-22
     # Automated Tests row and the rewritten INV-20 to INV-23 verification bullet grew the
     # ADR 55003 -> 55499; the ceiling equals the accepted size.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 55499,
+    # Re-accepted at 55792 (2026-11-30, adrr009 procedure 20261130-091329_03): the six-store
+    # `### Automated Tests` claim for INV-19 and the rewritten INV-19 `### Manual Review` clause
+    # grew the ADR 55499 -> 55792; the ceiling equals the accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 55792,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -142,7 +145,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # INV-05, INV-06, INV-08 and INV-11 rows became Non-Blocking / Partial with the new
     # chunk-splitter, ingester, and fts-sync node ids, and the Pipeline Mapping Summary Partial
     # row named them, growing the index 47753 -> 50216; the ceiling equals the accepted size.
-    "adr_01_index.md": 50216,
+    # Re-accepted at 50862 (2026-11-30, adrr009 procedure 20261130-091329_04): the ADR-008 INV-19
+    # row gained five MDQ fixture citations and the `Unverified scope:` clause was rewritten,
+    # growing the index 50216 -> 50862; the ceiling equals the accepted size.
+    "adr_01_index.md": 50862,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.
