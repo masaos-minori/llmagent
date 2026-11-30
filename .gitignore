@@ -251,3 +251,6 @@ logs/
 .testmondata
 .testmondata-*
 .benchmarks/
+
+# Phase 4 cycle records (run_phase4_cycle.py writes one record per cycle)
+.phase4_cycle_records.json
