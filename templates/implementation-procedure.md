@@ -96,10 +96,7 @@ to the item.
   - "Execution Status" lists only the steps that apply: a docs-only row drops the
     "Add or update tests" step and keeps the validation step as the documentation
     checkers named in `rules/tool-gates.md` "When to run which tool".
-  - Target length is about 100 lines; `tools/check_workitem_structure.py` reports a
-    documentation-only procedure over 240 lines as an advisory `procedure-length`
-    finding. A row that does not fit the lightweight criteria
-    above uses the full form.
+  - A row that does not fit the lightweight criteria above uses the full form.
 
 - **Release unit** — the `## Scope` line carries the unit name when the Plan's `### Release units`
   entry lists the Plan step that cites this document's `File Path` in its `Phases`; the generation
