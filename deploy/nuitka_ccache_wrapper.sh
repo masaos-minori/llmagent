@@ -7,7 +7,7 @@
 # C file includes it, so identical third-party modules preprocess differently in
 # different binaries and ccache never hits across them. Before delegating to the real
 # ccache, replace that header with the canonical superset from
-# tools/gen_nuitka_helpers_header.py (NUITKA_CANON_HELPERS). The replacement is atomic
+# tools/generate_nuitka_helpers_header.py (NUITKA_CANON_HELPERS). The replacement is atomic
 # because parallel compiler processes of one build call this wrapper concurrently.
 #
 # Environment:

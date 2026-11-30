@@ -132,7 +132,7 @@ NUTKA_VERSION="${NUTKA_VERSION:-4.2.2}"
 NUTKA_PRIMARY_CMD=( uv run --group build nuitka )
 # [onefile] extra は zstandard を含む。無いと onefile payload が非圧縮になり約2倍のサイズになる。
 NUTKA_FALLBACK_CMD=( uv run --with "nuitka[onefile]==${NUTKA_VERSION}" nuitka )
-# 同じ環境で Nuitka を import できる Python (tools/gen_nuitka_helpers_header.py 用)。
+# 同じ環境で Nuitka を import できる Python (tools/generate_nuitka_helpers_header.py 用)。
 NUTKA_PRIMARY_PY=( uv run --group build python )
 NUTKA_FALLBACK_PY=( uv run --with "nuitka[onefile]==${NUTKA_VERSION}" python )
 # dev 依存 (mypy 等) を build 環境に入れない。Nuitka が辿るファイルが約4割減り時間が半減する。
@@ -270,7 +270,7 @@ fi
 # Nuitka は binary ごとに異なる __helpers.h を生成し、全モジュールの C がこれを include する。
 # このため同一の third-party モジュールでも binary をまたぐと ccache が hit しない。
 # deploy/nuitka_ccache_wrapper.sh が、コンパイル直前にこのヘッダを宣言の上位集合
-# (tools/gen_nuitka_helpers_header.py の生成物) に置き換える。10 本の MCP サーバーが共有する
+# (tools/generate_nuitka_helpers_header.py の生成物) に置き換える。10 本の MCP サーバーが共有する
 # fastapi/pydantic/starlette 等を 1 回だけコンパイルすれば済む (cold の 2 本目以降が約 3 倍速)。
 #   * Nuitka が ccache を自分で注入する必要がある。Gentoo の /usr/lib/ccache/bin (gcc が ccache への
 #     symlink) では Nuitka が注入を行わず wrapper が呼ばれないため、PATH からその種のディレクトリを外す。
@@ -296,7 +296,7 @@ if [[ "${NUTKA_HELPERS_CANON:-1}" != "0" && -z "${CCACHE_DISABLE:-}" \
     if _real_ccache="$(command -v ccache 2>/dev/null)"; then
         _canon_header="${OUTPUT_DIR}/helpers_canon.h"
         _canon_path="$(_path_without_ccache_masquerade)"
-        if ! "${NUTKA_PY[@]}" "${REPO_ROOT}/tools/gen_nuitka_helpers_header.py" \
+        if ! "${NUTKA_PY[@]}" "${REPO_ROOT}/tools/generate_nuitka_helpers_header.py" \
                 --out "${_canon_header}" >/dev/null; then
             echo "[WARN] could not generate the canonical __helpers.h; ccache hits stay per binary." >&2
             HELPERS_CANON_STATE="failed"

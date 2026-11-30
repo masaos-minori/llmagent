@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import gen_nuitka_helpers_header as gen
+from tools import generate_nuitka_helpers_header as gen
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 WRAPPER = REPO_ROOT / "deploy" / "nuitka_ccache_wrapper.sh"
@@ -92,7 +92,7 @@ def test_wrapper_propagates_the_ccache_exit_status(tmp_path: Path) -> None:
     assert result.returncode == 3
 
 
-# -- tools/gen_nuitka_helpers_header.py ----------------------------------------------
+# -- tools/generate_nuitka_helpers_header.py ----------------------------------------------
 
 
 def _fake_call_codes() -> types.ModuleType:
@@ -154,7 +154,7 @@ def test_main_reports_a_missing_nuitka(
 
 _STUB_UV = r"""
 case "$*" in
-  *gen_nuitka_helpers_header.py*)
+  *generate_nuitka_helpers_header.py*)
     [ -n "${GEN_FAIL:-}" ] && exit 1
     out=""; prev=""
     for a in "$@"; do [ "$prev" = "--out" ] && out="$a"; prev="$a"; done

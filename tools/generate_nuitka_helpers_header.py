@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_nuitka_helpers_header.py — Write a canonical Nuitka ``__helpers.h``.
+"""generate_nuitka_helpers_header.py — Write a canonical Nuitka ``__helpers.h``.
 
 Nuitka generates ``__helpers.h`` per build with only the call helpers that build
 uses (``CALL_FUNCTION_WITH_ARGS<n>`` and its variants). Every generated module C file
@@ -20,7 +20,7 @@ by AST-scanning site-packages; the same scan bounds future reviews of this defau
 Nuitka must be importable: run it with ``uv run --group build python``.
 
 Usage:
-    python3 tools/gen_nuitka_helpers_header.py --out PATH [--max-arity N]
+    python3 tools/generate_nuitka_helpers_header.py --out PATH [--max-arity N]
 
 Exit codes:
     0  Header written
@@ -84,7 +84,8 @@ def main(argv: list[str] | None = None) -> int:
         header = build_header(call_codes, args.max_arity)
     except (ImportError, AttributeError, TypeError) as exc:
         print(
-            f"gen_nuitka_helpers_header: {type(exc).__name__}: {exc}", file=sys.stderr
+            f"generate_nuitka_helpers_header: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
         )
         return EXIT_FAIL
     args.out.parent.mkdir(parents=True, exist_ok=True)
