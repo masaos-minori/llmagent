@@ -21,9 +21,7 @@ below still requires the full inspection that rule describes):
 | Tool | Step | Role |
 |---|---|---|
 | `tools/manage_workitem_stage.py close-implementation` | 1, 7 | `git mv`-based archival move (see below for its refusal condition) |
-| `tools/manage_workitem_stage.py set-step-status` | 3-6 | Update one `### Execution Status` row's Status/Started/Completed/Notes without hand-editing the table |
-| `tools/set_execution_status.py` | 3-6, 7 | Mark selected rows (`--step 1,4`) or every row (`--all`) of one procedure `Completed`, stamp Started/Completed, set Notes from `--note STEP:TEXT`; it overwrites the status of every selected row, so select only rows that were carried out |
-| `tools/close_procedure.sh` | 7 | Mark every row of one procedure `Completed` for a date, then archive it with `close-implementation` (stages the rename, no commit); it completes every row, so use it only when every step of the procedure was carried out |
+| `tools/manage_workitem_stage.py set-step-status` (`set-status` for every row) | 3-6, 7 | Update the rows a step list (`--step 1,4`) or a description selects: Status, Started/Completed (`--date` fills an empty Started and sets Completed), Notes (`--notes` appends once, `--note STEP:TEXT` replaces). It refuses a malformed table row or an unknown step and writes nothing, and it overwrites the status of every selected row, so select only rows that were carried out; close the procedure afterwards with `close-implementation` (stages the rename, no commit) |
 | `tools/close_procedures_batch.py` | 7 | Verified batch close: archive with renames staged, update the Plan's `Work Items Created` rows, mark named Plan steps `Completed` on verified evidence (Step 7 "Plan Execution Status update") |
 | `tools/compute_plan_dependency_order.py` | 1 | Report-only ready or gated state of the procedure's Source plan |
 | `tools/amend_plan.py` | Allowed file operations | Append a file outside the procedure scope to the Frozen Plan and re-run its checks |
@@ -129,7 +127,7 @@ report's Execution Status table. This update is never itself a claim about curre
 source that Step 3a's Adversarial Verification would need to re-check on a later
 cycle.
 
-**Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/set_execution_status.py {path} --all --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
+**Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
 
 **Row mapping.** The procedure document's own table has the four rows of
 `templates/implementation-procedure.md`, numbered independently of this workflow's Steps:

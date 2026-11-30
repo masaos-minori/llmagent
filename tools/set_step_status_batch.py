@@ -3,8 +3,8 @@
 
 Recording one implementation cycle's rows is the same `manage_workitem_stage.py
 set-step-status` operation for every row, so the rows are described once in a JSON file and
-applied here. Each record is the operation that command performs; nothing is verified beyond
-what it verifies (the file exists and the row parses), so `close_procedures_batch.py` stays
+applied here through the same engine. Nothing is verified beyond what the engine verifies (the
+file exists, the table parses, every row is well formed), so `close_procedures_batch.py` stays
 the tool that gates an archive on the rows.
 
 Usage:
@@ -13,6 +13,9 @@ Usage:
 Record format (JSON array of objects):
     {"path": "implementations/....md", "kind": "implementation-procedure",
      "step": 3, "status": "In Progress", "notes": "..."}
+
+`notes` is the row's final Notes text and replaces the cell, so applying a record twice leaves
+the cell unchanged.
 
 - `kind` defaults to `implementation-procedure`; `step` selects one row, or `description`
   selects the first row whose Description contains the text.
@@ -36,7 +39,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools._workitem_status_table import update_execution_status
+from tools._workitem_status_table import StatusUpdateError, update_status_table
 
 
 def _ts() -> str:
@@ -74,18 +77,18 @@ def _apply(record: dict[str, object]) -> bool:
 
     description = _text(record, "description")
     label = f"step={step_number}" if step_number is not None else f"'{description}'"
-    modified = update_execution_status(
-        source=source,
-        kind=str(record.get("kind", "implementation-procedure")),
-        step_number=step_number,
-        description_match=description,
-        new_status=status,
-        new_notes=_text(record, "notes"),
-        new_started=started,
-        new_completed=completed,
-    )
-    if not modified:
-        print(f"ERROR: no row updated: {source} {label}", file=sys.stderr)
+    try:
+        update_status_table(
+            source,
+            status=status,
+            steps=None if step_number is None else [step_number],
+            description=description if step_number is None else None,
+            started=started,
+            completed=completed,
+            notes_replace=_text(record, "notes"),
+        )
+    except StatusUpdateError as exc:
+        print(f"ERROR: no row updated: {source} {label}: {exc}", file=sys.stderr)
         return False
     print(f"OK: updated {label} to '{status}' in {source}")
     return True

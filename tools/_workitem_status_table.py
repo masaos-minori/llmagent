@@ -12,9 +12,17 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
-from tools._atomic_write import atomic_write_text
+from tools._atomic_write import atomic_write_text, print_dry_run
+from tools._workitem_markdown import (
+    TableError,
+    render_row,
+    split_cells,
+    table_data_range,
+)
 
 
 def _normalize_status(raw: str) -> str:
@@ -78,164 +86,136 @@ def parse_execution_status_rows(content: str) -> list[dict[str, str]] | None:
     return rows
 
 
-def update_execution_status(
+class StatusUpdateError(Exception):
+    """Raised when an Execution Status update cannot be applied; nothing is written."""
+
+
+@dataclass
+class _Row:
+    index: int
+    cells: list[str]
+    step: str
+
+
+def _append_note(existing: str, text: str) -> str:
+    """Append `text` to a Notes cell unless the cell already ends with it (idempotent)."""
+    current = existing.strip()
+    if current in ("", "\u2014"):
+        return text
+    return existing if current.endswith(text) else f"{existing} {text}"
+
+
+def update_status_table(
     source: Path,
-    kind: str,
-    step_number: int | None = None,
-    description_match: str | None = None,
-    new_status: str = "",
-    new_notes: str | None = None,
-    new_started: str | None = None,
-    new_completed: str | None = None,
-) -> bool:
-    """Update the Execution Status table on an implementation or plan file.
+    *,
+    status: str,
+    steps: Collection[int | str] | None = None,
+    description: str | None = None,
+    started: str | None = None,
+    started_if_empty: str | None = None,
+    completed: str | None = None,
+    notes_append: str | None = None,
+    notes_set: Mapping[int | str, str] | None = None,
+    notes_replace: str | None = None,
+    dry_run: bool = False,
+) -> list[str]:
+    """The one writer of a work item's `### Execution Status` rows; returns report lines.
 
-    If ``step_number`` is given, only that row's ``Status`` column is changed.
-    If ``description_match`` is given, the first row whose ``Description`` contains
-    the substring (case-insensitive) is updated.
-    Otherwise every row's ``Status`` column is set to ``new_status``.
+    Rows are selected by `steps` (every named step must exist), by `description` (every row
+    containing the text, case-insensitive), or, with neither, all rows. The selected rows get
+    `status`; `started` and `completed` overwrite their cells, `started_if_empty` fills only
+    an empty or `\u2014` Started cell. Notes: `notes_append` adds text unless the cell already
+    ends with it (so applying it twice changes nothing), `notes_set` replaces the Notes of
+    named steps, `notes_replace` replaces the Notes of every selected row.
 
-    When ``new_notes`` is provided, the Notes column of the matched row(s) is
-    appended with the text (a single space separator is inserted before appending).
-
-    When ``new_started`` / ``new_completed`` is provided, the matched row(s)' Started /
-    Completed column is overwritten (not appended) with that value — pass the output of
-    `date +%Y%m%d-%H%M%S` (per `templates/execution-status.md` Notes) to record an actual
-    execution timestamp; this function does not generate one itself.
-
-    Returns ``True`` when at least one row was modified; ``False`` when nothing
-    matched or the file could not be written.
+    Only the selected rows are rewritten, in place; no other line changes. The update is
+    fail-closed: a table row whose cell count differs from the header, a missing table or
+    column, an unknown status, or a step that is not in the table raises `StatusUpdateError`
+    before anything is written. With `dry_run` the diff is printed and nothing is written.
     """
     try:
-        new_status = _normalize_status(new_status)
-    except ValueError:
-        print(
-            f"ERROR: invalid status '{new_status}', must be one of: "
-            f"{', '.join(sorted(_VALID_STATUSES))}",
-            file=sys.stderr,
+        new_status = _normalize_status(status)
+    except ValueError as exc:
+        raise StatusUpdateError(str(exc)) from exc
+    original = source.read_text(encoding="utf-8")
+    lines = original.splitlines()
+    missing = f"'{EXECUTION_STATUS_HEADING}' table missing or malformed"
+    try:
+        first, last = table_data_range(lines, EXECUTION_STATUS_HEADING)
+    except TableError as exc:
+        raise StatusUpdateError(f"{missing} ({exc}) in {source}") from exc
+    header = split_cells(lines[first - 2])
+    if "Status" not in header:
+        raise StatusUpdateError(f"{missing} (no 'Status' column) in {source}")
+
+    def col(name: str) -> int:
+        if name not in header:
+            raise StatusUpdateError(f"no '{name}' column in {source}")
+        return header.index(name)
+
+    rows: list[_Row] = []
+    for index in range(first, last):
+        cells = split_cells(lines[index])
+        if len(cells) != len(header):
+            raise StatusUpdateError(
+                f"{source}: line {index + 1} has {len(cells)} cells, expected "
+                f"{len(header)}; fix the row before updating"
+            )
+        label = cells[col("Step")] if steps is not None or notes_set else ""
+        rows.append(_Row(index, cells, label))
+
+    if steps is not None:
+        wanted = {str(step) for step in steps}
+        selected = [row for row in rows if row.step in wanted]
+        absent = wanted - {row.step for row in selected}
+        if absent:
+            names = ",".join(sorted(absent))
+            raise StatusUpdateError(f"no row with Step={names} found in {source}")
+    elif description is not None:
+        desc_col = col("Description")
+        selected = [r for r in rows if description.lower() in r.cells[desc_col].lower()]
+        if not selected:
+            raise StatusUpdateError(
+                f"no row with Description containing '{description}' found in {source}"
+            )
+    else:
+        selected = rows
+    named = {str(step): text for step, text in (notes_set or {}).items()}
+    stray = set(named) - {row.step for row in selected}
+    if stray:
+        names = ",".join(sorted(stray))
+        raise StatusUpdateError(f"notes name unselected or missing step(s): {names}")
+
+    status_col = header.index("Status")
+    reports: list[str] = []
+    for row in selected:
+        before = row.cells[status_col]
+        row.cells[status_col] = new_status
+        if started is not None:
+            row.cells[col("Started")] = started
+        if started_if_empty is not None and row.cells[col("Started")] in ("", "\u2014"):
+            row.cells[col("Started")] = started_if_empty
+        if completed is not None:
+            row.cells[col("Completed")] = completed
+        if row.step in named:
+            row.cells[col("Notes")] = named[row.step]
+        elif notes_replace is not None:
+            row.cells[col("Notes")] = notes_replace
+        if notes_append is not None:
+            notes_col = col("Notes")
+            row.cells[notes_col] = _append_note(row.cells[notes_col], notes_append)
+        lines[row.index] = render_row(row.cells)
+        label = (
+            row.cells[header.index("Step")] if "Step" in header else str(row.index + 1)
         )
-        return False
+        reports.append(f"step {label}: {before} -> {new_status}")
 
-    content = source.read_text(encoding="utf-8")
-    heading, header, data_rows = parse_execution_status_table(content)
-    if heading is None or header is None or data_rows is None:
-        print(
-            f"ERROR: '{EXECUTION_STATUS_HEADING}' table missing or malformed "
-            f"(no 'Status' column) in {source}",
-            file=sys.stderr,
-        )
-        return False
-
-    status_col_idx = header.index("Status")
-    notes_col_idx = header.index("Notes")
-    modified = False
-
-    for row in data_rows:
-        if step_number is not None:
-            try:
-                row_step = int(row[header.index("Step")])
-            except (ValueError, IndexError):
-                continue
-            if row_step != step_number:
-                continue
-        elif description_match is not None:
-            desc_col_idx = header.index("Description")
-            row_desc = row[desc_col_idx].lower()
-            if description_match.lower() not in row_desc:
-                continue
-        # else: update every row
-
-        row[status_col_idx] = new_status
-        modified = True
-
-        if new_started is not None:
-            row[header.index("Started")] = new_started
-            modified = True
-
-        if new_completed is not None:
-            row[header.index("Completed")] = new_completed
-            modified = True
-
-        if new_notes is not None:
-            existing_notes = row[notes_col_idx]
-            if existing_notes.strip():
-                row[notes_col_idx] = f"{existing_notes} {new_notes}"
-            else:
-                row[notes_col_idx] = new_notes
-            modified = True
-
-    if not modified:
-        if step_number is not None:
-            print(
-                f"ERROR: no row with Step={step_number} found in {source}",
-                file=sys.stderr,
-            )
-        elif description_match is not None:
-            print(
-                f"ERROR: no row with Description containing '{description_match}' "
-                f"found in {source}",
-                file=sys.stderr,
-            )
-        else:
-            print(
-                f"ERROR: no rows found in {source}",
-                file=sys.stderr,
-            )
-        return False
-
-    # Rebuild the entire table section from modified data_rows
-    new_lines: list[str] = []
-    in_table = False
-    separator_appended = False
-    rows_inserted = False
-    for line in content.splitlines():
-        if line.strip() == EXECUTION_STATUS_HEADING:
-            new_lines.append(line)
-            in_table = True
-            continue
-        if in_table:
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            if not separator_appended:
-                # Header row, then the separator row — keep both as-is; only
-                # rows seen *after* the separator are data rows to rebuild.
-                new_lines.append(line)
-                if all(re.fullmatch(r"-+", c) for c in cells):
-                    separator_appended = True
-                continue
-            if len(cells) == len(header):
-                # Data row — skip, will be replaced with rebuilt rows
-                continue
-            # Empty line or non-table line after the table — insert the
-            # rebuilt rows here, right where the original data rows ended,
-            # before falling through to append this non-table line.
-            for dr in data_rows:
-                new_lines.append(build_data_row_line(header, dr))
-            rows_inserted = True
-            in_table = False
-        new_lines.append(line)
-
-    # If the table ran to the end of the file (no trailing line ever
-    # triggered the insertion above), append the rebuilt rows now.
-    if separator_appended and not rows_inserted:
-        for dr in data_rows:
-            new_lines.append(build_data_row_line(header, dr))
-
-    # Write back
-    new_content = "\n".join(new_lines)
-    atomic_write_text(source, new_content)
-    return True
-
-
-def _rows_equal(a: list[str], b: list[str], header: list[str]) -> bool:
-    """Check whether two rows match on all columns except Status and Notes."""
-    status_idx = header.index("Status")
-    notes_idx = header.index("Notes")
-    for i, col in enumerate(header):
-        if i == status_idx or i == notes_idx:
-            continue
-        if a[i] != b[i]:
-            return False
-    return True
+    new_text = "\n".join(lines) + ("\n" if original.endswith("\n") else "")
+    if dry_run:
+        print_dry_run(source, original, new_text)
+    else:
+        atomic_write_text(source, new_text)
+    return reports
 
 
 def parse_execution_status_table(
@@ -368,10 +348,10 @@ def supersede_procedure(source: Path, reason: str | None) -> bool:
         )
         return False
     steps = [
-        int(row["Step"])
+        row["Step"].strip()
         for row in rows
         if row.get("Status", "").strip() in _UNFINISHED_STATUSES
-        and row.get("Step", "").strip().isdigit()
+        and row.get("Step", "").strip()
     ]
     if not steps:
         if any(row.get("Status", "").strip() == "Superseded" for row in rows):
@@ -381,15 +361,15 @@ def supersede_procedure(source: Path, reason: str | None) -> bool:
             file=sys.stderr,
         )
         return False
-    note = f"Superseded: {reason.strip()}"
-    for step in steps:
-        if not update_execution_status(
+    try:
+        update_status_table(
             source,
-            "implementation-procedure",
-            step_number=step,
-            new_status="Superseded",
-            new_notes=note,
-        ):
-            return False
+            status=SUPERSEDED_STATUS,
+            steps=steps,
+            notes_append=f"Superseded: {reason.strip()}",
+        )
+    except StatusUpdateError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return False
     print(f"OK: marked {len(steps)} row(s) Superseded in {source}")
     return True

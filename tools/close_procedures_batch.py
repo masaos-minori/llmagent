@@ -57,14 +57,17 @@ if __package__ in (None, ""):
 
 from tools._atomic_write import atomic_write_text
 from tools._workitem_markdown import section_bounds, target_rows
-from tools._workitem_status_table import TERMINAL_STATUSES
+from tools._workitem_status_table import (
+    COMPLETED_STATUS,
+    TERMINAL_STATUSES,
+    StatusUpdateError,
+    update_status_table,
+)
 from tools.manage_workitem_stage import (
     MoveResult,
     move_to_done,
     parse_execution_status_rows,
-    update_execution_status,
 )
-from tools.set_execution_status import ExecutionStatusError, update_document
 
 IMPL_DIR = Path("implementations")
 PLAN_DIRS = (Path("plans"), Path("plans/done"))
@@ -314,19 +317,33 @@ def update_work_items(
     return "\n".join(lines), matched, unmatched
 
 
+def _complete_plan_step(plan_path: Path, number: int, stamp: str) -> bool:
+    """Mark one Plan Execution Status step Completed; print why and return False if refused."""
+    try:
+        update_status_table(
+            plan_path, status=COMPLETED_STATUS, steps=[number], completed=stamp
+        )
+    except StatusUpdateError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return False
+    return True
+
+
 def apply_procedure(check: ProcedureCheck, *, note: str, stamp: str) -> ApplyResult:
     """Complete the permitted rows, then archive with the rename staged."""
     result = ApplyResult(check.path)
     try:
         if check.pending_steps:
-            update_document(
+            update_status_table(
                 check.path,
-                set(check.pending_steps),
-                dict.fromkeys(check.pending_steps, note),
-                stamp,
+                status=COMPLETED_STATUS,
+                steps=check.pending_steps,
+                started_if_empty=stamp,
+                completed=stamp,
+                notes_set=dict.fromkeys(check.pending_steps, note),
             )
             result.completed_rows = check.pending_steps
-    except (ExecutionStatusError, OSError) as exc:
+    except (StatusUpdateError, OSError) as exc:
         result.error = f"row completion failed: {exc}"
         return result
     moved: MoveResult = move_to_done(
@@ -446,13 +463,7 @@ def _plan_step_report(
             report.steps_left += 1
             report.lines.append(f"step {number}: left unchanged - {reason}")
             continue
-        if not dry_run and not update_execution_status(
-            plan_path,
-            "plan",
-            step_number=number,
-            new_status="Completed",
-            new_completed=stamp,
-        ):
+        if not dry_run and not _complete_plan_step(plan_path, number, stamp):
             report.steps_left += 1
             report.lines.append(f"step {number}: left unchanged - status update failed")
             continue

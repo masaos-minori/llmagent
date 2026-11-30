@@ -11,6 +11,69 @@ import argparse
 from tools._workitem_status_table import _normalize_status
 
 
+def _step_list(raw: str) -> tuple[str, ...]:
+    """Parse `--step`: one step label or a comma-separated list (e.g. `1,4` or `2a`)."""
+    steps = tuple(part.strip() for part in raw.split(",") if part.strip())
+    if not steps:
+        raise argparse.ArgumentTypeError("--step needs at least one step number")
+    return steps
+
+
+def _note_assignment(raw: str) -> tuple[str, str]:
+    """Parse `--note STEP:TEXT`."""
+    step, _, text = raw.partition(":")
+    if not step.strip() or not text.strip():
+        raise argparse.ArgumentTypeError("--note needs the form STEP:TEXT")
+    return step.strip(), text.strip()
+
+
+def _add_row_update_args(parser: argparse.ArgumentParser, rows: str) -> None:
+    """Add the arguments shared by `set-status` and `set-step-status`."""
+    parser.add_argument(
+        "kind",
+        choices=["implementation-procedure", "plan"],
+        help="Kind of workitem file",
+    )
+    parser.add_argument("path", help="Path to the file")
+    parser.add_argument(
+        "status",
+        type=_valid_status_type,
+        help=f"New status for {rows} (e.g. 'In Progress', 'InProgress', 'in_progress')",
+    )
+    parser.add_argument(
+        "--notes",
+        default=None,
+        help=f"Text to append to the Notes of {rows}, unless the cell already ends with it",
+    )
+    parser.add_argument(
+        "--note",
+        action="append",
+        type=_note_assignment,
+        default=[],
+        help="STEP:TEXT: replace the Notes of that step with TEXT (repeatable)",
+    )
+    parser.add_argument(
+        "--started",
+        default=None,
+        help=f"Started timestamp for {rows} (overwrites) - `date +%%Y%%m%%d-%%H%%M%%S`",
+    )
+    parser.add_argument(
+        "--completed",
+        default=None,
+        help=f"Completed timestamp for {rows} (overwrites) - `date +%%Y%%m%%d-%%H%%M%%S`",
+    )
+    parser.add_argument(
+        "--date",
+        default=None,
+        help="Fill an empty Started cell with it and, for Completed, set Completed to it",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the planned change as a diff and write nothing",
+    )
+
+
 def _add_commit_mode_args(parser: argparse.ArgumentParser) -> None:
     """Add the mutually exclusive `--stage-only` / `--commit` pair of a close-* subcommand.
 
@@ -84,84 +147,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_commit_mode_args(impl_parser)
 
-    # set-status: update all rows' Status column
+    # set-status: every row; set-step-status: the rows a step list or a description selects
     set_status_parser = subparsers.add_parser(
         "set-status",
-        help="Update the Execution Status table on an implementation-procedure or plan file",
+        help="Update every row of the Execution Status table of a procedure or plan",
     )
-    set_status_parser.add_argument(
-        "kind",
-        choices=["implementation-procedure", "plan"],
-        help="Kind of workitem file",
-    )
-    set_status_parser.add_argument("path", help="Path to the file")
-    set_status_parser.add_argument(
-        "status",
-        type=_valid_status_type,
-        help="New status value for all rows (e.g. 'In Progress', 'InProgress', 'in_progress')",
-    )
-    set_status_parser.add_argument(
-        "--notes",
-        default=None,
-        help="Optional notes text to append to each row's Notes column",
-    )
-    set_status_parser.add_argument(
-        "--started",
-        default=None,
-        help="Optional Started timestamp to set on each row (overwrites, does not "
-        "append) — pass the output of `date +%%Y%%m%%d-%%H%%M%%S`",
-    )
-    set_status_parser.add_argument(
-        "--completed",
-        default=None,
-        help="Optional Completed timestamp to set on each row (overwrites, does not "
-        "append) — pass the output of `date +%%Y%%m%%d-%%H%%M%%S`",
-    )
-
-    # set-step-status: update a single step's Status column
+    _add_row_update_args(set_status_parser, "every row")
     set_step_parser = subparsers.add_parser(
         "set-step-status",
-        help="Update the Status column of a specific step in the Execution Status table",
+        help="Update the rows of the Execution Status table that a step list or a "
+        "description selects",
     )
-    set_step_parser.add_argument(
-        "kind",
-        choices=["implementation-procedure", "plan"],
-        help="Kind of workitem file",
-    )
-    set_step_parser.add_argument("path", help="Path to the file")
     set_step_parser.add_argument(
         "--step",
-        type=int,
+        type=_step_list,
         default=None,
-        help="Step number to update (mutually exclusive with --description)",
+        help="Step label, or a comma-separated list (e.g. 1,4 or 2a); exclusive with --description",
     )
     set_step_parser.add_argument(
         "--description",
         default=None,
         help="Substring match against Description column (mutually exclusive with --step)",
     )
-    set_step_parser.add_argument(
-        "status",
-        type=_valid_status_type,
-        help="New status value for the matched row (e.g. 'In Progress', 'InProgress', 'in_progress')",
-    )
-    set_step_parser.add_argument(
-        "--notes",
-        default=None,
-        help="Optional notes text to append to the matched row's Notes column",
-    )
-    set_step_parser.add_argument(
-        "--started",
-        default=None,
-        help="Optional Started timestamp to set on the matched row (overwrites, "
-        "does not append) — pass the output of `date +%%Y%%m%%d-%%H%%M%%S`",
-    )
-    set_step_parser.add_argument(
-        "--completed",
-        default=None,
-        help="Optional Completed timestamp to set on the matched row (overwrites, "
-        "does not append) — pass the output of `date +%%Y%%m%%d-%%H%%M%%S`",
-    )
+    _add_row_update_args(set_step_parser, "the selected rows")
 
     # detect-stale: find stale workitems
     detect_parser = subparsers.add_parser(

@@ -81,7 +81,9 @@ from typing import TYPE_CHECKING
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
+    COMPLETED_STATUS,
     EXECUTION_STATUS_HEADING,
+    StatusUpdateError,
     build_data_row_line,
     build_table_header_line,
     build_table_separator_line,
@@ -90,7 +92,7 @@ from tools._workitem_status_table import (
     parse_execution_status_table,
     pending_rows,
     supersede_procedure,
-    update_execution_status,
+    update_status_table,
 )
 
 if TYPE_CHECKING:
@@ -430,75 +432,73 @@ def cmd_close_implementation(args: argparse.Namespace) -> int:
     return _report_move_result(source, result, extra_note)
 
 
-def cmd_set_status(args):
-    """Set the same status on all rows of the Execution Status table."""
+def _update_rows(
+    args: argparse.Namespace,
+    label: str,
+    steps: tuple[str, ...] | None = None,
+    description: str | None = None,
+) -> int:
+    """Apply one Execution Status update to a work item through the shared engine."""
     source = Path(args.path)
     if not source.is_file():
         print(f"ERROR: source file not found: {source}", file=sys.stderr)
         return 1
-
-    modified = update_execution_status(
-        source=source,
-        kind=args.kind,
-        new_status=args.status,
-        new_notes=args.notes,
-        new_started=args.started,
-        new_completed=args.completed,
-    )
-    if not modified:
+    completed = args.completed
+    if completed is None and args.status == COMPLETED_STATUS:
+        completed = args.date
+    try:
+        update_status_table(
+            source,
+            status=args.status,
+            steps=steps,
+            description=description,
+            started=args.started,
+            started_if_empty=args.date,
+            completed=completed,
+            notes_append=args.notes,
+            notes_set=dict(args.note) or None,
+            dry_run=args.dry_run,
+        )
+    except StatusUpdateError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    msg_parts = [f"OK: updated all rows to '{args.status}' in {source}"]
-    if args.started is not None:
-        msg_parts.append(f"Started set: '{args.started}'")
-    if args.completed is not None:
-        msg_parts.append(f"Completed set: '{args.completed}'")
+    if args.dry_run:
+        return 0
+    extras = [
+        f"{name} set: '{value}'"
+        for name, value in (("Started", args.started), ("Completed", completed))
+        if value is not None
+    ]
     if args.notes is not None:
-        msg_parts.append(f"Notes appended: '{args.notes}'")
-    print(" ".join(msg_parts))
+        extras.append(f"Notes appended: '{args.notes}'")
+    if args.note:
+        extras.append("Notes set for step(s) " + ",".join(str(n) for n, _ in args.note))
+    sep = "; " if steps is not None or description is not None else " "
+    print(
+        f"OK: updated {label} to '{args.status}' in {source}"
+        + "".join(sep + x for x in extras)
+    )
     return 0
 
 
+def cmd_set_status(args):
+    """Set the same status on all rows of the Execution Status table."""
+    return _update_rows(args, "all rows")
+
+
 def cmd_set_step_status(args):
-    """Update the Status column of a specific step in the Execution Status table."""
+    """Update the rows that a step list or a description selects."""
     if args.step is None and args.description is None:
         print("ERROR: --step or --description is required", file=sys.stderr)
         return 1
     if args.step is not None and args.description is not None:
         print("ERROR: --step and --description are mutually exclusive", file=sys.stderr)
         return 1
-
-    source = Path(args.path)
-    if not source.is_file():
-        print(f"ERROR: source file not found: {source}", file=sys.stderr)
-        return 1
-
-    modified = update_execution_status(
-        source=source,
-        kind=args.kind,
-        step_number=args.step,
-        description_match=args.description,
-        new_status=args.status,
-        new_notes=args.notes,
-        new_started=args.started,
-        new_completed=args.completed,
-    )
-    if not modified:
-        return 1
-    msg_parts = []
     if args.step is not None:
-        msg_parts.append(f"Step={args.step}")
-    elif args.description is not None:
-        msg_parts.append(f"'{args.description}'")
-    msg_parts.append(f"to '{args.status}' in {source}")
-    output_msg = f"OK: updated {' '.join(msg_parts)}"
-    if args.started is not None:
-        output_msg += f"; Started set: '{args.started}'"
-    if args.completed is not None:
-        output_msg += f"; Completed set: '{args.completed}'"
-    if args.notes is not None:
-        output_msg += f"; Notes appended: '{args.notes}'"
-    print(output_msg)
-    return 0
+        label = "Step=" + ",".join(str(n) for n in args.step)
+    else:
+        label = f"'{args.description}'"
+    return _update_rows(args, label, args.step, args.description)
 
 
 def _get_workitem_files(kind):

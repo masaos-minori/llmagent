@@ -7,7 +7,7 @@ the mechanical application of an already-made owner decision once the blocking p
 been executed and archived. It replaces the marker prefix with an operator-supplied
 record (`--record`, never invented here), keeps the remaining Notes text, and normalizes
 rows whose companion note was written as a seventh cell past the template's six
-columns — a generator artifact that `set_execution_status.py` and
+columns — a generator artifact that the status writer and
 `manage_workitem_stage.py close-implementation` refuse to parse. Only `Pending` rows
 whose Notes start with `Gated:` are touched; Status, Started, and Completed are never
 changed. `--rewrite OLD:NEW` fixes stale claim phrases inside the Notes text, and
