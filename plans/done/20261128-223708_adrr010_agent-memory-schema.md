@@ -249,8 +249,8 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261128-223708
-- **Evidence revision**: 919a376847c3e2002a609cbca6f88b8a19fdcc88
-- **Evidence re-recorded**: 2026-11-30 at HEAD `919a37684`, the upstream head this branch was rebased onto. No file this Plan cites with a line anchor changed between `4839a4bd2` and it, so no line anchor or count in this Plan required correction; the revision is re-recorded because the earlier one was the unpushed local HEAD of the pass that generated this Plan and the rebase made it unreachable from `origin/master`. Earlier revision: `704137d8fa3a3a82fbf510d206bd02d770d25732`.
+- **Evidence revision**: bc57bc48ae4cd9d3edd83cfcd64620c2690a2f72
+- **Evidence re-recorded**: 2026-11-30 at HEAD `919a37684`, and again 2026-11-30 at HEAD `bc57bc48a`, the upstream head this branch was rebased onto. No file this Plan cites with a line anchor changed between `4839a4bd2` and `bc57bc48a`, so no line anchor or count in this Plan required correction; the revision is re-recorded because the earlier one was the unpushed local HEAD of the pass that generated this Plan and the rebase made it unreachable from `origin/master`. Earlier revision: `704137d8fa3a3a82fbf510d206bd02d770d25732`.
 - **Related target files**: `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/23_agent/agent_09_01_data-layer-session-db.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `tools/_docs_size_exceptions.py`, `tests/tools/test_legacy_memory_surface_inventory.py`
 
 ### Requirement Traceability

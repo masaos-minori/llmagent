@@ -205,7 +205,7 @@ def check_table_name_overlaps(ddl: dict[str, str]) -> list[str]:
 - Procedure 02 adds the fixtures that drive these extensions; the five names procedure 04 cites in the
   matrix row must match the names 02 creates exactly, or `tools/check_adr_invariant_matrix.py:243-278`
   reports a non-resolving citation.
-- Procedure 08 rewrites the `tools/TOOL_DESCRIPTIONS.md:176` row, which today says "ADR-008 SQLite 4DB
+- Procedure 08 rewrites the `tools/TOOL_DESCRIPTIONS.md:178` row, which today says "ADR-008 SQLite 4DB
   separation". `tools/check_tool_descriptions_sync.py:138-142` only verifies that the tool and its row
   exist in both directions, so the wording change is a documentation-consistency requirement (`AC-10`),
   not a gate dependency.
