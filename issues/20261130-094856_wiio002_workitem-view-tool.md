@@ -9,7 +9,7 @@ Add a new read-only tool, `tools/workitem_view.py`, that lists work items of any
 ## Background
 Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30). Verified against current master:
 - Confirmed (`Explicit in code`): `manage_workitem_stage.py` `list` and `show` accept only the kinds `implementation-procedure` and `plan`, and `show` prints only the `### Execution Status` table; issues cannot be listed or shown.
-- Confirmed (`Explicit in code`): no existing tool extracts an arbitrary section of a work item; `compute_plan_dependency_order.py`, `check_plan_target_rows.py`, and `fill_affected_areas.py` each read one fixed part of a Plan.
+- Confirmed (`Explicit in code`): no existing tool extracts an arbitrary section of a work item; `compute_plan_dependency_order.py` (named `plan_dependency_order.py` until the 2026-11-30 rename, see `issues/done/20261130-101303_toolname001_rename-four-tools.md`), `check_plan_target_rows.py`, and `fill_affected_areas.py` each read one fixed part of a Plan.
 - Confirmed (`Explicit in docs`): the issue-creator Phase 4 sibling check (Tier 1) and issue-to-plan duplicate detection use plain `rg` and `ls` over `issues/`, `plans/`, and `issues/done/`.
 - Confirmed (`Explicit in data`): work item files can be long (the largest archived Plan has about a thousand lines, with a median of about 140 for plans and about 100 for procedures), and the `issues/done/` directory holds well over a thousand files.
 - `manage_workitem_stage.py` is baseline-gated and already above the tools size limit, so new code cannot be added there without growing its baseline.

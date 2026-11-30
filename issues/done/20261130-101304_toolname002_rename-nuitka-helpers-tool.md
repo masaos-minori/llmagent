@@ -40,11 +40,11 @@ Rename with `git mv`, update the executable call and the comments in the deploy 
 - A missed reference must not be able to hide behind the existing `[WARN]` fallback: the verification must show that the generator step succeeded.
 
 ## Acceptance Criteria
-- [ ] The tool is named `generate_nuitka_helpers_header.py` and `git log --follow` reaches the old name.
-- [ ] `rg gen_nuitka_helpers_header` finds no live reference.
-- [ ] `tests/tools/test_build_binaries_script.py` passes, and `bash -n deploy/build_binaries.sh` and `bash -n deploy/nuitka_ccache_wrapper.sh` pass.
-- [ ] A run of the generator step of the build script (or an equivalent test that executes the renamed path) succeeds without the `could not generate the canonical __helpers.h` warning.
-- [ ] `uv run python tools/check_tool_descriptions_sync.py` and `uv run python tools/run_validation_gates.py` pass.
+- [x] The tool is named `generate_nuitka_helpers_header.py` and `git log --follow` reaches the old name (verified 2026-11-30, commit bdb023689).
+- [x] `rg gen_nuitka_helpers_header` finds no live reference.
+- [x] `tests/tools/test_build_binaries_script.py` passes (22 passed), and `bash -n deploy/build_binaries.sh` and `bash -n deploy/nuitka_ccache_wrapper.sh` pass.
+- [x] The generator step is exercised through the equivalent test `test_canonical_header_wiring_removes_the_ccache_masquerade`, whose stub answers only to the renamed path: the build script ran the renamed tool, passed its output on, and reported `HELPERS_CANON: on` with no warning. A direct run of the tool fails here only because Nuitka is not installed (`ModuleNotFoundError: No module named 'nuitka'`); the pre-rename tool fails identically.
+- [x] `uv run python tools/check_tool_descriptions_sync.py` and `uv run python tools/run_validation_gates.py` pass.
 
 ## Testing Expectations
 - Run the build-script test, the shell syntax checks, mypy over `tools`, ruff, and the gate runner.
@@ -63,8 +63,9 @@ Rename with `git mv`, update the executable call and the comments in the deploy 
 - No open issue or in-flight plan targets this tool or `deploy/build_binaries.sh` (checked on 2026-11-30).
 
 ## Unresolved Questions
-- `不明`: whether the maintainer wants the rename to wait for the next deploy so that the deployed repository checkout and the scripts change together; the repository change itself is independent of a deploy.
-- `不明`: how the generator step can be exercised without a full Nuitka build in this environment.
+- Resolved 2026-11-30: no deploy coupling. `deploy/deploy.sh` and `deploy/build_binaries.sh` run the tools from the repository checkout (`${REPO_ROOT}/tools/...`), not from a copied deployed location, so the tool and the script change together in one commit.
+- Resolved 2026-11-30: the generator step is exercised without Nuitka through the stub-based wiring test (see the fourth acceptance criterion).
+- `不明` (not run): a real Nuitka binary build in an environment that has Nuitka; the issue does not require it unless the maintainer asks.
 
 ## AI Implementation Instruction
 Rename with `git mv`, change only the path in the deploy scripts, and search for every reference before and after. Prove that the generator step runs, since the build script treats a failure as a warning. Report every acceptance criterion not proven.
@@ -76,4 +77,4 @@ Rename with `git mv`, change only the path in the deploy scripts, and search for
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261130-101304
-- **Related target files**: `tools/gen_nuitka_helpers_header.py`, `deploy/build_binaries.sh`, `deploy/nuitka_ccache_wrapper.sh`, `tests/tools/test_build_binaries_script.py`, `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `tools/gen_nuitka_helpers_header.py` (now `tools/generate_nuitka_helpers_header.py`), `deploy/build_binaries.sh`, `deploy/nuitka_ccache_wrapper.sh`, `tests/tools/test_build_binaries_script.py`, `tools/TOOL_DESCRIPTIONS.md`

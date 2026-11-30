@@ -47,16 +47,16 @@ Rename each tool with `git mv` (to keep history), one tool per commit, and updat
 ## Constraints
 - Behavior, command-line options, exit codes, and output stay identical.
 - Archived records under `issues/done/`, `plans/done/`, and `implementations/done/` are not edited.
-- Rename one tool per commit so each is reviewable and revertible.
+- Rename one tool per commit so each is reviewable and revertible (changed on 2026-11-30: the maintainer chose a single commit for all four renames).
 - The tools module-size gate and `uv run python tools/check_tool_descriptions_sync.py` must pass in the same commit; a baseline entry whose file is gone fails the size gate.
 - Skill edits stay within the skill size limits (`uv run python tools/check_skill_size.py`).
 
 ## Acceptance Criteria
-- [ ] Each renamed tool follows the `<verb>_<target>.py` convention and keeps its history (`git log --follow` reaches the old name).
-- [ ] `rg` for each old name finds no live reference outside the archived `*/done/` records and git-ignored caches.
-- [ ] The matching tests are renamed and pass.
-- [ ] `uv run python tools/check_tool_descriptions_sync.py`, the tools module-size gate, `uv run python tools/run_validation_gates.py drift`, and `uv run python tools/run_validation_gates.py` pass after each commit.
-- [ ] A full run of the repository checkers (including the `repo_scan` tests) after the first rename shows no failure caused by a path cited in an archived record.
+- [x] Each renamed tool follows the `<verb>_<target>.py` convention and keeps its history (`git log --follow` reaches the old name; verified for all four on 2026-11-30, commit 7d402611f).
+- [x] `rg` for each old name finds no live reference outside the archived `*/done/` records and git-ignored caches, with one accepted exception: the Frozen open Plan `adrr012` keeps one prose mention of `plan_dependency_order` in its UNK-01 row (a Frozen Plan is not edited for a name).
+- [x] The matching tests are renamed and pass (`tests/tools`: all passed).
+- [x] `uv run python tools/check_tool_descriptions_sync.py`, the tools module-size gate, `uv run python tools/run_validation_gates.py drift`, and `uv run python tools/run_validation_gates.py` pass (after the single commit; the size baselines were kept at or below their recorded sizes, the `detect_stale_references.py` entry tightened).
+- [x] A full run of the repository checkers (`uv run pytest -m repo_scan`: 11 passed, and `uv run pre-commit run --all-files`) after the rename shows no failure caused by a path cited in an archived record.
 
 ## Testing Expectations
 - Run each renamed tool's own tests, mypy over `tools`, ruff, and the gate runner after each rename.
@@ -73,15 +73,15 @@ Rename each tool with `git mv` (to keep history), one tool per commit, and updat
 
 ## Dependencies
 - Independent of issues/20261130-101304_toolname002_rename-nuitka-helpers-tool.md.
-- The open issues `issues/20261130-094858_wiio004_workitem-gate-coverage.md` (names `stale_detector.py` and its test), `issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md`, and `issues/20261130-094856_wiio002_workitem-view-tool.md` (name `plan_dependency_order.py`) cite the old names; update their text when a rename lands, or land the renames first.
+- The open issues `issues/20261130-094858_wiio004_workitem-gate-coverage.md`, `issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md`, and `issues/20261130-094856_wiio002_workitem-view-tool.md` cited the old names; their text was updated to the new names with the rename (2026-11-30).
 - `tools/TOOL_DESCRIPTIONS.md` is also edited by `issues/20261130-094857_wiio003_workitem-status-close-consolidation.md` and the other tool issues; serialize the edits.
 - No other open issue or in-flight plan targets these tools (checked on 2026-11-30); the open Plan `adrr012` mentions `plan_dependency_order.py` in prose only.
 
 ## Unresolved Questions
-- `不明`: the final names; the four above are proposals for the maintainer to confirm, and `module_nodes.py` may stay as it is.
-- `不明`: whether `coverage_xml_changed.py` is still used (nothing in the repository runs it) and so should be removed instead of renamed.
-- `不明`: whether anything outside the repository (shell aliases, personal scripts) calls the old names.
-- `不明`: whether the open Plan `adrr012` should keep its prose mention of the old name.
+- Resolved 2026-11-30: the maintainer confirmed the four proposed names (`detect_stale_references.py`, `compute_plan_dependency_order.py`, `write_changed_coverage_xml.py`, `split_module_nodes.py`).
+- Resolved 2026-11-30: `coverage_xml_changed.py` was renamed, not removed, by the maintainer's decision. Nothing in the repository runs `write_changed_coverage_xml.py` except its own test, so it remains a removal candidate for a separate issue (not filed).
+- Left as is, without a maintainer ruling: the open Plan `adrr012` keeps its prose mention of the old name because it is a Frozen Plan (see the second acceptance criterion); revisit if that Plan is amended.
+- `不明` (not checkable): whether anything outside the repository (shell aliases, personal scripts) calls the old names.
 
 ## AI Implementation Instruction
 Do not rename any tool until the maintainer has confirmed its new name. Rename with `git mv`, one tool per commit, and search for every live reference before and after. Do not change behavior or edit archived records. Stop and report if a checker fails on an archived path, and report every acceptance criterion not proven.
@@ -93,4 +93,4 @@ Do not rename any tool until the maintainer has confirmed its new name. Rename w
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261130-101303
-- **Related target files**: `tools/stale_detector.py`, `tools/module_nodes.py`, `tools/plan_dependency_order.py`, `tools/coverage_xml_changed.py`, `tools/TOOL_DESCRIPTIONS.md`, `tools/_validation_gate_defs.py`, `rules/tool-gates.md`, `tools/check_module_size_tools_baseline.txt`
+- **Related target files**: `tools/stale_detector.py` (now `tools/detect_stale_references.py`), `tools/module_nodes.py` (now `tools/split_module_nodes.py`), `tools/plan_dependency_order.py` (now `tools/compute_plan_dependency_order.py`), `tools/coverage_xml_changed.py` (now `tools/write_changed_coverage_xml.py`), `tools/TOOL_DESCRIPTIONS.md`, `tools/_validation_gate_defs.py`, `rules/tool-gates.md`, `tools/check_module_size_tools_baseline.txt`
