@@ -11,9 +11,12 @@ Create `tests/mcp_servers/mdq/test_mdq_benchmark.py`, the harness that measures 
 ## Assumptions
 
 - The module does not exist today; `pytest-benchmark` 5.2.3 is a dev dependency (`pyproject.toml:57`) and no test uses it, and `tests/mcp_servers/mdq/` has no `__init__.py`, so the module is imported as `tests.mcp_servers.mdq.test_mdq_benchmark`.
-- `pytest_benchmark.stats.Stats` exposes `median`, `min`, `max`, `mean`, `rounds`, and `sorted_data()`, and has no percentile property, so p95 and p99 must be computed from the raw round data; `statistics.quantiles(..., n=100, method="inclusive")` gives the 99 cut points, where index 49 is p50, 94 is p95, and 98 is p99.
-- Under xdist the plugin disables itself and the fixture calls the benchmarked callable once with `benchmark.stats` left as `None`, so the report must record "not measured" instead of failing; CI's single run uses `-n logical`, so CI cannot be the measurement environment (`UNK-07`).
-- The four dimensions are chunk count, database size, chunk length, and concurrency, as `AC-2` names them; the specific fixed levels are chosen by this procedure as literal constants, because the plan names the dimensions and not the values.
+- The fixture's `benchmark.stats` is `pytest_benchmark.stats.Metadata`, not `Stats`; `Metadata` holds a `Stats` in its own `stats` attribute, and `sorted_data` is a `cached_property` there, not a method. `Stats` exposes `median`, `min`, `max`, `mean`, `rounds`, `sorted_data`, and no percentile, so p95 and p99 must be computed from the raw round data; `statistics.quantiles(..., n=100, method="inclusive")` gives the 99 cut points, where index 49 is p50, 94 is p95, and 98 is p99.
+- Under xdist the plugin disables itself (verified: `PytestBenchmarkWarning: Benchmarks are automatically disabled because xdist plugin is active`) and the fixture calls the benchmarked callable once. `benchmark.stats` is not `None` in that case: it is a `Metadata` whose `Stats` has no rounds, and `Metadata.__bool__` is `bool(self.stats)`, so the disabled case is detected by an empty `Stats` (`rounds == 0`), not by `None`. The report records "not measured" instead of failing.
+- CI cannot be the measurement environment: its single run uses `-n logical`, and the plugin disables itself under xdist (`UNK-07`). Verified with a probe run: in a `-n logical` run the module's prints are captured per worker and surfaced only when the test fails, so a module that asserts nothing shows no report in CI. The report is read from the on-demand run outside xdist.
+- The four dimensions are chunk count, database size, chunk length, and concurrency, as `AC-2` names them; the specific fixed levels are chosen by this procedure as literal constants, because the plan names the dimensions and not the values: chunk count 5, 50, 200; chunk length 200, 1000, 4000 characters; concurrency 1, 8, 32. Database size is not a chosen level: it is the observed file size of the temp database after each build, reported per row. One dimension is varied across its levels while the other two stay at their base level (50 chunks, 1000 characters, concurrency 1), so a level change names one dimension rather than a combination. Each operation is measured at each of the nine levels: 45 measured calls.
+- `MdqService` has no rebuild call (`search_docs`, `grep_docs`, `index_paths`, `refresh_index`, `stats`, `get_chunk`, `outline`), and the only use of the word in `scripts/` is `READY_CONDITION_REBUILD_IN_PROGRESS` in `scripts/mcp_servers/mdq/health_check.py:59,295,311`, which is a readiness state, not an operation. So the rebuild the harness measures is the FTS rebuild statement, `INSERT INTO chunks_fts('rebuild')`, the only rebuild mechanism the codebase has (owner decision, 2026-11-30).
+- `refresh_index` is measured with `force=False` over an already-indexed corpus, so the measured path is the incremental decision path with nothing pending; `force=True` would re-measure a rebuild-like path, and the plan names refresh and rebuild as two operations.
 - Determinism requires `-p no:randomly`, since `pytest-randomly` is installed (`pyproject.toml:60`) and reseeds each run.
 
 ## Design decisions
@@ -42,7 +45,8 @@ Create `tests/mcp_servers/mdq/test_mdq_benchmark.py`, the harness that measures 
 
 - Use `MdqService` with a `tmp_path` database and `tmp_path` in `allowed_dirs`, following the existing fixture precedent in `tests/mcp_servers/mdq/test_parser.py:28`, so the harness writes nothing under `/opt/llm`.
 - The benchmark fixture requires a synchronous callable, so async service calls are wrapped in `asyncio.run()` inside the callable rather than making the test itself async.
-- Concurrency levels are measured as `asyncio.gather` batches of the same call, so a level is one benchmarked call that runs N tasks.
+- Concurrency levels are measured as `asyncio.gather` batches of the same call, so a level is one benchmarked call that runs N tasks. `rebuild` has no awaitable call, so its level is N statements run in sequence in one round; a batch of writers against one SQLite connection is serialized anyway, so the shape is the same.
+- The rebuild statement must be written in the FTS5 special-command form `INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')`, as `scripts/agent/services/rag_maintenance_service.py:71` writes it. The form without `VALUES` (`INSERT INTO chunks_fts('rebuild')`) is reported as "incomplete input" by the SQLite driver, which the first implementation run showed.
 - Land the module in the same commit as the marker registration (the `benchmark-marker-and-harness` release unit), because the marker would be selected as unknown without it.
 
 ### Details
@@ -55,7 +59,7 @@ Create `tests/mcp_servers/mdq/test_mdq_benchmark.py`, the harness that measures 
 ## Compatibility considerations
 
 - The module runs in the normal suite as well, where the plugin is disabled under xdist and each benchmarked call executes once, so it must not fail there; that is the reason the report handles `stats is None`.
-- The report is printed, so CI log readers must not read it as evidence of the measured scale; the docs record measured values only from a run made outside xdist.
+- The report is printed, so CI log readers must not read it as evidence of the measured scale; the docs record measured values only from a run made outside xdist. In a `-n logical` run the prints are captured per worker and surfaced only on a failure, so this module shows no report in CI at all, which is consistent with the harness not asserting anything.
 - A characterization failure remains report-only in the CI report step (`AC-6`).
 
 ## Security considerations
@@ -92,8 +96,8 @@ Create `tests/mcp_servers/mdq/test_mdq_benchmark.py`, the harness that measures 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 6, same commit as the marker registration |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The "Add or update tests" step does not apply: this row is the test module itself |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-175130 | 20261130-175130 | module created with pytestmark [characterization, benchmark]; levels chunk count 5/50/200, chunk length 200/1000/4000, concurrency 1/8/32, base 50/1000/1, so 45 measured calls per operation set; the run outside xdist printed p50/p95/p99 for all five operations (report saved at 20261130), and the same module under -n logical is 45 passed with no measurements; ruff format+check and mypy pass on the module, check_test_taxonomy.py reports no finding; the two documented assumptions that the run corrected are recorded in this row's Assumptions and Method |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-175130 | 20261130-175130 | module created with pytestmark [characterization, benchmark]; levels chunk count 5/50/200, chunk length 200/1000/4000, concurrency 1/8/32, base 50/1000/1, so 45 measured calls per operation set; the run outside xdist printed p50/p95/p99 for all five operations (report saved at 20261130), and the same module under -n logical is 45 passed with no measurements; ruff format+check and mypy pass on the module, check_test_taxonomy.py reports no finding; the two documented assumptions that the run corrected are recorded in this row's Assumptions and Method |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
