@@ -45,7 +45,7 @@ from tools._workitem_markdown import (
     section_text,
     target_rows,
 )
-from tools._workitem_status_table import parse_execution_status_rows
+from tools._workitem_status_table import status_summary
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -99,14 +99,6 @@ def _title(lines: list[str]) -> str:
     return _first_line(section_text(lines, "## Goal"), _SUMMARY_LIMIT)
 
 
-def _status(text: str) -> str:
-    rows = parse_execution_status_rows(text)
-    if rows is None:
-        return ""
-    values = {row.get("Status", "").strip() for row in rows}
-    return "; ".join(sorted(value for value in values if value))
-
-
 def _bullet_paths(body: str | None) -> list[str]:
     paths: list[str] = []
     for raw in (body or "").splitlines():
@@ -143,7 +135,7 @@ def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
         directory=directory,
         title=_title(lines),
         priority=_first_line(section_text(lines, "## Priority")),
-        status=_status(text) if kind != "issue" else "",
+        status=(status_summary(text) or "") if kind != "issue" else "",
         summary=_first_line(
             section_text(lines, "## Summary") or section_text(lines, "## Goal"),
             _SUMMARY_LIMIT,

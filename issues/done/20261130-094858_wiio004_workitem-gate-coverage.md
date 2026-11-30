@@ -61,10 +61,11 @@ Add gate entries for the staleness check on changed procedures and for the evide
 - Changing any checker's rules.
 
 ## Dependencies
-- Should follow issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md; independent of issues/20261130-094856_wiio002_workitem-view-tool.md.
+- Should follow issues/done/20261130-094855_wiio001_shared-workitem-markdown-parser.md; independent of issues/done/20261130-094856_wiio002_workitem-view-tool.md.
 - `tools/_validation_gate_defs.py` and `tools/run_validation_gates.py` are shared by other work; no open issue or in-flight plan targets them (checked on 2026-11-30).
 
 ## Unresolved Questions
+- Resolved 2026-11-30 (follow-up): adding the gates left `run_validation_gates.py` and `_validation_gate_defs.py` about 70 B under the tools size limit, so two cohesive parts were moved out: the checker-id derivation and the changed-file tokens to `_validation_gate_ids.py`, and the drift check to `_validation_gate_drift.py` (the runner re-exports the names its tests use). The modules are now about 16.8 KB and 21.8 KB.
 - Resolved 2026-11-30: the staleness check is fast enough for the default fast mode (about 0.3 to 0.5 s per procedure); one of the 47 open procedures is stale today (`implementations/20261128-095153_02_scripts_mcp_servers_mdq_mdq_tools.py.md`), so the gate will flag it when that file changes.
 - Resolved 2026-11-30: exit 1 of `check_evidence_freshness.py` is a re-verify signal, not a defect. Measured: all 5 open Plans exit 1 (14 to 27 cited files each changed since the recorded revision), so a gate selected by a changed Plan would fail every Plan edit, including a status-only update. It is therefore a manual gate (a row in `rules/tool-gates.md` and `run_validation_gates.py` with `<plan>` and no patterns, reported as `Not available` when run automatically).
 - Resolved 2026-11-30: a Plan with no recorded revision is exit 2 (verify in full), not a gate result, because the gate is manual; only 54 of the 3205 archived Plans record a revision, so an automatic gate would have failed almost all of them.

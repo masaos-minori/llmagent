@@ -74,6 +74,13 @@ def test_split_cells_trims_and_keeps_escaped_pipes() -> None:
     assert md.split_cells("| a | b\\|c |  |") == ["a", "b\\|c", ""]
 
 
+def test_split_cells_with_offsets_locates_each_cell_text() -> None:
+    line = "| `a.py` | x\\|y |  |"
+    cells = md.split_cells_with_offsets(line)
+    assert [text for text, _ in cells] == [" `a.py` ", " x\\|y ", "  "]
+    assert all(line[offset : offset + len(text)] == text for text, offset in cells)
+
+
 def test_render_row_is_the_inverse_of_split_cells() -> None:
     cells = ["1", "step", "Completed", "", "n"]
     assert md.render_row(cells) == "| 1 | step | Completed |  | n |"

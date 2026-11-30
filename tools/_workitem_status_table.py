@@ -10,7 +10,6 @@ and the consumers read; `TERMINAL_STATUSES` are the finished-or-not-applicable v
 
 from __future__ import annotations
 
-import re
 import sys
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
@@ -19,6 +18,8 @@ from pathlib import Path
 from tools._atomic_write import atomic_write_text, print_dry_run
 from tools._workitem_markdown import (
     TableError,
+    find_heading,
+    parse_table,
     render_row,
     split_cells,
     table_data_range,
@@ -51,39 +52,24 @@ def parse_execution_status_rows(content: str) -> list[dict[str, str]] | None:
     otherwise silently disable `close-implementation`'s Pending-row block instead
     of surfacing an error. Each returned row maps the header's column names
     (`Step`, `Description`, `Status`, `Started`, `Completed`, `Notes`) to that
-    row's cell values.
+    row's cell values. This is the lenient read mode of the shared table parser: a row
+    whose cell count differs from the header is skipped.
     """
-    lines = content.splitlines()
-    heading_idx = next(
-        (i for i, line in enumerate(lines) if line.strip() == EXECUTION_STATUS_HEADING),
-        None,
-    )
-    if heading_idx is None:
+    heading, header, data_rows = parse_execution_status_table(content)
+    if heading is None:
         return None
+    if header is None:
+        return []
+    return [dict(zip(header, cells, strict=True)) for cells in data_rows or []]
 
-    header: list[str] | None = None
-    separator_seen = False
-    rows: list[dict[str, str]] = []
-    for line in lines[heading_idx + 1 :]:
-        stripped = line.strip()
-        if not stripped.startswith("|"):
-            if header is not None:
-                break
-            continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if header is None:
-            header = cells
-            if "Status" not in header:
-                return None
-            continue
-        if not separator_seen:
-            separator_seen = True
-            if all(re.fullmatch(r"-+", cell) for cell in cells):
-                continue
-        if len(cells) != len(header):
-            continue
-        rows.append(dict(zip(header, cells, strict=True)))
-    return rows
+
+def status_summary(content: str) -> str | None:
+    """The distinct Status values of the table, sorted and joined by `; `; `None` if none."""
+    values = {
+        row.get("Status", "").strip()
+        for row in parse_execution_status_rows(content) or []
+    }
+    return "; ".join(sorted(values - {""})) or None
 
 
 class StatusUpdateError(Exception):
@@ -228,36 +214,19 @@ def parse_execution_status_table(
     fails.
     """
     lines = content.splitlines()
-    heading_idx = next(
-        (i for i, line in enumerate(lines) if line.strip() == EXECUTION_STATUS_HEADING),
-        None,
-    )
-    if heading_idx is None:
+    start = find_heading(lines, EXECUTION_STATUS_HEADING)
+    if start is None:
         return None, None, None
-
-    header: list[str] | None = None
-    separator_seen = False
-    data_rows: list[list[str]] = []
-    for line in lines[heading_idx + 1 :]:
-        stripped = line.strip()
-        if not stripped.startswith("|"):
-            if header is not None:
-                break
-            continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if header is None:
-            header = cells
-            if "Status" not in header:
-                return None, None, None
-            continue
-        if not separator_seen:
-            separator_seen = True
-            if all(re.fullmatch(r"-+", cell) for cell in cells):
-                continue
-        if len(cells) != len(header):
-            continue
-        data_rows.append(cells)
-    return EXECUTION_STATUS_HEADING, header, data_rows
+    table = parse_table(lines, start + 1)
+    if table is None:
+        return EXECUTION_STATUS_HEADING, None, []
+    if "Status" not in table.header:
+        return None, None, None
+    return (
+        EXECUTION_STATUS_HEADING,
+        list(table.header),
+        [list(r.cells) for r in table.rows],
+    )
 
 
 def build_table_header_line(header: list[str]) -> str:

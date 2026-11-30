@@ -7,7 +7,7 @@ is made once.
 
 - Sections: `find_heading`, `section_bounds` (line range, heading to the next heading of
   the same or a higher level), `section_text` (the body as text).
-- Tables: `split_cells`, `render_row`, `is_separator_cells`, `parse_table` (header-keyed rows with
+- Tables: `split_cells`, `split_cells_with_offsets`, `render_row`, `is_separator_cells`, `parse_table` (header-keyed rows with
   their line indexes) and `table_data_range` (the data-row line range, for in-place
   edits). A row whose cell count differs from the header is skipped by default (lenient
   read, for archived history), kept as is with `mismatch="keep"`, or raises `TableError`
@@ -138,6 +138,20 @@ def section_text(
 def split_cells(line: str) -> list[str]:
     """Trimmed cells of a table row; an escaped pipe (`\\|`) does not split a cell."""
     return [cell.strip() for cell in _CELL_SPLIT.split(line.strip().strip("|"))]
+
+
+def split_cells_with_offsets(line: str) -> list[tuple[str, int]]:
+    """Untrimmed cells of a row, each with the offset of its text in the line.
+
+    For code that rewrites a cell in place. An escaped pipe (`\\|`) does not split a cell.
+    """
+    pieces = _CELL_SPLIT.split(line)
+    cells: list[tuple[str, int]] = []
+    offset = len(pieces[0]) + 1
+    for piece in pieces[1:-1]:
+        cells.append((piece, offset))
+        offset += len(piece) + 1
+    return cells
 
 
 def render_row(cells: Sequence[str]) -> str:

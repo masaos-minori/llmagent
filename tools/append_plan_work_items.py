@@ -43,7 +43,7 @@ from typing import TypedDict
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools._workitem_markdown import target_rows
+from tools._workitem_markdown import find_heading, target_rows
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IMPL_DIR = REPO_ROOT / "implementations"
@@ -173,10 +173,11 @@ def _execution_statuses(doc: Path, text: str) -> list[str]:
 
 
 def _section(lines: list[str], heading: str) -> int:
-    for i, line in enumerate(lines):
-        if line.startswith(heading):
-            return i
-    raise SystemExit(f"plan has no {heading} section")
+    """Line index of a Plan heading; `## Implementation Steps` also matches `steps`."""
+    start = find_heading(lines, heading, ignore_case=True)
+    if start is None:
+        raise SystemExit(f"plan has no {heading} section")
+    return start
 
 
 def _phase_findings(

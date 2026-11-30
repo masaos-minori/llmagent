@@ -91,6 +91,7 @@ from tools._workitem_status_table import (
     parse_execution_status_rows,
     parse_execution_status_table,
     pending_rows,
+    status_summary,
     supersede_procedure,
     update_status_table,
 )
@@ -514,16 +515,7 @@ def _get_workitem_files(kind):
 
 def _get_status_from_file(path):
     """Extract status from Execution Status table of a workitem file."""
-    content = path.read_text(encoding="utf-8")
-    rows = parse_execution_status_rows(content)
-    if rows is None:
-        return None
-    statuses = set()
-    for row in rows:
-        s = row.get("Status", "").strip()
-        if s:
-            statuses.add(s)
-    return "; ".join(sorted(statuses)) if statuses else None
+    return status_summary(path.read_text(encoding="utf-8"))
 
 
 def cmd_detect_stale(args):

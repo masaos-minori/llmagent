@@ -9,5 +9,5 @@ detect_stale_references.py	41017
 generate_reference_table.py	52945
 generate_workitem.py	28059
 manage_frontmatter.py	31201
-manage_workitem_stage.py	29888
+manage_workitem_stage.py	29645
 sweep_history_comments.py	28421

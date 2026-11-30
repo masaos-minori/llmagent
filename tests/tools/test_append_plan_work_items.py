@@ -304,3 +304,14 @@ def test_a_row_covered_only_by_another_plans_document_is_a_finding(
     )
 
     assert _run(monkeypatch, plan, ["--dry-run"]) == 1
+
+
+def test_phase_citations_read_the_capitalized_steps_heading() -> None:
+    """Older Plans spell the heading `## Implementation Steps`; it reads like `steps`."""
+    plan = "## Implementation Steps\n1. **Phase 1**\n   Edit `tools/a.py` and `tools/b.py`.\n"
+    assert tool.parse_phase_citations(plan) == {"tools/a.py": [1], "tools/b.py": [1]}
+
+
+def test_a_plan_without_the_steps_section_still_exits_with_a_reason() -> None:
+    with pytest.raises(SystemExit, match="plan has no ## Implementation steps"):
+        tool.parse_phase_citations("## Goal\nx\n")

@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools._workitem_markdown import section_bounds
+from tools._workitem_markdown import section_bounds, split_cells_with_offsets
 
 _PATH_CELL_RE = re.compile(r"^[\w.-]+(?:/[\w.-]+)+$")
 _TEST_PATH_RE = re.compile(r"(?<![\w/.-])tests/[\w./-]+\.py(?![\w/-]|\.\w)")
@@ -50,17 +50,6 @@ def _section_range(lines: list[str], name: str) -> tuple[int, int]:
     return (0, 0) if bounds is None else (bounds[0] + 1, bounds[1])
 
 
-def _split_cells(line: str) -> list[tuple[str, int]]:
-    """Cells of a table row as (text, offset of the text in the line)."""
-    parts = line.split("|")
-    cells: list[tuple[str, int]] = []
-    offset = len(parts[0]) + 1
-    for part in parts[1:-1]:
-        cells.append((part, offset))
-        offset += len(part) + 1
-    return cells
-
-
 def _table_rows(
     lines: list[str],
 ) -> tuple[list[tuple[int, list[tuple[str, int]]]], int | None]:
@@ -69,12 +58,12 @@ def _table_rows(
     for i in range(start, end):
         if not lines[i].startswith("| File Path |"):
             continue
-        header = [text.strip() for text, _ in _split_cells(lines[i])]
+        header = [text.strip() for text, _ in split_cells_with_offsets(lines[i])]
         related = header.index("Related Tests") if "Related Tests" in header else None
         rows: list[tuple[int, list[tuple[str, int]]]] = []
         j = i + 2
         while j < end and lines[j].startswith("|"):
-            rows.append((j, _split_cells(lines[j])))
+            rows.append((j, split_cells_with_offsets(lines[j])))
             j += 1
         return rows, related
     return [], None

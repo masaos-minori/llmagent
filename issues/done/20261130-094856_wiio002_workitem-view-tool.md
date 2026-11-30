@@ -23,7 +23,7 @@ Reading a work item for one fact (its Priority, its Dependencies, its target fil
 Repeated whole-file reads and ad hoc searches cost context and time in every workflow phase, and the sibling check is a hand-run procedure. A read-only viewer is low risk and benefits all three pipeline skills. Not time-critical.
 
 ## Implementation Intent
-Create a new, small read-only tool outside `manage_workitem_stage.py` (new module by decision), built on the shared parser from issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md. It lists work items by kind (issue, plan, implementation-procedure), directory (open or `done/`), and basic fields, and prints a named section of one file in plain text or JSON. It never writes any file. `manage_workitem_stage.py list` and `show` stay as they are unless a later change delegates to the viewer.
+Create a new, small read-only tool outside `manage_workitem_stage.py` (new module by decision), built on the shared parser from issues/done/20261130-094855_wiio001_shared-workitem-markdown-parser.md. It lists work items by kind (issue, plan, implementation-procedure), directory (open or `done/`), and basic fields, and prints a named section of one file in plain text or JSON. It never writes any file. `manage_workitem_stage.py list` and `show` stay as they are unless a later change delegates to the viewer.
 
 ## Target Files or Areas
 - tools/view_workitem.py (new)
@@ -40,7 +40,7 @@ Create a new, small read-only tool outside `manage_workitem_stage.py` (new modul
 
 ## Constraints
 - Read-only: it writes no file and runs no `git` mutation.
-- Reuse the shared parser from issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md; do not add another table parser.
+- Reuse the shared parser from issues/done/20261130-094855_wiio001_shared-workitem-markdown-parser.md; do not add another table parser.
 - Keep the output stable and machine-readable (JSON) so other tools can consume it.
 - Keep the tool within the tools module size limit.
 
@@ -65,17 +65,17 @@ Create a new, small read-only tool outside `manage_workitem_stage.py` (new modul
 - Replacing `compute_plan_dependency_order.py` or other specialized read-only tools.
 
 ## Dependencies
-- Depends on issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md for the shared parser; implement after it.
-- Independent of issues/20261130-094857_wiio003_workitem-status-close-consolidation.md and issues/20261130-094858_wiio004_workitem-gate-coverage.md.
+- Depends on issues/done/20261130-094855_wiio001_shared-workitem-markdown-parser.md for the shared parser; implement after it.
+- Independent of issues/done/20261130-094857_wiio003_workitem-status-close-consolidation.md and issues/done/20261130-094858_wiio004_workitem-gate-coverage.md.
 - No open issue or in-flight plan covers a viewer (checked on 2026-11-30).
 
 ## Unresolved Questions
 - Resolved 2026-11-30: the `list` fields are path, kind, directory, title, priority, status, summary, targets, source_issue, and freeze. A plan or procedure has no `# ` title, so its title is the first line of `## Goal`. An issue's dependencies are read with `show --section Dependencies` rather than listed.
-- `不明`: whether `manage_workitem_stage.py list` and `show` should later delegate to the viewer (out of scope here); the viewer repeats the small status-joining rule of `manage_workitem_stage.py` (`_get_status_from_file`) instead of importing a private function.
+- Resolved 2026-11-30: the status-joining rule is no longer repeated; both the viewer and `manage_workitem_stage.py` use `status_summary` of `_workitem_status_table.py`. Whether `manage_workitem_stage.py list` and `show` should delegate to the viewer stays a possible later step; nothing here depends on it.
 - Decided as the working default (2026-11-30, no objection needed): the skills name the viewer as the first step and keep the `rg` command as the fallback.
 
 ## AI Implementation Instruction
-Keep the tool read-only and small, reuse the shared parser, and do not edit `manage_workitem_stage.py`. Stop and report if issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md is not yet available rather than adding a private parser. Report every acceptance criterion not proven.
+Keep the tool read-only and small, reuse the shared parser, and do not edit `manage_workitem_stage.py`. Stop and report if issues/done/20261130-094855_wiio001_shared-workitem-markdown-parser.md is not yet available rather than adding a private parser. Report every acceptance criterion not proven.
 
 ## Traceability
 - **Workflow phase**: issue-creator

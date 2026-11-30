@@ -361,3 +361,50 @@ class TestSupersede:
         assert _digest(doc) == once
         assert [row[2] for row in _rows(doc)] == ["Superseded"] * 3
         assert _rows(doc)[1][5] == "Superseded: obsolete"
+
+
+class TestReaders:
+    """The lenient readers (archived history) share the Markdown table parser."""
+
+    def test_status_summary_joins_the_distinct_sorted_values(
+        self, tmp_path: Path
+    ) -> None:
+        doc = _doc(tmp_path)
+        assert st.status_summary(doc.read_text(encoding="utf-8")) == "Pending"
+        _update(doc, steps=[1])
+        assert (
+            st.status_summary(doc.read_text(encoding="utf-8")) == "Completed; Pending"
+        )
+
+    def test_status_summary_is_none_without_a_table_or_a_status(self) -> None:
+        assert st.status_summary("## Plan\n") is None
+        assert (
+            st.status_summary(
+                "### Execution Status\n| Step | Status |\n|---|---|\n| 1 | |\n"
+            )
+            is None
+        )
+
+    def test_a_heading_without_a_table_reads_as_no_rows(self) -> None:
+        text = "### Execution Status\nno table here\n"
+        assert st.parse_execution_status_rows(text) == []
+        assert st.parse_execution_status_table(text) == (
+            st.EXECUTION_STATUS_HEADING,
+            None,
+            [],
+        )
+
+    def test_a_table_without_a_status_column_is_unreadable(self) -> None:
+        text = "### Execution Status\n| Step | Description |\n|---|---|\n| 1 | a |\n"
+        assert st.parse_execution_status_rows(text) is None
+        assert st.parse_execution_status_table(text) == (None, None, None)
+
+    def test_a_row_with_an_escaped_pipe_is_one_row_and_a_short_row_is_skipped(
+        self,
+    ) -> None:
+        text = (
+            "### Execution Status\n| Step | Status | Notes |\n|---|---|---|\n"
+            "| 1 | Pending | a \\| b |\n| 2 | Pending |\n"
+        )
+        rows = st.parse_execution_status_rows(text)
+        assert rows == [{"Step": "1", "Status": "Pending", "Notes": "a \\| b"}]

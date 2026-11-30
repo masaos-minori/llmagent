@@ -424,7 +424,7 @@ def test_drift_reports_unmapped_hook() -> None:
 
 def test_drift_allows_allowlisted_hook(monkeypatch: pytest.MonkeyPatch) -> None:
     """The same hook is not reported once its id is in ``COMMIT_ONLY_HOOKS`` with a reason."""
-    import tools.run_validation_gates as module
+    import tools._validation_gate_drift as module
 
     config = _hook_config("python -m tools.nonexistent_checker_xyz")
     monkeypatch.setattr(
@@ -437,7 +437,7 @@ def test_drift_allows_allowlisted_hook(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_drift_rejects_blank_allowlist_reason(monkeypatch: pytest.MonkeyPatch) -> None:
     """An allowlist entry without a reason is an error, not a silent default."""
-    import tools.run_validation_gates as module
+    import tools._validation_gate_drift as module
 
     config = _hook_config("python -m tools.nonexistent_checker_xyz")
     monkeypatch.setattr(module, "COMMIT_ONLY_HOOKS", (("demo-hook", "  "),))
@@ -449,7 +449,7 @@ def test_drift_rejects_allowlist_entry_without_hook(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An allowlist entry naming no tool-backed hook in the config is stale."""
-    import tools.run_validation_gates as module
+    import tools._validation_gate_drift as module
 
     monkeypatch.setattr(module, "COMMIT_ONLY_HOOKS", (("ghost-hook", "reason"),))
     _, errors = drift_report(_EMPTY_ROUTING, _hook_config("bash -c true"))
