@@ -508,8 +508,8 @@ def collect_issues() -> list[Issue]:
   drift` compares hooks to gate mappings: neither the hook nor the gate mapping changes, so the drift check
   stays clean.
 - `tools/check_tool_descriptions_sync.py` compares backticked `tools/*.py` names in
-  `tools/TOOL_DESCRIPTIONS.md` against live tool files (`_live_tool_files()` `:41`, `_documented_tool_files()`
-  `:45`): this procedure adds no new tool file, so only procedure 06's row edit is needed to keep the
+  `tools/TOOL_DESCRIPTIONS.md` against live tool files (`_live_tool_files()` `:63`, `_documented_tool_files()`
+  `:67`): this procedure adds no new tool file, so only procedure 06's row edit is needed to keep the
   description accurate (the sync check would pass either way).
 - `tests/tools/test_check_adr_structure.py:16-30` imports 13 names from this module; none of them is
   renamed, removed, or re-typed, so that import list keeps resolving unchanged, and the status-list pin at

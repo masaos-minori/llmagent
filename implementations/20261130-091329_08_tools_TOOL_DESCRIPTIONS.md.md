@@ -11,10 +11,10 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`, and re-checked 2026-11-30 at HEAD `4839a4bd2`: the row is
-  `tools/TOOL_DESCRIPTIONS.md:169` in the `## Index` table (`:61`), whose header is
-  `| File | Category | Purpose |` at `:63-64`. The neighbors are `check_chunks_fts_invariant.py` at `:168` and
-  `check_db_config_call_sites.py` at `:170`; the row's File cell is
+- Line citations re-verified 2026-11-30 at `db652d4d4`, re-checked 2026-11-30 at HEAD `4839a4bd2`, and re-anchored 2026-11-30 at HEAD `919a37684`: the row is
+  `tools/TOOL_DESCRIPTIONS.md:176` in the `## Index` table (`:61`), whose header is
+  `| File | Category | Purpose |` at `:63-64`. The neighbors are `check_chunks_fts_invariant.py` at `:175` and
+  `check_db_config_call_sites.py` at `:177`; the row's File cell is
   the bare backticked name `` `check_db_separation.py` `` and its Category cell is `Consistency checker`.
 - The current Purpose cell is: `Verify the ADR-008 SQLite 4DB separation: table ownership per database, cross-DB
   `REFERENCES`, distinct DB file paths, sqlite-vec scope, and `ATTACH`/schema-qualified access in `scripts/` SQL
@@ -23,12 +23,12 @@ it can only be written after procedure 01's extensions exist. One row, one line,
   `4839a4bd2`): `.github/workflows/ci.yml:32`, `rules/tool-gates.md:20`,
   `skills/python-lint-typecheck/workflow.md:58` and `:288`, `skills/deploy/workflow.md:29`, and
   `skills/python-code-review/workflow.md:127`.
-- The only machine gate on this file is `tools/check_tool_descriptions_sync.py`: `_BACKTICKED_PY_RE` (`:31`)
-  collects the backticked bare `.py` names, `_documented_tool_files()` (`:45-47`) compares them against
-  `_live_tool_files()` (`:41-42`), and `find_dangling_config_references()` (`:50-66`) checks that every
-  `tools/<name>.py` reference in `_CONFIG_GLOBS` (`:35`, `.github/workflows/*.yml`, `.pre-commit-config.yaml`,
-  `tox.ini`) has a documented row (`_CONFIG_TOOL_REF_RE` `:34`). The Purpose text is not parsed by any checker.
-- The file is 135705 B at `db652d4d4` and 140919 B at HEAD `4839a4bd2`, and is not size-gated: it is not under `docs/`, so `tools/check_docs_structure.py` never
+- The only machine gate on this file is `tools/check_tool_descriptions_sync.py`: `_BACKTICKED_PY_RE` (`:36`)
+  collects the backticked bare `.py` names, `_documented_tool_files()` (`:67-69`) compares them against
+  `_live_tool_files()` (`:63-64`), and `find_dangling_config_references()` (`:72-87`) checks that every
+  `tools/<name>.py` reference in `_CONFIG_GLOBS` (`:40`, `.github/workflows/*.yml`, `.pre-commit-config.yaml`,
+  `tox.ini`) has a documented row (`_CONFIG_TOOL_REF_RE` `:39`). The Purpose text is not parsed by any checker.
+- The file is 135705 B at `db652d4d4`, 140919 B at HEAD `4839a4bd2`, and 147241 B at HEAD `919a37684`, and is not size-gated: it is not under `docs/`, so `tools/check_docs_structure.py` never
   collects it (`docs/**/*.md` glob default, `:442`), and it has no key in `tools/_docs_size_exceptions.py`.
 - `check_db_separation.py` remains invoked by the CI `lint` job and the deploy pre-deploy check, and it still
   exits 1 on a violation, so the row's "(exit code 1 on violation)" clause stays accurate.
@@ -36,8 +36,8 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 ## Design decisions
 
 - Rewrite only the Purpose cell and keep the File and Category cells byte-identical: the bare backticked name is
-  what `_BACKTICKED_PY_RE` (`tools/check_tool_descriptions_sync.py:31`) matches, and `Consistency checker` is the
-  category every sibling checker row in `:160-165` uses.
+  what `_BACKTICKED_PY_RE` (`tools/check_tool_descriptions_sync.py:36`) matches, and `Consistency checker` is the
+  category the sibling checker rows `:174-179` use.
 - State the enforcement the checker actually performs after procedure 01, naming the six stores, the distinct-path
   and naming checks, and the shared-table-name allowlist, rather than keeping the four-database framing: the row
   is how a maintainer decides what a checker guarantees, and a stale scope claim here invites a reviewer to assume
@@ -63,16 +63,16 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ### Procedure
 
-1. Replace the Purpose cell of the single physical line at `:169` with the After text in the Method block.
+1. Replace the Purpose cell of the single physical line at `:176` with the After text in the Method block.
 2. Leave the File cell (`` `check_db_separation.py` ``) and the Category cell (`Consistency checker`) byte-
    identical.
 3. Leave every other row of the `## Index` table byte-identical, including the neighbouring checker rows at
-   `:168` and `:170`.
+   `:175` and `:177`.
 
 ### Method
 
 ```text
-# Row :169. Before:
+# Row :176. Before:
 | `check_db_separation.py` | Consistency checker | Verify the ADR-008 SQLite 4DB separation: table ownership
   per database, cross-DB `REFERENCES`, distinct DB file paths, sqlite-vec scope, and `ATTACH`/schema-qualified
   access in `scripts/` SQL strings (exit code 1 on violation) |
@@ -85,11 +85,11 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ### Details
 
-- Keep the File cell's bare name: `tools/check_tool_descriptions_sync.py:31` matches `` `name.py` `` and compares
+- Keep the File cell's bare name: `tools/check_tool_descriptions_sync.py:36` matches `` `name.py` `` and compares
   it against live tool files, so adding a `tools/` prefix would break the symmetry check.
 - Do not add pipe characters outside the row's three cell separators: the table is a GitHub-flavoured Markdown
   table, and an unescaped pipe would split the row into four cells.
-- The `Consistency checker` category is a label only; no checker reads it, but the neighbouring rows (`:160-165`)
+- The `Consistency checker` category is a label only; no checker reads it, but the neighbouring rows (`:174-179`)
   use the same label for the same kind of tool, so changing it here would be an unexplained inconsistency.
 
 ## Compatibility considerations
@@ -117,7 +117,7 @@ inaccurate.
 1. `uv run python tools/check_tool_descriptions_sync.py` -> exit 0: the row's bare name still maps to the live
    tool file and no configuration reference becomes dangling (`AC-8`).
 2. `uv run pytest tests/tools/test_check_tool_descriptions_sync.py -q` -> exit 0.
-3. `git diff -- tools/TOOL_DESCRIPTIONS.md` review: only `:169` changed.
+3. `git diff -- tools/TOOL_DESCRIPTIONS.md` review: only `:176` changed.
 4. Read the rewritten row against procedure 01's `run_checks()` (`tools/check_db_separation.py:383-390`) and
    confirm every claim in the Purpose cell corresponds to a check that runs.
 
@@ -142,7 +142,7 @@ inaccurate.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Purpose cell of the row at `:169` | Pending | — | — | REQ-008 |
+| 1 | Rewrite the Purpose cell of the row at `:176` | Pending | — | — | REQ-008 |
 | 2 | Verify the File and Category cells are unchanged | Pending | — | — | sync checker contract |
 | 3 | Run the tool-description sync gate | Pending | — | — | AC-8 |
 

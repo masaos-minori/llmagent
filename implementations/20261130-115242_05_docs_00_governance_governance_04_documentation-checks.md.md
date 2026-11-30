@@ -156,7 +156,7 @@ The heading list, heading order, template-instruction residue, global `INV-NNN` 
   patterns have nothing to match.
 - `DD-NN` and `ADR-NNN DD-NN` stay backticked, like `INV-NNN` at `:173` and `:234`. Backticks are also what keep
   them out of `tools/check_tool_descriptions_sync.py`'s `_BACKTICKED_PY_RE` (`` `([a-zA-Z0-9_]+\.py)` ``,
-  `tools/check_tool_descriptions_sync.py:30`), which scans only `` `name.py` `` tokens and would otherwise treat
+  `tools/check_tool_descriptions_sync.py:36`), which scans only `` `name.py` `` tokens and would otherwise treat
   a bare identifier token as a filename claim.
 - Bullet 3 and bullet 6 are the two halves of AC-6 and read as a pair: bullet 3 rejects a citation whose target
   ADR does not carry the identifier, bullet 6 rejects a citation with no target ADR at all. Keeping them separate

@@ -266,7 +266,8 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261128-213005
-- **Evidence revision**: 704137d8fa3a3a82fbf510d206bd02d770d25732
+- **Evidence revision**: 919a376847c3e2002a609cbca6f88b8a19fdcc88
+- **Evidence re-recorded**: 2026-11-30 at HEAD `919a37684`, the upstream head this branch was rebased onto. No file this Plan cites with a line anchor changed between `4839a4bd2` and it, so no line anchor or count in this Plan required correction; the revision is re-recorded because the earlier one was the unpushed local HEAD of the pass that generated this Plan and the rebase made it unreachable from `origin/master`. Earlier revision: `704137d8fa3a3a82fbf510d206bd02d770d25732`.
 - **Related target files**: `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_ingester.py`, `tests/rag/test_fts_sync.py`, `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`, `docs/10_adr/adr_01_index.md`, `tools/_docs_size_exceptions.py`, `tests/test_run_cited_adr_tests.py`, `registry/manifests/invariant_coverage.yaml`
 
 ### Requirement Traceability
