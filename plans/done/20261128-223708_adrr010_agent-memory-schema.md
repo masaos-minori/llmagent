@@ -221,9 +221,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: correct the two session-schema statements | Pending | — | — | |
-| 2 | Phase 2: enlarge the `SHARED-003` record and re-record the size record | Pending | — | — | Ceiling re-acceptance reads the byte count from the tree |
-| 3 | Phase 3: add the fence test and file the decision requests | Pending | — | — | Decision requests carried by amem003 and amem008 (companion Issue removed 2026-11-29) |
+| 1 | Phase 1: correct the two session-schema statements | Completed | — | 20261130-221803 |  |
+| 2 | Phase 2: enlarge the `SHARED-003` record and re-record the size record | Completed | — | 20261130-221803 | Ceiling re-acceptance reads the byte count from the tree |
+| 3 | Phase 3: add the fence test and file the decision requests | Completed | — | 20261130-221803 | Decision requests carried by amem003 and amem008 (companion Issue removed 2026-11-29) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -236,11 +236,11 @@ Table structure, status/type vocabulary, and general guidance: see
 | decision requests handed to amem003 and amem008 (companion Issue removed 2026-11-29) | Phase 3 | Issue: decision request | Completed | Repository owner | — |
 | UNK-06 whether `SHARED-004`'s `Observed Implementation: No Episodic retention or purge exists in code` is corrected by this Plan or by the gated cutover | Phase 2 | Maintainer decision | Open | Repository owner | — |
 | Repair the pre-existing `AAL-042` field-count finding (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:664`: expected 6 fields, found 7) so `tools/check_issue_inventory_conformance.py` exits 0 | Phase 2 | Follow-up | Open | Repository owner | — |
-| implementations/20261130-103056_01_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-103056_02_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-103056_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-103056_04_tools__docs_size_exceptions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-103056_05_tests_tools_test_legacy_memory_surface_inventory.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261130-103056_01_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261130-103056_02_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261130-103056_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-103056_04_tools__docs_size_exceptions.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261130-103056_05_tests_tools_test_legacy_memory_surface_inventory.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

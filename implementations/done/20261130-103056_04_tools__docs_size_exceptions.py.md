@@ -13,13 +13,14 @@ re-acceptance comment history at `:152-164` are updated. No other entry, no othe
 
 ## Assumptions
 
-- Re-verified 2026-11-30 at `db652d4d4`: the entry is
-  `SIZE_EXCEPTIONS["governance_03_issue-and-uncertainty-management.md"] = 41548` at `:164`, and its
-  re-acceptance comment history occupies `:152-163` (the newest line, `:160-163`, records the 40884 -> 41548
+- Re-verified 2026-11-30 at `db652d4d4`, corrected at HEAD on 2026-11-30 (correction 20261130-215900, from
+  Step 3a: the cited lines moved when adrr009 added the `adr_01_index.md` block at `:148-151`): the entry is
+  `SIZE_EXCEPTIONS["governance_03_issue-and-uncertainty-management.md"] = 41548` at `:174`, and its
+  re-acceptance comment history occupies `:152-173` (the newest record, `:170-173`, is the 40884 -> 41548
   growth from the 2026-11-29 adrr004 approval record).
-- On 2026-11-30 the ledger measures 38712 B, so the recorded ceiling carries 2836 B of headroom. Procedure 03
-  rewrites one entry (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:194-213`, 1572 B
-  today) and is bounded by that headroom; the exact after-size is measured at execution time.
+- On 2026-11-30 the ledger measured 38712 B against the 41548 B ceiling, 2836 B of headroom. Procedure 03's
+  rewrite measured 42172 B, 624 B past the ceiling, so the branch that re-accepts the ceiling at the measured
+  size is the one that applies; procedure 04 records both numbers.
 - `check_size()` resolves the limit by basename — `SIZE_EXCEPTIONS.get(path.name, MAX_SIZE)` with
   `MAX_SIZE = 32768` (`tools/check_docs_structure.py:41,81`) — so the key string at `:164` must stay byte-identical
   and only the integer may change.
@@ -27,15 +28,21 @@ re-acceptance comment history at `:152-164` are updated. No other entry, no othe
   names the cause and the before and after byte counts (`:155-163` is three such records). Where a rewrite
   stays inside the existing ceiling, the record is still written: it names this Plan and the two measurements
   and states that the ceiling is unchanged.
-- `tools/_docs_size_exceptions.py` is 15446 B and 203 lines, well under `DEFAULT_LIMIT = 24576`
+- `tools/_docs_size_exceptions.py` is 16353 B and 213 lines at HEAD (correction 20261130-215900: the
+  procedure recorded 15446 B and 203 lines at the Evidence revision), well under `DEFAULT_LIMIT = 24576`
   (`tools/check_module_size.py:38`), and it is not listed in `tools/check_module_size_tools_baseline.txt`
   (13 entries, none for this file), so adding a comment cannot create a module-size violation or a baseline
   regression.
-- The file's longest line today is 95 characters (`:157`), so new comment lines stay within that width.
-- No other document exceeds its limit today with zero headroom except the four ADR documents and
-  `agent_14_reference-api-subpackages-generated.md` (`adr_01_index.md` 47753, `adr_02_01_004` 36992,
-  `adr_02_04_006` 43033, `adr_02_04_013` 35654, `adr_02_05_008` 55499, `agent_14` 37795), and this Plan
-  touches none of them.
+- The file's longest line at HEAD is 97 characters (`:148`, correction 20261130-215900: 95 at `:157` at the
+  Evidence revision), so new comment lines stay within that width.
+- The `:164` citations in Scope, Procedure, Details, and the Execution Status row 1 and the `:155-163` style
+  reference read as `:174` and the comment history `:152-173` at HEAD (correction 20261130-215900, from
+  Step 3a); every other entry is unchanged by this procedure.
+- No other document exceeds its limit at HEAD with zero headroom except the six entries whose recorded ceiling
+  equals the file size (`adr_01_index.md` 50862, `adr_02_01_004` 36992, `adr_02_04_006` 43033,
+  `adr_02_04_013` 35654, `adr_02_05_008` 55792, `agent_14` 37795), and this Plan touches none of them
+  (correction 20261130-215900: the procedure recorded 47753 and 55499 for `adr_01_index.md` and `adr_02_05_008`
+  at the Evidence revision).
 
 ## Design decisions
 
@@ -83,10 +90,12 @@ re-acceptance comment history at `:152-164` are updated. No other entry, no othe
 ### Method
 
 ```python
-# :164 (Before).
+# :174 (Before; correction 20261130-215900 — the key moved from :164 to :174 when adrr009 added the
+# adr_01_index.md block at :148-151).
     "governance_03_issue-and-uncertainty-management.md": 41548,
 
-# Comment block to insert above it (shape; <= 95 columns per line, matching the :155-163 style).
+# Comment block to insert above it (shape; within the file's 97-character house width, matching the
+# :152-173 style).
     # Re-accepted at <after_size> (2026-11-30, plans/20261128-223708_adrr010_agent-memory-schema.md
     # procedure 20261130-103056_03): recording the four removal layers, the three age-deletion sites, and
     # the Decision Detail #27 gate inside SHARED-003 grew the ledger <before> -> <after_size>; the ceiling
@@ -139,7 +148,10 @@ procedure 03 leaves the ledger without its recorded ceiling reason, which is the
 ## Validation plan
 
 1. `uv run python tools/check_docs_structure.py "docs/**/*.md"` -> exit 0 with the recorded ceiling in place
-   (AC-6). This is the gate that fails if the integer is short.
+   (AC-6). This is the gate that fails if the integer is short. It reported the size breach for the ledger
+   before procedure 04's value was written, and the `--check-duplicates` run keeps its 86-finding pre-existing
+   baseline (correction 20261130-215900: the plain run was not clean at the Evidence revision either — the
+   duplicate-flag run reports that baseline and CI runs it as a `continue-on-error` step).
 2. `uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt`
    -> "OK - no new violations (13 baselined module(s) at or below their recorded size)" today; the same output
    after this procedure, with `tools/_docs_size_exceptions.py` still below `DEFAULT_LIMIT` 24576 (AC-6).
@@ -172,10 +184,10 @@ procedure 03 leaves the ledger without its recorded ceiling reason, which is the
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the ledger's before-size and the current ceiling at `:164` | Pending | — | — | REQ-006 |
-| 2 | Measure the ledger after procedure 03's edit and compute the growth | Pending | — | — | AC-6 |
-| 3 | Insert the dated comment and set the ceiling to the measured size if it moved | Pending | — | — | AC-6 |
-| 4 | Run the docs structure and tools module-size checkers | Pending | — | — | AC-6 |
+| 1 | Record the ledger's before-size and the current ceiling at `:164` | Completed | 20261130-215943 | 20261130-215943 | REQ-006 - Files: tools/_docs_size_exceptions.py. Before-size 38712, ceiling 41548 at :174 (key moved from the procedure's :164). Step 3a corrections: comment history :152-173, file 16353 B / 213 lines, longest line 97 at :148, adr_01_index 50862 and adr_02_05_008 55792. Baseline check: the file was clean before the edit. |
+| 2 | Measure the ledger after procedure 03's edit and compute the growth | Completed | 20261130-220011 | 20261130-220011 | AC-6 - after-size 42172, growth 3460 B, 624 B past the 41548 ceiling, so the re-acceptance branch applied and the ceiling was set to the measured size, not a rounded margin. |
+| 3 | Insert the dated comment and set the ceiling to the measured size if it moved | Completed | 20261130-220011 | 20261130-220011 | AC-6 - comment block inserted above the entry (key string byte-identical, lines within the file's 97-character house width), value set to 42172, all other SIZE_EXCEPTIONS entries unchanged. |
+| 4 | Run the docs structure and tools module-size checkers | Completed | 20261130-220011 | 20261130-220011 | AC-6 - gates: check_docs_structure plain run exit 0 with the recorded ceiling, --check-duplicates back to the 86-finding baseline; check_module_size --scripts-dir tools exit 0 with 13 baselined modules; check_known_deviation_sync exit 0; git diff shows one added comment block plus the one integer. Step 3e validators for the changed tools file: ruff check and ruff format --check, mypy on the file, bandit, lint-imports all exit 0. Test run N/A no test change needed (documentation-only plus checker configuration). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

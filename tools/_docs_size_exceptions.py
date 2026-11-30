@@ -171,7 +171,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # approval record): recording the AAL-042 registry-model approval and the AAL-007
     # approver/date backfill grew the ledger 40884 -> 41548; the ceiling equals the
     # accepted size.
-    "governance_03_issue-and-uncertainty-management.md": 41548,
+    # Re-accepted at 42172 (2026-11-30, plans/20261128-223708_adrr010_agent-memory-schema.md
+    # procedure 20261130-103056_03): recording the four removal layers, the three age-deletion
+    # sites, and the Decision Detail #27 gate inside SHARED-003 grew the ledger 38712 -> 42172,
+    # past the 41548 ceiling accepted at :170-173; the ceiling equals the accepted size.
+    "governance_03_issue-and-uncertainty-management.md": 42172,
     # Re-accepted at 33078 (2026-11-25): closes a pre-existing gap — the generated
     # subpackage index grew past MAX_SIZE through cliplc003's agent subpackage
     # additions without the ceiling being recorded. The ceiling equals the accepted

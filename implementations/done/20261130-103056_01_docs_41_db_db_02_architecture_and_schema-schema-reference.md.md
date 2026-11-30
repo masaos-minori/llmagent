@@ -96,18 +96,21 @@ change.
 # :36 (legacy-shape label, appended to the four memory tables named in the same sentence):
 # After, in the sentence's existing position:
 ... `memories`, `memories_fts`, `memories_vec`, and `memory_links` are the legacy memory shape tracked
-by Known Issue `SHARED-003` (`00_governance/governance_03_issue-and-uncertainty-management.md`); the
-approved model (ADR-008 Decision Detail #24) has no Semantic Memory and no pin state.
+by Known Issue SHARED-003; the approved model (ADR-008 Decision Detail #24) has no Semantic Memory and no
+pin state.
 ```
 
 ### Details
 
 - The After text is a shape, not a literal: keep the sentence's existing clause order and half-width
   punctuation, and keep the whole edit inside the existing paragraph so no heading or blank line is added.
-- The link target must be written the way this document links other governance documents so
-  `check_docs_structure.py`'s `check_links()` (`tools/check_docs_structure.py:223`) resolves it; a
-  relative-path form that resolves from `docs/41_db/` is wrong, so copy the link style already used in
-  this document's `related:` front matter or its body references.
+- Write the ledger ID as plain text, with no Markdown link and no backticked path.
+  `check_docs_structure.py`'s `check_links()` (`tools/check_docs_structure.py:223`) resolves every link
+  target, and its front-matter coverage rule reports a body-referenced document that is absent from
+  `related:` (`:355-362`); this document's `related:` (`:8-13`) does not list
+  `governance_03_issue-and-uncertainty-management.md`, so a path here would be a new finding. Name the
+  ledger by its Known Issue ID only, the way `docs/23_agent/agent_09_01_data-layer-session-db.md:58` cites
+  `SHARED-005` (correction 20261130-214750, from Step 3a).
 - The label text must not add a new body section or a body code reference: `check_docs_structure.py`
   requires the `## Keywords` section (`tools/check_docs_structure.py:218-219`) and scans body references
   against the document body (`:358-359`), so a new `` `path` `` backreference in the paragraph would be a
@@ -142,8 +145,12 @@ finding this Plan closes.
 
 ## Validation plan
 
-1. `uv run python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates` -> exit 0; today the
-   same command exits 0 with "All checks passed", so no new finding and no size breach is allowed.
+1. `uv run python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates` -> no new finding for
+   this file and no size breach. (correction 20261130-214750, from Step 3a: the command does not exit 0
+   today — it reports 86 pre-existing duplicate-link findings across `docs/`; the same command without
+   `--check-duplicates` exits 0. CI runs the duplicate check as a `continue-on-error` step
+   (`governance-docs-consistency.yml:92,95`) and the blocking structural step at `:89` without the flag, so
+   the pass condition here is "the finding set does not gain an entry for this file".)
 2. `uv run python tools/check_docs_quality.py` -> exit 0 ("No issues found" today).
 3. `uv run python tools/check_docs_consistency.py --domain db` -> exit 0 ("No issues found" today; the db
    domain maps to `docs/41_db`, `tools/check_docs_consistency.py:70,83`).
@@ -160,7 +167,9 @@ finding this Plan closes.
   shape inside the same paragraph (AC-1).
 - `docs/23_agent/agent_09_01_data-layer-session-db.md`-style delegation text is not introduced: the
   paragraph names no canonical Episodic table or column (AC-7).
-- The three commands in the Validation plan exit 0 with no new finding.
+- The checkers in the Validation plan report no finding for this file and no size breach; the duplicate-link
+  run keeps its 86-finding pre-existing baseline unchanged (correction 20261130-214750: "exit 0" is not the
+  current baseline for the `--check-duplicates` run).
 
 ## Out of Scope
 
@@ -175,10 +184,10 @@ finding this Plan closes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the `:36` clause against `scripts/db/schema_sql.py:125-129` | Pending | — | — | REQ-001 |
-| 2 | Rewrite the `memory_links` clause | Pending | — | — | AC-1 |
-| 3 | Add the `SHARED-003` legacy-shape label | Pending | — | — | AC-1 |
-| 4 | Run the docs structure, quality, and db-domain checkers | Pending | — | — | AC-1 |
+| 1 | Read the `:36` clause against `scripts/db/schema_sql.py:125-129` | Completed | 20261130-214905 | 20261130-214905 | REQ-001 — verified against source at HEAD; stale references clean (detect_stale_references exit 0); Step 3a corrections: (a) --check-duplicates baseline is 86 pre-existing findings not exit 0, (b) ledger ID written as plain text because db_02 related: does not list governance_03. Files: docs/41_db/db_02_architecture_and_schema-schema-reference.md |
+| 2 | Rewrite the `memory_links` clause | Completed | 20261130-215054 | 20261130-215054 | REQ-001/AC-1 - clause rewritten: composite PK on src_id and dst_id, FK to memories(memory_id) ON DELETE CASCADE, INSERT OR IGNORE kept; the no FK wording is gone. |
+| 3 | Add the `SHARED-003` legacy-shape label | Completed | 20261130-215054 | 20261130-215054 | REQ-001/AC-1 - legacy-shape label appended inside the same paragraph, written as plain-text SHARED-003 with no link (per the Step 3a correction). |
+| 4 | Run the docs structure, quality, and db-domain checkers | Completed | 20261130-215054 | 20261130-215054 | REQ-001/AC-1 - docs gates run: check_docs_structure --check-duplicates 86 findings (pre-existing baseline unchanged, no entry for this file), the same command without the flag exits 0; check_docs_quality exit 0; check_docs_consistency --domain db exit 0; check_docs_content_policy --strict pre-existing 1 warning unchanged; check_db_separation and check_needs_confirmation_inventory exit 0; check_issue_inventory_conformance pre-existing AAL-042 error at :664 unchanged. Diff: one changed paragraph, lines 38-40 unchanged. Test run: N/A, documentation-only change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

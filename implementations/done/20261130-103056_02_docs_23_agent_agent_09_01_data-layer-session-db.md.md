@@ -133,8 +133,11 @@ ledger contradicts, which AC-2 exists to close.
 
 ## Validation plan
 
-1. `uv run python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates` -> exit 0, matching the
-   clean baseline today (no new finding, no broken link, no size breach).
+1. `uv run python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates` -> the finding set gains
+   no entry for this file and no size breach. (correction 20261130-215300, from Step 3a: the command does not
+   exit 0 today — it reports 86 pre-existing duplicate-link findings across `docs/`; the same command without
+   `--check-duplicates` exits 0. CI runs the duplicate check as a `continue-on-error` step
+   (`governance-docs-consistency.yml:92,95`) and the blocking structural step at `:89` without the flag.)
 2. `uv run python tools/check_docs_quality.py` -> exit 0 ("No issues found" today).
 3. `uv run python tools/check_docs_consistency.py --domain agent` -> still exactly one WARNING, the
    pre-existing `agent_14_reference-api-subpackages-generated.md:49` finding; no new ERROR or WARNING from
@@ -151,7 +154,8 @@ ledger contradicts, which AC-2 exists to close.
 - `:58` and `:64` are unchanged, so the delegation state and the archive-and-recreate consequence stay as
   written (AC-2, AC-7).
 - The document names no canonical Episodic table, column, retention period, or configuration key (AC-7).
-- The three checkers in the Validation plan report no finding beyond the pre-existing agent-domain WARNING.
+- The checkers in the Validation plan report no finding for this file beyond the pre-existing agent-domain
+  WARNING and the pre-existing 86-finding duplicate-link baseline (correction 20261130-215300).
 
 ## Out of Scope
 
@@ -170,9 +174,9 @@ ledger contradicts, which AC-2 exists to close.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm `:58` and `:64` are the statements this Plan keeps | Pending | — | — | REQ-002 |
-| 2 | Rewrite the `:55` JSONL clause with its implementation status | Pending | — | — | AC-2 |
-| 3 | Run the docs structure, quality, and agent-domain checkers | Pending | — | — | AC-2 |
+| 1 | Confirm `:58` and `:64` are the statements this Plan keeps | Completed | 20261130-215244 | 20261130-215309 | REQ-002 - Files: docs/23_agent/agent_09_01_data-layer-session-db.md. Step 3a: :58 and :64 confirmed as the delegation and archive-and-recreate statements; no Repository Context module or class under scripts/ (grep 0 hits); JsonlMemoryStore at factory.py:46,202,212,274-278 and config/agent.toml:90 confirmed; /memory registered at registry.py:17,36,61. Validation-plan item 1 corrected: duplicate-link baseline is 86 pre-existing findings, not exit 0. |
+| 2 | Rewrite the `:55` JSONL clause with its implementation status | Completed | 20261130-215309 | 20261130-215309 | REQ-002/AC-2 - bullet rewritten in place; SHARED-003 written as plain text (no link); the second clause unchanged; :48 :52 :54 :56 :58 :62 :64 :66 byte-identical. |
+| 3 | Run the docs structure, quality, and agent-domain checkers | Completed | 20261130-215309 | 20261130-221546 | REQ-002/AC-2 - documentation-only case. Checkers: check_docs_structure --check-duplicates 86 findings equal to the pre-existing baseline with no entry for this file; without the flag exit 0; check_docs_quality exit 0; check_docs_consistency --domain agent only the pre-existing WARNING at agent_14:49; check_docs_content_policy --strict pre-existing 1 warning unchanged; check_db_separation and check_needs_confirmation_inventory exit 0. Test run: no test change needed, so the batch-end run stands in for it - full suite 17051 passed 4 skipped exit 0, diff-cover exit 0 with no covered source lines in the diff. grep 'must match' empty; SHARED-005 matches unchanged at :46 :48 :58; git diff one changed bullet. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

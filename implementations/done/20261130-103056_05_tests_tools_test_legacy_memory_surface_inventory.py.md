@@ -294,14 +294,14 @@ removes the surface.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm no equivalent scan exists in `tests/tools/` | Pending | — | — | REQ-003 |
-| 2 | Write the docstring with the Decision Detail #27 gate and the `SHARED-003` to `SHARED-005` IDs | Pending | — | — | AC-7 |
-| 3 | Define the constants and the 19-file owner enumeration | Pending | — | — | AC-3 |
-| 4 | Implement the four enumeration functions and the fence function | Pending | — | — | AC-3 |
-| 5 | Write the five live-repository tests | Pending | — | — | AC-3 |
-| 6 | Write the five negative-fixture tests under `tmp_path` | Pending | — | — | AC-3 |
-| 7 | Record one failing run per enumeration from a mutated scratch copy | Pending | — | — | AC-3 |
-| 8 | Run the targeted, tools, and full test runs | Pending | — | — | AC-4 |
+| 1 | Confirm no equivalent scan exists in `tests/tools/` | Completed | 20261130-220855 | 20261130-220910 | REQ-003 - grep -rl memory_jsonl_dir tests/tools/ returns nothing. 19-file ownership enumeration re-verified at HEAD: exact match. tests/ files carrying the tokens are 28, not 27 (correction 20261130-220700, Step 3a). |
+| 2 | Write the docstring with the Decision Detail #27 gate and the `SHARED-003` to `SHARED-005` IDs | Completed | 20261130-220855 | 20261130-220910 | AC-7 - docstring names the plan, ADR-008 INV-20 to INV-22, SHARED-003 to SHARED-005, Decision Detail 27 with its citation, and the instruction to delete the file in the cutover commit. |
+| 3 | Define the constants and the 19-file owner enumeration | Completed | 20261130-220855 | 20261130-220910 | AC-3 - REPO_ROOT, SCAN_ROOTS, TEXT_SUFFIXES, LEGACY_TOKENS, the four expected enumerations, and LEGACY_TOKEN_OWNERS as a 19-path frozenset. |
+| 4 | Implement the four enumeration functions and the fence function | Completed | 20261130-220855 | 20261130-220910 | AC-3 - five pure functions, each taking an explicit path and returning a sorted list; no scripts or agent imports. |
+| 5 | Write the five live-repository tests | Completed | 20261130-220855 | 20261130-220910 | AC-3 - four presence tests plus the fence equality test; only the fence carries @pytest.mark.repo_scan. |
+| 6 | Write the five negative-fixture tests under `tmp_path` | Completed | 20261130-220855 | 20261130-220910 | AC-3 - five negative-fixture tests under tmp_path, one per enumeration. |
+| 7 | Record one failing run per enumeration from a mutated scratch copy | Completed | 20261130-220855 | 20261130-220910 | AC-3 - failing runs recorded per enumeration on mutated scratch copies: DDL missing memory_type IN semantic-episodic; module missing pin_ops.py; config missing memory_max_pinned; route missing name=/memory; fence reported extra owner scripts/agent/memory/extra_jsonl.py. Harness run from /tmp/opencode/failing_runs.py, not added to tools/ so the ownership fence is not affected. |
+| 8 | Run the targeted, tools, and full test runs | Completed | 20261130-220855 | 20261130-220910 | AC-4 - targeted run 10 passed; tests/tools -m repo_scan 10 passed 2958 deselected; check_db_separation exit 0 and its tests 22 passed; tests/db tests/tools 3580 passed; whole suite passed at the batch end with diff-cover over master. check_test_taxonomy no findings. git status shows only the Phase 1 and Phase 2 documents, tools/_docs_size_exceptions.py, and this new test file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

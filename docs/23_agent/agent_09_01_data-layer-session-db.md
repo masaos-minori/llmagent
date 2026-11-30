@@ -52,7 +52,7 @@ Retention follows ADR-008 Decision Detail #23: sessions by `purge_old_sessions()
 Episodic Memory is the Agent's only persistent long-term memory (ADR-008 Decision Detail #24):
 
 - Episodic Memory events and relations are authoritative data in `session.sqlite`; the Episodic FTS and Vector indexes are derived data.
-- No JSONL file exists for Agent memory, and Repository Context is not stored in the Session DB.
+- The approved model keeps no JSONL file for Agent memory; the JSONL store and the `/memory` command are still implemented today and are tracked as removal-pending (SHARED-003). Repository Context is not stored in the Session DB.
 - Episodic Memory is recovered only from a verified SQLite backup.
 
 Episodic table names and the provenance of each Episodic event are not defined here (SHARED-005).

@@ -8,17 +8,18 @@ removal, keeping the entry `open` and `SHARED-004` and `SHARED-005` untouched (`
 ## Scope
 **Release unit**: N/A: no release unit; documentation-only change
 
-Plan Phase 2. One entry — `docs/00_governance/governance_03_issue-and-uncertainty-management.md:194-213` —
+Plan Phase 2. One entry — `docs/00_governance/governance_03_issue-and-uncertainty-management.md:194-212` —
 is rewritten in place. `SHARED-004` (`:214-233`) and `SHARED-005` (`:234-253`) are not edited, and no other
 entry, heading, or Part heading changes. Procedure 04 re-records the size record this edit pushes past in
 the same commit.
 
 ## Assumptions
 
-- Re-verified 2026-11-30 at `db652d4d4`: `SHARED-003` starts at `:194` (`#### SHARED-003`), carries 17
-  `- **Field:**` bullets (`:196-213`), and `Status: open` is written `- **Status**: open` at `:197` — the
-  colon sits outside the bold, which is the form `tools/check_issue_inventory_conformance.py`'s
-  `_STATUS_BULLET_RE` (`:71`) parses. Preserve that form byte-for-byte.
+- Re-verified 2026-11-30 at HEAD (correction 20261130-215500, from Step 3a): `SHARED-003` starts at `:194`
+  (`#### SHARED-003`), carries 17 `- **Field:**` bullets (`:196-212`; `:213` is the blank line before
+  `SHARED-004`), and `Status: open` is written `- **Status**: open` at `:198` — the colon sits outside the
+  bold, which is the form `tools/check_issue_inventory_conformance.py`'s `_STATUS_BULLET_RE` (`:71`) parses.
+  Preserve that form byte-for-byte.
 - Part 1 entries must carry exactly 17 field bullets (`required_by_part` at
   `tools/check_issue_inventory_conformance.py:322`); adding a field (for example a "Removal Layers" bullet)
   is a finding. The inventory goes inside the existing `Summary`, `Current Description`, `Observed
@@ -64,10 +65,12 @@ the same commit.
 
 ## Design decisions
 
-- Rewrite the six prose fields (`Summary`, `Current Description`, `Observed Implementation`, `Impact`,
-  `Recommended Action`) and leave the ten identity fields (`ID`, `Title`, `Status`, `Severity`, `Area`,
-  `Type`, `Source`, `Owner`, `First Found`, `Target`, `Related`, `Resolution Target`) byte-identical: the
-  ADR Known Deviations hook and the ledger's Part 1 ordering depend on the identity fields, and `Title` is
+- Rewrite the five prose fields (`Summary`, `Current Description`, `Observed Implementation`, `Impact`,
+  `Recommended Action`, `:207-211`; correction 20261130-215500, from Step 3a: the entry's 17 bullets run
+  `:196-212` and `:213` is the blank line, so an earlier `:196-213` citation here was off by one) and leave
+  the twelve identity fields (`ID`, `Title`, `Status`, `Severity`, `Area`, `Type`, `Source`, `Owner`,
+  `First Found`, `Target`, `Related`, `Resolution Target`) byte-identical: the ADR Known Deviations hook and
+  the ledger's Part 1 ordering depend on the identity fields, and `Title` is
   what `check_known_deviation_sync.py` matches against.
 - Put the layer inventory in `Observed Implementation` (the field that already reports what the code does)
   and the indivisibility plus the gate in `Summary` and `Recommended Action`: the ledger's field semantics
@@ -104,7 +107,7 @@ the same commit.
 
 ### Procedure
 
-1. Measure and record the file's byte size before the edit (`stat -c "%s"`), and re-read `:194-213` together
+1. Measure and record the file's byte size before the edit (`stat -c "%s"`), and re-read `:194-212` together
    with the four layer counts from the Assumptions.
 2. Rewrite `Summary` (`:207`) so it states the four layers with their file counts, the one-cutover
    indivisibility, and the Decision Detail #27 gate.
@@ -193,7 +196,11 @@ label, which is the inconsistency this Plan closes.
    pre-existing `AAL-042: expected 6 fields, found 7` error at `:664`; no new finding, and `SHARED-003` still
    reports 17 fields (AC-5). The `AAL-042` repair is registered below as a Follow-up Work Item.
 3. `uv run python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates` -> exit 0, and the ledger
-   stays within its recorded ceiling with procedure 04's value in place (AC-6).
+   stays within its recorded ceiling with procedure 04's value in place (AC-6). Correction 20261130-221100
+   (Step 3a): this run is not clean at the Evidence revision — it reports 86 pre-existing duplicate-link
+   findings and exits 1, and CI runs the duplicate-flag step as `continue-on-error`. The pass condition is
+   that no new finding names this file; the size finding this procedure creates must be closed by
+   procedure 04's value in the same commit.
 4. `uv run python tools/check_docs_quality.py` -> exit 0 ("No issues found" today).
 5. `grep -c "^#### SHARED-003$"` on the ledger returns 1, and `grep -c "^#### SHARED-00[45]$"` returns 2 with
    `:214-233` and `:234-253` byte-identical to `HEAD` (`git diff` shows one entry's changed field bullets and
@@ -228,12 +235,12 @@ label, which is the inconsistency this Plan closes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the ledger and re-read `:194-213` with the audited layer counts | Pending | — | — | REQ-005 |
-| 2 | Rewrite `Summary` and `Current Description` | Pending | — | — | AC-5 |
-| 3 | Rewrite `Observed Implementation` with the four layers and the three age-deletion sites | Pending | — | — | AC-4 |
-| 4 | Rewrite `Impact` and `Recommended Action` | Pending | — | — | AC-4 |
-| 5 | Re-measure the ledger and hand the byte counts to procedure 04 | Pending | — | — | AC-6 |
-| 6 | Run the ledger conformance and docs checkers | Pending | — | — | AC-5 |
+| 1 | Measure the ledger and re-read `:194-213` with the audited layer counts | Completed | 20261130-215618 | 20261130-215618 | REQ-005 - Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md. Before byte size 38712. Step 3a corrections: field bullets are :196-212 (:213 is the blank line), Status bullet is at :198 not :197, prose fields are five not six. Layer counts re-verified at HEAD: 6 db files, 25 memory modules with 16 pinned/semantic, 4 config files, 7 command-path files. ADR-008 citations confirmed at :139 :140 :143 :425 and Known Deviations :373-377. |
+| 2 | Rewrite `Summary` and `Current Description` | Completed | 20261130-221011 | 20261130-221011 | AC-5 - Summary names the four layers with the audited counts, the one-cutover indivisibility, and Decision Detail 27; Current Description names Decision Details 23 24 and 27 with ADR line citations. |
+| 3 | Rewrite `Observed Implementation` with the four layers and the three age-deletion sites | Completed | 20261130-221011 | 20261130-221011 | AC-4 - Observed Implementation is the four layer enumerations plus the three age-deletion sites and the Decision Detail 23 contradiction in the same field. |
+| 4 | Rewrite `Impact` and `Recommended Action` | Completed | 20261130-221011 | 20261130-221011 | AC-4 - Impact covers the recovery source and age-only deletion; Recommended Action names amem003 amem008 and the fence test procedure 05 adds. |
+| 5 | Re-measure the ledger and hand the byte counts to procedure 04 | Completed | 20261130-221011 | 20261130-221011 | AC-6 - before 38712, after 42172, growth 3460 B; handed to procedure 04 in the same commit. |
+| 6 | Run the ledger conformance and docs checkers | Completed | 20261130-221011 | 20261130-221011 | AC-5 - check_known_deviation_sync exit 0; check_issue_inventory_conformance reports only the pre-existing AAL-042 error at :664 and SHARED-003 still 17 fields; git diff one hunk at :207-211 with every identity field byte-identical and SHARED-004 SHARED-005 unchanged; check_docs_quality exit 0; dup check back to the 86-finding baseline with no new finding for this file after procedure 04's value; check_db_separation and check_needs_confirmation_inventory exit 0. The AAL-042 finding keeps the gate exit 1, see Blocker Log. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
