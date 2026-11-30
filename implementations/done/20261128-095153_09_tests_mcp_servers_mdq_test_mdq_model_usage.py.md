@@ -86,8 +86,8 @@ Create `tests/mcp_servers/mdq/test_mdq_model_usage.py`, which pins the 9 respons
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 pin, flipped in Phase 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The "Add or update tests" step does not apply: this row is the test module itself |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-123505 | 20261130-123505 | Files: tests/mcp_servers/mdq/test_mdq_model_usage.py (new); stage 1 pin written; stage 2 guard written and flipped only after row 03 |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-123505 | 20261130-123505 | stage 1 pin passed; stage 2 guard fails as expected at the pin stage (names the 9 dead models); guard validated by a scoped mutation check on a temp copy (an added definition with no consumer is reported); 3a verified zero references for the 9 names outside mdq_models.py in scripts/ tests/ docs/; repo_scan registered at pyproject.toml line 147; ruff format+check, mypy, lint-imports pass; check_test_taxonomy no findings; full suite 16755 passed 4 skipped; diff-cover N/A: no source file changed, the cycle changed only a test module |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

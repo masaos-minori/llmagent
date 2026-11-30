@@ -1,12 +1,13 @@
 ## Goal
 
-Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`: tool metadata and the declared status value are documented contracts, and add the `REQ-003` citation the module currently lacks (`REQ-003`, `AC-3`).
+Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`: tool metadata and the declared status value are documented contracts, add the `REQ-003` citation the module currently lacks (`REQ-003`, `AC-3`), and add the Phase 1 pin for the `enabled`/`disabled_reason` divergence recorded by the status-string fallback (`REQ-002`, `AC-5`, amendment 2026-11-30).
 
 ## Scope
 **Release unit**: mdq-taxonomy-gate
 
-- One module-level `pytestmark` line is added; no assertion or fixture in the module changes.
+- One module-level `pytestmark` line is added; the existing assertions in the module do not change.
 - The `REQ-003` citation clause is added to the module docstring.
+- One new test asserts the Phase 1 pin: the registry `diagnostics()` row for each MDQ tool reports `disabled_reason` as the status string (`"production"`) and `enabled` False, while the server's per-tool availability rule reports the tool enabled (amendment 2026-11-30).
 
 ## Assumptions
 
@@ -16,14 +17,18 @@ Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`:
 - `import pytest` is absent today, so the records record needs `add_import: true`.
 - Verified at current HEAD with `has_requirement_citation()`: the module carries none of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text).
 - The citation names `REQ-003` because `docs/22_mcp/mcp_04_04_mdq.md` is not a Canonical Source Registry entry, so the doc path is not an accepted form (plan Assumptions); a requirement number is.
+- The pin is a characterization-style assertion placed in a `contract`-marked module: the plan's classification rule names this module `contract`, and the pin records observed behavior rather than a contract the plan claims.
+- Verified at 20261130 by building the registry from `TOOL_LIST` with `build_runtime_tool()`: every MDQ tool entry carries `status` `"production"` and no `disabled_reason`, so `diagnostics()` reports `disabled_reason` `"production"` and `enabled` False for all 7 tools, while `scripts/mcp_servers/mdq/mdq_server.py:100-108` reports the tool enabled for a configured service. The divergence is what the pin records; nothing in `scripts/` changes.
 
 ## Design decisions
 
 - Classify as `contract` because tool metadata and the declared status value are documented contracts.
+- The pin asserts the fallback as observed, not as a corrected value: `docs/22_mcp/mcp_03_06_tool-runtime-availability-metadata.md` documents the status-string fallback, so the test names the two readings and the divergence between them rather than asserting `disabled_reason == ""`.
 
 ## Alternatives considered
 
 - `N/A: one-line classification change; the plan names the marker and the citation.`
+- Assert `enabled is True` for the registry row instead of pinning the fallback — rejected, it would restate the documented behavior as if the divergence did not exist, which is what `AC-5` asks to explain.
 
 ## Implementation
 ### Target file
@@ -32,11 +37,13 @@ Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`:
 ### Procedure
 1. Add `pytestmark = pytest.mark.contract` after the module-level import block.
 2. Add the `REQ-003` citation clause to the module docstring.
+3. Add `test_status_string_fallback_reports_disabled_reason` (new) to `TestMdqToolMetadataConsistency`: build a `RuntimeToolRegistry` from the 7 `TOOL_LIST` entries through `build_runtime_tool()`, and assert for each tool that `diagnostics()` reports `disabled_reason == tool["status"]` and `enabled is False`, while `scripts/mcp_servers/mdq/mdq_server.py:100-108` reports `(True, "")` for the same name with `allowed_dirs` populated.
 
 ### Method
 
-- Applied through `tools/apply_test_taxonomy_markers.py` from the batch records JSON array; the marker line is the only change the tool makes to the module.
+- Applied through `tools/apply_test_taxonomy_markers.py` from the batch records JSON array; the marker line, plus `import pytest`, are the only changes the tool makes to the module.
 - The marker is placed after the import block, not in the docstring, so the module docstring stays the place the citation clause is written.
+- The pin builds the registry directly with `build_runtime_tool()` rather than through `scripts/agent/services/mcp_tool_discovery_registry.py`, whose builder is private (`_dedupe_and_build()`), so the test does not depend on the discovery fetch layer.
 
 ### Details
 
@@ -60,11 +67,13 @@ Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`:
 
 - `uv run python tools/check_test_taxonomy.py` — no finding for this module (`AC-3`)
 - `uv run pytest tests/mcp_servers/mdq/test_mdq_metadata_consistency.py`
+- Mutation check for the pin: remove the `status` value from one tool entry in the test's registry build and confirm the assertion fails, so the pin is not vacuous (`AC-4` style guard, `AC-5`).
 - Full sequence per `rules/toolchain.md`.
 
 ## Completion criteria
 
 - The module carries exactly one taxonomy marker, `contract`, and the `REQ-003` citation (`AC-3`).
+- The pin records the divergence: `diagnostics()` reports `disabled_reason` as the status string for the 7 MDQ tools while the server availability rule reports them enabled (`AC-5`).
 
 ## Out of Scope
 
@@ -76,7 +85,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_metadata_consistency.py` as `contract`:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 4 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 (pin assertion, amendment 2026-11-30) and Phase 4 (marker and citation) |
 | 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The "Add or update tests" step does not apply: this row is the test module itself |
 
 ### Blocker Log

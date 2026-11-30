@@ -85,8 +85,8 @@ Classify `tests/mcp_servers/mdq/test_parser.py` as `characterization` and add th
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 pins, Phase 4 marker (release unit) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The "Add or update tests" step does not apply: this row is the test module itself |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-123505 | 20261130-123505 | applied pytestmark=characterization via tools/apply_test_taxonomy_markers.py (dry-run validated) and added 4 fence golden tests (Python/JSON/shell/Mermaid); 3a correction: the docstring citation claim is the registry path scripts/mcp_servers/mdq/parser.py, not scripts/mcp_servers/; the service fixture is a conftest-style fixture, not reused by the golden tests directly |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-123505 | 20261130-123505 | targeted run 9 passed (testmon selected); scoped mutation check on the fence-skip block (content added to body) failed both golden assertions, so the golden literal catches the mutation; full suite 16755 passed 4 skipped; first full run had 2 flaky failures outside the baseline (git pull timeout outcome, agent session id concurrency) that passed on re-run; check_test_taxonomy: no findings; diff-cover N/A: no source file changed, only the test module |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
