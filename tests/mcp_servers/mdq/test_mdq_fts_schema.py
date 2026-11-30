@@ -16,6 +16,7 @@ import sqlite3
 from pathlib import Path
 from types import MappingProxyType
 
+import pytest
 from mcp_servers.mdq.health_check import check_health
 from mcp_servers.mdq.startup_config import StartupConfig
 from shared.mcp_health_contract import (
@@ -24,6 +25,8 @@ from shared.mcp_health_contract import (
 )
 from shared.mdq_schema import MDQ_CANONICAL_DDL, MDQ_CREATE_STATEMENTS
 from shared.schema_fingerprint import assert_matches
+
+pytestmark = pytest.mark.contract
 
 DB_NAME = "mdq_fts_schema_test.sqlite"
 

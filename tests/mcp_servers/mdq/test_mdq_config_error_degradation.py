@@ -27,6 +27,8 @@ from shared.config_errors import ConfigMissingError, ConfigParseError, ConfigRea
 from shared.config_field_types import ConfigFieldTypeError
 from shared.mcp_health_contract import HEALTH_REASON_SERVER_UNAVAILABLE
 
+pytestmark = pytest.mark.contract
+
 
 class TestStartupConfigPreBindFailure:
     """REQ-007, AC-6: `load_startup_config()` has no fallback path, so a missing

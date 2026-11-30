@@ -17,6 +17,7 @@ from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import patch
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.health_check import READY_CONDITION_HEALTHY
@@ -25,6 +26,8 @@ from shared.mcp_health_contract import parse_health_body
 from shared.mdq_schema import MDQ_CREATE_STATEMENTS
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+pytestmark = pytest.mark.contract
 
 SECRET_DIR = "/secret/path"
 

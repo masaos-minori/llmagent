@@ -32,6 +32,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.characterization
+
 # A stored row and a filesystem observation that agree on the timestamp, so the state decision
 # depends only on the case being tested.
 BASE_MTIME_NS = int(1000.0 * 1e9)

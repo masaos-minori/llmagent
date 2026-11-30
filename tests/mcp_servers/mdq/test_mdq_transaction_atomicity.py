@@ -23,6 +23,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 _CHUNK_INSERT = "INSERT INTO chunks"
 _STATE_WRITE = "INSERT OR REPLACE INTO index_state"
 _POSTCONDITION_READ = "SELECT COUNT(*)"

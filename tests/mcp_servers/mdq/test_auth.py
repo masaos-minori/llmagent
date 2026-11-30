@@ -8,6 +8,8 @@ Complements the integration-level coverage in `test_mdq_path_jail.py` and
 `MdqService`/`index_paths`) by covering the function's own boundary and error
 paths directly, including the `Path.resolve()` failure branches that are hard
 to trigger through the filesystem alone.
+
+Classification: `contract`, cited under REQ-003.
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ from pathlib import Path
 
 import pytest
 from mcp_servers.mdq.auth import authorize_path
+
+pytestmark = pytest.mark.contract
 
 
 class TestAuthorizePathAllowlist:

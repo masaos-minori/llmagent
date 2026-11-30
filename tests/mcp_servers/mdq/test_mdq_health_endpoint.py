@@ -16,6 +16,7 @@ from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import patch
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.startup_config import StartupConfig
@@ -34,6 +35,8 @@ from shared.mdq_schema import (
 )
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+pytestmark = pytest.mark.contract
 
 # The statements are the canonical source, not a copy, so a fixture cannot pass readiness on a
 # shape the canonical definitions do not define.

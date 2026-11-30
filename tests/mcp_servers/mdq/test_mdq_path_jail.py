@@ -29,6 +29,8 @@ from mcp_servers.mdq.search import _search_docs_structured
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
 

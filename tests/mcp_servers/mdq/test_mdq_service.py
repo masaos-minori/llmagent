@@ -37,6 +37,8 @@ from mcp_servers.mdq.search import search_docs
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.characterization
+
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
 

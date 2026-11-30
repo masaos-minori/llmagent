@@ -22,6 +22,8 @@ from shared.mdq_schema import _CHUNKS_DDL, _DOCUMENTS_DDL
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 @pytest.fixture
 def db_path(tmp_path: Path) -> str:

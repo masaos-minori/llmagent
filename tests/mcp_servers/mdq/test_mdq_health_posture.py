@@ -24,6 +24,8 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
+pytestmark = pytest.mark.contract
+
 
 def _let_the_module_log(monkeypatch: pytest.MonkeyPatch) -> None:
     """Re-enable propagation so caplog sees the dedicated logger shared.logger disables."""

@@ -31,7 +31,7 @@ from tests.mcp_servers.mdq._boundary_ast import (
     resolve_imports,
 )
 
-pytestmark = pytest.mark.repo_scan
+pytestmark = [pytest.mark.repo_scan, pytest.mark.contract]
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = ROOT / "scripts"

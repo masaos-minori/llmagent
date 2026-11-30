@@ -36,6 +36,8 @@ from shared.mcp_dedup import DedupStore, DedupStoreConfig
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 @pytest.fixture()
 def service(tmp_path: Path) -> MdqService:

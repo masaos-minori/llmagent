@@ -12,7 +12,10 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
 from shared.mdq_schema import MDQ_CREATE_STATEMENTS
+
+pytestmark = pytest.mark.contract
 
 # The same trigger names with no-op bodies: the shape the definition comparison refuses (row 2).
 NOOP_TRIGGERS = (

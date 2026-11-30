@@ -5,6 +5,8 @@ field: the structured result must report an exact matched count independent
 of any limit, the shown count must reflect what was actually returned, and
 search_docs()'s rendered text must never claim an exact "found" total when
 rows were actually dropped by a limit.
+
+Classification: `contract`, cited under REQ-003.
 """
 
 from __future__ import annotations
@@ -22,6 +24,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 from mcp_servers.mdq.search import _search_docs_structured, search_docs
 
 from tests.mcp_servers.mdq._startup import make_startup
+
+pytestmark = pytest.mark.contract
 
 
 @pytest.fixture

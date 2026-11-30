@@ -63,7 +63,11 @@ if __package__ in (None, ""):
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "test_taxonomy_baseline.txt"
 
-CLASSIFIED_AREAS: tuple[str, ...] = ("tests/agent", "tests/shared")
+CLASSIFIED_AREAS: tuple[str, ...] = (
+    "tests/agent",
+    "tests/shared",
+    "tests/mcp_servers/mdq",
+)
 TAXONOMY_MARKERS: tuple[str, ...] = ("characterization", "contract")
 
 ISSUE_PATH_RE = re.compile(r"issues/(?:done/)?[\w.-]+\.md")

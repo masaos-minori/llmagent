@@ -17,6 +17,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 def _service(tmp_path: Path, **overrides: object) -> MdqService:
     service = MdqService(make_startup(str(tmp_path / "mdq.sqlite"), **overrides))

@@ -18,6 +18,7 @@ changes (Plan UNK-04).
 
 from __future__ import annotations
 
+import pytest
 from mcp_servers.mdq.mdq_models import (
     GetChunkRequest,
     GrepDocsRequest,
@@ -39,6 +40,8 @@ from shared.tool_constants import MDQ_TOOLS, MDQ_WRITE_TOOLS
 from shared.tool_registry import get_registry
 
 from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
+
+pytestmark = pytest.mark.contract
 
 # The name-to-model mapping the schema layer is built from, restated here so the
 # guardrail compares the published schema with the model independently.

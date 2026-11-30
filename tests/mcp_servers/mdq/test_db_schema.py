@@ -20,6 +20,8 @@ from unittest.mock import patch
 import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
 
+pytestmark = pytest.mark.characterization
+
 
 def _table_names(conn: sqlite3.Connection) -> set[str]:
     rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()

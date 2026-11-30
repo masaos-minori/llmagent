@@ -28,6 +28,8 @@ from mcp_servers.mdq.parser import parse_markdown
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()

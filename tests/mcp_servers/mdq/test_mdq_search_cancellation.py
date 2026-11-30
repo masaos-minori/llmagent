@@ -43,6 +43,8 @@ from shared.tool_transport_invoker import DEFAULT_PER_SERVER_CONCURRENCY
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 POLL_INTERVAL_SEC = 0.01
 QUERY = "CancellationProbe"
 

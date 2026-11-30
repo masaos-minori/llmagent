@@ -27,6 +27,8 @@ from shared.execution_snapshot import (
 )
 from shared.schema_fingerprint import normalize_ddl
 
+pytestmark = pytest.mark.contract
+
 
 def _identity(ddl: str) -> str:
     """The identity of `ddl` through the same normalization the canonical constant is computed from."""

@@ -8,6 +8,8 @@ from shared.tool_constants import MDQ_TOOLS
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
+pytestmark = pytest.mark.contract
+
 
 class TestMdqNoUnmappedTools:
     """Verify no MDQ tool is accidentally unmapped across config, registry, and live sources."""

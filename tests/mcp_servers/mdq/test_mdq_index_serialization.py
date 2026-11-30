@@ -24,6 +24,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.characterization
+
 
 @pytest.fixture
 def service(tmp_path: Path) -> MdqService:

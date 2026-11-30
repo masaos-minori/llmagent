@@ -13,9 +13,12 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
 from mcp_servers.mdq.health_check import _check_stale_documents, _collect_index_stats
 from mcp_servers.mdq.mdq_models import STALE_STATES
+
+pytestmark = pytest.mark.characterization
 
 # A stored row whose fields cannot be compared is the unknown state, so an empty hash field is what
 # separates it from the stale state even when the timestamp comparison would say stale.

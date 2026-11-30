@@ -17,8 +17,11 @@ them explicitly rather than reading configuration.
 
 from __future__ import annotations
 
+import pytest
 from mcp_servers.audit import hash_query_value, path_identifier
 from mcp_servers.mdq.audit_target import extract_audit_target
+
+pytestmark = pytest.mark.characterization
 
 ROOT = "/opt/llm/docs"
 

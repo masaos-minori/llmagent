@@ -21,8 +21,11 @@ from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+import pytest
 from mcp_servers.mdq.db_schema import create_production_tables
 from mcp_servers.mdq.index_delete import delete_file_from_index
+
+pytestmark = pytest.mark.characterization
 
 if TYPE_CHECKING:
     from mcp_servers.mdq.mdq_service import MdqService

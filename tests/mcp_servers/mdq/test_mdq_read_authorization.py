@@ -27,6 +27,8 @@ from mcp_servers.mdq.search import _search_docs_structured, search_docs
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 @pytest.fixture
 def service(tmp_path: Path) -> MdqService:

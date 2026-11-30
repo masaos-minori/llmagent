@@ -2,6 +2,8 @@
 
 Bearer authentication of mdq-mcp (ADR-007): every protected request needs the
 server token, and `allowed_dirs` path authorization applies only afterwards.
+
+Classification: `contract`, cited under REQ-003.
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ from fastapi.testclient import TestClient
 from mcp_servers.mdq.mdq_server import app
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS, MCP_TEST_TOKEN
+
+pytestmark = pytest.mark.contract
 
 _SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 _OUTSIDE_PATH = "/etc/passwd"

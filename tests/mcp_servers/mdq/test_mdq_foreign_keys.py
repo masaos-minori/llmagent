@@ -27,6 +27,8 @@ from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 _SECTION: ParsedSection = {
     "heading": "H1",
     "heading_level": 1,

@@ -21,8 +21,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from mcp_servers.mdq.mdq_tools import TOOL_LIST
 from shared.config_loader import ConfigLoader
+
+pytestmark = pytest.mark.contract
 
 
 def _tool_schema(name: str) -> dict[str, Any]:

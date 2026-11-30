@@ -24,6 +24,8 @@ from mcp_servers.mdq.startup_config import StartupConfig
 
 from tests.mcp_servers.mdq._startup import make_startup
 
+pytestmark = pytest.mark.contract
+
 
 def _explicit(**overrides: object) -> dict[str, object]:
     """The full explicit payload REQ-007 requires: every key supplied, no defaults.

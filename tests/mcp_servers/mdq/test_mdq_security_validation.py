@@ -15,6 +15,7 @@ from pathlib import Path
 from types import MappingProxyType
 from unittest.mock import patch
 
+import pytest
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 from mcp_servers.mdq import mdq_server
@@ -45,6 +46,8 @@ from shared.security.result_dto import (
 from shared.security.startup_flow import OWN_CONFIG_FILE_VIEW_KEY
 
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+pytestmark = pytest.mark.contract
 
 MDQ_CHECK_IDS = (
     "server.allowed_dirs_configured",

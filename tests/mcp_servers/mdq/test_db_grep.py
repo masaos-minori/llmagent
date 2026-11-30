@@ -14,6 +14,8 @@ import sqlite3
 import pytest
 from mcp_servers.mdq.db_grep import find_grep_match, grep_docs
 
+pytestmark = pytest.mark.characterization
+
 
 @pytest.fixture
 def conn() -> sqlite3.Connection:
