@@ -28,6 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 SCAN_ROOTS = ("scripts", "config", "deploy", "tools")
 TEXT_SUFFIXES = {".py", ".toml", ".yaml", ".yml", ".sh", ".sql", ".json", ".txt"}
+CACHE_DIRS = {"__pycache__", ".mypy_cache", ".grimp_cache"}
 
 LEGACY_TOKENS = (
     "memory_jsonl_dir",
@@ -93,14 +94,18 @@ def _read(path: Path) -> str:
 
 
 def _text_files(root: Path) -> list[Path]:
-    """Return every text file under the scan roots of `root`, excluding __pycache__."""
+    """Return every text file under the scan roots of `root`, excluding cache directories.
+
+    A cache directory holds generated copies of scanned source text, so a hit there is a
+    duplicate of an enumerated owner rather than a new one.
+    """
     files: list[Path] = []
     for root_name in SCAN_ROOTS:
         base = root / root_name
         for path in sorted(base.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
                 continue
-            if "__pycache__" in path.parts:
+            if any(cache in path.parts for cache in CACHE_DIRS):
                 continue
             files.append(path)
     return files
