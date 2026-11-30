@@ -11,6 +11,7 @@ include_external_packages = True
 
 # Dependency hierarchy:
 #   agent → rag, db, shared, mcp_servers (installer only)
+#   agent must not import mcp_servers.mdq (contract: agent-no-mdq)
 #   mcp_servers   → db, shared
 #   rag   → db, shared
 #   db    → shared
@@ -76,3 +77,28 @@ forbidden_modules =
     mcp_servers.git.git_models
     mcp_servers.github.github_models_config
     mcp_servers.cicd.cicd_models
+
+[importlinter:contract:mdq-no-rag]
+name = mcp_servers.mdq must not import from rag or mcp_servers.rag_pipeline
+type = forbidden
+source_modules =
+    mcp_servers.mdq
+forbidden_modules =
+    rag
+    mcp_servers.rag_pipeline
+
+[importlinter:contract:rag_pipeline-no-mdq]
+name = mcp_servers.rag_pipeline must not import from mcp_servers.mdq
+type = forbidden
+source_modules =
+    mcp_servers.rag_pipeline
+forbidden_modules =
+    mcp_servers.mdq
+
+[importlinter:contract:agent-no-mdq]
+name = agent must not import from mcp_servers.mdq
+type = forbidden
+source_modules =
+    agent
+forbidden_modules =
+    mcp_servers.mdq

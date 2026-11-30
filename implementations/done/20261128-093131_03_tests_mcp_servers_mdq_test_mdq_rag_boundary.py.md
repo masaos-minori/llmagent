@@ -20,6 +20,9 @@ Decide the boundary from the parsed tree and from exception records, so an alias
 - The negative-fixture clause of `AC-1` is asserted through the helper's decision on fixture sources, since import-linter analyzes the real `scripts/` tree and a fixture import there would break CI. Needs confirmation, recorded in the `.importlinter` document.
 - Phase 1 pins the four gaps as failing cases and Phase 4 replaces the pins with the AST decisions; the pins and the final assertions are in the same module, so the pins are written as cases that fail until the helper decisions land.
 - `db_migrations.py` was removed in commit `70391b306` and no `scripts/shared/db_migrations.py` exists, so the missing-module check is what makes the stale entry fail before it is removed.
+- Verified at current HEAD: the scan reads only `mcp_servers/mdq`, `mcp_servers/rag_pipeline`, `agent`, `shared`. The database-owning set also names `db` and `eventbus`, which the scan does not read (`scripts/eventbus/db_conn.py:92`, `scripts/db/helper.py:224, 254`), so this test decides only for modules inside the scanned set. Keeping `_py_files()` unchanged is what makes the change a decision change only; the docs must state the check as covering the scanned layers rather than the whole database-owning set, and exception records can name only scanned modules.
+- Verified at current HEAD: `agent` imports `sqlite3` in 21 modules, the figure this procedure uses; the plan Design section says 20, so the plan figure is the stale one. The rule stays about connection creation.
+- Phase 1 pins: the helper lands in row 2 before this row, so the pins are committed as cases that pass against the helper's decisions — no failing case is left in the committed test. `AC-2` is proven by the fixtures, which the helper resolves, and by the negative case that comment text does not produce a violation.
 
 ## Design decisions
 
@@ -54,6 +57,7 @@ Decide the boundary from the parsed tree and from exception records, so an alias
 
 ## Compatibility considerations
 
+- The missing-module fixture names a synthetic path (`scripts/shared/_no_such_module.py`), not the retired `db_migrations.py`. Naming the retired module inside the test file is a backward-compatibility leftover by the checker's phrase list (`tools/check_compat_shims.py:141`) and would need a `fixture` entry in `tools/compat_exceptions.toml`, which the parity tests pin at 18 entries (`tests/tools/test_check_compat_shims.py:795`). A synthetic missing path proves the same check without adding a manifest entry.
 - Marking the module `repo_scan` removes it from local full runs; `rules/toolchain.md:169` runs it by name as an explicit gate and CI runs all tests, so it still executes.
 - The docs rows cite this module's test names, so the names stay; the docs documents update the citations, not the names.
 
@@ -87,8 +91,8 @@ Decide the boundary from the parsed tree and from exception records, so an alias
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 1 (pins) and Phase 4 (rewrite, records, marker) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-114157 | 20261130-114157 | Plan Phase 1 (pins) and Phase 4 (rewrite, records, marker) Implemented: 13 tests, pins as passing cases, exception records replace the filename allowlist, stale entry removed, expiry and missing-module and incomplete-record checks, pytestmark repo_scan, test names unchanged. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-114157 | 20261130-114157 | Run: passes by name (13 tests); -m "not repo_scan" deselects all 13 (AC-5); ruff, ruff format --check, mypy, vulture clean; radon all rank A; compat gate clean with the synthetic missing-module fixture. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

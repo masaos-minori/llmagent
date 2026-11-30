@@ -13,7 +13,7 @@ related:
 
 ## Boundary Enforcement
 
-Automated pytest checks (`tests/mcp_servers/mdq/test_mdq_rag_boundary.py`) verify the MDQ/RAG boundary during every CI run. They scan source files for prohibited cross-DB references and unauthorized direct SQLite access within the agent layer.
+Automated pytest checks (`tests/mcp_servers/mdq/test_mdq_rag_boundary.py`) verify the MDQ/RAG boundary during every CI run. Import direction is enforced by the three import-linter contracts (`mdq-no-rag`, `rag_pipeline-no-mdq`, `agent-no-mdq`), which prove that no module in one layer resolves to a package the rule forbids. Connection creation is enforced by an AST check of call sites, so an aliased import and a connection created inside a wrapper function are found and text in a comment or docstring is not. The check reads `mcp_servers/mdq`, `mcp_servers/rag_pipeline`, `agent`, and `shared`; `db` and `eventbus` own their stores but are not read, so the checked scope is the scanned layers rather than the whole database-owning set named below.
 
 ### Allowed Access Paths
 
@@ -35,7 +35,7 @@ Automated pytest checks (`tests/mcp_servers/mdq/test_mdq_rag_boundary.py`) verif
 
 #### Handling False Positives
 
-If a new administrative maintenance file requires direct access to `rag.sqlite`, add that filename to the `ALLOWED` set in `tests/mcp_servers/mdq/test_mdq_rag_boundary.py` and document the exception in the Allowed Access Paths table above. Changes to `ALLOWED` require a design review comment in a PR.
+An exception is a record in `tests/mcp_servers/mdq/test_mdq_rag_boundary.py` in the Exception Record Fields shape (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:694`): the rule it covers, the scanned module it names, the reason the finding is not fixed now, the owner who accepted it, and the expiration date. A record that is incomplete, expired, or names a module that no longer exists fails the check, and the failure message names the rule, the module, the owner, and the expiry. A new exception still requires a design review comment in a PR, and the module it names must be inside the scanned layers; documenting it in the Allowed Access Paths table above is not enough by itself. The two `shared` modules that create connections are records rather than violations: `scripts/shared/schema_fingerprint.py` opens only in-memory databases and the connections its callers pass, and `scripts/shared/mcp_dedup.py` connects only to its own store file (the `[dedup] db_path` contract, `dedup_db_dir()/mcp_dedup.sqlite`); neither reaches an MDQ or RAG store.
 
 ---
 

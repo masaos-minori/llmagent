@@ -12,7 +12,8 @@ State the enforcement mechanism as import-linter plus an AST call check, and rep
 ## Assumptions
 
 - Verified at current HEAD: lines 16 and 38 describe substring scanning and adding a filename to the `ALLOWED` set with a PR review comment — the issue's claim held.
-- The exception fields are the project's Exception Record Fields convention (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:741`), so the document states the policy and points to that section as the canonical source rather than restating the field definitions as a new convention.
+- The exception fields are the project's Exception Record Fields convention (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`, section "Exception Record Fields", verified at current HEAD; the plan's numeric citation of that file is stale because it points past the end of the file), so the document states the policy and points to that section as the canonical source rather than restating the field definitions as a new convention. The convention's inline record form uses rule, reason, owner, expires; `module` is the field this test adds because the exception names a scanned module.
+- Verified at current HEAD: the AST check reads `mcp_servers/mdq`, `mcp_servers/rag_pipeline`, `agent`, `shared`; the Allowed Access Paths table names a wider database-owning set that includes `db` and `eventbus`, which the test does not read. The enforcement sentence states the checked scope as the scanned layers, so the table is not read as a claim that the test covers it.
 - Enforcement point: the boundary test asserts expiry, which is the CI check (`UNK-01`, plan default); no `tools/` checker is added, so `tools/TOOL_DESCRIPTIONS.md` does not change. If the governance owner chooses a separate checker, this document must name it, and that is the alternative recorded as an Unknown.
 - Content policy (`skills/DESIGN.md`): the document already names the test file; the added sentences state a rule, not an implementation-location mapping, so no file tree or symbol index is introduced.
 - Front Matter, `Keywords`, and the `related:` list are unchanged; the file already passes `tools/check_docs_structure.py` as it stands.
@@ -80,8 +81,8 @@ State the enforcement mechanism as import-linter plus an AST call check, and rep
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 5 |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | The "Add or update tests" step does not apply to a docs-only row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-114157 | 20261130-114157 | Plan Phase 5 Edited lines 16 and 38: mechanisms, scanned layers, exception-record policy. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261130-114157 | 20261130-114157 | The "Add or update tests" step does not apply to a docs-only row Docs gates run: content policy, structure, quality, consistency --domain mcp, reference table check. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

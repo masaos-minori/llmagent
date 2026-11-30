@@ -17,6 +17,7 @@ State what the boundary actually proves now: three import-linter contracts for t
 - Content policy (`skills/DESIGN.md`): the existing single symbol references in the touched sentences stay, because they name the guard and the mechanism, not an index; no file tree, symbol table, or implementation-location mapping is added.
 - The enforcement mechanism itself lives in `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` (row 5); this document states the enforced directions and the limits, and points to that document for the exception policy, so one claim is not stated twice.
 - Front Matter, `Keywords`, and the `related:` list are unchanged; the file already passes `tools/check_docs_structure.py` as it stands.
+- Verified at current HEAD: the test scans `mcp_servers/mdq`, `mcp_servers/rag_pipeline`, `agent`, `shared` only, so the AST sentence names those layers as the checked scope. `scripts/db` and `scripts/eventbus` own their stores but are not read by this test, so the sentence must not read as covering the whole database-owning set (`docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` Allowed Access Paths names the set, not the scan).
 
 ## Design decisions
 
@@ -81,8 +82,8 @@ State what the boundary actually proves now: three import-linter contracts for t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 5 |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | The "Add or update tests" step does not apply to a docs-only row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-114157 | 20261130-114157 | Plan Phase 5 Edited lines 69, 79, 86; the citations at lines 78 and 108 stay because the test names are unchanged. Plan Phase 5. Edited the Data Ownership, Agent Access Patterns, and enforcement paragraphs of the target document; the citations naming the test file elsewhere in the document stay because the test names are unchanged. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261130-114157 | 20261130-114157 | The "Add or update tests" step does not apply to a docs-only row Docs gates run on both docs rows: content policy, structure, quality, consistency --domain mcp, reference table check. The content policy warning at docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85 is pre-existing. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,7 +93,7 @@ State what the boundary actually proves now: three import-linter contracts for t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+|  | — | — | — | — | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
