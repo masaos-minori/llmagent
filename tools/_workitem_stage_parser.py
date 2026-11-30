@@ -84,27 +84,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_commit_mode_args(impl_parser)
 
-    close_batch_parser = subparsers.add_parser(
-        "close-batch",
-        help="Archive every procedure of a batch and mark its plan Completed",
-    )
-    close_batch_parser.add_argument(
-        "batch_id",
-        help="Batch id: a plan path or a bare YYYYMMDD-HHMMSS timestamp prefix",
-    )
-    close_batch_parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print the planned moves and edits without changing any file",
-    )
-    close_batch_parser.add_argument(
-        "--stage-only",
-        action="store_true",
-        default=True,
-        help="Stage (not commit) the archival moves; close-batch always stages so a "
-        "batch's renames land in one real commit",
-    )
-
     # set-status: update all rows' Status column
     set_status_parser = subparsers.add_parser(
         "set-status",

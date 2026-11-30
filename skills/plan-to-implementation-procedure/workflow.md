@@ -461,9 +461,6 @@ document's repository-relative path, Related Step = the mapped step number(s), T
 the pass and writes the rows; on a refusal or absence, edit directly (`workflow-edge.md`
 "Step 4: append_plan_work_items.py"). Updating their Status after execution is done by `uv run python
 tools/close_procedures_batch.py` (see `skills/code-implementation/workflow.md` Step 7).
-`tools/manage_workitem_stage.py close-batch` finds the owning
-Plan first by the `implementations/<prefix>_` text in the Plan, and only otherwise by a
-shared `Source issue`, which is ambiguous when several Plans share one Issue.
 
 Apply `rules/workflow-lifecycle.md` Archival Move (`plan-to-impl-procedure` row) and
 Completion Criteria in full. This workflow's move: `plans/{filename}.md` to

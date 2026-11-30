@@ -340,15 +340,6 @@ def pending_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     return [row for row in rows if row.get("Status", "").strip() == "Pending"]
 
 
-def batch_blocking_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Rows that stop `close-batch`: `Pending`, and `Superseded` (it would be overwritten)."""
-    return [
-        row
-        for row in rows
-        if row.get("Status", "").strip() in ("Pending", "Superseded")
-    ]
-
-
 def describe_rows(rows: list[dict[str, str]]) -> str:
     """One-line `Step N: description` rendering of rows for an error message."""
     return "; ".join(

@@ -53,8 +53,7 @@ structure.
   `Blocked` cycle stops the remaining procedures of the same Plan until the user decides
   (Dependency order).
 - The procedure's own Execution Status has the template's four rows, mapped to Steps in
-  `workflow.md` Progress recording (Row mapping). Do not use `close-batch`: it marks every
-  row `Completed` regardless of actual state (`workflow.md` Step 7).
+  `workflow.md` Progress recording (Row mapping).
 - The procedure's `Validation plan`, `Completion criteria`, `Rollback considerations`, and
   `Out of Scope` sections are binding inputs to Steps 3-7, not background.
 - The move MUST NOT be skipped. See `workflow.md` Step 7.

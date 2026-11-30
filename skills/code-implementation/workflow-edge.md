@@ -141,10 +141,7 @@ with `--stage-only`, then the Plan Execution Status update.
   otherwise leave row N as it is. Use `uv run python
   tools/manage_workitem_stage.py set-step-status plan {plan_path} --step {N} Completed
   --completed {timestamp from date +%Y%m%d-%H%M%S}` — not `--description`, which
-  updates only the first row whose Description merely contains the given text. If
-  `close-batch` was run on this batch outside this workflow, re-check every row it marked:
-  it overwrites all of them, so rows for work that was not done must be set back with
-  `set-step-status`. If `Source plan` is `N/A` (no Plan produced this
+  updates only the first row whose Description merely contains the given text. If `Source plan` is `N/A` (no Plan produced this
   procedure document), skip this update — there is no Plan row to close. If the Plan
   file cannot be found at either location, report this as a non-blocking Note in the
   Final Report (`Plan Execution Status not updated: {reason}`) rather than treating

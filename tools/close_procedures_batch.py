@@ -4,10 +4,7 @@
 Closing a batch of implementation procedures is a fixed sequence: check that every
 step of each procedure was carried out, archive it with the rename staged, mark the
 matching `Work Items Created` row of the owning Plan, and mark the Plan steps that the
-batch completed. `manage_workitem_stage.py close-batch` does the sequence by setting
-every row of every procedure and of the Plan to `Completed`, which overwrites true
-statuses, so it is not used for this workflow. This tool verifies first and writes only
-what it verified.
+batch completed. This tool verifies first and writes only what it verified.
 
 Usage:
     python tools/close_procedures_batch.py PROC... [--plan PLAN] [--plan-steps N,M]

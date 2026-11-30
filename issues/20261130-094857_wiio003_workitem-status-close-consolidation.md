@@ -7,13 +7,13 @@ Medium
 Remove the `close-batch` subcommand of `manage_workitem_stage.py` (decided), then give Execution Status updates and procedure closing one engine and one command surface, so the overlapping scripts become thin wrappers or are retired.
 
 ## Background
-Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30). The maintainer decided on 2026-11-30 that `close-batch` is to be removed. Verified against current master:
+Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30). The maintainer decided on 2026-11-30 that `close-batch` is to be removed. Step 1 (removing `close-batch`) was completed on 2026-11-30; the bullets below describe the state before it, except where noted. Verified against the master of that day:
 - Confirmed (`Explicit in docs and code`): `manage_workitem_stage.py close-batch` marks every row of every procedure and of the owning Plan `Completed` and overwrites their timestamps after checking only that no row is `Pending`; `skills/code-implementation/workflow.md` and `SKILL.md` forbid using it, and `tools/close_procedures_batch.py` (verified close) states it exists because `close-batch` overwrites true statuses.
 - Confirmed (`Explicit in code`): `close-batch` is still referenced by its parser entry in `tools/_workitem_stage_parser.py`, `cmd_close_batch` in `tools/manage_workitem_stage.py`, its tests in `tests/tools/test_manage_workitem_stage.py`, the `tools/TOOL_DESCRIPTIONS.md` rows, `skills/plan-to-implementation-procedure/workflow.md` (a sentence about its owning-Plan lookup), `skills/code-implementation/` (warnings against it), and a helper in `tools/_workitem_status_table.py` documented as the rows that stop `close-batch`.
 - Confirmed (`Explicit in code`): row-status updates are spread over `set_execution_status.py`, `manage_workitem_stage.py set-step-status`, `set_step_status_batch.py`, `build_batch_close_records.py`, `close_procedure.sh`, and `complete_doc_procedure.py`; closing is spread over `close_procedures_batch.py`, `manage_workitem_stage.py close-*`, and `complete_doc_procedure.py`.
 - Confirmed (`Explicit in code`): `dedup_workitem_notes.py` repairs a Notes cell that holds one segment written twice, which is the result of applying `set-step-status --notes` twice; the underlying non-idempotent write is not fixed. `update_execution_status()` in `tools/_workitem_status_table.py` appends the notes text, while `set_execution_status.py` overwrites it. `skills/plan-to-implementation-procedure/workflow-edge.md` documents the workaround "only while that row's Notes is empty (the call appends)".
 - Confirmed (`Explicit in code`): there are two status-update engines, not one. `update_execution_status()` (append notes, lenient parsing) is used through `manage_workitem_stage.py` and `set_step_status_batch.py`; `set_execution_status.update_document()` (overwrite notes, strict parsing) is used by `close_procedures_batch.py` and by the code-implementation skill's CLI calls. `close_procedures_batch.py` imports both (`MoveResult`, `move_to_done`, `parse_execution_status_rows`, and `update_execution_status` from `manage_workitem_stage.py`, and `ExecutionStatusError` and `update_document` from `set_execution_status.py`), so those names must stay.
-- Confirmed (`Explicit in code`): the code that exists only for `close-batch` in `tools/manage_workitem_stage.py` is `AlreadyClosedBatch`, `_impl_root`, `_prefix_from_plan_path`, `_batch_prefix`, `_discover_batch`, `_extract_source_issue`, `_find_owning_plan`, `_current_stamp`, and `cmd_close_batch` (about 9 KB of a 39 KB module, which stays above the size limit after removal), plus `batch_blocking_rows()` in `tools/_workitem_status_table.py`. Outside `tools/`, `tests/`, `skills/`, and the tool descriptions, no repository file (CI, pre-commit, tox, `.claude`) references `close-batch`; a caller outside the repository is not checkable and is treated as absent by the removal decision.
+- Confirmed (`Explicit in code`): the code that exists only for `close-batch` in `tools/manage_workitem_stage.py` is `AlreadyClosedBatch`, `_impl_root`, `_prefix_from_plan_path`, `_batch_prefix`, `_discover_batch`, `_extract_source_issue`, `_find_owning_plan`, `_current_stamp`, and `cmd_close_batch` (about 9 KB of a 39 KB module; after the removal the module is 29916 B, still above the size limit, and its baseline entry was lowered to that size), plus `batch_blocking_rows()` in `tools/_workitem_status_table.py`. Outside `tools/`, `tests/`, `skills/`, and the tool descriptions, no repository file (CI, pre-commit, tox, `.claude`) references `close-batch`; a caller outside the repository is not checkable and is treated as absent by the removal decision.
 - Confirmed (`Explicit in code`): `complete_doc_procedure.py`, `remove_memo_lines.py`, `clear_gated_markers.py`, `build_batch_close_records.py`, and `dedup_workitem_notes.py` are referenced by no skill, prompt, rule, or `docs/` file; the first three serve a memo-driven batch workflow that uses untracked `memo*.md` files.
 Related archived work: `issues/done/20261023-173429_workitem001_single-command-to-close-an-executed-implementation-batch-and-its-plan-status.md` (created `close_procedures_batch.py`) and `issues/done/20261117-123331_wftool002_status-vocabulary-unify.md`.
 
@@ -34,7 +34,7 @@ Do it as two reviewable steps. Step 1: remove `close-batch` completely (parser e
 - skills/code-implementation/ (SKILL.md, workflow.md, workflow-edge.md), skills/plan-to-implementation-procedure/workflow.md
 
 ## Required Changes
-- Step 1: delete `close-batch` and every reference to it, remove its tests, update `tools/TOOL_DESCRIPTIONS.md`, reword the skill sentences that mention it, and lower the `manage_workitem_stage.py` size baseline.
+- Step 1 (done 2026-11-30): delete `close-batch` and every reference to it, remove its tests, update `tools/TOOL_DESCRIPTIONS.md`, reword the skill sentences that mention it, and lower the `manage_workitem_stage.py` size baseline.
 - Step 2: design the single status-update command surface (row selection, date, notes, batch records) and implement it on the shared parser, with fail-closed writes for a malformed table row.
 - Make the Notes update idempotent (no append of a text the cell already ends with) and retire `dedup_workitem_notes.py`, or record why it must stay.
 - Update `skills/plan-to-implementation-procedure/workflow-edge.md` to drop the "only while Notes is empty" workaround.
@@ -49,7 +49,7 @@ Do it as two reviewable steps. Step 1: remove `close-batch` completely (parser e
 - Deprecated symbols follow the removal rule in `rules/coding.md`.
 
 ## Acceptance Criteria
-- [ ] `close-batch` no longer exists in the parser, the command code, the tests, the tool descriptions, or the skills, and `rg 'close-batch|cmd_close_batch'` finds nothing outside archived history.
+- [x] `close-batch` no longer exists in the parser, the command code, the tests, the tool descriptions, or the skills, and `rg 'close-batch|cmd_close_batch'` finds nothing outside archived history (Step 1; verified 2026-11-30, the subcommand is now rejected as an invalid choice).
 - [ ] One documented command surface updates Execution Status rows, covering the selections the current scripts provide.
 - [ ] Applying the same Notes update twice leaves the Notes cell unchanged.
 - [ ] Each remaining legacy script is a thin wrapper or is removed, and no skill references a removed script.
@@ -69,7 +69,7 @@ Do it as two reviewable steps. Step 1: remove `close-batch` completely (parser e
 - The shared parser itself (issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md) and the viewer (issues/20261130-094856_wiio002_workitem-view-tool.md).
 
 ## Dependencies
-- Step 1 (removing `close-batch`) has no dependency and can be done first.
+- Step 1 (removing `close-batch`) has no dependency and is done (2026-11-30).
 - Step 2 should follow issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md so it builds on the shared parser.
 - No open issue or in-flight plan targets these tools (checked on 2026-11-30).
 

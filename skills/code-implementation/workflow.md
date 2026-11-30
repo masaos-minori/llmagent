@@ -531,10 +531,7 @@ Moving a procedure to `implementations/done/` before its Execution Status rows a
   work — leave it staged and include it when the change is committed
   (`skills/git-commit-and-sync/workflow.md` Phase 2). Pass `--commit` only when the
   procedure file must be committed on its own before the move.
-- Do not use `close-batch` in this workflow. After checking only that no row is `Pending`, it sets every row of every
-  procedure and of the owning Plan to `Completed` and overwrites their timestamps (`cmd_close_batch`): a `Blocked`
-  row would become `Completed`, and Plan rows that no procedure covers would be closed. Close each cycle with
-  `close-implementation` and update the Plan as described under Plan Execution
+- Close each cycle with `close-implementation` and update the Plan as described under Plan Execution
   Status update below, or close and update the Plan in one verified call with
   `tools/close_procedures_batch.py` (same section).
 - Direct command (fallback): `git mv implementations/{filename}.md
