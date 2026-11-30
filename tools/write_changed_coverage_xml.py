@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/coverage_xml_changed.py
+"""tools/write_changed_coverage_xml.py
 
 Write `coverage.xml` for the changed `scripts/**/*.py` files only.
 
@@ -10,7 +10,7 @@ the run to about 0.3 s. When no `scripts/` file changed, the full report is
 written instead so `coverage.xml` always exists for `diff-cover`.
 
 Usage:
-    uv run python tools/coverage_xml_changed.py [--base master] [--all] [--dry-run]
+    uv run python tools/write_changed_coverage_xml.py [--base master] [--all] [--dry-run]
 
 Exit codes: 0 report written (or dry-run), 2 git or coverage failure.
 """
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cmd = build_command(files)
     scope = f"{len(files)} changed file(s)" if files else "full report"
-    print(f"coverage_xml_changed: {scope}")
+    print(f"write_changed_coverage_xml: {scope}")
     if args.dry_run:
         print(" ".join(cmd))
         return EXIT_OK

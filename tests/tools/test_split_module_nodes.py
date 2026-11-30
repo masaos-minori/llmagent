@@ -1,4 +1,4 @@
-"""Tests for tools/module_nodes.py: measure, extract, and compare."""
+"""Tests for tools/split_module_nodes.py: measure, extract, and compare."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from tools import module_nodes
-from tools.module_nodes import _extract_lines, main, measure
+from tools import split_module_nodes
+from tools.split_module_nodes import _extract_lines, main, measure
 
 SAMPLE = '''\
 import os
@@ -38,12 +38,12 @@ GAMMA_TEXT = "def gamma():\n    return 3\n"
 
 
 def _forbidden_run(*args: object, **kwargs: object) -> None:
-    raise AssertionError("module_nodes must not run a real subprocess in tests")
+    raise AssertionError("split_module_nodes must not run a real subprocess in tests")
 
 
 @pytest.fixture(autouse=True)
 def _no_real_git(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(module_nodes, "run_git", _forbidden_run)
+    monkeypatch.setattr(split_module_nodes, "run_git", _forbidden_run)
 
 
 def _write(tmp_path: Path, name: str, text: str) -> Path:
@@ -63,7 +63,7 @@ def _fake_git(
             ["git", *args], 0, stdout=old_source, stderr=""
         )
 
-    monkeypatch.setattr(module_nodes, "run_git", fake_run)
+    monkeypatch.setattr(split_module_nodes, "run_git", fake_run)
     return calls
 
 

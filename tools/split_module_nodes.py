@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""tools/module_nodes.py — Measure, move, and verify top-level nodes for Path C module splits.
+"""tools/split_module_nodes.py — Measure, move, and verify top-level nodes for Path C module splits.
 
 Merged from measure_module_nodes.py, extract_module_nodes.py and compare_moved_nodes.py,
 which were three steps of one workflow: size the clusters, move them, prove the move
 changed nothing.
 
 Usage:
-    uv run python tools/module_nodes.py measure <src> [--min N] [--json]
-    uv run python tools/module_nodes.py extract --src SRC --dest DEST \
+    uv run python tools/split_module_nodes.py measure <src> [--min N] [--json]
+    uv run python tools/split_module_nodes.py extract --src SRC --dest DEST \
         [--name NAME ...] [--range START-END ...] [--dedent]
-    uv run python tools/module_nodes.py compare --old-src PATH --new-src PATH \
+    uv run python tools/split_module_nodes.py compare --old-src PATH --new-src PATH \
         --name NAME [--name NAME ...] [--old-class CLASS] [--old-rev REV] [--param P ...]
 
 measure: report the 1-based line span and encoded byte size of every top-level node, so a

@@ -231,7 +231,7 @@ Audit basis (2026-10-24): for each section name, `rg -F` over
 
 (b) Must stay filled, with the consumer that reads each:
 - `Scope`: Dependencies (`skills/plan-to-implementation-procedure/workflow.md` Step 2); the
-  `Depends on` lines are read by `tools/plan_dependency_order.py`.
+  `Depends on` lines are read by `tools/compute_plan_dependency_order.py`.
 - `Background`, `Requirements`, `Acceptance Criteria`, `Assumptions`, `Risks`: corrected or
   extended by `plan-to-implementation-procedure` Step 3a; `Assumptions` records overlap
   judgments; `Risks` holds the blast radius (`rules/toolchain.md`); `Requirements` and

@@ -4,7 +4,7 @@
 Takes a pass timestamp (the prefix of the generated file names) and runs, for
 every `implementations/` document whose name starts with it:
 
-  1. `tools/stale_detector.py` — cited lines and symbols still resolve in source.
+  1. `tools/detect_stale_references.py` — cited lines and symbols still resolve in source.
   2. `tools/check_workitem_structure.py --file` — required template sections.
 
 Both gates are run per document by `skills/plan-to-implementation-procedure/`
@@ -31,7 +31,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = REPO_ROOT / "tools"
 
-STALE_DETECTOR = TOOLS_DIR / "stale_detector.py"
+STALE_DETECTOR = TOOLS_DIR / "detect_stale_references.py"
 STRUCTURE_CHECKER = TOOLS_DIR / "check_workitem_structure.py"
 MARKER = TOOLS_DIR / "mark_procedure_new_symbols.py"
 
@@ -55,7 +55,7 @@ def run(cmd: list[str]) -> tuple[int, str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run stale_detector and check_workitem_structure for every "
+        description="Run detect_stale_references and check_workitem_structure for every "
         "document of one procedure pass."
     )
     parser.add_argument("timestamp", help="Pass timestamp prefix, e.g. 20261124-122732")
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
         code, out = run([sys.executable, str(STALE_DETECTOR), str(path)])
         if code != 0:
-            failed.append(f"{rel}: stale_detector\n{out}")
+            failed.append(f"{rel}: detect_stale_references\n{out}")
         code, out = run([sys.executable, str(STRUCTURE_CHECKER), "--file", str(path)])
         if code != 0:
             failed.append(f"{rel}: check_workitem_structure\n{out}")

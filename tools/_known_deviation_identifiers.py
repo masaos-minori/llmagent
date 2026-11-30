@@ -2,7 +2,7 @@
 """tools/_known_deviation_identifiers.py — UNK-/NC- identifier resolution
 helpers for `check_known_deviation_sync.py` (rule 6, GV-022).
 
-Split out by `tools/module_nodes.py` when the checker's rule set exceeded the
+Split out by `tools/split_module_nodes.py` when the checker's rule set exceeded the
 24576 B module-size gate. Imported only by `check_known_deviation_sync.py`.
 """
 

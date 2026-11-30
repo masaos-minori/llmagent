@@ -1,4 +1,4 @@
-"""tools/plan_dependency_order.py
+"""tools/compute_plan_dependency_order.py
 Reads the Plan-to-Plan dependencies of the open Plans (`plans/*.md`, never
 `plans/done/`), builds the dependency graph, detects cycles, prints a recommended
 order, and reports each open Plan as `ready` or `gated` with the blocking item.
@@ -33,10 +33,10 @@ Never writes, renames, moves, or deletes anything and makes no network access.
 readiness is reported (it is not part of the order).
 
 Usage:
-    python tools/plan_dependency_order.py
-    python tools/plan_dependency_order.py --plan plans/20260101-000000_x_plan.md
-    python tools/plan_dependency_order.py --format json
-    python tools/plan_dependency_order.py --root <dir>
+    python tools/compute_plan_dependency_order.py
+    python tools/compute_plan_dependency_order.py --plan plans/20260101-000000_x_plan.md
+    python tools/compute_plan_dependency_order.py --format json
+    python tools/compute_plan_dependency_order.py --root <dir>
 
 Exit code: 0 on a completed run, including gated Plans, warnings, and cycles
 (report-only). 1 only for a missing `--plan` path or an unreadable `plans/` directory.

@@ -1,5 +1,5 @@
-"""tests/tools/test_plan_dependency_order.py
-Tests for tools/plan_dependency_order.py.
+"""tests/tools/test_compute_plan_dependency_order.py
+Tests for tools/compute_plan_dependency_order.py.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 import orjson
 import pytest
 
-import tools.plan_dependency_order as pdo
+import tools.compute_plan_dependency_order as pdo
 
 PLAN_A = "plans/20261101-000001_a_plan.md"
 PLAN_B = "plans/20261101-000002_b_plan.md"

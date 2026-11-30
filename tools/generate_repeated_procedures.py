@@ -20,7 +20,7 @@ The tool refuses, and writes nothing, when:
   row's own path and base name with `{path}` and `{name}`.
 
 After writing, `tools/check_workitem_structure.py --file` runs on every created
-document and its result is printed. `tools/stale_detector.py` is still to be run on
+document and its result is printed. `tools/detect_stale_references.py` is still to be run on
 each document. `--dry-run` writes nothing, including the Plan's timestamp marker.
 
 Usage:
@@ -230,7 +230,7 @@ def run(
         return 0
     failed = sum(1 for doc in created if _structure_check(root, doc) != 0)
     print(
-        f"created {len(created)} document(s); run tools/stale_detector.py on each "
+        f"created {len(created)} document(s); run tools/detect_stale_references.py on each "
         "document next"
     )
     return 1 if failed else 0

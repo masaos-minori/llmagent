@@ -10,7 +10,7 @@ Extend the validation gate runner so that the implementation procedure staleness
 Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30); the original proposal (a new per-kind check entry point) was replaced by this issue after a decision on 2026-11-30. Verified against current master:
 - Confirmed (`Explicit in code`): `tools/_validation_gate_defs.py` already selects these work item checks from the changed files in fast mode: `check_workitem_structure` (issues, plans, procedures), `check_workitem_traceability`, and `check_plan_target_overlaps` (plans). The same checks run as pre-commit hooks (`workitem-structure`, `workitem-traceability`, `check-plan-target-overlaps`, `archived-procedure-status`).
 - Confirmed (`Explicit in code`): `audit_plan_target_paths` is in the gate table but only as a manual planning-time gate: it has no file patterns and takes a `<plan>` runtime placeholder, so the runner never selects it automatically.
-- Confirmed (`Explicit in code`): `tools/stale_detector.py` and `tools/check_evidence_freshness.py` have no gate and no pre-commit hook. `stale_detector.py` takes exactly one procedure path, and `check_evidence_freshness.py` takes a `check` or `record` subcommand and one document.
+- Confirmed (`Explicit in code`): `tools/detect_stale_references.py` and `tools/check_evidence_freshness.py` have no gate and no pre-commit hook. `detect_stale_references.py` takes exactly one procedure path, and `check_evidence_freshness.py` takes a `check` or `record` subcommand and one document.
 - Confirmed (`Explicit in code`): the runner's `__CHANGED_FILES__` token expands to every matched changed file inside a single command; there is no per-file invocation mode.
 - Confirmed (`Explicit in docs`): the staleness check is called by hand from the code-implementation and plan-to-implementation-procedure skills, and the evidence-freshness check from the code-implementation, issue-to-plan, and plan-to-implementation-procedure skills.
 - Confirmed (`Explicit in docs`): `finalize_procedures.py` (Plan-level coverage plus the per-procedure checks) is called by hand from plan-to-implementation-procedure; `check_plan_citations.py`, `verify_procedure_citations.py`, and `check_procedure_pass.py` are referenced by no skill.
@@ -22,13 +22,13 @@ Two checks that skills ask the operator to run by hand are not part of the gate 
 Putting them on the existing gate path gives early, uniform feedback without adding a tool, and keeps one place (the gate table, with its drift check) that lists the automated checks. This is a convenience and consistency improvement with no observed defect, so it is Low priority and should follow the shared parser work.
 
 ## Implementation Intent
-Add gate entries for the staleness check on changed procedures and for the evidence-freshness check on changed Plans, reusing the existing gate and drift conventions. Do not change either checker's rules. Because the runner expands `__CHANGED_FILES__` into one command and `stale_detector.py` accepts a single path, choose the smaller of two options when implementing: let the checker accept several paths, or add a per-file expansion to the runner; record the choice and its reason. Keep `finalize_procedures.py` as the Plan-level manual check.
+Add gate entries for the staleness check on changed procedures and for the evidence-freshness check on changed Plans, reusing the existing gate and drift conventions. Do not change either checker's rules. Because the runner expands `__CHANGED_FILES__` into one command and `detect_stale_references.py` accepts a single path, choose the smaller of two options when implementing: let the checker accept several paths, or add a per-file expansion to the runner; record the choice and its reason. Keep `finalize_procedures.py` as the Plan-level manual check.
 
 ## Target Files or Areas
 - tools/_validation_gate_defs.py, tools/run_validation_gates.py
-- tools/stale_detector.py (only if it must accept several paths), tools/check_evidence_freshness.py (only if its exit semantics need a documented gate mode)
+- tools/detect_stale_references.py (only if it must accept several paths), tools/check_evidence_freshness.py (only if its exit semantics need a documented gate mode)
 - rules/tool-gates.md (the "When to run which tool" rows), tools/TOOL_DESCRIPTIONS.md
-- tests/tools/test_run_validation_gates.py, tests/tools/test_stale_detector.py, tests/tools/test_check_evidence_freshness.py
+- tests/tools/test_run_validation_gates.py, tests/tools/test_detect_stale_references.py, tests/tools/test_check_evidence_freshness.py
 - skills/code-implementation/workflow.md, skills/plan-to-implementation-procedure/workflow.md, skills/issue-to-plan/workflow.md (steps that call the two checks by hand)
 
 ## Required Changes
@@ -79,4 +79,4 @@ Add only the gate wiring and the smallest fix for the single-path mismatch. Do n
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261130-094858
-- **Related target files**: `tools/_validation_gate_defs.py`, `tools/run_validation_gates.py`, `tools/stale_detector.py`, `tools/check_evidence_freshness.py`, `rules/tool-gates.md`, `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `tools/_validation_gate_defs.py`, `tools/run_validation_gates.py`, `tools/detect_stale_references.py`, `tools/check_evidence_freshness.py`, `rules/tool-gates.md`, `tools/TOOL_DESCRIPTIONS.md`

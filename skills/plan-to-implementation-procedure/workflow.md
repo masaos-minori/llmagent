@@ -53,7 +53,7 @@ Repository tools for this workflow (see `tools/TOOL_DESCRIPTIONS.md` for usage):
 - `tools/check_plan_target_overlaps.py` (Step 2, candidate overlaps between Frozen Plans).
 - `tools/finalize_procedures.py` (Step 3c and Step 4, the stale, structure, and coverage checks for a whole Plan).
 - `tools/generate_repeated_procedures.py` (Step 3c, one body template for rows with an identical `Change Responsibility`).
-- `tools/plan_dependency_order.py` (Step 2, ready or gated state of the Plan's dependencies; report-only).
+- `tools/compute_plan_dependency_order.py` (Step 2, ready or gated state of the Plan's dependencies; report-only).
 - `tools/amend_plan.py` (Step 3c, append an additional target file to the Frozen Plan and re-run its checks).
 - `tools/manage_workitem_stage.py close-plan` (Step 4, `git mv`-based archival move).
 
@@ -130,7 +130,7 @@ simultaneously.
     definition (`issue-to-plan` Step 6 ends `Blocked` while one remains). Report it and
     ask the user to resolve it in the Plan first.
   - The Plan's `Scope` lists a Dependency on another open Plan or Issue (including a fix
-    order against sibling plans). Run `uv run python tools/plan_dependency_order.py --plan
+    order against sibling plans). Run `uv run python tools/compute_plan_dependency_order.py --plan
     {plan_path}` and report its result: each blocking item (path and phase), each `Needs
     confirmation` line for a dependency it cannot resolve, and each `prose-dependency`
     warning. A `gated` result ends the cycle `Blocked`: report it and ask whether to
@@ -313,11 +313,11 @@ condition keeps its own document, and every other file keeps the one-file rule:
   - For rows with an identical `Change Responsibility`, `uv run python
     tools/generate_repeated_procedures.py {plan_path} --rows {paths} --body-template {file}`
     writes one document per row from one body template and refuses differing rows; run
-    `tools/stale_detector.py` on each document afterwards.
+    `tools/detect_stale_references.py` on each document afterwards.
   - Save the document as `implementations/{timestamp}_{seq}_{target_file_slug}.md`
     (naming per Workflow position above), using this pass's shared `timestamp` and
     this row's `seq`.
-  - After writing it, run `uv run python tools/stale_detector.py {document_path}` (the
+  - After writing it, run `uv run python tools/detect_stale_references.py {document_path}` (the
     same check `code-implementation` runs before executing a procedure, so a stale
     reference surfaces here instead of aborting that later cycle). For each mismatch, or
     for the whole Plan at once with `uv run python tools/finalize_procedures.py {plan_path}`:

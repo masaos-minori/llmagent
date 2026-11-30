@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import tools.finalize_procedures as fp
-from tools.stale_detector import StaleResult
+from tools.detect_stale_references import StaleResult
 
 PLAN_NAME = "20261127-000000_demo_plan.md"
 
@@ -237,7 +237,7 @@ def test_apply_edits_only_with_the_flag(
         _procedure("- constants: `MADE_HERE = 1` and `MADE_HERE`"), encoding="utf-8"
     )
     before = doc.read_text(encoding="utf-8")
-    key = ("stale_detector.py", "implementations/01_doc.md")
+    key = ("detect_stale_references.py", "implementations/01_doc.md")
     monkeypatch.setattr(fp, "run_check", Recorder({key: _stale_failure("MADE_HERE")}))
     plan = repo / "plans" / PLAN_NAME
     assert fp.main([str(plan), "--root", str(repo)]) == 1
@@ -258,7 +258,7 @@ def test_apply_never_edits_an_ambiguous_name(
     doc = repo / "implementations" / "01_doc.md"
     doc.write_text(_procedure("- the helper `mystery_name` appears"), encoding="utf-8")
     before = doc.read_text(encoding="utf-8")
-    key = ("stale_detector.py", "implementations/01_doc.md")
+    key = ("detect_stale_references.py", "implementations/01_doc.md")
     monkeypatch.setattr(
         fp, "run_check", Recorder({key: _stale_failure("mystery_name")})
     )

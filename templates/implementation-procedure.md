@@ -130,10 +130,10 @@ to the item.
     - Validation: {how to verify}
   ```
 
-  A document without companions omits the heading. `tools/stale_detector.py` and
+  A document without companions omits the heading. `tools/detect_stale_references.py` and
   `tools/check_workitem_traceability.py` read this section.
 - **Target file that this document creates** — write the word (new) in parentheses after
-  the backticked path in "Target file". `tools/stale_detector.py` then skips the
+  the backticked path in "Target file". `tools/detect_stale_references.py` then skips the
   existence check for that file, requires its containing directory to exist, reports a
   file that already exists, and skips line citations that resolve to it. A target that
   does not exist and is not marked is reported as stale.
@@ -162,7 +162,7 @@ to the item.
   companion, comma-separated and each backticked.
 - **Marking what the procedure creates** — when a procedure names a symbol or an import
   statement that it will create (it does not exist yet), write the name in backticks and
-  follow it with the word (new) in parentheses. `tools/stale_detector.py` skips the
+  follow it with the word (new) in parentheses. `tools/detect_stale_references.py` skips the
   existence check for such a name, while a name that is absent and not marked is reported
   as stale and aborts the cycle. Only an import statement at the start of a line is
   checked as an import, so a sentence that merely mentions an import is not.

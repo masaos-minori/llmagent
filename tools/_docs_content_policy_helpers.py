@@ -1,7 +1,7 @@
 """Shared helpers for the `check_docs_*` policy checkers.
 
 Leaf nodes extracted from `tools/check_docs_content_policy.py` by
-`tools/module_nodes.py extract`: the auto-generated guard-comment predicates
+`tools/split_module_nodes.py extract`: the auto-generated guard-comment predicates
 and the docs-tree file discovery types. Kept import-cycle free — this module
 depends only on the standard library, and the checkers import from it.
 """

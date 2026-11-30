@@ -1,5 +1,5 @@
-"""tests/tools/test_module_nodes_extract_atomic.py
-`module_nodes.py extract`: output identical on success, `--dry-run` writes nothing, and
+"""tests/tools/test_split_module_nodes_extract_atomic.py
+`split_module_nodes.py extract`: output identical on success, `--dry-run` writes nothing, and
 a failure at any point never loses moved code.
 """
 
@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from tools import _atomic_write, module_nodes
+from tools import _atomic_write, split_module_nodes
 
 SRC = "import os\n\n\ndef alpha():\n    return 1\n\n\ndef gamma():\n    return 3\n"
 DEST_OLD = "def old():\n    return 0\n"
@@ -35,7 +35,7 @@ def _files(tmp_path: Path, dest_text: str | None) -> tuple[Path, Path]:
 
 
 def _extract(src: Path, dest: Path, *extra: str) -> int:
-    return module_nodes.main(
+    return split_module_nodes.main(
         ["extract", "--src", str(src), "--dest", str(dest), "--name", "alpha", *extra]
     )
 
@@ -173,7 +173,7 @@ def test_failed_restore_reports_both_paths_and_keeps_the_moved_code(
     def failing_restore(*_: object, **__: object) -> None:
         raise OSError("restore failed")
 
-    monkeypatch.setattr(module_nodes, "atomic_write_text", failing_restore)
+    monkeypatch.setattr(split_module_nodes, "atomic_write_text", failing_restore)
 
     assert _extract(src, dest) == 1
 
@@ -193,7 +193,7 @@ def test_decorated_node_moves_with_decorator_atomically(
     src.write_text(SRC_DECORATED, encoding="utf-8")
 
     assert (
-        module_nodes.main(
+        split_module_nodes.main(
             ["extract", "--src", str(src), "--dest", str(dest), "--name", "alpha"]
         )
         == 0

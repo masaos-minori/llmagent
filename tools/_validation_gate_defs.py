@@ -377,13 +377,13 @@ ROUTING_GATES: tuple[Gate, ...] = (
         patterns=("plans/**", "implementations/**"),
     ),
     Gate(
-        name="plan_dependency_order",
+        name="compute_plan_dependency_order",
         command=(
             (
                 "uv",
                 "run",
                 "python",
-                "tools/plan_dependency_order.py",
+                "tools/compute_plan_dependency_order.py",
                 "--plan",
                 "<path>",
             ),

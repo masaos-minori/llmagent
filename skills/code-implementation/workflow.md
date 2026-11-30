@@ -25,7 +25,7 @@ below still requires the full inspection that rule describes):
 | `tools/set_execution_status.py` | 3-6, 7 | Mark selected rows (`--step 1,4`) or every row (`--all`) of one procedure `Completed`, stamp Started/Completed, set Notes from `--note STEP:TEXT`; it overwrites the status of every selected row, so select only rows that were carried out |
 | `tools/close_procedure.sh` | 7 | Mark every row of one procedure `Completed` for a date, then archive it with `close-implementation` (stages the rename, no commit); it completes every row, so use it only when every step of the procedure was carried out |
 | `tools/close_procedures_batch.py` | 7 | Verified batch close: archive with renames staged, update the Plan's `Work Items Created` rows, mark named Plan steps `Completed` on verified evidence (Step 7 "Plan Execution Status update") |
-| `tools/plan_dependency_order.py` | 1 | Report-only ready or gated state of the procedure's Source plan |
+| `tools/compute_plan_dependency_order.py` | 1 | Report-only ready or gated state of the procedure's Source plan |
 | `tools/amend_plan.py` | Allowed file operations | Append a file outside the procedure scope to the Frozen Plan and re-run its checks |
 | `ruff format`, `ruff check` | 3e | Formatting and lint |
 | `mypy` / `pyright` | 3e | Type checking |
@@ -152,7 +152,7 @@ This policy changes only when to ask the user, not what needs confirmation.
   or close, branch or commit state, file existence), run the check that answers it —
   `uv run python tools/manage_workitem_stage.py list` or `show` for work-item stage,
   `git status --short` and `git log --oneline @{u}..HEAD` for git state, `ls` or Read for
-  file existence, `tools/stale_detector.py` for staleness — and adopt the single action the
+  file existence, `tools/detect_stale_references.py` for staleness — and adopt the single action the
   state determines. Ask only when two or more valid actions remain.
 - **Batching**: consolidate all genuinely open decisions of one cycle into one question.
   The batch-level decision in Multi-file processing ("ask the user whether to continue") is
@@ -198,7 +198,7 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 `implementations/done/`.
 - **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): load `skills/code-implementation/workflow-edge.md` and follow its "Step 1 edge cases" section.
 - **Gated check**: read the procedure's `Source plan` (the `plans/` or `plans/done/` path) and
-  run `uv run python tools/plan_dependency_order.py --plan {plan_path}`. If the Plan is
+  run `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`. If the Plan is
   `gated`, or a pending row's Notes start with `Gated:`, report `Gated: {file} - {blocking
   item}` and do not start the procedure; this ends the cycle for this file without
   `Blocked`, and the batch continues with the next target. If the tool reports `ready`
@@ -231,7 +231,7 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 Before proceeding to implementation, verify that the procedure's referenced code
 constructs still exist in the current source.
 
-Run `uv run python tools/stale_detector.py {proc_path}` where `{proc_path}` is
+Run `uv run python tools/detect_stale_references.py {proc_path}` where `{proc_path}` is
 the repository-relative path to the implementation procedure file (e.g.,
 `implementations/20260916-232443_01_scripts_agent_orchestrator.py.md`). The tool reads
 the procedure document, extracts cited line ranges, symbol names, import paths, and

@@ -1,4 +1,4 @@
-"""tools/stale_detector.py
+"""tools/detect_stale_references.py
 
 Lightweight stale detection for implementation procedures.
 
@@ -7,7 +7,7 @@ Before executing a procedure, verify that the code constructs it references
 If they do not, mark the procedure as stale and skip execution.
 
 Uses simple regex/string matching against the cited line ranges specified in
-the procedure document — avoids AST parsing as specified in the issue.
+the procedure document, without AST parsing.
 Any single mismatch constitutes "stale"; the procedure cannot be reliably
 executed if even one referenced construct is missing.
 

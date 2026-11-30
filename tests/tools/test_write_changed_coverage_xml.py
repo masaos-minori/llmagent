@@ -1,5 +1,5 @@
-"""tests/tools/test_coverage_xml_changed.py
-Unit tests for tools/coverage_xml_changed.py in temporary git repositories.
+"""tests/tools/test_write_changed_coverage_xml.py
+Unit tests for tools/write_changed_coverage_xml.py in temporary git repositories.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import tools.coverage_xml_changed as cxc
+import tools.write_changed_coverage_xml as cxc
 
 
 def _git(repo: Path, *args: str) -> None:

@@ -61,7 +61,7 @@ class TestUnmarkedLines:
 
 
 class TestPrintMark:
-    """A name stale_detector does not report as missing is refused."""
+    """A name detect_stale_references does not report as missing is refused."""
 
     def test_refuses_an_existing_symbol(
         self,

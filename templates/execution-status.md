@@ -37,7 +37,7 @@ Type options: Test / Code Change / Doc Change / Procedure / Issue
   apply to a resolution date (e.g. a structural non-issue), rather than leaving it
   blank.
 - Gated marker (procedure rows only): a procedure of a gated Plan (a Plan with an open
-  dependency, as reported by `tools/plan_dependency_order.py`) carries
+  dependency, as reported by `tools/compute_plan_dependency_order.py`) carries
   `Gated: {blocking path} phase {N or all} - {reason}` as the start of the Notes cell of
   its pending rows. Status stays `Pending` and no Status value is added: `Blocked` is for a
   row that started and hit a blocker. `plan-to-implementation-procedure` writes the

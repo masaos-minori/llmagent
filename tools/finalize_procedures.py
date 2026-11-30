@@ -6,7 +6,7 @@ For a Plan the tool runs, with each checker's default arguments and unchanged ex
 semantics:
 
 - `tools/check_workitem_structure.py --file <procedure>` per procedure;
-- `tools/stale_detector.py <procedure>` per procedure;
+- `tools/detect_stale_references.py <procedure>` per procedure;
 - `tools/check_workitem_traceability.py --plan-coverage <plan>` once.
 
 Every check runs even after a failure. Only failing rows are printed
@@ -208,7 +208,7 @@ def _checks_for(root: Path, doc: Path) -> list[CheckResult]:
     rel = doc.relative_to(root).as_posix()
     return [
         run_check(root, "check_workitem_structure.py", "--file", rel),
-        run_check(root, "stale_detector.py", rel),
+        run_check(root, "detect_stale_references.py", rel),
     ]
 
 

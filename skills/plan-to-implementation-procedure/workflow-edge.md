@@ -54,7 +54,7 @@ the same pass, breaking the "one shared timestamp per pass" guarantee.
 
 ### Step 3c: stale mismatch classification
 
-- Apply this to each mismatch `tools/stale_detector.py` reports for a document written in Step 3c. For each mismatch:
+- Apply this to each mismatch `tools/detect_stale_references.py` reports for a document written in Step 3c. For each mismatch:
   (1) a name, import, or target file this document creates — add `(new)` after it via `tools/mark_procedure_new_symbols.py`
   (see `templates/implementation-procedure.md` Notes); (2) a name that only a
   sibling procedure of this Plan marks `(new)` — the tool resolves a name declared by an

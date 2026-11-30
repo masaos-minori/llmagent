@@ -3,19 +3,19 @@
 
 `templates/implementation-procedure.md` requires that a name a procedure will
 create (it does not exist yet) is written in backticks followed by the marker
-`(new)`. `tools/stale_detector.py` skips exactly those marked names; an unmarked
+`(new)`. `tools/detect_stale_references.py` skips exactly those marked names; an unmarked
 name is checked against the current source and reported as `symbol_missing` when
 it is absent, which makes a procedure whose own new symbols are unmarked
 unexecutable under the code-implementation workflow's pre-execution gate.
 
 This tool closes that gap for a named procedure document:
 
-- `list` reports the symbol names `stale_detector` currently reports as missing,
+- `list` reports the symbol names `detect_stale_references` currently reports as missing,
   with the line numbers of their unmarked backticked occurrences, so the operator
   can confirm each one is a name the procedure (or a sibling procedure row)
   creates rather than a citation of existing source that has drifted.
 - `mark` inserts ` (new)` after the unmarked backticked occurrences of the names
-  the operator supplies. A name that `stale_detector` does not report as missing
+  the operator supplies. A name that `detect_stale_references` does not report as missing
   is refused: an existing symbol must never be declared new, because that would
   silence the check that protects it.
 
@@ -43,19 +43,19 @@ if __package__ in (None, ""):
 from tools._atomic_write import atomic_write_text
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-STALE_DETECTOR = ROOT_DIR / "tools" / "stale_detector.py"
+STALE_DETECTOR = ROOT_DIR / "tools" / "detect_stale_references.py"
 
-# Marker stale_detector recognizes, written after a backticked name.
+# Marker detect_stale_references recognizes, written after a backticked name.
 NEW_MARKER = " (new)"
 
-# One stale_detector mismatch line: "  - symbol_missing: Symbol 'name' not found in source"
+# One detect_stale_references mismatch line: "  - symbol_missing: Symbol 'name' not found in source"
 _MISSING_SYMBOL_RE = re.compile(
     r"Symbol '([A-Za-z_][A-Za-z0-9_]*)' not found in source"
 )
 
 
 def reported_missing_symbols(proc: Path) -> list[str]:
-    """Return symbol names stale_detector reports as missing, in first-seen order."""
+    """Return symbol names detect_stale_references reports as missing, in first-seen order."""
     completed = subprocess.run(
         [sys.executable, str(STALE_DETECTOR), str(proc)],
         capture_output=True,
@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     mark_parser.add_argument(
         "--all",
         action="store_true",
-        help="mark every name stale_detector reports as missing",
+        help="mark every name detect_stale_references reports as missing",
     )
     mark_parser.add_argument(
         "--dry-run", action="store_true", help="report without writing"

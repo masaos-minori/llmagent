@@ -1,6 +1,6 @@
-"""tests/tools/test_stale_detector.py
+"""tests/tools/test_detect_stale_references.py
 
-Unit tests for tools/stale_detector.py:
+Unit tests for tools/detect_stale_references.py:
 StaleResult dataclass and detection functions.
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.stale_detector import (
+from tools.detect_stale_references import (
     StaleResult,
     _check_before_blocks,
     _check_import_refs,
@@ -493,11 +493,11 @@ class TestCheckLineRefsFallbackHandling:
         source_lines = [""] * 10
         # Mock _find_scoped_path to return a path, but _load_scoped_source returns None
         monkeypatch.setattr(
-            "tools.stale_detector._find_scoped_path",
+            "tools.detect_stale_references._find_scoped_path",
             lambda *args: "scripts/agent/missing_file.py",
         )
         monkeypatch.setattr(
-            "tools.stale_detector._load_scoped_source",
+            "tools.detect_stale_references._load_scoped_source",
             lambda *args: None,
         )
         _check_line_refs(
@@ -513,11 +513,11 @@ class TestCheckLineRefsFallbackHandling:
         scoped_lines = [""] * 200  # 200 lines, so 149-163 is valid
         # Mock _find_scoped_path to return a path, and _load_scoped_source returns content
         monkeypatch.setattr(
-            "tools.stale_detector._find_scoped_path",
+            "tools.detect_stale_references._find_scoped_path",
             lambda *args: "scripts/agent/exists_file.py",
         )
         monkeypatch.setattr(
-            "tools.stale_detector._load_scoped_source",
+            "tools.detect_stale_references._load_scoped_source",
             lambda *args: "\n".join(scoped_lines),
         )
         _check_line_refs(
@@ -533,11 +533,11 @@ class TestCheckLineRefsFallbackHandling:
         scoped_lines = [""] * 50  # Only 50 lines, so 149-163 is invalid
         # Mock _find_scoped_path to return a path, and _load_scoped_source returns content
         monkeypatch.setattr(
-            "tools.stale_detector._find_scoped_path",
+            "tools.detect_stale_references._find_scoped_path",
             lambda *args: "scripts/agent/small_file.py",
         )
         monkeypatch.setattr(
-            "tools.stale_detector._load_scoped_source",
+            "tools.detect_stale_references._load_scoped_source",
             lambda *args: "\n".join(scoped_lines),
         )
         _check_line_refs(
