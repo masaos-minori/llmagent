@@ -1293,3 +1293,92 @@ def test_failures_only_option_parses() -> None:
 def test_run_validation_gates_stays_under_the_tools_size_gate() -> None:
     root = Path(__file__).resolve().parent.parent.parent
     assert (root / "tools" / "run_validation_gates.py").stat().st_size <= 24576
+
+
+# --- per-file checkers: detect_stale_references and check_evidence_freshness --------------
+
+
+def _gate_named(name: str) -> Gate:
+    return next(g for g in ROUTING_GATES if g.name == name)
+
+
+def _recording_runner(*returncodes: int) -> tuple[list[list[str]], object]:
+    """A fake runner that records each argv and yields ``returncodes`` in order."""
+    seen: list[list[str]] = []
+    inner = _runner_for(*returncodes)
+
+    def _run(
+        argv: list[str], env: dict[str, str] | None
+    ) -> subprocess.CompletedProcess:
+        seen.append(argv)
+        return inner(argv, env)
+
+    return seen, _run
+
+
+def test_expand_each_file_makes_one_command_per_matched_file() -> None:
+    from tools.run_validation_gates import EACH_CHANGED_FILE_SENTINEL, expand_each_file
+
+    command = ("uv", "run", "python", "tools/x.py", EACH_CHANGED_FILE_SENTINEL)
+    assert expand_each_file(command, ["a.md", "b.md"]) == [
+        ("uv", "run", "python", "tools/x.py", "a.md"),
+        ("uv", "run", "python", "tools/x.py", "b.md"),
+    ]
+    assert expand_each_file(command, []) == []
+    plain = ("uv", "run", "python", "tools/x.py")
+    assert expand_each_file(plain, ["a.md"]) == [plain]
+
+
+def test_stale_gate_selects_open_procedures_only() -> None:
+    gate = _gate_named("detect_stale_references")
+    assert (
+        gate.requires_context is False
+    )  # the each-file token is not a runtime placeholder
+    assert gate.checker_id == "detect_stale_references"
+    assert "detect_stale_references" in {
+        g.name for g in select_gates(["implementations/p.md"], MODE_FAST)
+    }
+    for path in ("implementations/done/p.md", "plans/p.md", "issues/i.md"):
+        assert "detect_stale_references" not in {
+            g.name for g in select_gates([path], MODE_FULL)
+        }
+
+
+def test_stale_gate_runs_once_per_changed_procedure() -> None:
+    gate = _gate_named("detect_stale_references")
+    seen, runner = _recording_runner(0)
+    changed = ["implementations/a.md", "implementations/b.md", "plans/p.md"]
+    assert run_gate(gate, changed_files=changed, runner=runner).status == "Pass"
+    assert [argv[-1] for argv in seen] == [
+        "implementations/a.md",
+        "implementations/b.md",
+    ]
+
+
+def test_stale_gate_failure_names_the_stale_file_and_stops() -> None:
+    gate = _gate_named("detect_stale_references")
+    seen, runner = _recording_runner(0, 1, 0)
+    changed = ["implementations/a.md", "implementations/b.md", "implementations/c.md"]
+    result = run_gate(gate, changed_files=changed, runner=runner)
+    assert result.status == "Fail"
+    assert result.detail == "exit code 1: implementations/b.md"
+    assert len(seen) == 2  # the third file is not run after the first failure
+
+
+def test_evidence_freshness_gate_is_manual_and_never_selected() -> None:
+    gate = _gate_named("check_evidence_freshness")
+    assert gate.patterns == ()
+    assert gate.requires_context is True  # `<plan>` is a runtime placeholder
+    assert gate.checker_id == "check_evidence_freshness:check"
+    for changed in (["plans/p.md"], ["implementations/p.md"], ["tools/x.py"]):
+        for mode in (MODE_FAST, MODE_FULL):
+            assert "check_evidence_freshness" not in {
+                g.name for g in select_gates(changed, mode)
+            }
+    assert run_gate(gate, runner=_runner_for(0)).status == "Not available"
+
+
+def test_new_gates_are_documented_in_the_routing_table() -> None:
+    cells = _parse_routing_run_cells(ROUTING_MD.read_text(encoding="utf-8"))
+    ids = {_checker_id_from_cell(cell) for cell in cells}
+    assert {"detect_stale_references", "check_evidence_freshness:check"} <= ids

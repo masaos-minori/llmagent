@@ -69,7 +69,8 @@ def _checker_id_from_command(argv: tuple[str, ...]) -> str:
     if not base:
         return tokens[0] if tokens else ""
     # Runtime marker, not an identity argument: gate/Run-cell/hook ids stay equal.
-    rest = [tok for tok in tokens[base_idx + 1 :] if tok != _CHANGED_FILES_SENTINEL]
+    markers = (CHANGED_FILES_SENTINEL, EACH_CHANGED_FILE_SENTINEL)
+    rest = [tok for tok in tokens[base_idx + 1 :] if tok not in markers]
     # A value flag (--type/--format/...) consumes the following token as its value; skip
     # those values when looking for a positional subcommand so "--type mcp" is not read as
     # the positional "mcp".
@@ -109,7 +110,22 @@ MODE_FULL = "full"
 _PLACEHOLDER_TOKEN_RE = re.compile(r"[<\[\]]|\.\.\.")
 
 # Placeholder the orchestrator expands to matching changed files at runtime.
-_CHANGED_FILES_SENTINEL = "__CHANGED_FILES__"
+CHANGED_FILES_SENTINEL = "__CHANGED_FILES__"
+# Placeholder for a checker that takes one path: the orchestrator runs the command once per
+# matched changed file with the token replaced by that file.
+EACH_CHANGED_FILE_SENTINEL = "__EACH_CHANGED_FILE__"
+
+
+def expand_each_file(
+    command: tuple[str, ...], matched: list[str]
+) -> list[tuple[str, ...]]:
+    """One command per matched file for a command with the each-file token; else `[command]`."""
+    if EACH_CHANGED_FILE_SENTINEL not in command:
+        return [command]
+    return [
+        tuple(path if tok == EACH_CHANGED_FILE_SENTINEL else tok for tok in command)
+        for path in matched
+    ]
 
 
 # argv token that names a tools/<name>.py the gate runs. Unanchored so it matches both
@@ -265,12 +281,28 @@ ROUTING_GATES: tuple[Gate, ...] = (
                 "python",
                 "tools/check_workitem_structure.py",
                 "--file",
-                _CHANGED_FILES_SENTINEL,
+                CHANGED_FILES_SENTINEL,
             ),
         ),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,
         patterns=("issues/*.md", "plans/*.md", "implementations/*.md"),
+    ),
+    # One path per run: the orchestrator runs it for each changed open procedure.
+    Gate(
+        name="detect_stale_references",
+        command=(
+            (
+                "uv",
+                "run",
+                "python",
+                "tools/detect_stale_references.py",
+                EACH_CHANGED_FILE_SENTINEL,
+            ),
+        ),
+        source=SOURCE_ROUTING,
+        mode=MODE_FAST,
+        patterns=("implementations/*.md",),
     ),
     # Commit-split classifier: `<path>` is a runtime placeholder, so it reports `Not available`.
     Gate(
@@ -718,6 +750,23 @@ ROUTING_GATES: tuple[Gate, ...] = (
         name="audit_plan_target_paths",
         command=(
             ("uv", "run", "python", "tools/audit_plan_target_paths.py", "<plan>"),
+        ),
+        source=SOURCE_ROUTING,
+        mode=MODE_FAST,
+        patterns=(),
+    ),
+    # Exit 1 (files to re-verify) is routine for an open Plan, so it is never diff-selected.
+    Gate(
+        name="check_evidence_freshness",
+        command=(
+            (
+                "uv",
+                "run",
+                "python",
+                "tools/check_evidence_freshness.py",
+                "check",
+                "<plan>",
+            ),
         ),
         source=SOURCE_ROUTING,
         mode=MODE_FAST,

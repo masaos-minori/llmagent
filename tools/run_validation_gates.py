@@ -50,6 +50,8 @@ if __package__ in (None, ""):
 from tools._tool_common import REPO_ROOT, run_git
 from tools._validation_gate_defs import (
     _TOOL_PY_RE,
+    CHANGED_FILES_SENTINEL,  # noqa: F401 — re-exported for tests/tools/test_run_validation_gates.py
+    EACH_CHANGED_FILE_SENTINEL,
     MODE_FAST,
     MODE_FULL,
     ROUTING_GATES,
@@ -57,6 +59,7 @@ from tools._validation_gate_defs import (
     SOURCE_TOOLCHAIN,  # noqa: F401 — re-exported for tests/tools/test_run_validation_gates.py
     Gate,
     _checker_id_from_command,
+    expand_each_file,
 )
 from tools._validation_gate_report import render_summary
 from tools._validation_gate_toolchain import (
@@ -91,9 +94,6 @@ _SELF_CHECKER_ID = Path(__file__).stem
 # A git ref handed to `git diff`: reject anything but alphanumerics, . _ / - so it cannot
 # be read as a git option.
 _REF_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
-# Non-placeholder token the ruff routing gate uses for the changed-file list; free of <,
-# [, ], ... so the gate stays auto-runnable (this tool substitutes the real paths).
-CHANGED_FILES_SENTINEL = "__CHANGED_FILES__"
 
 
 @dataclass(frozen=True)
@@ -297,21 +297,27 @@ def run_gate(
     env = _merge_env(gate.env)
     try:
         commands = gate.command
-        if changed_files is not None and any(
-            CHANGED_FILES_SENTINEL in cmd for cmd in gate.command
+        per_file = any(EACH_CHANGED_FILE_SENTINEL in cmd for cmd in gate.command)
+        if changed_files is not None and (
+            per_file or any(CHANGED_FILES_SENTINEL in cmd for cmd in gate.command)
         ):
             matched = [p for p in changed_files if _matches([p], gate.patterns)]
             commands = tuple(
-                _expand_changed_files(cmd, matched) for cmd in gate.command
+                each
+                for cmd in gate.command
+                for each in expand_each_file(
+                    _expand_changed_files(cmd, matched), matched
+                )
             )
         for cmd in commands:
             proc = effective_runner(_resolve_argv(cmd), env)
             if proc.returncode != 0:
+                detail = f"exit code {proc.returncode}"
                 return GateResult(
                     gate.name,
                     "Fail",
                     gate.display_command,
-                    f"exit code {proc.returncode}",
+                    f"{detail}: {cmd[-1]}" if per_file else detail,
                 )
     except FileNotFoundError as exc:
         return GateResult(
