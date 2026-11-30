@@ -185,6 +185,16 @@ def test_verify_reports_a_contract_module_with_no_citation(tmp_path: Path) -> No
     assert build.main(["--verify", str(doc)]) == 0
 
 
+def test_verify_reads_the_numbered_procedure_step_form(tmp_path: Path) -> None:
+    doc = _prepare(tmp_path, MODULE_WITHOUT_PYTEST, citation_step=True)
+    assert build.main(["--verify", str(doc)]) == 0
+    doc.write_text(
+        doc.read_text(encoding="utf-8").replace("2. Add", "- 2. Add"),
+        encoding="utf-8",
+    )
+    assert build.main(["--verify", str(doc)]) == 0
+
+
 def test_no_procedure_is_a_usage_error() -> None:
     with pytest.raises(SystemExit):
         build.main([])

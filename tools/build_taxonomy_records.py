@@ -14,10 +14,10 @@ definition. A record that no longer matches the module is reported rather than a
 `apply_test_taxonomy_markers.py` refuses it at the same point and a batch run writes nothing when
 any record fails. Module paths are read relative to the current directory, as the records name them.
 
-`--verify` reports the facts for each procedure instead of building a records file, so a procedure
-can be corrected before its record is applied. It adds the citation claim: for a `contract` procedure,
-whether the module text already carries an accepted citation, which `check_test_taxonomy.py` reads the
-same way.
+`--verify` reports the facts without building a records file, so a procedure can be corrected before
+its record is applied. It adds the citation claim: for a `contract` procedure, whether the module text
+already carries an accepted citation, which `check_test_taxonomy.py` reads the same way, compared with
+the procedure's `Add the REQ-... citation clause` step.
 
 Procedure line format (the form `render_template.py` renders):
 
@@ -58,7 +58,7 @@ import tools.check_test_taxonomy as taxonomy
 RECORD_RE = re.compile(r"^- Records record: `(?P<record>[^`]*)`", re.MULTILINE)
 TARGET_RE = re.compile(r"^### Target file\n`(?P<target>.*)`\n", re.MULTILINE)
 CITATION_STEP_RE = re.compile(
-    r"^\d+\.\s+Add the `REQ-\d+` citation clause", re.MULTILINE
+    r"^(?:- )?\d+\.\s+Add the `REQ-\d+` citation clause", re.MULTILINE
 )
 REQUIRED_FIELDS = ("path", "pytestmark")
 
