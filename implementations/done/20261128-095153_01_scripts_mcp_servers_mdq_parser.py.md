@@ -12,8 +12,8 @@ Make `scripts/mcp_servers/mdq/parser.py` state the fence-content exclusion in it
 
 - The documented exclusion is the plan default (plan UNK-01): fence content stays out of the searchable section body. This row states it; it does not change it, because the issue excludes behavior changes.
 - The exclusion is implemented at lines 107-110 (`if in_fence:` then `continue`), so the statement describes existing behavior rather than a planned behavior.
-- `tools/check_docstrings_baseline.txt` line 186 records `mcp_servers/mdq/parser.py` as `empty description`; the change adds content to the description, so the entry stays valid and the docstring gate stays green.
-- The module is 9551 B, below the 24576 B gate in `tools/check_module_size.py`.
+- `tools/check_docstrings_baseline.txt` line 186 records `mcp_servers/mdq/parser.py` as `empty description`; the change adds content to the description, so the entry stays valid and the docstring gate stays green. Verified 20261130: the baseline entry is at line 186 and `check_docstrings.py` reports no new violation.
+- The module is 11189 B, below the 24576 B gate in `tools/check_module_size.py` (Step 3b correction 20261130: the plan's Predictable-fallout note records 9551 B, which is the size at plan time; the current size is 11189 B. Both are below the gate, so the conclusion is unchanged).
 
 ## Design decisions
 
@@ -29,7 +29,7 @@ Make `scripts/mcp_servers/mdq/parser.py` state the fence-content exclusion in it
 `scripts/mcp_servers/mdq/parser.py`
 
 ### Procedure
-1. In the Supported Markdown features list (lines 9-16), add one bullet after the fenced-code bullet (line 11) that states the section-body exclusion.
+1. In the Supported Markdown features list (heading at line 9, bullets lines 10-19; Step 3b correction 20261130: the procedure recorded 9-16, which was the list at plan time — the frontmatter bullet now spans lines 15-18), add one bullet after the fenced-code bullet (line 11) that states the section-body exclusion.
 
 ### Method
 
@@ -76,10 +76,10 @@ Make `scripts/mcp_servers/mdq/parser.py` state the fence-content exclusion in it
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Assertions live in row 08; this row adds none |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this row: the documentation change is row 06 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-142131 | 20261130-142131 | Plan Phase 2 Step 3b corrections applied before writing: recorded size 9551 B is 11189 B at current HEAD, and the recorded feature-list range 9-16 is heading line 9 with bullets 10-19. Bullet inserted after line 11 with the plan's wording. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | Assertions live in row 08; this row adds none N/A for this row: assertions live in row 08; this row adds none. Targeted run tests/mcp_servers/mdq/test_parser.py + test_mdq_service.py 91 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-142131 | 20261130-142131 | check_docstrings OK (263 grandfathered, baseline entry line 186 unchanged); check_module_size OK; ruff format/check clean; check_docs_consistency --domain mcp: no issues; full suite passes at the Phase 2 boundary; diff-cover N/A: docstring text only, no executable line changed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A for this row: the documentation change is row 06 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

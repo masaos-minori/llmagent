@@ -28,14 +28,15 @@ Make the `search_docs` and `grep_docs` descriptions state the supported Markdown
 `scripts/mcp_servers/mdq/mdq_tools.py`
 
 ### Procedure
-1. Rewrite the `search_docs` description (line 16) to name the supported subset and state that content inside a fence is not searchable.
-2. Rewrite the `grep_docs` description (line 234) with the same subset and the same exclusion.
+1. Rewrite the `search_docs` description, now at line 33, to name the supported subset and state that content inside a fence is not searchable. Step 3b correction 20261130: the position the procedure recorded at plan time is stale.
+2. Rewrite the `grep_docs` description, now at line 141 in the last entry of `TOOL_LIST`, with the same subset and the same exclusion. Step 3b correction 20261130: the recorded position is beyond the end of the module, which is 161 lines at current HEAD.
 
 ### Method
 
 - Wording is shared between the three sources so `AC-1` can be checked by reading them: "ATX headings and fenced code blocks; the searchable text is the section body, and content inside a fence is not part of it."
 - Order: row 08's golden tests first, then row 01's parser statement, then these descriptions (plan Phases 1 and 2).
-- Module size 10884 B, below the 24576 B gate; `tools/check_docstrings_baseline.txt` line 185 records this module as `missing separator`, which this change does not touch.
+- Module size is below the 24576 B gate (Step 3b correction 20261130: the procedure and the plan's Predictable-fallout note record a size measured at plan time; the module is 5946 B at current HEAD). The `check_docstrings_baseline.txt` entry for this module records `missing separator` and is not touched by this change — confirmed 20261130.
+- Pre-execution stale detection reported `line_out_of_bounds` against this module, which is why the two recorded positions were corrected above before writing; the user approved the correction and the procedure continued.
 
 ### Details
 
@@ -77,10 +78,10 @@ Make the `search_docs` and `grep_docs` descriptions state the supported Markdown
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan Phase 2 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Assertions live in row 08; this row adds none |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A for this row: the documentation change is row 06 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261130-142147 | 20261130-142147 | Plan Phase 2. Step 3b corrections applied before writing: the two descriptions are at line 33 and line 141, the positions the procedure recorded at plan time were stale, one of them beyond the end of the module, and the recorded size is 5946 B at current HEAD. Both descriptions carry the shared subset sentence and the fence clause. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A for this row: the fence assertions live in row 08; this row adds none. The two named modules plus the parser and service modules ran together: 110 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261130-142147 | 20261130-142147 | ruff format/check clean; check_docstrings OK (263 grandfathered, the `missing separator` baseline entry for this module unchanged); check_docs_consistency --domain mcp: no issues; full suite passes at the Phase 2 boundary; diff-cover N/A: description strings only, no executable line changed. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A for this row: the documentation change is row 06 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
