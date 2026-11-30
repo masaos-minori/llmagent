@@ -230,6 +230,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | implementations/20261130-115242_04_tests_tools_test_check_adr_structure.py.md | 2 | Procedure | Pending | — | — |
 | implementations/20261130-115242_05_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
 | implementations/20261130-115242_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| Move this Plan from `plans/done/` back to `Pending` because phases 1 and 2 are not implemented in the source, and keep it there until steps 1 to 3 run | 1, 2, 3 | Plan stage correction | Open | Repository owner | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
