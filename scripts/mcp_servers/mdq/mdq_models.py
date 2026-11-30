@@ -67,12 +67,6 @@ class ChunkRecord(TypedDict):
     indexed_at: float | None
 
 
-class ParsedSectionRequest(TypedDict):
-    """Request to parse a markdown file into sections."""
-
-    path: str
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Domain exceptions
 # ──────────────────────────────────────────────────────────────────────────────
@@ -384,19 +378,6 @@ class SearchResultItem(BaseModel):
     snippet: str
 
 
-class SearchDocsResponse(BaseModel):
-    """Response containing a list of search results."""
-
-    results: list[SearchResultItem]
-
-
-class GetChunkResponse(BaseModel):
-    """Response containing a chunk string and its heading hierarchy."""
-
-    chunk: str
-    headings: list[str]
-
-
 class OutlineHeading(BaseModel):
     """A single heading entry in an outline response."""
 
@@ -406,47 +387,6 @@ class OutlineHeading(BaseModel):
     chunk_id: str
     start_line: int
     end_line: int
-
-
-class OutlineResponse(BaseModel):
-    """Response containing document outline headings and optional staleness warning.
-
-    `stale_warning` carries one state name from `STALE_STATES`, not a free-form sentence, so
-    health and outline read the same wording source (REQ-004).
-    """
-
-    headings: list[OutlineHeading]
-    stale_warning: StaleState | None = None
-
-
-class IndexPathsResponse(BaseModel):
-    """Response confirming index paths were processed."""
-
-    message: str
-
-
-class RefreshIndexResponse(BaseModel):
-    """Response containing refresh operation counts and elapsed time."""
-
-    indexed_count: int
-    skipped_count: int
-    deleted_count: int
-    failed_count: int
-    elapsed_seconds: float
-
-
-class IndexMetadata(BaseModel):
-    """Placeholder for future index metadata fields."""
-
-    pass
-
-
-class StatsResponse(BaseModel):
-    """Response containing index statistics including document/chunk counts and metadata."""
-
-    document_count: int
-    chunk_count: int
-    index_metadata: IndexMetadata
 
 
 class GrepDocMatch(BaseModel):
@@ -463,12 +403,6 @@ class GrepDocMatch(BaseModel):
     line_number: int
     context_before_lines: list[str] = Field(default_factory=list)
     context_after_lines: list[str] = Field(default_factory=list)
-
-
-class GrepDocsResponse(BaseModel):
-    """Response containing a list of grep match results."""
-
-    results: list[GrepDocMatch]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
