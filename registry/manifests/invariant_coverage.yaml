@@ -390,6 +390,28 @@ entries:
   status: Not verified
   timing: CI
 - adr: ADR-009
+  cadence: CI, and the dictionary drill at any Tokenizer or normalization change.
+  check_type: Unit Test
+  cited:
+  - tests/rag/ingestion/test_chunk_splitter.py::TestNormalizationFailureIngest::test_normalization_failure_produces_no_chunks
+  - tests/rag/ingestion/test_chunk_splitter.py::TestTokenizerIndependence::test_content_unchanged_across_normalization_settings
+  expected_evidence: the recorded real-dictionary failure drill with the chunk-directory
+    listing before and after.
+  gate: Non-Blocking
+  invariant: INV-05
+  status: Partial
+  timing: CI
+- adr: ADR-009
+  cadence: CI.
+  check_type: Integration Test
+  cited:
+  - tests/rag/test_fts_sync.py::TestDerivedTextNeverRestored::test_rebuild_leaves_content_unchanged
+  expected_evidence: the recorded rebuild before/after content comparison.
+  gate: Non-Blocking
+  invariant: INV-06
+  status: Partial
+  timing: CI
+- adr: ADR-009
   check_type: Integration Test
   cited:
   - tests/agent/services/test_rag_index_integrity.py::test_rebuild_fts_uses_coalesce
@@ -400,6 +422,16 @@ entries:
   status: Confirmed
   timing: CI
 - adr: ADR-009
+  cadence: CI, and the drill at any SplitMode or dictionary change.
+  check_type: Unit Test
+  cited:
+  - tests/rag/ingestion/test_chunk_splitter.py::TestTokenizerIndependence::test_content_unchanged_across_normalization_settings
+  expected_evidence: the recorded SplitMode or dictionary change drill.
+  gate: Non-Blocking
+  invariant: INV-08
+  status: Partial
+  timing: CI
+- adr: ADR-009
   check_type: Unit Test
   cited:
   - tests/rag/test_rag_pipeline.py::TestFormatChunksDesign2::test_real_normalized_content_attribute_excluded
@@ -407,6 +439,16 @@ entries:
   gate: Blocking
   invariant: INV-10
   status: Confirmed
+  timing: CI
+- adr: ADR-009
+  cadence: CI.
+  check_type: Unit Test
+  cited:
+  - tests/rag/ingestion/test_ingester.py::TestEmptyNormalizedContent::test_empty_normalized_content_stored_as_null
+  expected_evidence: a maintainer decision on scripts/db/store_impl.py.
+  gate: Non-Blocking
+  invariant: INV-11
+  status: Partial
   timing: CI
 - adr: ADR-012
   check_type: Unit/Integration Test

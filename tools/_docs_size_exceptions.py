@@ -138,7 +138,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # INV-04 row became Blocking / Partial with the three boundary-test node ids and the
     # Pipeline Mapping Summary entry moved to CI (pull request), Partial, growing the index
     # 47164 -> 47753; the ceiling equals the accepted size.
-    "adr_01_index.md": 47753,
+    # Re-accepted at 50216 (2026-11-30, adrr008 procedure 20261130-075437_05): the four ADR-009
+    # INV-05, INV-06, INV-08 and INV-11 rows became Non-Blocking / Partial with the new
+    # chunk-splitter, ingester, and fts-sync node ids, and the Pipeline Mapping Summary Partial
+    # row named them, growing the index 47753 -> 50216; the ceiling equals the accepted size.
+    "adr_01_index.md": 50216,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

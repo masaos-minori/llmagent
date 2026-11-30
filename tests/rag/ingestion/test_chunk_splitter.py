@@ -40,6 +40,46 @@ class _StubTokenizer:
         return []
 
 
+class _StubMorpheme:
+    """Fixed morpheme stand-in: part_of_speech()[0] is a value ja_stop_pos can drop."""
+
+    def __init__(self, pos: str, normalized: str) -> None:
+        self._pos = pos
+        self._normalized = normalized
+
+    def part_of_speech(self) -> list[str]:
+        return [self._pos]
+
+    def normalized_form(self) -> str:
+        return self._normalized
+
+
+class _FixedTokenizer:
+    """Tokenizer stub returning fixed morphemes for every text (no Sudachi)."""
+
+    def __init__(self, morphemes: list[_StubMorpheme]) -> None:
+        self._morphemes = morphemes
+
+    def tokenize(self, text: str, mode: object) -> list[_StubMorpheme]:
+        return list(self._morphemes)
+
+
+class _RaisingTokenizer:
+    """Tokenizer stub that raises RuntimeError, the shape Sudachi failure takes.
+
+    Only one marked text fails, so a single source in a multi-file run reaches the
+    TokenizationError conversion while the other sources still chunk (adrr008 REQ-001).
+    """
+
+    def __init__(self, fail_on: str) -> None:
+        self._fail_on = fail_on
+
+    def tokenize(self, text: str, mode: object) -> list[_StubToken]:
+        if self._fail_on in text:
+            raise RuntimeError("sudachi dictionary failure")
+        return []
+
+
 def _make_splitter(md_index_enable: bool = False) -> ChunkSplitter:
     """Build a real ChunkSplitter (no object.__new__) seeded via config.
 
@@ -248,7 +288,7 @@ def _make_ja_mixin(**kwargs: Any) -> ChunkJapaneseMixin:
         md_snippet_max_chars=600,
         md_index_enable=False,
         en_stopwords=frozenset(),
-        ja_stop_pos=frozenset(),
+        ja_stop_pos=frozenset(kwargs.get("ja_stop_pos", ())),
     )
     mixin._tokenizer = _StubTokenizer()
     return mixin
@@ -1917,3 +1957,108 @@ class TestRunAllAndMainExitStatus:
         (tmp_path / "chunk").mkdir(exist_ok=True)
         (tmp_path / "chunk" / "skipme-0000.json").write_bytes(orjson.dumps({}))
         assert cs.main() == 0
+
+
+# ── TestNormalizationFailureIngest (adrr008 REQ-001) ────────────────────────────
+
+_JA_FAILURE_PAGE = "これは正規化失敗マーカーを含む日本語の本文です。" * 20
+_JA_FAILURE_OTHER = "別の日本語の本文です。この側は正規化に成功します。" * 20
+
+
+class TestNormalizationFailureIngest:
+    """A tokenizer failure on the Japanese normalization path fails one source only.
+
+    Covers ADR-009 INV-05 / INV-08 (adrr008 REQ-001): the failing source writes no chunk
+    file, its pre-existing chunk series is untouched, and the other sources of the same
+    run are still processed with unchanged ``content``.
+    """
+
+    _FAIL_MARKER = "正規化失敗マーカー"
+
+    def test_normalization_failure_produces_no_chunks(self, tmp_path: Path) -> None:
+        src_page = tmp_path / "page.json"
+        src_other = tmp_path / "other.json"
+        src_page.write_bytes(
+            orjson.dumps(
+                _make_crawl_json(
+                    lang="ja", content=_JA_FAILURE_PAGE, url="http://example.com/page"
+                )
+            )
+        )
+        src_other.write_bytes(
+            orjson.dumps(
+                _make_crawl_json(
+                    lang="ja",
+                    content=_JA_FAILURE_OTHER,
+                    url="http://example.com/other",
+                )
+            )
+        )
+
+        control = _make_prune_splitter(tmp_path, max_chunk=600)
+        control_run = control.run_all(force=True)
+        assert control_run.processed == 2
+        before = _chunk_series(tmp_path / "chunk", "page")
+        assert before
+        before_bytes = {p.name: p.read_bytes() for p in before}
+        control_other_content = {
+            p.name: read_chunk_json(p).content
+            for p in _chunk_series(tmp_path / "chunk", "other")
+        }
+        assert control_other_content
+
+        injected = _make_prune_splitter(tmp_path, max_chunk=600)
+        with patch.object(injected, "_tokenizer", _RaisingTokenizer(self._FAIL_MARKER)):
+            result = injected.run_all(force=True)
+
+        assert result.failed == 1
+        assert result.skipped == 0
+        assert result.processed == 1
+        assert result.failures == {src_page: IngestionFailureReason.UNEXPECTED_FAILURE}
+        after = _chunk_series(tmp_path / "chunk", "page")
+        assert after == before
+        assert {p.name: p.read_bytes() for p in after} == before_bytes
+        assert list((tmp_path / "chunk").glob("*.json.tmp")) == []
+        assert {
+            p.name: read_chunk_json(p).content
+            for p in _chunk_series(tmp_path / "chunk", "other")
+        } == control_other_content
+
+
+# ── TestTokenizerIndependence (adrr008 REQ-002) ────────────────────────────────
+
+_JA_INDEPENDENCE_TEXT = "日本語の本文です。次の文も日本語です。" * 8
+
+
+class TestTokenizerIndependence:
+    """Normalization settings change the normalized text; the original text does not.
+
+    Covers ADR-009 INV-08 (adrr008 REQ-002): the original chunk text the LLM-facing
+    path reads is independent of the tokenizer's normalization settings.
+    """
+
+    _STOP_POS = "助詞"
+
+    def test_content_unchanged_across_normalization_settings(self) -> None:
+        morphemes = [
+            _StubMorpheme(self._STOP_POS, "は"),
+            _StubMorpheme("名詞", "日本語"),
+        ]
+        mixin_default = _make_ja_mixin(_min_chunk=20, _max_chunk=120)
+        mixin_filtered = _make_ja_mixin(
+            _min_chunk=20,
+            _max_chunk=120,
+            ja_stop_pos=frozenset({self._STOP_POS}),
+        )
+        with patch.object(mixin_default, "_tokenizer", _FixedTokenizer(morphemes)):
+            pairs_default = mixin_default._chunk_japanese(_JA_INDEPENDENCE_TEXT)
+        with patch.object(mixin_filtered, "_tokenizer", _FixedTokenizer(morphemes)):
+            pairs_filtered = mixin_filtered._chunk_japanese(_JA_INDEPENDENCE_TEXT)
+
+        assert len(pairs_default) >= 2
+        assert [original for original, _ in pairs_default] == [
+            original for original, _ in pairs_filtered
+        ]
+        norm_default = [norm for _, norm in pairs_default]
+        norm_filtered = [norm for _, norm in pairs_filtered]
+        assert norm_default != norm_filtered

@@ -162,5 +162,9 @@ class TestRealMatrixRegression:
         # 110 after 2026-11-29: adrr013 procedure 20261129-193507_01 turned the ADR-002 INV-04
         # row Blocking / Partial with the three config-isolation boundary-test node ids
         # (3 newly counted node ids).
+        # 114 after 2026-11-30: adrr008 procedure 20261130-075437_05 registered the ADR-009 INV-05,
+        # INV-06, INV-08 and INV-11 rows with the four new chunk-splitter, ingester, and fts-sync node
+        # ids (4 newly counted node ids; the node cited by both the INV-05 and INV-08 rows is
+        # deduplicated).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 110
+        assert len(helper.extract_cited_node_ids(lines)) == 114

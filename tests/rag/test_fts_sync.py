@@ -362,3 +362,85 @@ class TestFtsTriggerSync:
                     if rel not in allowlist:
                         offenders.append(rel)
         assert offenders == []
+
+
+class TestDerivedTextNeverRestored:
+    """rebuild_fts() never writes normalized text back into chunks.content.
+
+    Covers ADR-009 INV-06 (adrr008 REQ-003): the base-table rows are byte-identical
+    across a maintenance rebuild, while chunks_fts holds the derived text.
+    """
+
+    _JA_CONTENT = "こんにちは世界"
+    _JA_NORMALIZED = "こんにちは 世界"
+    _EN_CONTENT = "alpha beta gamma"
+    _CODE_CONTENT = "delta_iterator()"
+    _EN_TOKEN = "alpha"
+    _CODE_TOKEN = "delta"
+
+    def test_rebuild_leaves_content_unchanged(self, tmp_path: Path) -> None:
+        db_file = tmp_path / "rag.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(_FTS_SCHEMA_SQL)
+        for url, lang in (("http://a.com", "ja"), ("http://b.com", "en")):
+            conn.execute("INSERT INTO documents(url, lang) VALUES(?, ?)", (url, lang))
+        for chunk_index, content, normalized in (
+            (0, self._JA_CONTENT, self._JA_NORMALIZED),
+            (1, self._EN_CONTENT, None),
+            (2, self._CODE_CONTENT, None),
+        ):
+            conn.execute(
+                "INSERT INTO chunks(doc_id, content, normalized_content, chunk_index)"
+                " VALUES(?,?,?,?)",
+                (chunk_index + 1, content, normalized, chunk_index),
+            )
+        conn.commit()
+        before = conn.execute(
+            "SELECT rowid, chunk_index, content FROM chunks ORDER BY rowid"
+        ).fetchall()
+        assert len(before) == 3
+        assert (
+            before[0][2] == self._JA_CONTENT
+        )  # base row differs from its derived text
+        conn.close()
+
+        result = RagMaintenanceService(
+            _make_db_cfg(tmp_path, rag_name="rag.sqlite")
+        ).rebuild_fts()
+        assert result.chunks == 3
+        assert result.fts_rows == 3
+        assert result.verified is True
+
+        conn2 = sqlite3.connect(str(db_file))
+        after = conn2.execute(
+            "SELECT rowid, chunk_index, content FROM chunks ORDER BY rowid"
+        ).fetchall()
+        assert after == before  # no write-back of normalized text into content
+
+        # Index side, so the base-table equality above is not vacuous: the index holds
+        # the space-separated normalized form, not the original Japanese run.
+        ja_hits = sorted(
+            row[0]
+            for row in conn2.execute(
+                "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?",
+                (self._JA_NORMALIZED,),
+            ).fetchall()
+        )
+        assert ja_hits == [1]
+        unsegmented = conn2.execute(
+            "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?",
+            (self._JA_CONTENT,),
+        ).fetchall()
+        assert unsegmented == []
+        content_only_hits = [
+            sorted(
+                row[0]
+                for row in conn2.execute(
+                    "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?",
+                    (token,),
+                ).fetchall()
+            )
+            for token in (self._EN_TOKEN, self._CODE_TOKEN)
+        ]
+        assert content_only_hits == [[2], [3]]
+        conn2.close()

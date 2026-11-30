@@ -14,7 +14,8 @@ the node id named here is cited by procedure 05 and re-counted by procedure 07 i
 ## Assumptions
 
 - Line citations re-verified 2026-11-30 at `db652d4d4`: the canonical DDL block `_SCHEMA_SQL` starts at
-  `:37` (its explanatory comment at `:34-36`) and the four `COALESCE` triggers are inside the block,
+  `:37` (its explanatory comment at `:34-36`) and the three `COALESCE` triggers (`chunks_ai`,
+  `chunks_ad`, `chunks_au`; four `COALESCE` expressions) are inside the block,
   `_FakeSQLiteHelper` `:99` with its `begin_immediate()` context manager at `:127`, `_make_db` `:147`,
   `test_null_normalized_content_stored_as_null` `:290`, and the
   `TransactionManager(fake_db, DocumentManager(...), DocumentStore(...))` construction precedent at
@@ -72,8 +73,10 @@ the node id named here is cited by procedure 05 and re-counted by procedure 07 i
 #   conn, fake_db = _make_db()
 #   ... INSERT INTO documents ... ; conn.commit()
 #   prepared = PreparedChunk(doc_id=doc_id, chunk_index=0, content=<original ja text>,
-#                            normalized_content="", chunk_type="chunk", source_file="page-0001.json",
+#                            normalized_content="", chunk_type="text", source_file="page-0001.json",
 #                            embedding_blob=b"\x00\x01")
+#   (`chunk_type="chunk"`, as the precedent at :1351 uses, would trip
+#    `CHECK (chunk_type IN ('text', 'code'))` at :59 before the insert could be asserted.)
 #   tx_mgr = TransactionManager(fake_db, DocumentManager(fake_db),
 #                               DocumentStore(fake_db, DocumentManager(fake_db)))
 #   with fake_db.begin_immediate():
@@ -82,7 +85,9 @@ the node id named here is cited by procedure 05 and re-counted by procedure 07 i
 #   row = conn.execute("SELECT content, normalized_content FROM chunks").fetchone()
 #   assert row[1] is None                       # stored as SQL NULL, not the empty string
 #   assert row[0] == <original ja text>         # the original text is intact
-#   assert len(conn.execute("SELECT * FROM chunks_fts WHERE chunks_fts MATCH ?", ...).fetchall()) == 1
+#   assert len(conn.execute("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?", ...).fetchall()) == 1
+#   (the FTS5 table is external-content, so its implicit key column is `rowid`, and the
+#    `unicode61` tokenizer splits the sample at `。`, so the match term is one full run.)
 ```
 
 ### Details
@@ -97,7 +102,8 @@ the node id named here is cited by procedure 05 and re-counted by procedure 07 i
 ## Compatibility considerations
 
 - The cited node id becomes a matrix citation in procedure 05 and is counted by the pin procedure 07
-  re-measures; it must carry no skip-family marker (`tools/check_adr_invariant_matrix.py:104-161`).
+  re-measures; it must carry no skip-family marker (`_SKIP_MARKER_RE` at
+  `tools/check_adr_invariant_matrix.py:107`, enforced through `_marker_problem` at `:225-241`).
 - The ADR-009 body row for INV-11 (procedure 04) cites this file only, without `::node`, because a
   `path.py::node` citation added to an ADR body is an ERROR in `tools/check_adr_preservation.py`
   (`_TEST_REF_RE` requires `::`).
@@ -145,9 +151,9 @@ the node id named here is cited by procedure 05 and re-counted by procedure 07 i
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestEmptyNormalizedContent` (new) with the storage assertion | Pending | — | — | Row: REQ-004 |
-| 2 | Run the failure-proofing check named in the Validation plan | Pending | — | — | Record the temporary violation and its revert |
-| 3 | Run `pytest tests/rag` and ruff | Pending | — | — | |
+| 1 | Add `TestEmptyNormalizedContent` (new) with the storage assertion | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-004. Changed file: `tests/rag/ingestion/test_ingester.py` (only). Procedure corrected during Step 3: `chunk_type="chunk"` in the Method sketch -> `"text"` (`CHECK (chunk_type IN ('text','code'))` at `:59`), FTS key column `rowid` (external-content table), skip-marker citation corrected to `_SKIP_MARKER_RE` / `_marker_problem`, and "four COALESCE triggers" -> three triggers / four `COALESCE` expressions |
+| 2 | Run the failure-proofing check named in the Validation plan | Completed | 2026-11-30 | 2026-11-30 | Temporary violation: `scripts/rag/ingestion/transaction_commit.py:127` `pc.normalized_content or None` -> `pc.normalized_content`; `pytest -k EmptyNormalizedContent` -> 1 failed, `AssertionError: assert '' is None`; then `git checkout -- scripts/rag/ingestion/transaction_commit.py` (clean) |
+| 3 | Run `pytest tests/rag` and ruff | Completed | 2026-11-30 | 2026-11-30 | Targeted run passed: 45/45 in this file, 857/857 in `tests/rag`; ruff check and format clean; `check_mock_patch_targets.py` No findings. mypy direct on this file: 102 at HEAD -> 107, the 5 new lines are the same `_FakeSQLiteHelper` vs `SQLiteHelper` pattern the precedent at `:1359-1366` already produces; `tests/rag` is outside the mypy `files` gate (`pyproject.toml`). Batch end-of-batch full suite (one run for the whole adrr008 batch): 16976 passed, 4 skipped, 0 failed; diff-cover exit 0 with "No lines with coverage information in this diff" (N/A: no `scripts/` file changed) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

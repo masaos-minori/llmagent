@@ -1438,3 +1438,59 @@ class TestIntegrityErrorPropagation:
         # retryable: the group stays in chunk/ for the next run, nothing routed to failed/
         assert path.exists()
         assert not (tmp_path / "failed").exists()
+
+
+# ── TestEmptyNormalizedContent (adrr008 REQ-004) ───────────────────────────────
+
+
+class TestEmptyNormalizedContent:
+    """An empty normalized value is stored as SQL NULL, keeping its original content.
+
+    Covers ADR-009 INV-11 (adrr008 REQ-004) through the real `_insert_chunks_batch`
+    path against this module's canonical rag DDL (COALESCE triggers included).
+    """
+
+    _CONTENT = "日本語の本文です。続きます。"
+    _FTS_TOKEN = "日本語の本文です"
+
+    def test_empty_normalized_content_stored_as_null(self) -> None:
+        conn, fake_db = _make_db()
+        conn.execute(
+            "INSERT INTO documents (url, title, lang, chunking_strategy, fetched_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            ("https://example.com/doc", "Doc", "ja", "text", "2026-01-01T00:00:00Z"),
+        )
+        conn.commit()
+        doc_id: int = conn.execute("SELECT doc_id FROM documents").fetchone()[0]
+        prepared = PreparedChunk(
+            doc_id=doc_id,
+            chunk_index=0,
+            content=self._CONTENT,
+            normalized_content="",
+            chunk_type="text",
+            source_file="page-0001.json",
+            embedding_blob=b"\x00\x01",
+        )
+        tx_mgr = TransactionManager(
+            fake_db,
+            DocumentManager(fake_db),
+            DocumentStore(fake_db, DocumentManager(fake_db)),
+        )
+        with fake_db.begin_immediate():
+            assert tx_mgr._insert_chunks_batch(fake_db, [prepared]) == 1
+
+        row = conn.execute(
+            "SELECT content, normalized_content FROM chunks WHERE doc_id = ?",
+            (doc_id,),
+        ).fetchone()
+        assert row is not None
+        assert row[0] == self._CONTENT
+        assert row[1] is None
+
+        chunk_id: int = conn.execute("SELECT chunk_id FROM chunks").fetchone()[0]
+        fts_rows = conn.execute(
+            "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?",
+            (self._FTS_TOKEN,),
+        ).fetchall()
+        assert len(fts_rows) == 1
+        assert fts_rows[0][0] == chunk_id

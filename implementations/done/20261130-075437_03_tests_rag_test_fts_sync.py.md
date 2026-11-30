@@ -88,11 +88,15 @@ and counted by the pin procedure 07 re-measures, in the Phase 2 commit.
   `chunks_fts` while the base-table rows are read from `chunks`.
 - Only `tmp_path` paths are opened; `tests/conftest.py:443` and `:479-515` reject guarded production
   paths.
+- The fixture's `chunks` table (`:26-33`) has no `chunk_type` column, so the third row the Procedure
+  names a "code chunk" is represented by code-shaped `content` with `normalized_content` NULL; the
+  assertion does not depend on the column.
 
 ## Compatibility considerations
 
 - The cited node id becomes a matrix citation in procedure 05 and is counted by the pin procedure 07
-  re-measures; it must carry no skip-family marker (`tools/check_adr_invariant_matrix.py:104-161`).
+  re-measures; it must carry no skip-family marker (`_SKIP_MARKER_RE` at
+  `tools/check_adr_invariant_matrix.py:107`, enforced through `_marker_problem` at `:225-241`).
 - The ADR-009 body row for INV-06 (procedure 04) cites this file only, without `::node`, so
   `tools/check_adr_preservation.py` reports no `test citation added` finding.
 - No `scripts/` file is touched; `tools/check_module_size_baseline.txt` is unchanged.
@@ -140,9 +144,9 @@ and counted by the pin procedure 07 re-measures, in the Phase 2 commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestDerivedTextNeverRestored` (new) with the before/after content assertion | Pending | — | — | Row: REQ-003 |
-| 2 | Run the failure-proofing check named in the Validation plan | Pending | — | — | Record the temporary violation and its revert |
-| 3 | Run `pytest tests/rag` plus the index-integrity tests and ruff | Pending | — | — | |
+| 1 | Add `TestDerivedTextNeverRestored` (new) with the before/after content assertion | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-003. Changed file: `tests/rag/test_fts_sync.py` (only). Procedure corrected during Step 3: skip-marker citation replaced with `_SKIP_MARKER_RE` / `_marker_problem`, and a Details note added that the fixture's `chunks` table (`:26-33`) has no `chunk_type` column, so the "code chunk" row is code-shaped `content` with NULL `normalized_content` |
+| 2 | Run the failure-proofing check named in the Validation plan | Completed | 2026-11-30 | 2026-11-30 | Temporary violation: `UPDATE chunks SET content = COALESCE(normalized_content, content)` added at the top of `rebuild_fts` (`scripts/agent/services/rag_maintenance_service.py:71`); `pytest -k DerivedTextNeverRestored` -> 1 failed, `At index 0 diff: (1, 0, 'こんにちは 世界') != (1, 0, 'こんにちは世界')`; then `git checkout --` (clean). First attempt placed the UPDATE after `delete-all` and produced `sqlite3.DatabaseError: database disk image is malformed` (trigger `chunks_au` deleting index rows already dropped), so the UPDATE was moved before `delete-all` to model the write-back without index corruption |
+| 3 | Run `pytest tests/rag` plus the index-integrity tests and ruff | Completed | 2026-11-30 | 2026-11-30 | Targeted run passed: 9/9 in this file, 867/867 across `tests/rag` plus `tests/agent/services/test_rag_index_integrity.py`; ruff check and format clean. Batch end-of-batch full suite (one run for the whole adrr008 batch): 16976 passed, 4 skipped, 0 failed; diff-cover exit 0 with "No lines with coverage information in this diff" (N/A: no `scripts/` file changed) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

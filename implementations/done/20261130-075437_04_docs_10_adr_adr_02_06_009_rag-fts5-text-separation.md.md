@@ -142,8 +142,8 @@ rows, ceiling, pin, and manifest entries.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the four evidence rows and rewrite the Manual Review bullet | Pending | — | — | Row: REQ-005 |
-| 2 | Run the ADR checkers named in the Validation plan with procedures 01-03 and 05 applied | Pending | — | — | Record the preservation result, do not suppress it |
+| 1 | Append the four evidence rows and rewrite the Manual Review bullet | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-005. Changed file: `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` (only). The four rows follow the existing five-column shape; the existing `INV-10` row records `Blocking` as `Yes` (the Method block's `No` applies to the four new rows only). File 19676 -> 20486 B, below the 32768 B default ceiling |
+| 2 | Run the ADR checkers named in the Validation plan with procedures 01-03 and 05 applied | Completed | 2026-11-30 | 2026-11-30 | `check_adr_structure.py` exit 0; `check_adr_reference.py` exit 0; `check_adr_invariant_matrix.py` "No issues found"; `check_adr_preservation.py docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` "No issues found" (no invariant, reference, or citation change); `check_docs_structure.py "docs/**/*.md"` exit 0; `check_docs_content_policy.py` exit 0 with one pre-existing WARNING in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85` (unrelated). Recorded, not suppressed: the unscoped `check_adr_preservation.py` run reports 4 `test citation added` ERRORs and one cross-line backtick-span WARNING, all for `adr_01_index.md`'s four new matrix citations; that tool is not a pre-commit hook or CI step (`tools/_validation_gate_defs.py:578-589`, `rules/tool-gates.md:54`) and an intentional citation addition is the established precedent (`implementations/done/20261129-193507_01_docs_10_adr_adr_01_index.md.md`, `plans/done/20261129-175111_adrr013_adr002-inv04-gate-promotion.md:187`) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

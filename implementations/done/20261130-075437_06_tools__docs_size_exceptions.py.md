@@ -131,9 +131,9 @@ manifest entries that made the larger size necessary.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure `docs/10_adr/adr_01_index.md` after procedure 05's rows | Pending | — | — | Record the byte count here |
-| 2 | Replace the `:141` ceiling value and add the dated re-acceptance comment | Pending | — | — | Row: REQ-007 |
-| 3 | Run `check_docs_structure.py` and the two tools tests | Pending | — | — | |
+| 1 | Measure `docs/10_adr/adr_01_index.md` after procedure 05's rows | Completed | 2026-11-30 | 2026-11-30 | `wc -c` -> 50216 bytes (47753 -> 50216). Measured after procedure 05's final row text, i.e. after the `scripts/db/store_impl.py` backtick removal recorded in procedure 05's Blocker Log; an earlier draft of the rows measured 50222 and that value was replaced before the commit |
+| 2 | Replace the `:141` ceiling value and add the dated re-acceptance comment | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-007. Changed file: `tools/_docs_size_exceptions.py` (only): `"adr_01_index.md": 50216,` with the dated re-acceptance comment above it naming adrr008 and procedure 20261130-075437_05. Every other entry in `SIZE_EXCEPTIONS` unchanged |
+| 3 | Run `check_docs_structure.py` and the two tools tests | Completed | 2026-11-30 | 2026-11-30 | `check_docs_structure.py "docs/**/*.md"` -> "All checks passed" (exit 0, the `.github/workflows/governance-docs-consistency.yml:89` invocation); `wc -c docs/10_adr/adr_01_index.md` = 50216 = the recorded ceiling; `pytest tests/tools/test_check_docs_structure.py tests/tools/test_generate_reference_table.py -q` -> passed (126 passed together with `tests/test_run_cited_adr_tests.py`); `check_module_size.py` -> "OK - no new violations" |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

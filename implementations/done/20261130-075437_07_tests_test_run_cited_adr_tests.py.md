@@ -129,9 +129,9 @@ count.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure the unique cited-node count with the helper after procedures 01-05 land | Pending | — | — | Record the measured value here |
-| 2 | Append the dated re-pin comment and change the pinned integer | Pending | — | — | Row: REQ-007 |
-| 3 | Run the cited-node test and the CI runner | Pending | — | — | |
+| 1 | Measure the unique cited-node count with the helper after procedures 01-05 land | Completed | 2026-11-30 | 2026-11-30 | Measured 114 by calling `.github/run_cited_adr_tests.py`'s `extract_cited_node_ids()` over the updated `docs/10_adr/adr_01_index.md`; the four newly counted ids are `TestNormalizationFailureIngest::test_normalization_failure_produces_no_chunks`, `TestTokenizerIndependence::test_content_unchanged_across_normalization_settings`, `TestDerivedTextNeverRestored::test_rebuild_leaves_content_unchanged`, `TestEmptyNormalizedContent::test_empty_normalized_content_stored_as_null` |
+| 2 | Append the dated re-pin comment and change the pinned integer | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-007. Changed file: `tests/test_run_cited_adr_tests.py` (only): the dated comment appended inside the existing block after the `110 after 2026-11-29` entry, and `== 110` -> `== 114`. No other test in the file changed. The intermediate failure was not executed separately; the recorded evidence is the pre-edit measurement (114 measured against the 110 pinned at HEAD), which is the same assertion the test makes |
+| 3 | Run the cited-node test and the CI runner | Completed | 2026-11-30 | 2026-11-30 | `pytest tests/test_run_cited_adr_tests.py -q` -> 11 passed; `uv run python .github/run_cited_adr_tests.py` -> exit 0, "All 114 cited ADR invariant tests passed", with the four new nodes individually confirmed by a targeted pytest run (4 passed); `check_adr_invariant_matrix.py` -> "No issues found" |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -161,9 +161,9 @@ them; re-running `--manifests` after the revert reproduces the previous 64-entry
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Confirm procedures 04-07 are applied in the working tree | Pending | — | — | |
-| 2 | Run `generate_reference_table.py --manifests` | Pending | — | — | Row: REQ-007 |
-| 3 | Review the diff and run the drift checks | Pending | — | — | Four new entries, INV-07 and INV-10 bodies unchanged |
+| 1 | Confirm procedures 04-07 are applied in the working tree | Completed | 2026-11-30 | 2026-11-30 | All four confirmed before the generator run: ADR body rows and `### Manual Review` rewrite, four matrix rows plus the summary row, ceiling 50216, pin 114 |
+| 2 | Run `generate_reference_table.py --manifests` | Completed | 2026-11-30 | 2026-11-30 | Row: REQ-007. Changed file: `registry/manifests/invariant_coverage.yaml` (the only manifest whose content changed; the other 11 were rewritten byte-identical). Diff: 42 insertions, 0 deletions |
+| 3 | Review the diff and run the drift checks | Completed | 2026-11-30 | 2026-11-30 | The diff adds exactly four ADR-009 entries (`INV-05`, `INV-06`, `INV-08`, `INV-11`), each `gate: Non-Blocking`, `status: Partial`, with the cited node ids, `cadence` and `expected_evidence` extracted from procedure 05's cell markers; the `INV-07` and `INV-10` entry bodies are byte-identical and only shift position (`INV-05, INV-06, INV-07, INV-08, INV-10, INV-11`). `grep -c "^- adr:"` -> 68 (64 -> 68); `generate_reference_table.py --check` -> "No drift found"; re-running `--manifests` left the file md5-identical (generator idempotent); `check_adr_invariant_matrix.py` -> "No issues found"; `pytest tests/tools/test_generate_reference_table.py -q` -> passed. CI's own `git diff --exit-code registry/manifests/` (`.github/workflows/ci.yml:39`) holds only after the generated file is committed, which this batch does |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

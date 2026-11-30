@@ -224,6 +224,10 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 | The Index content is the same after an FTS rebuild | INV-07 | Regression | Yes | `tests/rag/test_fts_sync.py::TestFtsTriggerSync::test_fts_trigger_and_manual_rebuild_use_same_text_selection_rule`, `tests/rag/test_fts_sync.py::TestFtsTriggerSync::test_rebuild_fts_preserves_normalized_content_semantics`, `tests/agent/services/test_rag_index_integrity.py::test_rebuild_fts_uses_coalesce` |
 | `normalized_content` does not leak into the RAG Context Block | INV-02 | Integration | Yes | `tests/rag/test_rag_pipeline.py::TestFormatChunksDesign2::test_normalized_content_does_not_appear` |
 | AugmentStage outputs only `content` | INV-10 | Integration | Yes | `tests/rag/test_rag_pipeline_stage.py::TestAugmentStage::test_augment_stage_content_only_invariant` |
+| A normalization failure produces no chunk and leaves existing chunks unchanged | INV-05 | Unit | No | `tests/rag/ingestion/test_chunk_splitter.py` |
+| The original text is never restored from normalized text by a rebuild | INV-06 | Integration | No | `tests/rag/test_fts_sync.py` |
+| Tokenizer and normalization-setting changes do not change the original text | INV-08 | Unit | No | `tests/rag/ingestion/test_chunk_splitter.py` |
+| An empty normalized value is stored as NULL with its original content | INV-11 | Unit | No | `tests/rag/ingestion/test_ingester.py` |
 
 ### Startup Validation
 
@@ -247,7 +251,10 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 
 - Investigation of consistency-check mismatches
 - Consistency-check verification before deployment
-- INV-05, INV-06, INV-08, INV-11 have no dedicated automated test
+- INV-05, INV-06, INV-08 and INV-11 are covered by the automated rows above for the ingestion,
+  rebuild, and storage paths
+- Manual review still covers a real Sudachi dictionary failure, a SplitMode or dictionary change, and
+  the `scripts/db/store_impl.py` insert path that no production call site reaches
 
 ## Implementation Notes
 

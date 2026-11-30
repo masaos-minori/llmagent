@@ -235,13 +235,13 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four failure-focused test groups in `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_ingester.py`, and `tests/rag/test_fts_sync.py`, and prove each can fail | In Progress | 2026-11-30 | — | Rows 1-3; passes validation on its own |
-| 2 | Add the ADR-009 evidence rows, register the four matrix rows and the Pipeline Mapping Summary entry, re-accept `tools/_docs_size_exceptions.py`, re-pin `tests/test_run_cited_adr_tests.py`, regenerate `registry/manifests/invariant_coverage.yaml`, run the gate set, and file the maintainer decision items | In Progress | 2026-11-30 | — | Rows 4-8 land in one commit |
+| 1 | Add the four failure-focused test groups in `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_ingester.py`, and `tests/rag/test_fts_sync.py`, and prove each can fail | Completed | 2026-11-30 | 2026-11-30 | Rows 1-3; passes validation on its own. Procedures 01-03 implemented `TestNormalizationFailureIngest`, `TestTokenizerIndependence`, `TestEmptyNormalizedContent`, and `TestDerivedTextNeverRestored`; each group's failure-proofing violation was applied, observed as a failing test, and reverted with `git checkout --` (recorded in each procedure's Execution Status row 2) |
+| 2 | Add the ADR-009 evidence rows, register the four matrix rows and the Pipeline Mapping Summary entry, re-accept `tools/_docs_size_exceptions.py`, re-pin `tests/test_run_cited_adr_tests.py`, regenerate `registry/manifests/invariant_coverage.yaml`, run the gate set, and file the maintainer decision items | Completed | 2026-11-30 | 2026-11-30 | Rows 4-8 land in one commit. Body 19676 -> 20486 B; index 47753 -> 50216 B with the ceiling re-accepted at 50216; node count 110 -> 114; manifest 64 -> 68 entries. End-of-batch full suite: 16976 passed, 4 skipped; diff-cover exit 0 (`N/A`: no `scripts/` file changed); `run_validation_gates.py` fast mode: all gates Pass; `.github/run_cited_adr_tests.py` exit 0 with all 114 cited nodes passing. UNK-01 to UNK-04 filed below as Open maintainer items |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Procedure 05's matrix cells cited `scripts/db/store_impl.py` in backticks inside `Unverified scope:` / `Expected evidence:`, and `tools/check_adr_reference.py` (a pre-commit hook) requires every backticked `scripts/*.py` in a matrix row to carry a `# ADR-009` comment marker in that file (`tools/check_adr_reference.py:76`). `scripts/db/store_impl.py` is not a row of this Plan's frozen Implementation Target Files table, so adding the marker there was out of scope | Yes | 2026-11-30 | Maintainer decision 2026-11-30: the three mentions are recorded as plain text, not backticked citations, in `docs/10_adr/adr_01_index.md`; the rows' evidence stays the four cited test nodes, and the file stays named in the ADR body's `### Manual Review` bullet and in UNK-02 below. `check_adr_reference.py` then reports "No issues found"; the accepted index size is 50216 B |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -250,14 +250,14 @@ Table structure, status/type vocabulary, and general guidance: see
 | UNK-02 call-site audit for `scripts/db/store_impl.py` `chunk_insert()` and the INV-11 Confirmed claim | Step 2 | Follow-on work item | Open | Maintainer | — |
 | UNK-03 real-dictionary normalization-failure and SplitMode-change drill | Step 1 | Manual review evidence | Open | Maintainer | — |
 | UNK-04 governance ledger decision for a RAG Known Issue | Step 2 | Maintainer decision | Open | Maintainer | — |
-| implementations/20261130-075437_01_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-075437_02_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-075437_03_tests_rag_test_fts_sync.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261130-075437_04_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-075437_05_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-075437_06_tools__docs_size_exceptions.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-075437_07_tests_test_run_cited_adr_tests.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261130-075437_08_registry_manifests_invariant_coverage.yaml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261130-075437_01_tests_rag_ingestion_test_chunk_splitter.py.md | 1 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_02_tests_rag_ingestion_test_ingester.py.md | 1 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_03_tests_rag_test_fts_sync.py.md | 1 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_04_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 2 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_05_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_06_tools__docs_size_exceptions.py.md | 2 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_07_tests_test_run_cited_adr_tests.py.md | 2 | Procedure | Completed | — | archived 2026-11-30 |
+| implementations/20261130-075437_08_registry_manifests_invariant_coverage.yaml.md | 2 | Procedure | Completed | — | archived 2026-11-30 |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
