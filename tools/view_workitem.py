@@ -8,7 +8,9 @@ It never writes a file and never runs `git`.
 Usage:
     python tools/view_workitem.py list [--kind {issue,plan,implementation-procedure}]...
         [--dir {open,done,all}] [--prefix YYYYMMDD[-HHMMSS]] [--since YYYYMMDD]
-        [--target PATH] [--source-issue PATH] [--format {text,json}] [--root DIR]
+        [--target PATH] [--source-issue PATH] [--grep REGEX] [--format {text,json}]
+        [--root DIR]
+    python tools/view_workitem.py trace PATH [--format {text,json}] [--root DIR]
     python tools/view_workitem.py show PATH --section NAME [--format {text,json}]
         [--root DIR]
 
@@ -18,16 +20,28 @@ status (a plan's or procedure's Execution Status values), summary, target paths,
 never an error. `--target` keeps items whose target paths contain PATH as a substring;
 `--source-issue` keeps plans whose Traceability `Source issue` equals PATH.
 
+`--grep REGEX` keeps items whose file text matches the case-insensitive regular expression
+(after the other filters) and reports the first matching lines (`MAX_MATCHES`) with their
+line numbers; the JSON form adds a `matches` list per item.
+
+`trace PATH` prints the lineage of one work item, open or `done/` (the name is matched, not
+the directory): its ancestors (Plan, issue), then the item, then its descendants (Plans
+filed from an issue, procedures written for a Plan), with every directory searched. A
+parent that is empty or names nothing known is reported as `unknown`; nothing is inferred
+from file names. The JSON form gives `ancestors`, `descendants` (nested `children`), and
+`unresolved`.
+
 `show` prints the body of the section whose title is NAME (case-insensitive; a `## `
 section first, then `### `). The JSON form adds the section's table, when it has one.
 
-Exit codes: 0 success; 1 a file or directory is missing; 2 usage error; 3 the section is
-not found.
+Exit codes: 0 success; 1 a file or directory is missing (for `trace`, the work item is not
+found); 2 usage error (including an invalid `--grep` regex); 3 the section is not found.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -46,6 +60,7 @@ from tools._workitem_markdown import (
     target_rows,
 )
 from tools._workitem_status_table import status_summary
+from tools._workitem_trace import Lineage, Tree, build_lineage, find_item
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -63,6 +78,7 @@ _DIR_KINDS = {directory: kind for kind, directory in KIND_DIRS.items()}
 
 _TITLE_WINDOW = 8
 _SUMMARY_LIMIT = 160
+MAX_MATCHES = 3
 
 
 @dataclass(frozen=True)
@@ -170,6 +186,17 @@ def _keep(item: Item, args: argparse.Namespace) -> bool:
     return not (args.source_issue and item.source_issue != args.source_issue)
 
 
+def _grep_matches(root: Path, item: Item, pattern: re.Pattern[str]) -> list[dict]:
+    """The first `MAX_MATCHES` lines of the item's file that match, with line numbers."""
+    text = (root / item.path).read_text(encoding="utf-8", errors="replace")
+    found = [
+        {"line": number, "text": line.strip()[:_SUMMARY_LIMIT]}
+        for number, line in enumerate(text.splitlines(), start=1)
+        if pattern.search(line)
+    ]
+    return found[:MAX_MATCHES] if found else []
+
+
 def _item_line(item: Item) -> str:
     label = (
         (item.priority if item.kind == "issue" else item.status) or item.priority or "-"
@@ -184,14 +211,82 @@ def cmd_list(args: argparse.Namespace) -> int:
     if not root.is_dir():
         print(f"ERROR: root not found: {root}", file=sys.stderr)
         return EXIT_MISSING
+    pattern = None
+    if args.grep:
+        try:
+            pattern = re.compile(args.grep, re.IGNORECASE)
+        except re.error as exc:
+            print(f"ERROR: invalid --grep regex: {exc}", file=sys.stderr)
+            return EXIT_USAGE
     items = [item for item in collect(root, kinds, directories) if _keep(item, args)]
+    hits: dict[str, list[dict]] = {}
+    if pattern is not None:
+        for item in items:
+            if found := _grep_matches(root, item, pattern):
+                hits[item.path] = found
+        items = [item for item in items if item.path in hits]
     if args.format == "json":
         payload = [{**asdict(item), "targets": list(item.targets)} for item in items]
+        if pattern is not None:
+            for entry in payload:
+                entry["matches"] = hits[entry["path"]]
         sys.stdout.write(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode())
         sys.stdout.write("\n")
     else:
         for item in items:
             print(_item_line(item))
+            for match in hits.get(item.path, []):
+                print(f"    L{match['line']}: {match['text']}")
+    return EXIT_OK
+
+
+def _node(item: Item) -> dict:
+    return {**asdict(item), "targets": list(item.targets)}
+
+
+def _tree_json(nodes: Tree[Item]) -> list[dict]:
+    return [{**_node(item), "children": _tree_json(kids)} for item, kids in nodes]
+
+
+def _tree_lines(nodes: Tree[Item], depth: int) -> list[str]:
+    lines: list[str] = []
+    for item, kids in nodes:
+        lines.append("  " * depth + _item_line(item))
+        lines.extend(_tree_lines(kids, depth + 1))
+    return lines
+
+
+def _render_lineage(lineage: Lineage[Item], fmt: str) -> str:
+    if fmt == "json":
+        payload = {
+            "target": _node(lineage.target),
+            "ancestors": [_node(item) for item in lineage.ancestors],
+            "descendants": _tree_json(lineage.tree),
+            "unresolved": lineage.unresolved,
+        }
+        return orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode() + "\n"
+    lines: list[str] = []
+    if lineage.unresolved:
+        lines.append(f"(parent unknown: {lineage.unresolved})")
+    for depth, item in enumerate(lineage.ancestors):
+        lines.append("  " * depth + _item_line(item))
+    depth = len(lineage.ancestors)
+    lines.append("  " * depth + _item_line(lineage.target) + "  <== target")
+    lines.extend(_tree_lines(lineage.tree, depth + 1))
+    return "\n".join(lines) + "\n"
+
+
+def cmd_trace(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    if not root.is_dir():
+        print(f"ERROR: root not found: {root}", file=sys.stderr)
+        return EXIT_MISSING
+    items = collect(root, list(KIND_DIRS), ["open", "done"])
+    target = find_item(items, args.path)
+    if target is None:
+        print(f"ERROR: work item not found: {args.path}", file=sys.stderr)
+        return EXIT_MISSING
+    sys.stdout.write(_render_lineage(build_lineage(items, target), args.format))
     return EXIT_OK
 
 
@@ -260,10 +355,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--target", help="Keep items targeting a path containing it"
     )
     list_parser.add_argument("--source-issue", help="Keep plans filed from this issue")
+    list_parser.add_argument(
+        "--grep", help="Keep items whose text matches this regex (case-insensitive)"
+    )
+    trace_parser = sub.add_parser(
+        "trace", help="Print the issue -> plan -> procedure lineage of one work item"
+    )
+    trace_parser.add_argument("path")
     show_parser = sub.add_parser("show", help="Print one named section of a work item")
     show_parser.add_argument("path")
     show_parser.add_argument("--section", required=True)
-    for each in (list_parser, show_parser):
+    for each in (list_parser, show_parser, trace_parser):
         each.add_argument("--format", choices=("text", "json"), default="text")
         each.add_argument("--root", default=str(ROOT_DIR), help=argparse.SUPPRESS)
     return parser
@@ -271,7 +373,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return cmd_list(args) if args.command == "list" else cmd_show(args)
+    handlers = {"list": cmd_list, "show": cmd_show, "trace": cmd_trace}
+    return handlers[args.command](args)
 
 
 if __name__ == "__main__":

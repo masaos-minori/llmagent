@@ -407,3 +407,138 @@ def test_the_script_runs_directly(repo: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert "issues/20261101-100000_aaa001_alpha.md" in result.stdout
+
+
+# --- list --grep ---------------------------------------------------------------------
+
+
+def test_grep_keeps_matching_items_and_reports_the_matching_lines(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = _lines(repo, capsys, "--dir", "all", "--grep", "make the GAMMA")
+    assert _paths(lines)[0] == "plans/done/20261001-110000_plan.md"
+    assert len(lines) == 2
+    assert lines[1].strip() == "L2: - Make the gamma change."
+
+
+def test_grep_combines_with_the_other_filters(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = _lines(repo, capsys, "--dir", "all", "--kind", "issue", "--grep", "Change")
+    assert _paths(lines) == []
+
+
+def test_grep_reports_at_most_max_matches_lines(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = _lines(repo, capsys, "--kind", "plan", "--grep", "alpha")
+    assert len(lines) == 1 + vw.MAX_MATCHES
+
+
+def test_grep_json_adds_matches_only_when_grep_is_given(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert vw.main(["list", "--root", str(repo), "--format", "json"]) == vw.EXIT_OK
+    assert all("matches" not in e for e in orjson.loads(capsys.readouterr().out))
+    argv = ["list", "--root", str(repo), "--format", "json", "--grep", "Make beta"]
+    assert vw.main(argv) == vw.EXIT_OK
+    payload = orjson.loads(capsys.readouterr().out)
+    assert [e["path"] for e in payload] == ["issues/20261105-100000_aaa002_beta.md"]
+    assert payload[0]["matches"] == [{"line": 9, "text": "Make beta strict."}]
+
+
+def test_grep_with_an_invalid_regex_is_a_usage_error(repo: Path) -> None:
+    assert vw.main(["list", "--root", str(repo), "--grep", "("]) == vw.EXIT_USAGE
+
+
+# --- trace ---------------------------------------------------------------------------
+
+
+def _trace(repo: Path, capsys: pytest.CaptureFixture[str], path: str) -> list[str]:
+    assert vw.main(["trace", path, "--root", str(repo)]) == vw.EXIT_OK
+    return [line for line in capsys.readouterr().out.splitlines() if line]
+
+
+def test_trace_from_an_issue_lists_plan_and_procedure_below_it(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = _trace(repo, capsys, "issues/20261101-100000_aaa001_alpha.md")
+    assert [line.strip().split("  ")[0] for line in lines] == [
+        "issues/20261101-100000_aaa001_alpha.md",
+        "plans/20261102-110000_plan.md",
+        "implementations/20261103-120000_01_scripts_alpha.py.md",
+    ]
+    assert lines[0].endswith("<== target")
+    assert [len(line) - len(line.lstrip()) for line in lines] == [0, 2, 4]
+
+
+def test_trace_from_a_procedure_lists_its_plan_and_issue_above_it(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = _trace(
+        repo, capsys, "implementations/20261103-120000_01_scripts_alpha.py.md"
+    )
+    assert [line.strip().split("  ")[0] for line in lines] == [
+        "issues/20261101-100000_aaa001_alpha.md",
+        "plans/20261102-110000_plan.md",
+        "implementations/20261103-120000_01_scripts_alpha.py.md",
+    ]
+    assert lines[2].endswith("<== target")
+
+
+def test_trace_matches_by_file_name_across_open_and_done(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The plan names `issues/done/...legacy.md`; the target is given without `done/`.
+    lines = _trace(repo, capsys, "issues/20260801-100000_old001_legacy.md")
+    assert [line.strip().split("  ")[0] for line in lines] == [
+        "issues/done/20260801-100000_old001_legacy.md",
+        "plans/done/20261001-110000_plan.md",
+    ]
+
+
+def test_trace_reports_an_unresolvable_parent_as_unknown(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(repo, "implementations/20261106-100000_01_orphan.md", "## Goal\nx\n")
+    lines = _trace(repo, capsys, "implementations/20261106-100000_01_orphan.md")
+    assert lines[0] == "(parent unknown: empty)"
+    assert len(lines) == 2
+
+
+def test_trace_json_nests_children_and_lists_ancestors(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    argv = ["trace", "plans/20261102-110000_plan.md", "--format", "json"]
+    assert vw.main([*argv, "--root", str(repo)]) == vw.EXIT_OK
+    payload = orjson.loads(capsys.readouterr().out)
+    assert payload["target"]["path"] == "plans/20261102-110000_plan.md"
+    assert [a["path"] for a in payload["ancestors"]] == [
+        "issues/20261101-100000_aaa001_alpha.md"
+    ]
+    assert [c["path"] for c in payload["descendants"]] == [
+        "implementations/20261103-120000_01_scripts_alpha.py.md"
+    ]
+    assert payload["descendants"][0]["children"] == []
+    assert payload["unresolved"] == ""
+
+
+def test_trace_of_an_unknown_work_item_is_reported_as_missing(repo: Path) -> None:
+    argv = ["trace", "plans/20990101-000000_none.md", "--root", str(repo)]
+    assert vw.main(argv) == vw.EXIT_MISSING
+
+
+def test_trace_does_not_loop_on_a_cyclic_reference(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(
+        repo,
+        "plans/20261107-100000_a.md",
+        "## Goal\nx\n\n## Traceability\n- **Source issue**: plans/20261108-100000_b.md\n",
+    )
+    _write(
+        repo,
+        "plans/20261108-100000_b.md",
+        "## Goal\nx\n\n## Traceability\n- **Source issue**: plans/20261107-100000_a.md\n",
+    )
+    assert _trace(repo, capsys, "plans/20261107-100000_a.md")

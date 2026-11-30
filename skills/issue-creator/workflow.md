@@ -6,8 +6,7 @@ When Phase 2 decides to split the work into multiple issues, apply `rules/ai-exe
 Sequential Target Processing (Base): draft, verify (Phase 9), and generate the filename
 (Phase 10) for one issue completely before starting Phase 3 for the next — MUST NOT batch-draft
 several issues' Phase 3-8 content before running Phase 9/10 on any of them. This also
-prevents filename collisions, since Phase 10's uniqueness check sees each prior issue's file
-already written.
+prevents filename collisions: Phase 10's uniqueness check sees each prior issue's file.
 
 ## Batch mode
 
@@ -19,10 +18,10 @@ issue skips this section.
   Phases 3-10 stay per-issue and sequential (Multi-file processing is unchanged).
 - **Session notes**: record each result as a session note — the claim or file, the source
   evidence (path and symbol, or command), and the result (confirmed, refuted, or
-  `Needs confirmation`). The notes are not a repository artifact; do not write them to a file.
+  `Needs confirmation`). The notes are not a repository artifact; never write them to a file.
 - **Reuse**: each later draft cites the notes instead of re-reading a source. Re-read only
-  for a claim the notes do not cover, or for a file that changed since it was read. If
-  context compaction drops the notes, re-read the affected claim group once and re-note it.
+  a claim the notes do not cover or a file changed since it was read. If context compaction
+  drops the notes, re-read the affected claim group once and re-note it.
 - **Evidence rules unchanged**: Step 9a still runs per issue, and each draft's Background
   cites the notes' evidence.
 
@@ -111,8 +110,8 @@ Decide whether to split work into multiple issues or group it into one.
 - grouping would make review harder
 
 **Completed when**: every task from Phase 1's scope has been assigned to exactly one issue
-group, using the criteria above (grouping and splitting are mutually exclusive per pair of
-tasks — a pair matching a "Group" criterion is not also split, and vice versa).
+group, using the criteria above (a pair of tasks matching a "Group" criterion is not also split,
+and vice versa).
 
 ---
 
@@ -159,32 +158,33 @@ repository. Use `Unknown` if the exact file is not confirmed.
 
 **Sibling-issue check** — run this before filling Dependencies, in two tiers.
 
-Tier 1 lists candidates without reading bodies: the open issues under `issues/`, the
-in-flight plans under `plans/`, and the recently archived issues under `issues/done/` that
-touch the same files, tests, or failure group, identified by filename, title, summary line,
-Target Files, and keywords (reported by `list`). For example:
+Tier 1 lists candidates without reading bodies: open issues under `issues/`, in-flight
+plans under `plans/`, and recently archived issues under `issues/done/` that touch the same
+files, tests, or failure group, identified by filename, title, summary line, Target Files,
+and keywords (reported by `list`). For example:
 
 ```bash
 uv run python tools/view_workitem.py list --dir all --since <yyyymmdd> --target <target path>
+uv run python tools/view_workitem.py list --dir all --since <yyyymmdd> --grep "<keyword regex>"
 rg -l -F "<target path>" issues plans            # fallback without the viewer
 ```
 
-Tier 2 reads the full body only of candidates that share a target file or failure group. In
-batch mode, run tier 1 once for the union of the batch's target files and reuse its result
-for each issue.
+`--grep` matches body text; `trace <issue path>` shows that issue's plans and procedures.
 
-`issues/done/` is large (over a thousand files), so narrow it by the filename's timestamp
-prefix first; this skill treats the last 30 days as recent (a proposed window; widen it when
-the failure group is older). Record each overlapping open issue or plan as a Dependency with
+Tier 2 reads the full body only of candidates sharing a target file or failure group. In
+batch mode, run tier 1 once for the union of the batch's target files and reuse it per issue.
+
+`issues/done/` is large (over a thousand files): narrow it by filename timestamp prefix;
+the last 30 days count as recent (a proposed window; widen it for an older failure group). Record each overlapping open issue or plan as a Dependency with
 the fix order. Write each Dependency as the other item's repository-relative path, the
 direction (`depends on` or `blocks`), and the required order, because `issue-to-plan` looks
-dependencies up by path or slug (an `{id}` alone is not unique). When a sibling's fix may remove this issue's
-cause, state in `Background` that this issue must be re-verified against current source after
-the sibling is resolved. MUST NOT file an issue whose problem a sibling already fully covers:
+dependencies up by path or slug (an `{id}` alone is not unique). When a sibling's fix may
+remove this issue's cause, state in `Background` that this issue must be re-verified against
+current source after the sibling is resolved. MUST NOT file an issue whose problem a sibling already fully covers:
 in that case stop, do not write the file, and report the sibling's path to the user.
 
-**Dependencies** — other issues, plans, or external work this issue depends on, or
-that depend on it, including the siblings found above. Use `N/A: none` if there are none.
+**Dependencies** — other issues, plans, or external work this issue depends on or that
+depend on it, including the siblings found above. Use `N/A: none` if there are none.
 
 **Completed when**: the sibling-issue check has run and its result is recorded in
 Dependencies (or `N/A: none` because nothing overlaps), and Target Files or Areas, Required
@@ -430,11 +430,10 @@ Write the Phase 1-8 content into the file created by either path, replacing ever
   and reports lines kept verbatim from the template scaffold — the `# <Issue Title>` line,
   bullets holding a `{...}` placeholder, and the instruction sentences under each heading —
   as `template-leftover` findings. The validation gate and the `workitem-structure` hook run
-  the same check automatically on commit; running it here catches an unfilled leftover at
-  the step that produced it.
+  the same check on commit; running it here catches a leftover at the step that produced it.
 - The checker does not judge content, so the Phase 9c checklist still applies to the filled
-  text, and it only detects the template's own placeholder lines: braces that belong to the
-  issue's own content stay a manual judgment and are fine.
+  text; it detects only the template's own placeholder lines, so braces in the issue's own
+  content stay a manual judgment and are fine.
 
 ### Step 10.5: Report to the user
 

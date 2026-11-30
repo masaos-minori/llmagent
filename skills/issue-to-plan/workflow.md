@@ -104,14 +104,15 @@ archive directory `issues/done/`.
 ## Step 1b: Check for Existing Plans
 
 Before creating a new Plan, verify whether one already exists for this Issue, to prevent
-duplicate plans when multiple agents process the same Issue concurrently.
+duplicate plans from concurrent agents on one Issue.
 
 - Use a content-based check, not a filename glob (Plan filenames use the Plan-*generation*
-  timestamp, never the Issue's ID or timestamp): for the current Issue's
+  timestamp, not the Issue's): for the current Issue's
   repository-relative path (`{issue_path}`), search for an exact
   `- **Source issue**: {issue_path}` line inside the `## Traceability` section of any
   file in `plans/*.md` or `plans/done/*.md` (e.g.
-  `uv run python tools/view_workitem.py list --kind plan --dir all --source-issue {issue_path}`).
+  `uv run python tools/view_workitem.py list --kind plan --dir all --source-issue {issue_path}`;
+  `trace {issue_path}` adds its procedures).
 - **If a matching plan exists**: MUST NOT create a duplicate Plan, and MUST NOT edit the
   existing Plan. Record the existing plan's path in this cycle's report (Step 9's
   existing-Plan form below). Then branch on that Plan's state:
