@@ -16,6 +16,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` as `contract`: the p
 - `import pytest` is present, so the records record needs `add_import: false`.
 - Verified at current HEAD with `has_requirement_citation()`: the module carries the `REQ-004` citation at line 62, which is one of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text).
 - The existing `REQ-004` citation at line 62 is left as it is; this row writes the marker only.
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_error_taxonomy.py: carries the `REQ-004` citation at line 62, so the procedure's citation step is stale and the row writes the marker only.
 
 ## Design decisions
 
@@ -31,7 +32,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` as `contract`: the p
 
 ### Procedure
 1. Add `pytestmark = pytest.mark.contract` after the module-level import block.
-2. Add the `REQ-003` citation clause to the module docstring.
+2. Leave the docstring, the assertions, and the fixtures as they are: the `REQ-004` citation at line 62 is already an accepted form.
 
 ### Method
 
@@ -41,7 +42,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` as `contract`: the p
 ### Details
 
 - Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_error_taxonomy.py", "pytestmark": "contract", "add_import": false}`.
-- The citation clause names `REQ-003` in the module docstring, which is the form the checker reads from source text.
+- No citation clause is written; the module is judged by its marker plus the `REQ-004` citation it already carries.
 
 ## Compatibility considerations
 
@@ -64,7 +65,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` as `contract`: the p
 
 ## Completion criteria
 
-- The module carries exactly one taxonomy marker, `contract`, and the `REQ-003` citation (`AC-3`).
+- The module carries exactly one taxonomy marker, `contract`, and the `REQ-004` citation it already carries at line 62 (`AC-3`).
 
 ## Out of Scope
 

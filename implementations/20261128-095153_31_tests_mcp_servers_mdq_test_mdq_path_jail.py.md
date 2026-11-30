@@ -1,12 +1,12 @@
 ## Goal
 
-Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-closed path authorization is a documented security contract, and add the `REQ-003` citation the module currently lacks (`REQ-003`, `AC-3`).
+Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-closed path authorization is a documented security contract; the `REQ-003` citation the plan recorded as missing is present at current HEAD as the `REQ-002` citation at line 7 (`REQ-003`, `AC-3`).
 
 ## Scope
 **Release unit**: mdq-taxonomy-gate
 
 - One module-level `pytestmark` line is added; no assertion or fixture in the module changes.
-- The `REQ-003` citation clause is added to the module docstring.
+- No citation clause is written: the `REQ-002` citation the module already carries at line 7 is an accepted form, so this row is the marker line only.
 
 ## Assumptions
 
@@ -14,8 +14,9 @@ Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-close
 - `tests/mcp_servers/mdq` is not in `CLASSIFIED_AREAS` at current HEAD (`tools/check_test_taxonomy.py:66`, `in_classified_area()` matches by prefix), so this module is judged only after the classified-area addition. That addition is the same release unit (`mdq-taxonomy-gate`, plan Phases 4 and 5), so the markers and the gate land in one commit.
 - The marker is written through `tools/apply_test_taxonomy_markers.py` from a records JSON array (plan Phase 4); the tool places the marker after the module-level import block and writes nothing else, and it refuses a record whose `pytestmark` already exists or whose kind is not registered in `pyproject.toml`.
 - `import pytest` is present, so the records record needs `add_import: false`.
-- Verified at current HEAD with `has_requirement_citation()`: the module carries none of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text).
-- The citation names `REQ-003` because `docs/22_mcp/mcp_04_04_mdq.md` is not a Canonical Source Registry entry, so the doc path is not an accepted form (plan Assumptions); a requirement number is.
+- Verified at current HEAD with `has_requirement_citation()`: the module carries the `REQ-002` citation at line 7, which is one of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text), so no clause is needed.
+- The citation the module carries names `REQ-002`, the search-query boundary requirement; `docs/22_mcp/mcp_04_04_mdq.md` is not a Canonical Source Registry entry, so the doc path would not have been an accepted form on its own (plan Assumptions), and a requirement number is.
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_path_jail.py: carries the `REQ-002` citation at line 7, so the procedure's citation step is stale and the row writes the marker only.
 
 ## Design decisions
 
@@ -23,7 +24,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-close
 
 ## Alternatives considered
 
-- `N/A: one-line classification change; the plan names the marker and the citation.`
+- `N/A: one-line classification change; the plan names the marker, and the citation the plan expected to be absent is already present.`
 
 ## Implementation
 ### Target file
@@ -31,17 +32,17 @@ Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-close
 
 ### Procedure
 1. Add `pytestmark = pytest.mark.contract` after the module-level import block.
-2. Add the `REQ-003` citation clause to the module docstring.
+2. Leave the docstring, the assertions, and the fixtures as they are: the `REQ-002` citation at line 7 is already an accepted form.
 
 ### Method
 
 - Applied through `tools/apply_test_taxonomy_markers.py` from the batch records JSON array; the marker line is the only change the tool makes to the module.
-- The marker is placed after the import block, not in the docstring, so the module docstring stays the place the citation clause is written.
+- The marker is placed after the import block, not in the docstring, so the citation the module already carries is not touched.
 
 ### Details
 
 - Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_path_jail.py", "pytestmark": "contract", "add_import": false}`.
-- The citation clause names `REQ-003` in the module docstring, which is the form the checker reads from source text.
+- No citation clause is written; the module is judged by its marker plus the `REQ-002` citation it already carries.
 
 ## Compatibility considerations
 
@@ -64,7 +65,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_path_jail.py` as `contract`: fail-close
 
 ## Completion criteria
 
-- The module carries exactly one taxonomy marker, `contract`, and the `REQ-003` citation (`AC-3`).
+- The module carries exactly one taxonomy marker, `contract`, and the `REQ-002` citation it already carries (`AC-3`).
 
 ## Out of Scope
 

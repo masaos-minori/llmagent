@@ -1,12 +1,12 @@
 ## Goal
 
-Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: read-time re-authorization is a documented contract, and the citation the plan recorded as missing is present at current HEAD in the module text at line 218 (`REQ-003`, `AC-3`).
+Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: read-time re-authorization is a documented contract; the `REQ-003` citation the plan recorded as missing is present at current HEAD as the `REQ-002` citation at line 6 (`REQ-003`, `AC-3`).
 
 ## Scope
 **Release unit**: mdq-taxonomy-gate
 
 - One module-level `pytestmark` line is added; no assertion or fixture in the module changes.
-- No citation clause is written: the `REQ-002` citation at line 158 already satisfies what `tools/check_test_taxonomy.py` requires of a `contract` module, so this row is the marker line only.
+- No citation clause is written: the `REQ-002` citation at line 6 already satisfies what `tools/check_test_taxonomy.py` requires of a `contract` module, so this row is the marker line only.
 
 ## Assumptions
 
@@ -14,9 +14,10 @@ Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: r
 - `tests/mcp_servers/mdq` is not in `CLASSIFIED_AREAS` at current HEAD (`tools/check_test_taxonomy.py:66`, `in_classified_area()` matches by prefix), so this module is judged only after the classified-area addition. That addition is the same release unit (`mdq-taxonomy-gate`, plan Phases 4 and 5), so the markers and the gate land in one commit.
 - The marker is written through `tools/apply_test_taxonomy_markers.py` from a records JSON array (plan Phase 4); the tool places the marker after the module-level import block and writes nothing else, and it refuses a record whose `pytestmark` already exists or whose kind is not registered in `pyproject.toml`.
 - `import pytest` is present, so the records record needs `add_import: false`.
-- Verified at current HEAD with `has_requirement_citation()`: the module carries the `REQ-002` citation at line 218, which is one of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text).
-- The existing `REQ-002` citation at line 218 is left as it is; this row writes the marker only.
-- The module cites `plans/20260719-205532_plan.md` in its docstring. A `plans/` path is not an accepted form, so the `REQ-003` clause is what makes the module citable; the existing reference stays as prose.
+- Verified at current HEAD with `has_requirement_citation()`: the module carries the `REQ-002` citation at line 6, which is one of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text), so no clause is needed.
+- The existing `REQ-002` citation at line 6 is left as it is; this row writes the marker only.
+- The module cites `plans/20260719-205532_plan.md` in its docstring. A `plans/` path is not an accepted form, so the `REQ-002` citation at line 6 is what makes the module citable; the existing reference stays as prose.
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_read_authorization.py: carries the `REQ-002` citation at line 6, so the procedure's citation step is stale and the row writes the marker only.
 
 ## Design decisions
 
@@ -32,7 +33,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: r
 
 ### Procedure
 1. Add `pytestmark = pytest.mark.contract` after the module-level import block.
-2. Add the `REQ-003` citation clause to the module docstring.
+2. Leave the docstring, the assertions, and the fixtures as they are: the `REQ-002` citation at line 6 is already an accepted form.
 
 ### Method
 
@@ -42,7 +43,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: r
 ### Details
 
 - Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_read_authorization.py", "pytestmark": "contract", "add_import": false}`.
-- The citation clause names `REQ-003` in the module docstring, which is the form the checker reads from source text.
+- No citation clause is written; the module is judged by its marker plus the `REQ-002` citation it already carries.
 
 ## Compatibility considerations
 
@@ -65,7 +66,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_read_authorization.py` as `contract`: r
 
 ## Completion criteria
 
-- The module carries exactly one taxonomy marker, `contract`, and the `REQ-003` citation (`AC-3`).
+- The module carries exactly one taxonomy marker, `contract`, and the `REQ-002` citation it already carries at line 6 (`AC-3`).
 
 ## Out of Scope
 

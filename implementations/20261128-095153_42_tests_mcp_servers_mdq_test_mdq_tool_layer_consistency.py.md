@@ -1,12 +1,12 @@
 ## Goal
 
-Classify `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` as `contract`: the four-layer tool-definition guardrail is a documented contract, and add the `REQ-003` citation the module currently lacks (`REQ-003`, `AC-3`).
+Classify `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` as `contract`: the four-layer tool-definition guardrail is a documented contract; the `REQ-003` citation the plan recorded as missing is present at current HEAD, because the module names the Canonical Source Registry path `scripts/mcp_servers/` at line 13 (`REQ-003`, `AC-3`).
 
 ## Scope
 **Release unit**: mdq-taxonomy-gate
 
 - One module-level `pytestmark` line is added; no assertion or fixture in the module changes.
-- The `REQ-003` citation clause is added to the module docstring.
+- No citation clause is written: the registry path the module already names at line 13 is an accepted form, so this row is the marker line only.
 
 ## Assumptions
 
@@ -14,8 +14,9 @@ Classify `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` as `contract
 - `tests/mcp_servers/mdq` is not in `CLASSIFIED_AREAS` at current HEAD (`tools/check_test_taxonomy.py:66`, `in_classified_area()` matches by prefix), so this module is judged only after the classified-area addition. That addition is the same release unit (`mdq-taxonomy-gate`, plan Phases 4 and 5), so the markers and the gate land in one commit.
 - The marker is written through `tools/apply_test_taxonomy_markers.py` from a records JSON array (plan Phase 4); the tool places the marker after the module-level import block and writes nothing else, and it refuses a record whose `pytestmark` already exists or whose kind is not registered in `pyproject.toml`.
 - `import pytest` is absent today, so the records record needs `add_import: true`.
-- Verified at current HEAD with `has_requirement_citation()`: the module carries none of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text).
-- The citation names `REQ-003` because `docs/22_mcp/mcp_04_04_mdq.md` is not a Canonical Source Registry entry, so the doc path is not an accepted form (plan Assumptions); a requirement number is.
+- Verified at current HEAD with `has_requirement_citation()`: the module names the Canonical Source Registry path `scripts/mcp_servers/` at line 13, which is one of the accepted forms (requirement number, Accepted ADR path, issue path, or a Canonical Source Registry path named in the module text), so no clause is needed.
+- The plan recorded the citation as missing because the plan's Assumptions counted only a requirement number, an Accepted ADR path, or an issue path; the registry path the module names is an accepted form as well, and `docs/22_mcp/mcp_04_04_mdq.md` is not a registry entry, so the registry path is what the checker reads here.
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py: carries the `registry path scripts/mcp_servers/` citation at line 13, so the procedure's citation step is stale and the row writes the marker only.
 
 ## Design decisions
 
@@ -31,17 +32,17 @@ Classify `tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` as `contract
 
 ### Procedure
 1. Add `pytestmark = pytest.mark.contract` after the module-level import block.
-2. Add the `REQ-003` citation clause to the module docstring.
+2. Leave the docstring, the assertions, and the fixtures as they are: the Canonical Source Registry path `scripts/mcp_servers/` at line 13 is already an accepted form.
 
 ### Method
 
 - Applied through `tools/apply_test_taxonomy_markers.py` from the batch records JSON array; the marker line is the only change the tool makes to the module.
-- The marker is placed after the import block, not in the docstring, so the module docstring stays the place the citation clause is written.
+- The marker is placed after the import block, not in the docstring, so the registry path the module already names is not touched.
 
 ### Details
 
 - Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py", "pytestmark": "contract", "add_import": true}`.
-- The citation clause names `REQ-003` in the module docstring, which is the form the checker reads from source text.
+- No citation clause is written; the module is judged by its marker plus the registry path it already names.
 
 ## Compatibility considerations
 

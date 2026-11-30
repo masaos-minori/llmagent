@@ -13,9 +13,10 @@ Classify `tests/mcp_servers/mdq/test_mdq_config_error_degradation.py` as `contra
 - `contract` is the classification the plan records for this module.
 - `tests/mcp_servers/mdq` is not in `CLASSIFIED_AREAS` at current HEAD (`tools/check_test_taxonomy.py:66`, `in_classified_area()` matches by prefix), so this module is judged only after the classified-area addition. That addition is the same release unit (`mdq-taxonomy-gate`, plan Phases 4 and 5), so the markers and the gate land in one commit.
 - The marker is written through `tools/apply_test_taxonomy_markers.py` from a records JSON array (plan Phase 4); the tool places the marker after the module-level import block and writes nothing else, and it refuses a record whose `pytestmark` already exists or whose kind is not registered in `pyproject.toml`.
-- `import pytest` is absent today, so the records record needs `add_import: true`.
+- `import pytest` is present at line 22 at current HEAD, so the records record needs `add_import: false` (the row's evidence recorded it absent; see the preflight bullet below).
 - Verified at current HEAD with `has_requirement_citation()`: the module carries an accepted citation — requirement number REQ-004 — so the docstring is not changed.
 - The existing citation stays as it is; repointing it to the MDQ canonical doc is a separate decision (plan Risk).
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_config_error_degradation.py: `add_import` is corrected from `true` to false, because the module imports pytest at line 22 at current HEAD.
 
 ## Design decisions
 
@@ -40,7 +41,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_config_error_degradation.py` as `contra
 
 ### Details
 
-- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_config_error_degradation.py", "pytestmark": "contract", "add_import": true}`.
+- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_config_error_degradation.py", "pytestmark": "contract", "add_import": false}`.
 - No citation clause is written; the module is judged by its marker alone.
 
 ## Compatibility considerations

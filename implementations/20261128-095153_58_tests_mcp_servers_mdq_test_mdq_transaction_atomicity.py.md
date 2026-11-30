@@ -15,6 +15,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py` as `contract`
 - The marker is written through `tools/apply_test_taxonomy_markers.py` from the batch records JSON array (plan Phase 4); the tool places the marker after the module-level import block and writes nothing else, and it refuses a record whose `pytestmark` already exists or whose kind is not registered in `pyproject.toml`.
 - The module is one of the 12 under `tests/mcp_servers/mdq/` that the frozen table did not list; AC-3 names every module in the directory, so the row is an amendment rather than a re-scoped row.
 - `add_import` is true where `import pytest` is absent and false where it is present (checked 20261130 for each module).
+- Preflight verification (2026-11-30): tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py: `add_import` is corrected from `<true or false per the assumption above>` to false, because the module imports pytest at line 19 at current HEAD.
 
 ## Design decisions
 
@@ -39,7 +40,7 @@ Classify `tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py` as `contract`
 
 ### Details
 
-- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py", "pytestmark": "contract", "add_import": <true or false per the assumption above>}`.
+- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_transaction_atomicity.py", "pytestmark": "contract", "add_import": false}`.
 - No citation clause is written; the module is judged by its marker plus the citation it already carries.
 
 ## Compatibility considerations
