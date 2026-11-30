@@ -17,6 +17,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools._workitem_markdown import section_bounds
+
 _PATH_CELL_RE = re.compile(r"^[\w.-]+(?:/[\w.-]+)+$")
 _TEST_PATH_RE = re.compile(r"(?<![\w/.-])tests/[\w./-]+\.py(?![\w/-]|\.\w)")
 _CODE_SPAN_RE = re.compile(r"`[^`]*`")
@@ -44,15 +46,8 @@ def _blank_code_spans(line: str) -> str:
 
 def _section_range(lines: list[str], name: str) -> tuple[int, int]:
     """Body line range of `## name`, or (0, 0) when the section is absent."""
-    heading = f"## {name}"
-    for start, line in enumerate(lines):
-        if line.rstrip() == heading:
-            end = next(
-                (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-                len(lines),
-            )
-            return start + 1, end
-    return 0, 0
+    bounds = section_bounds(lines, f"## {name}")
+    return (0, 0) if bounds is None else (bounds[0] + 1, bounds[1])
 
 
 def _split_cells(line: str) -> list[tuple[str, int]]:

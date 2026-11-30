@@ -40,6 +40,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._workitem_markdown import target_rows
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IMPL_DIR = REPO_ROOT / "implementations"
 
@@ -64,19 +69,7 @@ class DocInfo(TypedDict):
 
 def parse_target_rows(plan_text: str) -> list[dict[str, str]]:
     """Return one dict per `Implementation Target Files` row, in table order."""
-    lines = plan_text.splitlines()
-    start = _section(lines, "## Implementation Target Files")
-    rows: list[dict[str, str]] = []
-    for line in lines[start + 1 :]:
-        if line.startswith("## "):
-            break
-        if not line.startswith("| ") or line.startswith("|---"):
-            continue
-        cols = [c.strip() for c in line.strip("|").split("|")]
-        if len(cols) < 7 or cols[0] == "File Path":
-            continue
-        rows.append({"seq": str(len(rows) + 1), "path": cols[0].strip("`")})
-    return rows
+    return [{"seq": str(row.seq), "path": row.path} for row in target_rows(plan_text)]
 
 
 def parse_phase_citations(plan_text: str) -> dict[str, list[int]]:

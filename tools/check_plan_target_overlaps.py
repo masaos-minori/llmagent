@@ -47,15 +47,15 @@ from pathlib import Path
 
 import orjson
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._workitem_markdown import target_rows
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PLANS_DIR = ROOT_DIR / "plans"
 
 _FREEZE_STATUS_RE = re.compile(r"(?m)^\*\*Freeze status\*\*:\s*(\S+)")
-_TARGET_FILES_HEADING_RE = re.compile(r"(?m)^## Implementation Target Files\s*$")
-_NEXT_HEADING_RE = re.compile(r"(?m)^## ")
-# A `templates/plan.md` target-file table row: 7 `|`-delimited cells, the
-# first non-empty and not the literal header/separator text.
-_TABLE_ROW_RE = re.compile(r"^\|(.+)\|\s*$")
 
 
 @dataclass
@@ -66,16 +66,6 @@ class PlanDocument:
     target_files: list[str]
 
 
-def _section_text(text: str, heading_re: re.Pattern[str]) -> str | None:
-    heading_match = heading_re.search(text)
-    if heading_match is None:
-        return None
-    section_start = heading_match.end()
-    next_heading = _NEXT_HEADING_RE.search(text, section_start)
-    section_end = next_heading.start() if next_heading else len(text)
-    return text[section_start:section_end]
-
-
 def extract_freeze_status(text: str) -> str | None:
     match = _FREEZE_STATUS_RE.search(text)
     return match.group(1) if match else None
@@ -83,36 +73,11 @@ def extract_freeze_status(text: str) -> str | None:
 
 def extract_target_file_rows(text: str) -> list[str]:
     """Return the `File Path` column of every real row in the
-    `Implementation Target Files` table (header and `|---|...` separator
-    rows, and rows with an empty/placeholder first cell, are skipped).
+    `Implementation Target Files` table (the header, the separator row, and rows with an
+    empty or placeholder path cell are skipped). A backticked path is unwrapped, so a
+    backticked row and a bare row for the same file count as one target.
     """
-    section_text = _section_text(text, _TARGET_FILES_HEADING_RE)
-    if section_text is None:
-        return []
-
-    paths: list[str] = []
-    for line in section_text.splitlines():
-        row_match = _TABLE_ROW_RE.match(line.strip())
-        if row_match is None:
-            continue
-        cells = [cell.strip() for cell in row_match.group(1).split("|")]
-        if not cells:
-            continue
-        first_cell = cells[0]
-        if not first_cell:
-            continue
-        # Normalize citation style: some Plans wrap the path cell in backticks.
-        # Without this, a backticked row and a bare row for the same file are
-        # treated as two different targets and real overlaps go undetected.
-        first_cell = first_cell.strip("`").strip()
-        if not first_cell:
-            continue
-        if first_cell == "File Path":
-            continue
-        if set(first_cell) <= {"-"}:
-            continue
-        paths.append(first_cell)
-    return paths
+    return [row.path for row in target_rows(text)]
 
 
 def discover_plan_documents(plans_dir: Path = PLANS_DIR) -> list[PlanDocument]:

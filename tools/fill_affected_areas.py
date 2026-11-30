@@ -43,6 +43,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_markdown import PLACEHOLDER_CELLS, split_cells, target_rows
 from tools.amend_plan import Refusal, _first_cell, _row, _section, _table
 from tools.check_module_size import DEFAULT_LIMIT
 
@@ -65,9 +66,6 @@ DELETE_LEAD_RE = re.compile(
 )
 DELETE_LABEL_RE = re.compile(r"^[\W_]*delete\b\s*([:(\u2014-]|$)")
 
-_CELL_SPLIT = re.compile(r"(?<!\\)\|")
-_PLACEHOLDER_FIRST_CELLS = {"", "—", "-", "–"}
-
 
 @dataclass(frozen=True)
 class Target:
@@ -82,10 +80,6 @@ class Computed:
     churn: str
     bus: str
     deploy: str
-
-
-def _cells(line: str) -> list[str]:
-    return [c.strip() for c in _CELL_SPLIT.split(line.strip().strip("|"))]
 
 
 def is_create(text: str) -> bool:
@@ -118,15 +112,7 @@ def change_kind(responsibility: str) -> str:
 
 def parse_targets(lines: list[str]) -> list[Target]:
     """Read the `Implementation Target Files` rows (path and responsibility)."""
-    start, end = _section(lines, "## Implementation Target Files")
-    first, last = _table(lines, start, end, "Implementation Target Files")
-    targets: list[Target] = []
-    for idx in range(first + 2, last + 1):
-        path = _first_cell(lines[idx])
-        if path in _PLACEHOLDER_FIRST_CELLS:
-            continue
-        cells = _cells(lines[idx])
-        targets.append(Target(path, cells[1] if len(cells) > 1 else ""))
+    targets = [Target(row.path, row.responsibility) for row in target_rows(lines)]
     if not targets:
         raise Refusal("no target rows in Implementation Target Files")
     return targets
@@ -230,13 +216,13 @@ def insert_rows(lines: list[str], items: list[Computed]) -> list[str]:
     seen: set[str] = set()
     for idx in range(first + 2, last + 1):
         key = _first_cell(lines[idx])
-        if key in _PLACEHOLDER_FIRST_CELLS:
+        if key in PLACEHOLDER_CELLS:
             continue
         item = by_path.get(key)
         if item is None:
             body.append(lines[idx])
             continue
-        cells = _cells(lines[idx])
+        cells = split_cells(lines[idx])
         blast = cells[2] if len(cells) > 2 else PLACEHOLDER
         body.append(render_row(item, blast))
         seen.add(key)

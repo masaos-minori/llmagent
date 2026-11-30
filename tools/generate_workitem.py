@@ -83,6 +83,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,9 +114,6 @@ _PASS_TIMESTAMP_MARKER_TEMPLATE = (  # nosec B105 -- HTML comment marker text, n
     "<!-- tools/generate_workitem.py implementation-procedure-pass "
     "timestamp: {timestamp} -->\n"
 )
-_TARGET_FILES_HEADING = "## Implementation Target Files"
-_TABLE_ROW_RE = re.compile(r"^\|(.+)\|$")
-_TABLE_SEPARATOR_RE = re.compile(r"^[\s|:-]+$")
 
 # Rough character-to-token ratio for the lightweight `--estimate-tokens` pre-flight.
 # Not a tokenizer: ~4 characters per token is the common approximation for mixed
@@ -311,38 +309,12 @@ def find_or_record_pass_timestamp(
 
 def extract_target_file_rows(plan_content: str) -> list[str]:
     """Return the `File Path` column values from *plan_content*'s own
-    `## Implementation Target Files` table, in row order, per
-    `templates/plan.md`.
+    `## Implementation Target Files` table, in row order, per `templates/plan.md`.
 
-    Stops at the section's closing `## ` heading (e.g. `## Reference Files`).
-    Backtick-wrapped paths (the template's own convention) are unwrapped.
+    The shared parser reads the first table of that section and unwraps backticked
+    paths; placeholder rows are skipped.
     """
-    in_section = False
-    in_table = False
-    header_seen = False
-    rows: list[str] = []
-    for line in plan_content.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("## "):
-            if in_section:
-                break
-            in_section = stripped == _TARGET_FILES_HEADING
-            continue
-        if not in_section:
-            continue
-        match = _TABLE_ROW_RE.match(stripped)
-        if not match:
-            continue
-        if not in_table:
-            in_table = True
-            continue  # header row (File Path | ...)
-        if _TABLE_SEPARATOR_RE.match(match.group(1)):
-            continue
-        if not header_seen:
-            header_seen = True
-        cell = match.group(1).split("|", 1)[0].strip()
-        rows.append(cell.strip("`"))
-    return rows
+    return [row.path for row in target_rows(plan_content)]
 
 
 COMPANION_HEADING = "### Companion test files"
@@ -423,7 +395,7 @@ def generate_all_rows(args: argparse.Namespace, timestamp: str) -> int:
     if not rows:
         print(
             f"error: no rows found in {source_plan_path.relative_to(REPO_ROOT)}'s "
-            f"{_TARGET_FILES_HEADING} table",
+            f"{TARGET_FILES_HEADING} table",
             file=sys.stderr,
         )
         return 1

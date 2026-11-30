@@ -140,10 +140,18 @@ def test_a_normalized_plan_maps_its_steps_in_the_batch_close_tool(
     ]
 
 
-def test_the_plain_plan_cannot_be_mapped_before_normalizing() -> None:
+def test_the_plain_plan_reads_its_targets_but_not_its_plain_step_citations() -> None:
+    # The shared target-path rule (first backticked token, else first token) reads every
+    # target row of a plain Plan; a plain citation inside a step is still not mapped, so
+    # normalizing the Plan remains necessary for the step mapping.
     targets = cpb.parse_target_paths(_PLAN)
 
-    assert targets == {"tools/c.py"}
+    assert targets == {
+        "tools/a.py",
+        "tests/tools/test_a.py",
+        "tools/data.txt",
+        "tools/c.py",
+    }
     assert all(
         "tools/a.py" not in step.cited for step in cpb.parse_plan_steps(_PLAN, targets)
     )

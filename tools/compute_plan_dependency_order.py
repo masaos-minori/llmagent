@@ -57,6 +57,7 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_markdown import section_text
 from tools.check_plan_target_overlaps import (
     PlanDocument,
     extract_freeze_status,
@@ -72,8 +73,6 @@ HEADER = (
     "reorders or edits a document."
 )
 
-_SCOPE_HEADING_RE = re.compile(r"(?m)^## Scope\s*$")
-_NEXT_HEADING_RE = re.compile(r"(?m)^## ")
 _STRUCTURED_RE = re.compile(
     r"(?m)^[ \t]*- \*\*Depends on\*\*:\s*`?(\S+?)`?\s*\|\s*phase\s+`?(\S+?)`?\s*\|\s*(.+?)\s*$"
 )
@@ -115,15 +114,6 @@ class Readiness:
     confirmations: list[str] = field(default_factory=list)
 
 
-def _section_text(text: str, heading_re: re.Pattern[str]) -> str | None:
-    match = heading_re.search(text)
-    if match is None:
-        return None
-    start = match.end()
-    following = _NEXT_HEADING_RE.search(text, start)
-    return text[start : following.start() if following else len(text)]
-
-
 def _parse_phase(raw: str) -> int | str:
     return int(raw) if raw.isdigit() else raw
 
@@ -136,7 +126,7 @@ def parse_dependencies(plan_text: str) -> tuple[list[Dependency], list[str]]:
     is a dependency with phase `all`, `declared=False`, and a warning message
     starting `prose-dependency:`. The caller prefixes the Plan name.
     """
-    scope = _section_text(plan_text, _SCOPE_HEADING_RE)
+    scope = section_text(plan_text, "## Scope")
     if scope is None:
         return [], []
 

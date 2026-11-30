@@ -37,6 +37,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_markdown import (
+    TableError,
+    render_row,
+    split_cells,
+    table_data_range,
+)
 
 HEADING = "### Execution Status"
 DONE_STATUS = "Completed"
@@ -52,13 +58,7 @@ class ExecutionStatusError(Exception):
 
 def split_row(line: str) -> list[str]:
     """Split one Markdown table row into its trimmed cells."""
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
-
-
-def _is_separator(line: str) -> bool:
-    """True for the `|---|---|` line that follows a table header row."""
-    body = line.strip().strip("|")
-    return bool(body) and all(set(cell.strip()) <= {"-"} for cell in body.split("|"))
+    return split_cells(line)
 
 
 def find_table(lines: list[str]) -> tuple[int, int]:
@@ -68,32 +68,9 @@ def find_table(lines: list[str]) -> tuple[int, int]:
     missing, because a procedure whose table cannot be located cannot be closed.
     """
     try:
-        heading_at = next(i for i, line in enumerate(lines) if line.strip() == HEADING)
-    except StopIteration as exc:
-        raise ExecutionStatusError(f"no {HEADING!r} heading found") from exc
-
-    header_at = next(
-        (
-            i
-            for i in range(heading_at + 1, len(lines))
-            if lines[i].lstrip().startswith("|")
-        ),
-        None,
-    )
-    if (
-        header_at is None
-        or header_at + 1 >= len(lines)
-        or not _is_separator(lines[header_at + 1])
-    ):
-        raise ExecutionStatusError(f"{HEADING} heading is not followed by a table")
-
-    start = header_at + 2
-    end = start
-    while end < len(lines) and lines[end].lstrip().startswith("|"):
-        end += 1
-    if end == start:
-        raise ExecutionStatusError("the Execution Status table has no data rows")
-    return start, end
+        return table_data_range(lines, HEADING)
+    except TableError as exc:
+        raise ExecutionStatusError(str(exc)) from exc
 
 
 def parse_rows(lines: list[str], start: int, end: int) -> list[dict[str, str]]:
@@ -148,10 +125,7 @@ def apply_updates(
 
 def render_rows(rows: list[dict[str, str]]) -> list[str]:
     """Render parsed rows back into Markdown data rows; header and separator stay in place."""
-    return [
-        "| " + " | ".join(row[col] or EMPTY_CELL for col in COLUMNS) + " |"
-        for row in rows
-    ]
+    return [render_row([row[col] or EMPTY_CELL for col in COLUMNS]) for row in rows]
 
 
 def update_document(

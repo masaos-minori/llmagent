@@ -56,6 +56,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import atomic_write_text
+from tools._workitem_markdown import section_bounds, target_rows
 from tools._workitem_status_table import TERMINAL_STATUSES
 from tools.manage_workitem_stage import (
     MoveResult,
@@ -212,33 +213,13 @@ def verify_procedure(
 def _section_lines(text: str, heading: str) -> list[str]:
     """Lines of the `## ` section whose title equals `heading` (case-insensitive)."""
     lines = text.splitlines()
-    start = next(
-        (
-            i
-            for i, line in enumerate(lines)
-            if line.startswith("## ") and line[3:].strip().lower() == heading.lower()
-        ),
-        None,
-    )
-    if start is None:
-        return []
-    end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-        len(lines),
-    )
-    return lines[start + 1 : end]
+    bounds = section_bounds(lines, f"## {heading}", ignore_case=True)
+    return [] if bounds is None else lines[bounds[0] + 1 : bounds[1]]
 
 
 def parse_target_paths(plan_text: str) -> set[str]:
-    """Paths in the first column of the Plan's `Implementation Target Files` table."""
-    paths: set[str] = set()
-    for line in _section_lines(plan_text, "Implementation Target Files"):
-        stripped = line.strip()
-        if not stripped.startswith("|"):
-            continue
-        first = stripped.strip("|").split("|")[0]
-        paths.update(_BACKTICKED.findall(first))
-    return paths
+    """Paths in the `File Path` column of the Plan's `Implementation Target Files` table."""
+    return {row.path for row in target_rows(plan_text)}
 
 
 def parse_plan_steps(plan_text: str, target_paths: Iterable[str]) -> list[PlanStep]:

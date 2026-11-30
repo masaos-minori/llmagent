@@ -19,30 +19,23 @@ import re
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._workitem_markdown import target_rows
+
 
 def parse_rows(text: str) -> list[dict[str, str]]:
-    rows: list[dict[str, str]] = []
-    in_table = False
-    for line in text.splitlines():
-        if line.startswith("## Implementation Target Files"):
-            in_table = True
-            continue
-        if in_table and line.startswith("## "):
-            break
-        if not in_table or not line.startswith("| "):
-            continue
-        cells = [c.strip() for c in line.split("|")[1:-1]]
-        if len(cells) < 7 or cells[0] == "File Path" or set(cells[0]) <= {"-"}:
-            continue
-        rows.append(
-            {
-                "seq": str(len(rows) + 1),
-                "path": cells[0].strip("`"),
-                "tests": cells[5],
-                "requirement": cells[3],
-            }
-        )
-    return rows
+    """One dict per target row: 1-based `seq`, `path`, `tests`, and `requirement` cells."""
+    return [
+        {
+            "seq": str(row.seq),
+            "path": row.path,
+            "tests": row.tests,
+            "requirement": row.requirement,
+        }
+        for row in target_rows(text)
+    ]
 
 
 def main() -> int:

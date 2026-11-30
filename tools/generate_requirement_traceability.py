@@ -36,6 +36,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._workitem_markdown import section_bounds as _md_section_bounds
+from tools._workitem_markdown import target_rows
 
 TRACE_HEADING = "### Requirement Traceability"
 _RANGE_RE = re.compile(
@@ -51,15 +53,10 @@ class Refusal(Exception):
 
 def section_bounds(lines: list[str], heading: str) -> tuple[int, int]:
     """Return `[start, end)` from the heading to the next heading of the same or higher level."""
-    for start, line in enumerate(lines):
-        if line.rstrip() == heading:
-            level = len(heading) - len(heading.lstrip("#"))
-            for end in range(start + 1, len(lines)):
-                match = re.match(r"^(#+) ", lines[end])
-                if match and len(match.group(1)) <= level:
-                    return start, end
-            return start, len(lines)
-    raise Refusal(f"section not found: {heading}")
+    bounds = _md_section_bounds(lines, heading)
+    if bounds is None:
+        raise Refusal(f"section not found: {heading}")
+    return bounds
 
 
 def expand_ids(cell: str, prefix: str) -> list[str]:
@@ -89,16 +86,7 @@ def expand_ids(cell: str, prefix: str) -> list[str]:
 
 def parse_target_rows(lines: list[str]) -> list[tuple[str, str, str]]:
     """Return `(path, requirement cell, Related Tests cell)` for each target row."""
-    start, end = section_bounds(lines, "## Implementation Target Files")
-    rows: list[tuple[str, str, str]] = []
-    for line in lines[start + 1 : end]:
-        if not line.startswith("| ") or line.startswith("|---"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 7 or cells[0] == "File Path":
-            continue
-        rows.append((cells[0].strip("`"), cells[3], cells[5]))
-    return rows
+    return [(row.path, row.requirement, row.tests) for row in target_rows(lines)]
 
 
 def phase_citations(lines: list[str]) -> dict[str, list[int]]:

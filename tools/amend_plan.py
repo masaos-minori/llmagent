@@ -55,6 +55,18 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._workitem_markdown import (
+    find_heading,
+    is_table_line,
+    parse_table,
+    render_row,
+    section_bounds,
+    split_cells,
+)
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PLANS_DIR = ROOT_DIR / "plans"
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -107,50 +119,35 @@ def _cell(text: str) -> str:
 
 
 def _row(*cells: str) -> str:
-    return "| " + " | ".join(cells) + " |"
+    return render_row(cells)
 
 
 def _first_cell(line: str) -> str:
-    inner = line.strip().strip("|")
-    return inner.split("|")[0].strip().strip("`").strip()
+    return split_cells(line)[0].strip("`").strip()
 
 
 def _find_line(lines: list[str], heading: str) -> int | None:
-    for idx, line in enumerate(lines):
-        if line.rstrip() == heading:
-            return idx
-    return None
+    return find_heading(lines, heading)
 
 
 def _section(lines: list[str], heading: str) -> tuple[int, int]:
     """Return [start, end) of a section: heading line to the next heading of the
     same or a higher level."""
-    start = _find_line(lines, heading)
-    if start is None:
+    bounds = section_bounds(lines, heading)
+    if bounds is None:
         raise Refusal(f"required section missing: {heading}")
-    level = len(heading) - len(heading.lstrip("#"))
-    end = len(lines)
-    for idx in range(start + 1, len(lines)):
-        stripped = lines[idx]
-        if stripped.startswith("#"):
-            marks = len(stripped) - len(stripped.lstrip("#"))
-            if marks <= level and stripped[marks : marks + 1] == " ":
-                end = idx
-                break
-    return start, end
+    return bounds
 
 
 def _table(lines: list[str], start: int, end: int, name: str) -> tuple[int, int]:
     """Return [first, last] line indexes of the first `|` table in [start, end)."""
-    first = next((i for i in range(start, end) if lines[i].startswith("|")), None)
-    if first is None:
+    table = parse_table(lines, start, end, mismatch="keep")
+    if table is None:
+        if any(is_table_line(lines[i]) for i in range(start, end)):
+            raise Refusal(f"table in {name} has no header separator row")
         raise Refusal(f"no table found in {name}")
-    last = first
-    while last + 1 < end and lines[last + 1].startswith("|"):
-        last += 1
-    if last - first < 1:
-        raise Refusal(f"table in {name} has no header separator row")
-    return first, last
+    last = table.rows[-1].index if table.rows else table.header_index + 1
+    return table.header_index, last
 
 
 def _table_first_cells(lines: list[str], first: int, last: int) -> list[str]:

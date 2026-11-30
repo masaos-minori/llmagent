@@ -82,6 +82,7 @@ from tools._report import (
     render_text,
 )
 from tools._tool_common import REPO_ROOT, git_or_mtime
+from tools._workitem_markdown import section_text, target_rows
 
 ROOT_DIR = REPO_ROOT
 
@@ -91,8 +92,6 @@ ROOT_DIR = REPO_ROOT
 # normal, recently-filed work while still surfacing genuinely stale items.
 DEFAULT_AGE_THRESHOLD_DAYS = 30
 
-_HEADING_RE = re.compile(r"(?m)^## Traceability\s*$")
-_NEXT_HEADING_RE = re.compile(r"(?m)^## ")
 _FIELD_LINE_RE = re.compile(r"^-\s+\*\*([^*]+)\*\*:\s*(.+?)\s*$")
 _FILENAME_TIMESTAMP_RE = re.compile(r"^(\d{8}-\d{6})_")
 _DOC_MENTION_RE = re.compile(r"ADR-\d+|docs/[\w./-]+\.md")
@@ -119,9 +118,6 @@ _BULLET_LEAD_RE = re.compile(r"^[-*+]\s+")
 _COMPANION_HEADING_RE = re.compile(r"(?m)^### Companion test files\s*$")
 _BACKTICK_PATH_RE = re.compile(r"`([^`\s]+)`")
 _TOP_LEVEL_BULLET_RE = re.compile(r"^[-*+]\s+")
-_TARGET_FILES_HEADING = "## Implementation Target Files"
-_UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
-_SEPARATOR_CELL_RE = re.compile(r"^:?-{3,}:?$")
 
 COVERAGE_CATEGORIES = (
     "row-uncovered",
@@ -188,14 +184,7 @@ def _clean_field_value(value: str) -> str:
 
 def _traceability_section_text(text: str) -> str | None:
     """Return the raw `## Traceability` section body, or None if absent."""
-    heading_match = _HEADING_RE.search(text)
-    if heading_match is None:
-        return None
-
-    section_start = heading_match.end()
-    next_heading = _NEXT_HEADING_RE.search(text, section_start)
-    section_end = next_heading.start() if next_heading else len(text)
-    return text[section_start:section_end]
+    return section_text(text, "## Traceability")
 
 
 def extract_traceability_fields(text: str) -> tuple[bool, dict[str, str]]:
@@ -632,60 +621,11 @@ def find_target_file_mismatches(
     return findings
 
 
-def _split_table_cells(line: str) -> list[str]:
-    stripped = line.strip()
-    if not stripped.startswith("|"):
-        return []
-    inner = stripped[1:-1] if stripped.endswith("|") else stripped[1:]
-    return [cell.strip() for cell in _UNESCAPED_PIPE_RE.split(inner)]
-
-
 def _plan_target_rows(plan_text: str) -> list[tuple[str, str]]:
     """Return `(file_path, related_tests_cell)` per row of the Plan's
-    `## Implementation Target Files` table, locating both columns by header
-    text. The path is the first backticked token of its cell, else the cell's
-    first token. A table without a `File Path` column yields no rows; a missing
-    `Related Tests` column yields an empty cell.
-    """
-    in_section = False
-    file_col: int | None = None
-    tests_col: int | None = None
-    header_seen = False
-    rows: list[tuple[str, str]] = []
-    for line in plan_text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("## "):
-            if in_section:
-                break
-            in_section = stripped == _TARGET_FILES_HEADING
-            continue
-        if not in_section:
-            continue
-        cells = _split_table_cells(stripped)
-        if not cells:
-            continue
-        if not header_seen:
-            header_seen = True
-            names = [cell.lower() for cell in cells]
-            file_col = names.index("file path") if "file path" in names else None
-            tests_col = (
-                names.index("related tests") if "related tests" in names else None
-            )
-            continue
-        if all(_SEPARATOR_CELL_RE.match(cell) for cell in cells if cell):
-            continue
-        if file_col is None or file_col >= len(cells):
-            continue
-        path_cell = cells[file_col]
-        path_match = _BACKTICK_PATH_RE.search(path_cell)
-        path = path_match.group(1) if path_match else _clean_field_value(path_cell)
-        if not path:
-            continue
-        tests_cell = (
-            cells[tests_col] if tests_col is not None and tests_col < len(cells) else ""
-        )
-        rows.append((path, tests_cell))
-    return rows
+    `## Implementation Target Files` table (shared parser: the path is the first
+    backticked token of its cell, else the first token)."""
+    return [(row.path, row.tests) for row in target_rows(plan_text)]
 
 
 def _resolve_plan_file(plan_path: Path) -> Path:

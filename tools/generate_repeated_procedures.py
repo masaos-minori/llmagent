@@ -45,15 +45,14 @@ if __package__ in (None, ""):
 
 import tools.generate_workitem as gw
 from tools._atomic_write import add_dry_run_argument, atomic_write_text
+from tools._workitem_markdown import target_rows
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 ALLOWED_PLACEHOLDERS = frozenset({"path", "name", "seq", "timestamp"})
 _PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
-_CELL_SPLIT = re.compile(r"(?<!\\)\|")
 _SOURCE_ISSUE_RE = re.compile(r"^- \*\*Source issue\*\*: (.+)$", re.MULTILINE)
 _TRACEABILITY_HEADING_RE = re.compile(r"^## Traceability\s*$", re.MULTILINE)
-_BLANK_CELLS = {"", "—", "-", "–"}
 
 
 @dataclass(frozen=True)
@@ -63,38 +62,12 @@ class PlanRow:
     requirement: str
 
 
-def _cells(line: str) -> list[str]:
-    return [c.strip() for c in _CELL_SPLIT.split(line.strip().strip("|"))]
-
-
 def parse_rows(plan_text: str) -> list[PlanRow]:
     """Rows of `## Implementation Target Files` with their change and requirement."""
-    rows: list[PlanRow] = []
-    in_section = False
-    seen = 0
-    for line in plan_text.splitlines():
-        if line.startswith("## "):
-            if in_section:
-                break
-            in_section = line.strip() == "## Implementation Target Files"
-            continue
-        if not (in_section and line.startswith("|")):
-            continue
-        seen += 1
-        if seen <= 2:  # header and separator
-            continue
-        cells = _cells(line)
-        path = cells[0].strip("`").strip()
-        if path in _BLANK_CELLS:
-            continue
-        rows.append(
-            PlanRow(
-                path,
-                cells[1] if len(cells) > 1 else "",
-                cells[3] if len(cells) > 3 else "",
-            )
-        )
-    return rows
+    return [
+        PlanRow(row.path, row.responsibility, row.requirement)
+        for row in target_rows(plan_text)
+    ]
 
 
 def normalize_change(responsibility: str, path: str) -> str:
