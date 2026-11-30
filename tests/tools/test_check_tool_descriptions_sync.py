@@ -1,10 +1,14 @@
-"""Tests for tools/check_tool_descriptions_sync.py CI/hook reference check."""
+"""Tests for tools/check_tool_descriptions_sync.py: CI/hook references and the naming check."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from tools.check_tool_descriptions_sync import find_dangling_config_references
+from tools.check_tool_descriptions_sync import (
+    _live_tool_files,
+    find_dangling_config_references,
+    find_naming_violations,
+)
 
 
 def _write(path: Path, content: str) -> None:
@@ -40,3 +44,35 @@ def test_no_config_files_yields_no_findings(tmp_path: Path) -> None:
 
 def test_repository_configuration_has_no_dangling_references() -> None:
     assert find_dangling_config_references() == []
+
+
+def test_an_allowed_verb_and_a_private_module_pass() -> None:
+    assert (
+        find_naming_violations({"check_x.py", "_helper.py", "view_y.py"}, weak={}) == []
+    )
+
+
+def test_a_disallowed_first_word_fails_with_the_fix_options() -> None:
+    (error,) = find_naming_violations({"frobnicate_x.py"}, weak={})
+    assert "frobnicate_x.py" in error and "not an allowed verb" in error
+
+
+def test_a_weak_verb_tool_passes_only_with_a_reason() -> None:
+    assert (
+        find_naming_violations({"manage_x.py"}, weak={"manage_x.py": "umbrella"}) == []
+    )
+    errors = find_naming_violations({"manage_x.py"}, weak={"manage_x.py": " "})
+    assert errors == ["manage_x.py: WEAK_VERB_TOOLS entry has no reason"]
+
+
+def test_a_stale_allow_list_entry_is_reported() -> None:
+    gone = find_naming_violations({"check_x.py"}, weak={"manage_gone.py": "reason"})
+    assert gone == [
+        "manage_gone.py: WEAK_VERB_TOOLS entry for a tool that does not exist"
+    ]
+    allowed = find_naming_violations({"check_x.py"}, weak={"check_x.py": "reason"})
+    assert allowed == ["check_x.py: WEAK_VERB_TOOLS entry, but its verb is allowed"]
+
+
+def test_every_current_tool_passes_the_naming_check() -> None:
+    assert find_naming_violations(_live_tool_files()) == []

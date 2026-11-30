@@ -40,8 +40,14 @@ import collections
 import pathlib
 import re
 import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from tools._workitem_fields import source_plan
+
 CITE = re.compile(
     r"`?([A-Za-z0-9_./-]+\.(?:py|toml|md|importlinter)):(\d+)(?:-(\d+))?((?:,\d+(?:-\d+)?)*)`?"
 )
@@ -211,10 +217,8 @@ def resolve_file(
 def document_base(doc: pathlib.Path, plans: dict[str, str]) -> str | None:
     """Revision the document's citations were verified against, from its Traceability."""
     text = doc.read_text(encoding="utf-8")
-    match = re.search(r"\*\*Source plan\*\*: `?([^`\n]+)`?", text)
-    if not match:
-        return None
-    return plans.get(pathlib.Path(match.group(1)).name)
+    source = source_plan(text)
+    return plans.get(pathlib.Path(source).name) if source else None
 
 
 def process_document(

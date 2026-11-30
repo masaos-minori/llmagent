@@ -52,7 +52,7 @@ Test scripts live under `tests/` (mirroring `scripts/` structure, e.g. `tests/ag
 
 ## Tools
 
-Scripts in `tools/` for one-off operations on source code or documentation. Not triggered by routing; AI invokes these during investigation or refactoring tasks. See `tools/TOOL_DESCRIPTIONS.md` for details.
+Scripts in `tools/` for one-off operations on source code or documentation. Not triggered by routing; AI invokes these during investigation or refactoring tasks. See `tools/TOOL_DESCRIPTIONS.md` for details, or `uv run python tools/find_tool.py KEYWORD` for one line per matching tool.
 
 ### Adding a new tool
 

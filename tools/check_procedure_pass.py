@@ -29,10 +29,13 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if __package__ in (None, ""):
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools._inprocess_checks import run_checker
+
 TOOLS_DIR = REPO_ROOT / "tools"
 
-STALE_DETECTOR = TOOLS_DIR / "detect_stale_references.py"
-STRUCTURE_CHECKER = TOOLS_DIR / "check_workitem_structure.py"
 MARKER = TOOLS_DIR / "mark_procedure_new_symbols.py"
 
 
@@ -51,6 +54,12 @@ def run(cmd: list[str]) -> tuple[int, str]:
     if result.stderr:
         out += result.stderr
     return result.returncode, out
+
+
+def run_check(tool: str, *args: str) -> tuple[int, str]:
+    """Run one checker in process; return (exit code, stdout followed by stderr)."""
+    code, out, err = run_checker(REPO_ROOT, tool, *args)
+    return code, out + err
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -79,10 +88,10 @@ def main(argv: list[str] | None = None) -> int:
             if code != 0:
                 failed.append(f"{rel}: mark_procedure_new_symbols\n{out}")
                 continue
-        code, out = run([sys.executable, str(STALE_DETECTOR), str(path)])
+        code, out = run_check("detect_stale_references.py", str(path))
         if code != 0:
             failed.append(f"{rel}: detect_stale_references\n{out}")
-        code, out = run([sys.executable, str(STRUCTURE_CHECKER), "--file", str(path)])
+        code, out = run_check("check_workitem_structure.py", "--file", str(path))
         if code != 0:
             failed.append(f"{rel}: check_workitem_structure\n{out}")
 

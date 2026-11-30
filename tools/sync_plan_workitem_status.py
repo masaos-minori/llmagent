@@ -30,12 +30,11 @@ DONE_DIR = REPO / "implementations" / "done"
 if __package__ in (None, ""):
     sys.path.insert(0, str(REPO))
 
+from tools._workitem_items_table import WorkItemsError, set_status, status_map
 from tools._workitem_status_table import (
     NOT_APPLICABLE_STATUS,
     parse_execution_status_rows,
 )
-
-WORK_ITEMS_HEADING = "### Work Items Created"
 
 
 def procedure_outcome(procedure: Path) -> str | None:
@@ -68,49 +67,31 @@ def main(argv: list[str]) -> int:
         print(f"plan not found: {plan}", file=sys.stderr)
         return 2
 
-    lines = plan.read_text(encoding="utf-8").splitlines()
+    text = plan.read_text(encoding="utf-8")
     try:
-        start = next(
-            i for i, ln in enumerate(lines) if ln.strip() == WORK_ITEMS_HEADING
-        )
-    except StopIteration:
-        print(f"heading not found in {plan}: {WORK_ITEMS_HEADING}", file=sys.stderr)
+        statuses = status_map(text)
+    except WorkItemsError as exc:
+        print(f"{exc} in {plan}", file=sys.stderr)
         return 2
 
-    # Locate the Status column from the table header that follows the heading.
-    header_idx = next(
-        i for i in range(start + 1, len(lines)) if lines[i].startswith("| Item ID")
-    )
-    header_cells = [c.strip() for c in lines[header_idx].strip().strip("|").split("|")]
-    status_col = header_cells.index("Status")
-
-    changed = 0
-    for i in range(header_idx + 2, len(lines)):  # skip separator row
-        ln = lines[i]
-        if not ln.startswith("|"):
-            break
-        raw_cells = ln.strip().strip("|").split("|")
-        if len(raw_cells) <= status_col:
-            continue
-        cells = [c.strip() for c in raw_cells]
-        if cells[status_col] != "Pending":
-            continue
-        item = cells[0].strip("`").strip()
+    outcomes: dict[str, list[str]] = {}
+    for item, status in statuses.items():
         name = Path(item).name
-        if not (DONE_DIR / name).is_file():
+        if status != "Pending" or not (DONE_DIR / name).is_file():
             continue
         outcome = procedure_outcome(DONE_DIR / name)
         if outcome is None:
             print(f"Skipped (unfinished row or unreadable table): {name}")
             continue
-        raw_cells[status_col] = f" {outcome} "
-        lines[i] = "|" + "|".join(raw_cells) + "|"
-        changed += 1
+        outcomes.setdefault(outcome, []).append(item)
         print(f"{outcome}: {name}")
 
+    changed = sum(len(items) for items in outcomes.values())
+    for outcome, items in outcomes.items():
+        text, _ = set_status(text, items, outcome, only_from="Pending")
     print(f"{'dry-run: would change' if dry else 'updated'}: {changed} row(s)")
     if not dry and changed:
-        plan.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        plan.write_text(text, encoding="utf-8")
     return 0
 
 

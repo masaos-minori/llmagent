@@ -13,6 +13,11 @@ module referenced from CI/hook configuration (`.github/workflows/*.yml`,
 `.pre-commit-config.yaml`, `tox.ini`) still exists, so a tool rename cannot leave
 a workflow command or `paths:` trigger pointing at a file that is gone.
 
+It also enforces the `<verb>_<target>.py` naming convention: the first word of a public tool
+(a file not starting with `_`) must be in `ALLOWED_VERBS`. `manage` and `run` say little about
+what a tool does, so the tools that use them are listed in `WEAK_VERB_TOOLS` with a reason; an
+entry for a tool that is gone or now uses an allowed verb is reported as stale.
+
 Usage:
     python tools/check_tool_descriptions_sync.py
 """
@@ -36,6 +41,23 @@ _CONFIG_GLOBS = (".github/workflows/*.yml", ".pre-commit-config.yaml", "tox.ini"
 
 # Files intentionally excluded from the "must be documented" requirement.
 _EXEMPT = frozenset({"__init__.py"})
+
+# First words a public tool name may start with (the `<verb>` of `<verb>_<target>.py`).
+ALLOWED_VERBS = frozenset(
+    "amend append apply audit backtick build check classify clear close compare complete "
+    "compute detect fill finalize find fix generate locate mark move normalize remove rename "
+    "replace retarget scan set split summarize sweep sync verify view write".split()
+)
+
+# Public tools whose first word is a weak verb, each with the reason it is kept (a rename needs
+# the maintainer's confirmation because every workflow, hook, and doc names these files).
+WEAK_VERB_TOOLS = {
+    "manage_binaries.py": "umbrella over several binary-file subcommands; widely referenced",
+    "manage_frontmatter.py": "umbrella over several frontmatter subcommands; widely referenced",
+    "manage_workitem_stage.py": "umbrella over the work item stage subcommands; widely referenced",
+    "run_refactor_validation.py": "runs a fixed validation sequence; referenced by the skills",
+    "run_validation_gates.py": "runs the gates a change needs; referenced by rules and hooks",
+}
 
 
 def _live_tool_files() -> set[str]:
@@ -63,6 +85,33 @@ def find_dangling_config_references(
                         rel = config.relative_to(repo_root).as_posix()
                         dangling.append((rel, line_no, name))
     return dangling
+
+
+def find_naming_violations(
+    names: set[str],
+    allowed: frozenset[str] = ALLOWED_VERBS,
+    weak: dict[str, str] | None = None,
+) -> list[str]:
+    """Errors for public tool names whose first word is not allowed, and for stale or
+    reasonless allow-list entries."""
+    weak_tools = WEAK_VERB_TOOLS if weak is None else weak
+    public = {name for name in names if not name.startswith("_")}
+    errors = [
+        f"{name}: first word '{name.split('_')[0]}' is not an allowed verb "
+        "(rename it, or add the verb to ALLOWED_VERBS / the tool to WEAK_VERB_TOOLS with a reason)"
+        for name in sorted(public)
+        if name.split("_")[0] not in allowed and name not in weak_tools
+    ]
+    for name, reason in sorted(weak_tools.items()):
+        if name not in public:
+            errors.append(
+                f"{name}: WEAK_VERB_TOOLS entry for a tool that does not exist"
+            )
+        elif name.split("_")[0] in allowed:
+            errors.append(f"{name}: WEAK_VERB_TOOLS entry, but its verb is allowed")
+        if not reason.strip():
+            errors.append(f"{name}: WEAK_VERB_TOOLS entry has no reason")
+    return errors
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -99,7 +148,11 @@ def main(argv: list[str] | None = None) -> int:
             f"[ERROR] {config}:{line_no}: references tools/{name}, which does not exist"
         )
 
-    total = len(undocumented) + len(stale) + len(dangling)
+    naming = find_naming_violations(live)
+    for error in naming:
+        print(f"[ERROR] {error}")
+
+    total = len(undocumented) + len(stale) + len(dangling) + len(naming)
     if total:
         print(
             f"\nFound {total} error(s).",

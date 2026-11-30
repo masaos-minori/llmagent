@@ -56,6 +56,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import atomic_write_text
+from tools._workitem_fields import related_target_files, source_plan
+from tools._workitem_items_table import (
+    WorkItemsError,
+    WorkItemsTableMissing,
+    set_status,
+)
 from tools._workitem_markdown import section_bounds, target_rows
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
@@ -71,12 +77,10 @@ from tools.manage_workitem_stage import (
 
 IMPL_DIR = Path("implementations")
 PLAN_DIRS = (Path("plans"), Path("plans/done"))
-WORK_ITEMS_HEADING = "### Work Items Created"
 GATED_PREFIX = "Gated:"
 
 _BACKTICKED = re.compile(r"`([^`]+)`")
 _NUMBERED = re.compile(r"^(\d+)\.\s")
-_TRACE_LINE = r"^-\s+\*\*{label}\*\*:\s*(.*)$"
 
 
 @dataclass(frozen=True)
@@ -121,20 +125,9 @@ class BatchReport:
     lines: list[str] = field(default_factory=list)
 
 
-def _traceability_value(content: str, label: str) -> str | None:
-    match = re.search(_TRACE_LINE.format(label=re.escape(label)), content, re.MULTILINE)
-    return match.group(1).strip() if match else None
-
-
 def parse_source_plan(content: str) -> str | None:
     """Return the Traceability `Source plan` path, or None for `N/A` or absent."""
-    value = _traceability_value(content, "Source plan")
-    if value is None:
-        return None
-    value = value.strip("`").strip()
-    if not value or value.upper().startswith("N/A"):
-        return None
-    return value.split()[0].strip("`")
+    return source_plan(content)
 
 
 def parse_related_targets(content: str) -> list[str]:
@@ -143,7 +136,7 @@ def parse_related_targets(content: str) -> list[str]:
     The value is a comma-separated list; backticks and any ` - ` or em-dash trailer
     after the list are dropped.
     """
-    value = _traceability_value(content, "Related target files")
+    value = related_target_files(content)
     if value is None:
         return []
     value = re.split(r"\s+[—-]\s+", value, maxsplit=1)[0]
@@ -277,44 +270,14 @@ def update_work_items(
 
     A row matches when its Item ID (backticks removed) equals the procedure path.
     Returns (new text, matched paths, unmatched paths); a missing table or row is
-    reported through `unmatched`, never raised.
+    reported through `unmatched`. A malformed table raises `WorkItemsError`.
     """
     wanted = list(archived)
-    lines = plan_text.split("\n")
-    heading = next(
-        (i for i, line in enumerate(lines) if line.strip() == WORK_ITEMS_HEADING), None
-    )
-    if heading is None:
+    try:
+        new_text, matched = set_status(plan_text, wanted, COMPLETED_STATUS)
+    except WorkItemsTableMissing:
         return plan_text, [], wanted
-    matched: list[str] = []
-    header: list[str] | None = None
-    for index in range(heading + 1, len(lines)):
-        stripped = lines[index].strip()
-        if not stripped.startswith("|"):
-            if header is not None:
-                break
-            continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if header is None:
-            header = cells
-            if "Item ID" not in header or "Status" not in header:
-                return plan_text, [], wanted
-            continue
-        if all(re.fullmatch(r"-+", cell) for cell in cells):
-            continue
-        if len(cells) != len(header):
-            continue
-        tokens = _BACKTICKED.findall(cells[header.index("Item ID")]) or [
-            cells[header.index("Item ID")]
-        ]
-        hit = next((path for path in wanted if path in tokens), None)
-        if hit is None:
-            continue
-        cells[header.index("Status")] = "Completed"
-        lines[index] = "| " + " | ".join(cells) + " |"
-        matched.append(hit)
-    unmatched = [path for path in wanted if path not in matched]
-    return "\n".join(lines), matched, unmatched
+    return new_text, matched, [path for path in wanted if path not in matched]
 
 
 def _complete_plan_step(plan_path: Path, number: int, stamp: str) -> bool:
@@ -536,7 +499,12 @@ def _update_plan(
 ) -> None:
     text = plan_path.read_text(encoding="utf-8")
     paths = [check.path.as_posix() for check in archived]
-    new_text, matched, unmatched = update_work_items(text, paths)
+    try:
+        new_text, matched, unmatched = update_work_items(text, paths)
+    except WorkItemsError as exc:
+        report.failed += 1
+        report.lines.append(f"work items not updated in {plan_path}: {exc}")
+        new_text, matched, unmatched = text, [], []
     for path in matched:
         verb = "would set" if args.dry_run else "set"
         report.lines.append(f"work item {path}: {verb} Completed in {plan_path}")

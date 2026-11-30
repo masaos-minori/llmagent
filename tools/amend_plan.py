@@ -58,6 +58,8 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_fields import freeze_status, replace_freeze_status
+from tools._workitem_items_table import WorkItemsError, add_rows
 from tools._workitem_markdown import (
     find_heading,
     is_table_line,
@@ -81,7 +83,6 @@ REQUIRED_HEADINGS = (
     "## Traceability",
     "### Requirement Traceability",
 )
-_FREEZE_RE = re.compile(r"^(\*\*Freeze status\*\*:\s*)(\S+)")
 _PLACEHOLDER_CELLS = {"", "—", "-", "–"}
 
 
@@ -287,7 +288,9 @@ def _edit_freeze_note(
     lines: list[str], am: Amendment, failed: list[str]
 ) -> tuple[list[str], EditRecord]:
     start, end = _section(lines, "## Implementation Target Files")
-    note = next((i for i in range(start, end) if _FREEZE_RE.match(lines[i])), None)
+    note = next(
+        (i for i in range(start, end) if freeze_status(lines[i]) is not None), None
+    )
     if note is None:
         raise Refusal("Freeze status line missing in Implementation Target Files")
     prefix = f"Amended {_today()} ({am.amend_class}): added {am.file}"
@@ -298,10 +301,9 @@ def _edit_freeze_note(
     out = list(lines)
     record = EditRecord("Freeze status: dated amendment line")
     if failed:
-        m = _FREEZE_RE.match(out[note])
-        if m is not None and m.group(2) != "Draft":
+        if freeze_status(out[note]) != "Draft":
             before = out[note]
-            out[note] = f"{m.group(1)}Draft{out[note][m.end() :]}"
+            out[note] = replace_freeze_status(before, "Draft") or before
             record.removed.append(before)
             record.added.append(out[note])
         amendment += " [freeze check failed: " + "; ".join(failed) + "]"
@@ -422,18 +424,21 @@ def _edit_step(lines: list[str], am: Amendment) -> tuple[list[str], EditRecord]:
 
 
 def _edit_work_items(lines: list[str], am: Amendment) -> tuple[list[str], EditRecord]:
-    start, end = _section(lines, "### Work Items Created")
-    _first, last = _table(lines, start, end, "Work Items Created")
-    row = _row(
-        _cell(am.procedure or ""), str(am.step), "Procedure", "Pending", "—", "—"
-    )
-    if _first_cell(lines[last]) in _PLACEHOLDER_CELLS:
-        return lines[:last] + [row] + lines[last + 1 :], EditRecord(
-            "Work Items Created: replace placeholder row", [lines[last]], [row]
+    cells = [_cell(am.procedure or ""), str(am.step), "Procedure", "Pending", "—", "—"]
+    try:
+        text, added = add_rows("\n".join(lines), [cells])
+    except WorkItemsError as exc:
+        raise Refusal(str(exc)) from exc
+    if not added:
+        return lines, EditRecord("Work Items Created: row already present")
+    out = text.split("\n")
+    row = _row(*cells)
+    if len(out) == len(lines):
+        at = next(i for i, line in enumerate(lines) if line != out[i])
+        return out, EditRecord(
+            "Work Items Created: replace placeholder row", [lines[at]], [row]
         )
-    return lines[: last + 1] + [row] + lines[last + 1 :], EditRecord(
-        "Work Items Created: append row", added=[row]
-    )
+    return out, EditRecord("Work Items Created: append row", added=[row])
 
 
 def build_amendment(

@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,12 +49,11 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_fields import freeze_status
 from tools._workitem_markdown import target_rows
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PLANS_DIR = ROOT_DIR / "plans"
-
-_FREEZE_STATUS_RE = re.compile(r"(?m)^\*\*Freeze status\*\*:\s*(\S+)")
 
 
 @dataclass
@@ -67,8 +65,7 @@ class PlanDocument:
 
 
 def extract_freeze_status(text: str) -> str | None:
-    match = _FREEZE_STATUS_RE.search(text)
-    return match.group(1) if match else None
+    return freeze_status(text)
 
 
 def extract_target_file_rows(text: str) -> list[str]:

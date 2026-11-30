@@ -43,20 +43,15 @@ from typing import TypedDict
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools._workitem_markdown import find_heading, target_rows
+from tools._workitem_fields import release_unit, release_units, source_plan
+from tools._workitem_items_table import WorkItemsError, add_rows
+from tools._workitem_markdown import find_heading, render_row, target_rows
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 IMPL_DIR = REPO_ROOT / "implementations"
 
-WORK_ITEMS_HEADER = "### Work Items Created"
-PLACEHOLDER_ROW = "| — | — | — | — | — | — |"
 DOC_TARGET_RE = re.compile(r"^### Target file\n`(?P<path>[^`]+)`", re.MULTILINE)
-DOC_RELEASE_UNIT_RE = re.compile(r"^\*\*Release unit\*\*: (?P<unit>.+)$", re.MULTILINE)
-DOC_SOURCE_PLAN_RE = re.compile(r"^- \*\*Source plan\*\*: (?P<plan>\S+)", re.MULTILINE)
 PATH_RE = r"`([^`\s]+/[^`\s]*)`"
-UNIT_RE = re.compile(
-    r"\*\*Unit\*\*: (?P<name>[^|]+?)\s*\|\s*\*\*Phases\*\*: (?P<phases>[\d,\s]+)"
-)
 
 
 class DocInfo(TypedDict):
@@ -96,20 +91,7 @@ def parse_phase_citations(plan_text: str) -> dict[str, list[int]]:
 
 def parse_release_units(plan_text: str) -> dict[str, list[int]]:
     """Map each unit declared under `### Release units` to its phase numbers."""
-    units: dict[str, list[int]] = {}
-    started = False
-    for line in plan_text.splitlines():
-        if line.startswith("### Release units"):
-            started = True
-            continue
-        if started and line.startswith("#"):
-            break
-        match = UNIT_RE.search(line) if started else None
-        if match:
-            units[match.group("name").strip()] = [
-                int(p) for p in re.findall(r"\d+", match.group("phases"))
-            ]
-    return units
+    return release_units(plan_text)
 
 
 def parse_generated_docs(prefix: str) -> dict[str, DocInfo]:
@@ -122,14 +104,12 @@ def parse_generated_docs(prefix: str) -> dict[str, DocInfo]:
             raise SystemExit(f"{doc}: no Target file section")
         companions = _companion_paths(text)
         statuses = _execution_statuses(doc, text)
-        release = DOC_RELEASE_UNIT_RE.search(text)
-        unit = release.group("unit").strip() if release else "N/A"
         docs[str(int(doc.name.split("_")[1]))] = {
             "name": doc.name,
             "target": target.group("path"),
             "companions": companions,
             "statuses": statuses,
-            "unit": None if unit.startswith("N/A") else unit,
+            "unit": release_unit(text),
         }
     return docs
 
@@ -212,8 +192,8 @@ def covered_earlier(plan_path: Path, row_path: str, prefix: str) -> bool:
             if doc.name.startswith(f"{prefix}_"):
                 continue
             text = doc.read_text(encoding="utf-8")
-            source = DOC_SOURCE_PLAN_RE.search(text)
-            if not source or Path(source.group("plan")).name != plan_path.name:
+            source = source_plan(text)
+            if not source or Path(source).name != plan_path.name:
                 continue
             target = DOC_TARGET_RE.search(text)
             if (target and target.group("path") == row_path) or row_path in (
@@ -263,14 +243,16 @@ def collect_findings(
     return findings, owner_of
 
 
-def render_rows(docs: dict[str, DocInfo], phases: dict[str, list[int]]) -> list[str]:
-    """Return one Work Items Created row per document in `seq` order."""
+def render_rows(
+    docs: dict[str, DocInfo], phases: dict[str, list[int]]
+) -> list[list[str]]:
+    """Return the cells of one Work Items Created row per document in `seq` order."""
     rows = []
     for seq in sorted(docs, key=int):
         doc = docs[seq]
         steps = ",".join(str(p) for p in sorted(phases.get(doc["target"], []))) or "—"
         rows.append(
-            f"| implementations/{doc['name']} | {steps} | Procedure | Pending | — | — |"
+            [f"implementations/{doc['name']}", steps, "Procedure", "Pending", "—", "—"]
         )
     return rows
 
@@ -303,19 +285,16 @@ def main() -> int:
         f"{len(rows)} rows, {len(docs)} documents, {len(owner_of)} companions covered: ok"
     )
     if args.dry_run:
-        print("\n".join(new_rows))
+        print("\n".join(render_row(cells) for cells in new_rows))
         return 0
 
-    lines = plan_text.splitlines()
-    header = _section(lines, WORK_ITEMS_HEADER)
-    for i in range(header, len(lines)):
-        if lines[i].startswith(PLACEHOLDER_ROW):
-            lines[i] = "\n".join(new_rows)
-            break
-    else:
-        raise SystemExit("plan has no Work Items Created placeholder row")
-    plan_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {len(new_rows)} Work Items Created rows")
+    try:
+        new_text, added = add_rows(plan_text, new_rows)
+    except WorkItemsError as exc:
+        raise SystemExit(f"plan Work Items Created table: {exc}") from exc
+    if added:
+        plan_path.write_text(new_text, encoding="utf-8")
+    print(f"wrote {len(added)} Work Items Created rows")
     return 0
 
 

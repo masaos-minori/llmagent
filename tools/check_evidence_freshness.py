@@ -37,13 +37,14 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_fields import source_plan
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 _BACKTICKED_RE = re.compile(r"`([^`]+)`")
 _LINE_SUFFIX_RE = re.compile(r":\d+(?:-\d+)?$")
 _PATH_RE = re.compile(r"^[\w.][\w.-]*(?:/[\w.-]+)+$")
 _REVISION_RE = re.compile(r"(?m)^- \*\*Evidence revision\*\*:\s*`?([0-9a-f]{40})`?\s*$")
-_SOURCE_PLAN_RE = re.compile(r"(?m)^- \*\*Source plan\*\*:\s*`?([^`\s]+)`?\s*$")
 
 
 class InputError(Exception):
@@ -74,9 +75,8 @@ def read_revision(doc: Path, root: Path) -> str:
     match = _REVISION_RE.search(text)
     if match:
         return match.group(1)
-    source = _SOURCE_PLAN_RE.search(text)
-    if source:
-        name = source.group(1)
+    name = source_plan(text)
+    if name:
         for candidate in (root / name, root / "plans" / "done" / Path(name).name):
             if candidate.is_file():
                 match = _REVISION_RE.search(_read(candidate))

@@ -57,6 +57,7 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_fields import source_plan
 from tools._workitem_markdown import section_text
 from tools.check_plan_target_overlaps import (
     PlanDocument,
@@ -80,7 +81,6 @@ _DEPENDENCIES_BULLET_RE = re.compile(r"(?m)^- \*\*Dependencies\*\*:")
 _TOP_BULLET_RE = re.compile(r"(?m)^- ")
 _PROSE_PATH_RE = re.compile(r"\b((?:plans|issues)/[\w./-]+\.md)")
 _ALLOWED_TOP_DIRS = frozenset({"plans", "issues"})
-_SOURCE_PLAN_RE = re.compile(r"\*\*Source plan\*\*:[ \t]*(.+)")
 _OPEN_STATUSES = frozenset({"Pending", "In Progress", "Blocked"})
 
 CLOSED = "closed"
@@ -341,10 +341,9 @@ def _source_plan_stem(content: str) -> str | None:
     `**Source plan**:` Traceability field, collapsing `plans/done/<x>` to
     `plans/<x>`. Returns None when the field is absent or not a `plans/` path.
     """
-    match = _SOURCE_PLAN_RE.search(content)
-    if match is None:
+    raw = source_plan(content)
+    if raw is None:
         return None
-    raw = match.group(1).strip().replace("`", "")
     parts = Path(raw).parts
     if len(parts) < 2 or parts[0] != "plans":
         return None

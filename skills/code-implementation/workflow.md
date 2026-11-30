@@ -195,8 +195,9 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 `implementations/{filename}.md`, one path per file; archive directory is
 `implementations/done/`.
 - **Edge cases of Step 1** (every row is `Completed`, some rows are `Completed`, or the user decided not to implement the procedure): load `skills/code-implementation/workflow-edge.md` and follow its "Step 1 edge cases" section.
-- **Gated check**: read the procedure's `Source plan` (the `plans/` or `plans/done/` path) and
-  run `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`. If the Plan is
+- **Gated check**: get the procedure's `Source plan` (the `plans/` or `plans/done/` path) from
+  `uv run python tools/view_workitem.py list --kind implementation-procedure --prefix {timestamp}
+  --format json` (the entry for this file; no whole-file read) and run `uv run python tools/compute_plan_dependency_order.py --plan {plan_path}`. If the Plan is
   `gated`, or a pending row's Notes start with `Gated:`, report `Gated: {file} - {blocking
   item}` and do not start the procedure; this ends the cycle for this file without
   `Blocked`, and the batch continues with the next target. If the tool reports `ready`

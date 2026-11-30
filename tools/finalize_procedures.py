@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess  # nosec B404 — fixed argv, no shell, standard input closed
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +46,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
+from tools._inprocess_checks import run_checker
+from tools._workitem_fields import source_plan
 from tools.mark_procedure_new_symbols import mark_names
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -61,7 +62,6 @@ ACTIONS = {
 }
 
 _MISSING_RE = re.compile(r"Symbol '([A-Za-z_][A-Za-z0-9_]*)' not found in source")
-_SOURCE_PLAN_RE = re.compile(r"^- \*\*Source plan\*\*: (\S+)", re.MULTILINE)
 _SPAN_RE = re.compile(r"`([^`\n]+)`")
 _CREATE_VERB_RE = re.compile(
     r"\b(create|creates|add|adds|define|defines|introduce)", re.I
@@ -92,16 +92,8 @@ class CheckResult:
 
 def run_check(root: Path, tool: str, *args: str) -> CheckResult:
     """Run one checker with its default arguments and return its exit code."""
-    completed = subprocess.run(  # nosec B603 — fixed argv, no shell
-        [sys.executable, str(root / "tools" / tool), *args],
-        capture_output=True,
-        text=True,
-        stdin=subprocess.DEVNULL,
-        check=False,
-        cwd=root,
-    )
-    output = (completed.stdout + completed.stderr).strip()
-    return CheckResult(tool, args[-1] if args else "", completed.returncode, output)
+    code, out, err = run_checker(root, tool, *args)
+    return CheckResult(tool, args[-1] if args else "", code, (out + err).strip())
 
 
 def find_procedures(plan: Path, root: Path, include_done: bool) -> list[Path]:
@@ -112,8 +104,8 @@ def find_procedures(plan: Path, root: Path, include_done: bool) -> list[Path]:
     found: list[Path] = []
     for directory in directories:
         for path in sorted(directory.glob("*.md")):
-            match = _SOURCE_PLAN_RE.search(path.read_text(encoding="utf-8"))
-            if match and Path(match.group(1)).name == plan.name:
+            source = source_plan(path.read_text(encoding="utf-8"))
+            if source and Path(source).name == plan.name:
                 found.append(path)
     return sorted(found, key=lambda p: p.name)
 

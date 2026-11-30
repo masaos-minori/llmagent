@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import tools.append_plan_work_items as tool
+from tools._workitem_items_table import HEADING
 
 TIMESTAMP = "20261121-120000"
 PLACEHOLDER = "| — | — | — | — | — | — |"
@@ -122,7 +123,7 @@ def _run(
 def _rows(plan: Path) -> list[list[str]]:
     """Return the plan's Work Items Created rows, excluding the placeholder row."""
     lines = plan.read_text(encoding="utf-8").splitlines()
-    start = lines.index(tool.WORK_ITEMS_HEADER)
+    start = lines.index(HEADING)
     rows: list[list[str]] = []
     for line in lines[start + 1 :]:
         if line.startswith("| Item ID") or line.startswith("|---"):
@@ -158,10 +159,8 @@ def test_a_resumed_pass_does_not_add_the_rows_again(
 
     assert _run(monkeypatch, plan) == 0
     first = _rows(plan)
-    # The placeholder row is consumed by the first pass, so a resumed pass has no marker to
-    # write into and stops instead of appending the rows a second time.
-    with pytest.raises(SystemExit):
-        _run(monkeypatch, plan)
+    # A resumed pass finds every Item ID already present and changes nothing.
+    assert _run(monkeypatch, plan) == 0
     assert _rows(plan) == first
 
 
@@ -186,10 +185,23 @@ def test_an_uncovered_row_is_reported_and_stops_the_write(
     assert plan.read_text(encoding="utf-8") == before
 
 
-def test_a_plan_without_the_work_items_placeholder_stops_the_write(
+def test_a_plan_without_the_work_items_placeholder_gets_the_rows_appended(
     batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     plan = _plan(tmp_path, _target_row("docs/a.md"), rows="| 1 | — | — | — | — | — |")
+    _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md")
+
+    assert _run(monkeypatch, plan) == 0
+    assert [row[0] for row in _rows(plan)] == [
+        "1",
+        f"implementations/{TIMESTAMP}_01_docs_a.md.md",
+    ]
+
+
+def test_a_malformed_work_items_row_stops_the_write(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(tmp_path, _target_row("docs/a.md"), rows="| 1 | — |")
     _doc(batch, f"{TIMESTAMP}_01_docs_a.md.md", "docs/a.md")
     before = plan.read_text(encoding="utf-8")
 

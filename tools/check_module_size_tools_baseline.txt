@@ -4,10 +4,10 @@ check_compat_shims.py	35828
 check_docs_consistency.py	40577
 check_docs_content_policy.py	32102
 check_docs_quality.py	34685
-check_workitem_traceability.py	33852
-detect_stale_references.py	41017
+check_workitem_traceability.py	31887
+detect_stale_references.py	40884
 generate_reference_table.py	52945
 generate_workitem.py	28059
 manage_frontmatter.py	31201
-manage_workitem_stage.py	29645
+manage_workitem_stage.py	28672
 sweep_history_comments.py	28421

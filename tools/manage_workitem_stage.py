@@ -79,6 +79,12 @@ if __package__ in (None, ""):
 from typing import TYPE_CHECKING
 
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
+from tools._workitem_fields import (
+    freeze_status,
+    related_target_files,
+    release_unit,
+    source_plan,
+)
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
@@ -99,7 +105,6 @@ from tools._workitem_status_table import (
 if TYPE_CHECKING:
     import git
 
-_FREEZE_STATUS_PATTERN = re.compile(r"^\*\*Freeze status\*\*:\s*(\S+)", re.MULTILINE)
 
 # `.git/index.lock` contention markers seen in GitCommandError messages when a
 # concurrent git process (e.g. another session) holds the index lock.
@@ -345,8 +350,7 @@ def _find_unfrozen_plans(issue: Path) -> list[tuple[Path, str]]:
         content = plan.read_text(encoding="utf-8")
         if marker not in content.splitlines():
             continue
-        match = _FREEZE_STATUS_PATTERN.search(content)
-        status = match.group(1) if match else "missing"
+        status = freeze_status(content) or "missing"
         if status != "Frozen":
             unfrozen.append((plan, status))
     return unfrozen
@@ -548,14 +552,6 @@ _PHASE_LINE_RE = re.compile(r"^(\d+)\.\s")
 _NO_PHASE = float("inf")
 
 
-def _extract_traceability_field(content: str, label: str) -> str | None:
-    """Return the text after a `**{label}**:` Traceability field, backticks removed."""
-    match = re.search(rf"\*\*{re.escape(label)}\*\*:[ \t]*(.+)", content)
-    if match is None:
-        return None
-    return match.group(1).strip().replace("`", "")
-
-
 def _plan_phase_map(plan_text: str) -> list[tuple[int, str]]:
     """Return `(phase number, item text)` for each `## Implementation steps` item.
 
@@ -607,26 +603,10 @@ def _procedure_is_gated(content: str) -> bool:
     return any(row.get("Notes", "").startswith("Gated:") for row in rows)
 
 
-def _release_unit_name(content: str) -> str | None:
-    """Return the unit named by a procedure's `**Release unit**` line, or None.
-
-    `None` when the line is absent or its value starts with `N/A` (no unit).
-    """
-    match = re.search(
-        r"(?m)^[ \t]*(?:- )?\*\*Release unit\*\*:[ \t]*(.+?)[ \t]*$", content
-    )
-    if match is None:
-        return None
-    name = match.group(1).replace("`", "").strip()
-    return None if not name or name.startswith("N/A") else name
-
-
 def _source_plan_path(content: str) -> str | None:
     """Return the normalized `**Source plan**` path, or None when absent or `N/A`."""
-    value = _extract_traceability_field(content, "Source plan")
-    if value is None or value.startswith("N/A"):
-        return None
-    return _normalize_plan_path(value)
+    value = source_plan(content)
+    return None if value is None else _normalize_plan_path(value)
 
 
 def cmd_list_order(args):
@@ -641,10 +621,10 @@ def cmd_list_order(args):
     entries: list[tuple[int | float, int, Path, str]] = []
     for fpath in _get_workitem_files("implementation-procedure"):
         content = fpath.read_text(encoding="utf-8")
-        source = _extract_traceability_field(content, "Source plan")
+        source = source_plan(content)
         if source is None or _normalize_plan_path(source) != plan_key:
             continue
-        related = _extract_traceability_field(content, "Related target files") or ""
+        related = (related_target_files(content) or "").replace("`", "")
         targets = [item.strip() for item in related.split(",") if item.strip()]
         seq_match = re.match(r"\d{8}-\d{6}_(\d+)_", fpath.name)
         seq = int(seq_match.group(1)) if seq_match else 0
@@ -691,7 +671,7 @@ def cmd_list(args):
             unit_key = None
             if kind == "implementation-procedure":
                 content = fpath.read_text(encoding="utf-8")
-                unit = _release_unit_name(content)
+                unit = release_unit(content)
                 if unit is not None:
                     unit_key = (_source_plan_path(content) or "N/A", unit)
             results.setdefault(status, []).append((fpath, kind, unit_key))
@@ -708,8 +688,8 @@ def cmd_list(args):
                 print(f"  [{kind}] {fpath}")
             else:
                 groups.setdefault(unit_key, []).append(fpath)
-        for (source_plan, unit), members in sorted(groups.items()):
-            print(f"  Unit: {unit} ({source_plan})")
+        for (plan_ref, unit), members in sorted(groups.items()):
+            print(f"  Unit: {unit} ({plan_ref})")
             for fpath in members:
                 print(f"    [implementation-procedure] {fpath}")
     return 0
@@ -736,7 +716,7 @@ def cmd_show(args):
     print(build_table_separator_line(len(header)))
     for row in data_rows:
         print(build_data_row_line(header, row))
-    unit = _release_unit_name(content)
+    unit = release_unit(content)
     if unit is not None:
         print(f"Release unit: {unit}")
     return 0

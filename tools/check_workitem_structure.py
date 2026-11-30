@@ -80,6 +80,15 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT_DIR))
 
+from tools._workitem_archived_check import (
+    find_archived_status_findings as _archived_status_findings,
+)
+from tools._workitem_archived_check import (
+    find_archived_status_value_findings as _archived_status_value_findings,
+)
+from tools._workitem_archived_check import (
+    load_archived_status_baseline,
+)
 from tools._workitem_citation_check import find_plan_citation_findings
 from tools._workitem_companion_kinds import COMPANION_TEMPLATES, companion_kind
 from tools._workitem_leftover_rules import (
@@ -90,31 +99,17 @@ from tools._workitem_leftover_rules import (
     plan_bracket_lines,
 )
 from tools._workitem_length_check import find_docs_procedure_length_findings
+from tools._workitem_release_unit_check import (
+    find_release_unit_findings as _release_unit_findings,
+)
 from tools._workitem_status_check import find_status_value_findings
-from tools._workitem_status_table import parse_execution_status_rows
 
 ARCHIVED_STATUS_BASELINE = ROOT_DIR / "tools" / "check_archived_status_baseline.txt"
 STATUS_VALUE_BASELINE = ROOT_DIR / "tools" / "check_status_value_baseline.txt"
 ADVISORY_CATEGORIES = frozenset({"procedure-length"})
-_UNFINISHED_PREFIXES = ("pending", "in progress", "in_progress", "blocked")
 
 _FENCE_RE = re.compile(r"```markdown\n(.*?)\n```", re.DOTALL)
 _HEADING_RE = re.compile(r"(?mi)^## (.+?)\s*$")
-_STEPS_HEADING_RE = re.compile(r"(?mi)^## Implementation steps\s*$")
-_RELEASE_UNITS_HEADING_RE = re.compile(r"(?mi)^### Release units\s*$")
-_ANY_HEADING_RE = re.compile(r"(?m)^#{1,6} ")
-_STEP_NUMBER_RE = re.compile(r"(?m)^(\d+)\. ")
-_UNIT_ENTRY_RE = re.compile(
-    r"^\*\*Unit\*\*:\s*(?P<name>.*?)\s*\|\s*\*\*Phases\*\*:\s*(?P<phases>.*?)"
-    r"\s*\|\s*\*\*Reason\*\*:\s*(?P<reason>.*?)\s*$"
-)
-
-# An `N/A` release-unit line that describes phases landing together contradicts itself.
-_NA_CONTRADICTION_RE = re.compile(
-    r"(?i)land(?:s|ed)?\s+together|same\s+commit|validated\s+together"
-    r"|until\s+(?:another|a\s+later)\s+phase"
-)
-
 # (kind, template path relative to ROOT_DIR, work-item directory relative to ROOT_DIR)
 _WORK_ITEM_KINDS: tuple[tuple[str, str, str], ...] = (
     ("issue", "templates/issue.md", "issues"),
@@ -201,90 +196,9 @@ def find_missing_sections(doc_path: Path, spec: TemplateSpec) -> list[dict[str, 
     ]
 
 
-def _section_after(text: str, heading_end: int, boundary_re: re.Pattern[str]) -> str:
-    """Return the text from `heading_end` up to the next boundary heading."""
-    boundary = boundary_re.search(text, heading_end)
-    return text[heading_end : boundary.start() if boundary else len(text)]
-
-
-def _release_unit_entry_problem(line: str, known_phases: set[int]) -> str | None:
-    """Return why one declaration line is malformed, or None when it is valid."""
-    match = _UNIT_ENTRY_RE.match(line)
-    if match is None:
-        return (
-            "expected `**Unit**: {name} | **Phases**: {N, N} | **Reason**: {reason}`"
-            f", got: {line}"
-        )
-    if not match["name"]:
-        return "missing unit name"
-    if not match["reason"]:
-        return "missing reason"
-    phase_tokens = [token.strip() for token in match["phases"].split(",")]
-    if not match["phases"] or not all(token.isdigit() for token in phase_tokens):
-        return "missing or non-numeric member phases"
-    unknown = sorted({int(t) for t in phase_tokens} - known_phases)
-    if unknown:
-        return f"phase(s) {unknown} are not top-level steps of Implementation steps"
-    return None
-
-
 def find_release_unit_findings(doc_path: Path) -> list[dict[str, str]]:
     """Validate a Plan's optional `### Release units` declaration (REQ-004)."""
-    text = doc_path.read_text(encoding="utf-8")
-    rel_path = doc_path.relative_to(ROOT_DIR).as_posix()
-
-    def finding(detail: str) -> dict[str, str]:
-        return {
-            "category": "release-unit",
-            "file": rel_path,
-            "detail": f"release unit declaration: {detail}",
-        }
-
-    unit_headings = list(_RELEASE_UNITS_HEADING_RE.finditer(text))
-    if not unit_headings:
-        return []
-    steps_heading = _STEPS_HEADING_RE.search(text)
-    steps_start = steps_heading.end() if steps_heading else -1
-    steps_text = _section_after(text, steps_start, _HEADING_RE) if steps_heading else ""
-    steps_end = steps_start + len(steps_text)
-    findings: list[dict[str, str]] = []
-    inside = [h for h in unit_headings if steps_start <= h.start() < steps_end]
-    if len(inside) < len(unit_headings):
-        findings.append(
-            finding("`### Release units` is outside `## Implementation steps`")
-        )
-    if not inside:
-        return findings
-    block = _section_after(text, inside[0].end(), _ANY_HEADING_RE)
-    lines = [line.strip() for line in block.splitlines() if line.strip()]
-    if not lines:
-        return [*findings, finding("block is empty (use `N/A: no release unit`)")]
-    if all(line.startswith("N/A") for line in lines):
-        if _NA_CONTRADICTION_RE.search(" ".join(lines)):
-            findings.append(
-                finding(
-                    "`N/A` says phases land together or in the same commit; phases "
-                    "that cannot be validated alone are a release unit, declare one"
-                )
-            )
-        return findings
-    known_phases = {int(n) for n in _STEP_NUMBER_RE.findall(steps_text)}
-    for line in lines:
-        problem = _release_unit_entry_problem(line, known_phases)
-        if problem is not None:
-            findings.append(finding(problem))
-    return findings
-
-
-def load_archived_status_baseline(path: Path = ARCHIVED_STATUS_BASELINE) -> set[str]:
-    """Repository-relative paths grandfathered by the archived-status rule."""
-    if not path.is_file():
-        return set()
-    return {
-        line.strip()
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.startswith("#")
-    }
+    return _release_unit_findings(doc_path, ROOT_DIR)
 
 
 def find_archived_status_value_findings(
@@ -292,49 +206,9 @@ def find_archived_status_value_findings(
     value_baseline: set[str] | None = None,
 ) -> list[dict[str, str]]:
     """Archived procedures and plans holding an out-of-vocabulary Status value."""
-    directories = (
-        value_dirs
-        if value_dirs is not None
-        else (ROOT_DIR / "implementations" / "done", ROOT_DIR / "plans" / "done")
+    return _archived_status_value_findings(
+        ROOT_DIR, STATUS_VALUE_BASELINE, value_dirs, value_baseline
     )
-    allowed = (
-        load_archived_status_baseline(STATUS_VALUE_BASELINE)
-        if value_baseline is None
-        else value_baseline
-    )
-    findings: list[dict[str, str]] = []
-    for value_dir in directories:
-        if not value_dir.is_dir():
-            continue
-        for doc in sorted(value_dir.glob("*.md")):
-            rel_path = doc.relative_to(ROOT_DIR).as_posix()
-            if rel_path in allowed:
-                continue
-            findings.extend(
-                find_status_value_findings(doc.read_text(encoding="utf-8"), rel_path)
-            )
-    return findings
-
-
-def _archived_unfinished_finding(doc: Path, rel_path: str) -> dict[str, str] | None:
-    """One archived document's unfinished-row finding, or None when it has none."""
-    rows = parse_execution_status_rows(doc.read_text(encoding="utf-8")) or []
-    steps = [
-        row.get("Step", "?")
-        for row in rows
-        if row.get("Status", "").strip().lower().startswith(_UNFINISHED_PREFIXES)
-    ]
-    if not steps:
-        return None
-    return {
-        "category": "archived-status",
-        "file": rel_path,
-        "detail": (
-            f"archived with unfinished Execution Status row(s) (Step "
-            f"{', '.join(steps)}); archive a procedure that was not "
-            "implemented with `close-implementation --superseded --reason`"
-        ),
-    }
 
 
 def find_archived_status_findings(
@@ -343,33 +217,16 @@ def find_archived_status_findings(
     value_dirs: tuple[Path, ...] | None = None,
     value_baseline: set[str] | None = None,
 ) -> list[dict[str, str]]:
-    """Archived unfinished rows and archived out-of-vocabulary Status values.
-
-    The unfinished-row scan covers `implementations/done/` with the
-    `check_archived_status_baseline.txt` grandfathering; the value scan covers
-    `implementations/done/` and `plans/done/` with the
-    `check_status_value_baseline.txt` grandfathering (see
-    `find_archived_status_value_findings`).
-    """
-    directory = (
-        done_dir if done_dir is not None else ROOT_DIR / "implementations" / "done"
+    """Archived unfinished rows and out-of-vocabulary Status values (see the module)."""
+    return _archived_status_findings(
+        ROOT_DIR,
+        ARCHIVED_STATUS_BASELINE,
+        STATUS_VALUE_BASELINE,
+        baseline,
+        done_dir,
+        value_dirs,
+        value_baseline,
     )
-    allowed = load_archived_status_baseline() if baseline is None else baseline
-    findings: list[dict[str, str]] = []
-    for doc in sorted(directory.glob("*.md")):
-        rel_path = doc.relative_to(ROOT_DIR).as_posix()
-        if rel_path in allowed:
-            continue
-        finding = _archived_unfinished_finding(doc, rel_path)
-        if finding is not None:
-            findings.append(finding)
-    value_directories = value_dirs
-    if value_directories is None and done_dir is not None:
-        value_directories = (done_dir,)
-    findings.extend(
-        find_archived_status_value_findings(value_directories, value_baseline)
-    )
-    return findings
 
 
 def infer_kind(doc_path: Path) -> str | None:

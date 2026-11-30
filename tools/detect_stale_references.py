@@ -52,6 +52,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._workitem_fields import source_plan
+
 # Regex patterns for extracting cited constructs from procedure documents.
 
 # Line number references: "Line 49", "Lines 15-17", "lines 120-124"
@@ -80,9 +85,6 @@ _IMPORT_RE = re.compile(
 # Sibling resolution: the Traceability Source plan line, the sequence number in a
 # procedure file name ({timestamp}_{seq}_{slug}.md), and the name or import that a
 # symbol_missing / import_missing mismatch detail carries.
-_SOURCE_PLAN_RE = re.compile(
-    r"(?im)^[ \t]*(?:[-*][ \t]+)?\*\*Source plan\*\*:[ \t]*(.+?)[ \t]*$"
-)
 _SEQ_RE = re.compile(r"^\d{8}-\d{6}_(\d+)_")
 _MISSING_NAME_RE = re.compile(r"^Symbol '(.+)' not found in source")
 _MISSING_IMPORT_RE = re.compile(r"^Import 'from (\S+) import (.+)' not found in source")
@@ -678,13 +680,8 @@ def _suffix_companion(result: StaleResult, path: str) -> StaleResult:
 def _source_plan_basename(text: str) -> str | None:
     """File name of the Plan named on the Traceability Source plan line, or None
     when the line is missing, empty, or starts with N/A."""
-    match = _SOURCE_PLAN_RE.search(text)
-    if match is None:
-        return None
-    value = match.group(1).strip().strip("`").strip()
-    if not value or value.upper().startswith("N/A"):
-        return None
-    return Path(value.split()[0].strip("`")).name
+    value = source_plan(text)
+    return None if value is None else Path(value).name
 
 
 def _procedure_seq(path: Path) -> int | None:

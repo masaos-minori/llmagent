@@ -79,6 +79,10 @@ Change {name}.
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
 | 1 | do it | Completed | 20261101 | 20261101 | |
+
+## Traceability
+- **Source issue**: N/A: none
+- **Source plan**: `plans/20261102-110000_plan.md`
 """
 
 
@@ -219,6 +223,7 @@ def test_list_json_reports_every_field(
         "summary": "Make the alpha change.",
         "targets": ["scripts/alpha.py"],
         "source_issue": "issues/20261101-100000_aaa001_alpha.md",
+        "source_plan": "",
         "freeze": "Frozen",
     }
 
@@ -270,6 +275,8 @@ def test_procedure_targets_include_the_companion_tests(
     (item,) = orjson.loads(capsys.readouterr().out)
     assert item["targets"] == ["scripts/alpha.py", "tests/test_alpha.py"]
     assert item["status"] == "Completed"
+    assert item["source_plan"] == "plans/20261102-110000_plan.md"
+    assert item["source_issue"] == ""
 
 
 def test_show_prints_a_section_body_case_insensitively(

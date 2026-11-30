@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess  # nosec B404 — fixed argv, no shell, standard input closed
 import sys
 from dataclasses import dataclass
 from datetime import datetime
@@ -45,13 +44,14 @@ if __package__ in (None, ""):
 
 import tools.generate_workitem as gw
 from tools._atomic_write import add_dry_run_argument, atomic_write_text
+from tools._inprocess_checks import run_checker
+from tools._workitem_fields import field_value
 from tools._workitem_markdown import target_rows
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 ALLOWED_PLACEHOLDERS = frozenset({"path", "name", "seq", "timestamp"})
 _PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
-_SOURCE_ISSUE_RE = re.compile(r"^- \*\*Source issue\*\*: (.+)$", re.MULTILINE)
 _TRACEABILITY_HEADING_RE = re.compile(r"^## Traceability\s*$", re.MULTILINE)
 
 
@@ -60,6 +60,11 @@ class PlanRow:
     path: str
     responsibility: str
     requirement: str
+
+
+def read_source_issue(plan_text: str) -> str:
+    """The Plan's `Source issue` value as written, or `N/A: not recorded` when it has none."""
+    return field_value(plan_text, "Source issue") or "N/A: not recorded"
 
 
 def parse_rows(plan_text: str) -> list[PlanRow]:
@@ -149,21 +154,11 @@ def render_document(
 
 
 def _structure_check(root: Path, doc: Path) -> int:
-    completed = subprocess.run(  # nosec B603 — fixed argv, no shell
-        [
-            sys.executable,
-            str(root / "tools" / "check_workitem_structure.py"),
-            "--file",
-            str(doc),
-        ],
-        capture_output=True,
-        text=True,
-        stdin=subprocess.DEVNULL,
-        check=False,
-        cwd=root,
+    code, out, err = run_checker(
+        root, "check_workitem_structure.py", "--file", str(doc)
     )
-    print(f"{doc.name}: {(completed.stdout + completed.stderr).strip()}")
-    return completed.returncode
+    print(f"{doc.name}: {(out + err).strip()}")
+    return code
 
 
 def run(
@@ -181,8 +176,7 @@ def run(
             print(f"refused: {problem}", file=sys.stderr)
         return 1
     timestamp = gw.find_or_record_pass_timestamp(plan, stamp, dry_run)
-    issue_match = _SOURCE_ISSUE_RE.search(plan_text)
-    source_issue = issue_match.group(1).strip() if issue_match else "N/A: not recorded"
+    source_issue = read_source_issue(plan_text)
     try:
         plan_rel = plan.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:

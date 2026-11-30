@@ -13,8 +13,8 @@ Usage:
         [--root DIR]
 
 `list` reports, per work item: path, kind, directory (`open` or `done`), title, priority,
-status (a plan's or procedure's Execution Status values), summary, target paths, and for a
-plan its `Source issue` and `Freeze status`. A field an older work item lacks is empty,
+status (a plan's or procedure's Execution Status values), summary, target paths, its
+`Source issue` and `Source plan` (a procedure's Plan), and for a plan its `Freeze status`. A field an older work item lacks is empty,
 never an error. `--target` keeps items whose target paths contain PATH as a substring;
 `--source-issue` keeps plans whose Traceability `Source issue` equals PATH.
 
@@ -28,7 +28,6 @@ not found.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -38,6 +37,7 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._workitem_fields import freeze_status, source_issue, source_plan
 from tools._workitem_markdown import (
     cell_path,
     parse_table,
@@ -61,8 +61,6 @@ KIND_DIRS = {
 }
 _DIR_KINDS = {directory: kind for kind, directory in KIND_DIRS.items()}
 
-_SOURCE_ISSUE_RE = re.compile(r"^- \*\*Source issue\*\*:\s*(.+?)\s*$", re.MULTILINE)
-_FREEZE_RE = re.compile(r"^\*\*Freeze status\*\*:\s*(\S+)", re.MULTILINE)
 _TITLE_WINDOW = 8
 _SUMMARY_LIMIT = 160
 
@@ -80,6 +78,7 @@ class Item:
     summary: str
     targets: tuple[str, ...]
     source_issue: str
+    source_plan: str
     freeze: str
 
 
@@ -127,8 +126,9 @@ def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
     """Parse one work item file into an `Item` (missing fields are empty)."""
     text = path.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
-    source = _SOURCE_ISSUE_RE.search(section_text(lines, "## Traceability") or "")
-    freeze = _FREEZE_RE.search(text) if kind == "plan" else None
+    trace = section_text(lines, "## Traceability") or ""
+    source = source_issue(trace)
+    freeze = freeze_status(text) if kind == "plan" else None
     return Item(
         path=path.relative_to(root).as_posix(),
         kind=kind,
@@ -141,8 +141,9 @@ def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
             _SUMMARY_LIMIT,
         ),
         targets=tuple(_targets(kind, lines)),
-        source_issue=source.group(1).strip("`") if source else "",
-        freeze=freeze.group(1) if freeze else "",
+        source_issue=source or "",
+        source_plan=source_plan(trace) or "",
+        freeze=freeze or "",
     )
 
 

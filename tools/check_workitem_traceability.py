@@ -82,6 +82,7 @@ from tools._report import (
     render_text,
 )
 from tools._tool_common import REPO_ROOT, git_or_mtime
+from tools._workitem_fields import clean_path, field_value, is_na
 from tools._workitem_markdown import section_text, target_rows
 
 ROOT_DIR = REPO_ROOT
@@ -92,7 +93,6 @@ ROOT_DIR = REPO_ROOT
 # normal, recently-filed work while still surfacing genuinely stale items.
 DEFAULT_AGE_THRESHOLD_DAYS = 30
 
-_FIELD_LINE_RE = re.compile(r"^-\s+\*\*([^*]+)\*\*:\s*(.+?)\s*$")
 _FILENAME_TIMESTAMP_RE = re.compile(r"^(\d{8}-\d{6})_")
 _DOC_MENTION_RE = re.compile(r"ADR-\d+|docs/[\w./-]+\.md")
 
@@ -150,36 +150,8 @@ class WorkItemDocument:
     fields: dict[str, str] = field(default_factory=dict)
 
 
-def _is_na(value: str) -> bool:
-    # `templates/issue.md` writes N/A values inside backticks (`N/A: not filed
-    # from a Plan`), so an opening backtick must not hide the marker.
-    return value.strip().lstrip("`").lower().startswith("n/a")
-
-
-def _clean_field_value(value: str) -> str:
-    """Strip surrounding whitespace, a trailing prose annotation, and an
-    optional matching backtick pair.
-
-    Live Traceability sections mix backtick-quoted paths
-    (`` `issues/x.md` ``) and bare paths (`issues/x.md`) — both are the same
-    logical value. Some sampled sections (e.g.
-    `plans/done/20260828-150100_plan.md`'s `Source requirement` line) append
-    a prose annotation after the path (`` `path.md` ("description") — note
-    ``); the path is always the whitespace-delimited first token, so only
-    that token is kept. A backslash-escaped backtick pair (`` \\`path\\` ``) and
-    sentence-ending punctuation after the token (`` `path.py`. ``) are the same
-    logical value too and are normalized away.
-    """
-    cleaned = value.strip()
-    first_token = cleaned.split(None, 1)[0] if cleaned else cleaned
-    first_token = first_token.replace("\\`", "`").rstrip(".,;")
-    if (
-        len(first_token) >= 2
-        and first_token.startswith("`")
-        and first_token.endswith("`")
-    ):
-        first_token = first_token[1:-1].strip()
-    return first_token
+_is_na = is_na
+_clean_field_value = clean_path
 
 
 def _traceability_section_text(text: str) -> str | None:
@@ -199,15 +171,9 @@ def extract_traceability_fields(text: str) -> tuple[bool, dict[str, str]]:
         return False, {}
 
     fields: dict[str, str] = {}
-    for line in section_text.splitlines():
-        line_match = _FIELD_LINE_RE.match(line)
-        if line_match is None:
-            continue
-        field_name = line_match.group(1).strip()
-        if field_name not in SOURCE_FIELD_NAMES:
-            continue
-        raw_value = line_match.group(2)
-        if _is_na(raw_value):
+    for field_name in SOURCE_FIELD_NAMES:
+        raw_value = field_value(section_text, field_name)
+        if not raw_value or _is_na(raw_value):
             continue
         cleaned_value = _clean_field_value(raw_value)
         # A handful of live sections (e.g. an implementation procedure's
@@ -237,18 +203,10 @@ def extract_related_target_files_value(text: str) -> str | None:
     section_text = _traceability_section_text(text)
     if section_text is None:
         return None
-
-    for line in section_text.splitlines():
-        line_match = _FIELD_LINE_RE.match(line)
-        if line_match is None:
-            continue
-        if line_match.group(1).strip() != RELATED_TARGET_FILES_FIELD_NAME:
-            continue
-        raw_value = line_match.group(2)
-        if _is_na(raw_value):
-            return None
-        return _clean_field_value(raw_value)
-    return None
+    raw_value = field_value(section_text, RELATED_TARGET_FILES_FIELD_NAME)
+    if not raw_value or _is_na(raw_value):
+        return None
+    return _clean_field_value(raw_value)
 
 
 def extract_target_file_value(text: str) -> str | None:
@@ -291,21 +249,14 @@ def extract_related_target_files_list(text: str) -> list[str]:
     section_text = _traceability_section_text(text)
     if section_text is None:
         return []
-    for line in section_text.splitlines():
-        line_match = _FIELD_LINE_RE.match(line)
-        if line_match is None:
-            continue
-        if line_match.group(1).strip() != RELATED_TARGET_FILES_FIELD_NAME:
-            continue
-        raw_value = line_match.group(2)
-        if _is_na(raw_value):
-            return []
-        backticked = _BACKTICK_PATH_RE.findall(raw_value)
-        if backticked:
-            return backticked
-        cleaned = _clean_field_value(raw_value)
-        return [cleaned] if cleaned else []
-    return []
+    raw_value = field_value(section_text, RELATED_TARGET_FILES_FIELD_NAME)
+    if not raw_value or _is_na(raw_value):
+        return []
+    backticked = _BACKTICK_PATH_RE.findall(raw_value)
+    if backticked:
+        return backticked
+    cleaned = _clean_field_value(raw_value)
+    return [cleaned] if cleaned else []
 
 
 def extract_companion_files(text: str) -> list[str]:
