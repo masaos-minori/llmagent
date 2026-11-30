@@ -354,7 +354,7 @@ separate scope-of-record.
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: characterization pins for fence behavior, the dead-model inventory, and the status fallback | Completed | — | 20261130-141250 | Golden fence pins executed (row 08 archived); dead-model inventory pin executed (row 09 archived); the `enabled`/`disabled_reason` pin for `test_mdq_metadata_consistency.py` is executable after the 2026-11-30 scope amendment added the assertion to that row |
 | 2 | Phase 2: fence semantics stated in the parser feature list and the tool descriptions | Completed | — | 20261130-142317 | No behavior change; the descriptions state the documented subset |
-| 3 | Phase 3: response-model cleanup | In Progress | — | — | Removes the 9 dead models and flips the inventory pin to the guard |
+| 3 | Phase 3: response-model cleanup | Completed | — | 20261130-143646 | Removes the 9 dead models and flips the inventory pin to the guard |
 | 4 | Phase 4: test-taxonomy markers on the 50 MDQ modules | In Progress | — | — | Applied through `tools/apply_test_taxonomy_markers.py`; 34 contract, 16 characterization (38 frozen rows: 23 contract, 15 characterization; 12 amendment rows: 11 contract, 1 characterization) |
 | 5 | Phase 5: taxonomy gate activation for `tests/mcp_servers/mdq` | In Progress | — | — | Cannot be validated before Phase 4 (release unit) |
 | 6 | Phase 6: benchmark marker and harness | In Progress | — | — | Marker registered before the harness that uses it (release unit) |
@@ -371,7 +371,7 @@ separate scope-of-record.
 |---------|--------------|------|--------|-------|----------|
 | `implementations/20261128-095153_01_scripts_mcp_servers_mdq_parser.py.md` | 2 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_02_scripts_mcp_servers_mdq_mdq_tools.py.md` | 2, 8 | Procedure | Completed | — | — |
-| `implementations/20261128-095153_03_scripts_mcp_servers_mdq_mdq_models.py.md` | 3 | Procedure | Pending | — | — |
+| `implementations/20261128-095153_03_scripts_mcp_servers_mdq_mdq_models.py.md` | 3 | Procedure | Completed | — | — |
 | `implementations/20261128-095153_04_pyproject.toml.md` | 6 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_05_tools_check_test_taxonomy.py.md` | 5 | Procedure | Pending | — | — |
 | `implementations/20261128-095153_06_docs_22_mcp_mcp_04_04_mdq.md.md` | 7 | Procedure | Pending | — | — |
