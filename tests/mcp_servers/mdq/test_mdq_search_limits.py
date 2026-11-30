@@ -68,14 +68,17 @@ class TestEffectiveLimit:
     def test_explicit_limit_above_cap_is_bounded_at_sql_layer(
         self, service: MdqService, tmp_path: Path
     ) -> None:
-        """The key regression assertion: a huge request limit must be
+        """The key regression assertion: a request limit above the config cap must be
         bounded at the SQL layer by service.max_results_limit — the fetch
         itself (not just later Python-side slicing) must never exceed the
-        config cap."""
+        config cap. After REQ-001 the model bounds the request limit at the
+        advertised maximum 100, so 100 is the largest value this case can build;
+        a value above the bound is a validation error, which the parity row
+        (`tests/mcp_servers/mdq/test_mdq_validation_parity.py`) proves."""
         _index_n_docs(service, tmp_path, 5, "Charlie")
         service.max_results_limit = 2
         result = _search_docs_structured(
-            service, SearchDocsRequest(query="Charlie", limit=10000)
+            service, SearchDocsRequest(query="Charlie", limit=100)
         )
         assert len(result["results"]) == 2
         assert result["shown_count"] == 2

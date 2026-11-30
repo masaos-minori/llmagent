@@ -41,12 +41,15 @@ def service(tmp_path: Path) -> MdqService:
         os.close(fd)
 
 
-def test_outline_no_stale_warning_when_document_row_missing(
+def test_outline_reports_the_inconsistent_state_when_document_row_missing(
     service: MdqService, tmp_path: Path
 ) -> None:
     """If chunks exist for a path but the documents row is absent, outline()
-    must not raise and must not show a stale warning (matches pre-refactor
-    behavior: the guard silently skips staleness evaluation)."""
+    must not raise and must report the inconsistent state as metadata.
+
+    The pre-refactor guard silently skipped staleness evaluation; the state it now reports is the
+    metadata field, so the case is asserted without reading display wording (REQ-004, AC-5).
+    """
     f = tmp_path / "doc.md"
     f.write_text("# Title\n\nContent here.", encoding="utf-8")
     asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
@@ -65,10 +68,12 @@ def test_outline_no_stale_warning_when_document_row_missing(
     finally:
         conn.close()
 
-    result = asyncio.run(service.outline(OutlineRequest(path=str(f))))
-    assert "Title" in result
-    # The former silent skip is now the explicit inconsistent state (REQ-004).
-    assert result.rsplit("\n\n", 1)[-1] == "inconsistent"
+    text, metadata = asyncio.run(service.outline(OutlineRequest(path=str(f))))
+    # The former silent skip is now the explicit inconsistent state (REQ-004), reported as the
+    # metadata field rather than read out of the display wording (AC-5).
+    assert metadata["stale"] is True
+    # The heading text is display output, so it stays asserted on the text element.
+    assert "Title" in text
 
 
 def test_deleted_file_reports_the_missing_state(

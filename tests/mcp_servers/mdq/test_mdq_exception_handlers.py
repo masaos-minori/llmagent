@@ -213,9 +213,9 @@ class TestUnknownToolAuditDetail:
 
 
 class TestGetChunkTruncationAuditDetail:
-    """call_tool's audit `detail` for get_chunk, sourced from the '[Truncated'
-    marker in the tool's own output text (the one tool whose truncation flag
-    is not carried via structured metadata)."""
+    """call_tool's audit `detail` for get_chunk, sourced from the read's structured
+    metadata (`GetChunkMetadata.truncated`), not from the '[Truncated' marker in the
+    tool's own output text."""
 
     def _chunk_id(self, service: MdqService, md_file: Path) -> str:
         import asyncio

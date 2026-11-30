@@ -20,12 +20,12 @@ from mcp_servers.mdq.indexer import refresh_paths as _refresh_paths
 from mcp_servers.mdq.mdq_models import (
     PARTIAL_SUCCESS_TEXT,
     FileOutcome,
-    IndexPathsMetadata,
     IndexPathsRequest,
     MdqAuthorizationError,
     MdqServiceError,
     RefreshIndexRequest,
 )
+from mcp_servers.mdq.mdq_models_audit import IndexPathsMetadata
 from mcp_servers.mdq.mdq_service import MdqService
 
 from tests.mcp_servers.mdq._startup import make_startup

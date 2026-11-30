@@ -47,13 +47,16 @@ class TestSearchModeRestriction:
         assert req.mode == "bm25"
 
     def test_unsupported_mode_rejected(self) -> None:
+        # Built through model_validate() so the invalid value stays a runtime
+        # check: the model now declares mode as Literal["bm25"], so a static
+        # call with "hybrid" would be a type error before it runs.
         with pytest.raises(ValidationError):
-            SearchDocsRequest(query="test", mode="hybrid")
+            SearchDocsRequest.model_validate({"query": "test", "mode": "hybrid"})
 
     def test_grep_mode_rejected(self) -> None:
         """grep is a separate dedicated tool (grep_docs), not a search_docs mode."""
         with pytest.raises(ValidationError):
-            SearchDocsRequest(query="test", mode="grep")
+            SearchDocsRequest.model_validate({"query": "test", "mode": "grep"})
 
 
 class TestMaxSearchResultsRemoved:
@@ -61,10 +64,12 @@ class TestMaxSearchResultsRemoved:
         """max_search_results was a dead config duplicate; must not remain."""
         assert not hasattr(service, "max_search_results")
 
-    def test_max_search_results_kwarg_ignored(self) -> None:
-        """Passing max_search_results to SearchDocsRequest has no effect."""
-        req = SearchDocsRequest(query="test", max_search_results=5)
-        assert not hasattr(req, "max_search_results")
+    def test_max_search_results_kwarg_is_rejected(self) -> None:
+        """`max_search_results` is not a model field, so passing it is a validation
+        error now that the model is the single source of the contract (REQ-001, AC-1);
+        it no longer has a silent-ignore behavior to pin."""
+        with pytest.raises(ValidationError):
+            SearchDocsRequest.model_validate({"query": "test", "max_search_results": 5})
 
 
 class TestResultLimitBehavior:

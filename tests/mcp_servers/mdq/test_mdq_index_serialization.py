@@ -294,12 +294,14 @@ def test_failed_first_call_leaves_no_partial_state_for_the_second_call(
     assert _row_counts(service, md_file) == (1, 1, 1, 1)
 
 
-@pytest.mark.asyncio
-async def test_is_indexing_warning_visible_during_active_index(
+async def _index_in_flight(
     service: MdqService, md_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """search_docs() must surface the _is_indexing warning suffix while an
-    index_paths call is still in flight."""
+) -> asyncio.Task[object]:
+    """Start an index_paths call that is still inside the lock once the caller yields.
+
+    The yield after create_task is what makes the state real rather than simulated: the lock
+    is held by the running task, so `service._is_indexing` is True at the read.
+    """
     import mcp_servers.mdq.mdq_service as service_module
 
     original_index_paths = service_module._index_paths
@@ -314,6 +316,32 @@ async def test_is_indexing_warning_visible_during_active_index(
         service.index_paths(IndexPathsRequest(paths=[str(md_file.parent)]))
     )
     await asyncio.sleep(0)  # let index_paths acquire the lock and set _is_indexing
+    return task
+
+
+@pytest.mark.asyncio
+async def test_is_indexing_state_reported_as_metadata_during_active_index(
+    service: MdqService, md_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The consistency state during an active index is read from metadata, not from wording (AC-4)."""
+    task = await _index_in_flight(service, md_file, monkeypatch)
+
+    _text, metadata = await service.search_docs(SearchDocsRequest(query="Title"))
+
+    assert metadata["refresh_in_progress"] is True
+
+    await task
+
+
+@pytest.mark.asyncio
+async def test_is_indexing_warning_visible_during_active_index(
+    service: MdqService, md_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The display warning suffix is still printed while an index_paths call is in flight.
+
+    Kept separate from the state test so a wording change cannot satisfy AC-5.
+    """
+    task = await _index_in_flight(service, md_file, monkeypatch)
 
     text, _metadata = await service.search_docs(SearchDocsRequest(query="Title"))
 

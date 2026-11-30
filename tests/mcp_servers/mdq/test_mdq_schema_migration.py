@@ -276,7 +276,7 @@ class TestDocumentIndexing:
             service.db_path, str(tmp_path / "outside.md"), "content3"
         )
 
-        result = asyncio.run(service.stats(StatsRequest()))
+        result, _metadata = asyncio.run(service.stats(StatsRequest()))
         assert "Chunks: 2" in result
 
     def test_document_count_in_stats(self, tmp_path: Path) -> None:
@@ -290,7 +290,7 @@ class TestDocumentIndexing:
             service.db_path, str(tmp_path / "outside.md"), "content3"
         )
 
-        result = asyncio.run(service.stats(StatsRequest()))
+        result, _metadata = asyncio.run(service.stats(StatsRequest()))
         assert "Documents: 2" in result
 
     def test_index_metadata_dict_is_not_in_stats(self, tmp_path: Path) -> None:
@@ -307,9 +307,12 @@ class TestDocumentIndexing:
         finally:
             conn.close()
 
-        result = asyncio.run(service.stats(StatsRequest()))
+        result, metadata = asyncio.run(service.stats(StatsRequest()))
+        # The pair's text element is the display response; the metadata element carries only the
+        # consistency state, so the raw `index_state` dict cannot appear in either.
         assert "Metadata" not in result
         assert "1.0" not in result
+        assert metadata == {"refresh_in_progress": False, "index_generation": None}
 
     def test_get_chunk_by_id(self, db_path: str) -> None:
         """get_chunk() returns chunk by ID."""

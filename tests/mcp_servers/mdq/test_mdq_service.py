@@ -257,7 +257,7 @@ class TestModels:
     def test_get_chunk_request_defaults(self) -> None:
         req = GetChunkRequest(chunk_id="chunk_abc123")
         assert req.chunk_id == "chunk_abc123"
-        assert req.with_neighbors is False
+        assert req.max_chars_per_chunk is None
 
     def test_index_paths_request(self) -> None:
         req = IndexPathsRequest(paths=["/a", "/b"])
@@ -775,16 +775,23 @@ class TestSearchDocs:
 
 
 class TestMdqService:
-    def test_search_docs_delegates(self, service: MdqService) -> None:
+    def test_search_docs_delegates(self, service: MdqService, md_file: Path) -> None:
+        # Indexing through the service so its generation counter records the completed run.
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_file)])))
         req = SearchDocsRequest(query="test")
-        text, _metadata = asyncio.run(service.search_docs(req))
+        text, metadata = asyncio.run(service.search_docs(req))
         # Behavior change recorded 20261128 (AC-5): the response carries the hashed identifier.
         assert hash_query_value("test") in text
+        # AC-4: the consistency state is metadata, not display wording.
+        assert metadata["refresh_in_progress"] is False
+        assert metadata["index_generation"] == 1
 
     def test_get_chunk_returns_content_after_indexing(
         self, service: MdqService, md_file: Path
     ) -> None:
-        asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_file)])))
+        # The generation is recorded by a completed run through the service, so the setup
+        # indexes through `service.index_paths()` rather than the indexer function.
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_file)])))
         conn = service._get_db_connection()
         try:
             row = conn.execute("SELECT chunk_id FROM chunks LIMIT 1").fetchone()
@@ -793,9 +800,12 @@ class TestMdqService:
         finally:
             conn.close()
         req = GetChunkRequest(chunk_id=chunk_id)
-        result = asyncio.run(service.get_chunk(req))
-        assert "Title" in result
-        assert "Content here." in result
+        text, metadata = asyncio.run(service.get_chunk(req))
+        assert "Title" in text
+        assert "Content here." in text
+        # AC-4: the post-run consistency state is the metadata, not the display text.
+        assert metadata["refresh_in_progress"] is False
+        assert metadata["index_generation"] == 1
 
     def test_get_chunk_not_found(self, service: MdqService) -> None:
         req = GetChunkRequest(chunk_id="nonexistent_chunk_id")
@@ -858,28 +868,31 @@ class TestMdqService:
     def test_stats_returns_counts_after_indexing(
         self, service: MdqService, md_dir: Path
     ) -> None:
-        asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_dir)])))
-        req = StatsRequest()
-        result = asyncio.run(service.stats(req))
-        assert "Documents:" in result
-        assert "Chunks:" in result
+        # The generation is recorded by a completed run through the service.
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_dir)])))
+        text, metadata = asyncio.run(service.stats(StatsRequest()))
+        assert "Documents:" in text
+        assert "Chunks:" in text
         # The raw index_state dict is not part of the response (REQ-002).
-        assert "Metadata" not in result
+        assert "Metadata" not in text
+        # AC-4: the post-run consistency state is the metadata, not the display text.
+        assert metadata["refresh_in_progress"] is False
+        assert metadata["index_generation"] == 1
 
     def test_stats_includes_fts_count(self, service: MdqService, md_dir: Path) -> None:
         """stats() includes FTS row count for the authorized roots after indexing."""
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_dir)])))
-        result = asyncio.run(service.stats(StatsRequest()))
-        assert "FTS rows:" in result
+        text, _metadata = asyncio.run(service.stats(StatsRequest()))
+        assert "FTS rows:" in text
 
     def test_stats_includes_stale_count(
         self, service: MdqService, md_dir: Path
     ) -> None:
         """stats() includes stale document count (0 immediately after indexing)."""
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_dir)])))
-        result = asyncio.run(service.stats(StatsRequest()))
-        assert "Stale:" in result
-        assert "Stale: 0" in result
+        text, _metadata = asyncio.run(service.stats(StatsRequest()))
+        assert "Stale:" in text
+        assert "Stale: 0" in text
 
     def test_stats_counts_exclude_paths_outside_the_authorized_roots(
         self, service: MdqService, md_dir: Path, tmp_path: Path
@@ -910,17 +923,21 @@ class TestMdqService:
             conn.commit()
         finally:
             conn.close()
-        result = asyncio.run(service.stats(StatsRequest()))
-        assert "Documents: 2, Chunks: 2" in result
+        text, _metadata = asyncio.run(service.stats(StatsRequest()))
+        assert "Documents: 2, Chunks: 2" in text
 
     def test_grep_docs_returns_matches_after_indexing(
         self, service: MdqService, md_file: Path
     ) -> None:
-        asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_file)])))
+        # The generation is recorded by a completed run through the service.
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_file)])))
         req = GrepDocsRequest(pattern="Content")
         text, metadata = asyncio.run(service.grep_docs(req))
         assert "Chunk" in text or "Content" in text
         assert metadata["match_count"] == text.count("Chunk:")
+        # AC-4: the post-run consistency state is the metadata, not the display text.
+        assert metadata["refresh_in_progress"] is False
+        assert metadata["index_generation"] == 1
 
     def test_grep_docs_no_match(self, service: MdqService) -> None:
         req = GrepDocsRequest(pattern="nonexistent_xyz")
@@ -947,10 +964,14 @@ class TestMdqService:
         assert text == "Indexing complete"
 
     def test_outline_returns_headings(self, service: MdqService, md_file: Path) -> None:
-        asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(md_file)])))
+        # The generation is recorded by a completed run through the service.
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_file)])))
         req = OutlineRequest(path=str(md_file))
-        result = asyncio.run(service.outline(req))
-        assert "Title" in result
+        text, metadata = asyncio.run(service.outline(req))
+        assert "Title" in text
+        # AC-4: the post-run consistency state is the metadata, not the display text.
+        assert metadata["refresh_in_progress"] is False
+        assert metadata["index_generation"] == 1
 
     def test_db_path_configurable(self) -> None:
         from tempfile import mkstemp
@@ -1052,10 +1073,10 @@ class TestChunkIdStability:
         conn.close()
         assert row is not None
 
-        result = asyncio.run(
+        text, _metadata = asyncio.run(
             service.get_chunk(GetChunkRequest(chunk_id=row["chunk_id"]))
         )
-        assert "Title" in result or "Content" in result
+        assert "Title" in text or "Content" in text
 
 
 # ── truncation ────────────────────────────────────────────────────────────────
@@ -1108,11 +1129,11 @@ class TestTruncation:
         conn.row_factory = sqlite3.Row
         row = conn.execute("SELECT chunk_id FROM chunks LIMIT 1").fetchone()
         conn.close()
-        result = asyncio.run(
+        text, _metadata = asyncio.run(
             service.get_chunk(GetChunkRequest(chunk_id=row["chunk_id"]))
         )
-        assert "Truncated" in result
-        assert "chars" in result
+        assert "Truncated" in text
+        assert "chars" in text
 
     def test_outline_truncates_large_heading_list(
         self, service: MdqService, tmp_path: Path
@@ -1123,9 +1144,9 @@ class TestTruncation:
         f.write_text(f"# Root\n\n{headings}", encoding="utf-8")
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
         service.max_outline_items = 3
-        result = asyncio.run(service.outline(OutlineRequest(path=str(f))))
-        assert "Truncated" in result
-        assert "headings found" in result
+        text, _metadata = asyncio.run(service.outline(OutlineRequest(path=str(f))))
+        assert "Truncated" in text
+        assert "headings found" in text
 
     def test_grep_docs_truncates_at_match_cap(
         self, service: MdqService, tmp_path: Path
@@ -1152,10 +1173,10 @@ class TestTruncation:
         f.write_text(f"# Root\n\n{headings}", encoding="utf-8")
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
         service.max_outline_items = 3
-        result = asyncio.run(
+        text, _metadata = asyncio.run(
             service.outline(OutlineRequest(path=str(f), max_outline_items=100))
         )
-        assert "Truncated" in result
+        assert "Truncated" in text
 
 
 class TestEnableGrepConfig:

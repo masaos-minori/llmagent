@@ -170,6 +170,44 @@ class TestResolveResourceScopes:
         result = resolve_resource_scopes(tool, {"store": "default"})
         assert result == ("mdq_store:default",)
 
+    def test_store_kind_write_with_no_declared_keys_resolves_store_identity(
+        self,
+    ) -> None:
+        """A store kind that declares no keys has no argument naming its identity, so the
+        resolver uses the server-owned identity instead of the fail-closed global scope (AC-3)."""
+        tool = _tool(
+            resource_scope_kind="mdq_store",
+            resource_scope_keys={},
+            is_write=True,
+        )
+        result = resolve_resource_scopes(tool, {})
+        assert result == ("mdq_store:s",)
+
+    def test_rag_store_write_with_no_declared_keys_resolves_store_identity(
+        self,
+    ) -> None:
+        """The rule is defined by kind class, so the other store kind resolves the same way."""
+        tool = _tool(
+            resource_scope_kind="rag_store",
+            resource_scope_keys={},
+            is_write=True,
+        )
+        result = resolve_resource_scopes(tool, {})
+        assert result == ("rag_store:s",)
+
+    def test_store_kind_write_that_declares_keys_still_falls_back_when_nothing_resolves(
+        self,
+    ) -> None:
+        """The store-identity branch does not replace the fail-closed fallback for a store kind
+        that declares keys but receives none of them."""
+        tool = _tool(
+            resource_scope_kind="mdq_store",
+            resource_scope_keys={"store": "non_escalating"},
+            is_write=True,
+        )
+        result = resolve_resource_scopes(tool, {})
+        assert result == ("global:write",)
+
     def test_shell_fixed_process_scope_ignores_args(self) -> None:
         tool = _tool(
             resource_scope_kind="process",
@@ -220,6 +258,10 @@ class TestResolveResourceScopes:
 class TestScopesConflict:
     def test_identical_scope_strings_conflict(self) -> None:
         assert _scopes_conflict("filesystem:/a", "filesystem:/a") is True
+
+    def test_equal_store_scopes_conflict(self) -> None:
+        """Two calls that resolve the same store identity are the same resource (AC-3)."""
+        assert _scopes_conflict("mdq_store:s", "mdq_store:s") is True
 
     def test_different_kind_prefixes_never_conflict_even_with_same_suffix(self) -> None:
         assert _scopes_conflict("filesystem:/a", "git_repo:/a") is False

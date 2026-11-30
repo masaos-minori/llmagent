@@ -355,16 +355,18 @@ class TestClassifyRisk:
             == "high"
         )
 
-    def test_mdq_write_on_protected_in_jail_path_escalates_to_high(self) -> None:
-        """Plan row 12 (REQ-002, AC-1): the tools declare the path-kind key `paths`, so
-        _escalate_for_path() iterates the list and a protected path inside the jail raises
-        the medium base. The path is inside allowed_root, so the jail does not deny first."""
+    def test_mdq_write_tools_without_declared_path_key_are_not_escalated(self) -> None:
+        """Plan mdqmcp008 row 02 (REQ-002): the two write tools declare no path-kind scope key,
+        so `_resolve_path_keys()` returns an empty set and `_escalate_for_path()` cannot see the
+        protected path; the medium base stands (REQ-008: the declared key set is the only key
+        source). The force special case is unaffected and still escalates.
+        """
         cfg = _make_cfg(approval_protected_paths=SHIPPED_APPROVAL_PROTECTED_PATHS)
         reg = make_producer_registry()
         for tool in ("index_paths", "refresh_index"):
             assert (
                 _classify_risk(cfg, tool, {"paths": ["/opt/llm/docs/a.md"]}, reg)
-                == "high"
+                == "medium"
             )
 
 

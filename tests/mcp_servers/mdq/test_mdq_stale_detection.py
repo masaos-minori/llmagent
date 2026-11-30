@@ -397,8 +397,8 @@ class TestOutlineStaleWarning:
         f = tmp_path / "doc.md"
         f.write_text("# Title\n\nContent here.", encoding="utf-8")
         asyncio.run(index_paths(service, IndexPathsRequest(paths=[str(f)])))
-        result = asyncio.run(service.outline(OutlineRequest(path=str(f))))
-        assert result.rsplit("\n\n", 1)[-1] not in STALE_STATES
+        _text, metadata = asyncio.run(service.outline(OutlineRequest(path=str(f))))
+        assert metadata["stale"] is False
 
     def test_outline_shows_stale_warning_when_mtime_is_newer(
         self, service: MdqService, tmp_path: Path
@@ -408,8 +408,8 @@ class TestOutlineStaleWarning:
         unconditionally.
 
         The timestamp is moved on disk rather than in the stored row, because the reader is
-        filesystem-aware. The warning carries the state name from the shared vocabulary, which is
-        what makes this assertion independent of the sentence wording the helper used before.
+        filesystem-aware. The state is asserted through metadata, so the case is independent of the
+        display wording that reports it (`AC-5`).
         """
         f = tmp_path / "doc.md"
         f.write_text("# Title\n\nContent here.", encoding="utf-8")
@@ -427,5 +427,5 @@ class TestOutlineStaleWarning:
         stale_mtime_ns = int(row["indexed_at"] * 1e9) + 1
         os.utime(f, ns=(f.stat().st_atime_ns, stale_mtime_ns))
 
-        result = asyncio.run(service.outline(OutlineRequest(path=str(f))))
-        assert result.rsplit("\n\n", 1)[-1] == "stale"
+        _text, metadata = asyncio.run(service.outline(OutlineRequest(path=str(f))))
+        assert metadata["stale"] is True

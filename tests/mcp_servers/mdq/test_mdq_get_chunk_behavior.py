@@ -2,6 +2,11 @@
 
 Regression coverage for get_chunk() after the summary-cache stub removal.
 Replaces the deleted tests/test_mdq_summary_cache.py.
+
+The `use_summary` field is gone from `GetChunkRequest`, and an undeclared field is now
+rejected rather than silently ignored (`extra="forbid"`, AC-1). The truncation state is
+read from the returned metadata pair, so no assertion here depends on the display marker
+wording (AC-4, AC-5).
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from mcp_servers.mdq.mdq_models import (
     MdqNotFoundError,
 )
 from mcp_servers.mdq.mdq_service import MdqService
+from pydantic import ValidationError
 
 from tests.mcp_servers.mdq._startup import make_startup
 
@@ -50,9 +56,12 @@ class TestGetChunkNormalBehavior:
             chunk_id = row["chunk_id"]
         finally:
             conn.close()
-        result = asyncio.run(service.get_chunk(GetChunkRequest(chunk_id=chunk_id)))
-        assert "Content here." in result
-        assert "[Summary" not in result
+        text, metadata = asyncio.run(
+            service.get_chunk(GetChunkRequest(chunk_id=chunk_id))
+        )
+        assert "Content here." in text
+        assert "[Summary" not in text
+        assert metadata["truncated"] is False
 
     def test_get_chunk_truncates_large_content(
         self, service: MdqService, tmp_path: Path
@@ -68,8 +77,13 @@ class TestGetChunkNormalBehavior:
             chunk_id = row["chunk_id"]
         finally:
             conn.close()
-        result = asyncio.run(service.get_chunk(GetChunkRequest(chunk_id=chunk_id)))
-        assert "[Truncated —" in result
+        text, metadata = asyncio.run(
+            service.get_chunk(GetChunkRequest(chunk_id=chunk_id))
+        )
+        assert metadata["truncated"] is True
+        # The effective cap is the service cap here, since the request declares no limit.
+        assert metadata["truncation_char_count"] == 100
+        assert metadata["char_count"] == 2000
 
     def test_get_chunk_raises_not_found(self, service: MdqService) -> None:
         with pytest.raises(MdqNotFoundError):
@@ -77,7 +91,10 @@ class TestGetChunkNormalBehavior:
 
 
 class TestUseSummaryFieldRemoved:
-    def test_use_summary_field_silently_ignored(self) -> None:
-        """use_summary was removed; extra kwargs are silently ignored (not rejected)."""
-        req = GetChunkRequest(chunk_id="x", use_summary=True)
-        assert not hasattr(req, "use_summary")
+    def test_use_summary_field_is_rejected(self) -> None:
+        """use_summary was removed; an undeclared field is rejected, not ignored (AC-1)."""
+        with pytest.raises(ValidationError):
+            # Step 4 justification: the call is the test. Passing the removed field is what
+            # pins the runtime rejection, so the static contract error is expected here and
+            # must not be rewritten into a valid call.
+            GetChunkRequest(chunk_id="x", use_summary=True)  # type: ignore[call-arg] — the call is the test, so the contract error is expected and must not be rewritten
