@@ -111,7 +111,7 @@ duplicate plans when multiple agents process the same Issue concurrently.
   repository-relative path (`{issue_path}`), search for an exact
   `- **Source issue**: {issue_path}` line inside the `## Traceability` section of any
   file in `plans/*.md` or `plans/done/*.md` (e.g.
-  `grep -rl -- "- \*\*Source issue\*\*: {issue_path}" plans/*.md plans/done/*.md`).
+  `uv run python tools/view_workitem.py list --kind plan --dir all --source-issue {issue_path}`).
 - **If a matching plan exists**: MUST NOT create a duplicate Plan, and MUST NOT edit the
   existing Plan. Record the existing plan's path in this cycle's report (Step 9's
   existing-Plan form below). Then branch on that Plan's state:
@@ -124,7 +124,7 @@ duplicate plans when multiple agents process the same Issue concurrently.
     `Pass`, report `Blocked` and leave the Issue in `issues/`.
 - **If no matching plan exists**: proceed to Step 2 normally.
 - Only check `plans/` and `plans/done/`; MUST NOT check `issues/done/` for archived plans
-  (already completed, irrelevant to duplicate detection).
+  (irrelevant to duplicate detection).
 
 ---
 

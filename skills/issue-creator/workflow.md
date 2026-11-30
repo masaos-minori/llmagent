@@ -162,12 +162,11 @@ repository. Use `Unknown` if the exact file is not confirmed.
 Tier 1 lists candidates without reading bodies: the open issues under `issues/`, the
 in-flight plans under `plans/`, and the recently archived issues under `issues/done/` that
 touch the same files, tests, or failure group, identified by filename, title, summary line,
-Target Files, and keywords. For example:
+Target Files, and keywords (reported by `list`). For example:
 
 ```bash
-rg -l -F "<target path>" issues plans            # open issues and in-flight plans
-ls issues/done | rg "^<yyyymmdd>"                # archived issues by date prefix
-rg -l -F "<target path>" issues/done/<matching files>
+uv run python tools/view_workitem.py list --dir all --since <yyyymmdd> --target <target path>
+rg -l -F "<target path>" issues plans            # fallback without the viewer
 ```
 
 Tier 2 reads the full body only of candidates that share a target file or failure group. In

@@ -4,10 +4,10 @@
 Medium
 
 ## Summary
-Add a new read-only tool, `tools/workitem_view.py`, that lists work items of any kind (including issues) and prints a chosen section of one work item, so a workflow step can read only what it needs instead of the whole file or ad hoc `rg` output.
+Add a new read-only tool, `tools/view_workitem.py`, that lists work items of any kind (including issues) and prints a chosen section of one work item, so a workflow step can read only what it needs instead of the whole file or ad hoc `rg` output.
 
 ## Background
-Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30). Verified against current master:
+Filed from the tool investigation requested in `memo-issue-order.md` (2026-11-30). Implemented on 2026-11-30 as `tools/view_workitem.py` (the issue first named it `workitem_view.py`; the verb-first name follows the `<verb>_<target>` convention of `tools/TOOL_DESCRIPTIONS.md`); the bullets below describe the state before the change. Verified against the master of that day:
 - Confirmed (`Explicit in code`): `manage_workitem_stage.py` `list` and `show` accept only the kinds `implementation-procedure` and `plan`, and `show` prints only the `### Execution Status` table; issues cannot be listed or shown.
 - Confirmed (`Explicit in code`): no existing tool extracts an arbitrary section of a work item; `compute_plan_dependency_order.py` (named `plan_dependency_order.py` until the 2026-11-30 rename, see `issues/done/20261130-101303_toolname001_rename-four-tools.md`), `check_plan_target_rows.py`, and `fill_affected_areas.py` each read one fixed part of a Plan.
 - Confirmed (`Explicit in docs`): the issue-creator Phase 4 sibling check (Tier 1) and issue-to-plan duplicate detection use plain `rg` and `ls` over `issues/`, `plans/`, and `issues/done/`.
@@ -26,15 +26,16 @@ Repeated whole-file reads and ad hoc searches cost context and time in every wor
 Create a new, small read-only tool outside `manage_workitem_stage.py` (new module by decision), built on the shared parser from issues/20261130-094855_wiio001_shared-workitem-markdown-parser.md. It lists work items by kind (issue, plan, implementation-procedure), directory (open or `done/`), and basic fields, and prints a named section of one file in plain text or JSON. It never writes any file. `manage_workitem_stage.py list` and `show` stay as they are unless a later change delegates to the viewer.
 
 ## Target Files or Areas
-- tools/workitem_view.py (new)
-- tests/tools/test_workitem_view.py (new)
+- tools/view_workitem.py (new)
+- tests/tools/test_view_workitem.py (new)
 - tools/TOOL_DESCRIPTIONS.md
 - skills/issue-creator/workflow.md (Phase 4 sibling check), skills/issue-to-plan/workflow.md (duplicate detection and plan reading): reference the viewer where it replaces a hand-run search
 
 ## Required Changes
 - Implement `list` for issues, plans, and procedures: path, title, Priority (issues), status, and the fields needed for a sibling check (Target Files or Areas, Dependencies), filterable by directory, timestamp prefix, and a target path. A field that an older work item lacks is reported as empty, never as an error, and the title is the first `# ` line within the leading lines (a leading `Generated at:` line is skipped).
 - Implement `show` of one named section (for example `Dependencies`, `Target Files or Areas`, `Implementation Target Files`, `Execution Status`) for any kind, in text or JSON.
-- Report a missing section or file as a distinct, non-zero result.
+- Report a missing section or file as a distinct, non-zero result (done: exit 1 file or directory missing, 2 usage, 3 section not found).
+- Added so that issue-to-plan duplicate detection can use the viewer: a plan's `source_issue` and `freeze` fields and a `--source-issue PATH` filter on `list`.
 - Document the tool and update the skill steps that currently use hand-run searches to use it.
 
 ## Constraints
@@ -44,11 +45,11 @@ Create a new, small read-only tool outside `manage_workitem_stage.py` (new modul
 - Keep the tool within the tools module size limit.
 
 ## Acceptance Criteria
-- [ ] `list` works for issues, plans, and procedures, in open and `done/` directories.
-- [ ] `show --section` prints the requested section for every kind and reports a missing section distinctly.
-- [ ] A JSON output mode exists and is covered by tests.
-- [ ] The tool never modifies a file (proven by a test).
-- [ ] The issue-creator sibling check and issue-to-plan duplicate detection reference the viewer.
+- [x] `list` works for issues, plans, and procedures, in open and `done/` directories (verified on the live tree and by tests, 2026-11-30).
+- [x] `show --section` prints the requested section for every kind and reports a missing section distinctly (exit 3).
+- [x] A JSON output mode exists (`--format json` on `list` and `show`) and is covered by tests.
+- [x] The tool never modifies a file (proven by a test that compares a content hash and the modification time of every file before and after).
+- [x] The issue-creator sibling check (`list --dir all --since ... --target ...`) and issue-to-plan Step 1b duplicate detection (`list --kind plan --dir all --source-issue ...`) reference the viewer; the `rg` command stays as the fallback in the sibling check. Both skill files were shortened, not lengthened.
 
 ## Testing Expectations
 - Unit tests over fixture work items for each kind, including a missing section and an empty directory.
@@ -69,7 +70,8 @@ Create a new, small read-only tool outside `manage_workitem_stage.py` (new modul
 - No open issue or in-flight plan covers a viewer (checked on 2026-11-30).
 
 ## Unresolved Questions
-- `不明`: the exact output fields and JSON schema of `list`; the implementer proposes them in the first change (fields common to all kinds: path, kind, directory, title; issues add priority, target files, and dependencies; plans and procedures add status), because no consumer exists yet.
+- Resolved 2026-11-30: the `list` fields are path, kind, directory, title, priority, status, summary, targets, source_issue, and freeze. A plan or procedure has no `# ` title, so its title is the first line of `## Goal`. An issue's dependencies are read with `show --section Dependencies` rather than listed.
+- `不明`: whether `manage_workitem_stage.py list` and `show` should later delegate to the viewer (out of scope here); the viewer repeats the small status-joining rule of `manage_workitem_stage.py` (`_get_status_from_file`) instead of importing a private function.
 - Decided as the working default (2026-11-30, no objection needed): the skills name the viewer as the first step and keep the `rg` command as the fallback.
 
 ## AI Implementation Instruction
@@ -82,4 +84,4 @@ Keep the tool read-only and small, reuse the shared parser, and do not edit `man
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261130-094856
-- **Related target files**: `tools/workitem_view.py`, `tests/tools/test_workitem_view.py`, `tools/TOOL_DESCRIPTIONS.md`, `skills/issue-creator/workflow.md`, `skills/issue-to-plan/workflow.md`
+- **Related target files**: `tools/view_workitem.py`, `tests/tools/test_view_workitem.py`, `tools/TOOL_DESCRIPTIONS.md`, `skills/issue-creator/workflow.md`, `skills/issue-to-plan/workflow.md`
