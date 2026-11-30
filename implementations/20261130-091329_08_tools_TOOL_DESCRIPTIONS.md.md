@@ -11,20 +11,24 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ## Assumptions
 
-- Line citations re-verified 2026-11-30 at `db652d4d4`: the row is `tools/TOOL_DESCRIPTIONS.md:163` in the
-  `## Index` table (`:61`), whose header is `| File | Category | Purpose |` at `:63-64`. The neighbors are
-  `check_chunks_fts_invariant.py` at `:162` and `check_db_config_call_sites.py` at `:164`; the row's File cell is
+- Line citations re-verified 2026-11-30 at `db652d4d4`, and re-checked 2026-11-30 at HEAD `4839a4bd2`: the row is
+  `tools/TOOL_DESCRIPTIONS.md:169` in the `## Index` table (`:61`), whose header is
+  `| File | Category | Purpose |` at `:63-64`. The neighbors are `check_chunks_fts_invariant.py` at `:168` and
+  `check_db_config_call_sites.py` at `:170`; the row's File cell is
   the bare backticked name `` `check_db_separation.py` `` and its Category cell is `Consistency checker`.
 - The current Purpose cell is: `Verify the ADR-008 SQLite 4DB separation: table ownership per database, cross-DB
   `REFERENCES`, distinct DB file paths, sqlite-vec scope, and `ATTACH`/schema-qualified access in `scripts/` SQL
-  strings (exit code 1 on violation)`. "4DB" is the only occurrence of that string in the repository (searched
-  2026-11-30), so no other document needs the same correction.
+  strings (exit code 1 on violation)`. The same wording also appears in `tools/check_db_separation.py:2`, which
+  procedure 01 rewrites, and in five places outside this Plan's frozen target rows (searched 2026-11-30 at HEAD
+  `4839a4bd2`): `.github/workflows/ci.yml:32`, `rules/tool-gates.md:20`,
+  `skills/python-lint-typecheck/workflow.md:58` and `:288`, `skills/deploy/workflow.md:29`, and
+  `skills/python-code-review/workflow.md:127`.
 - The only machine gate on this file is `tools/check_tool_descriptions_sync.py`: `_BACKTICKED_PY_RE` (`:31`)
-  collects the backticked bare `.py` names, `_documented_tool_files()` (`:45-48`) compares them against
-  `_live_tool_files()` (`:41-43`), and `find_dangling_config_references()` (`:50-66`) checks that every
+  collects the backticked bare `.py` names, `_documented_tool_files()` (`:45-47`) compares them against
+  `_live_tool_files()` (`:41-42`), and `find_dangling_config_references()` (`:50-66`) checks that every
   `tools/<name>.py` reference in `_CONFIG_GLOBS` (`:35`, `.github/workflows/*.yml`, `.pre-commit-config.yaml`,
   `tox.ini`) has a documented row (`_CONFIG_TOOL_REF_RE` `:34`). The Purpose text is not parsed by any checker.
-- The file is 135705 B and is not size-gated: it is not under `docs/`, so `tools/check_docs_structure.py` never
+- The file is 135705 B at `db652d4d4` and 140919 B at HEAD `4839a4bd2`, and is not size-gated: it is not under `docs/`, so `tools/check_docs_structure.py` never
   collects it (`docs/**/*.md` glob default, `:442`), and it has no key in `tools/_docs_size_exceptions.py`.
 - `check_db_separation.py` remains invoked by the CI `lint` job and the deploy pre-deploy check, and it still
   exits 1 on a violation, so the row's "(exit code 1 on violation)" clause stays accurate.
@@ -59,16 +63,16 @@ it can only be written after procedure 01's extensions exist. One row, one line,
 
 ### Procedure
 
-1. Replace the Purpose cell of the single physical line at `:163` with the After text in the Method block.
+1. Replace the Purpose cell of the single physical line at `:169` with the After text in the Method block.
 2. Leave the File cell (`` `check_db_separation.py` ``) and the Category cell (`Consistency checker`) byte-
    identical.
 3. Leave every other row of the `## Index` table byte-identical, including the neighbouring checker rows at
-   `:162` and `:164`.
+   `:168` and `:170`.
 
 ### Method
 
 ```text
-# Row :163. Before:
+# Row :169. Before:
 | `check_db_separation.py` | Consistency checker | Verify the ADR-008 SQLite 4DB separation: table ownership
   per database, cross-DB `REFERENCES`, distinct DB file paths, sqlite-vec scope, and `ATTACH`/schema-qualified
   access in `scripts/` SQL strings (exit code 1 on violation) |
@@ -113,7 +117,7 @@ inaccurate.
 1. `uv run python tools/check_tool_descriptions_sync.py` -> exit 0: the row's bare name still maps to the live
    tool file and no configuration reference becomes dangling (`AC-8`).
 2. `uv run pytest tests/tools/test_check_tool_descriptions_sync.py -q` -> exit 0.
-3. `git diff -- tools/TOOL_DESCRIPTIONS.md` review: only `:163` changed.
+3. `git diff -- tools/TOOL_DESCRIPTIONS.md` review: only `:169` changed.
 4. Read the rewritten row against procedure 01's `run_checks()` (`tools/check_db_separation.py:383-390`) and
    confirm every claim in the Purpose cell corresponds to a check that runs.
 
@@ -130,13 +134,15 @@ inaccurate.
 - The ADR body row, the matrix row, the manifest entry, the CI pin, and the size ceilings (procedures 03, 04, 07,
   06, 05).
 - Any other row of the `## Index` table, and any change to `tools/check_tool_descriptions_sync.py`.
+- The `SQLite 4DB separation` wording in `.github/workflows/ci.yml`, `rules/tool-gates.md`, and the
+  `skills/**/workflow.md` gate rows: outside this Plan's frozen target rows.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Purpose cell of the row at `:163` | Pending | — | — | REQ-008 |
+| 1 | Rewrite the Purpose cell of the row at `:169` | Pending | — | — | REQ-008 |
 | 2 | Verify the File and Category cells are unchanged | Pending | — | — | sync checker contract |
 | 3 | Run the tool-description sync gate | Pending | — | — | AC-8 |
 
