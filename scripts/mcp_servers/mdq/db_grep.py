@@ -19,7 +19,8 @@ from __future__ import annotations
 import re
 import sqlite3
 
-from mcp_servers.mdq.mdq_models import GrepDocMatch, GrepDocsMetadata
+from mcp_servers.mdq.mdq_models import GrepDocMatch
+from mcp_servers.mdq.mdq_models_audit import GrepDocsMetadata
 
 
 def find_grep_match(

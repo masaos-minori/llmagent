@@ -11,6 +11,7 @@ import logging
 import re
 import sqlite3
 from pathlib import Path
+from typing import cast
 
 from db.helper import apply_connection_pragmas
 
@@ -35,9 +36,7 @@ from mcp_servers.mdq.indexer import (
 from mcp_servers.mdq.mdq_models import (
     STALE_SQL_CONDITION,
     GetChunkRequest,
-    GrepDocsMetadata,
     GrepDocsRequest,
-    IndexPathsMetadata,
     IndexPathsRequest,
     MdqAuthorizationError,
     MdqConfig,
@@ -46,14 +45,22 @@ from mcp_servers.mdq.mdq_models import (
     MdqValidationError,
     OutlineHeading,
     OutlineRequest,
-    PlannedOutcomeMetadata,
     RefreshIndexRequest,
-    SearchDocsMetadata,
     SearchDocsRequest,
     StaleState,
     StatsRequest,
     classify_stale_state,
     outcome_text,
+)
+from mcp_servers.mdq.mdq_models_audit import (
+    ConsistencyMetadata,
+    GetChunkMetadata,
+    GrepDocsMetadata,
+    IndexPathsMetadata,
+    OutlineMetadata,
+    PlannedOutcomeMetadata,
+    SearchDocsMetadata,
+    StatsMetadata,
 )
 from mcp_servers.mdq.search import search_docs
 from mcp_servers.mdq.startup_config import StartupConfig
@@ -106,6 +113,9 @@ class MdqService:
         # Concurrency control for indexing operations
         self._index_lock: asyncio.Lock | None = None
         self._is_indexing: bool = False
+        # Process-level generation: null until the first completed run, so a read after a
+        # restart reports the unknown case instead of an invented value (Plan UNK-05).
+        self._index_generation: int | None = None
         self._init_db()
 
     def _ensure_index_lock(self) -> asyncio.Lock:
@@ -113,6 +123,31 @@ class MdqService:
         if self._index_lock is None:
             self._index_lock = asyncio.Lock()
         return self._index_lock
+
+    def _read_consistency(self) -> ConsistencyMetadata:
+        """The consistency state a read is looking at, as data rather than wording (REQ-003)."""
+        return {
+            "refresh_in_progress": self._is_indexing,
+            "index_generation": self._index_generation,
+        }
+
+    def _with_consistency[T: ConsistencyMetadata](self, metadata: T) -> T:
+        """Add the consistency state to the metadata a read path produced (REQ-003).
+
+        The counters are built by the module that produced the result; this method is the only
+        place the consistency fields are written, so the state has one source and every value
+        the service returns carries it. `cast` is needed because the merge is a plain dict at
+        static typing, and the shapes declare the fields as `NotRequired` for that reason.
+        """
+        return cast(T, {**metadata, **self._read_consistency()})
+
+    def _record_completed_run(self) -> None:
+        """Advance the generation when a write run completes (Plan UNK-05 plan default).
+
+        Nothing persisted carries a generation, so the counter is the only source and is
+        advanced here, after the run's writes are committed.
+        """
+        self._index_generation = (self._index_generation or 0) + 1
 
     @property
     def allowed_dirs(self) -> list[str]:
@@ -148,14 +183,22 @@ class MdqService:
     async def search_docs(
         self, req: SearchDocsRequest
     ) -> tuple[str, SearchDocsMetadata]:
-        """Search indexed Markdown sections by query."""
+        """Search indexed Markdown sections by query.
+
+        The warning string stays as display output; the same state is reported as metadata, so
+        the state does not depend on the wording (REQ-003, AC-5).
+        """
         text, metadata = await search_docs(self, req)
         if self._is_indexing:
             text += "\n\n[WARNING: Index is being updated — results may be incomplete]"
-        return text, metadata
+        return text, self._with_consistency(metadata)
 
-    async def get_chunk(self, req: GetChunkRequest) -> str:
-        """Retrieve a Markdown chunk by its ID."""
+    async def get_chunk(self, req: GetChunkRequest) -> tuple[str, GetChunkMetadata]:
+        """Retrieve a Markdown chunk by its ID.
+
+        The truncation decision is reported as metadata, so a caller does not have to read it
+        out of the returned text (REQ-004, AC-4); the marker stays display output.
+        """
         request_limit = req.max_chars_per_chunk
         config_cap = self.max_chars_per_chunk
         max_chars = (
@@ -174,6 +217,7 @@ class MdqService:
                     f"Access denied: chunk {req.chunk_id} is not authorized"
                 )
             content = row["content"]
+            char_count = len(content)
             truncated = False
             if len(content) > max_chars:
                 content = content[:max_chars]
@@ -181,15 +225,26 @@ class MdqService:
             result = f"## {row['heading']}\n\n{content}"
             if truncated:
                 result += (
-                    f"\n\n[Truncated — {len(row['content'])}/{max_chars} chars. "
+                    f"\n\n[Truncated — {char_count}/{max_chars} chars. "
                     f"Use a narrower chunk_id or reduce max_chars_per_chunk.]"
                 )
-            return result
+            return result, self._with_consistency(
+                GetChunkMetadata(
+                    chunk_id=req.chunk_id,
+                    char_count=char_count,
+                    truncation_char_count=max_chars,
+                    truncated=truncated,
+                )
+            )
         finally:
             conn.close()
 
-    async def outline(self, req: OutlineRequest) -> str:
-        """Get the heading structure of a Markdown file from the index."""
+    async def outline(self, req: OutlineRequest) -> tuple[str, OutlineMetadata]:
+        """Get the heading structure of a Markdown file from the index.
+
+        `stale_warning` stays display text; the state it describes is reported as metadata
+        (REQ-003, AC-5).
+        """
         max_depth = req.max_depth or self.max_outline_depth
         request_items = req.max_outline_items
         config_cap = self.max_outline_items
@@ -241,7 +296,9 @@ class MdqService:
             result = self._render_outline(headings, max_items)
             if stale_warning:
                 result += f"\n\n{stale_warning}"
-            return result
+            return result, self._with_consistency(
+                OutlineMetadata(stale=stale_warning is not None)
+            )
         finally:
             conn.close()
 
@@ -307,7 +364,8 @@ class MdqService:
                 if req.dry_run:
                     return await _preview_index_paths(self, req)
                 text, metadata = await _index_paths(self, req)
-                return text, metadata
+                self._record_completed_run()
+                return text, self._with_consistency(metadata)
             finally:
                 self._is_indexing = False
 
@@ -329,6 +387,7 @@ class MdqService:
                     return await _preview_refresh_paths(self, req)
                 summary = await _refresh_paths(self, req)
                 text = "\n".join(self._format_refresh_summary(summary))
+                self._record_completed_run()
                 return text, summary
             finally:
                 self._is_indexing = False
@@ -375,12 +434,13 @@ class MdqService:
             f"  Files failed: {summary['failed_file_count']}",
         ]
 
-    async def stats(self, req: StatsRequest) -> str:
+    async def stats(self, req: StatsRequest) -> tuple[str, StatsMetadata]:
         """Return counts scoped to the currently authorized roots (REQ-002).
 
-        The raw `index_state` metadata dict is not part of the response. The refusal for
-        an empty allowlist happens before any query, so a caller with no authorized roots
-        gets "no access" rather than a database-wide zero.
+        The raw `index_state` metadata dict is not part of the response, so the metadata
+        element carries only the consistency state (REQ-003). The refusal for an empty
+        allowlist happens before any query, so a caller with no authorized roots gets
+        "no access" rather than a database-wide zero.
         """
         roots = [Path(root).resolve().as_posix() for root in self._allowed_dirs]
         if not roots:
@@ -412,7 +472,8 @@ class MdqService:
             ).fetchone()["cnt"]
             return (
                 f"Documents: {counts['documents']}, Chunks: {counts['chunks']},"
-                f" FTS rows: {counts['chunks_fts']}, Stale: {stale_count}"
+                f" FTS rows: {counts['chunks_fts']}, Stale: {stale_count}",
+                self._with_consistency(StatsMetadata()),
             )
         finally:
             conn.close()
@@ -450,12 +511,14 @@ class MdqService:
 
         authorized_paths = self._resolve_grep_paths(req)
         if not authorized_paths:
-            return "No matches found.", GrepDocsMetadata(
-                pattern_preview=req.pattern[:80],
-                path_filter_count=0,
-                match_count=0,
-                truncated=False,
-                grep_enabled=True,
+            return "No matches found.", self._with_consistency(
+                GrepDocsMetadata(
+                    pattern_preview=req.pattern[:80],
+                    path_filter_count=0,
+                    match_count=0,
+                    truncated=False,
+                    grep_enabled=True,
+                )
             )
 
         request_matches = req.max_grep_matches
@@ -486,6 +549,6 @@ class MdqService:
                 ctx_before,
                 ctx_after,
             )
-            return text, metadata
+            return text, self._with_consistency(metadata)
         finally:
             conn.close()

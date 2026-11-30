@@ -21,6 +21,7 @@ from typing import Any, cast
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ValidationError
 from shared.formatters import fmt_kvlog
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
@@ -209,43 +210,61 @@ class MdqDispatchResult:
         return "error" if self.is_error else "ok"
 
 
+def _validate_request[ModelT: BaseModel](
+    model_cls: type[ModelT], args: ToolArgs
+) -> ModelT:
+    """Validate the whole argument mapping through the request model (REQ-001, AC-1).
+
+    The dict is passed unchanged: no copying, no key injection, no per-key fallback, so
+    `extra="forbid"` sees exactly what the caller sent and the handler enforces the same
+    contract `build_input_schema()` publishes. Defaults come from the model, not from a
+    dispatch-side `args.get`.
+
+    `pydantic.ValidationError` is converted here and nowhere else in the MDQ dispatch,
+    because `code_for_exception()` resolves an exception outside the MDQ classes to
+    `unexpected_error` and the reported error kind would change. The message names the
+    model and the offending field paths, never the values: the client response carries the
+    code only, and argument text must not reach the audit record.
+    """
+    try:
+        return model_cls.model_validate(args)
+    except ValidationError as exc:
+        fields = ", ".join(
+            ".".join(str(part) for part in err["loc"]) or "<root>"
+            for err in exc.errors()
+        )
+        raise MdqValidationError(
+            f"{model_cls.__name__}: {exc.error_count()} invalid field(s): {fields}"
+        ) from exc
+
+
 async def _handle_search_docs(args: ToolArgs) -> str:
     """Dispatch search_docs tool call to the mdq service."""
-    req = SearchDocsRequest(
-        query=args["query"],
-        limit=args.get("limit", 10),
-        mode=args.get("mode", "bm25"),
-        path_prefix=args.get("path_prefix"),
-        tag_filter=args.get("tag_filter"),
-        heading_prefix=args.get("heading_prefix"),
-        max_results_limit=args.get("max_results_limit"),
-        max_total_result_chars=args.get("max_total_result_chars"),
-    )
+    req = _validate_request(SearchDocsRequest, args)
     text, metadata = await _service.search_docs(req)
     _mdq_metadata_var.set(dict(metadata))
     return text
 
 
 async def _handle_get_chunk(args: ToolArgs) -> str:
-    """Dispatch get_chunk tool call to the mdq service."""
-    req = GetChunkRequest(
-        chunk_id=args["chunk_id"],
-        with_neighbors=args.get("with_neighbors", False),
-        max_chars_per_chunk=args.get("max_chars_per_chunk"),
-    )
-    result: str = await _service.get_chunk(req)
-    return result
+    """Dispatch get_chunk tool call to the mdq service.
+
+    The service returns the display text plus the read's metadata (REQ-004): the text is
+    what the wire response carries, and the metadata is published through the ContextVar so
+    the audit detail reads the truncation state from it instead of from the text.
+    """
+    req = _validate_request(GetChunkRequest, args)
+    text, metadata = await _service.get_chunk(req)
+    _mdq_metadata_var.set(dict(metadata))
+    return text
 
 
 async def _handle_outline(args: ToolArgs) -> str:
     """Dispatch outline tool call to the mdq service."""
-    req = OutlineRequest(
-        path=args["path"],
-        max_depth=args.get("max_depth", 6),
-        max_outline_items=args.get("max_outline_items", 500),
-    )
-    result: str = await _service.outline(req)
-    return result
+    req = _validate_request(OutlineRequest, args)
+    text, metadata = await _service.outline(req)
+    _mdq_metadata_var.set(dict(metadata))
+    return text
 
 
 async def _handle_index_paths(args: ToolArgs) -> str:
@@ -254,7 +273,7 @@ async def _handle_index_paths(args: ToolArgs) -> str:
     `dry_run` is passed through, not decided here: the mode is resolved by the shared
     execution-mode contract, and the service chooses between the decision-only path and the write.
     """
-    req = IndexPathsRequest(paths=args["paths"], dry_run=args.get("dry_run", False))
+    req = _validate_request(IndexPathsRequest, args)
     text, metadata = await _service.index_paths(req)
     _mdq_metadata_var.set(dict(metadata))
     return text
@@ -262,11 +281,7 @@ async def _handle_index_paths(args: ToolArgs) -> str:
 
 async def _handle_refresh_index(args: ToolArgs) -> str:
     """Dispatch refresh_index tool call to the mdq service."""
-    req = RefreshIndexRequest(
-        paths=args["paths"],
-        force=args.get("force", False),
-        dry_run=args.get("dry_run", False),
-    )
+    req = _validate_request(RefreshIndexRequest, args)
     text, metadata = await _service.refresh_index(req)
     _mdq_metadata_var.set(dict(metadata))
     return text
@@ -274,20 +289,15 @@ async def _handle_refresh_index(args: ToolArgs) -> str:
 
 async def _handle_stats(args: ToolArgs) -> str:
     """Dispatch stats tool call to the mdq service."""
-    result: str = await _service.stats(StatsRequest())
-    return result
+    req = _validate_request(StatsRequest, args)
+    text, metadata = await _service.stats(req)
+    _mdq_metadata_var.set(dict(metadata))
+    return text
 
 
 async def _handle_grep_docs(args: ToolArgs) -> str:
     """Dispatch grep_docs tool call to the mdq service."""
-    req = GrepDocsRequest(
-        pattern=args["pattern"],
-        paths=args.get("paths"),
-        max_grep_matches=args.get("max_grep_matches", 200),
-        max_chars_per_match=args.get("max_chars_per_match", 500),
-        context_before=args.get("context_before", 2),
-        context_after=args.get("context_after", 2),
-    )
+    req = _validate_request(GrepDocsRequest, args)
     text, metadata = await _service.grep_docs(req)
     _mdq_metadata_var.set(dict(metadata))
     return text
@@ -361,11 +371,10 @@ def _build_call_tool_audit_detail(
 ) -> list[str]:
     """Build the per-tool audit detail parts for a completed (non-raising) dispatch result.
 
-    Sourced from structured metadata returned by MdqService's methods (or,
-    for get_chunk, from its own output text), never inferred from other
-    tools' output text. For the indexing tools the request's own path count is persisted
-    together with the hashed root identity, because the metadata carries counts only and
-    the root path itself must not reach the record (REQ-006).
+    Sourced from structured metadata returned by MdqService's methods, never inferred from
+    output text and never from another tool's metadata. For the indexing tools the request's
+    own path count is persisted together with the hashed root identity, because the metadata
+    carries counts only and the root path itself must not reach the record (REQ-006).
     """
     detail_parts: list[str] = [f"duration_ms={ms:.0f}"]
     if r.is_error:
@@ -380,7 +389,8 @@ def _build_call_tool_audit_detail(
         if md.get("truncated"):
             detail_parts.append("truncated=true")
     elif name == "get_chunk":
-        if r.output and "[Truncated" in r.output:
+        md = r.metadata
+        if md.get("truncated"):
             detail_parts.append("truncated=true")
     elif name == "grep_docs":
         md = r.metadata

@@ -49,11 +49,11 @@ from mcp_servers.mdq.index_state import load_index_state
 from mcp_servers.mdq.index_write import write_document_chunks
 from mcp_servers.mdq.mdq_models import (
     FileOutcome,
-    IndexPathsMetadata,
     IndexPathsRequest,
     RefreshIndexRequest,
     outcome_text,
 )
+from mcp_servers.mdq.mdq_models_audit import IndexPathsMetadata
 
 if TYPE_CHECKING:
     from mcp_servers.mdq.mdq_service import MdqService

@@ -2,6 +2,13 @@
 """scripts/mcp_servers/mdq/mdq_models.py
 
 Pydantic models, and domain exceptions for mdq-mcp.
+
+Dependency direction: mcp_servers.mdq.mdq_models → mcp_servers.request_contract, shared
+
+The request models are the single source of the published tool contract: the bounds,
+the search-mode value, and the property descriptions declared here are what
+`build_input_schema()` publishes and what the handler validates, so the contract a
+client discovers and the contract the server enforces cannot drift (REQ-001).
 """
 
 from __future__ import annotations
@@ -10,7 +17,7 @@ import os
 from collections.abc import Mapping
 from typing import ClassVar, Literal, TypedDict
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 from shared.config_field_types import (
     RULE_BOOL,
     RULE_INT,
@@ -18,6 +25,8 @@ from shared.config_field_types import (
     FieldRule,
     apply_field_rule,
 )
+
+from mcp_servers.request_contract import StrictRequestModel
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Parsing TypedDicts
@@ -204,65 +213,156 @@ class ParseMarkdownRequest(BaseModel):
     path: str
 
 
-class SearchDocsRequest(BaseModel):
+class SearchDocsRequest(StrictRequestModel):
     """Pydantic model for searching documents via BM25."""
 
-    query: str
-    limit: int | None = 10
-    mode: Literal["bm25"] | None = "bm25"
-    path_prefix: str | None = None
-    tag_filter: list[str] | None = None
-    heading_prefix: str | None = None
-    max_results_limit: int | None = None
-    max_total_result_chars: int | None = None
+    model_config = ConfigDict(strict=True)
+
+    query: str = Field(..., description="Search query string")
+    limit: int | None = Field(
+        default=10,
+        ge=1,
+        le=100,
+        description=(
+            "Max results to fetch (default: 10). Bounded at the database layer by "
+            "the server's configured max_results_limit — the effective SQL limit is "
+            "min(limit, configured max_results_limit)."
+        ),
+    )
+    mode: Literal["bm25"] | None = Field(
+        default="bm25",
+        description="Search mode: bm25 (only supported value)",
+    )
+    path_prefix: str | None = Field(default=None, description="Filter by path prefix")
+    tag_filter: list[str] | None = Field(default=None, description="Filter by tags")
+    heading_prefix: str | None = Field(
+        default=None,
+        description="Filter by heading prefix",
+    )
+    max_results_limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=100,
+        description=(
+            "Secondary display cap applied after the SQL-layer limit; if smaller "
+            "than the effective limit derived from 'limit', further restricts how "
+            "many results are shown (default: use server config value)."
+        ),
+    )
+    max_total_result_chars: int | None = Field(
+        default=None,
+        ge=1,
+        le=100000,
+        description="Max total characters in response (default: use config value)",
+    )
 
 
-class GetChunkRequest(BaseModel):
-    """Pydantic model for retrieving a single chunk by ID."""
+class GetChunkRequest(StrictRequestModel):
+    """Pydantic model for retrieving a single chunk by ID.
 
-    chunk_id: str
-    with_neighbors: bool | None = False
-    max_chars_per_chunk: int | None = None
+    `with_neighbors` was removed: `MdqService.get_chunk()` never used it (REQ-005), so
+    the field is no longer part of the contract and an argument that sends it is a
+    validation error.
+    """
+
+    model_config = ConfigDict(strict=True)
+
+    chunk_id: str = Field(..., description="Chunk ID")
+    max_chars_per_chunk: int | None = Field(
+        default=None,
+        ge=1,
+        le=10000,
+        description="Max characters in chunk content (default: use config value)",
+    )
 
 
-class OutlineRequest(BaseModel):
+class OutlineRequest(StrictRequestModel):
     """Pydantic model for generating an outline from a markdown file."""
 
-    path: str
-    max_depth: int | None = 6
-    max_outline_items: int | None = 500
+    model_config = ConfigDict(strict=True)
+
+    path: str = Field(..., description="File path")
+    max_outline_items: int | None = Field(
+        default=500,
+        ge=1,
+        le=500,
+        description="Max outline items (default: use config value)",
+    )
+    max_depth: int | None = Field(
+        default=6,
+        ge=1,
+        le=6,
+        description="Max heading depth to include (default: use config value)",
+    )
 
 
-class IndexPathsRequest(BaseModel):
+class IndexPathsRequest(StrictRequestModel):
     """Pydantic model for indexing specified paths."""
 
-    paths: list[str]
-    dry_run: bool = False
+    model_config = ConfigDict(strict=True)
+
+    # `min_length` is declared here, not on the other list fields: the published
+    # contract advertises `minItems: 1` only for the two write tools' `paths`.
+    paths: list[str] = Field(..., min_length=1, description="Paths to index")
+    dry_run: bool = Field(
+        default=False,
+        description="Preview the planned effect without writing (default: false)",
+    )
 
 
-class RefreshIndexRequest(BaseModel):
+class RefreshIndexRequest(StrictRequestModel):
     """Pydantic model for refreshing the index for specified paths."""
 
-    paths: list[str]
-    force: bool = False
-    dry_run: bool = False
+    model_config = ConfigDict(strict=True)
+
+    paths: list[str] = Field(..., min_length=1, description="Paths to refresh")
+    force: bool = Field(
+        default=False,
+        description="Force full re-index regardless of changes (default: false)",
+    )
+    dry_run: bool = Field(
+        default=False,
+        description="Preview the planned effect without writing (default: false)",
+    )
 
 
-class StatsRequest(BaseModel):
+class StatsRequest(StrictRequestModel):
     """Pydantic model for requesting index statistics (no parameters)."""
+
+    model_config = ConfigDict(strict=True)
 
     pass
 
 
-class GrepDocsRequest(BaseModel):
+class GrepDocsRequest(StrictRequestModel):
     """Pydantic model for grep-style text search across indexed documents."""
 
-    pattern: str
-    paths: list[str] | None = None
-    max_grep_matches: int | None = 200
-    max_chars_per_match: int | None = 500
-    context_before: int | None = 2
-    context_after: int | None = 2
+    model_config = ConfigDict(strict=True)
+
+    pattern: str = Field(..., description="Regex pattern")
+    paths: list[str] | None = Field(default=None, description="Optional path filter")
+    max_grep_matches: int | None = Field(
+        default=200,
+        ge=1,
+        le=200,
+        description="Max grep matches (default: 200)",
+    )
+    max_chars_per_match: int | None = Field(
+        default=500,
+        ge=1,
+        le=500,
+        description="Max chars per match snippet (default: 500)",
+    )
+    context_before: int | None = Field(
+        default=2,
+        ge=0,
+        description="Context lines before match (default: 2)",
+    )
+    context_after: int | None = Field(
+        default=2,
+        ge=0,
+        description="Context lines after match (default: 2)",
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -552,67 +652,3 @@ STALE_STATE_SQL_CASE: str = (
 ORPHAN_CHUNK_SQL_CONDITION: str = (
     "NOT EXISTS (SELECT 1 FROM documents WHERE documents.doc_id = chunks.doc_id)"
 )
-
-
-# ──────────────────────────────────────────────────────────────────────────────
-# Audit metadata TypedDicts (consumed by mdq_server.py)
-# ──────────────────────────────────────────────────────────────────────────────
-
-
-class SearchDocsMetadata(TypedDict):
-    """Structured audit metadata produced by search_docs(), consumed by mdq_server.py.
-
-    `query_preview` carries the hashed identifier produced by
-    `mcp_servers.audit.hash_query_value`; no raw query text, and no prefix of it,
-    is reachable from this metadata (AC-5).
-    """
-
-    query_preview: str  # hashed identifier; the raw query value is not stored here
-    result_count: int  # exact match count before truncation
-    shown_count: int  # results actually included in the formatted text
-    truncated: bool
-    total_count: int  # kept distinct from result_count per requirement wording
-    duration_ms: float
-
-
-class IndexPathsMetadata(TypedDict):
-    """Structured audit metadata produced by index_paths(), consumed by mdq_server.py."""
-
-    input_path_count: int
-    indexed_count: int
-    skipped_count: int
-    failed_count: int
-    discovered_file_count: int
-    committed_file_count: int
-    skipped_file_count: int
-    failed_file_count: int
-    duration_ms: float
-
-
-class PlannedOutcomeMetadata(TypedDict):
-    """Structured metadata for a preview call: what the run decided, never what it wrote.
-
-    The planned counters name the same unit the executed counters do — discovered files —
-    so a reader can compare one against the other for the same input. The shared
-    execution-mode fields are not carried here: they come from the dispatcher envelope.
-    """
-
-    planned_path_count: int
-    planned_discovered_count: int
-    planned_add_count: int
-    planned_update_count: int
-    planned_delete_count: int
-    planned_skip_count: int
-    planned_warning_count: int
-    planned_failed_count: int
-    representative_paths: list[str]
-
-
-class GrepDocsMetadata(TypedDict):
-    """Structured audit metadata produced by grep_docs(), consumed by mdq_server.py."""
-
-    pattern_preview: str
-    path_filter_count: int
-    match_count: int
-    truncated: bool
-    grep_enabled: bool

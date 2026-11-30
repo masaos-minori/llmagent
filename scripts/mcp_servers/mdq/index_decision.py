@@ -57,10 +57,10 @@ from mcp_servers.mdq.mdq_models import (
     MdqAuthorizationError,
     ParsedSection,
     ParseMarkdownRequest,
-    PlannedOutcomeMetadata,
     RefreshIndexRequest,
     outcome_text,
 )
+from mcp_servers.mdq.mdq_models_audit import PlannedOutcomeMetadata
 from mcp_servers.mdq.parser import parse_markdown
 
 if TYPE_CHECKING:

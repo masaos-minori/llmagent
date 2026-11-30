@@ -58,6 +58,12 @@ _KNOWN_SCOPE_KINDS = frozenset(
 # `PurePosixPath` rather than used as a raw string.
 _FILESYSTEM_LIKE_KINDS = frozenset({"filesystem", "git_repo"})
 
+# Scope kinds whose identity is a store rather than a path. A store-kind write that declares
+# no scope keys resolves to the store identity from `RuntimeTool.server_key`, because a store
+# has no argument that names it; the identity is server-owned, so a caller cannot widen or
+# narrow it through an argument value (REQ-002).
+_STORE_KINDS = frozenset({"rag_store", "mdq_store"})
+
 # Fail-closed fallback scope for a write tool whose declared resource_scope_keys did not
 # resolve to any present, non-empty argument value. Never the bare tool name and never an
 # empty tuple: an under-specified write tool must never look freely parallelizable to the
@@ -99,7 +105,10 @@ def resolve_resource_scopes(
     empty tuple and never the bare tool name for a write tool), and for a write tool whose
     composed GitHub identity is missing one of its declared keys — a partial identity such as
     `github_branch:<owner>/<repo>` from an omitted `branch` names no resource, so it fails
-    closed instead of resolving a partial identity.
+    closed instead of resolving a partial identity. A store-kind write that declares no keys
+    resolves to the store identity `f"{tool.resource_scope_kind}:{tool.server_key}"` instead of
+    the fallback, because a store has no argument that names it; a store kind that declares keys
+    keeps the convention above (REQ-002).
     """
     if not tool.resource_scope_kind:
         return ()
@@ -130,6 +139,12 @@ def resolve_resource_scopes(
             scopes.append(f"{tool.resource_scope_kind}:{normalized}")
 
     if not scopes and tool.is_write:
+        if not tool.resource_scope_keys and tool.resource_scope_kind in _STORE_KINDS:
+            # A store kind with no declared keys has no argument that names its identity, so
+            # the identity comes from the server-owned `server_key` instead of the fail-closed
+            # global scope (REQ-002). A store kind that declares keys keeps the declared-key
+            # convention above, including the fail-closed fallback when nothing resolves.
+            return (f"{tool.resource_scope_kind}:{tool.server_key}",)
         return (_FALLBACK_WRITE_SCOPE,)
     return tuple(scopes)
 

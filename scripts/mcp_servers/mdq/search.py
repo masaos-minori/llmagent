@@ -36,11 +36,11 @@ from mcp_servers.mdq.mdq_models import (
     MdqAuthorizationError,
     MdqConsistencyError,
     MdqValidationError,
-    SearchDocsMetadata,
     SearchDocsRequest,
     SearchResultItem,
     SearchResultResult,
 )
+from mcp_servers.mdq.mdq_models_audit import SearchDocsMetadata
 
 if TYPE_CHECKING:
     from mcp_servers.mdq.mdq_service import MdqService
