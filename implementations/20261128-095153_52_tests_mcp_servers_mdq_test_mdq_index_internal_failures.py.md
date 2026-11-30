@@ -38,7 +38,8 @@ Classify `tests/mcp_servers/mdq/test_mdq_index_internal_failures.py` as `charact
 
 ### Details
 
-- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_index_internal_failures.py", "pytestmark": "characterization", "add_import": False}`.
+- Records record: `{"path": "tests/mcp_servers/mdq/test_mdq_index_internal_failures.py", "pytestmark": "characterization", "add_import": false}`.
+- Preflight verification (2026-11-30): the record's `add_import` value was `False`, which is not JSON, so it is written as `false`; the value agrees with the module, which imports pytest at line 22 at current HEAD.
 
 ## Compatibility considerations
 
