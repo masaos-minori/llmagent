@@ -68,9 +68,9 @@ Traceability (Steps 2 and 3):
   reload behavior, including the Repository Context reload step, is stated in
   `docs/23_agent/agent_11_01_memory-overview-and-modes.md:45` and
   `docs/23_agent/agent_07_06_cli-and-commands-hot-reload.md:60-70`.
-- `Needs confirmation`, carried to Unknowns: the approved authority value set, the approved BM25
-  parameters, and the section-merge rule are not defined in the repository (see Unknowns `UNK-01`
-  `UNK-02` `UNK-03`).
+- Resolved by owner decision on 2026-12-01 (see Unknowns `UNK-01` `UNK-02` `UNK-03`): the approved
+  authority value set, the approved BM25 parameters, and the section-merge rule were undefined in the
+  repository at plan time and were answered by adopting the proposed resolutions.
 - Resolved during Step 2/3: the approved secret-pattern set is the existing `SECRET_PATTERNS` in
   `scripts/agent/secrets_masker.py` (`:17-48`), whose categories cover the issue's list — private keys,
   known credential formats, authorization headers, password or token assignments. The loader detects
@@ -108,11 +108,12 @@ must be answered by the owner before the implementation phase.
   existing pattern set; never log a secret value; store path, authority, content hash, and immutable
   content; swap only after every source passes; keep the old snapshot for an in-progress turn.
 - `REQ-003`: Selection and injection. Split Markdown by heading and text by paragraph, keeping path,
-  heading, and authority; in-memory selector only, using the approved BM25 approach; prefer `canonical`
-  over `observed` without treating either as System or Developer instructions; merge adjacent sections of
-  the same file and heading when the approved merge rule allows it; limit by the final token budget;
-  frame as reference data with fixed boundaries; escape role-like headings, control characters, role tags,
-  and Markdown fences; never persist injected content in conversation history.
+  heading, and authority; in-memory selector only, using the approved BM25 parameters (`k1 = 1.2`,
+  `b = 0.75`); prefer `canonical` over `observed` without treating either as System or Developer
+  instructions; no adjacent-section merge in the first implementation per the owner decision of 2026-12-01;
+  limit by the final token budget, filled in rank order; frame as reference data with fixed boundaries;
+  escape role-like headings, control characters, role tags, and Markdown fences; never persist injected
+  content in conversation history.
 - `REQ-004`: Reload and diagnostics. Extend `/reload` to detect section and source changes and reject
   the whole reload on any invalid source; report source count and aggregate size through `/stats`; add
   token usage to `/context`; add candidate count, selected count, and exclusion reasons to `/debug verbose`;
@@ -121,25 +122,26 @@ must be answered by the owner before the implementation phase.
   Expectations, in the test paths that actually exist.
 
 ## Implementation Target Files
-**Freeze status**: Draft — held until the blocking Unknowns `UNK-01` and `UNK-02` are answered, because
-`UNK-01` decides the contract of the authority field on rows 1, 2, and 7 and `UNK-02` decides the contract
-of the selector on row 11. Rows 3 to 6, 8 to 10, and 12 to 25 are `Verified`; rows 1, 2, 7, and 11 are
-`Needs confirmation`. Rows are ordered by implementation sequence and `Implementation steps` cites them in
-that 1-indexed order.
+**Freeze status**: Frozen — all 22 rows `Verified`. The blocking Unknowns were answered by the owner on
+2026-12-01 by approving the proposed resolutions in `issues/20261201-104252_unknowns.md`: `UNK-01` approves
+the authority set `{canonical, observed}` with default `observed`, `UNK-02` approves the SQLite FTS5 BM25
+constants `k1 = 1.2` and `b = 0.75` with no top-k or minimum-score configuration value, and `UNK-03`
+approves no section merge in the first implementation. Rows are ordered by implementation sequence and
+`Implementation steps` cites them in that 1-indexed order.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/config_dataclasses.py` | Modify: add `RepositoryContextConfig` and `RepositoryContextSourceConfig` | REQ-001 models are attached to `AgentConfig` through the existing dataclass convention | REQ-001 | File exists (16846 B, under the 24576 B gate); `MemoryConfig` at `scripts/agent/config_dataclasses.py:211` is the sibling model pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/integration/test_standard_config_integration.py` | Needs confirmation — the authority value set (UNK-01) decides the field contract |
-| `scripts/agent/services/config_validators.py` | Modify: add validators for the new keys and the authority restriction | REQ-001 validation runs through the typed-validator module before loading; unknown keys and duplicate paths are rejected here | REQ-001 | File exists (17006 B); `validate_memory_retention_days` at `scripts/agent/services/config_validators.py:274` is the sibling validator pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py` | Needs confirmation — the approved authority values (UNK-01) are the validator's allowed set |
+| `scripts/agent/config_dataclasses.py` | Modify: add `RepositoryContextConfig` and `RepositoryContextSourceConfig` | REQ-001 models are attached to `AgentConfig` through the existing dataclass convention | REQ-001 | File exists (16846 B, under the 24576 B gate); `MemoryConfig` at `scripts/agent/config_dataclasses.py:211` is the sibling model pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/integration/test_standard_config_integration.py` | Verified — authority set `{canonical, observed}` approved by the owner answer of 2026-12-01 (UNK-01) |
+| `scripts/agent/services/config_validators.py` | Modify: add validators for the new keys and the authority restriction | REQ-001 validation runs through the typed-validator module before loading; unknown keys and duplicate paths are rejected here | REQ-001 | File exists (17006 B); `validate_memory_retention_days` at `scripts/agent/services/config_validators.py:274` is the sibling validator pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py` | Verified — the approved authority set is `{canonical, observed}` per the owner answer of 2026-12-01 (UNK-01) |
 | `scripts/agent/services/config_field_registry.py` | Modify: add registry entries for the new keys | A new key is not hot-reload-classified without a `CONFIG_FIELD_REGISTRY` entry; the issue's reload-behavior field depends on it | REQ-001, REQ-004 | File exists (317 lines); `scripts/agent/services/config_outcome_classification.py` reads the registry and `tests/agent/services/test_config_reload.py:1010` asserts classification per section (checked in Step 3) | `tests/agent/services/test_config_reload_classification.py`, `tests/agent/services/test_config_reload_parity.py` | Verified |
 | `scripts/agent/config_section_builders.py` | Modify: add `_build_repository_context_config` for the new keys | Each configuration section is read by a builder in this module; a new section has no builder, so its keys cannot reach the typed model | REQ-001 | File exists (12323 B); the module docstring lists the sections it owns and `_build_memory_config` at `scripts/agent/config_section_builders.py:191` is the sibling pattern (checked in Step 3) | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/agent/config_builders.py` | Modify: assemble the Repository Context section in `_assemble_agent_config` and add its key to `_PAYLOAD_SECTIONS` | The reload candidate is built by `build_agent_config`; without assembly and payload rendering a `repository_context` change is invisible to `/reload` | REQ-001, REQ-004 | File exists (9999 B); `_PAYLOAD_SECTIONS` at `scripts/agent/config_builders.py:61`, `_assemble_agent_config` at `:158`, `agent_config_payload` at `:238` (checked in Step 3) | `tests/agent/test_config_builders.py` | Verified |
 | `config/agent.toml` | Modify: add the `repository_context` section keys | The typed-config convention requires the section the models read to exist in the Agent process settings file | REQ-001 | File exists; the Memory section at `config/agent.toml:85-101` is the current pattern for a typed section (checked in Step 3) | `tests/integration/test_standard_config_integration.py` | Verified |
-| `scripts/agent/repository_context/models.py` | Create (new): immutable snapshot and source-entry dataclasses | The snapshot contract is the boundary shared by loader, selector, framing, and diagnostics | REQ-002, REQ-003 | New path: `scripts/agent/repository_context/` does not exist (checked in Step 2); the naming follows the package pattern of `scripts/agent/services/` | `tests/agent/repository_context/test_models.py` | Needs confirmation — the authority field contract is open (UNK-01) |
+| `scripts/agent/repository_context/models.py` | Create (new): immutable snapshot and source-entry dataclasses | The snapshot contract is the boundary shared by loader, selector, framing, and diagnostics | REQ-002, REQ-003 | New path: `scripts/agent/repository_context/` does not exist (checked in Step 2); the naming follows the package pattern of `scripts/agent/services/` | `tests/agent/repository_context/test_models.py` | Verified — authority field restricted to the approved set `{canonical, observed}` per the owner answer of 2026-12-01 (UNK-01) |
 | `scripts/agent/repository_context/__init__.py` | Create (new): package public API only | The package boundary is a design decision; consumers import the package, not internal modules | REQ-002, REQ-003 | New path (checked in Step 2); the import-layer contract in `skills/DESIGN.md` requires a one-way direction from `agent` to `shared` (checked in Step 3) | `tests/agent/repository_context/test_models.py` | Verified |
 | `scripts/agent/repository_context/loader.py` | Create (new): path resolution, file-type and encoding checks, limits, secret rejection, candidate validation, atomic swap | REQ-002 is the loader's responsibility and has no existing owner | REQ-002 | New path (checked in Step 2); `scripts/agent/secrets_masker.py:58` `detects_secrets()` is the existing detection contract reused here (checked in Step 3) | `tests/agent/repository_context/test_loader.py` | Verified |
 | `scripts/agent/context.py` | Modify: hold the active snapshot and expose its aggregate state | REQ-002 and REQ-003 need an active-snapshot owner that a turn reads without mutating, and an in-progress turn keeps the snapshot active at the time it started | REQ-002, REQ-003 | File exists (19767 B); `AppServices` at `scripts/agent/context.py:338` is the service holder, and 15 `scripts/` files import `AgentContext` (checked in Step 3) | `tests/agent/test_context.py`, `tests/agent/test_context_append_message.py` | Verified |
-| `scripts/agent/repository_context/selector.py` | Create (new): in-memory BM25 selection, authority preference, merge rule, token budget | REQ-003 selection is in-memory only and has no existing owner | REQ-003 | New path (checked in Step 2); the in-memory BM25 approach is `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422`; parameters are undefined (checked in Step 3) | `tests/agent/repository_context/test_selector.py` | Needs confirmation — the BM25 parameters and the merge rule (UNK-02, UNK-03) are the selector's contract |
+| `scripts/agent/repository_context/selector.py` | Create (new): in-memory BM25 selection, authority preference, budget limiting (no merge in the first implementation), token budget | REQ-003 selection is in-memory only and has no existing owner | REQ-003 | New path (checked in Step 2); the in-memory BM25 approach is `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422`; the parameters are the owner-approved FTS5 constants `k1 = 1.2` and `b = 0.75` (2026-12-01; see Unknowns `UNK-02`) | `tests/agent/repository_context/test_selector.py` | Verified — the selector contract is the owner-approved parameters and the no-merge rule (UNK-02, UNK-03, 2026-12-01) |
 | `scripts/agent/repository_context/framing.py` | Create (new): reference framing with fixed boundaries and escaping | REQ-003 instruction isolation must be owned by one module so no consumer can inject repository text as instructions | REQ-003 | New path (checked in Step 2); `scripts/agent/message_schema.py` `ROLE_KEY_WHITELIST` and `TRUSTED_SOURCES` are the existing role-isolation boundary imported through `scripts/agent/context.py` (checked in Step 3) | `tests/agent/repository_context/test_framing.py` | Verified |
 | `scripts/agent/services/config_reload.py` | Modify: add the Repository Context step to the commit order | The candidate-snapshot model requires a reload step that rejects the whole reload on any invalid source | REQ-004 | File exists (16631 B); the fixed commit order is documented at `docs/23_agent/agent_07_06_cli-and-commands-hot-reload.md:65`; `memory` is already a reloadable section path at `scripts/agent/services/config_reload.py:105` (checked in Step 3) | `tests/agent/services/test_config_reload_transaction.py`, `tests/agent/services/test_config_pending_state.py` | Verified |
 | `scripts/agent/services/context_view.py` | Modify: add the Repository Context aggregate state for `/context` | `/context` state is built here, not in the command handler; the existing memory status line shows the pattern | REQ-004 | File exists; `collect_context_state` and `_format_memory_status` at `scripts/agent/services/context_view.py:130` (checked in Step 3) | `tests/agent/commands/test_cmd_context_refactor.py` | Verified |
@@ -216,15 +218,16 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
 `tools/generate_reference_table.py --check` needs a manifest row when amem009 adds the mapping.
 
 ## Assumptions
-- The authority values named in `docs/23_agent/agent_11_01_memory-overview-and-modes.md:47` (`canonical`,
-  `observed`) are examples, not an approved set; no value outside the approved set is implemented while
-  `UNK-01` is open.
+- The authority values `canonical` and `observed` were examples at plan time and are now the approved set
+  per the owner decision of 2026-12-01 (`UNK-01`), with per-source default `observed`; the validator
+  rejects any value outside the set.
 - The secret-pattern set is the existing `SECRET_PATTERNS`; the issue's list describes its categories
   rather than requesting a new set. If the owner wants a Repository Context specific set, that is a plan
   amendment.
-- The configuration key names proposed in Design are proposals pending owner approval; the plan defines
-  them because `agent_11_01:47` states the keys are undefined and amem001 recorded that amem002's plan owns
-  that definition.
+- The configuration key names proposed in Design are approved as proposed by the owner decision of
+  2026-12-01 (`UNK-06`); the plan defines them because `agent_11_01:47` states the keys are undefined and
+  amem001 recorded that amem002's plan owns that definition. No BM25 parameter keys are defined: the
+  approved parameters are constants, not configuration values.
 - No persisted schema is touched: this Plan creates no table, no FTS index, no vector index, and no
   migration, so `rules/persisted-schema-change.md` does not apply.
 - Each new package file stays under the 24576 B module-size gate; the existing targets are 16846, 17006,
@@ -239,9 +242,9 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The approved authority value set. `agent_11_01:47` states the values are undefined and names `canonical` and `observed` only as examples | No approval record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` or `docs/23_agent/` defines the set | Owner decision. It decides the allowed set in the validator and the authority field contract, so rows `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`, and `scripts/agent/repository_context/models.py` cannot be frozen before the answer | True |
-| UNK-02 | The approved BM25 parameters (k1, b, top-k, and the minimum-score threshold) | ADR-008 delegates the parameters to `agent_11_01`, but `agent_11_01` and `agent_11_02` state only the engine and the RRF merge, with no parameter values; `docs/23_agent/agent_08_02_configuration-llm-rag.md:45` excludes search-stage parameters from Agent configuration | Owner decision, or an explicit statement that the FTS5 default parameters are the approved values. It decides the selector contract (row `scripts/agent/repository_context/selector.py`) | True |
-| UNK-03 | The section-merge rule ("when appropriate") | No repository definition of an adjacency or merge rule for Repository Context sections; the only documented merge is the RRF rank merge for Episodic search (`agent_11_02:84`) | Owner decision. Qualifies how row `scripts/agent/repository_context/selector.py` is verified, not which file it changes | False |
+| UNK-01 | The approved authority value set. `agent_11_01:47` states the values are undefined and names `canonical` and `observed` only as examples | No approval record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` or `docs/23_agent/` defines the set | Resolved by owner decision on 2026-12-01: the set is `{canonical, observed}`, enforced as a literal-set membership check per the `validate_tool_policy_mode` convention (`scripts/agent/services/config_validators.py:199`), the set defined once in `scripts/agent/constants.py`, per-source default `observed`, and an unapproved value rejected at validation time | True |
+| UNK-02 | The approved BM25 parameters (k1, b, top-k, and the minimum-score threshold) | ADR-008 delegates the parameters to `agent_11_01`, but `agent_11_01` and `agent_11_02` state only the engine and the RRF merge, with no parameter values; `docs/23_agent/agent_08_02_configuration-llm-rag.md:45` excludes search-stage parameters from Agent configuration | Resolved by owner decision on 2026-12-01: `k1 = 1.2` and `b = 0.75`, the SQLite FTS5 hard-coded ranking constants, are the approved values so in-memory selection matches the required persistent FTS index; no top-k value (selection fills the per-turn token budget in rank order) and minimum-score `0`; no BM25 configuration keys | True |
+| UNK-03 | The section-merge rule ("when appropriate") | No repository definition of an adjacency or merge rule for Repository Context sections; the only documented merge is the RRF rank merge for Episodic search (`agent_11_02:84`) | Resolved by owner decision on 2026-12-01: no merge in the first implementation; each selected section is framed individually. A merge rule may be added later as a separate decision | False |
 | UNK-04 | Whether the approved secret-pattern set is the existing `SECRET_PATTERNS` or a Repository Context specific set | None — the existing set's categories cover the issue's list (`scripts/agent/secrets_masker.py:17-48`) | Resolved by repository evidence for this Plan: reuse `detects_secrets()`. Recorded as an assumption; only an owner statement of a different set would change it | False |
 | UNK-05 | Reload-behavior options beyond the atomic candidate-snapshot model | None — resolved: `agent_11_01:45` and `agent_07_06:60-70` define candidate validation, whole-reload rejection, active-snapshot retention, and application to subsequent turns only | Resolved by repository evidence; the reload step follows that documented model | False |
 | UNK-06 | The proposed configuration key names and whether they are approved | None at plan time — `agent_11_01:47` states the keys are undefined; amem001 `UNK-04` assigns the definition to this Plan | Owner approval of the names proposed in Design; the plan proposes them and does not present them as approved values | False |
@@ -302,9 +305,9 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
   accessor.
 
 ### Configuration contract (Decision D2)
-Proposed section in `config/agent.toml` and the matching dataclasses, pending owner approval of the names
-(UNK-06). No concrete values are recorded here beyond the key names, per `skills/DESIGN.md` Docs content
-policy the values belong in the configuration reference:
+Proposed section in `config/agent.toml` and the matching dataclasses, approved by the owner decision of
+2026-12-01 (UNK-06). No concrete values are recorded here beyond the key names, per `skills/DESIGN.md` Docs
+content policy the values belong in the configuration reference:
 
 - `repository_context_enabled` — enable flag.
 - `repository_context_sources` — the source list, each entry with `path`, `required`, `authority`,
@@ -313,7 +316,8 @@ policy the values belong in the configuration reference:
 - `repository_context_max_total_chars` — aggregate character limit.
 - `repository_context_reload_behavior` — reload behavior; the only approved behavior is the atomic
   candidate-snapshot model documented at `agent_11_01:45`, so the key is a single-value setting retained
-  for the issue's field, and the authority field stays open until UNK-01 is answered.
+  for the issue's field, and the authority field is restricted to the approved set `{canonical, observed}`
+  per the owner decision of 2026-12-01 (UNK-01), with per-source default `observed`.
 
 Alternatives considered: one flat key per source. Rejected because duplicate-path and unknown-key
 rejection require a structured source list, and the typed-validation convention in `rules/coding.md`
@@ -340,8 +344,12 @@ fail-closed rule.
 
 ### Selection and framing contract (Decision D4)
 - Selection is in-memory only, ranking candidate sections with the approved BM25 approach. Parameters are
-  not defined in the repository, so the selector cannot be implemented until UNK-02 is answered; the plan
-  records the contract (rank, authority preference, merge rule, budget) and leaves the values open.
+  the owner-approved SQLite FTS5 hard-coded constants `k1 = 1.2` and `b = 0.75` (2026-12-01), so
+  in-memory ranking matches the required persistent FTS index; selection fills the per-turn token budget
+  in rank order (no top-k value) with minimum-score `0`, and no BM25 parameters become configuration keys
+  per `docs/23_agent/agent_08_02_configuration-llm-rag.md:45`. The contract (rank, authority preference,
+  budget) is implemented with the approved values; no merge is applied in the first implementation per the
+  owner decision of 2026-12-01 (UNK-03).
 - Authority preference orders equal-scoring candidates without changing the message role. Repository text
   is always reference data, never a System or Developer instruction.
 - Framing writes fixed boundaries around each injected section and escapes role-like headings, control
@@ -420,7 +428,8 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
 
 1. **Phase 1: Configuration models, validators, registry, builders, and keys (rows 1 to 6)**
    - [ ] Add `RepositoryContextConfig` and `RepositoryContextSourceConfig` (REQ-001; row 1
-     `scripts/agent/config_dataclasses.py`) — authority field held open until UNK-01 is answered.
+     `scripts/agent/config_dataclasses.py`) — authority field restricted to the approved set
+     `{canonical, observed}`, default `observed` (owner decision of 2026-12-01).
    - [ ] Add validators for the new keys, unknown-key, duplicate-path, absolute-path, and authority
      rejection (REQ-001; row 2 `scripts/agent/services/config_validators.py`).
    - [ ] Add `CONFIG_FIELD_REGISTRY` entries for the new keys (REQ-001, REQ-004; row 3
@@ -432,7 +441,8 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
    - [ ] Add the section keys to the configuration file (REQ-001; row 6 `config/agent.toml`).
 2. **Phase 2: Snapshot package and active snapshot (rows 7 to 10)**
    - [ ] Create the snapshot and source-entry dataclasses (REQ-002, REQ-003; row 7
-     `scripts/agent/repository_context/models.py`) — authority field open until UNK-01 is answered.
+     `scripts/agent/repository_context/models.py`) — authority field restricted to the approved set
+     `{canonical, observed}` (owner decision of 2026-12-01).
    - [ ] Create the package public API (REQ-002, REQ-003; row 8
      `scripts/agent/repository_context/__init__.py`).
    - [ ] Implement path resolution, file-type and encoding checks, limits, secret rejection through
@@ -441,9 +451,10 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
    - [ ] Hold the active snapshot and expose aggregate state through a read-only accessor (REQ-002,
      REQ-003; row 10 `scripts/agent/context.py`).
 3. **Phase 3: Selection and framing (rows 11 to 12)**
-   - [ ] Implement in-memory BM25 selection, authority preference, the approved merge rule, and the token
-     budget (REQ-003; row 11 `scripts/agent/repository_context/selector.py`) — blocked until UNK-02 and
-     UNK-03 are answered.
+   - [ ] Implement in-memory BM25 selection with the approved constants `k1 = 1.2` and `b = 0.75`,
+     authority preference, budget filling in rank order, and no merge in the first implementation (REQ-003;
+     row 11 `scripts/agent/repository_context/selector.py`; values approved by the owner decision of
+     2026-12-01).
    - [ ] Implement reference framing with fixed boundaries and escaping (REQ-003; row 12
      `scripts/agent/repository_context/framing.py`).
 4. **Phase 4: Reload integration and diagnostics (rows 13 to 16)**
@@ -486,7 +497,7 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 | `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py` | Unit + integration config test | `uv run pytest tests/agent/test_config_dataclasses.py tests/agent/services/test_typed_validators.py tests/integration/test_standard_config_integration.py -v` | New models validate; unknown key, duplicate path, absolute path, and unapproved authority are rejected before loading |
 | `scripts/agent/services/config_field_registry.py` | Unit classification test | `uv run pytest tests/agent/services/test_config_reload_classification.py tests/agent/services/test_config_reload_parity.py -v` | New keys are classified and the new section is listed in the expected set |
 | `scripts/agent/repository_context/loader.py` | Unit, with a fixture root under the test isolation root | `uv run pytest tests/agent/repository_context/test_loader.py -v` | Escape, symlink, special-file, encoding, limit, and secret cases reject the whole candidate; live snapshot unchanged after a failed reload |
-| `scripts/agent/repository_context/selector.py` | Unit | `uv run pytest tests/agent/repository_context/test_selector.py -v` | Ranking, authority preference, merge, and budget behave as the approved parameters define them — runnable only after UNK-02 |
+| `scripts/agent/repository_context/selector.py` | Unit | `uv run pytest tests/agent/repository_context/test_selector.py -v` | Ranking with `k1 = 1.2`, `b = 0.75`, authority preference, budget filling in rank order, and no merge behave as the approved values define them (owner decision of 2026-12-01) |
 | `scripts/agent/repository_context/framing.py` | Unit | `uv run pytest tests/agent/repository_context/test_framing.py -v` | Role-like headings, control characters, role tags, and fences are escaped; no injected content enters history |
 | Architecture and security gates | Static | `PYTHONPATH=scripts uv run lint-imports`; `uv run bandit -r scripts/ -c pyproject.toml -ll` | 9 contracts kept, 0 broken; no high or medium findings |
 | Module size gate | Static | `uv run python tools/check_module_size.py --top 5` | No new violation; new package files stay under 24576 B |
@@ -532,9 +543,9 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | Pending | — | — | Blocked on UNK-01 for the authority field (rows 1, 2) |
+| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | Pending | — | — | UNK-01 answered by the owner decision of 2026-12-01; the authority set is `{canonical, observed}`, default `observed` |
 | 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | Pending | — | — | |
-| 3 | Phase 3: rows 11 to 12 — selection and framing | Pending | — | — | Blocked on UNK-02 (row 11) and UNK-03 |
+| 3 | Phase 3: rows 11 to 12 — selection and framing | Pending | — | — | UNK-02 and UNK-03 answered by the owner decision of 2026-12-01; `k1 = 1.2`, `b = 0.75`, no top-k or minimum-score key, no merge in the first implementation |
 | 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | Pending | — | — | |
 | 5 | Phase 5: rows 17 to 25 — tests | Pending | — | — | |
 | 6 | Phase 6: deployment hand-off for rows 1 to 16 and verification | Pending | — | — | Deploy is the user's decision |
@@ -542,8 +553,8 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | UNK-01 — the approved authority value set is undefined in the repository (rows 1, 2, 7) | No | — |
-| 3 | UNK-02 — the approved BM25 parameters are undefined in the repository (row 11) | No | — |
+| 1 | UNK-01 — the approved authority value set was undefined in the repository (rows 1, 2, 7) | Yes | 2026-12-01 — owner approved the proposed resolution: set `{canonical, observed}`, default `observed`, literal-set check per the `validate_tool_policy_mode` convention, defined in `scripts/agent/constants.py`, unapproved values rejected at validation |
+| 3 | UNK-02 — the approved BM25 parameters were undefined in the repository (row 11) | Yes | 2026-12-01 — owner approved the proposed resolution: FTS5 hard-coded constants `k1 = 1.2`, `b = 0.75`; no top-k or minimum-score configuration value; budget filled in rank order. UNK-03 likewise resolved: no merge in the first implementation |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -558,27 +569,27 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261201-104252
 - **Evidence revision**: d89696cdc2e6d70e993de841eb1c905626581dc0
-- **Related target files**: 25 rows, pending freeze — `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/config_builders.py`, `config/agent.toml`, `scripts/agent/repository_context/models.py`, `scripts/agent/repository_context/__init__.py`, `scripts/agent/repository_context/loader.py`, `scripts/agent/context.py`, `scripts/agent/repository_context/selector.py`, `scripts/agent/repository_context/framing.py`, `scripts/agent/services/config_reload.py`, `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_stats.py`, `scripts/agent/commands/cmd_debug.py`, `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py`, `tests/agent/test_config_builders.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/repository_context/test_loader.py`, `tests/agent/repository_context/test_selector.py`, `tests/agent/repository_context/test_framing.py`, `tests/agent/commands/test_cmd_debug.py`, `tests/agent/commands/test_agent_cmd_context.py`
+- **Related target files**: 25 rows, `Frozen` — `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/config_builders.py`, `config/agent.toml`, `scripts/agent/repository_context/models.py`, `scripts/agent/repository_context/__init__.py`, `scripts/agent/repository_context/loader.py`, `scripts/agent/context.py`, `scripts/agent/repository_context/selector.py`, `scripts/agent/repository_context/framing.py`, `scripts/agent/services/config_reload.py`, `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_stats.py`, `scripts/agent/commands/cmd_debug.py`, `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py`, `tests/agent/test_config_builders.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/repository_context/test_loader.py`, `tests/agent/repository_context/test_selector.py`, `tests/agent/repository_context/test_framing.py`, `tests/agent/commands/test_cmd_debug.py`, `tests/agent/commands/test_agent_cmd_context.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes (Configuration bullet); `rules/coding.md` typed-validation convention | `scripts/agent/config_dataclasses.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 17 `tests/agent/test_config_dataclasses.py` | Needs confirmation (UNK-01) |
-| REQ-001 | Required Changes (Configuration bullet); unknown-key and duplicate-path rejection | `scripts/agent/services/config_validators.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 18 `tests/agent/services/test_typed_validators.py` | Needs confirmation (UNK-01) |
+| REQ-001 | Required Changes (Configuration bullet); `rules/coding.md` typed-validation convention | `scripts/agent/config_dataclasses.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 17 `tests/agent/test_config_dataclasses.py` | Confirmed by owner decision 2026-12-01 (UNK-01) |
+| REQ-001 | Required Changes (Configuration bullet); unknown-key and duplicate-path rejection | `scripts/agent/services/config_validators.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 18 `tests/agent/services/test_typed_validators.py` | Confirmed by owner decision 2026-12-01 (UNK-01) |
 | REQ-001 | Required Changes (Configuration bullet); `scripts/agent/services/config_field_registry.py:302` `validate_section_fields` | `scripts/agent/services/config_field_registry.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 2 | Confirmed by repository evidence |
 | REQ-001 | Required Changes (Configuration bullet); `scripts/agent/config_section_builders.py:191` sibling builder | `scripts/agent/config_section_builders.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 19 `tests/agent/test_config_builders.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes (Configuration bullet); `scripts/agent/config_builders.py:158` assembly | `scripts/agent/config_builders.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 19 `tests/agent/test_config_builders.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes (Configuration bullet); `config/agent.toml:85-101` section pattern | `config/agent.toml` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; `tests/integration/test_standard_config_integration.py` | Confirmed by repository evidence |
-| REQ-001 | Required Changes (Configuration bullet) — authority restricted to the approved set | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-001 | Validation plan row 3 | Needs confirmation (UNK-01) |
+| REQ-001 | Required Changes (Configuration bullet) — authority restricted to the approved set | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-001 | Validation plan row 3 | Confirmed by owner decision 2026-12-01 (UNK-01) |
 | REQ-002 | Required Changes (Loader bullet); `scripts/agent/secrets_masker.py:17-48` and `:58` | `scripts/agent/repository_context/loader.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3; row 21 `tests/agent/repository_context/test_loader.py` | Confirmed by repository evidence |
-| REQ-002 | Required Changes (Loader bullet) — stored path, authority, content hash, immutable content | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3 | Needs confirmation (UNK-01) |
+| REQ-002 | Required Changes (Loader bullet) — stored path, authority, content hash, immutable content | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3 | Confirmed by owner decision 2026-12-01 (UNK-01) |
 | REQ-002 | Required Changes (Loader bullet); import-layer contract in `skills/DESIGN.md` | `scripts/agent/repository_context/__init__.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 6 (`lint-imports`) | Confirmed by repository evidence |
 | REQ-002 | Required Changes (Loader bullet) — keep the old snapshot for an in-progress turn | `scripts/agent/context.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3; snapshot-stability case in row 21 | Derived from confirmed evidence |
-| REQ-003 | Required Changes (Selection bullet); `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422` | `scripts/agent/repository_context/selector.py` | Phase 3, Step 3 | AC REQ-003 | Validation plan row 4; row 22 `tests/agent/repository_context/test_selector.py` | Needs confirmation (UNK-02, UNK-03) |
+| REQ-003 | Required Changes (Selection bullet); `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422` | `scripts/agent/repository_context/selector.py` | Phase 3, Step 3 | AC REQ-003 | Validation plan row 4; row 22 `tests/agent/repository_context/test_selector.py` | Confirmed by owner decision 2026-12-01 (UNK-02, UNK-03) |
 | REQ-003 | Required Changes (Selection bullet); `scripts/agent/message_schema.py` role boundary | `scripts/agent/repository_context/framing.py` | Phase 3, Step 3 | AC REQ-003 | Validation plan row 5; row 23 `tests/agent/repository_context/test_framing.py` | Confirmed by repository evidence |
-| REQ-003 | Required Changes (Selection bullet) — path, heading, and authority kept per section | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-003 | Validation plan row 3 | Needs confirmation (UNK-01) |
+| REQ-003 | Required Changes (Selection bullet) — path, heading, and authority kept per section | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-003 | Validation plan row 3 | Confirmed by owner decision 2026-12-01 (UNK-01) |
 | REQ-003 | Required Changes (Selection bullet) — the turn reads the active snapshot without mutating it | `scripts/agent/context.py` | Phase 2, Step 2 | AC REQ-003 | Validation plan row 3; `tests/agent/test_context.py` | Derived from confirmed evidence |
 | REQ-003 | Required Changes (Selection bullet); package boundary as the consumer contract | `scripts/agent/repository_context/__init__.py` | Phase 2, Step 2 | AC REQ-003 | Validation plan row 6 (`lint-imports`) | Confirmed by repository evidence |
 | REQ-004 | Required Changes (Reload and diagnostics bullet); `docs/23_agent/agent_07_06_cli-and-commands-hot-reload.md:60-70` | `scripts/agent/services/config_field_registry.py` | Phase 1, Step 1 | AC REQ-004 | Validation plan row 2 | Confirmed by repository evidence |
