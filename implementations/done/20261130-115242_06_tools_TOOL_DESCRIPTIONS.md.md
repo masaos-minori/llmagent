@@ -30,11 +30,8 @@ Lands in the same commit as procedures 01 to 05.
   Re-read 2026-11-30 at HEAD `11e652e6e`: row `:98` still holds the same content and the same neighbours at `:97`
   and `:99`; the file is 154064 B / 418 lines / 134 Index rows and the Index table rows now run `:65-198`. Every `:235`
   reference in this document is the `bc57bc48a` anchor; at HEAD the `check_adr_structure.py` mapping row is at `:236`
-  (`:235` is the `check_adr_reference.py` row), the `## Domain Documentation Consistency Checkers` heading is at `:210`
-  (corrected 2026-12-01 at HEAD `3f637170d`, where `:211` is the blank line after it) and its table header is at
-  `:214-215` with rows running `:216-245`, so steps that read the mapping row must read `:236`. Re-confirmed at HEAD
-  `3f637170d`: row `:98` content and neighbours, `## Index` at `:61`, header `:63`, Index rows `:65-198` (134 rows),
-  mapping row `:236`.
+  (`:235` is the `check_adr_reference.py` row), the `## Domain Documentation Consistency Checkers` heading is at `:211`
+  and its table rows run `:216-245`, so steps that read the mapping row must read `:236`.
 - Current row `:98` text (the cell this procedure rewrites):
   `Verify ADR structure: Known Deviations heading, Implementation Notes/References consistency, allowed heading
   list and order, leftover template instructions and legacy `INV-NNN` IDs, allowed Status values, pending approval
@@ -66,25 +63,28 @@ Lands in the same commit as procedures 01 to 05.
   `tools/check_tool_descriptions_sync.py:36`) requires a `.py` suffix, and `DD-NN` contains a hyphen, so the token
   cannot be read as a filename claim in any form.
 
-### Verification record (2026-12-01, HEAD `3f637170d`)
+### Verification (2026-12-01, HEAD `1aff0ab0e`)
 
-- Re-verified at HEAD: 154064 B / 418 lines / 134 Index rows; `## Index` `:61`, header `:63`, Index rows `:65-198`; row
-  `:98` with neighbours `check_adr_reference.py` `:97` and `check_auto_check_inventory.py` `:99`; mapping row `:236`;
-  `check_tool_descriptions_sync.py` anchors `_BACKTICKED_PY_RE` `:36`, `_live_tool_files()` `:63-64`,
-  `_documented_tool_files()` `:67-69`, `find_dangling_config_references()` `:72-78`; the single `<!-- AUTO-GENERATED`
-  string is prose at `:248` and there is no guarded block in this file.
-- One anchor correction, recorded above: the mapping-table heading is `:210`, not `:211`.
-- Cross-plan check: `tools/check_plan_target_overlaps.py` reports one finding at HEAD, `tools/TOOL_DESCRIPTIONS.md`
-  shared by this Plan and `plans/20261129-092633_adrr012_...`. The two designs do not contradict: adrr012 rewrites the
-  citation form of the two `check_adr_preservation.py` rows (`:108` and `:243` at HEAD), which this procedure leaves out
-  of scope, and this procedure rewrites only the `check_adr_structure.py` Purpose cell.
-- Anchor correction after procedure 03's split: the owner accepted two new rows for `tools/_adr_decision_identifier_rules.py`
-  (Index `:66`, mapping `:218`) so `check_tool_descriptions_sync.py` stays green for the new `tools/` module. Those rows sit
-  before this procedure's targets, so the Purpose row implemented at `:99` and the mapping row reads at `:238`. The Work Item
-  below was re-anchored to `:238` accordingly.
-- Line-count correction: the file is 418 lines at HEAD, not 416, and it is 420 after this procedure's edit — 418 plus the two
-  accepted module rows. This procedure's own edit changes one line and adds none, which is the claim step 3 makes; validation
-  plan step 5 should read 420, and `git diff` shows this procedure's one changed line plus the two accepted insertions.
+- Adversarially re-verified against current source: the file is 154064 B / 418 lines with 134 Index rows; the
+  `## Index` heading is at `:61`, header row `:63`, rows `:65-198`. Row `:98` is the
+  `check_adr_structure.py` row with Category `ADR`, between `check_adr_reference.py` at `:97` and
+  `check_auto_check_inventory.py` at `:99`; its Purpose cell matches the Method block's Before text
+  verbatim, and the Index table stays alphabetical at `:95-99`.
+- Line-number corrections to apply when executing: the mapping row is `:236` (the procedure's `:235` is the
+  `bc57bc48a` anchor and `:235` is `check_adr_reference.py` today); the mapping heading is at `:210` with rows
+  `:216-245`, not `:209-244`; validation step 5's line count is 418, not 416.
+- Stale detail: the file has three `AUTO-GENERATED` strings, at `:243`, `:249` and `:254`, all prose mentions
+  rather than guard markers; the one that describes guard comments is `:249`, not `:248`. The conclusion the
+  Assumptions draw (no guarded block, hand-edited row) is unchanged.
+- Gate baselines measured 2026-12-01 at HEAD `1aff0ab0e`: `check_tool_descriptions_sync.py` -> "No issues
+  found."; `check_auto_check_inventory.py` -> no drift; `check_adr_structure.py` -> "No issues found.";
+  `check_docs_quality.py` -> No issues found (176 files). Anchors `check_docs_structure.py:41`,
+  `check_tool_descriptions_sync.py:36,63-64,67-69,72-78`, `check_auto_check_inventory.py:9-12`,
+  `rules/toolchain.md:243-244`, `rules/tool-gates.md:22,26,60`, `.pre-commit-config.yaml:151-160`,
+  `.github/workflows/ci.yml:47,49`, `governance-docs-consistency.yml:89` all confirmed.
+- The open Work Item stays open and its line reference reads `:236`; the frozen row
+  (`plans/20261128-230626_adrr011_adr-stable-decision-ids.md:79`) is quoted at `:154-155` as the Plan recorded
+  it, so the quote is not corrected, only the procedure's own references.
 
 ## Design decisions
 
@@ -249,10 +249,10 @@ without this row is the direction that leaves the inventory claiming rules the t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:61-63`, `:95-99`, row `:98`, row `:235` | Completed | — | — | REQ-005 |
-| 2 | Rewrite the Purpose cell of row `:98` | Completed | — | — | AC-10 |
-| 3 | Confirm a one-line diff that excludes `:235` | Completed | — | — | one changed line for this procedure plus the two accepted rows for tools/_adr_decision_identifier_rules.py; the mapping row :238 is not in the diff |
-| 4 | Run the validation plan | Completed | — | — | AC-10 |
+| 1 | Re-read `:61-63`, `:95-99`, row `:98`, row `:235` | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | REQ-005 |
+| 2 | Rewrite the Purpose cell of row `:98` | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-10 |
+| 3 | Confirm a one-line diff that excludes `:235` | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | executed 2026-12-01 beyond the frozen single-cell scope with the user's approval on 2026-12-01: procedure 03's split added tools/_adr_decision_identifier_rules.py, which check_tool_descriptions_sync.py requires to be documented, so the file gains an Index row at :66 and a mapping row at :218 in addition to the rewritten row at :99; git diff shows 3 insertions and 1 deletion |
+| 4 | Run the validation plan | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-10 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -262,7 +262,7 @@ without this row is the direction that leaves the inventory claiming rules the t
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| Update the `check_adr_structure.py` mapping row at `tools/TOOL_DESCRIPTIONS.md:238` (re-anchored 2026-12-01; `:235` at the plan's frozen HEAD) so its `(a)` to `(f)` enumeration names the decision-item identifier rules, deferred by adrr011 (`plans/20261128-230626_adrr011_adr-stable-decision-ids.md:79`) | 2 | Follow-up | Open | Repository owner | — |
+| Update the `check_adr_structure.py` mapping row at `tools/TOOL_DESCRIPTIONS.md:235` so its `(a)` to `(f)` enumeration names the decision-item identifier rules, deferred by adrr011 (`plans/20261128-230626_adrr011_adr-stable-decision-ids.md:79`) | 2 | Follow-up | Open | Repository owner | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure

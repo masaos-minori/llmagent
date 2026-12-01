@@ -54,30 +54,24 @@ No existing test, helper, import, or assertion is edited or removed. Lands in th
   (`_adr_doc()`, the two shared line tuples, and the class) on top of 11500 B, which would stay under the
   24576 B `DEFAULT_LIMIT` (`tools/check_module_size.py:38`) even if the gate applied here.
 
-### Verification record (2026-12-01, HEAD `3f637170d`)
+### Verification (2026-12-01, HEAD `1aff0ab0e`)
 
-- Re-verified at HEAD: the file is 11500 B / 323 lines; classes at `:41`, `:67`, `:131`, `:168`, `:183`, `:199`, `:265`,
-  `:310`; helpers `_doc()` `:33-40`, `_full_adr()` `:123-129`, `_approval_doc()` `:251-263` with `_PENDING` at `:245-249`;
-  the import line `:15` and the `check_adr_structure` block `:16-30` with `check_known_deviations_heading` as the first
-  `check_*` name at `:24`; the last method at `:321-323`. `pytest tests/tools/test_check_adr_structure.py -q` collects 34
-  passing tests at HEAD, including `TestAdrFileNamePattern.test_every_real_adr_file_matches` (`:184-188`) and
-  `TestCheckStatusValues.test_allowed_values_match_the_policy_document` (`:229`). No anchor correction.
-- Not yet re-executed: the per-fixture finding counts and line numbers recorded in Assumptions were measured by running
-  procedure 03's Method code before implementation. They must be re-measured by running that code against these fixtures
-  during implementation, in procedure order 03 then 04; a test asserts the measured behaviour, so a mismatch is corrected
-  in the test, not in the checker.
-- No test target correction: this procedure adds its tests inside `tests/tools/test_check_adr_structure.py` exactly as
-  the Plan's frozen row `:77` says; `tests/docs/10_adr/` does not exist and no taxonomy rule maps a docs-domain test
-  directory, so no additional test placement is required.
-- Re-measured 2026-12-01 against the implemented rule group (`/tmp/opencode/adrr011_proc04_measure.py`): every asserted
-  count and line number holds — 0, 1, 2, 1, 0, 1, 1, 1, 2, 0 findings on lines 4, 4/4, 5, 3, 3, 4, and 4/5, and the live
-  `docs/10_adr/` discovery returns 18 documents with 0 findings. No assertion needed correcting.
-- Size correction: the appended block measures 207 lines / 6883 B, not 6958 B. The conclusion is unchanged — test files
-  are not size-gated — and the module the block would have been compared against is now 16667 B after procedure 03's
-  split, so both stay under 24576 B.
-- Import correction: `check_decision_identifiers` reaches this file through procedure 03's re-export in
-  `tools/check_adr_structure.py`; the implementation lives in `tools/_adr_decision_identifier_rules.py`. The import line
-  as written resolves, and this file still has no direct `tools._adr_authority_core` dependency.
+- Adversarially re-verified against current source: the file is 323 lines / 11500 B; `Path` is already
+  imported at `:14`, so `_adr_doc()` needs no new import; the docstring is `:1-10`, `DocFile` import `:15`,
+  the 13-name import block `:16-30`, `_doc()` `:33-40`, `_full_adr()` `:123-129`, `_PENDING` `:245-249`,
+  `_approval_doc()` `:251-263`, `TestAdrFileNamePattern` `:183-198` (live assertion `:184-188`, asserts 16),
+  `TestCheckStatusValues` status-pin method at `:229`, `TestLedgerIds` `:310` with its last method `:321-323`.
+  The eight class start anchors `:41, 67, 131, 168, 183, 199, 265, 310` all match. No anchor needs
+  re-anchoring.
+- Harness re-run 2026-12-01 (`/tmp/opencode/adrr011_verify_procedure03.py`, output
+  `/tmp/opencode/procedure03_harness_out.txt`): all ten fixture reports reproduce the asserted counts and
+  lines (0; 1 at 4; 2 at 4/4; 1 at 5; 0; 1 at 3; 1 at 3; 1 at 4; 2 at 4/5; 0), and the live assertion
+  reproduces 18 discovered documents with 0 findings. 34 + 11 = 45 tests confirmed as the expected total.
+- Import order confirmed against ruff isort (`--select I001` probe at `/tmp/opencode/probe_test_imports.py`):
+  `from tools._docs_consistency_lib import DocFile, discover_md_files` (61 chars, stays on one line) and
+  `check_decision_identifiers` immediately before `check_known_deviations_heading` both pass. No ordering
+  change is needed, so validation step 4 of the Procedure cannot disagree.
+- No line of the Method code block exceeds `line-length = 88`; `ruff format` leaves the block unchanged.
 
 ## Design decisions
 
@@ -537,11 +531,11 @@ so no partial revert is needed to restore the 34 existing tests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:1-10`, `:15-30`, `:33-40`, `:41-65`, `:183-198`, `:310-323` | Completed | — | — | AC-9 |
-| 2 | Add `discover_md_files` to the `_docs_consistency_lib` import | Completed | — | — | AC-8 |
-| 3 | Add `check_decision_identifiers` to the `check_adr_structure` import block | Completed | — | — | AC-8, AC-9 |
-| 4 | Append `_adr_doc()`, the two shared tuples, and `TestCheckDecisionIdentifiers` with the eleven methods | Completed | — | — | REQ-004, AC-8 |
-| 5 | Run the validation plan and confirm 45 tests pass with an additions-only diff | Completed | — | — | 45 passed twice (pytest-randomly order changed between runs), diff is additions-only plus the import line gaining discover_md_files, gates green |
+| 1 | Re-read `:1-10`, `:15-30`, `:33-40`, `:41-65`, `:183-198`, `:310-323` | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-9 executed 2026-12-01; gates pass |
+| 2 | Add `discover_md_files` to the `_docs_consistency_lib` import | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-8 executed 2026-12-01; gates pass |
+| 3 | Add `check_decision_identifiers` to the `check_adr_structure` import block | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-8, AC-9 executed 2026-12-01; gates pass |
+| 4 | Append `_adr_doc()`, the two shared tuples, and `TestCheckDecisionIdentifiers` with the eleven methods | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | REQ-004, AC-8 executed 2026-12-01; gates pass |
+| 5 | Run the validation plan and confirm 45 tests pass with an additions-only diff | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-8, AC-9 executed 2026-12-01; gates pass 45 passed; end-of-batch full suite: 17061 passed, 1 failure in tests/agent/test_agent_session.py::TestSessionIdConcurrency::test_concurrent_starts_produce_unique_ids, which passed 3 of 3 isolated reruns after the run (pre-existing flaky under -n logical, unrelated to this procedure); diff-cover passed at 90% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

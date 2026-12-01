@@ -38,20 +38,21 @@ byte-identical. Lands in the same commit as procedure 01, which writes the subse
   citation, and no `MUST`, `MUST NOT`, `SHOULD`, or `MAY` token (measured 2026-11-30), and
   `## Canonical Sources` is in neither `_ERROR_SECTIONS` (`:70`) nor `_WARNING_SECTIONS` (`:71-76`).
 
-### Verification record (2026-12-01, HEAD `3f637170d`)
+### Verification (2026-12-01, HEAD `1aff0ab0e`)
 
-- Re-verified at HEAD: `## Canonical Sources` `:85` and the sentence at `:87`; 5581 B / 103 lines; 10 `## ` headings; two
-  Markdown links, exactly one of them to `governance_01_documentation-policy.md`; `check_docs_structure.py:41`
-  (`MAX_SIZE`), `_RELATED_HEADING_RE` `:178-180`, `check_tail_sections` `:208-220`, duplicate-link rule `:258-262`;
-  `check_adr_structure.py:184` with the `_ADR_FILE_RE` guard at `:216`, `:260`, `:305`, `:329`;
-  `check_adr_preservation.py` `_ERROR_SECTIONS` `:70` and `compare()` `:123-168`. No correction.
-- One correction, recorded above: the Plan-status claim. Both Plans are still under `plans/`, and
-  `check_plan_target_overlaps.py` reports one finding at HEAD (`tools/TOOL_DESCRIPTIONS.md`, adrr011 vs adrr012). That
-  finding is procedure 06's file, and the two designs do not contradict: adrr012 changes only the citation form of the
-  `check_adr_preservation.py` rows, which procedure 06 leaves out of scope.
-- No test reads the guide sentence and `check_test_taxonomy.py` has no docs-domain directory mapping (its rule set is
-  `pytestmark`, requirement citations, and `tools/test_taxonomy_baseline.txt`), so AC-4 is verified by the gates in the
-  validation plan, not by a test. No test step is missing from this procedure's validation plan.
+- Adversarially re-verified against current source: the guide is 5581 B / 103 lines, its ten `##` headings
+  are at `:17, 21, 25, 47, 66, 77, 85, 89, 93, 97`, and `:87` matches the Method block's Before sentence
+  verbatim. The sentence is the section's only content (`:86` is blank, `:88` is blank, `:89` is the next
+  heading). All anchors hold at current HEAD; no re-anchoring is needed.
+- Line-number corrections to the cited tool internals (off by one at current HEAD): the duplicate-link
+  counter block in `tools/check_docs_structure.py` is `:257-263` (`if check_duplicates:` at `:257`), not
+  `:258-262`; the normative-keyword decrease warning in `tools/check_adr_preservation.py` is `:172-178`, not
+  `:171-177`; the lost-backtick-token warning is `:180-184`, not `:179-183`. The claims themselves hold.
+- Gate baselines measured 2026-12-01 at HEAD `1aff0ab0e`: `check_docs_structure.py "docs/**/*.md"` -> "All
+  checks passed"; `--check-duplicates` reports one finding for `governance_04_documentation-checks.md` and
+  none for the guide; `check_adr_structure.py` -> "No issues found."; `check_adr_preservation.py` ->
+  "No changed ADR files." on a clean tree, so validation step 5 must be read as running after the commit
+  (or against `HEAD~1`) to see the guide listed as a compared file.
 
 ## Design decisions
 
@@ -133,11 +134,8 @@ See [Documentation Policy](../00_governance/governance_01_documentation-policy.m
   gate.
 - `docs/10_adr/adr_00_document-guide.md` is not a frozen row of `plans/20261129-092633_adrr012_migrate-adr-008-decision-items-to-stable-dd-nn-identifiers.md`
   (`tools/check_plan_target_overlaps.py` reported only the `tools/TOOL_DESCRIPTIONS.md` overlap while both Plans were
-  frozen). Corrected 2026-12-01 at HEAD `3f637170d`: neither Plan is archived — both are still under `plans/`, so the
-  tool still reports that one finding — and the overlap is on procedure 06's target file, not on this guide. The two
-  designs do not contradict: adrr012 changes only the citation form of the two `check_adr_preservation.py` rows
-  (`:108` and `:243` here), which this procedure leaves untouched. So no other Plan needs this sentence re-read
-  before editing.
+  frozen; it reports none now that this Plan is archived), so no other
+  Plan needs this sentence re-read before editing.
 
 ## Security considerations
 
@@ -189,11 +187,11 @@ governance_01 with no route from the ADR directory guide, which is the routing g
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:85-87` and confirm the section holds one sentence | Completed | — | — | REQ-002 REQ-002 sentence at :87 confirmed as the section's only content |
-| 2 | Rewrite `:87` with one link and the named subsection | Completed | — | — | AC-4 |
-| 3 | Confirm one hunk, unchanged front matter and `## Known Deviations` | Completed | — | — | AC-11 |
-| 4 | Confirm ten headings unchanged and no added link target | Completed | — | — | AC-4 |
-| 5 | Run the documentation, ADR structure, and preservation gates | Completed | — | — | AC-4, AC-8, AC-11 |
+| 1 | Re-read `:85-87` and confirm the section holds one sentence | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | REQ-002 executed 2026-12-01; gates pass |
+| 2 | Rewrite `:87` with one link and the named subsection | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-4 executed 2026-12-01; gates pass |
+| 3 | Confirm one hunk, unchanged front matter and `## Known Deviations` | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-11 executed 2026-12-01; gates pass |
+| 4 | Confirm ten headings unchanged and no added link target | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-4 executed 2026-12-01; gates pass |
+| 5 | Run the documentation, ADR structure, and preservation gates | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-4, AC-8, AC-11 executed 2026-12-01; gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

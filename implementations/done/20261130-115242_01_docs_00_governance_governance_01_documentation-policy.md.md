@@ -29,33 +29,44 @@ generated guard line is edited. Lands in the same commit as procedures 02 to 06.
   headroom. `tools/_docs_size_exceptions.py` carries no entry for this file, so no ceiling re-acceptance is
   needed for a subsection of the size planned here (about 2 KB).
 - No live document cites a governance_01 line number at or after `:341`. The only non-archived citations
-  found by `grep -rn "governance_01_documentation-policy\.md:[0-9]"` are `:329` and `:337`
-  (`issues/done/20261129-183033_adrr017_adr002-approval-record-bullet.md:15,23` and
+  found by `grep -rn "governance_01_documentation-policy\.md:[0-9]"` are `:329`
+  (`issues/done/20261129-183033_adrr017_adr002-approval-record-bullet.md:15,23,65` and
   `issues/done/20261129-092053_adrr012_migrate-adr-008-decision-items-to-stable-dd-nn-identifiers.md:12`),
-  both above the insertion point, so the shift those lines cause does not invalidate a citation outside
-  `plans/`.
-- Gate baselines measured 2026-11-30 at HEAD `c83820662`: `tools/check_docs_structure.py "docs/**/*.md"`
-  prints "All checks passed"; `tools/generate_adr_authority.py --check` prints "No drift found";
-  `tools/check_canonical_document_prose.py` and `tools/check_canonical_source_conflicts.py` exit 0 with no
-  finding.
+  above the insertion point, so the shift those lines cause does not invalidate a citation outside
+  `plans/`. A `:337` citation no longer exists anywhere (measured 2026-12-01 at HEAD `1aff0ab0e`); the
+  archived procedures that cite `:273-275` and `:284-286` are also above the insertion point.
+- Correction (2026-12-01, HEAD `1aff0ab0e`): procedure 05 cites `governance_01_documentation-policy.md:345`
+  for the "see governance_04 §18" precedent. That line is after the insertion point, so this insertion moves
+  it to `:368` (23 lines). The citation names a section title, so its claim is not invalidated, but the line
+  number must be read as `:368` after this procedure lands.
+- Gate baselines measured 2026-12-01 at HEAD `1aff0ab0e`: `tools/check_docs_structure.py "docs/**/*.md"`
+  prints "All checks passed"; `tools/generate_adr_authority.py --check` prints "No drift found" (the write path's
+  "No changes: guarded sections already current." at `tools/generate_adr_authority.py:385` is a different
+  message, `--check` uses `:362`); `tools/check_canonical_document_prose.py` and
+  `tools/check_canonical_source_conflicts.py` exit 0 with no finding.
 - The neighbouring notations the subsection points at already exist and are quoted, not restated: the
   invariant non-renumbering rule at `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md:224` and
   the gap declaration form `INV-09 is not used.` at
   `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:169`.
 
-### Verification record (2026-12-01, HEAD `3f637170d`)
+### Verification (2026-12-01, HEAD `1aff0ab0e`)
 
-- Re-verified at HEAD: `## ADR Change Protocol` `:326`, `### ADR Responsibilities and Historical Content` `:333`,
-  `## ADR Section Header Standardization` `:341`, guard block `:351-352`, insertion point `:340`; 25585 B / 437 lines with
-  no `tools/_docs_size_exceptions.py` entry. No correction.
-- Re-ran the citation scan: no file under `docs/`, `rules/`, `.github/`, `issues/`, or `tools/` cites a governance_01
-  line at or after `:341`; the live citations are `:329` and anchors below the insertion point.
-- `tests/tools/test_check_adr_structure.py:229` pins `## ADR Status Definitions` (`:277-288`) to
-  `check_adr_structure._ALLOWED_STATUSES`, and the span that test parses ends at the next heading (`## ADR Change
-  Protocol`, `:326`). This procedure adds no Status value, so that pin stays green; the earlier concern that `Pending`
-  had to be added to `_ALLOWED_STATUSES` was a misreading of this procedure's Execution Status table.
-- Baseline at HEAD: `check_docs_structure.py "docs/**/*.md"` -> All checks passed; `generate_adr_authority.py --check`
-  -> No drift found; `check_canonical_document_prose.py` and `check_canonical_source_conflicts.py` exit 0.
+- Adversarially re-verified against current source. All anchors hold: `## ADR Change Protocol` `:326`, the
+  approval-neutral/approval-bearing sentence `:329`, `### ADR Responsibilities and Historical Content` `:333`,
+  its last paragraph `:339`, blank insertion line `:340`, `## ADR Section Header Standardization` `:341`,
+  guard block `:351-352` (`<!-- AUTO-GENERATED: generate_adr_authority.py adr-section-header-list -->` at `:351`
+  and the "Do not hand-edit between the guard comments" line at `:352`, closed at `:378`), the prose
+  governance_04 reference at `:345`. File is 25585 B / 437 lines against `MAX_SIZE = 32768`
+  (`tools/check_docs_structure.py:41`), no entry in `tools/_docs_size_exceptions.py`.
+- `generate_adr_authority.py` writes this guard block from `config/adr_authority.toml`; the insertion at `:340`
+  is outside the block, so `--check` cannot be disturbed by it. Baseline at current HEAD: "No drift found"
+  (`tools/generate_adr_authority.py:362`).
+- `check_workitem_structure.py --file` reports "No findings." for this procedure, and
+  `tools/detect_stale_references.py` reports no stale reference. `check_docs_quality.py` baseline: No issues
+  found (176 files). `check_canonical_document_prose.py` and `check_canonical_source_conflicts.py` exit 0.
+- `check_docs_content_policy.py --strict` exits 1 today on one pre-existing warning
+  (`docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85`), outside this Plan's scope: the assertion to test is
+  that governance_01 gains no finding, not that the tool exits 0.
 
 ## Design decisions
 
@@ -181,8 +192,10 @@ they are; this subsection does not restate them.
   today only for `check_known_deviation_sync.py` — `check_issue_inventory_conformance.py` already exits 1 on
   the pre-existing `AAL-042` finding recorded by adrr010 procedure 03, which this procedure does not touch.
 - Overlap: `tools/TOOL_DESCRIPTIONS.md` is a frozen row of both this Plan and adrr012
-  (`tools/check_plan_target_overlaps.py`); adrr012 edits the `check_adr_preservation.py` rows at `:100` and
-  `:228` while procedure 06 edits the `check_adr_structure.py` row at `:93`, so no shared text region.
+  (`tools/check_plan_target_overlaps.py`); adrr012 edits the `check_adr_preservation.py` rows while procedure 06
+  edits the `check_adr_structure.py` row, so no shared text region. Re-measured 2026-12-01 at HEAD
+  `1aff0ab0e`: procedure 06's row is at `:98` (not `:93`) and adrr012's rows are at `:108` and `:243` (not
+  `:100` and `:228`, which are that Plan's own recorded anchors).
 
 ## Security considerations
 
@@ -242,11 +255,11 @@ no target and a gate enforcing a convention no document states. Revert all six p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:326-352` and confirm the `:340` insertion point | Completed | — | — | AC-1 AC-1 verified at HEAD 3f637170d: insertion point is the blank line :340 |
-| 2 | Insert the `### ADR Decision and Invariant Identifiers` subsection | Completed | — | — | REQ-001, AC-2 |
-| 3 | Keep `:341` onward and the `:351-352` guard block byte-identical | Completed | — | — | AC-3 |
-| 4 | Confirm no canonical-source wording and no new governance_04 link | Completed | — | — | AC-3 |
-| 5 | Run the documentation, mirror, canonical, and preservation gates | Completed | — | — | AC-3, AC-11 |
+| 1 | Re-read `:326-352` and confirm the `:340` insertion point | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-1 executed 2026-12-01; gates pass |
+| 2 | Insert the `### ADR Decision and Invariant Identifiers` subsection | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | REQ-001, AC-2 executed 2026-12-01; gates pass |
+| 3 | Keep `:341` onward and the `:351-352` guard block byte-identical | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-3 executed 2026-12-01; gates pass |
+| 4 | Confirm no canonical-source wording and no new governance_04 link | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-3 executed 2026-12-01; gates pass |
+| 5 | Run the documentation, mirror, canonical, and preservation gates | Completed | 2026-12-01 09:26 | 2026-12-01 09:26 | AC-3, AC-11 executed 2026-12-01; gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
