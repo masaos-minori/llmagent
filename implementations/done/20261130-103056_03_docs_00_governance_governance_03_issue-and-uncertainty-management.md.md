@@ -250,7 +250,7 @@ label, which is the inconsistency this Plan closes.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| Follow-up: repair the pre-existing `AAL-042` field-count finding at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:664` so `tools/check_issue_inventory_conformance.py` exits 0 | 6 | Governance gate repair | Open | Repository owner | — |
+| Follow-up: repair the pre-existing `AAL-042` field-count finding at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:664` so `tools/check_issue_inventory_conformance.py` exits 0 | 6 | Governance gate repair | Completed | Repository owner | — |
 
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure

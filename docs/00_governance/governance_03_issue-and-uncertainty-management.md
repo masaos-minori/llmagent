@@ -649,7 +649,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** masaos-minori (repository owner)
 - **Date:** 2026-11-29
 - **Scope:** Decision Detail 18, the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22
-- **Implementation status:** implemented by `plans/20261128-182251_adrr004_eventbus-retention-replay.md`; see `scripts/eventbus/retention.py`, `scripts/eventbus/schema.sql`, and the tests `tests/eventbus/test_eventbus_retention.py`, `tests/eventbus/test_eventbus_replay_floor.py`, `tests/eventbus/test_eventbus_health.py`.
 
 ## Resolution Rules
 

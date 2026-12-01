@@ -64,8 +64,8 @@ No change to `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-deli
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `Implementation status` bullet from the AAL-042 entry | Pending | — | — | closing this row closes the Follow-up Work Item at `implementations/done/20261130-103056_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md:253` (UNK-01) |
-| 2 | Run the validation gates named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | no test step: documentation-only row |
+| 1 | Delete the `Implementation status` bullet from the AAL-042 entry | Completed | 20261201-161944 | 20261201-162147 | closing this row closes the Follow-up Work Item at `implementations/done/20261130-103056_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md:253` (UNK-01) Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md; stale check clean; Step 3b correction: Source plan archived at plans/done/; closing UNK-01 row at implementations/done/20261130-103056_03_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md:253 |
+| 2 | Run the validation gates named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261201-162147 | 20261201-162147 | documentation-only; conformance checker exit 0, check_adr_structure clean, docs gates pass (pre-existing 22_mcp warning unchanged), stale check clean; no test run, coverage N/A; row numbering differs from template (row 2 = validation, maps to template row 3) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,7 +82,7 @@ No change to `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-deli
 - **Requirement ID**: `REQ-001` (restore the AAL-042 entry to the six sanctioned fields), `REQ-002` (the conformance checker exits 0), `REQ-003` (the ADR citation chain stays intact)
 - **Source issue**: issues/done/20261130-205321_govdocs004_aal-042-field-count.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: `plans/20261130-212536_govdocs004_aal-042-field-count.md`
+- **Source plan**: `plans/20261130-212536_govdocs004_aal-042-field-count.md` (archived at execution time: `plans/done/20261130-212536_govdocs004_aal-042-field-count.md`; corrected 2026-12-01 in the Step 3a adversarial verification at HEAD `16203a6b0`)
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261201-160037
 - **Related target files**: `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
