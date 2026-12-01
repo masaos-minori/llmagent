@@ -49,7 +49,7 @@ After `dbdocs001` fixes the canonical model, this document is the largest remain
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | Modify: refocus on Agent-facing persistence access boundaries, remove the inventory table and the delegated detail, replace each with a link, qualify the count statements with the `dbdocs001` scoped terms, state the future-domain boundary, update `related:` metadata | The document holds both Agent-specific content and content owned by `db_01`, `db_02`, `db_06`, `db_07`, `db_08`, and `agent_03_03`, and its count wording reads as the system-wide count | `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-007`, `REQ-008`, `REQ-009`, AC-001, AC-002, AC-003, AC-004, AC-006, AC-007 | Lines 29, 35, 44, 46, 50, 54, 56-66, 72, 78, 89-95, 102 read; the link at line 102 points to `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` and names section 9.7, which is "Persistence-domain policy" and holds the stale-attempt narrative; no `PRAGMA` or lease-column detail is present in this file, so that part of the Issue's claim is not applicable; tables at lines 37-42 and 76-78 have consistent column counts (checked 2026-12-01) | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands` | Verified |
-| `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | Modify: convert the plain file-name reference at line 53 to a link, and add `agent_04_03_state-and-persistence-platform-databases.md` to the front matter `related:` list | Line 53 names `agent_04_03` as plain text while the same document links to it at line 77; it is the only confirmed editorial defect instance, added by user decision | `REQ-006`, `REQ-007`, `REQ-008`, AC-005, AC-006, AC-007 | Line 53 and line 77 read; the front matter `related:` list at lines 10-20 does not contain `agent_04_03_state-and-persistence-platform-databases.md` (checked 2026-12-01) | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands`, `tests/tools/test_check_command_contracts.py::test_job_usage_lines_are_documented_in_the_chapter` | Verified |
+| `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | Modify: convert the plain file-name reference at line 53 to a link, and add `agent_04_03_state-and-persistence-platform-databases.md` to the front matter `related:` list | Line 53 names `agent_04_03` as plain text while the same document links to it at line 77; it is the only confirmed editorial defect instance, added by user decision | `REQ-006`, `REQ-007`, `REQ-008`, AC-005, AC-006, AC-007 | Line 53 and line 77 read; the front matter `related:` list (key at line 8, entries lines 9-19) does not contain `agent_04_03_state-and-persistence-platform-databases.md` (checked in Step 3a, 2026-12-01; the earlier line range 10-20 was off by one) | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands`, `tests/tools/test_check_command_contracts.py::test_job_usage_lines_are_documented_in_the_chapter` | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -64,7 +64,7 @@ After `dbdocs001` fixes the canonical model, this document is the largest remain
 | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | Canonical home for archive-and-recreate; target row of plan `dbdocs001`; no defect confirmed here, so no edit | `REQ-002`, `REQ-006` |
 | `docs/41_db/db_04_api_and_operations-module-boundaries-and-helper.md` | Inspected editorial-pass file; no defect confirmed at its source; it is an inbound referrer of `agent_04_03` (line 56) | `REQ-006`, `REQ-007` |
 | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | Canonical home for configuration keys, backup, and rotation; confirmed that it does not document `DbMaintenanceService` or `RagMaintenanceService`, which is why the maintenance split stays in the Agent document | `REQ-002`, `REQ-003` |
-| `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | Canonical home for corruption recovery and the DB Recreation Procedure; target row of plan `dbdocs001`; two code fences at lines 150 and 170 are not preceded by a blank line, but the file is not an editorial defect target of this Plan because `tools/check_docs_quality.py` reports no finding and the same edit is owned by `dbdocs001`'s row | `REQ-002`, `REQ-006` |
+| `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | Canonical home for corruption recovery and the DB Recreation Procedure; target row of plan `dbdocs001`; the suspected fence-spacing defect was checked at source and does not exist — lines 150 and 170 are closing code fences preceded by content lines inside the fence, `tools/check_docs_quality.py` reports no finding for the file, and `dbdocs001`'s row for this file contains no blank-line edit, so no edit is planned here (found in Step 3a, 2026-12-01) | `REQ-002`, `REQ-006` |
 | `docs/41_db/db_08_active_databases.md` | Canonical inventory this Plan links to instead of restating; target row of plan `dbdocs001` | `REQ-001`, `REQ-002` |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Inbound referrer of `agent_04_03` (lines 31 and 205) and the source of the `tool_call_state` column contract; edited by plan `dbdocs001` | `REQ-002`, `REQ-007` |
 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Normative role term and the four-domain boundary the scoped count wording must match; not edited | `REQ-004` |
@@ -95,7 +95,9 @@ After `dbdocs001` fixes the canonical model, this document is the largest remain
 ## Assumptions
 - The vocabulary and scoped counts defined by plan `dbdocs001` are final before this Plan is implemented; the four DB documents it names are `dbdocs001` target rows, so this Plan links to them and does not re-edit them (sequencing dependency recorded in `Scope`).
 - The maintenance service split is an Agent-layer boundary and stays in the Agent document, because `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` does not document the two services.
+- Step 3a re-verification (2026-12-01): the recorded `Evidence revision` `3bc6da9a65e44cea72458617c97930c74a4b7029` is not a commit of this repository, so it cannot be used for the unchanged-since skip; the claims were re-verified at HEAD `9eb09ed3aa68c3904026b31ea4e8fa96cb992bce`. `tools/check_evidence_freshness.py record` refuses while `plans/20261201-192410_dbdocs001_db-canonical-responsibility-model.md`, a path this Plan cites, is uncommitted, so the line is re-recorded after this cycle's commit rather than here.
 - The Issue's suspected formatting defects do not exist at their source, so no edit is made for them; the only confirmed instance is `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` line 53, recorded as a target row by user decision.
+- Step 2 start condition (2026-12-01): `tools/compute_plan_dependency_order.py` reported this Plan `gated` by the declared dependency on `dbdocs001`; the user decided to proceed and generate the procedure documents anyway, so every generated document's pending rows carry the gated marker. After `dbdocs001` was archived the tool reports `ready` (an archived Plan is closed), so the marker records the execution order the user chose rather than a tool-reported gate; execution still runs after `dbdocs001`'s procedures.
 - Preserving the existing headings of `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` where the content is kept means no inbound anchor changes; the referrers link to the file, not to an anchor, so inbound links continue to resolve.
 - The `agent` and `db` domains of `tools/check_docs_consistency.py` must pass unchanged, so no config key, port, or symbol reference may be removed in a way that breaks the claim cross-check.
 
@@ -169,10 +171,11 @@ N/A: no release unit — each phase changes one document and can be validated al
 
 ## Execution Status
 
+### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: refocus the Agent persistence document | Pending | — | — | |
-| 2 | Phase 2: editorial pass on the confirmed defect | Pending | — | — | |
+| 1 | Phase 1: refocus the Agent persistence document | In Progress | — | — |  |
+| 2 | Phase 2: editorial pass on the confirmed defect | In Progress | — | — |  |
 | 3 | Phase 3: verification | Pending | — | — | |
 
 ### Blocker Log
@@ -183,11 +186,12 @@ N/A: no release unit — each phase changes one document and can be validated al
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-224839_01_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261201-224839_02_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md`
+- **Source issue**: `issues/done/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -209,3 +213,5 @@ N/A: no release unit — each phase changes one document and can be validated al
 | REQ-006 | issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md "Implementation Intent" bullet 6, "Unresolved Questions" bullet 1; the confirmed instance at `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` line 53 was found in Step 2 and the user confirmed the row | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 2 | AC-005, AC-006, AC-007 | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands`, `tests/tools/test_check_command_contracts.py::test_job_usage_lines_are_documented_in_the_chapter` | Derived from confirmed evidence |
 | REQ-007 | issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md "Constraints" bullet 5, "Acceptance Criteria" bullet 5; referrers enumerated by `grep -rn "agent_04_03" docs/` in Step 2 | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 2 | AC-005, AC-006, AC-007 | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands`, `tests/tools/test_check_command_contracts.py::test_job_usage_lines_are_documented_in_the_chapter` | Confirmed by repository evidence |
 | REQ-008 | issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md "Required Changes" bullet 5, "Implementation Intent" bullet 6 | `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` | 2 | AC-005, AC-006, AC-007 | `tests/docs/test_command_docs_sync.py::test_active_docs_match_registered_commands`, `tests/tools/test_check_command_contracts.py::test_job_usage_lines_are_documented_in_the_chapter` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-224839 -->

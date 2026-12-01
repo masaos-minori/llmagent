@@ -50,8 +50,8 @@ Each duplicate raises the cost of every later change to the database set, and on
 | `docs/41_db/db_08_active_databases.md` | Modify: inventory-ownership statement, new `Classification` section, role and status line per store, single `Schema authority` label, corrected ADR-008 heading-name citation, future-store rule | Canonical source of the model; two citations name a heading that does not exist in ADR-008; `eventbus.sqlite` uses `Schema source` | `REQ-001`, `REQ-002`, `REQ-006`, `REQ-007`, `REQ-009`, AC-001, AC-002, AC-007, `REQ-010` | Lines 20-24 and 26-95 confirm the per-store lines exist; lines 63 and 88 cite "Derived Stores Outside the Four Domains" while ADR-008's heading is "Stores Outside the Four Platform Domains"; line 72 states `PRAGMA user_version = 2`, matching `scripts/shared/mcp_dedup_schema.py` (checked in Step 2) | `tests/deploy/test_init_db_schema_gate.py::test_dedup_init_aborts_on_legacy_store_without_mutating_it` | Verified |
 | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | Modify: canonical-responsibility statement for the separation rationale, `DbConfig`, `SQLiteHelper`, and connection behavior; remove the duplicated per-store inventory detail and the duplicated identity-stamp value; qualify the count statement | The copy at line 36 restates inventory facts and states `PRAGMA user_version = 1`, which contradicts the code and every other document | `REQ-001`, `REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, AC-003, AC-005, AC-006, `REQ-010` | Line 34 and line 36 confirmed by read; `scripts/shared/mcp_dedup_schema.py` defines `_USER_VERSION = 2`; `scripts/db/create_schema.py` validates by fingerprint only and reads no `user_version` (checked in Step 2) | `tests/db/test_schema_validation_per_database.py` | Verified |
 | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | Modify: align the one inspected classification-term occurrence (`Schema source`, `persistence domain`) to the canonical vocabulary and link to the canonical inventory | The Issue restricts this document to inspected occurrences that need the same term; line 58 is such an occurrence | `REQ-002`, `REQ-003`, `REQ-006`, AC-004, `REQ-010` | Line 58 states "Independent persistence domain per ADR-008 INV-04" and "Schema source: `scripts/eventbus/schema.sql`" (checked in Step 2) | `tests/tools/test_check_db_separation.py::test_mdq_store_registered_in_ownership_inventory` | Verified |
-| `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | Modify: canonical-responsibility statement for the schema baseline, change policy, archive-and-recreate, data loss, and rollback; reduce the per-store identity-stamp restatement to a link; use the canonical role terms in the two tables | The tables classify stores with ad-hoc terms ("derived store", "disposable ledger") and restate the identity stamp | `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, AC-004, AC-005, `REQ-010` | Lines 68, 70-76, and 78-87 confirmed by read; line 76 states `PRAGMA user_version = 2` (checked in Step 2) | `tests/db/test_schema_validation_per_database.py` | Verified |
-| `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | Modify: canonical-responsibility statement for maintenance and rotation; scope-qualify the count statement; correct the `rotate_all_dbs()` coverage wording | Line 38 says `rotate_all_dbs()` covers "all four databases", while `scripts/db/rotation.py::rotate_all_dbs()` archives rag, session, and workflow and `eventbus.sqlite` is archived by `python -m eventbus.db_tools rotate` | `REQ-003`, `REQ-005`, `REQ-008`, AC-005, AC-008, `REQ-010` | Line 38 read; `scripts/db/rotation.py` docstring and `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` section 11 step 1 agree (checked in Step 2) | `tests/db/test_db_maintenance.py` | Verified |
+| `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | Modify: canonical-responsibility statement for the schema baseline, change policy, archive-and-recreate, data loss, and rollback; reduce the per-store identity-stamp restatement to a link; use the canonical role terms in the two tables | The tables classify stores with ad-hoc terms ("derived store", "disposable ledger") and restate the identity stamp | `REQ-002`, `REQ-003`, `REQ-004`, `REQ-005`, AC-004, AC-005, `REQ-010` | Lines 68, 70-76, and 78-87 confirmed by read; line 76 states `PRAGMA user_version = 2` (checked in Step 2); line 26 claims `create_schema()` initializes all four schemas, which contradicts `scripts/db/create_schema.py` lines 135-140 (three schemas) — outside this row's line set, so no edit is planned for it (found in Step 3a, 2026-12-01) | `tests/db/test_schema_validation_per_database.py` | Verified |
+| `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | Modify: canonical-responsibility statement for maintenance and rotation; scope-qualify the count statement; correct the `rotate_all_dbs()` coverage wording | Line 38 says `rotate_all_dbs()` covers "all four databases", while `scripts/db/rotation.py::rotate_all_dbs()` archives rag, session, and workflow and `eventbus.sqlite` is archived by `python -m eventbus.db_tools rotate` | `REQ-003`, `REQ-005`, `REQ-008`, AC-005, AC-008, `REQ-010` | Line 38 read; the same line also attributes per-database rotation to eventbus, which `scripts/db/rotation.py` does not perform, so the correction covers the whole line rather than only the "all four databases" clause (checked in Step 3a, 2026-12-01); `scripts/db/rotation.py` docstring and `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` section 11 step 1 agree (checked in Step 2) | `tests/db/test_db_maintenance.py` | Verified |
 | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | Modify: canonical-responsibility statement for recovery procedures, failure classification, and runbooks; reach the inventory through a link; scope-qualify the count wording | Line 83 states per-domain recovery policy and cites ADR-008; the drill section states the drilled domains without naming the two stores outside the domains | `REQ-003`, `REQ-005`, AC-004, AC-005, `REQ-010` | Line 83 read; section 12 confirms drills cover rag, session, and workflow and that `eventbus.sqlite` is verified by `python -m eventbus.db_tools verify` (checked in Step 2) | `tests/db/test_recovery_drill.py::test_all_domains_drill_passes_and_live_dbs_untouched` | Verified |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Modify: scope-qualify the store-count statement; reduce the two identity-stamp restatements to a link; qualify the two `disposable cache` statements with the operational-status and evidence attributes | Lines 192 and 308 state only "disposable cache" while lines 56-65 record lease state, attempt history, generation, and reconciliation evidence | `REQ-003`, `REQ-004`, `REQ-005`, `REQ-006`, AC-004, AC-005, AC-006, `REQ-010` | Lines 35, 56, 65, 192, 302, and 308 read; line 35 already names "six SQLite stores" and "four platform domains" (checked in Step 2) | `tests/shared/test_mcp_dedup.py::test_acquire_creates_owned_pending_row` | Verified |
 | `docs/90_deployment/deployment_01_deployment.md` | Modify: correct the ADR-008 section-name citation; keep the deployment-domain statement about `mdq.sqlite` with its link to the canonical inventory | Line 294 cites the heading name that no longer exists in ADR-008; the count wording needs the scoped term defined by `REQ-002` | `REQ-002`, `REQ-003`, `REQ-005`, `REQ-009`, AC-004, AC-005, AC-007, `REQ-010` | Line 294 read; ADR-008 heading list confirms the current heading (checked in Step 2). Added by user decision on the Inspected-finding scope | `tests/deploy/test_init_db_schema_gate.py` | Verified |
@@ -61,7 +61,7 @@ Each duplicate raises the cost of every later change to the database set, and on
 |---|---|---|
 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Normative source for the role term of `mcp_dedup.sqlite` (line 148), the four-domain boundary (line 40, DD-25, INV-19), and the heading name the citations must match; already scope-qualified, so it is not edited | `REQ-006`, `REQ-009`; the Plan's design decision D2 |
 | `docs/40_shared/shared_01_overview.md` | Inspected count usages at lines 129 and 131; judged consistent once the scope of `platform database` is defined, so no edit | `REQ-002`, `REQ-005` |
-| `docs/40_shared/shared_02_03_types_and_protocols-reference.md` | Inspected count usage at line 19 (`DbConfig` holds the four platform database paths); judged consistent with the defined scope | `REQ-002`, `REQ-005` |
+| `docs/40_shared/shared_02_03_types_and_protocols-reference.md` | Inspected count usage at line 19 (`DbConfig` holds the four platform database paths); contradicts `scripts/db/config.py`, which has three path fields; not a target row, so this Plan makes no edit there and the wording is an implementation-time decision | `REQ-002`, `REQ-005` |
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | Largest remaining copy of the model; edited by `dbdocs002`, not by this Plan | `REQ-002`; `dbdocs002` |
 | `scripts/shared/mcp_dedup_schema.py` | Authoritative value of `_USER_VERSION` (line 45) used to decide which document's statement is stale | `REQ-004` |
 | `scripts/db/rotation.py` | Authoritative coverage of `rotate_all_dbs()` used to correct the maintenance statement | `REQ-008` |
@@ -93,8 +93,11 @@ Each duplicate raises the cost of every later change to the database set, and on
 ## Assumptions
 - No Canonical Source Registry row is added for the database inventory (user decision), so `docs/41_db/db_08_active_databases.md` states inventory ownership without asserting canonical-source status for a claim type; `tools/check_canonical_document_prose.py` must report no finding for the new wording.
 - No new consistency test is added (user decision); the existing gates cover terminology, internal links, and registry conflicts.
-- The count usages in the documents that this Plan does not edit (`docs/40_shared/shared_01_overview.md`, `docs/40_shared/shared_02_03_types_and_protocols-reference.md`) are consistent with the defined scope of `platform database` and need no change; they were inspected, not inferred.
+- The count usage at `docs/40_shared/shared_01_overview.md` lines 129 and 131 is consistent with the defined scope of `platform database` and needs no change; it was inspected, not inferred.
+- `docs/40_shared/shared_02_03_types_and_protocols-reference.md` line 19 states that `DbConfig` holds the four platform database paths, which contradicts `scripts/db/config.py` (`DbConfig` has three path fields: `rag_db_path`, `session_db_path`, `workflow_db_path`); eventbus is not a `DbConfig` field. That file is not a target row of this Plan, so the wording is an implementation-time decision, not a scope item of this Plan: if it is to be corrected, a target row is needed first (`rules/workflow-lifecycle.md` Plan Amendment Approval Classes). Found in Step 3a verification, 2026-12-01.
+- `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` line 26 states that `create_schema()` initializes all four schemas (rag, session, workflow, eventbus), while `scripts/db/create_schema.py::create_schema()` (lines 135-140) creates the three DB-layer schemas only and `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` line 32 states that `eventbus.sqlite` is created by the EventBus service. Line 26 is outside this row's cited line set, so correcting it is an implementation-time decision, not a scope item of this Plan. Found in Step 3a verification, 2026-12-01.
 - `dbdocs002` applies this Plan's vocabulary to the Agent documents after this Plan is implemented; the overlap on `docs/41_db/db_08_active_databases.md` is a sequencing dependency, not a conflicting scope.
+- Step 3a re-verification (2026-12-01): the source issue is archived at `issues/done/20261201-173301_dbdocs001_db-canonical-responsibility-model.md`; the `Evidence revision` line was re-recorded at HEAD `9eb09ed3aa68c3904026b31ea4e8fa96cb992bce`, at which every cited file is unchanged except that moved path.
 - `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` needs no edit because its count statements already name the scope; if the implementation decides to add a cross-reference there, `tools/check_adr_preservation.py` treats an added reference as a change, so it would need the user's decision instead of an edit.
 
 ## Unknowns
@@ -140,7 +143,7 @@ Predictable fallout check:
 - Skill size: `N/A: no covered instruction file changes`.
 - Pinned counts: `tests/deploy/test_init_db_schema_gate.py` pins the inventory path string, not a count; `tools/check_canonical_source_registry.py` counts 19 registry entries and the 13 claim types — no change, so no pinned-count test is affected. `tests/tools/test_check_db_separation.py::test_mdq_store_registered_in_ownership_inventory` pins the store-ownership inventory in code, not in docs, and is unaffected.
 - Tool inventory: `N/A: no tool added or removed`.
-- Generated blocks: `N/A`: no target document contains an `AUTO-GENERATED` guard block (checked by grep across the target rows).
+- Generated blocks: `docs/90_deployment/deployment_01_deployment.md` contains an `AUTO-GENERATED` guard block at lines 357-365 (the DB Path Reference table); the row's targeted line 294 is outside that block, and hand-editing inside the block stays out of scope. No other target row contains a guard block (re-checked by grep, 2026-12-01; the earlier `N/A` claim was wrong).
 - Validation quality baseline: `N/A: no Python target`.
 
 Design decisions:
@@ -206,16 +209,17 @@ N/A: no release unit — each phase changes one document and can be validated al
 
 ## Execution Status
 
+### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: canonical model and vocabulary in the inventory document | Pending | — | — | |
-| 2 | Phase 2: remove the duplicated inventory in the overview document | Pending | — | — | |
-| 3 | Phase 3: align the schema-reference document | Pending | — | — | |
-| 4 | Phase 4: align the migration document | Pending | — | — | |
-| 5 | Phase 5: correct the maintenance document | Pending | — | — | |
-| 6 | Phase 6: correct the recovery document | Pending | — | — | |
-| 7 | Phase 7: qualify the dedup document | Pending | — | — | |
-| 8 | Phase 8: correct the Deployment chapter citation | Pending | — | — | |
+| 1 | Phase 1: canonical model and vocabulary in the inventory document | In Progress | — | — |  |
+| 2 | Phase 2: remove the duplicated inventory in the overview document | In Progress | — | — |  |
+| 3 | Phase 3: align the schema-reference document | In Progress | — | — |  |
+| 4 | Phase 4: align the migration document | In Progress | — | — |  |
+| 5 | Phase 5: correct the maintenance document | In Progress | — | — |  |
+| 6 | Phase 6: correct the recovery document | In Progress | — | — |  |
+| 7 | Phase 7: qualify the dedup document | In Progress | — | — |  |
+| 8 | Phase 8: correct the Deployment chapter citation | In Progress | — | — |  |
 | 9 | Phase 9: gate verification and term-search record | Pending | — | — | |
 
 ### Blocker Log
@@ -226,16 +230,23 @@ N/A: no release unit — each phase changes one document and can be validated al
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-223956_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-223956_02_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-223956_03_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-223956_04_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-223956_05_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-223956_06_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261201-223956_07_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261201-223956_08_docs_90_deployment_deployment_01_deployment.md.md | 8 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261201-173301_dbdocs001_db-canonical-responsibility-model.md`
+- **Source issue**: `issues/done/20261201-173301_dbdocs001_db-canonical-responsibility-model.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261201-192410
-- **Evidence revision**: 6a01e7856f139879b30ac78177411e96e8141eb4
+- **Evidence revision**: 9eb09ed3aa68c3904026b31ea4e8fa96cb992bce
 - **Related target files**: `docs/41_db/db_08_active_databases.md`, `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`, `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md`, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, `docs/90_deployment/deployment_01_deployment.md`
 
 ### Requirement Traceability
@@ -279,3 +290,5 @@ N/A: no release unit — each phase changes one document and can be validated al
 | REQ-005 | Issue "Problem" bullet 2, "Required Changes" bullet 4, "Acceptance Criteria" bullet 4 | `docs/90_deployment/deployment_01_deployment.md` | 8 | AC-004, AC-005, AC-007 | `tests/deploy/test_init_db_schema_gate.py` | Explicit in issue |
 | REQ-009 | Issue "Background" last paragraph; the cited heading does not exist in ADR-008 (confirmed in Step 2) | `docs/90_deployment/deployment_01_deployment.md` | 8 | AC-004, AC-005, AC-007 | `tests/deploy/test_init_db_schema_gate.py` | Confirmed by repository evidence |
 | REQ-010 | Issue "Testing Expectations"; the no-new-test decision is a user decision recorded 2026-12-01 | `docs/90_deployment/deployment_01_deployment.md` | 8 | AC-004, AC-005, AC-007 | `tests/deploy/test_init_db_schema_gate.py` | Explicit in issue; the no-new-test part is a user decision |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-223956 -->
