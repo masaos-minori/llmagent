@@ -48,6 +48,15 @@ unchanged at revision `72b64ed73e8614948f02fe87c078a12ac56f8483`, and
 `tools/check_plan_target_rows.py` 49 rows with 13 companion test rows, 36 documents to generate.
 Rows are ordered by implementation sequence and `Implementation steps` cites them in that 1-indexed order.
 
+Corrections made during the `plan-to-implementation-procedure` cycle (2026-12-01), after revalidation:
+the `scripts/agent/factory.py` row was removed from `Reference Files` because that path is a modification
+target (row 9) and cannot be a reference-only row; row 11's evidence was restated to name
+`scripts/agent/memory/types.py` as the actual location of the importance-range check; and
+`scripts/agent/memory/types.py` was added to `Reference Files` as a read-only boundary, with the DTO
+placement decision recorded in `Assumptions`, and row 9's evidence was restated because no extraction policy
+is constructed in `scripts/agent/factory.py` today. No target row was added, so row numbering and `seq` values
+are unchanged.
+
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
 `plan-to-implementation-procedure` document MUST reference file paths only from this
@@ -63,9 +72,9 @@ table — no other file may be treated as a modification target.
 | `scripts/agent/config_section_builders.py` | Modify | Read the canonical Memory keys into `MemoryConfig` | `REQ-004` / AC-04 | Step 3 consumer scan: `_build_memory_config` maps each Memory key to a dataclass field | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/agent/services/config_validators.py` | Modify | Add the validator for the canonical per-session event limit | `REQ-004` / AC-04 | Step 3 consumer scan: the Memory validators are imported by the field registry | `tests/agent/services/test_config_reload_parity.py` | Verified |
 | `scripts/agent/services/config_field_registry.py` | Modify | Register the canonical per-session event limit so `/reload` reports it instead of `[RESTART]` | `REQ-004` / AC-04 | Step 3 consumer scan: `CONFIG_FIELD_REGISTRY` holds the Memory entries; a key outside it is reported as `[RESTART]` in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | `tests/agent/services/test_config_reload_parity.py` | Verified |
-| `scripts/agent/factory.py` | Modify | Pass the configured per-session event limit to the extraction policy | `REQ-004`, `REQ-006` / AC-04 | Step 3 consumer scan: `factory` builds the extraction and dedup policies from the Memory configuration | `tests/agent/test_agent_factory.py` | Verified |
+| `scripts/agent/factory.py` | Modify | Pass the configured per-session event limit to the extraction policy | `REQ-004`, `REQ-006` / AC-04 | Step 3 re-verification: `factory` builds `DedupPolicy` and `InjectionPolicy` from the Memory configuration, but no extraction policy is constructed there today — `ExtractionPolicy` is created from module-level defaults inside `extract_memories` (`scripts/agent/memory/extract.py:313`), so this row constructs the policy from the configured limit and passes it through the ingestion service, whose constructor parameter is the ingestion row | `tests/agent/test_agent_factory.py` | Verified |
 | `scripts/agent/memory/enums.py` | Modify | Canonical event-type taxonomy, resolution state, and relation type enums; keep the legacy values until the amem008 cutover | `REQ-005` / AC-05 | Step 3: `MemoryType`, `RetrievalMode`, `ExtractionDecision`, `DedupAction`, `DedupPolicy` read by the extraction, dedup, and scoring paths | `tests/agent/memory/test_memory_extract.py` | Verified |
-| `scripts/agent/memory/models.py` | Modify | Canonical event DTO with DTO and enum validation, normalization, and importance-range validation | `REQ-005`, `REQ-007` / AC-05 | Step 3: `models.py` holds the frozen DTOs; the field set and importance-range check are pinned by the docs-examples test | `tests/agent/memory/test_memory_docs_examples.py` | Verified |
+| `scripts/agent/memory/models.py` | Modify | Canonical event DTO with DTO and enum validation, normalization, and importance-range validation | `REQ-005`, `REQ-007` / AC-05 | Step 3 re-verification: `models.py` holds the frozen DTOs (`HistoryMessage`, `JsonlRecord`, `ConsistencyReport`, `MemorySnippet`); the canonical DTO is added there as new symbols. The current importance-range check and the pinned field set live in `scripts/agent/memory/types.py` (`MemoryEntry.__post_init__`, asserted by `tests/agent/memory/test_memory_docs_examples.py`), which this Plan does not modify | `tests/agent/memory/test_memory_docs_examples.py` | Verified |
 | `scripts/agent/memory/mapper.py` | Modify | Map canonical event rows to the canonical DTO for the read path and the retriever | `REQ-009`, `REQ-011` / AC-04, AC-06 | Step 3 consumer scan: shared row-to-`MemoryEntry` conversion used by the store and retriever read paths | `tests/agent/memory/test_mapper.py` | Verified |
 | `scripts/agent/memory/extract.py` | Modify | Replace Semantic/Q&A classification with canonical event extraction, Japanese and English evidence, redaction, provenance, and the configurable per-session limit | `REQ-006` / AC-03 | Step 3: `ExtractionPolicy` and the Semantic keyword classification; `max_entries` is the existing per-call limit | `tests/agent/memory/test_memory_extract.py` | Verified |
 | `scripts/agent/memory/sql_constants.py` | Modify | SQL statements and helpers for the canonical event, FTS, and optional Vector write and read paths | `REQ-007`, `REQ-009` / AC-04 | Step 3 consumer scan: SQL constants for the Memory tables read by the store and write paths | `tests/db/test_db_store_impl.py` | Verified |
@@ -139,8 +148,8 @@ glob pattern, components, file groups, or vague phrases.
 | `scripts/agent/memory/exceptions.py` | `MemoryConsistencyError` and the domain exceptions used for relation-write failure reporting | `scripts/agent/memory/write_ops.py`, `REQ-008` |
 | `scripts/agent/memory/rebuild_ops.py` | The internal FTS and Vector rebuild operations that must be kept, not extended | `REQ-012` |
 | `scripts/agent/session_persister.py` | The confirmed session-end extraction call site (`on_session_stop` through the memory facade); the Issue left it unre-read, Step 3 confirmed it | `scripts/agent/memory/ingestion.py`, `REQ-006` |
-| `scripts/agent/factory.py` | Builds the memory services and policies from configuration, including the dedup threshold | `config/agent.toml`, `REQ-004` |
 | `scripts/db/__init__.py` | Re-exports the memory maintenance entry points that must not be re-pointed at legacy tables | `scripts/db/session_consistency.py`, `REQ-011` |
+| `scripts/agent/memory/types.py` | Holds `MemoryEntry`, `MemoryHit`, and `MemoryQuery`, the types the read path returns today (`mapper.row_to_entry`, `scoring.py`, `injection._exclude_current_session`); it is read to confirm the boundary, and the canonical DTO is defined in `scripts/agent/memory/models.py` instead, so this file is not modified | `scripts/agent/memory/models.py`, `REQ-005`, `REQ-009` |
 | `tests/tools/test_legacy_memory_surface_inventory.py` | Fence test that pins the legacy DDL items, legacy-token owners, and the `/memory` route; its inventory must not be broken by this Plan | `REQ-003`, Assumptions |
 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Decision Detail 24 delegation and Decision Detail 27 destructive gate | `REQ-001`, `REQ-005` |
 | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | Canonical source for the event taxonomy and the injection formatting where the relation-table decision is recorded by the amem009 pass | `REQ-005`, `REQ-010` |
@@ -172,6 +181,7 @@ N/A for this Plan as a document-only phase: no `docs/*.md` file is modified here
 
 ## Assumptions
 - The canonical schema is defined additively: legacy DDL items (`memories`, `memories_fts`, `memories_vec`, the `semantic` CHECK alternative, `pinned`, `memory_links`) remain until the amem008 cutover, so the fence test and its inventory pass unchanged and no destructive removal happens before ADR-008 Decision Detail 27 is satisfied.
+- The canonical event DTO and its hit shape are defined in `scripts/agent/memory/models.py` as new symbols (decision recorded in the plan-to-implementation-procedure cycle, 2026-12-01); `scripts/agent/memory/types.py` is read only to confirm the boundary and is not modified, so the legacy `MemoryEntry`, `MemoryHit`, and `MemoryQuery` stay until the amem008 cutover, and the canonical read path uses the new DTO through `scripts/agent/memory/mapper.py`.
 - `memory_links` is treated as a legacy artifact. The canonical relation table is named `episodic_relations` in this Plan's Design decision; a rename of the existing table is not used because in-place migration is forbidden.
 - The exact canonical column set, index names, and tokenizer details are delegated to the Agent Memory specification; this Plan records only the constraint and index families the Issue names, and no concrete value is invented.
 - The approved near-duplicate rule is read as the existing embedding-distance rule plus exact normalized-hash dedup; the threshold value is not changed by this Plan.
@@ -367,16 +377,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Canonical schema and archive-and-recreate path | Pending | — | — | Rows 1, 2, 26 |
-| 2 | Inventory and configuration alignment | Pending | — | — | Rows 3, 4, 5, 6, 7, 8, 9, 36 |
-| 3 | Canonical event model | Pending | — | — | Rows 10, 11, 12 |
-| 4 | Extraction | Pending | — | — | Rows 13, 22 |
-| 5 | Save, FTS, and optional Vector | Pending | — | — | Rows 11, 14, 15, 16 |
-| 6 | Dedup, relations, and recurrence | Pending | — | — | Rows 15, 17 |
-| 7 | Retrieval | Pending | — | — | Rows 18, 19, 20, 21 |
-| 8 | Injection | Pending | — | — | Rows 22, 23 |
-| 9 | Consistency, backup, recovery, and rebuild | Pending | — | — | Rows 24, 25, 26, 27 |
-| 10 | Test coverage | Pending | — | — | Rows 28–49 |
+| 1 | Canonical schema and archive-and-recreate path | In Progress | — | — | Rows 1, 2, 26 Procedure generated this cycle (pass 20261201-222749) |
+| 2 | Inventory and configuration alignment | In Progress | — | — | Rows 3, 4, 5, 6, 7, 8, 9, 36 Procedure generated this cycle (pass 20261201-222749) |
+| 3 | Canonical event model | In Progress | — | — | Rows 10, 11, 12 Procedure generated this cycle (pass 20261201-222749) |
+| 4 | Extraction | In Progress | — | — | Rows 13, 22 Procedure generated this cycle (pass 20261201-222749) |
+| 5 | Save, FTS, and optional Vector | In Progress | — | — | Rows 11, 14, 15, 16 Procedure generated this cycle (pass 20261201-222749) |
+| 6 | Dedup, relations, and recurrence | In Progress | — | — | Rows 15, 17 Procedure generated this cycle (pass 20261201-222749) |
+| 7 | Retrieval | In Progress | — | — | Rows 18, 19, 20, 21 Procedure generated this cycle (pass 20261201-222749) |
+| 8 | Injection | In Progress | — | — | Rows 22, 23 Procedure generated this cycle (pass 20261201-222749) |
+| 9 | Consistency, backup, recovery, and rebuild | In Progress | — | — | Rows 24, 25, 26, 27 Procedure generated this cycle (pass 20261201-222749) |
+| 10 | Test coverage | In Progress | — | — | Rows 28–49 Procedure generated this cycle (pass 20261201-222749) |
 | 11 | Deployment & Verification | Pending | — | — | Hand-off to `skills/deploy/SKILL.md` after commit and push |
 
 ### Blocker Log
@@ -387,7 +397,42 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-222749_01_scripts_db_schema_sql.py.md | 1,11 | Procedure | Pending | — | — |
+| implementations/20261201-222749_02_scripts_db_create_schema.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-222749_03_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_04_config_agent.toml.md | 2,4,11 | Procedure | Pending | — | — |
+| implementations/20261201-222749_05_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_06_scripts_agent_config_section_builders.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_07_scripts_agent_services_config_validators.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_08_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_09_scripts_agent_factory.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_10_scripts_agent_memory_enums.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-222749_11_scripts_agent_memory_models.py.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261201-222749_12_scripts_agent_memory_mapper.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-222749_13_scripts_agent_memory_extract.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-222749_14_scripts_agent_memory_sql_constants.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-222749_15_scripts_agent_memory_write_ops.py.md | 5,6 | Procedure | Pending | — | — |
+| implementations/20261201-222749_16_scripts_agent_memory_store.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-222749_17_scripts_agent_memory_ingestion.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261201-222749_18_scripts_agent_memory_fts_query.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261201-222749_19_scripts_agent_memory_rrf.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261201-222749_20_scripts_agent_memory_scoring.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261201-222749_21_scripts_agent_memory_retriever.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261201-222749_22_scripts_agent_memory_snippet_filter.py.md | 4,8 | Procedure | Pending | — | — |
+| implementations/20261201-222749_23_scripts_agent_memory_injection.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261201-222749_24_scripts_db_session_consistency.py.md | 9 | Procedure | Pending | — | — |
+| implementations/20261201-222749_25_scripts_db_recovery.py.md | 9 | Procedure | Pending | — | — |
+| implementations/20261201-222749_26_scripts_db_rotation.py.md | 1,9 | Procedure | Pending | — | — |
+| implementations/20261201-222749_27_scripts_db_recovery_verification.py.md | 9 | Procedure | Pending | — | — |
+| implementations/20261201-222749_28_tests_db_test_create_schema.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_30_tests_db_test_db_store_impl.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_32_tests_db_test_recovery_drill.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_36_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-222749_37_tests_agent_test_config_dataclasses.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_39_tests_agent_services_test_config_reload_parity.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_41_tests_agent_test_session_memory_boundary.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_44_tests_agent_memory_test_memory_extract.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_47_tests_agent_memory_test_memory_retriever.py.md | 10 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
