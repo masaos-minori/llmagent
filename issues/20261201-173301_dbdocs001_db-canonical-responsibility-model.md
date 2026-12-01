@@ -63,7 +63,7 @@ Each duplicate raises the cost of every later change to the database set and has
 - Documentation only: no change to runtime code, database schemas, configuration behavior, tests, CI behavior, or approved architecture decisions.
 - Preserve front matter, heading levels, invariant identifiers, links, tables, and generated guard blocks (`<!-- AUTO-GENERATED ... -->`); do not edit a generated section by hand.
 - Keep every ADR decision and invariant unchanged; the ADR edit is limited to wording and cross-references, and must pass `tools/check_adr_preservation.py` and `tools/check_adr_invariant_matrix.py`.
-- Do not describe `audit.sqlite` as implemented current state; no occurrence of the name exists under `docs/`, `issues/`, or `plans/` today (checked 2026-12-01).
+- Do not describe `audit.sqlite` as implemented current state; no occurrence of the name exists under `docs/` or `plans/` today. The issues `auditsql001` to `auditsql006` (filed 2026-12-01) name it only as a proposed future domain whose ADR is not yet approved.
 - `skills/DESIGN.md` "Avoid implementation-reference duplication" and "Docs content policy": the new text states responsibilities and definitions, not restated code detail.
 - Documents are English.
 
@@ -93,9 +93,10 @@ This issue is the documentation change. Whether the canonical-source registry (`
 
 ## Dependencies
 - Blocks: issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md, which refocuses the Agent persistence documentation on the model defined here.
+- Blocks: issues/20261201-182226_auditsql001_audit-domain-writer-boundary.md, which adds `audit.sqlite` as one new store section in `db_08` using the vocabulary and scope-qualified counts defined here (coordination decision, 2026-12-01). This issue must not add audit text itself.
 
 ## Unresolved Questions
-- 不明: whether the ADR for an `audit.sqlite` domain exists or is proposed. The name does not occur in `docs/`, `issues/`, or `plans/`. Assumption: it is only a future domain, so this issue adds no audit text; the memo's files list also names no ADR for it.
+- Resolved 2026-12-01: no ADR for an `audit.sqlite` domain exists; the design issue `issues/20261201-182226_auditsql001_audit-domain-writer-boundary.md` proposes it and depends on this issue. The name does not occur in `docs/` or `plans/`. Assumption stands: it is only a future domain, so this issue adds no audit text.
 - 不明: whether the canonical-source registry should gain a claim type or row for "database inventory" (the `database-schema` claim type exists and points to `scripts/db/schema_sql.py` and two other DDL sources, not to `db_08`). Decision needed before or during the implementation; if yes, `config/documentation_canonical_sources.toml` and `governance_01` change in the same unit.
 - 不明: the exact set of terms in the memo's list that appear in `db_02`, `db_04`, `db_05`, `db_06`, and `db_09`; the term search in Required Changes settles it.
 - Assumption: no formatting defect in the source Markdown is in scope here; the memo's formatting items belong to `dbdocs002`.

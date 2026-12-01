@@ -37,7 +37,7 @@ A side effect without a durable audit record, or a completion-audit failure repo
 ## Required Changes
 - Commit an audit intent event and receive the Writer acknowledgment before dispatching any side-effecting tool; correlate it with `tool_call_state` by operation ID, call ID, and argument hash.
 - Separate the completion commit from the intent commit, and propagate completion-audit failure to the Agent response as `applied_audit_failed` or `outcome_unknown`.
-- Extend the shared write-outcome vocabulary and carry it through the MCP response, shared transport, dedup, workflow state, and Agent result handling.
+- Extend the shared write-outcome vocabulary, and carry the extended outcomes through the write-outcome field and Agent handling that `issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md` adds, and through dedup and workflow state; do not add a second transport field.
 - Never retry `applied_audit_failed`, `partially_applied`, or `outcome_unknown` automatically; make a crash after intent commit and before dispatch, and a crash after dispatch and before completion, identifiable for reconciliation.
 - Ensure preview execution creates neither an intent event nor a side-effecting `tool_call_state` row.
 
@@ -64,14 +64,15 @@ Update the write-outcome, dedup, transport, and audit documentation for the inte
 
 ## Out of Scope
 - The Writer and event contract, the general emission migration, retention and backup, and legacy removal; changing deduplication semantics beyond the no-auto-retry and reconciliation rules above.
+- Adding the optional write-outcome field to `CallToolResponse` and the shared transport DTOs, populating it for File delete, and connecting `NO_AUTO_RETRY_OUTCOMES` to the Agent retry path (owned by `issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md`).
 
 ## Dependencies
 - Depends on issues/20261201-182227_auditsql002_audit-event-store-contract.md and issues/20261201-182228_auditsql003_audit-emission-migration.md; depended on by issues/20261201-182230_auditsql005_audit-ops-recovery-query.md and issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md.
-- Overlaps `issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md`, which propagates `applied_audit_failed` for the File delete service through `CallToolResponse`; decide whether that issue is absorbed here or lands first so the transport field is added once. Do not implement the field twice.
+- Depends on `issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md`, which lands first and adds the optional closed-vocabulary write-outcome field to `CallToolResponse` and the shared transport DTOs, populates `applied_audit_failed` for File delete, parses it in HTTP transport and Agent result handling, and connects `NO_AUTO_RETRY_OUTCOMES` to the Agent retry path. This issue reuses that field and does not add a second one. Coordination decision (2026-12-01): filemcp003 stays a separate issue because it does not depend on the Audit Writer and can proceed now.
 - Related: `issues/20261130-093457_filemcp005_audit-docs-write-policy.md` (File write audit policy decision).
 
 ## Unresolved Questions
-- 不明: the spelling of the not-applied outcome (`confirmed-not-applied` in `write_outcome.py`, `confirmed_not_applied` in the memo) and whether to rename, which affects existing consumers.
+- 不明: the spelling of the not-applied outcome (`confirmed-not-applied` in `write_outcome.py`, `confirmed_not_applied` in the memo) and whether to rename, which affects existing consumers. This issue owns that decision; `filemcp003` keeps the existing values unchanged.
 - 不明: whether `termination_unconfirmed`, `partially_applied`, `applied_postcondition_failed`, `rejected`, and `denied` already exist anywhere in code; only three outcomes exist in `write_outcome.py`.
 - 不明: where the Agent retry and reconciliation path that should consume `NO_AUTO_RETRY_OUTCOMES` lives (the File issue also lists this as not located).
 - Assumption: Agent-side `tool_call_state=pending` before dispatch already exists as the memo states; verify in `tool_runner.py`.

@@ -67,7 +67,8 @@ Documentation must be updated: the audit guide, the audit-log reading guide, the
 - The owner decision is required before any policy-changing code edit.
 - If mandatory outcome propagation is selected, coordinate with issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md; the final `applied_audit_failed` wording follows issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md.
 - Edits documents also edited by issues/20261130-093453_filemcp001_file-tool-request-contract.md, issues/20261130-093454_filemcp002_file-protection-docs-correction.md, and issues/20261130-093456_filemcp004_file-posture-config-docs.md; serialize or rebase.
-- No open issue or in-flight plan touches these documents (checked on 2026-11-30).
+- No open issue or in-flight plan touched these documents when this issue was filed (checked on 2026-11-30).
+- Blocks the File write audit migration in `issues/20261201-182228_auditsql003_audit-emission-migration.md`: whether the File write dedicated audit is mandatory evidence or best-effort determines how it moves to the Audit Writer (coordination decision, 2026-12-01).
 
 ## Unresolved Questions
 - `不明`: whether the owner decides File write Layer 3 is mandatory evidence or best-effort supplemental observability.

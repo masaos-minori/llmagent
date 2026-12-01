@@ -67,7 +67,7 @@ This issue is the documentation change: the separated health contracts, producer
 - Routing and dedup documents, and global Markdown cleanup (other issues).
 
 ## Dependencies
-- External: an approved `audit.sqlite` audit architecture or a confirmed current audit-query interface; status 不明. Without it, delegate to the runbook by reference only.
+- External: a defined audit-query interface. It is planned in `issues/20261201-182230_auditsql005_audit-ops-recovery-query.md`, which is not yet implemented, and the `audit.sqlite` architecture it builds on is proposed in `issues/20261201-182226_auditsql001_audit-domain-writer-boundary.md` and not yet approved. Until then, delegate audit-query guidance to the runbook by reference only and document no SQLite query command. After auditsql006 removes the legacy `audit.log` path, re-run the `audit.log` search across `docs/`.
 - Related: `issues/20261201-180759_routedocs001_tool-routing-authority-docs.md` adds a state/effect table that links to this document; no ordering is required, but keep the availability-hint wording consistent.
 - Blocks the final cleanup issue.
 

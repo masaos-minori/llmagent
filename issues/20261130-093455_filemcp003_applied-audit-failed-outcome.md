@@ -45,6 +45,7 @@ Make the structured outcome authoritative and keep display text secondary. Prese
 - An applied side effect must never be turned into an automatically retryable failure.
 - Backward compatible: an absent outcome means no classified write outcome.
 - Do not weaken authorization, approval, dedup, or fail-closed behavior.
+- Type the new transport field with the shared `WriteOutcome` type, not a File-specific copy, so a later extension of the vocabulary (planned in `issues/20261201-182229_auditsql004_audit-intent-before-dispatch.md`) needs no transport change. Keep the existing outcome values and their spelling unchanged; any rename belongs to that issue.
 
 ## Acceptance Criteria
 - [ ] The outcome reaches the Agent for file and directory deletion.
@@ -68,7 +69,8 @@ Documentation must be updated where the MCP control response and transport DTO a
 
 ## Dependencies
 - Complete before finalizing the `applied_audit_failed` wording in issues/20261130-093454_filemcp002_file-protection-docs-correction.md and issues/20261130-093457_filemcp005_audit-docs-write-policy.md.
-- Related archived work: `issues/done/20261119-140513_mcpai006_github-write-retry-policy.md`, `issues/done/20261119-140516_mcpai009_file-mcp-hardening.md`. No open issue or in-flight plan covers the transport propagation (checked on 2026-11-30).
+- Related archived work: `issues/done/20261119-140513_mcpai006_github-write-retry-policy.md`, `issues/done/20261119-140516_mcpai009_file-mcp-hardening.md`. No open issue or in-flight plan covered the transport propagation when this issue was filed (checked on 2026-11-30).
+- Blocks `issues/20261201-182229_auditsql004_audit-intent-before-dispatch.md`: that issue extends the vocabulary and adds the audit intent and completion flow on top of the field and Agent handling added here, and does not add the field again. This issue does not depend on the Audit Writer and can proceed now (coordination decision, 2026-12-01).
 
 ## Unresolved Questions
 - `不明`: whether `delete_formatter.py` currently reduces the outcome to a plain success string.

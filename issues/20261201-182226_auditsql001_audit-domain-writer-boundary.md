@@ -38,7 +38,7 @@ Every later issue (event contract, emission migration, intent-before-dispatch, o
 
 ## Required Changes
 - Update the SQLite store separation ADR from six stores to seven and approve `audit.sqlite` as the seventh domain.
-- Add `audit.sqlite` to the Recovery Policy Matrix and to the Active Database Inventory with owner, system-of-record scope, and lifecycle.
+- Add `audit.sqlite` to the Recovery Policy Matrix and to the Active Database Inventory with owner, system-of-record scope, and lifecycle, as one new store section in `db_08_active_databases.md` that uses the classification vocabulary and scope-qualified counts established by `dbdocs001` (for example, seven active SQLite stores system-wide); the other `docs/41_db/` documents link to it rather than restating it.
 - Define Audit Writer process ownership, startup ordering, and shutdown ordering.
 - Select the IPC mechanism and define its request and response contracts, size limits, timeouts, caller authentication, and backpressure.
 - Define file permissions that prevent the Agent and MCP processes from opening the SQLite file directly.
@@ -73,11 +73,12 @@ This issue is the documentation change: ADR decision and approval record, seven-
 
 ## Dependencies
 - Blocks every later issue of this memo: depended on by issues/20261201-182227_auditsql002_audit-event-store-contract.md, issues/20261201-182228_auditsql003_audit-emission-migration.md, issues/20261201-182229_auditsql004_audit-intent-before-dispatch.md, issues/20261201-182230_auditsql005_audit-ops-recovery-query.md, issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md.
-- Sequence after, or coordinate with, `issues/20261201-173301_dbdocs001_db-canonical-responsibility-model.md` (makes `db_08_active_databases.md` the canonical inventory and scopes database counts) and `issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md`: they edit the same inventory and ADR-008 wording, and `dbdocs001` records that no `audit.sqlite` text exists yet. Re-read the files before editing.
+- Depends on `issues/20261201-173301_dbdocs001_db-canonical-responsibility-model.md`, which lands first: it makes `db_08_active_databases.md` the single canonical inventory, defines the persistence-role and operational-status vocabulary, and qualifies every database count with its scope. This issue then adds `audit.sqlite` as one new store section in `db_08` using that vocabulary and scope-qualified counts, and does not restate the inventory in `db_01`, `db_03`, or `db_07` (coordination decision, 2026-12-01). Re-read the files before editing.
+- Related: `issues/20261201-173302_dbdocs002_agent-persistence-docs-refocus.md` already reserves an explicit boundary for a future approved `audit.sqlite` in the Agent persistence documents; after this issue approves the domain, those documents may describe the Agent-to-Audit-Writer access boundary, which is the only audit text they may carry.
 
 ## Unresolved Questions
 - 不明: which ADR is the "process-separation ADR" the memo names; none was located by title. If none exists, whether the Audit Writer boundary belongs in a new ADR.
-- 不明: whether to rename `adr_02_05_008_db-six-sqlite-store-separation.md` (its name says `six`) or keep the filename and amend the content; renaming affects inbound links and the generated reference manifests.
+- 不明: whether to rename `adr_02_05_008_db-six-sqlite-store-separation.md` (its name says `six`) or keep the filename and amend the content; renaming affects inbound links and the generated reference manifests. `dbdocs001` limits its own ADR-008 edit to wording and cross-references, so the title and count wording must be re-read after it lands.
 - 不明: the real module paths for subprocess and MCP process lifecycle; `scripts/shared/subprocess_manager.py` and `scripts/agent/services/mcp_process_manager.py` do not exist.
 - 不明: whether an existing Unix domain socket server and client implementation can be reused (the memo says one exists; not verified).
 - 不明: whether Agent start in read-only mode is permitted when the Writer is down (the memo leaves it to be decided here and in the emission issue).
