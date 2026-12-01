@@ -143,8 +143,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | gate gains a test-owned sandbox config directory with sandbox `db_path` (`tests/agent/test_http_lifecycle_env_allowlist_integration.py`) | In Progress | — | — | REQ-001, REQ-002, REQ-003 |
-| 2 | module run on this machine, CI-condition run, full suite | Pending | — | — | REQ-004, AC-001, AC-002, AC-003 |
+| 1 | gate gains a test-owned sandbox config directory with sandbox `db_path` (`tests/agent/test_http_lifecycle_env_allowlist_integration.py`) | Completed | — | 20261201-180509 | REQ-001, REQ-002, REQ-003 |
+| 2 | module run on this machine, CI-condition run, full suite | Completed | 20261201-180400 | 20261201-180400 | REQ-004, AC-001, AC-002, AC-003 Evidence: procedure implementations/done/20261201-164856_01_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md. Targeted module 12 passed, exit 0, and 12 passed with the outer LLMAGENT_CONFIG_DIR unset (machine-state independence on this host); negative control node still detects the missing token. Full suite (-n logical, junitxml): 17246 passed, 6 skipped, 2 failed, neither attributable to this change (plans/ empty of top-level .md for an inprocess_checks node; flaky 'database is locked' concurrency node passes 4 serial runs). The CI run itself happens on the runner after push. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -154,7 +154,7 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-164856_01_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261201-164856_01_tests_agent_test_http_lifecycle_env_allowlist_integration.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

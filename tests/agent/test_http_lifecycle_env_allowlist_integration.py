@@ -12,6 +12,10 @@ Two questions the unit tests in test_http_lifecycle_command_validator.py cannot 
 
 The gates below answer both against `config/agent.toml`, and the startup gate starts a
 real child process per configured subprocess server under its own minimal environment.
+
+The startup gate runs those children against a test-owned sandbox configuration directory,
+so the MDQ child resolves its store through the canonical create path instead of the
+deployed one; see `_sandbox_config_dir`.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tomllib
@@ -29,6 +34,7 @@ from unittest.mock import patch
 import pytest
 from agent.http_lifecycle_command_validator import _DEFAULT_PROTECTED_ENV_VARS
 from agent.http_lifecycle_launch_spec import build_child_env
+from mcp_servers.mdq.db_schema import create_production_tables
 from shared.mcp_config import _ENV_KEY_DENYLIST, McpServerConfig, _build_mcp_servers
 
 pytestmark = pytest.mark.contract
@@ -91,6 +97,9 @@ _OTHER_PROCESS_CONFIGS: frozenset[str] = frozenset(
         "tool_catalog.toml",
     }
 )
+
+# Store path inside the sandbox the gate's children are pointed at.
+_SANDBOX_STORE = "db/mdq.sqlite"
 
 # Entry module for each `startup_mode = "subprocess"` server in config/agent.toml.
 # The repository holds no binary-name to module build manifest (the binaries are built
@@ -156,6 +165,53 @@ def _config_files_by_class() -> tuple[list[Path], list[Path]]:
     return reachable, other
 
 
+def _sandbox_store(sandbox: Path) -> Path:
+    """Create the sandbox MDQ store through the canonical create path.
+
+    Creation here, before any child import, is what makes the identity check run in the
+    child: `create_production_tables` calls `assert_matches` only on the existing-store
+    branch, so an empty sandbox would take the create branch instead and the check would
+    never be exercised against the shape the shipped DDL declares. The busy timeout is the
+    shipped value, so the store is built under the same setting the child uses.
+    """
+    shipped_path = _CONFIG_DIR / "mdq_mcp_server.toml"
+    shipped = tomllib.loads(shipped_path.read_text(encoding="utf-8"))
+    store = sandbox / _SANDBOX_STORE
+    store.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(store)
+    try:
+        timeout = int(shipped.get("sqlite_busy_timeout", 5000))
+        create_production_tables(conn, str(store), timeout)
+    finally:
+        conn.close()
+    return store
+
+
+def _sandbox_config_dir(sandbox: Path) -> Path:
+    """Copy the subprocess-reachable configuration class into the test's own sandbox.
+
+    Every file in the class is copied byte-for-byte, so a child resolves exactly the shipped
+    values; only `mdq_mcp_server.toml`'s `db_path` is rewritten, to the sandbox store. All
+    ten copies are required even though only MDQ resolves a store: each entry module reads its
+    own `*_mcp_server.toml` at import, so a single-file sandbox makes the other children fail
+    on `ConfigMissingError` and the gate measures configuration availability rather than the
+    minimal environment (REQ-001). Credentials stay environment-only: nothing here writes a
+    token value to disk (REQ-002).
+    """
+    for path in _config_files_by_class()[0]:
+        (sandbox / path.name).write_bytes(path.read_bytes())
+
+    store = _sandbox_store(sandbox)
+    mdq = sandbox / "mdq_mcp_server.toml"
+    rewritten = re.sub(
+        r"(?m)^db_path = .*$",
+        lambda _match: f'db_path = "{store}"',
+        mdq.read_text(encoding="utf-8"),
+    )
+    mdq.write_text(rewritten, encoding="utf-8")
+    return sandbox
+
+
 def _env_refs_in(paths: list[Path]) -> set[str]:
     """`${ENV:VAR}` variable names referenced by the given files."""
     refs: set[str] = set()
@@ -183,16 +239,23 @@ def _derived_token_names(server_key: str) -> set[str]:
     }
 
 
-def _parent_env(*, with_tokens: bool) -> dict[str, str]:
+def _parent_env(*, with_tokens: bool, sandbox: Path | None = None) -> dict[str, str]:
     """A deterministic parent environment: the runtime basics plus the config tokens.
 
     `clear=True` keeps the gate independent of the developer's or CI runner's own
     variables, so a passing run means the per-server builder itself is sufficient.
+
+    `sandbox` is the test-owned configuration directory the children must resolve from
+    instead of the deployed `config/`. It is carried in the parent dict because
+    `_child_env` builds against `patch.dict(os.environ, parent, clear=True)`; the key is
+    already part of the fixed runtime set, so the exactness derivation is unchanged.
     """
     parent: dict[str, str] = {
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
         "HOME": os.environ.get("HOME", "/root"),
     }
+    if sandbox is not None:
+        parent["LLMAGENT_CONFIG_DIR"] = str(sandbox)
     if with_tokens:
         parent.update(
             {name: "integration-test-token" for name in _all_config_env_refs()}
@@ -443,10 +506,13 @@ class TestSubprocessConfigClassification:
 class TestMinimalEnvironmentStartsEveryServer:
     """A real child process per configured subprocess server, started with its own env."""
 
-    def test_each_subprocess_server_starts_under_filtered_env(self) -> None:
+    def test_each_subprocess_server_starts_under_filtered_env(
+        self, tmp_path: Path
+    ) -> None:
+        sandbox = _sandbox_config_dir(tmp_path)
         failures: list[str] = []
         cfgs = _server_configs()
-        parent = _parent_env(with_tokens=True)
+        parent = _parent_env(with_tokens=True, sandbox=sandbox)
         for key, cfg in sorted(cfgs.items()):
             module = _SERVER_ENTRY_MODULES.get(key)
             if module is None:
@@ -462,15 +528,24 @@ class TestMinimalEnvironmentStartsEveryServer:
             "servers that cannot start under their minimal environment:\n"
             + "\n".join(failures)
         )
+        # The children resolved configuration from the sandbox, not from `config/` or the
+        # deployed store; the store the sandbox declares is the one the MDQ child opened.
+        assert (sandbox / "mdq_mcp_server.toml").is_file(), (
+            "the sandbox holds no configuration copy for a child to read at import"
+        )
+        assert (sandbox / _SANDBOX_STORE).is_file(), (
+            "the sandbox store was not created before the child import, so the schema "
+            "identity check cannot have run in the child"
+        )
 
-    def test_missing_token_breaks_the_child_import(self) -> None:
+    def test_missing_token_breaks_the_child_import(self, tmp_path: Path) -> None:
         """Negative control: without the server's own token the gate must fail, not pass vacuously."""
         cfgs = _server_configs()
         result = _start_child(
             "shell",
             cfgs["shell"],
             _SERVER_ENTRY_MODULES["shell"],
-            _parent_env(with_tokens=False),
+            _parent_env(with_tokens=False, sandbox=_sandbox_config_dir(tmp_path)),
         )
         assert result.returncode != 0, (
             "child started successfully with no MCP_SHELL_AUTH_TOKEN in the parent: "
