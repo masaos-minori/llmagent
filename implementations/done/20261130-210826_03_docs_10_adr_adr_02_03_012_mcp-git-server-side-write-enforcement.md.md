@@ -13,6 +13,29 @@ Plan row 3, Phase 2. Runs after procedure 01, because the `### Automated Tests` 
 - Wording must not imply that `git_add`/`git_commit` gain a command-specific guard, which Decision Detail #4 (`:57`) says they do not have: the extension is the same destination rule applied to the branch they change.
 - The body citations must be covered by the index row that names INV-03, so this document and procedure 05 land in the same release unit.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: the file is 241 lines / 26277 B; `### Automated Tests` rows `:166-170` with the INV-03 row at `:169`;
+  `## Known Deviations` heading at `:181` and its single MCP-005 bullet at `:183`; `### Approval Record` at `:196-205`.
+  No correction.
+- There is no `### Decision Items` section in ADR-012, and `grep -rn '\bDD-[0-9]' docs/10_adr/` is empty, so nothing in
+  this procedure depends on an existing decision-item identifier.
+- The sync gate's direction that matters here is the reverse one: `check_known_deviation_sync.py` reports a Known Issue
+  whose `Target` is an ADR but is not cited in that ADR's Known Deviations (check 3), and an ID cited anywhere in `docs/`
+  with no ledger entry (check 4, ERROR). Procedure 04 removes the entry and this procedure removes the citing bullet, so
+  both directions stay clean only if they land in the same commit, as the Scope states. The pre-existing `AAL-042` error
+  in the same checker family is owned by another Plan and is not this procedure's responsibility.
+- Executed 2026-12-01. Plan reference form: the approval bullet cites the Plan by name, not by path, per the repository
+  owner's decision on 2026-12-01 — `check_docs_quality.py`'s `history_marker_in_active_doc` rule rejects
+  `plans/done/` paths in an active document, and this Plan is archived at `plans/done/`, so writing its path would either
+  be a gate ERROR or a stale reference. The bullet reads the decision, its date as a decision record (2026-11-30), and
+  the task name `adrr018_mcp005-head-protection-scope`; no reviewer name or approval date is named.
+- Post-edit measurement: INV-03 rewritten at `:132` as the destination rule naming the five write tools, the `### Automated
+  Tests` row stays at `:169` (its Test column extended with the HEAD-destination sentence, its Implementation cell with the
+  three node ids), `## Known Deviations` at `:181` with `Not applicable.` as its body at `:183`, and the new approval bullet
+  at `:204`. The file is 242 lines / 26754 B. All named checkers report no finding, including `check_docs_consistency.py
+  --domain mcp`; `check_known_deviation_sync.py` is clean because procedure 04's entry removal is in the same commit.
+
 ## Design decisions
 - `## Known Deviations` becomes `Not applicable` and the MCP-005 bullet is deleted, in the same change as the ledger entry removal in procedure 04, which is what `check_known_deviation_sync.py` (`GV-022`) requires.
 
@@ -62,8 +85,8 @@ No change to Decision Details, to the Invariant numbering, to `config/adr_author
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the four edits to the ADR | Pending | — | — | |
-| 2 | Run the ADR checkers and the docs gates named above | Pending | — | — | |
+| 1 | Apply the four edits to the ADR | Completed | — | — | four edits applied; approval bullet names the Plan by task name, not path (owner decision 2026-12-01, history_marker_in_active_doc) |
+| 2 | Run the ADR checkers and the docs gates named above | Completed | — | — | all named checkers green, including check_docs_consistency --domain mcp |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

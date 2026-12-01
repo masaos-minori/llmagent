@@ -12,6 +12,24 @@ Plan row 2, Phase 1. Docstring text only; no assertion, no fixture, no parametri
 - The class name and the parametrization stay unchanged so the citation `tests/mcp_servers/git/test_repository_state.py::TestHeadDestinationProtection` that procedures 03 and 05 add keeps resolving.
 - The MCP-005 citation at `tests/mcp_servers/git/test_repository_state.py:1227` must go with the entry procedure 04 removes; `tools/_docs_size_exceptions.py:152-154` (recorded as `:147` at HEAD `6836c63a2`, moved by commit `01543a92a`) still names MCP-005 in a dated historical comment and is not a finding (no checker resolves an ID outside `docs/`).
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: `_HEAD_DESTINATION_TOOLS` at `:1202`, the parametrization at `:1223`,
+  `TestHeadDestinationProtection` at `:1224`, and the docstring span `:1225-1229` whose MCP-005 sentence is at `:1227-1228`.
+  No correction.
+- The taxonomy claim holds: `check_test_taxonomy.py` classifies only `tests/agent` and `tests/shared` and checks a
+  module outside those areas only when it already carries a marker (docstring `:16-17`); the tool reports no findings at
+  HEAD and `tools/test_taxonomy_baseline.txt` (246 lines) names neither git test file.
+- `check_known_deviation_sync.py` scans `docs/` only, so removing the MCP-005 citation from a test docstring is not a
+  gate action; it is required because the ledger entry procedure 04 removes would leave the citation dangling for a
+  reader. The class name stays, so the node-id citation at `registry/manifests/invariant_coverage.yaml:465` keeps
+  resolving.
+- Executed 2026-12-01: the docstring at `:1225-1229` now reads
+  `ADR-012 INV-03 mandates this rejection for the two tools whose destination is the current HEAD; these tests pin the
+  mandated behavior.` — the MCP-005 citation and the "no Invariant mandates it" claim are gone, the first line is unchanged,
+  and `pytest tests/mcp_servers/git/test_repository_state.py` reports 121 passed. `check_adr_reference.py` requires a
+  `# ADR-NNN` comment only for `scripts/` source files, so a test docstring citation is not a gate item.
+
 ## Design decisions
 - Keep the docstring one clause long enough to record the mandate and the covered tools; do not restate the implementation (the destination rule lives in the ADR and the MCP domain doc).
 
@@ -55,8 +73,8 @@ No assertion change, no new case, no change to the `_HEAD_DESTINATION_TOOLS` par
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the class docstring | Pending | — | — | |
-| 2 | Run the focused pytest for this file | Pending | — | — | |
+| 1 | Rewrite the class docstring | Completed | — | — | docstring cites ADR-012 INV-03; MCP-005 citation and the no-mandate claim removed |
+| 2 | Run the focused pytest for this file | Completed | — | — | 121 passed; ruff format --check and ruff check clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

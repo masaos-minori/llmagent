@@ -9,8 +9,26 @@ Plan row 6, Phase 3, after procedure 05 writes the index row it is generated fro
 
 ## Assumptions
 - The direction is index → manifest: `tools/generate_reference_table.py:525` names `docs/10_adr/adr_01_index.md` as the source of `invariant_coverage`, and `UNBOUND_MANIFESTS` at `:546-550` is the set that includes it, so writing the YAML by hand would fail the drift check.
-- Only the ADR-012 rows change (`:458-468` for `INV-01, INV-02, INV-03`; `:470-480` for `INV-04` is untouched; recorded as `:453-464` and `:465-472` at HEAD `6836c63a2`, shifted by commit `01543a92a`), and the generator's own ordering of the `cited` entries is the expected output, not an ordering this document chooses.
+- Only the ADR-012 rows change (`:458-469` for `INV-01, INV-02, INV-03`; `:470-478` for `INV-04` is untouched; corrected
+  2026-12-01 at HEAD `3f637170d` from `:458-468` and `:470-480`, which are one line short and one line long at the
+  current file — the rows end at `:469` and `:478`; recorded as `:453-464` and `:465-472` at HEAD `6836c63a2`, shifted by
+  commit `01543a92a`), and the generator's own ordering of the `cited` entries is the expected output, not an ordering this document chooses.
 - `check_type`, `gate`, `status`, and `timing` values come from the index row's fields, so they stay as recorded.
+
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: `tools/generate_reference_table.py:525` names `docs/10_adr/adr_01_index.md` as the source of
+  `invariant_coverage`, `UNBOUND_MANIFESTS` at `:546-550` includes it, and `_invariant_coverage_entries()` (`:927`) is the
+  generator function registered for it at `:1052`; `generate_reference_table.py --check` reports no drift at HEAD before
+  any edit.
+- One correction, recorded above: the ADR-012 rows are `:458-469` and `:470-478` at HEAD.
+- The `cited` values are the generator's output from the index row's `Verification Status` cell, so this procedure has
+  nothing to regenerate until procedure 05 writes that row; the diff must show only the `:458-469` row.
+- Executed 2026-12-01 with `generate_reference_table.py --manifests`. `git diff --stat registry/manifests/` shows only
+  `invariant_coverage.yaml`, 3 insertions, all inside the ADR-012 `INV-01, INV-02, INV-03` row's `cited` list: the two
+  `TestLiveCallToolAuthorization` node ids and `TestHeadDestinationProtection`, each added in the generator's sorted order.
+  The `INV-04` row is untouched and no other manifest changed. `generate_reference_table.py --check` exits 0 with no drift.
+  The row remains generated, not hand-edited.
 
 ## Design decisions
 N/A: generated artifact; the only decision is to run the generator rather than edit the file.
@@ -55,8 +73,8 @@ No hand edit of the YAML, no change to other manifest rows or to the generator i
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest with `--manifests` and commit the ADR-012 row | Pending | — | — | |
-| 2 | Run `generate_reference_table.py --check` | Pending | — | — | |
+| 1 | Regenerate the manifest with `--manifests` and commit the ADR-012 row | Completed | — | — | generator run wrote the manifest; diff is 3 insertions in the ADR-012 INV-01, INV-02, INV-03 cited list only |
+| 2 | Run `generate_reference_table.py --check` | Completed | — | — | generate_reference_table.py --check reports no drift; check_docs_consistency --domain mcp clean for the whole change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

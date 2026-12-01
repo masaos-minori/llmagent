@@ -14,6 +14,22 @@ Plan row 1, Phase 1. This document runs first: procedures 03 and 05 cite the nod
 - Allowed case: `dry_run=True` keeps Stage 5 out of the way, since a worktree that `git_add` can act on is dirty by definition, so Stage 3 is the only deciding stage. This is this document's answer to UNK-02; no separate dry-run case is added.
 - `tests/mcp_servers/git/` is outside `check_test_taxonomy.py` scan scope (no `pytestmark`, no baseline entry), so the new cases carry no classification action.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: `git_service.py:105` sets `self._protected_branches`; `write_protection_pipeline.py:164-186` is the
+  pipeline body, with the Stage 3 call starting at `:172` and Stage 5 at `:185` (Stage 5 runs after Stage 3 per the
+  ordering comment at `:144-145`); `repository_state.py:162` produces the denial text
+  `f"[DENIED] {destination!r} is a protected branch"`; `TestLiveCallToolAuthorization` at `:1033`,
+  `TestNewlyReachableToolsViaHTTP` at `:1883` with `repo_dir`/`enabled` at `:1900-1944`. No correction.
+- `check_test_taxonomy.py` reports no findings at HEAD and its classified areas are `tests/agent` and `tests/shared`
+  (docstring `:16-17`), so the claim that `tests/mcp_servers/git` is outside scan scope holds; no baseline entry names
+  either file.
+- Executed 2026-12-01: the two cases were added at `:1643-1706` and `:1710-1772` inside `TestLiveCallToolAuthorization`,
+  parametrized over `(tool_name, extra_args)` for `git_add`/`git_commit`, using the class's `client` fixture and a real
+  repository under `tmp_path` with a repository-local author so the initial commit succeeds. The file is 2628 lines;
+  the focused run reports 78 passed, `-k "protected"` 19 passed, `ruff format --check` and `ruff check` clean, and
+  `mypy` reports the 10 pre-existing errors only (`:95`-`:425`, none in the new range).
+
 ## Design decisions
 - Parametrize over the two tool names inside the existing class rather than adding a class, keeping the class's shape and the `-k "protected"` selection the Plan's Validation plan uses.
 - Assert the denial text, not only the error flag, so a Stage 5 dirty-worktree denial cannot satisfy the assertion.
@@ -65,10 +81,10 @@ No production code change; no edit to `TestNewlyReachableToolsViaHTTP`; no new t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two parametrized cases to `TestLiveCallToolAuthorization` | Pending | — | — | |
-| 2 | Run the focused file and the `-k "protected"` selection | Pending | — | — | |
-| 3 | Run the `rules/toolchain.md` sequence for the whole change | Pending | — | — | |
-| 4 | Hand the created node ids to procedures 03 and 05 | Pending | — | — | |
+| 1 | Add the two parametrized cases to `TestLiveCallToolAuthorization` | Completed | — | — |  |
+| 2 | Run the focused file and the `-k "protected"` selection | Completed | — | — | 78 passed focused run, 19 passed -k protected (both new cases selected) |
+| 3 | Run the `rules/toolchain.md` sequence for the whole change | Completed | — | — | gates green; mypy reports only the 10 pre-existing errors in this file, none in the new range |
+| 4 | Hand the created node ids to procedures 03 and 05 | Completed | — | — | node ids handed to procedures 03 (ADR Invariant Matrix row) and 05 (index row): the denial case at :1650 and the allowed case at :1717 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
