@@ -17,7 +17,7 @@ High
 - **Dependencies**: N/A: none. The source Issue is independent of mdqops001 (no fixture, helper, or assertion is shared); master's CI test job turns green only after both are resolved, and either order is safe.
 
 ## Background
-The two cross-process integration modules passed when they were added under the archived mcpdl006 plan. Commit `0cd2e42e2` (archived plan mcpai004, decision D1) made `args_hash` a required positional field of the `ToolCallState` dataclass, and the two `_state_row()` helpers were not updated, so constructing a row now raises `TypeError`. The two modules share the helper shape but are independent files with no import relationship. Step 2 correction: the 16 failing test IDs listed in the Issue reproduce identically at HEAD, but the current revision collects 34 tests (16 failed, 18 passed) rather than the CI run's 22 collected / 6 passed; the differing pass count is not in scope for this fix.
+The two cross-process integration modules passed when they were added under the archived mcpdl006 plan. Commit `0cd2e42e2` (archived plan mcpai004, decision D1) made `args_hash` a required positional field of the `ToolCallState` dataclass, and the two `_state_row()` helpers were not updated, so constructing a row now raises `TypeError`. The two modules share the helper shape but are independent files with no import relationship. Step 3a re-verification (20261201): the 16 failing test IDs listed in the Issue reproduce identically at HEAD. The two modules collect 22 tests (14 in the matrix module, 8 in the crash module): 16 failed, 6 passed — the same counts as the CI run, so the earlier "34 tests (16 failed, 18 passed)" figure is refuted. The 6 passing tests are the ones that never call `_state_row()`.
 
 ## Problem
 16 tests fail with `TypeError: ToolCallState.__init__() missing 1 required positional argument: 'args_hash'`; each failure fires inside one of the two `_state_row()` helpers before the cross-process assertions can run, so the CI test job is red on every push.
@@ -40,8 +40,8 @@ This table is the canonical, frozen source of implementation scope for this Plan
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/integration/test_call_state_matrix_across_processes.py` | Modify | Add `args_hash=_ARGS_HASH` to the `ToolCallState` construction in `_state_row()` | REQ-001 / AC-001, AC-002 | `_state_row()` (lines 179-186) constructs `ToolCallState` without `args_hash`; `_ARGS_HASH = "matrix-args-hash"` already exists at line 47 and the module asserts persisted-row equality at line 545 (checked in Step 2) | `tests/integration/test_call_state_matrix_across_processes.py` (its own 16 tests) | Verified |
-| `tests/integration/test_call_state_crash_injection_across_processes.py` | Modify | Add `args_hash=_ARGS_HASH` to the `ToolCallState` construction in `_state_row()` | REQ-002 / AC-001, AC-002 | `_state_row()` (lines 198-205) constructs `ToolCallState` without `args_hash`; `_ARGS_HASH = "crash-args-hash"` already exists at line 46 and is used by the child-side INSERT (checked in Step 2) | `tests/integration/test_call_state_crash_injection_across_processes.py` (its own 7 tests) | Verified |
+| `tests/integration/test_call_state_matrix_across_processes.py` | Modify | Add `args_hash=_ARGS_HASH` to the `ToolCallState` construction in `_state_row()` | REQ-001 / AC-001, AC-002 | `_state_row()` (lines 179-190) constructs `ToolCallState` without `args_hash`; `_ARGS_HASH = "matrix-args-hash"` already exists at line 47 and the module asserts persisted-row equality at line 545 (checked in Step 2, line ranges re-verified 20261201) | `tests/integration/test_call_state_matrix_across_processes.py` (its own 14 tests, 9 failing) | Verified |
+| `tests/integration/test_call_state_crash_injection_across_processes.py` | Modify | Add `args_hash=_ARGS_HASH` to the `ToolCallState` construction in `_state_row()` | REQ-002 / AC-001, AC-002 | `_state_row()` (lines 198-209) constructs `ToolCallState` without `args_hash`; `_ARGS_HASH = "crash-args-hash"` already exists at line 46 and is used by the child-side INSERT (checked in Step 2, line ranges re-verified 20261201) | `tests/integration/test_call_state_crash_injection_across_processes.py` (its own 8 tests, 7 failing) | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified.
@@ -49,10 +49,10 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/agent/workflow/tool_call_state_ops.py` | The `ToolCallState` dataclass contract the fixtures must satisfy: `args_hash` is a required positional field since commit `0cd2e42e2` (checked in Step 2) | REQ-001, REQ-002 |
-| `scripts/agent/mcp_call_recovery.py` | Shows `resolve_state()` reads only `row.idempotency_key`, so the supplied fixture value carries no functional coupling; the change is shape-only (checked in Step 2) | REQ-003 |
+| `scripts/agent/mcp_call_recovery.py` | Shows what `resolve_state()` actually consults: `row.tool` for the server lookup and `row.idempotency_key` for the request (`_read()`, lines 171-190); `args_hash` does not appear anywhere in the module, so the supplied fixture value carries no functional coupling and the change is shape-only (re-verified 20261201; the earlier "reads only `row.idempotency_key`" wording omitted `row.tool`) | REQ-003 |
 
 ## Acceptance Criteria
-- AC-001 (REQ-001, REQ-002): `uv run pytest tests/integration/test_call_state_matrix_across_processes.py tests/integration/test_call_state_crash_injection_across_processes.py -q` exits 0 (34 tests at HEAD).
+- AC-001 (REQ-001, REQ-002): `uv run pytest tests/integration/test_call_state_matrix_across_processes.py tests/integration/test_call_state_crash_injection_across_processes.py -q` exits 0 (22 tests at HEAD: 14 matrix + 8 crash, 16 currently failing and 6 passing).
 - AC-002 (REQ-003): the diff touches only the two `Implementation Target Files` rows and no existing assertion is changed.
 - AC-003 (REQ-003): the full-suite run shows no new failure attributable to this change; the only remaining failure is the environment gate tracked by mdqops001.
 
@@ -65,7 +65,7 @@ N/A: no documentation change — a test-side fixture shape fix; no doc records t
 
 ## Assumptions
 - The fixture value is expected to match the hash the same module persists in the child-side row (`matrix-args-hash` / `crash-args-hash`); the matrix module already asserts that equality, so sourcing from `_ARGS_HASH` keeps fixture and persisted row consistent.
-- No production behavior depends on the fixture value: `resolve_state()` ignores `args_hash` (confirmed in Step 2).
+- No production behavior depends on the fixture value: `resolve_state()` never reads `args_hash` (it consults `row.tool` and `row.idempotency_key`; confirmed in Step 2 and re-verified 20261201).
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -81,7 +81,7 @@ See `skills/DESIGN.md` Change-impact table for the schema and the `deploy.sh Imp
 | `tests/integration/test_call_state_crash_injection_across_processes.py` | Modify | Low | N/A | N/A | not applicable (rsynced) |
 
 ## Design
-- Fixture sourcing decision (maintainer confirmed 2026-11-30): module-level `_ARGS_HASH` constants, following the pattern of `tests/agent/test_mcp_call_recovery.py`. Both target modules already define the constant with the value the persisted-row path uses, so the change is one added argument per helper.
+- Fixture sourcing decision (maintainer confirmed 2026-11-30): the module-level `_ARGS_HASH` constants. Step 3a (20261201) checked the cited precedent `tests/agent/test_mcp_call_recovery.py` and found it is not a precedent for a fixture literal — that module never constructs `ToolCallState` (its `_row()` helper reads a row through the store, and its `args_hash` value comes from `_canonical_args_hash()` passed to `record_tool_call()`). The decision stands on its own evidence: both target modules already define `_ARGS_HASH` with the value their own child-side write path uses, so the fixture sources the same constant; the change is one added argument per helper.
 - Step 2 resolved the Issue's `resolve_state` question against `scripts/agent/mcp_call_recovery.py`: the resolver consults only `row.idempotency_key`, so the fixture value is inert for resolution behavior; the minimal change stands.
 - Consumer scan (Step 3): no module imports either test module; the import pattern found only within-file imports, so no other call site needs updating.
 - Path A: direct verification of the two target files and their immediate dependencies only.
@@ -100,7 +100,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
 |---|---|---|---|
-| `tests/integration/test_call_state_matrix_across_processes.py` | Integration (cross-process) | `uv run pytest tests/integration/test_call_state_matrix_across_processes.py tests/integration/test_call_state_crash_injection_across_processes.py -q` | 34 passed, exit 0 (AC-001) |
+| `tests/integration/test_call_state_matrix_across_processes.py` | Integration (cross-process) | `uv run pytest tests/integration/test_call_state_matrix_across_processes.py tests/integration/test_call_state_crash_injection_across_processes.py -q` | 22 passed, exit 0 (AC-001) |
 | Both target files | Diff-scope check | `git status --short` and `git diff` | only the two target rows changed (AC-002) |
 | Full suite | Integration | `uv run pytest` | no new failure attributable to this change (AC-003) |
 
@@ -117,8 +117,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | matrix `_state_row()` gains `args_hash` (`tests/integration/test_call_state_matrix_across_processes.py`) | Pending | — | — | REQ-001 |
-| 2 | crash `_state_row()` gains `args_hash` (`tests/integration/test_call_state_crash_injection_across_processes.py`) | Pending | — | — | REQ-002 |
+| 1 | matrix `_state_row()` gains `args_hash` (`tests/integration/test_call_state_matrix_across_processes.py`) | In Progress | — | — | REQ-001 |
+| 2 | crash `_state_row()` gains `args_hash` (`tests/integration/test_call_state_crash_injection_across_processes.py`) | In Progress | — | — | REQ-002 |
 | 3 | diff-scope check and targeted plus full-suite runs | Pending | — | — | REQ-003 |
 
 ### Blocker Log
@@ -129,7 +129,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-145130_01_tests_integration_test_call_state_matrix_across_processes.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-145130_02_tests_integration_test_call_state_crash_injection_across_processes.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,7 +147,9 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Issue Required Changes; `_state_row()` lines 179-186 lacking `args_hash` (checked in Step 2) | `tests/integration/test_call_state_matrix_across_processes.py` | 1 | AC-001, AC-002 | targeted pytest run (AC-001) | Confirmed by repository evidence |
-| REQ-002 | Issue Required Changes; `_state_row()` lines 198-205 lacking `args_hash` (checked in Step 2) | `tests/integration/test_call_state_crash_injection_across_processes.py` | 2 | AC-001, AC-002 | targeted pytest run (AC-001) | Confirmed by repository evidence |
+| REQ-001 | Issue Required Changes; `_state_row()` lines 179-190 lacking `args_hash` (checked in Step 2, re-verified 20261201) | `tests/integration/test_call_state_matrix_across_processes.py` | 1 | AC-001, AC-002 | targeted pytest run (AC-001) | Confirmed by repository evidence |
+| REQ-002 | Issue Required Changes; `_state_row()` lines 198-209 lacking `args_hash` (checked in Step 2, re-verified 20261201) | `tests/integration/test_call_state_crash_injection_across_processes.py` | 2 | AC-001, AC-002 | targeted pytest run (AC-001) | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints (test-side only, no weakened assertions) | `tests/integration/test_call_state_matrix_across_processes.py` | 3 | AC-002, AC-003 | diff-scope check plus full suite (AC-003) | Confirmed by repository evidence |
 | REQ-003 | Issue Constraints (test-side only, no weakened assertions) | `tests/integration/test_call_state_crash_injection_across_processes.py` | 3 | AC-002, AC-003 | diff-scope check plus full suite (AC-003) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-145130 -->
