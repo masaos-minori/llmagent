@@ -154,8 +154,8 @@ separate scope-of-record.
 | `tools/TOOL_DESCRIPTIONS.md` | Modify | Low: read by `tools/find_tool.py` and `tools/check_tool_descriptions_sync.py` | 113 | High (single author) | not applicable (rsynced) |
 
 ## Design
-- **Order of changes**: callers first (Phase 1) while both tools still work, then the code removal and its tests in one release unit (Phases 2 and 3), then the documentation (Phase 4). No phase leaves a dangling reference to the removed commands except inside the release unit.
-- **Why a release unit**: removing the commands (Phase 2) makes the stage tool's own `list` and `show` tests fail until Phase 3 removes them, and the module-size gate needs the baseline row that Phase 2 also carries; the two phases cannot be validated alone.
+- **Order of changes**: callers first (Phase 1) while both tools still work, then the code removal and its tests in one release unit (Phases 2 and 3), then the documentation (Phase 4). No phase leaves a dangling reference to the removed commands except inside a release unit.
+- **Why release units**: the gate row and the rule row of Phase 1 are a drift-checked pair (unit `gate-rule-pair`). Removing the commands (Phase 2) makes the stage tool's own `list` and `show` tests fail until Phase 3 removes them, and the module-size gate needs the baseline row that Phase 2 also carries; the two phases cannot be validated alone.
 - **Gate and rule pair**: the drift check compares the Run cell of the `rules/tool-gates.md` row with the gate command by checker id (`view_workitem:list`), so Phase 1 changes both together. The gate keeps its placeholders (`<kind>`, `<status>`), so it stays hidden from the default summary as before.
 - **Names that stay in the stage tool**: `MoveResult`, `move_to_done`, `parse_execution_status_rows`, `EXECUTION_STATUS_HEADING`, `build_parser`, `_get_workitem_files`, `_get_status_from_file`, and the remaining `cmd_*`. The table-printing helpers (`build_table_header_line`, `build_table_separator_line`, `build_data_row_line`) and `parse_execution_status_table` are imported by the stage tool only for `show`; tests that need them import them from `tools/_workitem_status_table.py`.
 - **Consumer scan** (`scan_change_consumers.py --seed cmd_list`, `--seed cmd_show`, `--seed cmd_list_order`, `--seed _get_workitem_files`, `--seed _get_status_from_file`): the direct consumers of `cmd_list`, `cmd_show`, and `cmd_list_order` are the stage tool and its two test modules (the viewer's own `cmd_show` is a different function); the helpers `_get_workitem_files` and `_get_status_from_file` are used only inside the stage tool, by `cmd_detect_stale` as well. Other modules: `not affected: they import only names that stay`.
@@ -189,6 +189,7 @@ match the table's row order.
    - [ ] No deploy step: no file under `scripts/` or `config/` changes, so `skills/deploy/SKILL.md` is not involved.
 
 ### Release units
+**Unit**: gate-rule-pair | **Phases**: 1 | **Reason**: the gate table in `tools/_validation_gate_defs.py` and the `rules/tool-gates.md` row are compared by the drift check, so after one of the two rows is changed the drift test fails until the other is, and the two procedures cannot be validated alone.
 **Unit**: stage-read-removal | **Phases**: 2, 3 | **Reason**: removing the `list` and `show` commands in Phase 2 makes the stage tool's own tests of them fail until Phase 3 removes those tests, and the module-size gate needs the baseline row Phase 2 also removes, so the two phases cannot be validated alone.
 
 ## Validation plan
@@ -219,10 +220,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the callers to the viewer: the gate, the rule row, and the pre-flight bullet | Pending | — | — | |
-| 2 | Remove the read commands from `tools/manage_workitem_stage.py` and `tools/_workitem_stage_parser.py` and the stale baseline entry | Pending | — | — | |
-| 3 | Remove the stage tests of the removed commands | Pending | — | — | |
-| 4 | Update the docstring and `tools/TOOL_DESCRIPTIONS.md`, and run the live-tree verification | Pending | — | — | |
+| 1 | Move the callers to the viewer: the gate, the rule row, and the pre-flight bullet | In Progress | — | — |  |
+| 2 | Remove the read commands from `tools/manage_workitem_stage.py` and `tools/_workitem_stage_parser.py` and the stale baseline entry | In Progress | — | — |  |
+| 3 | Remove the stage tests of the removed commands | In Progress | — | — |  |
+| 4 | Update the docstring and `tools/TOOL_DESCRIPTIONS.md`, and run the live-tree verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -232,7 +233,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-101508_01_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-101508_02_rules_tool-gates.md.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261201-101508_03_skills_code-implementation_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-101508_04_tools_manage_workitem_stage.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-101508_05_tools__workitem_stage_parser.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-101508_06_tools_check_module_size_tools_baseline.txt.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-101508_07_tests_tools_test_manage_workitem_stage.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-101508_08_tests_tools_test_manage_workitem_stage_new.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-101508_09_tools__workitem_plan_order.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-101508_10_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -264,3 +274,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Constraints | `tests/tools/test_manage_workitem_stage.py` | Phase 3 | AC-06 | Tests: regression | Explicit in issue |
 | REQ-006 | Constraints | `tests/tools/test_manage_workitem_stage_new.py` | Phase 3 | AC-06 | Tests: regression | Explicit in issue |
 | REQ-007 | Testing Expectations | `rules/tool-gates.md` | Phase 4 | AC-07 | Tests: live tree | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-101508 -->
