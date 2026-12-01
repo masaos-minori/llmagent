@@ -67,6 +67,62 @@ Source: bundle item H-01. Every claim below was re-verified against current sour
   `scripts/agent/llm_turn_runner.py` carry no Memory reference at all, although the source issue
   lists them as target areas.
 
+Re-verified at `d8f066c09a33cbc334cb83c0f587b1f2939d6bbb` (2026-12-01, `plan-to-implementation-procedure`
+Step 3a). `tools/check_evidence_freshness.py check` reports 63 cited files unchanged since the
+evidence revision, so the claims below should reproduce; four did not and are corrected in place:
+
+- `pinned` in `scripts/` is 32 files, not 15. The three-meaning rows must sum to 32: 21 files use
+  the Memory column or the memory-entry flag, 4 carry the word inside the retired key name
+  `memory_max_pinned`, 3 are the history-compression message flag, 4 are homonyms. `tests/` (61) and
+  `docs/` (16) reproduce as stated.
+- `/stats` is not Memory-free. `scripts/agent/commands/cmd_config_stats.py` reads the memory services
+  (`:31-32`, `:43-44`) and prints the memory diagnostics counters (`:92-96`, `:130-136`). Only
+  `/debug verbose` is a negative result. `/stats` is therefore a diagnostics consumer, not an owner
+  with no Memory content.
+- `deploy/init_db.sh` is a `memory_links` owner (`deploy/init_db.sh:48`), not a `memory_jsonl_dir`
+  owner; the 8 `scripts/` files for `memory_jsonl_dir` are named in the corrected symbol row.
+- The `rebuild_fts` Memory half is `scripts/agent/memory/rebuild_ops.py` and
+  `scripts/agent/memory/store.py:239`. `scripts/agent/commands/memory_rebuild_ops.py` calls
+  `rebuild_ops` but carries no `rebuild_fts` literal, so it is a consumer, not a count member.
+- Test hit counts (REQ-007) do not reproduce with the measure stated in that section; 39 of the 63
+  listed counts differed (for example `tests/agent/memory/test_memory_retriever.py` 98 against 42,
+  `tests/agent/memory/test_memory_extract.py` 14 against 0). The section now states the measure as
+  summed literal occurrences, reproducible with
+  `uv run python tools/verify_plan_symbol_counts.py plans/done/20261201-092430_amem001_memory-impact-cutover-map.md`,
+  and every listed count is replaced by the measured value.
+- REQ-007 coverage is incomplete: 95 `tests/` files contain a REQ-001 symbol, of which 42 were not
+  classified. 30 of them are homonym or path-prose hits only and are now recorded as `not affected`;
+  12 carry a real reference and are added to the classification. Six files the section had classified as
+  Rewrite are reclassified as `not affected` on meaning: `tests/agent/memory/test_snippet_filter.py` and
+  `tests/agent/memory/test_embedding_client.py` (path prose in a docstring), `tests/agent/test_history_selection_policy.py`
+  and `tests/agent/test_history_manager.py` (the compression message flag, not the Memory column), and
+  `tests/agent/test_startup.py` and `tests/agent/test_startup_prompt_setup.py` ("pinned notes" in the
+  prompt-setup docstrings). The section now names all 95: 59 with a real reference and 36 not affected.
+- REQ-008 coverage is incomplete: `docs/` measures 37 files, 33 of which the section classified. The
+  four unclassified files are RAG-half `rebuild_fts` references only and are recorded as not affected.
+- REQ-001 `scripts/` coverage: the memory-package files are named in the symbol rows by basename inside
+  `scripts/agent/memory/` or by aggregate count, so a full-path-only check reports them as unnamed. The
+  tool now matches by basename and by the aggregate phrase, and the aggregate phrase itself reproduces:
+  `pinned` measures 15 files under `scripts/agent/memory/`, matching the row. Running the tool at HEAD
+  reports no unnamed file. Six memory-package files carry only the path-prose `/memory` hit in the module
+  docstring and are `not affected`: `scripts/agent/memory/embedding_client.py`,
+  `scripts/agent/memory/fts_query.py`, `scripts/agent/memory/rrf.py`, `scripts/agent/memory/snippet_filter.py`,
+  `scripts/agent/services/config_section_reload.py`, `scripts/agent/shared/__init__.py`. The symbol section
+  states the naming convention.
+- `/memory` counts mix two things: the slash command and the package path in docstrings. Of the 40
+  `scripts/` files, 33 have only path-prose hits; the command route itself is 7 files. `tests/` is
+  28 with 16 prose-only, `docs/` is 21 with 9 prose-only. The route files are named in the corrected
+  symbol row.
+- Five citations were written as a bare file name with no directory — store.py line 240, store_impl.py
+  line 188, maintenance.py lines 601-637, pin_ops.py line 57, rag_maintenance_service.py line 50 — and do not
+  resolve as citations; each is now written as a full repository-relative path. The store call is at
+  `scripts/agent/memory/store.py:239`, not line 240, and the `rebuild_ops` branch cited as line 118 is the
+  `rebuild_vec` branch; the `rebuild_fts` branch is `scripts/agent/memory/rebuild_ops.py:116`.
+  `scripts/db/store_impl.py` has three `pinned = 0` guards (`scripts/db/store_impl.py:188`, `:198`, `:225`) plus
+  the docstring mention at `:216`; the two-row citation undercounted them.
+- The fence test's cited ranges are `MEMORY_ROUTE_MARKERS` `:60`, `MEMORY_ROUTE_HANDLERS` `:61-66`,
+  `LEGACY_TOKEN_OWNERS` `:67-89`; `:60-76` and `:77-97` as first written do not resolve.
+
 ## Problem
 Removing legacy modules before every call site, startup and shutdown dependency, and generated
 reference is known can leave unresolved imports, broken startup or shutdown, stale configuration,
@@ -136,7 +192,7 @@ Files read to build the map, none of them modified by this Plan.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | `SHARED-003` (`:174-198`) is the canonical per-file inventory of the four coupled layers and the three age-deletion sites; this Plan reconciles with it instead of duplicating it | REQ-001, REQ-002 |
-| `tests/tools/test_legacy_memory_surface_inventory.py` | The fence test enumerations (`SCAN_ROOTS` `:29`, `LEGACY_TOKENS` `:33-38`, `SESSION_MEMORY_DDL_ITEMS` `:40-46`, `LEGACY_MEMORY_MODULES` `:48-54`, `RETIRED_CONFIG_KEYS` `:55-59`, `MEMORY_ROUTE_MARKERS` / `MEMORY_ROUTE_HANDLERS` `:60-76`, `LEGACY_TOKEN_OWNERS` `:77-97`) define the recorded owner set; its scan roots exclude `tests/` and `docs/` | REQ-002, REQ-007, REQ-009 |
+| `tests/tools/test_legacy_memory_surface_inventory.py` | The fence test enumerations (`SCAN_ROOTS` `:29`, `LEGACY_TOKENS` `:33-38`, `SESSION_MEMORY_DDL_ITEMS` `:40-46`, `LEGACY_MEMORY_MODULES` `:48-54`, `RETIRED_CONFIG_KEYS` `:55-59`, `MEMORY_ROUTE_MARKERS` `tests/tools/test_legacy_memory_surface_inventory.py:60`, `MEMORY_ROUTE_HANDLERS` `tests/tools/test_legacy_memory_surface_inventory.py:61-66`, `LEGACY_TOKEN_OWNERS` `tests/tools/test_legacy_memory_surface_inventory.py:67-89`) define the recorded owner set; its scan roots exclude `tests/` and `docs/`. The ranges as first written (`:60-76`, `:77-97`) do not resolve at `d8f066c` and are corrected here | REQ-002, REQ-007, REQ-009 |
 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | Decision Detail 23 (retention), 24 (Repository Context and Episodic Memory as the only memory model), 27 (the gate), INV-20 to INV-22 | REQ-002, REQ-009 |
 | `scripts/db/schema_sql.py` | Session memory DDL: `memories` (`:100-118`), `memories_fts` (`:119-124`), `memory_links` (`:125-129`), `memories_vec` (`:142-146`), `semantic` CHECK alternative (`:102`), `pinned` column (`:115`) | REQ-004 |
 | `scripts/db/create_schema.py` | Validate-first gate and fingerprint check (`:29`, `:54`, `:70`) | REQ-004 |
@@ -158,7 +214,7 @@ Files read to build the map, none of them modified by this Plan.
 | `scripts/agent/commands/command_defs_list.py` | The `/memory` `CommandDef` block with its subcommands (`:163-206`), plus the `/help` (`:33`), `/stats` (`:47`), `/context` (`:54`), `/reload` (`:75`), `/debug` (`:225`) definitions | REQ-005 |
 | `scripts/agent/cli_view.py` | Tab completion is built from the slash-command list passed at construction (`:73`, `:86`, `:104`) | REQ-005 |
 | `scripts/agent/commands/cmd_context.py` | `/context` handler (`:51`) and the `Memory layer` status line (`:93`) | REQ-005 |
-| `scripts/agent/commands/cmd_config_stats.py` | `/stats` handler (`:106`); no Memory reference found in the file | REQ-005 |
+| `scripts/agent/commands/cmd_config_stats.py` | `/stats` handler (`scripts/agent/commands/cmd_config_stats.py:106`); reads the Memory services and prints the memory counters (`scripts/agent/commands/cmd_config_stats.py:31-32`, `:43-44`, `:92-96`, `:130-136`) — not a negative result | REQ-005 |
 | `scripts/agent/commands/cmd_debug.py` | `/debug verbose` handler (`:35`); no Memory reference found in the file | REQ-005 |
 | `scripts/agent/commands/cmd_config.py` | `/reload` handler (`:77`) | REQ-005 |
 | `scripts/agent/commands/cmd_config_display.py` | `LEGACY_TOKEN_OWNERS` member (`:68`); prints `memory_jsonl_dir` (`:142-171`) | REQ-002, REQ-005 |
@@ -169,7 +225,7 @@ Files read to build the map, none of them modified by this Plan.
 | `scripts/agent/memory/jsonl_store.py` | Append-only JSONL store, retired surface | REQ-002 |
 | `scripts/agent/memory/import_ops.py` | `import_from_jsonl`, retired surface | REQ-002 |
 | `scripts/agent/memory/config_path.py` | `resolve_memory_jsonl_dir`, retired surface | REQ-002 |
-| `scripts/agent/memory/rebuild_ops.py` | `rebuild_vec` (`:56`), `rebuild_fts` branch (`:118`); `store.py:240` calls it | REQ-002, REQ-004 |
+| `scripts/agent/memory/rebuild_ops.py` | `rebuild_vec` (`scripts/agent/memory/rebuild_ops.py:56`), `rebuild_fts` branch (`scripts/agent/memory/rebuild_ops.py:116`), `rebuild_vec` branch (`scripts/agent/memory/rebuild_ops.py:118`); `scripts/agent/memory/store.py:239` calls it | REQ-002, REQ-004 |
 | `scripts/agent/services/rag_maintenance_service.py` | The RAG `rebuild_fts` (`:50`) that is a feature outside Memory and must be preserved | REQ-002 |
 | `scripts/shared/types.py` | Message-level `pinned` flag (`:27`) used by history compression, not the legacy memory column | REQ-002 |
 | `scripts/agent/history_selection_policy.py` | `pinned` message handling (`:48`, `:52`, `:159`, `:167`) — history feature, not Memory | REQ-002 |
@@ -198,8 +254,8 @@ Files read to build the map, none of them modified by this Plan.
 - `REQ-004`: The Session DB lifecycle table names the schema, fingerprint, archive-and-recreate,
   backup/restore, and consistency files, and confirms archive-and-recreate is the policy.
 - `REQ-005`: The CLI table names the registry, help, completion, `/stats`, `/context`,
-  `/debug verbose`, and `/reload` owners, and states that `/stats` and `/debug` carry no Memory
-  reference.
+  `/debug verbose`, and `/reload` owners, states that `/debug verbose` carries no Memory reference, and
+  states that `/stats` does read the Memory services and print the memory counters.
 - `REQ-006`: The manifest (`registry/manifests/memory_api.yaml`) and the generator
   (`tools/generate_reference_table.py`) are named, with the generated document identified.
 - `REQ-007`: Every test file with a legacy-surface reference is classified, and every test that pins
@@ -265,7 +321,15 @@ fence and `SHARED-003` do not cover: runtime call sites, CLI owners, manifests a
 classification, documentation classification, and the cutover order. No removal row is claimed here.
 
 ### Symbol inventory (`REQ-001`, `REQ-002`)
-Counts are the number of files containing the literal, measured at `83832ebdd2f8061727afe89ebb451b7c77dfbca3`.
+Counts are the number of files containing the literal, measured with `rg -l -F <symbol> <root>` at
+`83832ebdd2f8061727afe89ebb451b7c77dfbca3`, reproducible with
+`uv run python tools/verify_plan_symbol_counts.py plans/done/20261201-092430_amem001_memory-impact-cutover-map.md`.
+The Classification column names memory-package files by basename inside `scripts/agent/memory/` or by
+aggregate count; the tool matches a measured file by full path, by basename, or by an aggregate count
+phrase in the row that names the symbol, and it verifies the aggregate phrase itself. Meaning-split rows
+(`rebuild_fts` halves, the four `pinned` meanings) are reported as skipped because the measure is per
+symbol, not per meaning. Running the tool at HEAD reproduces every count in this table, verifies the
+`15 files under scripts/agent/memory/` phrase for `pinned`, and reports no unnamed file.
 
 | Symbol | scripts/ | tests/ | docs/ | Classification |
 |---|---|---|---|---|
@@ -273,21 +337,23 @@ Counts are the number of files containing the literal, measured at `83832ebdd2f8
 | `SourceType` | 5 | 8 | 1 | replace with Episodic Memory — provenance retained in `types.py`, `extract.py`, `ingestion.py`, `mapper.py`, `__init__.py` |
 | `JsonlMemoryStore` | 6 | 9 | 3 | delete — `jsonl_store.py` plus its consumers `import_ops.py`, `ingestion.py`, `memory_data_ops.py`, `factory.py`, `__init__.py` |
 | `import_from_jsonl` | 3 | 6 | 1 | delete |
-| `memory_jsonl_dir` | 8 | 14 | 3 | delete — `config_path.py`, `config/agent.toml:90`, `config_dataclasses.py`, `config_section_builders.py`, `config_validators.py`, `config_field_registry.py`, `cmd_config_display.py`, `deploy/init_db.sh` |
-| `rebuild_fts` — Memory half | 2 | 3 | 1 | delete — `scripts/agent/memory/rebuild_ops.py`, `scripts/agent/commands/memory_rebuild_ops.py` |
-| `rebuild_fts` — RAG half | 3 | 8 | 7 | retain as shared SQLite infrastructure — `rag_maintenance_service.py:50`, `rag_consistency.py:214,232`, `cmd_session.py:178,184,441`; a feature outside Memory, preserved |
+| `memory_jsonl_dir` | 8 | 14 | 3 | delete — the 8 `scripts/` files are `scripts/agent/memory/config_path.py`, `scripts/agent/memory/jsonl_store.py`, `scripts/agent/factory.py`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/commands/cmd_config_display.py`, `scripts/agent/commands/memory_data_ops.py`, `scripts/agent/commands/memory_rebuild_ops.py`. `config/agent.toml:90` is outside the `scripts/` count. `config_validators.py` and `config_field_registry.py` hold `memory_max_pinned`, not this key; `deploy/init_db.sh:48` is a `memory_links` owner, not a `memory_jsonl_dir` owner |
+| `rebuild_fts` — Memory half | 2 | 3 | 1 | delete — `scripts/agent/memory/rebuild_ops.py` and `scripts/agent/memory/store.py:239`. `scripts/agent/commands/memory_rebuild_ops.py` is a consumer through `rebuild_ops`, not a literal member of this count |
+| `rebuild_fts` — RAG half | 3 | 8 | 7 | retain as shared SQLite infrastructure — `scripts/agent/services/rag_maintenance_service.py:50`, `scripts/db/rag_consistency.py:214,232`, `scripts/agent/commands/cmd_session.py:178,184,441`; a feature outside Memory, preserved |
 | `rebuild_vec` | 2 | 1 | 3 | delete the legacy index rebuild; the `sqlite-vec` load itself stays as Episodic Vector support (Decision Details 9 and 24) |
 | `memory_max_pinned` | 7 | 10 | 4 | delete — retired key (`config/agent.toml:101`) |
 | `memory_retention_days` | 5 | 8 | 4 | replace with state-aware retention — amem005 |
-| `prune_old_memories` | 3 | 3 | 4 | replace with state-aware retention — amem005; the three age-purge sites are `store_impl.py:177-213`, `store_protocols.py:144-154,157-170`, `maintenance.py:601-637` |
-| `pin_memory` / `unpin_memory` | 0 | 0 | 0 | not affected: no match anywhere in the repository — the real names are `pin()` at `pin_ops.py:57` and `unpin` |
+| `prune_old_memories` | 3 | 3 | 4 | replace with state-aware retention — amem005; the three age-purge sites are `scripts/db/store_impl.py:177-213`, `scripts/db/store_protocols.py:144-154,157-170`, `scripts/db/maintenance.py:601-637` |
+| `pin_memory` / `unpin_memory` | 0 | 0 | 0 | not affected: no match anywhere in the repository — the real names are `pin()` at `scripts/agent/memory/pin_ops.py:57` and `unpin` |
 | `unpin` | 9 | 10 | 3 | delete |
-| `pinned` — Memory column | 15 | 61 | 16 | delete with the four layers |
+| `pinned` — all meanings | 32 | 61 | 16 | the four meaning rows below account for the 32 `scripts/` files; the `tests/` and `docs/` counts are totals. In `tests/` the meanings resolve file by file in the Test classification section: 59 files carry a real reference and 36 are homonym or path-prose only |
+| `pinned` — Memory column and the memory-entry flag | 21 | — | — | delete with the four layers — 15 files under `scripts/agent/memory/`, the 4 command files `scripts/agent/commands/cmd_memory.py`, `scripts/agent/commands/command_defs_list.py`, `scripts/agent/commands/memory_data_ops.py`, `scripts/agent/commands/memory_status.py`, and the 2 DB files `scripts/db/schema_sql.py:115`, `scripts/db/store_impl.py:188,198,225` |
+| `pinned` — inside the retired key name `memory_max_pinned` | 4 | — | — | delete as a retired key — `scripts/agent/config_dataclasses.py:232`, `scripts/agent/config_section_builders.py:216`, `scripts/agent/services/config_field_registry.py:43,250`, `scripts/agent/services/config_validators.py:283` |
 | `pinned` — message flag for history compression | 3 | — | — | retain as a feature outside Memory — `scripts/shared/types.py:27`, `scripts/agent/message_schema.py:31-34`, `scripts/agent/history_selection_policy.py:48,52,159,167` |
 | `pinned` — homonyms | 4 | — | — | not affected: connection/address pinning (`scripts/mcp_servers/bounded_fetch.py`, `scripts/mcp_servers/web_search/search_provider.py`, `scripts/rag/ingestion/crawler_utils.py`) and compare-and-swap wording (`scripts/agent/workflow/state_store.py:271`) |
 | `write_semantic` | 1 | 1 | 0 | delete — `scripts/agent/memory/ingestion.py`, `tests/agent/memory/test_memory_layer.py` |
 | `write_episodic` | 1 | 1 | 0 | replace with Episodic Memory — same two files |
-| `/memory` | 40 | 28 | 21 | delete the route; the status half moves to diagnostics (amem007) |
+| `/memory` | 40 | 28 | 21 | delete the route; the status half moves to diagnostics (amem007). The count is a literal match and mixes the slash command with the package path in docstrings: 33 of the 40 `scripts/` files are path-prose only, so the route itself is 7 files — `scripts/agent/commands/cmd_memory.py`, `command_defs_list.py`, `enums.py`, `memory_data_ops.py`, `memory_rebuild_ops.py`, `registry.py`, plus the comment at `scripts/db/schema_sql.py:83` that names the command; `tests/` is 28 with 16 prose-only, `docs/` is 21 with 9 prose-only |
 | `memory_links` | 5 | 11 | 5 | decision pending amem003 (`SHARED-003` recommended action) |
 
 ### Runtime call sites (`REQ-003`)
@@ -324,7 +390,7 @@ schema, which is the policy `recovery_drill.py` already implements.
 | registry | `scripts/agent/commands/registry.py` (`:17`, `:36`, `:61`) | dispatches `/memory` to `cmd_memory.py` |
 | help | `scripts/agent/commands/registry.py:98` `_cmd_help`, reading `scripts/agent/commands/command_defs_list.py` | the `/memory` `CommandDef` block (`:163-206`) and its help string |
 | completion | `scripts/agent/cli_view.py` (`:73`, `:86`, `:104`), fed the slash-command list at construction | completion is derived from `command_defs_list.py`, so removing the `/memory` `CommandDef` removes completion automatically — no separate completion owner |
-| `/stats` | `scripts/agent/commands/cmd_config_stats.py:106` | `N/A: no Memory reference found in the file` |
+| `/stats` | `scripts/agent/commands/cmd_config_stats.py:106` `_cmd_stats` | not a negative result as first written: reads the Memory services — the embedding circuit breaker (`scripts/agent/commands/cmd_config_stats.py:31-32`) and the FTS fallback count (`scripts/agent/commands/cmd_config_stats.py:43-44`) — and prints the memory counters (`scripts/agent/commands/cmd_config_stats.py:92-96`, `:130-136`). Move to diagnostics with `amem007` |
 | `/context` | `scripts/agent/commands/cmd_context.py:51` | prints the `Memory layer` status line (`:93`) via `scripts/agent/services/context_view.py:130` `_format_memory_status` |
 | `/debug verbose` | `scripts/agent/commands/cmd_debug.py:35` | `N/A: no Memory reference found in the file` |
 | `/reload` | `scripts/agent/commands/cmd_config.py:77` | reloads the `memory` section through `scripts/agent/services/config_reload.py:105` |
@@ -343,51 +409,101 @@ schema, which is the policy `recovery_drill.py` already implements.
   `tools/generate_reference_table.py --check` fails if the code and the block drift.
 
 ### Test classification (`REQ-007`)
-Counts are the number of legacy-surface literal hits in the file at the evidence revision. The
-classification is by the module the test targets.
+Counts are the summed literal occurrences of the REQ-001 symbol set in the file, measured with
+`rg -o -F <symbol> <file> | wc -l` summed over the 18 symbols at the Plan's Evidence revision
+`83832ebdd2f8061727afe89ebb451b7c77dfbca3`; HEAD `d8f066c09a33cbc334cb83c0f587b1f2939d6bbb` reproduces
+the same values because `uv run python tools/check_evidence_freshness.py check` reports every cited file
+unchanged. Reproduce with
+`uv run python tools/verify_plan_symbol_counts.py plans/done/20261201-092430_amem001_memory-impact-cutover-map.md`.
+A count of 0 means the file carries no REQ-001 literal and is classified by the module it targets.
+The classification is by the module the test targets. The counts as first written did not reproduce
+and are replaced by the measured values.
 
 Remove — the test targets a legacy-only module:
-- `tests/agent/memory/test_jsonl_store.py` (42), `tests/agent/memory/test_import_ops.py` (34),
-  `tests/agent/memory/test_memory_jsonl.py` (38), `tests/agent/memory/test_config_path.py` (12)
-- `tests/agent/commands/test_memory_data_ops.py` (41), `tests/agent/commands/test_memory_consistency.py` (39),
-  `tests/agent/commands/test_cmd_memory.py` (23), `tests/agent/commands/test_agent_cmd_memory.py` (33),
-  `tests/agent/commands/test_memory_status.py` (17), `tests/agent/commands/test_memory_rebuild_guard.py` (11)
+- `tests/agent/memory/test_jsonl_store.py` (35), `tests/agent/memory/test_import_ops.py` (33),
+  `tests/agent/memory/test_memory_jsonl.py` (31), `tests/agent/memory/test_config_path.py` (15)
+- `tests/agent/commands/test_memory_data_ops.py` (39), `tests/agent/commands/test_memory_consistency.py` (45),
+  `tests/agent/commands/test_cmd_memory.py` (23), `tests/agent/commands/test_agent_cmd_memory.py` (41),
+  `tests/agent/commands/test_memory_status.py` (18), `tests/agent/commands/test_memory_rebuild_guard.py` (11)
 
 Rewrite — the test mixes a retained module with legacy assertions:
-- `tests/agent/memory/test_memory_retriever.py` (98), `tests/agent/memory/test_memory_store.py` (60),
-  `tests/agent/memory/test_memory_layer.py` (44), `tests/agent/memory/test_memory_types.py` (26),
-  `tests/agent/memory/test_regression_memory_branch.py` (21), `tests/agent/memory/test_memory_extract.py` (14),
-  `tests/agent/memory/test_mapper.py` (12), `tests/agent/memory/test_memory_vec_session.py` (12),
-  `tests/agent/memory/test_memory_injection_security.py` (20), `tests/agent/memory/test_memory_docs_examples.py` (4),
-  `tests/agent/memory/test_snippet_filter.py` (1), `tests/agent/memory/test_embedding_client.py` (1)
-- `tests/agent/test_agent_factory.py` (7), `tests/agent/test_config_builders.py` (23),
-  `tests/agent/test_config_dataclasses.py` (15), `tests/agent/test_removed_config_keys_rejected.py` (12),
-  `tests/agent/test_regression_jsonl_config.py` (25), `tests/agent/test_session_memory_boundary.py` (4),
-  `tests/agent/test_startup_prompt_setup.py` (2), `tests/agent/test_startup.py` (2),
-  `tests/agent/test_history_selection_policy.py` (11), `tests/agent/test_history_manager.py` (2)
-- `tests/agent/commands/test_cmd_registry_note_removal.py` (10) — pins `len(memory_cmds) == 1` at `:158`
-  and is the assertion that fails first when the route is removed
+- `tests/agent/memory/test_memory_retriever.py` (42), `tests/agent/memory/test_memory_store.py` (50),
+  `tests/agent/memory/test_memory_layer.py` (27), `tests/agent/memory/test_memory_types.py` (22),
+  `tests/agent/memory/test_regression_memory_branch.py` (3), `tests/agent/memory/test_memory_extract.py` (0),
+  `tests/agent/memory/test_mapper.py` (10), `tests/agent/memory/test_memory_vec_session.py` (12),
+  `tests/agent/memory/test_memory_injection_security.py` (7), `tests/agent/memory/test_memory_docs_examples.py` (2)
+- `tests/agent/test_agent_factory.py` (8), `tests/agent/test_config_builders.py` (21),
+  `tests/agent/test_config_dataclasses.py` (18), `tests/agent/test_removed_config_keys_rejected.py` (0),
+  `tests/agent/test_regression_jsonl_config.py` (26), `tests/agent/test_session_memory_boundary.py` (3)
+- `tests/agent/commands/test_cmd_registry_note_removal.py` (10) — pins `len(memory_cmds) == 1` at `tests/agent/commands/test_cmd_registry_note_removal.py:158`
+  and is the assertion that fails first when the route is removed. Of the 10, 7 are the `/memory` route and
+  3 are the `/note unpin` homonym (`:102`, `:103`, `:106`)
 - `tests/agent/commands/test_command_def_sync.py` (3), `tests/agent/commands/test_command_defs.py` (1),
-  `tests/agent/commands/test_command_arg_parsing.py` (2), `tests/agent/commands/test_agent_cmd_config.py` (7),
-  `tests/agent/commands/test_agent_cmd_context.py` (2), `tests/agent/commands/test_cmd_config_char.py`
-- `tests/agent/services/test_config_reload.py` (2), `tests/agent/services/test_config_reload_parity.py` (8),
-  `tests/agent/services/test_config_reload_transaction.py`, `tests/agent/_config_test_defaults.py` (2)
-- `tests/db/test_db_store_impl.py` (19), `tests/db/test_db_maintenance.py` (15),
-  `tests/db/test_create_schema.py` (5), `tests/db/test_session_consistency.py` (4),
-  `tests/db/test_schema_validation_per_database.py` (1), `tests/db/test_recovery_drill.py` (2),
-  `tests/db/test_db_recovery.py` (1)
-- `tests/integration/test_session_sqlite.py` (11), `tests/integration/test_session_recovery.py` (7),
-  `tests/integration/test_standard_config_integration.py` (6), `tests/integration/test_agent_integration.py` (6),
-  `tests/integration/test_rag_llm_integration.py` (5)
-- `tests/tools/test_legacy_memory_surface_inventory.py` (45) — its own docstring states it is deleted
+  `tests/agent/commands/test_command_arg_parsing.py` (2), `tests/agent/commands/test_agent_cmd_config.py` (8),
+  `tests/agent/commands/test_agent_cmd_context.py` (0), `tests/agent/commands/test_cmd_config_char.py` (0)
+- `tests/agent/services/test_config_reload.py` (3), `tests/agent/services/test_config_reload_parity.py` (12),
+  `tests/agent/services/test_config_reload_transaction.py` (0), `tests/agent/_config_test_defaults.py` (3)
+- `tests/db/test_db_store_impl.py` (19), `tests/db/test_db_maintenance.py` (13),
+  `tests/db/test_create_schema.py` (3), `tests/db/test_session_consistency.py` (3),
+  `tests/db/test_schema_validation_per_database.py` (0), `tests/db/test_recovery_drill.py` (1),
+  `tests/db/test_db_recovery.py` (0)
+- `tests/integration/test_session_sqlite.py` (8), `tests/integration/test_session_recovery.py` (3),
+  `tests/integration/test_standard_config_integration.py` (7), `tests/integration/test_agent_integration.py` (6),
+  `tests/integration/test_rag_llm_integration.py` (6)
+- `tests/tools/test_legacy_memory_surface_inventory.py` (47) — its own docstring states it is deleted
   in the same commit that removes the four layers it enumerates
+- `tests/deploy/test_init_db_schema_gate.py` (1, `memory_links` at `tests/deploy/test_init_db_schema_gate.py:166`) —
+  rewrite if the schema gate enumerates the table; the table itself is pending amem003
+- `tests/test_production_isolation.py` (1, `memory_jsonl_dir` at `tests/test_production_isolation.py:52`) —
+  rewrite, the key it asserts is retired
+- `tests/shared/test_config_field_types.py` (1, `memory_max_pinned` at `tests/shared/test_config_field_types.py:104`) —
+  rewrite, the retired key is used as a `strict_int` case
+- `tests/tools/test_check_command_contracts.py` (1, `/memory` at `tests/tools/test_check_command_contracts.py:155`) —
+  rewrite, it asserts the route is not contract-exempt
 
 Retain — shared SQLite infrastructure and features outside Memory:
-- `tests/agent/services/test_rag_maintenance_persistence.py`, `tests/db/test_rag_consistency.py`,
-  `tests/db/test_sqlite_helper.py`, `tests/shared/test_schema_fingerprint.py`,
-  `tests/rag/test_fts_sync.py`, `tests/rag/test_fts_fallback.py`
-- `tests/docs/test_command_docs_sync.py` (2) — retained as a documentation-sync guard; it re-runs after
+- `tests/agent/services/test_rag_maintenance_persistence.py` (4), `tests/db/test_rag_consistency.py` (1),
+  `tests/db/test_sqlite_helper.py` (0), `tests/shared/test_schema_fingerprint.py` (0),
+  `tests/rag/test_fts_sync.py` (9), `tests/rag/test_fts_fallback.py` (0)
+- `tests/agent/commands/test_agent_cmd_session.py` (7), `tests/agent/services/test_rag_index_integrity.py` (5),
+  `tests/agent/test_startup_severity_classification.py` (2), `tests/test_chunks_fts_invariant_lint.py` (1),
+  `tests/tools/test_check_chunks_fts_invariant.py` (3) — all `rebuild_fts` hits are the RAG half, not Memory
+- `tests/agent/commands/test_removed_commands.py` (1) — asserts `/db rebuild-fts` is not registered; removing the
+  Memory half does not change the assertion
+- `tests/tools/test_check_docs_consistency_checks.py` (1) and `tests/tools/test_generate_reference_table.py` (5) —
+  `not affected` as tests: the hits are synthetic fixtures, not the live route or the live manifest
+- `tests/docs/test_command_docs_sync.py` (3) — retained as a documentation-sync guard; it re-runs after
   the docs and command defs are updated at the cutover
+
+Coverage — `tests/` measures 95 files with a REQ-001 symbol, and the classification now names all 95:
+59 carry a real reference to the legacy surface (the Remove, Rewrite, and Retain blocks above) and 36 carry
+only homonym, path-prose, or synthetic-fixture hits and are `not affected`. A further 10 files measure 0
+under this measure and are classified by the module they target, as stated in the blocks above.
+
+Not affected — homonym, path-prose, or fixture-only hits:
+- Path prose in the module docstring: `tests/agent/memory/test_snippet_filter.py` (1) and
+  `tests/agent/memory/test_embedding_client.py` (1)
+  `tests/agent/test_history_selection_policy.py` (11) and `tests/agent/test_history_manager.py` (2) — the
+  compression message flag, matching `scripts/agent/history_selection_policy.py` and `scripts/shared/types.py:27`;
+  `tests/agent/test_startup_prompt_setup.py` (2) and `tests/agent/test_startup.py` (4) — "pinned notes" in the
+  prompt-setup docstrings, not the Memory column
+- `pinned` as "the value is pinned in the test", `unpin` as an unrelated verb, or `/memory` inside a
+  `tests/agent/memory/...` path in a docstring: `tests/agent/commands/test_cmd_mcp.py`, `tests/agent/test_http_lifecycle.py`,
+  `tests/agent/test_http_lifecycle_health_check.py`, `tests/agent/test_llm_turn_executor.py`,
+  `tests/agent/test_orchestrator.py`, `tests/agent/test_secrets_masker.py`, `tests/agent/test_startup_mcp_starter.py`,
+  `tests/agent/test_tool_runner.py`, `tests/deploy/test_init_db_eventbus_schema.py`,
+  `tests/eventbus/test_eventbus_schema_version.py`, `tests/integration/test_orchestrator_integration.py`,
+  `tests/mcp_servers/cicd/test_cicd_audit.py`, `tests/mcp_servers/cicd/test_cicd_health_posture.py`,
+  `tests/mcp_servers/cicd/test_cicd_mcp_service.py`, `tests/mcp_servers/cicd/test_cicd_models.py`,
+  `tests/mcp_servers/cicd/test_cicd_server_endpoints.py`,
+  `tests/mcp_servers/cicd/test_service_github_actions_composite.py`,
+  `tests/mcp_servers/cicd/test_service_github_actions_error_edges.py`,
+  `tests/mcp_servers/github/test_github_mapper.py`, `tests/mcp_servers/github/test_github_request_validation.py`,
+  `tests/mcp_servers/mdq/test_mdq_model_usage.py`, `tests/mcp_servers/mdq/test_mdq_search_cancellation.py`,
+  `tests/mcp_servers/mdq/test_mdq_tool_schema.py`, `tests/mcp_servers/mdq/test_parser.py`,
+  `tests/mcp_servers/test_bounded_fetch.py`, `tests/mcp_servers/web_search/test_web_search_security_validation.py`,
+  `tests/rag/ingestion/test_chunk_utils.py`, `tests/tools/test_check_compat_shims.py`,
+  `tests/tools/test_check_skill_size.py`, `tests/tools/test_run_validation_gates.py`.
 
 ### Documentation classification (`REQ-008`)
 Preserve as historical documentation (never rewritten):
@@ -414,6 +530,15 @@ Update at the cutover (owned by amem009, not by this Plan):
   `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`,
   `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`, `docs/40_shared/shared_02_01_types_and_protocols-core-types.md`,
   `docs/91_security/security_01_architecture-and-trust-boundaries.md`
+
+Not affected — the four remaining `docs/` files in the measured set reference only the RAG half of
+`rebuild_fts`, never the legacy Memory surface, and are outside the amem009 docs scope:
+`docs/10_adr/adr_01_index.md`, `docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md`,
+`docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`,
+`docs/21_rag/rag_05_07-rag-index-consistency-checks.md`.
+The measured `docs/` set is 37 files with the REQ-001 symbol union, 33 of which the two lists above
+classify. `plans/done/20261128-223708_adrr010_agent-memory-schema.md` is classified above but is not in the
+`docs/` measure because it is a work item, not a document.
 
 ### Predictable fallout check
 - Module size: `not affected` — no `scripts/` or `tools/` file gains code.
@@ -502,7 +627,8 @@ bandit baseline commands were not run, and no diff-cover threshold raise applies
    - [x] Step 4: Identify the Session DB schema, fingerprint, archive-and-recreate, backup, restore, and
      consistency paths, confirming archive-and-recreate is the policy (`REQ-004`; Design section).
    - [x] Step 5: Identify the CLI registry, help, completion, `/stats`, `/context`, `/debug verbose`, and
-     `/reload` owners, including the negative results for `/stats` and `/debug` (`REQ-005`; Design section).
+     `/reload` owners, including the negative result for `/debug verbose`; the `/stats` negative result was
+     withdrawn at verification (`REQ-005`; Design section).
    - [x] Step 6: Identify the manifest and generator that produce the Memory API reference (`REQ-006`;
      Design section).
 3. **Phase 3: Test and documentation classification** — performed during drafting (no target row).
@@ -557,8 +683,10 @@ N/A: no release unit
   cutover order stated here is derived from repository evidence and does not depend on that claim.
 - **Risk**: An unverified path could still support a later destructive issue. → **Mitigation**: every
   symbol row is backed by a measured count at the evidence revision, and the negative results
-  (shutdown call sites, `/stats`, `/debug`, the three `llm_turn` and `orchestrator` files) are stated
+  (shutdown call sites, `/debug verbose`, the three `llm_turn` and `orchestrator` files) are stated
   as negative results rather than as absence claims, per `rules/ai-execution.md` Repository Tool Usage #8.
+  The `/stats` negative result is withdrawn: that route reads the Memory services, so it is an affected
+  owner, not a negative result.
 
 ## Execution Status
 
@@ -569,7 +697,7 @@ N/A: no release unit
 | 2 | Classify every reference into the six categories | Completed | 20261201-092430 | 20261201-092430 | Recorded in Design (REQ-002) |
 | 3 | Identify construction, DI, startup, shutdown, reload, session-end call sites | Completed | 20261201-092430 | 20261201-092430 | Shutdown negative result recorded (REQ-003) |
 | 4 | Identify Session DB schema, fingerprint, archive-and-recreate, backup, restore, consistency paths | Completed | 20261201-092430 | 20261201-092430 | Recorded in Design (REQ-004) |
-| 5 | Identify CLI registry, help, completion, `/stats`, `/context`, `/debug verbose`, `/reload` owners | Completed | 20261201-092430 | 20261201-092430 | Negative results for `/stats` and `/debug` recorded (REQ-005) |
+| 5 | Identify CLI registry, help, completion, `/stats`, `/context`, `/debug verbose`, `/reload` owners | Completed | 20261201-092430 | 20261201-092430 | Negative result recorded for `/debug verbose` only; the `/stats` negative result was withdrawn at verification — the route reads the Memory services (REQ-005) |
 | 6 | Identify the manifest and generator for the Memory API reference | Completed | 20261201-092430 | 20261201-092430 | Recorded in Design (REQ-006) |
 | 7 | Classify every test as remove, rewrite, or retain | Completed | 20261201-092430 | 20261201-092430 | Recorded in Design (REQ-007) |
 | 8 | Classify every document as update-at-cutover or preserve as historical | Completed | 20261201-092430 | 20261201-092430 | Recorded in Design (REQ-008) |
