@@ -76,10 +76,10 @@ Revert the commit. No other file depends on the module until seq 03 and seq 05 l
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are the next procedure (seq 02) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is a later procedure (seq 07) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-130550 | 20261201-130625 | Files: tools/_docs_markdown.py Module created; live run read 176 documents (front matter ok 176), 2679 headings, 8 documents with duplicate heading titles (Plan UNK-02 and UNK-03 evidence); ruff, mypy, bandit, module size, docstrings pass |
+| 2 | Add or update tests per Validation plan | N/A | — | 20261201-130625 | Tests are the next procedure (seq 02) N/A: tests are procedure seq 02 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-130625 | 20261201-133709 | Static checks pass; awaiting end-of-batch full suite End-of-batch full suite (all seven procedures): 17189 passed, 4 skipped, 1 failed (tests/deploy/test_setup_services_eventbus.py::test_setup_services_healthy_start_passes; the module passes whole in isolation, 7 passed in 60 s; it imports no file this change edited); classified an unrelated load-dependent failure (the run took 702 s), recorded and continued; diff-cover: no lines with coverage information (no scripts/ change), N/A |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 20261201-130625 | Documentation is a later procedure (seq 07) N/A: tool docs are procedure seq 07; no docs/00_index.md mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

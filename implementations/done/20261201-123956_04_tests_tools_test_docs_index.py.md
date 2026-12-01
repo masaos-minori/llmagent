@@ -29,7 +29,7 @@ N/A: tests of a new module.
 - `load_index`: rows with their group heading; a `+`-joined reference cell gives several `docs`; a parenthetical note is split into `note`; a non-docs path goes to `others`; the header row, the separator row, and a row with no path are skipped; a table outside the `Document References by Task` section is ignored; a missing file and a missing heading give an empty list.
 - `match_file` (new): the base name matches as a whole word (`crawler.py` matches the row naming `crawler.py` and not the row naming `web_crawler.py`); the directory part of the given path is ignored; a file named in no row gives an empty list.
 - `match_task` (new): a case-insensitive substring of the scope; an empty result when nothing matches.
-- `build_references` (new): a document named in another's `related:` shows under `related_in` of the first and `related_out` of the second; an inline link resolved against the linking document's directory gives `links_in` and `links_out`; a link with an anchor resolves to the document; an external link and a link to a non-document are not references; a backticked file name gives `mentions_in`; a `related:` entry or link naming no document is `unresolved`; a document is not listed as referring to itself.
+- `build_references` (new): a document named in another's `related:` shows under `related_in` of the first and `related_out` of the second; an inline link resolved against the linking document's directory gives `links_in` and `links_out`; a link with an anchor resolves to the document; an external link and a link to a non-document are not references; a backticked file name, and a backticked path ending in that file name, give `mentions_in`; a `related:` entry or link naming no document is `unresolved`; a document is not listed as referring to itself.
 
 ### Details
 - Build `Doc` objects through `read_doc` on files under `tmp_path` so the Front Matter parse is exercised too.
@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-130924 | 20261201-131031 | Files: tests/tools/test_docs_index.py 13 tests written |
+| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Completed | 20261201-131031 | 20261201-131031 | 13 passed (default and -p no:randomly order); taxonomy gate: no findings |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-131031 | 20261201-133709 | ruff, mypy pass; awaiting end-of-batch full suite End-of-batch full suite (all seven procedures): 17189 passed, 4 skipped, 1 failed (tests/deploy/test_setup_services_eventbus.py::test_setup_services_healthy_start_passes; the module passes whole in isolation, 7 passed in 60 s; it imports no file this change edited); classified an unrelated load-dependent failure (the run took 702 s), recorded and continued; diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

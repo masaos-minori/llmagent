@@ -210,10 +210,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/_docs_markdown.py` and its tests | In Progress | — | — |  |
-| 2 | Create `tools/_docs_index.py` and its tests | In Progress | — | — |  |
-| 3 | Create `tools/view_docs.py` and its tests | In Progress | — | — |  |
-| 4 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree smoke run | In Progress | — | — |  |
+| 1 | Create `tools/_docs_markdown.py` and its tests | Completed | — | 20261201-133744 |  |
+| 2 | Create `tools/_docs_index.py` and its tests | Completed | — | 20261201-133744 |  |
+| 3 | Create `tools/view_docs.py` and its tests | Completed | — | 20261201-133744 |  |
+| 4 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree smoke run | Completed | — | 20261201-133744 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -223,13 +223,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-123956_01_tools__docs_markdown.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-123956_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-123956_03_tools__docs_index.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-123956_04_tests_tools_test_docs_index.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-123956_05_tools_view_docs.py.md | 3,4 | Procedure | Pending | — | — |
-| implementations/20261201-123956_06_tests_tools_test_view_docs.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-123956_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-123956_01_tools__docs_markdown.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-123956_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-123956_03_tools__docs_index.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-123956_04_tests_tools_test_docs_index.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-123956_05_tools_view_docs.py.md | 3,4 | Procedure | Completed | — | — |
+| implementations/20261201-123956_06_tests_tools_test_view_docs.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-123956_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
