@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the module-size gate named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-112643 | 20261201-112643 | Files: tools/check_module_size_tools_baseline.txt Entry manage_workitem_stage.py removed; the file is 21198 B, under the 24576 B gate |
+| 2 | Run the module-size gate named in `rules/tool-gates.md` "When to run which tool" | Completed | 20261201-112643 | 20261201-112643 | check_module_size.py: STALE BASELINE ENTRIES before the edit, OK after |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

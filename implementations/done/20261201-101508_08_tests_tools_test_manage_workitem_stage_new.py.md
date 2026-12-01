@@ -60,9 +60,9 @@ Revert the commit, together with seq 04 to seq 07 (the same unit).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the remaining tests of the module and the taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-112643 | 20261201-112643 | Files: tests/tools/test_manage_workitem_stage_new.py TestList and TestShow removed (31 -> 24 tests); TestSetStatusWithNotes onward restored after an over-cut and verified by diff |
+| 2 | Run the remaining tests of the module and the taxonomy gate per Validation plan | Completed | 20261201-112643 | 20261201-112643 | Remaining tests pass (24 collected), taxonomy gate: no findings |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-112643 | 20261201-112643 | ruff pass. End-of-batch full suite (Unit B and seq 09, 10 together): 17077 passed (19 fewer than before = the removed tests), 4 skipped, 2 failed (tests/mcp_servers/git test_check_repo_path_equivalence, tests/eventbus test_health_ok 503); both directories pass whole in isolation (661 passed), none import a file this change edited; classified unrelated load-dependent failures (run 724 s), recorded and continued; diff-cover N/A (no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

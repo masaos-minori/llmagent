@@ -197,46 +197,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of days since archive to consider recent (default: 7)",
     )
 
-    # list: list workitems by status/kind
-    list_parser = subparsers.add_parser(
-        "list",
-        help="List workitems filtered by kind and/or status",
-    )
-    list_parser.add_argument(
-        "--kind",
-        choices=["implementation-procedure", "plan"],
-        default=None,
-        help="Filter by kind (omit to show both)",
-    )
-    list_parser.add_argument(
-        "--status",
-        type=_valid_status_type,
-        default=None,
-        help="Filter by status (omit to show all; e.g. 'In Progress', 'InProgress', 'in_progress')",
-    )
-    list_parser.add_argument(
-        "--plan",
-        default=None,
-        help="With --order: the Plan whose procedures are listed (plans/ or plans/done/)",
-    )
-    list_parser.add_argument(
-        "--order",
-        action="store_true",
-        help="With --plan: list that Plan's procedures grouped by Plan phase order",
-    )
-
-    # show: display Execution Status table
-    show_parser = subparsers.add_parser(
-        "show",
-        help="Display the Execution Status table from a workitem file",
-    )
-    show_parser.add_argument(
-        "kind",
-        choices=["implementation-procedure", "plan"],
-        help="Kind of workitem file",
-    )
-    show_parser.add_argument("path", help="Path to the file")
-
     return parser
 
 

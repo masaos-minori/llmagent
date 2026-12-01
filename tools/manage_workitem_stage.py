@@ -42,9 +42,6 @@ detect-unexecuted-archive
                       (default 7) that still have an open Execution Status row
                       (report-only; never moves or edits a file)
 
-  list                  list plans/implementations, optionally filtered by --kind/--status
-                         or, with --plan PLAN --order, one Plan's procedures in phase order
-  show                  print a plan's or implementation procedure's Execution Status table
 
 Usage:
     python tools/manage_workitem_stage.py close-issue issues/20260101_foo.md
@@ -58,9 +55,6 @@ Usage:
         --started 20260101-090000 --completed 20260101-091500
     python tools/manage_workitem_stage.py set-status plan plans/20260101_plan.md Completed
     python tools/manage_workitem_stage.py detect-stale --days 14
-    python tools/manage_workitem_stage.py list --kind implementation-procedure --status "In Progress"
-    python tools/manage_workitem_stage.py list --plan plans/20260101_plan.md --order
-    python tools/manage_workitem_stage.py show plan plans/20260101_plan.md
 """
 
 from __future__ import annotations
@@ -78,26 +72,14 @@ if __package__ in (None, ""):
 from typing import TYPE_CHECKING
 
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
-from tools._workitem_fields import freeze_status, release_unit
-from tools._workitem_plan_order import (
-    NO_PHASE,
-    normalize_plan_path,
-    order_procedures,
-    procedure_is_gated,
-    resolve_plan_file,
-    source_plan_path,
-)
+from tools._workitem_fields import freeze_status
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
     EXECUTION_STATUS_HEADING,
     StatusUpdateError,
-    build_data_row_line,
-    build_table_header_line,
-    build_table_separator_line,
     describe_rows,
     parse_execution_status_rows,
-    parse_execution_status_table,
     pending_rows,
     status_summary,
     supersede_procedure,
@@ -550,116 +532,6 @@ def cmd_detect_stale(args):
     return 0
 
 
-def cmd_list_order(args):
-    """List the procedures of one Plan grouped by Plan phase order (read-only)."""
-    plan = resolve_plan_file(args.plan)
-    if plan is None:
-        print(f"ERROR: plan not found: {args.plan}", file=sys.stderr)
-        return 1
-    procedures = [
-        (fpath, fpath.read_text(encoding="utf-8"))
-        for fpath in _get_workitem_files("implementation-procedure")
-    ]
-    entries = order_procedures(
-        normalize_plan_path(plan.as_posix()),
-        plan.read_text(encoding="utf-8"),
-        procedures,
-    )
-
-    if not entries:
-        print(f"No procedures found for plan {args.plan}")
-        return 0
-
-    print(f"Plan: {args.plan}")
-    current: int | float | None = None
-    for entry in entries:
-        if entry.phase != current:
-            current = entry.phase
-            print(
-                "  Phase (unmatched)" if current == NO_PHASE else f"  Phase {current}"
-            )
-        status = _get_status_from_file(entry.path) or "no status"
-        gated = " [gated]" if procedure_is_gated(entry.content) else ""
-        print(f"    {entry.path} [{status}]{gated}")
-        if entry.phase == NO_PHASE:
-            print(f"WARNING: no Plan step cites {entry.path}", file=sys.stderr)
-    return 0
-
-
-def cmd_list(args):
-    """List workitems filtered by kind and/or status."""
-    if args.order and not args.plan:
-        print("ERROR: --order requires --plan", file=sys.stderr)
-        return 2
-    if args.plan and not args.order:
-        print("ERROR: --plan requires --order", file=sys.stderr)
-        return 2
-    if args.order:
-        return cmd_list_order(args)
-    kinds = [args.kind] if args.kind else ["implementation-procedure", "plan"]
-    results = {}
-
-    for kind in kinds:
-        for fpath in _get_workitem_files(kind):
-            status = _get_status_from_file(fpath)
-            if status is None:
-                continue
-            if args.status and args.status not in status:
-                continue
-            unit_key = None
-            if kind == "implementation-procedure":
-                content = fpath.read_text(encoding="utf-8")
-                unit = release_unit(content)
-                if unit is not None:
-                    unit_key = (source_plan_path(content) or "N/A", unit)
-            results.setdefault(status, []).append((fpath, kind, unit_key))
-
-    if not results:
-        print("No items found")
-        return 0
-
-    for status in sorted(results.keys()):
-        print(f"\nStatus: {status}")
-        groups = {}
-        for fpath, kind, unit_key in results[status]:
-            if unit_key is None:
-                print(f"  [{kind}] {fpath}")
-            else:
-                groups.setdefault(unit_key, []).append(fpath)
-        for (plan_ref, unit), members in sorted(groups.items()):
-            print(f"  Unit: {unit} ({plan_ref})")
-            for fpath in members:
-                print(f"    [implementation-procedure] {fpath}")
-    return 0
-
-
-def cmd_show(args):
-    """Display the Execution Status table from a workitem file."""
-    source = Path(args.path)
-    if not source.is_file():
-        print(f"ERROR: source file not found: {source}", file=sys.stderr)
-        return 1
-
-    content = source.read_text(encoding="utf-8")
-    heading, header, data_rows = parse_execution_status_table(content)
-    if heading is None or header is None or data_rows is None:
-        print(
-            f"ERROR: '{EXECUTION_STATUS_HEADING}' table missing or malformed in {source}",
-            file=sys.stderr,
-        )
-        return 1
-
-    print(heading)
-    print(build_table_header_line(header))
-    print(build_table_separator_line(len(header)))
-    for row in data_rows:
-        print(build_data_row_line(header, row))
-    unit = release_unit(content)
-    if unit is not None:
-        print(f"Release unit: {unit}")
-    return 0
-
-
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -678,10 +550,6 @@ def main(argv=None):
         return cmd_detect_stale(args)
     elif args.subcommand == "detect-unexecuted-archive":
         return cmd_detect_unexecuted_archive(args)
-    elif args.subcommand == "list":
-        return cmd_list(args)
-    elif args.subcommand == "show":
-        return cmd_show(args)
     else:
         parser.print_help()
         return 1

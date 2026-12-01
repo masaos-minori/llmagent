@@ -57,9 +57,9 @@ Revert the commit, together with seq 04, 06, 07, and 08 (the same unit).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the remaining stage-tool tests unchanged per Validation plan (after seq 07 and seq 08) | Pending | — | — | No test edit in this procedure |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-112643 | 20261201-112643 | Files: tools/_workitem_stage_parser.py list and show subparsers removed; --help lists neither |
+| 2 | Run the remaining stage-tool tests unchanged per Validation plan (after seq 07 and seq 08) | Completed | 20261201-112643 | 20261201-112643 | No test edit in this procedure Remaining stage-tool tests pass (281 passed over 5 modules) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-112643 | 20261201-112643 | ruff, mypy, bandit pass. End-of-batch full suite (Unit B and seq 09, 10 together): 17077 passed (19 fewer than before = the removed tests), 4 skipped, 2 failed (tests/mcp_servers/git test_check_repo_path_equivalence, tests/eventbus test_health_ok 503); both directories pass whole in isolation (661 passed), none import a file this change edited; classified unrelated load-dependent failures (run 724 s), recorded and continued; diff-cover N/A (no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

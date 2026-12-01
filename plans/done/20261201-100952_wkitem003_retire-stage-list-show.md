@@ -220,10 +220,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Move the callers to the viewer: the gate, the rule row, and the pre-flight bullet | In Progress | — | — |  |
-| 2 | Remove the read commands from `tools/manage_workitem_stage.py` and `tools/_workitem_stage_parser.py` and the stale baseline entry | In Progress | — | — |  |
-| 3 | Remove the stage tests of the removed commands | In Progress | — | — |  |
-| 4 | Update the docstring and `tools/TOOL_DESCRIPTIONS.md`, and run the live-tree verification | In Progress | — | — |  |
+| 1 | Move the callers to the viewer: the gate, the rule row, and the pre-flight bullet | Completed | — | 20261201-110504 |  |
+| 2 | Remove the read commands from `tools/manage_workitem_stage.py` and `tools/_workitem_stage_parser.py` and the stale baseline entry | Completed | — | 20261201-112722 |  |
+| 3 | Remove the stage tests of the removed commands | Completed | — | 20261201-112722 |  |
+| 4 | Update the docstring and `tools/TOOL_DESCRIPTIONS.md`, and run the live-tree verification | Completed | — | 20261201-112722 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -233,16 +233,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-101508_01_tools__validation_gate_defs.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-101508_02_rules_tool-gates.md.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261201-101508_03_skills_code-implementation_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-101508_04_tools_manage_workitem_stage.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-101508_05_tools__workitem_stage_parser.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-101508_06_tools_check_module_size_tools_baseline.txt.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-101508_07_tests_tools_test_manage_workitem_stage.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-101508_08_tests_tools_test_manage_workitem_stage_new.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-101508_09_tools__workitem_plan_order.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-101508_10_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-101508_01_tools__validation_gate_defs.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-101508_02_rules_tool-gates.md.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261201-101508_03_skills_code-implementation_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-101508_04_tools_manage_workitem_stage.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-101508_05_tools__workitem_stage_parser.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-101508_06_tools_check_module_size_tools_baseline.txt.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-101508_07_tests_tools_test_manage_workitem_stage.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-101508_08_tests_tools_test_manage_workitem_stage_new.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-101508_09_tools__workitem_plan_order.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-101508_10_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

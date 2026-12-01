@@ -12,15 +12,12 @@ from pathlib import Path
 
 import pytest
 
+from tools._workitem_status_table import parse_execution_status_table
 from tools.manage_workitem_stage import (
-    EXECUTION_STATUS_HEADING,
     build_parser,
     cmd_detect_stale,
-    cmd_list,
     cmd_set_status,
     cmd_set_step_status,
-    cmd_show,
-    parse_execution_status_table,
 )
 
 # ---------------------------------------------------------------------------
@@ -429,148 +426,6 @@ class TestDetectStale:
         assert exit_code == 0
         captured = capsys.readouterr()
         assert "No stale items found" in captured.out
-
-
-# ---------------------------------------------------------------------------
-# list
-# ---------------------------------------------------------------------------
-
-
-class TestList:
-    """Tests for the `list` subcommand."""
-
-    def test_list_all_statuses(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        _make_temp_workitem(
-            tmp_path, "implementation-procedure", "pending.md", EXECUTION_STATUS_PENDING
-        )
-        _make_temp_workitem(
-            tmp_path,
-            "implementation-procedure",
-            "completed.md",
-            EXECUTION_STATUS_COMPLETED,
-        )
-        args = build_parser().parse_args(["list"])
-        exit_code = cmd_list(args)
-        assert exit_code == 0
-        captured = capsys.readouterr()
-        assert "Pending" in captured.out
-        assert "Completed" in captured.out
-
-    def test_list_filter_by_status(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        _make_temp_workitem(
-            tmp_path, "implementation-procedure", "pending.md", EXECUTION_STATUS_PENDING
-        )
-        _make_temp_workitem(
-            tmp_path,
-            "implementation-procedure",
-            "completed.md",
-            EXECUTION_STATUS_COMPLETED,
-        )
-        args = build_parser().parse_args(["list", "--status", "Pending"])
-        exit_code = cmd_list(args)
-        assert exit_code == 0
-        captured = capsys.readouterr()
-        assert "Pending" in captured.out
-        assert "completed.md" not in captured.out
-
-    def test_list_filter_by_kind(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        _make_temp_workitem(
-            tmp_path, "implementation-procedure", "test.md", EXECUTION_STATUS_PENDING
-        )
-        _make_temp_workitem(tmp_path, "plan", "test.md", EXECUTION_STATUS_PENDING)
-        args = build_parser().parse_args(["list", "--kind", "implementation-procedure"])
-        exit_code = cmd_list(args)
-        assert exit_code == 0
-        captured = capsys.readouterr()
-        assert "implementation-procedure" in captured.out
-
-    def test_list_no_items(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        # No implementations/ or plans/ directory exists under this cwd.
-        monkeypatch.chdir(tmp_path)
-        args = build_parser().parse_args(["list"])
-        exit_code = cmd_list(args)
-        assert exit_code == 0
-        captured = capsys.readouterr()
-        assert "No items found" in captured.out
-
-
-# ---------------------------------------------------------------------------
-# show
-# ---------------------------------------------------------------------------
-
-
-class TestShow:
-    """Tests for the `show` subcommand."""
-
-    def test_show_displays_table(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        fpath = _make_temp_workitem(
-            tmp_path, "implementation-procedure", "test.md", EXECUTION_STATUS_MULTI_ROW
-        )
-        args = build_parser().parse_args(
-            ["show", "implementation-procedure", str(fpath)]
-        )
-        exit_code = cmd_show(args)
-        assert exit_code == 0
-        captured = capsys.readouterr()
-        assert EXECUTION_STATUS_HEADING in captured.out
-        assert (
-            "| Step | Description | Status | Started | Completed | Notes |"
-            in captured.out
-        )
-        assert "First step" in captured.out
-        assert "Second step" in captured.out
-        assert "Third step" in captured.out
-
-    def test_show_missing_file_refuses(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        fpath = tmp_path / "nonexistent.md"
-        args = build_parser().parse_args(
-            ["show", "implementation-procedure", str(fpath)]
-        )
-        exit_code = cmd_show(args)
-        assert exit_code == 1
-        captured = capsys.readouterr()
-        assert "source file not found" in captured.err
-
-    def test_show_no_table_refuses(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        fpath = _make_temp_workitem(
-            tmp_path, "implementation-procedure", "test.md", EXECUTION_STATUS_NO_TABLE
-        )
-        args = build_parser().parse_args(
-            ["show", "implementation-procedure", str(fpath)]
-        )
-        exit_code = cmd_show(args)
-        assert exit_code == 1
-        captured = capsys.readouterr()
-        assert "missing or malformed" in captured.err
 
 
 class TestSetStatusWithNotes:

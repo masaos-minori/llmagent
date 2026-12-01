@@ -60,9 +60,9 @@ N/A: revert the commit, together with seq 02.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the drift and gate tests per Validation plan (after seq 02) | Pending | — | — | No new test: the existing drift tests are the check |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-102859 | 20261201-110427 | Files: tools/_validation_gate_defs.py Gate renamed to view_workitem_list, command swapped; ruff, mypy, bandit pass |
+| 2 | Run the drift and gate tests per Validation plan (after seq 02) | Completed | 20261201-110427 | 20261201-110427 | No new test: the existing drift tests are the check Drift tests red until seq 02 (expected, in unit); after it tests/tools/test_run_validation_gates.py 117 passed, run_validation_gates.py drift OK |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-110427 | 20261201-110427 | Unit full suite: attempt 1 17096 passed, 2 failed (mdq); attempt 2 17095 passed, 3 failed (mdq 1, eventbus 2); different tests each run, all pass in isolation and per module (81 passed), none import a file this unit changed; classified unrelated load-dependent failures (runs took 744-772 s vs 373 s earlier), recorded and continued; diff-cover N/A (no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

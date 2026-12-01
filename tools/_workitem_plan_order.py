@@ -1,9 +1,8 @@
 """tools/_workitem_plan_order.py - Plan phase order of a Plan's procedures.
 
-Shared by `manage_workitem_stage.py` and `view_workitem.py`. The functions are pure
-except `resolve_plan_file`, which only checks that candidate files exist. File discovery
-and reading stay with the caller, because the two tools resolve `plans/` and
-`implementations/` from different roots.
+Used by `view_workitem.py order`. The functions are pure except `resolve_plan_file`,
+which only checks that candidate files exist. File discovery and reading stay with the
+caller, which resolves `plans/` and `implementations/` from its `--root`.
 
 A procedure belongs to a Plan when its `Source plan` names that Plan (`plans/` and
 `plans/done/` count as the same path). Its phase is the first `## Implementation steps`

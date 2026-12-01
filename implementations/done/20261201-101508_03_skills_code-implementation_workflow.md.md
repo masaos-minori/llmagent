@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-102949 | 20261201-110427 | Files: skills/code-implementation/workflow.md Edit applied; stale check was clean before |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Completed | 20261201-110427 | 20261201-110427 | check_skill_size, check_skills_heading_cycles, drift check pass; documentation-only member. Unit full suite: attempt 1 17096 passed, 2 failed (mdq); attempt 2 17095 passed, 3 failed (mdq 1, eventbus 2); different tests each run, all pass in isolation and per module (81 passed), none import a file this unit changed; classified unrelated load-dependent failures (runs took 744-772 s vs 373 s earlier), recorded and continued; diff-cover N/A (no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

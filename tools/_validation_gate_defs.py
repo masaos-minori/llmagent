@@ -329,13 +329,13 @@ ROUTING_GATES: tuple[Gate, ...] = (
         patterns=("plans/**", "implementations/**"),
     ),
     Gate(
-        name="manage_workitem_stage_list",
+        name="view_workitem_list",
         command=(
             (
                 "uv",
                 "run",
                 "python",
-                "tools/manage_workitem_stage.py",
+                "tools/view_workitem.py",
                 "list",
                 "--kind",
                 "<kind>",

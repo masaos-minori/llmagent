@@ -148,7 +148,7 @@ This policy changes only when to ask the user, not what needs confirmation.
 
 - **Pre-flight**: before asking the user about pipeline state (target selection, archive
   or close, branch or commit state, file existence), run the check that answers it —
-  `uv run python tools/manage_workitem_stage.py list` or `show` for work-item stage,
+  `uv run python tools/view_workitem.py list` or `show <path> --section "Execution Status"` for work-item stage,
   `git status --short` and `git log --oneline @{u}..HEAD` for git state, `ls` or Read for
   file existence, `tools/detect_stale_references.py` for staleness — and adopt the single action the
   state determines. Ask only when two or more valid actions remain.
