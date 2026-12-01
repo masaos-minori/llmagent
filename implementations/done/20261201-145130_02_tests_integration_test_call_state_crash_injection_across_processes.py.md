@@ -9,10 +9,18 @@ assertions again (REQ-002: the fixture matches the dataclass contract).
 
 ## Assumptions
 
-- The supplied value must equal the hash the same module writes on the child side through the
-  INSERT that uses `_ARGS_HASH`, so the fixture describes the same call the child recorded.
-- No production behavior depends on the fixture value: `resolve_state()` consults `row.tool`
-  and `row.idempotency_key` and does not read `args_hash`.
+- `args_hash` has no default on `ToolCallState` (`tool_call_state_ops.py:38`), so the helper
+  must supply it: that is the current `TypeError` in this module's `_state_row()`.
+- Nothing reads the fixture's value. `resolve_state()` delegates to `resolve()` → `_read()`, and
+  `reconcile()` (line 494) also delegates to `_read()`, which uses `row.tool`
+  (`mcp_call_recovery.py:173`) and `row.idempotency_key` (`mcp_call_recovery.py:187-189`) only.
+  The only `args_hash` comparison in the store is `mcp_dedup_claim.py:171`, which compares the
+  persisted row against the value the child's own `try_acquire_execution()` passes (line 104),
+  not against the fixture value. So matching `_ARGS_HASH` keeps the fixture describing the same
+  logical call the child recorded — a consistency choice, not a condition any test enforces.
+- Verified 20261201 against current source (Plan revision `ff249aafa860`, all cited files
+  unchanged): 7 failures in this module, all this helper's `TypeError`, and 1 test (c06, line 384)
+  that does not call it.
 
 ## Design decisions
 
@@ -38,10 +46,10 @@ Direct edit of the one helper body. `ToolCallState` is already imported and `_AR
 already defined and used by the child-side INSERT, so no import or module-level change is needed.
 
 ### Details
-The 7 failing tests in this module all fail inside this helper (directly or through
-`_assert_three_sources()`) before the crash-effect assertions run; the one passing test does not
-call it. The change is one added argument — no test body, fixture value, or assertion is altered
-(REQ-003).
+The 7 failing tests in this module all fail inside this helper — directly or through
+`_assert_three_sources()` (line 242) — before the crash-effect assertions run; the one passing
+test (c06) does not call it. Call sites: 267, 372, 494, 495 plus the helper itself. The change is
+one added argument — no test body, fixture value, or assertion is altered (REQ-003).
 
 ## Compatibility considerations
 
@@ -83,9 +91,9 @@ literal, and the diff contains only the added `args_hash` argument in `_state_ro
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `args_hash=_ARGS_HASH,` to `_state_row()` per Procedure | Pending | — | — | |
-| 2 | Run the targeted pytest run (AC-001) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `args_hash=_ARGS_HASH,` to `_state_row()` per Procedure | Completed | — | — | Changed: tests/integration/test_call_state_crash_injection_across_processes.py (_state_row: +args_hash=_ARGS_HASH) |
+| 2 | Run the targeted pytest run (AC-001) | Completed | — | — | 8 passed (-m integration, -p no:randomly); diff-scope: 1 insertion only |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Fast gates pass; end-of-batch run passed (shared with procedure 01): full suite 17197 passed / 4 skipped, diff-cover no lines in diff; docs N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

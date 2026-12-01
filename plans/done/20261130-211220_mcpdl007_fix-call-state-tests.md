@@ -117,9 +117,9 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | matrix `_state_row()` gains `args_hash` (`tests/integration/test_call_state_matrix_across_processes.py`) | In Progress | — | — | REQ-001 |
-| 2 | crash `_state_row()` gains `args_hash` (`tests/integration/test_call_state_crash_injection_across_processes.py`) | In Progress | — | — | REQ-002 |
-| 3 | diff-scope check and targeted plus full-suite runs | Pending | — | — | REQ-003 |
+| 1 | matrix `_state_row()` gains `args_hash` (`tests/integration/test_call_state_matrix_across_processes.py`) | Completed | — | 20261201-152810 | REQ-001 |
+| 2 | crash `_state_row()` gains `args_hash` (`tests/integration/test_call_state_crash_injection_across_processes.py`) | Completed | — | 20261201-152810 | REQ-002 |
+| 3 | diff-scope check and targeted plus full-suite runs | Completed | — | — | REQ-003 diff-scope: 1 insertion per file, no assertion changed (AC-002); targeted run 22 passed (AC-001); full suite 17197 passed / 4 skipped, no new failure (AC-003); environment gate tests/test_production_isolation.py passes (21 passed), so the mdqops001 failure recorded in AC-003 is not present in this run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,8 +129,8 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-145130_01_tests_integration_test_call_state_matrix_across_processes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-145130_02_tests_integration_test_call_state_crash_injection_across_processes.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-145130_01_tests_integration_test_call_state_matrix_across_processes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-145130_02_tests_integration_test_call_state_crash_injection_across_processes.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

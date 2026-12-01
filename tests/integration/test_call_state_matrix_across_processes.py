@@ -185,6 +185,7 @@ def _state_row(key: str) -> ToolCallState:
         tool=_TOOL,
         state="outcome_unknown",
         retry_class="none",
+        args_hash=_ARGS_HASH,
         created_at=now,
         updated_at=now,
     )
