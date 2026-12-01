@@ -200,9 +200,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/_workitem_index_cache.py` and its tests | Pending | — | — | |
-| 2 | Wire the cache into `tools/view_workitem.py`, add `--no-cache`, and test it | Pending | — | — | |
-| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and measure the cold and warm timings on the live tree | Pending | — | — | |
+| 1 | Create `tools/_workitem_index_cache.py` and its tests | In Progress | — | — |  |
+| 2 | Wire the cache into `tools/view_workitem.py`, add `--no-cache`, and test it | In Progress | — | — |  |
+| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and measure the cold and warm timings on the live tree | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -212,7 +212,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-114143_01_tools__workitem_index_cache.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-114143_02_tests_tools_test_workitem_index_cache.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-114143_03_tools_view_workitem.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261201-114143_04_tests_tools_test_view_workitem.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-114143_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -243,3 +247,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Acceptance Criteria; Testing Expectations | `tools/view_workitem.py` | Phase 3 | AC-07 | Tests: live tree | Explicit in issue |
 | REQ-008 | Constraints | `tools/view_workitem.py` | Phase 2 | AC-08 | Validation plan: static and gates | Explicit in issue |
 | REQ-008 | Constraints | `tests/tools/test_view_workitem.py` | Phase 2 | AC-08 | Tests: read-only guarantee | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-114143 -->
