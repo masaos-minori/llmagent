@@ -173,6 +173,15 @@ Validates `docs/10_adr/*.md` structure:
 - Template instruction text and global `INV-NNN` invariant ids in an ADR body (Error)
 - `## Status` value must be one the ADR Status Definitions of the policy document allow (Error)
 - A `Current Decision Approval (pending)` bullet under `### Approval Record` must cite an ADR approval ledger ID that has an entry in the ledger (Error)
+- Decision-item identifier `DD-NN` written after an item's number must equal that number (Error)
+- One `DD-NN` identifies exactly one decision item in an ADR's decision list (Error)
+- A `DD-NN` cited as `ADR-NNN DD-NN` must name an ADR body file whose decision list carries that identifier
+  (Error)
+- A number declared unused inside the decision list (`DD-NN is not used.`) must not appear as an item
+  identifier or as a citation target (Error)
+- A decision list that carries an identifier for one item must carry one for every item (Error)
+- A `DD-NN` citation must name the ADR whose item it refers to; a `DD-NN` written with no ADR name is not a
+  citation (Error)
 
 ### 11. Known Deviation Sync Check (`check_known_deviation_sync.py`)
 
@@ -231,7 +240,7 @@ Notation: write the label in parentheses, optionally followed by an em dash and 
 
 ### 18. ADR Section Header Compliance
 
-The heading list, heading order, template-instruction residue and global `INV-NNN` ids are verified automatically by `check_adr_structure.py` (section ADR Structure Check above). The single normative source of the headings is the `check_adr_structure.py` constants; the readable list in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization) is a generated mirror of those constants written only by `generate_adr_authority.py` inside a guard block, with drift gated by `generate_adr_authority.py --check`. That Policy section also lists the duplicate notes shared across all ADRs. The review below covers what the tool cannot check.
+The heading list, heading order, template-instruction residue, global `INV-NNN` ids, and the decision-item `DD-NN` identifier rules are verified automatically by `check_adr_structure.py` (section ADR Structure Check above). The single normative source of the headings is the `check_adr_structure.py` constants; the readable list in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization) is a generated mirror of those constants written only by `generate_adr_authority.py` inside a guard block, with drift gated by `generate_adr_authority.py --check`. That Policy section also lists the duplicate notes shared across all ADRs. The `DD-NN` notation those rules read is stated in Policy's "ADR Decision and Invariant Identifiers" subsection; the rules read that notation form only, so a decision list that carries no identifier produces no finding, and a positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to. The review below covers what the tool cannot check.
 
 ### 19. Area Dependency Graph Validation
 
