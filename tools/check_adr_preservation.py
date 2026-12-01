@@ -13,12 +13,21 @@ ERROR (exit 1):
   - a Related ADR item, Implementation Reference item, or backtick-quoted
     `path.py::test` citation was removed or added
   - the `## Known Deviations` or `## Approval` section text differs
+  - an `ADR-NNN` attribution on a decision-item citation was changed or removed
 
 WARNING (exit 0, requires a sentence-level mapping in the change report):
   - the `## Decision`, `## Failure Policy`, `## Data Ownership and Persistence`,
     or `## Invariants` section text differs
   - the count of an uppercase normative keyword (MUST NOT, MUST, SHOULD, MAY)
     decreased
+  - a decision-item citation gained an attribution it did not have
+
+Decision-item citations are compared in canonical form, so `Decision Detail #5`,
+`Decision Details #05`, `Decision 5`, `to #5`, and `DD-05` are the same citation;
+only the attribution and the number are compared, not the written form. An item's
+own identifier is not a citation, in either written form (`17. DD-17:` and
+`17. Decision Detail #17:`); `check_decision_identifiers` requires the `DD-NN` form
+on every item line, so the positional form cannot appear on an item line in an ADR.
 
 Non-ADR documents (for example `docs/24_eventbus/*.md`) are compared with a
 generic rule set instead:
@@ -45,6 +54,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,6 +69,12 @@ ADR_DIR = REPO_ROOT / "docs" / "10_adr"
 _H2_RE = re.compile(r"^## (.+?)\s*$", re.MULTILINE)
 _INV_RE = re.compile(r"^- (INV-\d+): (.+)$", re.MULTILINE)
 _TEST_REF_RE = re.compile(r"`([^`\s]+\.py::[^`\s]+)`")
+_CITE_RE = re.compile(r"(?:(?:Decision Details?|Decision)[ ]#?(\d+)|DD-(\d{2})|#(\d+))")
+_CANON_CITE_RE = re.compile(r"(?:\bADR-\d{3}\s*)?" + _CITE_RE.pattern)
+_ATTR_PREFIX_RE = re.compile(r"\bADR-\d{3}[ ]*$")
+_ITEM_ID_RE = re.compile(
+    r"^(\d+)\.\s+(?:Decision Details?\s*#?|DD-)(\d+)"
+)  # an item's own identifier
 _BACKTICK_RE = re.compile(r"`([^`]+)`")
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _NORMATIVE_RES = {
@@ -86,6 +102,78 @@ class Sizes:
 
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
+
+
+def canonical_number(match: re.Match[str]) -> str:
+    """Canonical form of one decision-item citation number."""
+    return f"DD-{int(match.group(1) or match.group(2) or match.group(3))}"
+
+
+def canonicalize_citations(text: str) -> str:
+    """Map every decision-item citation to `DD-N` and drop its attribution."""
+    return _CANON_CITE_RE.sub(lambda m: canonical_number(m), text)
+
+
+def citation_markers(text: str) -> dict[str, list[str]]:
+    """Canonical number -> sorted attributions, `""` for an unattributed citation.
+
+    An item's own identifier is not a citation, in either written form.
+    """
+    lines = text.split("\n")
+    markers: defaultdict[str, list[str]] = defaultdict(list)
+    for match in _CITE_RE.finditer(text):
+        prefix = text[: match.start()]
+        line_no = prefix.count("\n")
+        item = _ITEM_ID_RE.match(lines[line_no])
+        if item and int(item.group(2)) == int(
+            match.group(1) or match.group(2) or match.group(3)
+        ):
+            continue  # the item's own identifier, in either written form
+        attr = _ATTR_PREFIX_RE.search(prefix)
+        markers[canonical_number(match)].append(attr.group(0).strip() if attr else "")
+    return {num: sorted(vals) for num, vals in markers.items()}
+
+
+def citation_attribution_issues(name: str, old: str, new: str) -> list[Issue]:
+    """Findings for the attribution of each decision-item citation.
+
+    Each citation number is judged as a set of attributions: an attribution the base
+    had must still be present, while a number that was unattributed in the base may
+    gain one, which is the WARNING half of the rule.
+    """
+    old_markers, new_markers = citation_markers(old), citation_markers(new)
+    issues: list[Issue] = []
+    for num in sorted(set(old_markers) | set(new_markers)):
+        before = Counter(old_markers.get(num, []))
+        after = Counter(new_markers.get(num, []))
+        for value, count in sorted(before.items()):
+            if not value:
+                continue
+            if after[value] >= count:
+                after[value] -= count
+                continue
+            issues.append(
+                Issue(
+                    file=name,
+                    line_no=0,
+                    severity="ERROR",
+                    message=f"attribution for citation {num} changed or removed",
+                )
+            )
+        gained = sum(count for value, count in after.items() if value)
+        if before and gained:
+            issues.append(
+                Issue(
+                    file=name,
+                    line_no=0,
+                    severity="WARNING",
+                    message=(
+                        f"citation {num} gained an attribution it did not have; "
+                        "provide a sentence-level mapping"
+                    ),
+                )
+            )
+    return issues
 
 
 def split_front_matter(text: str) -> tuple[str, str]:
@@ -134,7 +222,14 @@ def compare(name: str, old: str, new: str) -> list[Issue]:
     if h2_sequence(old_body) != h2_sequence(new_body):
         add("ERROR", "H2 heading sequence changed")
 
-    old_inv, new_inv = invariants(old_body), invariants(new_body)
+    # Decision-item citations are compared in canonical form, so a change of the written
+    # form is not a content change; the attribution is compared by its own pass at the end.
+    old_canon, new_canon = (
+        canonicalize_citations(old_body),
+        canonicalize_citations(new_body),
+    )
+
+    old_inv, new_inv = invariants(old_canon), invariants(new_canon)
     for inv_id in sorted(old_inv.keys() - new_inv.keys()):
         add("ERROR", f"{inv_id} removed")
     for inv_id in sorted(new_inv.keys() - old_inv.keys()):
@@ -143,7 +238,7 @@ def compare(name: str, old: str, new: str) -> list[Issue]:
         if old_inv[inv_id] != new_inv[inv_id]:
             add("ERROR", f"{inv_id} text changed")
 
-    old_sec, new_sec = sections(old_body), sections(new_body)
+    old_sec, new_sec = sections(old_canon), sections(new_canon)
     for title in ("Related ADRs", "Implementation References"):
         before = _list_items(old_sec.get(title, ""))
         after = _list_items(new_sec.get(title, ""))
@@ -182,6 +277,7 @@ def compare(name: str, old: str, new: str) -> list[Issue]:
     lost = sorted(t for t in old_ticks - new_ticks if "/" in t or "::" in t)
     for token in lost:
         add("WARNING", f"backtick-quoted path/symbol no longer present: {token}")
+    issues.extend(citation_attribution_issues(name, old_body, new_body))
     return issues
 
 

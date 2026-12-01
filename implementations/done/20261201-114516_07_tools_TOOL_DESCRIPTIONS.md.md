@@ -26,6 +26,19 @@ Documentation Consistency Checkers`. No other row, no other file.
   by hand in the same commit as procedure 01's docstring change.
 - `tools/find_tool.py` reads these rows for keyword search, so the tool name cell must stay byte-identical.
 
+### Step 3a corrections (re-verified 2026-12-01 at HEAD `f564e3e64`)
+
+- The two rows are `:111` (173 B, under `## Index`) and `:248` (1016 B, under `## Domain Documentation
+  Consistency Checkers`), not `:110`/`:247`.
+- The file is 159486 B at HEAD, not 159174 B, so with the two clauses (116 B and 178 B) it becomes
+  159780 B, not 159468 B. Measured after the edit: `:111` 289 B, `:248` 1194 B, file 159780 B.
+- The `_tool_common.py` prose paragraph is at `:212`; the invocation-form list is `:208-210`. Nothing is
+  edited there.
+- Insertion point for the behavior row: after the ADR WARNING enumeration and before the `Non-ADR
+  documents (`--dir docs/24_eventbus`)` clause, so the rule is not read as part of the generic rule set
+  (the Details bullet keeps the rule out of the generic set; inserting it before "Prints per-file and total
+  byte reduction" would place it after the generic description).
+
 ## Design decisions
 
 - Keep the `## Index` row short and put the full rule in the behavior row: the index row is a one-line
@@ -45,20 +58,21 @@ entries.`
 
 ### Procedure
 
-1. Append to the description cell of the `## Index` row at `:110`: ` (decision-item citation forms compare
+1. Append to the description cell of the `## Index` row at `:111`: ` (decision-item citation forms compare
    as one citation; added attribution is a WARNING, changed or removed an ERROR)`.
-2. Append the full rule sentence to the behavior cell of the row at `:247`, after the existing WARNING
-   enumeration and before the "tokens are not measured" clause, so the size-report clause stays last.
+2. Append the full rule sentence to the behavior cell of the row at `:248`, after the existing WARNING
+   enumeration for ADRs and before the `Non-ADR documents` clause, so the rule is not read as part of the
+   generic rule set and the size-report clause stays last.
 3. Keep the tool-name cell and the row's column count unchanged; keep both rows on a single line.
 4. Run the validation plan, in the same commit as procedures 01 and 6.
 
 ### Method
 
 ```
-:110, appended to the third cell (116 B):
+:111, appended to the third cell (116 B):
  (decision-item citation forms compare as one citation; added attribution is a WARNING, changed or removed an ERROR)
 
-:247, appended to the third cell (178 B), before "Prints per-file and total byte reduction":
+:248, appended to the third cell (178 B), before the `Non-ADR documents` clause:
  Citation forms `Decision Detail #N`, `Decision N`, and `DD-NN` compare as one citation; an added attribution is a WARNING, a changed or removed one an ERROR (governance_01:341).
 ```
 
@@ -114,8 +128,8 @@ gate that no longer behaves as documented, which is the state `REQ-002` exists t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the citation-rule clause to the two `check_adr_preservation.py` rows at `:110` and `:247` | Pending | — | — | REQ-002. Rows 173 B and 1016 B; file 159174 -> 159468 B. Same commit as procedures 01 and 6. |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`check_tool_descriptions_sync.py`, `check_docs_quality.py`, `check_docs_structure.py`) | Pending | — | — | AC-2. |
+| 1 | Append the citation-rule clause to the two `check_adr_preservation.py` rows at `:110` and `:247` | Completed | 20261201-142437 | 20261201-142437 | REQ-002. Rows 173 B and 1016 B; file 159174 -> 159468 B. Same commit as procedures 01 and 6. Applied at :111 and :248: rows 289 B and 1194 B, file 159780 B; the tool-name cells unchanged. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (`check_tool_descriptions_sync.py`, `check_docs_quality.py`, `check_docs_structure.py`) | Completed | 20261201-142437 | 20261201-142437 | AC-2. check_tool_descriptions_sync exit 0; find_tool.py citation finds the index row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

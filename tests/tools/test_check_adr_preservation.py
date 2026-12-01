@@ -12,12 +12,13 @@ title: "ADR-999: Demo"
 
 ## Decision
 
-The service MUST NOT bypass the engine.
+The service MUST NOT bypass the engine. See Decision Detail #5.
 
 ## Invariants
 
 - INV-01: A caller MUST NOT bypass the engine.
 - INV-02: State is persisted.
+- INV-03: The engine keeps its state (ADR-008 DD-06).
 
 ## Known Deviations
 
@@ -85,6 +86,78 @@ def test_changed_decision_and_weaker_keyword_are_warnings() -> None:
 def test_changed_h2_sequence_is_an_error() -> None:
     new = _BASE.replace("## Known Deviations", "## Deviations")
     assert ("ERROR", "H2 heading sequence changed") in _messages(new)
+
+
+def test_decision_detail_citation_forms_compare_equal() -> None:
+    new = _BASE.replace("Decision Detail #5", "DD-05")
+    assert _messages(new) == []
+
+
+def test_added_attribution_is_a_warning() -> None:
+    new = _BASE.replace("Decision Detail #5", "ADR-008 DD-05")
+    assert (
+        "WARNING",
+        "citation DD-5 gained an attribution it did not have; "
+        "provide a sentence-level mapping",
+    ) in _messages(new)
+
+
+def test_decision_heading_is_not_a_citation() -> None:
+    # `## Decision` followed by the first item number is not a citation.
+    base = _BASE.replace(
+        "The service MUST NOT bypass the engine. See Decision Detail #5.",
+        "5. The engine owns its state. See Decision Detail #5.",
+    )
+    assert compare("adr.md", base, base) == []
+
+
+def test_item_line_self_citation_kept_as_written_has_no_issues() -> None:
+    # An item's own identifier is not a citation in either written form, so the rewrite
+    # keeps a positional self-citation as written and the pass reports nothing.
+    base = _BASE.replace(
+        "The service MUST NOT bypass the engine. See Decision Detail #5.",
+        "5. Decision Detail #5: The engine owns its state. See Decision Detail #5.",
+    )
+    assert compare("adr.md", base, base) == []
+
+
+def test_added_attribution_does_not_move_an_existing_one() -> None:
+    # A number cited twice in the base, once attributed and once not: rewriting every
+    # citation to the attributed form must not read the gained ones as the change of the
+    # attribution the base already had.
+    base = _BASE.replace(
+        "See Decision Detail #5.",
+        "See Decision Detail #5 and ADR-008 DD-05.",
+    )
+    new = base.replace(
+        "See Decision Detail #5 and ADR-008 DD-05.",
+        "See ADR-008 DD-05 and ADR-008 DD-05.",
+    )
+    messages = _messages(new)
+    assert ("ERROR", "attribution for citation DD-5 changed or removed") not in messages
+    assert (
+        "WARNING",
+        "citation DD-5 gained an attribution it did not have; "
+        "provide a sentence-level mapping",
+    ) in messages
+
+
+def test_changed_number_is_an_error() -> None:
+    new = _BASE.replace("ADR-008 DD-06", "ADR-008 DD-07")
+    assert ("ERROR", "INV-03 text changed") in _messages(new)
+
+
+def test_changed_attribution_is_an_error() -> None:
+    changed = _BASE.replace("ADR-008 DD-06", "ADR-006 DD-06")
+    assert (
+        "ERROR",
+        "attribution for citation DD-6 changed or removed",
+    ) in _messages(changed)
+    removed = _BASE.replace("(ADR-008 DD-06)", "(DD-06)")
+    assert (
+        "ERROR",
+        "attribution for citation DD-6 changed or removed",
+    ) in _messages(removed)
 
 
 _DOC = """---
