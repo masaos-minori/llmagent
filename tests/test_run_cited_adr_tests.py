@@ -169,5 +169,8 @@ class TestRealMatrixRegression:
         # 119 after 2026-11-30: adrr009 procedure 20261130-091329_04 turned the ADR-008 INV-19 row into
         # six-store Partial coverage citing five MDQ fixtures in tests/tools/test_check_db_separation.py
         # (5 newly counted node ids; test_live_repository_has_no_violations is deduplicated).
+        # 122 after 2026-12-01: adrr018 procedure 20261130-210826_05 extended the ADR-012
+        # INV-01, INV-02, INV-03 row with the HEAD-destination cases for git_add/git_commit
+        # (3 newly counted node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 119
+        assert len(helper.extract_cited_node_ids(lines)) == 122

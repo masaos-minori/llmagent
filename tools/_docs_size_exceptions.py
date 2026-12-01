@@ -148,7 +148,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 50862 (2026-11-30, adrr009 procedure 20261130-091329_04): the ADR-008 INV-19
     # row gained five MDQ fixture citations and the `Unverified scope:` clause was rewritten,
     # growing the index 50216 -> 50862; the ceiling equals the accepted size.
-    "adr_01_index.md": 50862,
+    # Re-accepted at 51420 (2026-12-01, adrr018 procedure 20261130-210826_07): the ADR-012
+    # INV-01, INV-02, INV-03 row states the protected-branch rule on the branch the operation
+    # changes and gains three HEAD-destination citations, growing the index 50862 -> 51420;
+    # the ceiling equals the accepted size.
+    "adr_01_index.md": 51420,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

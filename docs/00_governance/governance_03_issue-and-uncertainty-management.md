@@ -171,26 +171,6 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** the maintainer chooses between naming the registry in the governance_01 `security-policy` canonical source kind and changing the registry's `claim_type` in `config/documentation_canonical_sources.toml`; recorded pending that decision, no approval is written here.
 - **Resolution Target:** the chosen reconciliation recorded in `governance_01_documentation-policy.md` or `config/documentation_canonical_sources.toml`
 
-#### MCP-005
-
-- **ID:** MCP-005
-- **Title:** git_add/git_commit HEAD-destination protected-branch check is mandated by no Invariant
-- **Status**: open
-- **Severity:** Medium
-- **Area:** MCP
-- **Type:** design-gap
-- **Source:** adrchk021 ADR editorial defect re-verification, ADR-012 `## Known Deviations` gap scan
-- **Owner:** Repository owner
-- **First Found:** adrchk021 ADR editorial defect re-verification
-- **Target:** `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md`
-- **Related:** None
-- **Summary:** `verify_authorization()` evaluates the protected-branch decision against the operation destination and protects the current HEAD for `git_add`/`git_commit`, but no Invariant mandates this; regression tests for those two tools now exist (`TestHeadDestinationProtection` in `tests/mcp_servers/git/test_repository_state.py`).
-- **Current Description:** ADR-012 INV-03 names only `git_checkout`/`git_pull`/`git_push`; the Scope section describes the destination-based protection without an Invariant obligation for `git_add`/`git_commit`.
-- **Observed Implementation:** `scripts/mcp_servers/git/repository_state.py` `verify_authorization()` treats the current HEAD as the destination for `git_add`/`git_commit` and rejects it when it is a configured protected branch; `TestHeadDestinationProtection` pins the protected HEAD rejection, the allowed cases, and the detached HEAD denial, and the dirty-worktree reachability tests stay in `tests/mcp_servers/git/test_git_security_compliance.py`.
-- **Impact:** A safety-relevant enforcement runs with no Invariant mandate; a regression now fails a test, but the check is not part of the Invariant set.
-- **Recommended Action:** the owner decides whether to add an Invariant for the HEAD-destination check (pending amendment via the ADR Approval Ledger, with its index row and citation count handled in a separate Plan) or record it as out of scope. No approval is written here.
-- **Resolution Target:** maintainer decision recorded in ADR-012 (Invariant plus pending amendment, or explicit out-of-scope statement)
-
 #### SHARED-003
 
 - **ID:** SHARED-003

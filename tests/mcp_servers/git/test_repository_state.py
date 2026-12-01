@@ -1224,8 +1224,8 @@ def _head_state(
 class TestHeadDestinationProtection:
     """git_add/git_commit change the current HEAD, so a protected HEAD is rejected.
 
-    ADR-012 MCP-005: the check is enforced by ``verify_authorization()`` but no
-    Invariant mandates it; these tests pin the existing behavior.
+    ADR-012 INV-03 mandates this rejection for the two tools whose destination is the
+    current HEAD; these tests pin the mandated behavior.
     """
 
     def test_rejects_a_protected_head(self, tool: str) -> None:

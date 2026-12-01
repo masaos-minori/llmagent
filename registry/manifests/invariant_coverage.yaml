@@ -459,9 +459,12 @@ entries:
   check_type: Unit/Integration Test
   cited:
   - tests/mcp_servers/git/test_git_security_compliance.py
+  - tests/mcp_servers/git/test_git_security_compliance.py::TestLiveCallToolAuthorization::test_add_and_commit_denied_against_protected_head
+  - tests/mcp_servers/git/test_git_security_compliance.py::TestLiveCallToolAuthorization::test_non_protected_head_allowed_for_add_and_commit
   - tests/mcp_servers/git/test_git_service_dispatch.py::TestDestinationBasedProtection
   - tests/mcp_servers/git/test_git_service_dispatch.py::TestGitPushRefRejectionBeforeGit::test_rejected_before_snapshot
   - tests/mcp_servers/git/test_git_service_dispatch.py::TestWriteRefAllowlist::test_rejected_branch_forms
+  - tests/mcp_servers/git/test_repository_state.py::TestHeadDestinationProtection
   - tests/mcp_servers/git/test_repository_state.py::TestStage3DestinationProtection
   gate: Blocking
   invariant: INV-01, INV-02, INV-03

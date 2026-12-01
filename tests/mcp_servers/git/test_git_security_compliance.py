@@ -1639,6 +1639,138 @@ class TestLiveCallToolAuthorization:
             server_cfg.allowed_repo_paths = original_allowed
             server_service._allowed_repo_paths = original_svc_allowed
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("tool_name", "extra_args"),
+        [
+            ("git_add", {"paths": ["README.md"]}),
+            ("git_commit", {"message": "protect HEAD"}),
+        ],
+    )
+    async def test_add_and_commit_denied_against_protected_head(
+        self, client, tmp_path, tool_name, extra_args
+    ):
+        """REQ-003: git_add and git_commit decide on the current HEAD branch, so a
+        protected HEAD must deny even though the request names no branch.
+        """
+        from mcp_servers.git.git_server import _cfg as server_cfg
+        from mcp_servers.git.git_server import _service as server_service
+
+        root = tmp_path / "repo"
+        root.mkdir()
+        repo = git.Repo.init(str(root))
+        with repo.config_writer() as writer:
+            writer.set_value("user", "name", "Test Author")
+            writer.set_value("user", "email", "test@example.com")
+        (root / "README.md").write_text("# test")
+        repo.index.add(["README.md"])
+        repo.index.commit("initial")
+        head_branch = repo.active_branch.name
+        # A dirty worktree is what these tools act on. Stage 3 runs before Stage 5,
+        # so the asserted message proves the denial came from authorization.
+        (root / "README.md").write_text("# changed")
+
+        original_read_only = server_cfg.read_only
+        original_svc_read_only = server_service._read_only
+        original_allowed = server_cfg.allowed_repo_paths
+        original_svc_allowed = server_service._allowed_repo_paths
+        original_protected = server_cfg.protected_branches
+        original_svc_protected = server_service._protected_branches
+        try:
+            server_cfg.read_only = False
+            server_service._read_only = False
+            server_cfg.allowed_repo_paths = [str(root)]
+            server_service._allowed_repo_paths = [str(root)]
+            server_cfg.protected_branches = [head_branch]
+            server_service._protected_branches = [head_branch]
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": tool_name,
+                    "args": {"repo_path": str(root), "dry_run": False, **extra_args},
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body.get("is_error") is True
+            result_str = str(body.get("result", ""))
+            assert "[DENIED]" in result_str
+            assert f"{head_branch!r} is a protected branch" in result_str
+            assert "dirty worktree" not in result_str.lower()
+        finally:
+            server_cfg.read_only = original_read_only
+            server_service._read_only = original_svc_read_only
+            server_cfg.allowed_repo_paths = original_allowed
+            server_service._allowed_repo_paths = original_svc_allowed
+            server_cfg.protected_branches = original_protected
+            server_service._protected_branches = original_svc_protected
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("tool_name", "extra_args"),
+        [
+            ("git_add", {"paths": ["README.md"]}),
+            ("git_commit", {"message": "protect HEAD"}),
+        ],
+    )
+    async def test_non_protected_head_allowed_for_add_and_commit(
+        self, client, tmp_path, tool_name, extra_args
+    ):
+        """REQ-003: the same protected configuration must allow both tools when HEAD
+        names a branch that is not protected.
+        """
+        from mcp_servers.git.git_server import _cfg as server_cfg
+        from mcp_servers.git.git_server import _service as server_service
+
+        root = tmp_path / "repo"
+        root.mkdir()
+        repo = git.Repo.init(str(root))
+        with repo.config_writer() as writer:
+            writer.set_value("user", "name", "Test Author")
+            writer.set_value("user", "email", "test@example.com")
+        (root / "README.md").write_text("# test")
+        repo.index.add(["README.md"])
+        repo.index.commit("initial")
+        protected_branch = repo.active_branch.name
+        repo.git.checkout("-b", "develop")
+
+        original_read_only = server_cfg.read_only
+        original_svc_read_only = server_service._read_only
+        original_allowed = server_cfg.allowed_repo_paths
+        original_svc_allowed = server_service._allowed_repo_paths
+        original_protected = server_cfg.protected_branches
+        original_svc_protected = server_service._protected_branches
+        try:
+            server_cfg.read_only = False
+            server_service._read_only = False
+            server_cfg.allowed_repo_paths = [str(root)]
+            server_service._allowed_repo_paths = [str(root)]
+            server_cfg.protected_branches = [protected_branch]
+            server_service._protected_branches = [protected_branch]
+            # dry_run keeps Stage 5 out of the way, so Stage 3 is the only deciding
+            # stage for a worktree these tools act on.
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": tool_name,
+                    "args": {"repo_path": str(root), "dry_run": True, **extra_args},
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+            assert resp.status_code == 200
+            body = resp.json()
+            result_str = str(body.get("result", ""))
+            assert body.get("is_error") is not True
+            assert "[DENIED]" not in result_str
+        finally:
+            server_cfg.read_only = original_read_only
+            server_service._read_only = original_svc_read_only
+            server_cfg.allowed_repo_paths = original_allowed
+            server_service._allowed_repo_paths = original_svc_allowed
+            server_cfg.protected_branches = original_protected
+            server_service._protected_branches = original_svc_protected
+
 
 class TestDryRunAndDetachedHeadLivePath:
     """REQ-006, REQ-009: dry-run skips Stage 5 preconditions but not Stage 3
