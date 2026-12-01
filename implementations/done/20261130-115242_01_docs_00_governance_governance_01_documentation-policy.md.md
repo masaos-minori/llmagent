@@ -43,6 +43,20 @@ generated guard line is edited. Lands in the same commit as procedures 02 to 06.
   the gap declaration form `INV-09 is not used.` at
   `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:169`.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: `## ADR Change Protocol` `:326`, `### ADR Responsibilities and Historical Content` `:333`,
+  `## ADR Section Header Standardization` `:341`, guard block `:351-352`, insertion point `:340`; 25585 B / 437 lines with
+  no `tools/_docs_size_exceptions.py` entry. No correction.
+- Re-ran the citation scan: no file under `docs/`, `rules/`, `.github/`, `issues/`, or `tools/` cites a governance_01
+  line at or after `:341`; the live citations are `:329` and anchors below the insertion point.
+- `tests/tools/test_check_adr_structure.py:229` pins `## ADR Status Definitions` (`:277-288`) to
+  `check_adr_structure._ALLOWED_STATUSES`, and the span that test parses ends at the next heading (`## ADR Change
+  Protocol`, `:326`). This procedure adds no Status value, so that pin stays green; the earlier concern that `Pending`
+  had to be added to `_ALLOWED_STATUSES` was a misreading of this procedure's Execution Status table.
+- Baseline at HEAD: `check_docs_structure.py "docs/**/*.md"` -> All checks passed; `generate_adr_authority.py --check`
+  -> No drift found; `check_canonical_document_prose.py` and `check_canonical_source_conflicts.py` exit 0.
+
 ## Design decisions
 
 - Land the rule under `## ADR Change Protocol` rather than in the ADR directory guide: that section is the
@@ -228,11 +242,11 @@ no target and a gate enforcing a convention no document states. Revert all six p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:326-352` and confirm the `:340` insertion point | Pending | — | — | AC-1 |
-| 2 | Insert the `### ADR Decision and Invariant Identifiers` subsection | Pending | — | — | REQ-001, AC-2 |
-| 3 | Keep `:341` onward and the `:351-352` guard block byte-identical | Pending | — | — | AC-3 |
-| 4 | Confirm no canonical-source wording and no new governance_04 link | Pending | — | — | AC-3 |
-| 5 | Run the documentation, mirror, canonical, and preservation gates | Pending | — | — | AC-3, AC-11 |
+| 1 | Re-read `:326-352` and confirm the `:340` insertion point | Completed | — | — | AC-1 AC-1 verified at HEAD 3f637170d: insertion point is the blank line :340 |
+| 2 | Insert the `### ADR Decision and Invariant Identifiers` subsection | Completed | — | — | REQ-001, AC-2 |
+| 3 | Keep `:341` onward and the `:351-352` guard block byte-identical | Completed | — | — | AC-3 |
+| 4 | Confirm no canonical-source wording and no new governance_04 link | Completed | — | — | AC-3 |
+| 5 | Run the documentation, mirror, canonical, and preservation gates | Completed | — | — | AC-3, AC-11 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -54,6 +54,31 @@ No existing test, helper, import, or assertion is edited or removed. Lands in th
   (`_adr_doc()`, the two shared line tuples, and the class) on top of 11500 B, which would stay under the
   24576 B `DEFAULT_LIMIT` (`tools/check_module_size.py:38`) even if the gate applied here.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: the file is 11500 B / 323 lines; classes at `:41`, `:67`, `:131`, `:168`, `:183`, `:199`, `:265`,
+  `:310`; helpers `_doc()` `:33-40`, `_full_adr()` `:123-129`, `_approval_doc()` `:251-263` with `_PENDING` at `:245-249`;
+  the import line `:15` and the `check_adr_structure` block `:16-30` with `check_known_deviations_heading` as the first
+  `check_*` name at `:24`; the last method at `:321-323`. `pytest tests/tools/test_check_adr_structure.py -q` collects 34
+  passing tests at HEAD, including `TestAdrFileNamePattern.test_every_real_adr_file_matches` (`:184-188`) and
+  `TestCheckStatusValues.test_allowed_values_match_the_policy_document` (`:229`). No anchor correction.
+- Not yet re-executed: the per-fixture finding counts and line numbers recorded in Assumptions were measured by running
+  procedure 03's Method code before implementation. They must be re-measured by running that code against these fixtures
+  during implementation, in procedure order 03 then 04; a test asserts the measured behaviour, so a mismatch is corrected
+  in the test, not in the checker.
+- No test target correction: this procedure adds its tests inside `tests/tools/test_check_adr_structure.py` exactly as
+  the Plan's frozen row `:77` says; `tests/docs/10_adr/` does not exist and no taxonomy rule maps a docs-domain test
+  directory, so no additional test placement is required.
+- Re-measured 2026-12-01 against the implemented rule group (`/tmp/opencode/adrr011_proc04_measure.py`): every asserted
+  count and line number holds — 0, 1, 2, 1, 0, 1, 1, 1, 2, 0 findings on lines 4, 4/4, 5, 3, 3, 4, and 4/5, and the live
+  `docs/10_adr/` discovery returns 18 documents with 0 findings. No assertion needed correcting.
+- Size correction: the appended block measures 207 lines / 6883 B, not 6958 B. The conclusion is unchanged — test files
+  are not size-gated — and the module the block would have been compared against is now 16667 B after procedure 03's
+  split, so both stay under 24576 B.
+- Import correction: `check_decision_identifiers` reaches this file through procedure 03's re-export in
+  `tools/check_adr_structure.py`; the implementation lives in `tools/_adr_decision_identifier_rules.py`. The import line
+  as written resolves, and this file still has no direct `tools._adr_authority_core` dependency.
+
 ## Design decisions
 
 - One class, `TestCheckDecisionIdentifiers` (new), holding every fixture plus the live-repository assertion.
@@ -512,11 +537,11 @@ so no partial revert is needed to restore the 34 existing tests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:1-10`, `:15-30`, `:33-40`, `:41-65`, `:183-198`, `:310-323` | Pending | — | — | AC-9 |
-| 2 | Add `discover_md_files` to the `_docs_consistency_lib` import | Pending | — | — | AC-8 |
-| 3 | Add `check_decision_identifiers` to the `check_adr_structure` import block | Pending | — | — | AC-8, AC-9 |
-| 4 | Append `_adr_doc()`, the two shared tuples, and `TestCheckDecisionIdentifiers` with the eleven methods | Pending | — | — | REQ-004, AC-8 |
-| 5 | Run the validation plan and confirm 45 tests pass with an additions-only diff | Pending | — | — | AC-8, AC-9 |
+| 1 | Re-read `:1-10`, `:15-30`, `:33-40`, `:41-65`, `:183-198`, `:310-323` | Completed | — | — | AC-9 |
+| 2 | Add `discover_md_files` to the `_docs_consistency_lib` import | Completed | — | — | AC-8 |
+| 3 | Add `check_decision_identifiers` to the `check_adr_structure` import block | Completed | — | — | AC-8, AC-9 |
+| 4 | Append `_adr_doc()`, the two shared tuples, and `TestCheckDecisionIdentifiers` with the eleven methods | Completed | — | — | REQ-004, AC-8 |
+| 5 | Run the validation plan and confirm 45 tests pass with an additions-only diff | Completed | — | — | 45 passed twice (pytest-randomly order changed between runs), diff is additions-only plus the import line gaining discover_md_files, gates green |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

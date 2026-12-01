@@ -62,6 +62,31 @@ as procedures 01 to 04 and 06.
   citations of this file point at section numbers (`governance_01_documentation-policy.md:345` cites §18), which
   this procedure does not renumber.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Re-verified at HEAD: the file is 27859 B / 371 lines; `### 10. ADR Structure Check` at `:165` with its intro line at
+  `:167`, six bullets spanning `:168-175`, blank `:176`, `### 11.` at `:177`; `### 18. ADR Section Header Compliance` at
+  `:232` with its paragraph at `:234`; the numbering statement at `:209`; `GV-003` `:286`, `GV-004` `:287`;
+  `MAX_SIZE` `check_docs_structure.py:41`, `LINK_RE` `:43`, `check_links()` resolution at `:236,238`; CI anchors
+  `:88-89`, `:91-95`, `:97-100`; `check_canonical_document_prose.py:92-97`. No anchor correction.
+- Clarification: the duplicate-link finding for this file appears only in the `--check-duplicates` run — measured at HEAD,
+  `check_docs_structure.py docs/00_governance/governance_04_documentation-checks.md` alone prints "All checks passed", and
+  with `--schema schemas/doc_front_matter.json --check-duplicates` it prints the `governance_01` four-link duplicate. That
+  is the non-blocking CI step at `:91-95`; the blocking run at `:88-89` is clean. The new sentences add no link, so the
+  count stays 4 and the finding stays the same.
+- No file outside `plans/` and `implementations/` cites a `governance_04` line number at HEAD, and the new prose names no
+  Issue, Plan, or `done/` path, so `check_docs_content_policy.py --strict` cannot gain a finding from this edit.
+- Correction to the Validation plan step 3 expectation: `check_docs_content_policy.py --strict` does not exit 0 at HEAD. It
+  exits 1 on one pre-existing warning, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85` (error-handling table), which is
+  outside this procedure's target file. Measured after the edit: no warning names `governance_04_documentation-checks.md`,
+  so the procedure's own claim — no new finding naming this file — holds.
+- Post-edit measurement (2026-12-01): `check_docs_structure.py "docs/**/*.md"` -> All checks passed; the `--check-duplicates`
+  run still reports only the existing `governance_01` duplicate link at count 4; `check_canonical_document_prose.py` -> no
+  finding; `check_auto_check_inventory.py` -> no documented-but-absent or drifted token; `generate_adr_authority.py --check`
+  -> No drift found. §10's bullets now span `:168-184` (six existing plus six new), the blank line before §11 is `:185`,
+  and the §18 paragraph is at `:243`; the file is 28915 B / 380 lines, still under `MAX_SIZE = 32768`, so no
+  `tools/_docs_size_exceptions.py` key is needed.
+
 ## Design decisions
 
 - Six bullets, one per rule, in the order procedure 03 implements them (identifier equals number, one identifier
@@ -253,10 +278,10 @@ does not gate this file, so no waiver or re-approval is needed to roll it back.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:41`, `:165-:177`, `:209`, `:232-:234` | Pending | — | — | REQ-005 |
-| 2 | Extend the §18 paragraph at `:234` | Pending | — | — | AC-10 |
-| 3 | Append the six §10 bullets after `:175` | Pending | — | — | AC-10 |
-| 4 | Run the validation plan and confirm no new finding naming this file | Pending | — | — | AC-10 |
+| 1 | Re-read `:41`, `:165-:177`, `:209`, `:232-:234` | Completed | — | — | REQ-005 |
+| 2 | Extend the §18 paragraph at `:234` | Completed | — | — | AC-10 |
+| 3 | Append the six §10 bullets after `:175` | Completed | — | — | AC-10 |
+| 4 | Run the validation plan and confirm no new finding naming this file | Completed | — | — | no new finding naming this file; content policy --strict stays at its pre-existing 22_mcp warning, not caused by this edit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

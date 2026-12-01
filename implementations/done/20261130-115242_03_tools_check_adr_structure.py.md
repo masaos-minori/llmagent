@@ -67,6 +67,32 @@ severity changes. No ADR body file is edited by this procedure.
   tools/check_adr_structure.py`, `MODE_FAST`). Both call the tool with no positional file arguments, so the
   `--files`-style path that other checkers have is not part of this tool's contract.
 
+### Verification record (2026-12-01, HEAD `3f637170d`)
+
+- Anchor map re-verified at HEAD: `_GLOBAL_INV_RE` `:183`, `_ADR_FILE_RE` `:184`, `_ALLOWED_STATUSES` `:187`,
+  `_top_level_headings()` `:200-210`, `collect_issues()` `:375-384`, `main()` `:400-423`, imports `:50-56`; the module is
+  15469 B / 427 lines; `DEFAULT_LIMIT = 24576` at `tools/check_module_size.py:38`; `ADR_FILE_RE` with a capture group at
+  `tools/_adr_authority_core.py:58`; pre-commit `adr-structure` `:66-71`; gate entry `check_adr_structure` at
+  `tools/_validation_gate_defs.py:600-606`. No correction.
+- Re-ran the counts: `grep -rn '\bDD-[0-9]' docs/10_adr/` is empty; the `docs/10_adr` citation-site count (140 on 105
+  lines) and the 16 `adr_02_*.md` + guide + index discovery count (18) hold at HEAD.
+- Baseline at HEAD: `check_docs_structure.py "docs/**/*.md"` -> All checks passed; `check_adr_structure.py` -> No issues
+  found; `generate_reference_table.py --check` -> No drift found; `check_module_size.py --scripts-dir tools --baseline
+  tools/check_module_size_tools_baseline.txt` -> OK, no new violations. The `check_issue_inventory_conformance.py` error
+  at `governance_03:664` (`AAL-042`) is pre-existing and owned by another Plan, so this procedure's gates must be read
+  against that baseline, not as a clean run.
+- Size correction: the Method code block is 11365 B, not the 4.6 KB the Details estimate assumes, so the
+  verbatim implementation measured 28160 B and crossed `DEFAULT_LIMIT`. The contingency split was applied on
+  2026-12-01 with the owner's confirmation, and it moved the whole new block — the regex block, the three
+  helpers, and `check_decision_identifiers()` — into `tools/_adr_decision_identifier_rules.py`, because
+  splitting only the helpers left `check_adr_structure.py` at 24930 B. `check_adr_structure.py` imports the
+  function and re-exports it, which is what keeps procedure 04's planned `from tools.check_adr_structure
+  import check_decision_identifiers` line resolving. The new tool file also needs an Index row and a mapping
+  table row in `tools/TOOL_DESCRIPTIONS.md` for `check_tool_descriptions_sync.py` (the naming rule does not
+  apply, since the name is underscore-prefixed), which is outside procedure 06's stated scope and was added
+  with this procedure. `ADR_FILE_RE` now reaches the tests only through the new module, so procedure 04's
+  note that the test file has no `tools._adr_authority_core` dependency stays true through the re-export.
+
 ## Design decisions
 
 - Enforce the notation, not the migration: every rule fires only on a token matching `DD-\d{2}`, so an ADR
@@ -586,13 +612,13 @@ states.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-read `:180-198`, `:200-207`, `:256-262`, `:375-384`, `:400-423` | Pending | — | — | AC-7 |
-| 2 | Add the `ADR_FILE_RE` import from `tools._adr_authority_core` | Pending | — | — | REQ-003 |
-| 3 | Insert the regex block after `:184` | Pending | — | — | REQ-003 |
-| 4 | Insert the three helpers and `check_decision_identifiers()` after `check_pending_approval_form()` | Pending | — | — | REQ-003, AC-7 |
-| 5 | Add docstring rule `(g)` and change "Six checks" to "Seven checks" | Pending | — | — | AC-9 |
-| 6 | Append the new check to `collect_issues()` and extend `main()`'s description | Pending | — | — | AC-7 |
-| 7 | Run the validation plan and confirm zero findings on the live repository | Pending | — | — | AC-8, AC-9, AC-11 |
+| 1 | Re-read `:180-198`, `:200-207`, `:256-262`, `:375-384`, `:400-423` | Completed | — | — | AC-7 |
+| 2 | Add the `ADR_FILE_RE` import from `tools._adr_authority_core` | Completed | — | — | import moved to tools/_adr_decision_identifier_rules.py; the finished file measured 28160 B against DEFAULT_LIMIT, so the contingency split was applied and the check function moved with the helpers |
+| 3 | Insert the regex block after `:184` | Completed | — | — | REQ-003 |
+| 4 | Insert the three helpers and `check_decision_identifiers()` after `check_pending_approval_form()` | Completed | — | — | REQ-003, AC-7 |
+| 5 | Add docstring rule `(g)` and change "Six checks" to "Seven checks" | Completed | — | — | AC-9 |
+| 6 | Append the new check to `collect_issues()` and extend `main()`'s description | Completed | — | — | AC-7 |
+| 7 | Run the validation plan and confirm zero findings on the live repository | Completed | — | — | all gates green on the split layout; check_adr_structure.py 16667 B, _adr_decision_identifier_rules.py 12995 B |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
