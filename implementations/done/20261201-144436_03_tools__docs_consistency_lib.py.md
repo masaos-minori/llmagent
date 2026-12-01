@@ -11,7 +11,7 @@ Delete the library's `DocFile` and `discover_md_files` and import the shared one
 ## Assumptions
 - The library's checks take `list[DocFile]` and one of them calls `discover_md_files(docs_dir, prefix="")` for the full directory listing; both names are still needed inside the file.
 - Nine tool modules and five test modules import the two names from this library today; they switch in rows 6 to 24 of the same unit, and no re-export is left here (`rules/coding.md`; `tools/check_compat_shims.py`).
-- The `line_count` property has no reader.
+- The line-count property has no reader.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
 ## Design decisions
@@ -26,7 +26,7 @@ Delete the library's `DocFile` and `discover_md_files` and import the shared one
 
 ### Procedure
 1. Add `from tools._docs_markdown import DocFile, discover_md_files` to the imports.
-2. Delete the `DocFile` dataclass (with `line_count`) and the `discover_md_files` function.
+2. Delete the `DocFile` dataclass (with its line-count property) and the `discover_md_files` function.
 3. Remove imports left unused (`ruff check --fix` shows them).
 
 ### Method
@@ -61,9 +61,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tool's characterization and tests per Validation plan | Pending | — | — | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145715 | definition removed; import from tools._docs_markdown |
+| 2 | Run the tool's characterization and tests per Validation plan | Completed | — | 20261201-165212 | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165212 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

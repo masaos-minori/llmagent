@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tools._docs_markdown import DocFile
 from tools.check_docs_consistency import (
     REPO_ROOT,
-    DocFile,
     _extract_authoritative_ports,
     check_port_drift,
     check_port_range_claim,

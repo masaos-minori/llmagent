@@ -315,10 +315,8 @@ def check_doc_symbols(
     manifest's symbol-stage allowances. Returns the remaining WARNING Issues;
     main() prints them and counts each one toward the exit code.
     """
-    from tools._docs_consistency_lib import (
-        check_function_references,
-        discover_md_files,
-    )
+    from tools._docs_consistency_lib import check_function_references
+    from tools._docs_markdown import discover_md_files
 
     defined_under_tools: set[str] = set()
     tools_dir = repo_root / "tools"
@@ -329,9 +327,7 @@ def check_doc_symbols(
             defined_under_tools.update(_TOOL_CLASS_RE.findall(text))
 
     not_flagged = defined_under_tools | set(symbol_allowances)
-    issues = check_function_references(
-        docs_dir, discover_md_files(docs_dir, prefix=""), repo_root
-    )
+    issues = check_function_references(docs_dir, discover_md_files(docs_dir), repo_root)
     return [
         issue
         for issue in issues

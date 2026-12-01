@@ -22,12 +22,13 @@ import posixpath
 import re
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._docs_markdown import DocFile, discover_md_files
 from tools._docs_similarity import (
     jaccard_similarity_above,
     similar_pair_indexes,
@@ -44,28 +45,11 @@ CUSTOM_RULES_FILE = ROOT_DIR / "config" / "doc_quality_rules.json"
 
 
 @dataclass(frozen=True)
-class DocFile:
-    path: Path
-    rel_path: str
-    lines: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
 class Issue:
     file: str
     line_no: int
     severity: str
     message: str
-
-
-def discover_md_files(docs_dir: Path) -> list[DocFile]:
-    result: list[DocFile] = []
-    for p in sorted(docs_dir.rglob("*.md")):
-        rel = str(p.relative_to(docs_dir))
-        content = p.read_text(encoding="utf-8")
-        lines = content.splitlines()
-        result.append(DocFile(path=p, rel_path=rel, lines=lines))
-    return result
 
 
 # ---------------------------------------------------------------------------

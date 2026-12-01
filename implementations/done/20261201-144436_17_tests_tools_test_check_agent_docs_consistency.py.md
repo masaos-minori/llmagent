@@ -9,7 +9,7 @@ Import the moved names from `tools._docs_markdown` in this test module (`REQ-003
 - Out of scope: every test body and fixture.
 
 ## Assumptions
-- Today the module has `from tools._docs_consistency_lib import DocFile, discover_md_files` (3 and 2 uses).
+- Today the module has one import from `tools._docs_consistency_lib` naming `DocFile`, `discover_md_files`, and four checks (3 and 5 uses).
 - The tests already pass against the old names; after the tool and library members of the unit they fail on import until this edit.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -21,11 +21,11 @@ N/A: a mechanical import change specified by the Plan.
 
 ## Implementation
 ### Target file
-`tests/tools/test_check_known_deviation_sync.py`
+`tests/tools/test_check_agent_docs_consistency.py`
 
 ### Procedure
 1. Add `from tools._docs_markdown import DocFile, discover_md_files`.
-2. Remove the old import.
+2. Keep the four checks imported from the library.
 3. Run `ruff check --fix` to drop names no longer used and sort the imports.
 
 ### Method
@@ -44,8 +44,8 @@ N/A: tests write only under `tmp_path`.
 Revert the commit together with every other member of the unit `docfile-switch`.
 
 ## Validation plan
-- `uv run ruff format tests/tools/test_check_known_deviation_sync.py` and `uv run ruff check tests/tools/test_check_known_deviation_sync.py`.
-- `uv run pytest tests/tools/test_check_known_deviation_sync.py -v` once the tool and library members of the unit are in (it fails on import before that, the allowed red state of the unit); confirm the collected count equals the count before the unit.
+- `uv run ruff format tests/tools/test_check_agent_docs_consistency.py` and `uv run ruff check tests/tools/test_check_agent_docs_consistency.py`.
+- `uv run pytest tests/tools/test_check_agent_docs_consistency.py -v` once the tool and library members of the unit are in (it fails on import before that, the allowed red state of the unit); confirm the collected count equals the count before the unit.
 - After the last member of the unit: `uv run pytest tests/tools -q` and `uv run python tools/check_test_taxonomy.py`.
 
 ## Completion criteria
@@ -60,9 +60,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145805 | import switched to tools._docs_markdown |
+| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Completed | — | 20261201-165218 | tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165219 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,4 +82,4 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 - **Source plan**: plans/20261201-143137_docstool002_docs-markdown-library.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261201-144436
-- **Related target files**: `tests/tools/test_check_known_deviation_sync.py`
+- **Related target files**: `tests/tools/test_check_agent_docs_consistency.py`

@@ -59,11 +59,10 @@ if __package__ in (None, ""):
 
 from tools._adr_decision_identifier_rules import check_decision_identifiers
 from tools._docs_consistency_lib import (
-    DocFile,
     Issue,
-    discover_md_files,
     report_and_exit,
 )
+from tools._docs_markdown import DocFile, discover_md_files
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ADR_DIR = REPO_ROOT / "docs" / "10_adr"

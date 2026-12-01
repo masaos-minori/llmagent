@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from tools import check_docs_quality as cdq
+from tools._docs_markdown import DocFile
 from tools._docs_similarity import jaccard_similarity_above
 from tools.check_docs_quality import (
     _compute_section_similarity,
@@ -460,7 +461,7 @@ def _run_live_rule(rule_name: str, lines: list[str]) -> list[cdq.Issue]:
     cdq._CUSTOM_RULES.clear()
     cdq.load_custom_rules(_DOCS_DIR)
     try:
-        doc = cdq.DocFile(path=Path("x.md"), rel_path="x.md", lines=lines)
+        doc = DocFile(path=Path("x.md"), rel_path="x.md", lines=lines)
         return cdq._CUSTOM_RULES[rule_name](_DOCS_DIR, [doc])
     finally:
         cdq._CUSTOM_RULES.clear()
@@ -618,9 +619,7 @@ class TestExemptHistoricalContextOption:
         cdq._CUSTOM_RULES.clear()
         cdq.load_custom_rules(_DOCS_DIR)
         try:
-            doc = cdq.DocFile(
-                path=Path("x.md"), rel_path="x.md", lines=["FOO was removed"]
-            )
+            doc = DocFile(path=Path("x.md"), rel_path="x.md", lines=["FOO was removed"])
             assert cdq._CUSTOM_RULES["default_rule"](_DOCS_DIR, [doc]) == []
             assert len(cdq._CUSTOM_RULES["strict_rule"](_DOCS_DIR, [doc])) == 1
         finally:
@@ -651,7 +650,7 @@ class TestStaleSlashCommandRule:
 
 class TestBrokenHeadingsFenceAware:
     def _issues(self, lines: list[str]) -> list[cdq.Issue]:
-        doc = cdq.DocFile(path=Path("x.md"), rel_path="x.md", lines=lines)
+        doc = DocFile(path=Path("x.md"), rel_path="x.md", lines=lines)
         return cdq.check_broken_headings(_DOCS_DIR, [doc])
 
     def test_shebang_inside_fence_is_not_a_heading(self) -> None:
@@ -666,8 +665,8 @@ class TestBrokenHeadingsFenceAware:
 # ---------------------------------------------------------------------------
 
 
-def _doc(rel_path: str, *lines: str) -> cdq.DocFile:
-    return cdq.DocFile(path=_ROOT_DIR / rel_path, rel_path=rel_path, lines=list(lines))
+def _doc(rel_path: str, *lines: str) -> DocFile:
+    return DocFile(path=_ROOT_DIR / rel_path, rel_path=rel_path, lines=list(lines))
 
 
 class TestResolveCorpusRel:

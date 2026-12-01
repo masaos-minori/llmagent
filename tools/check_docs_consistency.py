@@ -8,7 +8,7 @@ Consolidated from:
   - tools/check_deployment_docs_consistency.py
   - tools/check_overview_docs_consistency.py
 
-Shares its DocFile/Issue dataclasses, file discovery, and generic checks
+Shares its Issue dataclass and generic checks
 (broken links, removed-file references, slash-command drift, file-path refs,
 function-name refs, directory-listing completeness) with all domains via
 tools/_docs_consistency_lib.py.
@@ -41,7 +41,6 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._docs_consistency_lib import (
-    DocFile,
     Issue,
     check_broken_internal_links,
     check_command_drift,
@@ -49,11 +48,11 @@ from tools._docs_consistency_lib import (
     check_file_path_references,
     check_function_references,
     check_removed_file_references,
-    discover_md_files,
     extract_registered_command_names,
     is_historical_line,
     report_and_exit,
 )
+from tools._docs_markdown import DocFile, discover_md_files
 
 # ---------------------------------------------------------------------------
 # Domain configuration

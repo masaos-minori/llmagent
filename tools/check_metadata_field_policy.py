@@ -45,9 +45,8 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import yaml
-
 from tools._docs_consistency_lib import Issue, report_and_exit
+from tools._docs_markdown import STATUS_OK, split_front_matter
 from tools._front_matter_schema import load_front_matter_schema
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -187,21 +186,6 @@ def _permitted_front_matter_keys() -> tuple[str, ...]:
     return schema.required_fields
 
 
-def _extract_front_matter(content: str) -> tuple[str, object]:
-    """Return `(status, value)`: `"none"` (no front matter), `"ok"` (parsed
-    mapping), or `"error"` (malformed / unclosed)."""
-    if not content.startswith("---"):
-        return "none", None
-    end = content.find("\n---", 3)
-    if end == -1:
-        return "error", None
-    try:
-        parsed = yaml.safe_load(content[3:end])
-    except yaml.YAMLError:
-        return "error", None
-    return "ok", parsed
-
-
 def _rel(path: Path) -> str:
     """Repo-relative path for reporting; falls back to the raw string when the
     scanned tree is not under ROOT_DIR (e.g. a custom --root)."""
@@ -214,8 +198,8 @@ def _rel(path: Path) -> str:
 def _scan_front_matter(path: Path, permitted: Iterable[str]) -> list[Issue]:
     rel = _rel(path)
     content = path.read_text(encoding="utf-8")
-    status, parsed = _extract_front_matter(content)
-    if status != "ok" or not isinstance(parsed, dict):
+    status, parsed, _ = split_front_matter(content.splitlines())
+    if status != STATUS_OK:
         return []  # no front matter / malformed: validity is other checkers' job
     permitted_set = set(permitted)
     issues: list[Issue] = []

@@ -9,7 +9,7 @@ Import the moved names from `tools._docs_markdown` instead of the library or the
 - Out of scope: every other line of the file.
 
 ## Assumptions
-- Today the file has one import line from `tools._docs_consistency_lib` naming `DocFile`, `Issue`, `discover_md_files`, and `report_and_exit` (8 and 2 uses).
+- Today the file has a function-local `from tools._docs_consistency_lib import (check_function_references, discover_md_files)` and the call `discover_md_files(docs_dir, prefix="")`; the file is baselined at 35828 B and one run takes about 24 s.
 - Overlap with another session's work is checked by the working-tree baseline at the start of the cycle (`code-implementation` Step 3d).
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -21,11 +21,12 @@ N/A: a mechanical import change specified by the Plan.
 
 ## Implementation
 ### Target file
-`tools/check_needs_confirmation_inventory.py`
+`tools/check_compat_shims.py`
 
 ### Procedure
-1. Replace the import: keep `from tools._docs_consistency_lib import Issue, report_and_exit`; add `from tools._docs_markdown import DocFile, discover_md_files`.
+1. Replace the import: keep `from tools._docs_consistency_lib import check_function_references`; add `from tools._docs_markdown import discover_md_files`.
 2. Run `ruff check --fix` to drop names no longer used and to sort the imports.
+3. Keep the import inside the function and keep the call as it is.
 
 ### Method
 - The file's behavior, output, and exit code are unchanged; the number of lines changes only in the import block.
@@ -43,9 +44,9 @@ N/A: an import change.
 Revert the commit together with every other member of the unit `docfile-switch`.
 
 ## Validation plan
-- `uv run ruff format tools/check_needs_confirmation_inventory.py`, `uv run ruff check tools/check_needs_confirmation_inventory.py --fix`, `uv run mypy tools/check_needs_confirmation_inventory.py`, `uv run bandit tools/check_needs_confirmation_inventory.py`.
-- Characterization (Plan `REQ-005`): run `uv run python tools/check_needs_confirmation_inventory.py` and compare each exit code and output hash with the values recorded before the unit's first edit; they must be equal.
-- The tests that exercise this file: `tests/tools/test_check_needs_confirmation_inventory.py` (after the unit's test members).
+- `uv run ruff format tools/check_compat_shims.py`, `uv run ruff check tools/check_compat_shims.py --fix`, `uv run mypy tools/check_compat_shims.py`, `uv run bandit tools/check_compat_shims.py`.
+- Characterization (Plan `REQ-005`): run `uv run python tools/check_compat_shims.py` and compare each exit code and output hash with the values recorded before the unit's first edit; they must be equal.
+- The tests that exercise this file: `tests/tools/test_check_compat_shims.py` (after the unit's test members).
 - After the last member of the unit: `uv run pytest tests/tools -q`, `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`, and `uv run python tools/check_compat_shims.py`.
 
 ## Completion criteria
@@ -60,9 +61,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tool's characterization and tests per Validation plan | Pending | — | — | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145750 | import switched to tools._docs_markdown |
+| 2 | Run the tool's characterization and tests per Validation plan | Completed | — | 20261201-165217 | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165217 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -82,4 +83,4 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 - **Source plan**: plans/20261201-143137_docstool002_docs-markdown-library.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261201-144436
-- **Related target files**: `tools/check_needs_confirmation_inventory.py`
+- **Related target files**: `tools/check_compat_shims.py`

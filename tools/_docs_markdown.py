@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +60,35 @@ class Doc:
     front_status: str
     body_start: int
     headings: tuple[Heading, ...]
+
+
+@dataclass(frozen=True)
+class DocFile:
+    """A documentation file as the checkers read it: its path, its path relative to
+    the docs directory, and its lines."""
+
+    path: Path
+    rel_path: str  # relative to the docs directory
+    lines: list[str] = field(default_factory=list)
+
+
+def discover_md_files(docs_dir: Path, *, prefix: str = "") -> list[DocFile]:
+    """The `*.md` files under `docs_dir` whose names start with `prefix`.
+
+    The scan is recursive and sorted by path; each file is read as strict UTF-8, so a
+    file with an invalid byte raises `UnicodeDecodeError`.
+    """
+    result: list[DocFile] = []
+    for path in sorted(p for p in docs_dir.rglob(f"{prefix}*.md") if p.is_file()):
+        content = path.read_text(encoding="utf-8")
+        result.append(
+            DocFile(
+                path=path,
+                rel_path=str(path.relative_to(docs_dir)),
+                lines=content.splitlines(),
+            )
+        )
+    return result
 
 
 def discover_docs(root: Path) -> list[Path]:

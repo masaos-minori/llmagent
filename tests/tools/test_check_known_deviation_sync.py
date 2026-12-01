@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tools._docs_consistency_lib import DocFile, discover_md_files
+from tools._docs_markdown import DocFile, discover_md_files
 from tools.check_known_deviation_sync import (
     CanonicalStatus,
     collect_governance_heading_counts,

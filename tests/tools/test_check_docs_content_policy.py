@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tools._docs_markdown import DocFile
 from tools.check_docs_content_policy import (
-    DocFile,
     check_cli_argument_table,
     check_cli_command_enumeration,
     check_code_fallback_value_comparison,
@@ -485,7 +485,7 @@ def test_strict_flag_exits_1_on_warning_and_default_exits_0(
 
     warning = mod.Issue(file="x.md", line_no=1, severity="WARNING", message="w")
     monkeypatch.setattr(mod, "check_full_file_tree", lambda files: [warning])
-    monkeypatch.setattr(mod, "discover_all_md_files", lambda d: [])
+    monkeypatch.setattr(mod, "discover_md_files", lambda d: [])
 
     monkeypatch.setattr(sys, "argv", ["check_docs_content_policy.py"])
     assert mod.main() == 0

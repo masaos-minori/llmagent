@@ -21,7 +21,7 @@ N/A: a mechanical import change specified by the Plan.
 
 ## Implementation
 ### Target file
-`tools/_known_deviation_identifiers.py`
+`tools/_adr_decision_identifier_rules.py`
 
 ### Procedure
 1. Replace the import: keep `from tools._docs_consistency_lib import Issue`; add `from tools._docs_markdown import DocFile`.
@@ -43,8 +43,8 @@ N/A: an import change.
 Revert the commit together with every other member of the unit `docfile-switch`.
 
 ## Validation plan
-- `uv run ruff format tools/_known_deviation_identifiers.py`, `uv run ruff check tools/_known_deviation_identifiers.py --fix`, `uv run mypy tools/_known_deviation_identifiers.py`, `uv run bandit tools/_known_deviation_identifiers.py`.
-- The tests that exercise this file: `tests/tools/test_check_known_deviation_sync.py` (after the unit's test members).
+- `uv run ruff format tools/_adr_decision_identifier_rules.py`, `uv run ruff check tools/_adr_decision_identifier_rules.py --fix`, `uv run mypy tools/_adr_decision_identifier_rules.py`, `uv run bandit tools/_adr_decision_identifier_rules.py`.
+- The tests that exercise this file: `tests/tools/test_check_adr_structure.py` (after the unit's test members).
 - After the last member of the unit: `uv run pytest tests/tools -q`, `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`, and `uv run python tools/check_compat_shims.py`.
 
 ## Completion criteria
@@ -59,9 +59,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tool's characterization and tests per Validation plan | Pending | — | — | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145749 | import switched to tools._docs_markdown |
+| 2 | Run the tool's characterization and tests per Validation plan | Completed | — | 20261201-165214 | Characterization: exit code and output hash must equal the values recorded before the first edit of the unit tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165214 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -81,4 +81,4 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 - **Source plan**: plans/20261201-143137_docstool002_docs-markdown-library.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261201-144436
-- **Related target files**: `tools/_known_deviation_identifiers.py`
+- **Related target files**: `tools/_adr_decision_identifier_rules.py`

@@ -11,9 +11,8 @@ the pull request; see `docs/00_governance/governance_04_documentation-checks.md`
 Governance Verification Matrix (GV-018) for its registered entry.
 
 Scans the full `docs/` tree recursively (including `docs/10_adr/`,
-`docs/databases/`, etc.) — deliberately does not reuse
-`tools/_docs_consistency_lib.py`'s `discover_md_files()`, which globs
-non-recursively and requires a domain `prefix`.
+`docs/databases/`, etc.) — through the shared
+`tools/_docs_markdown.py` `discover_md_files()` with no prefix.
 
 Usage:
     python tools/check_docs_content_policy.py            # report-only
@@ -31,12 +30,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._docs_consistency_lib import Issue, report_and_exit
-from tools._docs_content_policy_helpers import (
-    DocFile,
-    _is_guard_end,
-    _is_guard_start,
-    discover_all_md_files,
-)
+from tools._docs_content_policy_helpers import _is_guard_end, _is_guard_start
+from tools._docs_markdown import DocFile, discover_md_files
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
@@ -814,7 +809,7 @@ def main() -> int:
         help="exit 1 when any warning is found (default: report-only)",
     )
     args = parser.parse_args()
-    files = discover_all_md_files(DOCS_DIR)
+    files = discover_md_files(DOCS_DIR)
 
     all_issues: list[Issue] = []
     all_issues += check_full_file_tree(files)

@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from tools._docs_consistency_lib import discover_md_files
+from tools._docs_markdown import discover_md_files
 from tools.check_needs_confirmation_inventory import (
     _GOVERNANCE_META_DOCS,
     INVENTORY_DOC_PATH,

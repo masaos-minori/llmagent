@@ -10,7 +10,7 @@ Medium
 - **Dependencies**: The shared module this Plan extends landed with the issue "docs-viewer-tool" (docstool001), which is closed, so nothing blocks this Plan. The Plan adrr012 edited `tools/check_adr_preservation.py` and has landed, so it no longer constrains this Plan; that file stays out of scope for the fit reasons above.
 
 ## Background
-The docs tools each carry their own copy of the same basic reading steps (Explicit in code, checked in Step 3). `DocFile` is defined three times as the same frozen dataclass (`tools/_docs_consistency_lib.py`, with an unused `line_count` property; `tools/_docs_content_policy_helpers.py`; `tools/check_docs_quality.py`), and each module has its own recursive discovery function that differs only in the glob prefix. A shared module, `tools/_docs_markdown.py`, exists since docstool001 and already provides `split_front_matter`.
+The docs tools each carry their own copy of the same basic reading steps (Explicit in code, checked in Step 3). `DocFile` is defined three times as the same frozen dataclass (`tools/_docs_consistency_lib.py`, with an unused line-count property; `tools/_docs_content_policy_helpers.py`; `tools/check_docs_quality.py`), and each module has its own recursive discovery function that differs only in the glob prefix. A shared module, `tools/_docs_markdown.py`, exists since docstool001 and already provides `split_front_matter`.
 
 Corrected understanding from Step 2 (the Issue's claims verified against the tree):
 - The Issue says three modules define the copies and does not count their importers. Ten tools (`tools/_known_deviation_identifiers.py`, `tools/_adr_decision_identifier_rules.py`, `tools/check_issue_inventory_conformance.py`, `tools/check_dependency_graph_cycles.py`, `tools/check_adr_structure.py`, `tools/check_known_deviation_sync.py`, `tools/check_needs_confirmation_inventory.py`, `tools/check_docs_content_policy.py`, `tools/check_docs_consistency.py`, `tools/check_compat_shims.py`) and nine test modules import `DocFile` or the discovery function, so the switch touches about 30 files. Three of the test modules read the name through a tool module (an implicit re-export); one tool, `tools/check_issue_inventory_conformance.py`, imports with a bare `_docs_consistency_lib` path.
@@ -52,7 +52,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/_docs_markdown.py` | modify: add the frozen `DocFile` record (path, rel_path relative to `docs/`, lines) and `discover_md_files(docs_dir, *, prefix="")` | The one home of the light document record and the recursive discovery that three modules define separately today. | REQ-001; AC-01 | `DocFile` is defined three times as the same frozen dataclass (`tools/_docs_consistency_lib.py` also has an unused `line_count` property); the three discovery functions differ only in the glob prefix and all read each file as strict UTF-8 (checked in Step 3) | `tests/tools/test_docs_markdown.py` | Verified |
+| `tools/_docs_markdown.py` | modify: add the frozen `DocFile` record (path, rel_path relative to `docs/`, lines) and `discover_md_files(docs_dir, *, prefix="")` | The one home of the light document record and the recursive discovery that three modules define separately today. | REQ-001; AC-01 | `DocFile` is defined three times as the same frozen dataclass (`tools/_docs_consistency_lib.py` also has an unused line-count property); the three discovery functions differ only in the glob prefix and all read each file as strict UTF-8 (checked in Step 3) | `tests/tools/test_docs_markdown.py` | Verified |
 | `tests/tools/test_docs_markdown.py` | modify: add tests of `DocFile` and `discover_md_files` | Pins the behavior the three copies share before they are removed. | REQ-001; AC-01 | The module holds the tests of the parsing functions created with the viewer; `discover_md_files` has none because it is new here (checked in Step 3) | `tests/tools/test_docs_markdown.py` | Verified |
 | `tools/_docs_consistency_lib.py` | modify: delete `DocFile` and `discover_md_files`; import them from the shared module for its own checks | Remove one of the three copies; every consumer imports the names from the shared module instead. | REQ-002; AC-02 | `DocFile` and `discover_md_files` are defined here; the file's checks take `list[DocFile]` and call `discover_md_files(docs_dir, prefix="")` for the full listing; 9 tool modules and 5 test modules import the two names from here (checked in Step 3) | `tests/tools/test_check_agent_docs_consistency.py`, `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_docs_consistency_port.py` | Verified |
 | `tools/_docs_content_policy_helpers.py` | modify: delete `DocFile` and `discover_all_md_files`; keep the guard-comment predicates | Remove the second copy. | REQ-002; AC-02 | The file is 1772 B: `DocFile`, `discover_all_md_files` (the same recursive scan without a prefix), and the guard predicates `_is_guard_start` and `_is_guard_end` that `tools/check_docs_content_policy.py` imports (checked in Step 3) | `tests/tools/test_check_docs_content_policy.py` | Verified |
@@ -135,7 +135,7 @@ glob patterns, components, file groups, or vague phrases.
 N/A: no `docs/*.md` change is required; the checkers' behavior does not change, so `docs/00_governance/governance_04_documentation-checks.md` stays accurate (to be confirmed when the change lands). The tool documentation is `tools/TOOL_DESCRIPTIONS.md` (REQ-006).
 
 ## Assumptions
-- The shared `DocFile` has no `line_count`: the property in the library's copy is unused (`rg` finds no reader), so deleting it changes no behavior.
+- The shared `DocFile` has no line-count property: the property in the library's copy is unused (`rg` finds no reader), so deleting it changes no behavior.
 - Replacing `_extract_front_matter` by `split_front_matter` leaves `tools/check_metadata_field_policy.py` findings identical: the checker acts only on an `ok` status with a mapping, and the shared function returns exactly that pair for the same inputs; the live output and the `_scan_front_matter` tests confirm it.
 - A tool that imports the shared names inside a function (`tools/check_compat_shims.py`) keeps the function-local import, now from the shared module.
 - Every importer of a moved name is in the list found by `rg` for `DocFile`, `discover_md_files`, and `discover_all_md_files` over `tools/`, `tests/`, `docs/`, `rules/`, and `skills/` (checked in Step 3); `docs/`, `rules/`, and `skills/` name none of them.
@@ -258,11 +258,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the shared `DocFile` and `discover_md_files` and their tests | In Progress | — | — |  |
-| 2 | Delete the three copies and switch the 10 importing tools | In Progress | — | — |  |
-| 3 | Switch the 9 importing test modules | In Progress | — | — |  |
-| 4 | Migrate the Front Matter parse of `tools/check_metadata_field_policy.py` | In Progress | — | — |  |
-| 5 | Update the baseline and `tools/TOOL_DESCRIPTIONS.md`, and record the characterization and the unmigrated parsers | In Progress | — | — |  |
+| 1 | Add the shared `DocFile` and `discover_md_files` and their tests | Completed | — | 20261201-165254 |  |
+| 2 | Delete the three copies and switch the 10 importing tools | Completed | — | 20261201-165254 |  |
+| 3 | Switch the 9 importing test modules | Completed | — | 20261201-165254 |  |
+| 4 | Migrate the Front Matter parse of `tools/check_metadata_field_policy.py` | Completed | — | 20261201-165254 |  |
+| 5 | Update the baseline and `tools/TOOL_DESCRIPTIONS.md`, and record the characterization and the unmigrated parsers | Completed | — | 20261201-165254 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -272,34 +272,34 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-144436_01_tools__docs_markdown.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261201-144436_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-144436_03_tools__docs_consistency_lib.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_04_tools__docs_content_policy_helpers.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_05_tools_check_docs_quality.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_06_tools__known_deviation_identifiers.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_07_tools__adr_decision_identifier_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_08_tools_check_issue_inventory_conformance.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_09_tools_check_dependency_graph_cycles.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_10_tools_check_adr_structure.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_11_tools_check_known_deviation_sync.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_12_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_13_tools_check_docs_content_policy.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_14_tools_check_docs_consistency.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_15_tools_check_compat_shims.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-144436_16_tests_tools_test_check_adr_structure.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_17_tests_tools_test_check_agent_docs_consistency.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_18_tests_tools_test_check_docs_consistency_checks.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_19_tests_tools_test_check_docs_consistency_port.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_20_tests_tools_test_check_docs_content_policy.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_21_tests_tools_test_check_docs_quality.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_22_tests_tools_test_check_issue_inventory_conformance.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_23_tests_tools_test_check_known_deviation_sync.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_24_tests_tools_test_check_needs_confirmation_inventory.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-144436_25_tools_check_metadata_field_policy.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-144436_26_tests_tools_test_check_metadata_field_policy.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-144436_27_tools_check_module_size_tools_baseline.txt.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-144436_28_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-144436_01_tools__docs_markdown.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261201-144436_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-144436_03_tools__docs_consistency_lib.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_04_tools__docs_content_policy_helpers.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_05_tools_check_docs_quality.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_06_tools__known_deviation_identifiers.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_07_tools__adr_decision_identifier_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_08_tools_check_issue_inventory_conformance.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_09_tools_check_dependency_graph_cycles.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_10_tools_check_adr_structure.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_11_tools_check_known_deviation_sync.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_12_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_13_tools_check_docs_content_policy.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_14_tools_check_docs_consistency.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_15_tools_check_compat_shims.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-144436_16_tests_tools_test_check_adr_structure.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_17_tests_tools_test_check_agent_docs_consistency.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_18_tests_tools_test_check_docs_consistency_checks.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_19_tests_tools_test_check_docs_consistency_port.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_20_tests_tools_test_check_docs_content_policy.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_21_tests_tools_test_check_docs_quality.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_22_tests_tools_test_check_issue_inventory_conformance.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_23_tests_tools_test_check_known_deviation_sync.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_24_tests_tools_test_check_needs_confirmation_inventory.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-144436_25_tools_check_metadata_field_policy.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-144436_26_tests_tools_test_check_metadata_field_policy.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-144436_27_tools_check_module_size_tools_baseline.txt.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-144436_28_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

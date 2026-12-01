@@ -26,8 +26,12 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 # Reused from _docs_consistency_lib.py
-from _docs_consistency_lib import DocFile, Issue, report_and_exit
+from tools._docs_consistency_lib import Issue, report_and_exit
+from tools._docs_markdown import DocFile
 
 # ── Vocabulary value sets ────────────────────────────────────────────────────────
 

@@ -18,13 +18,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from tools._docs_consistency_lib import (
-    DocFile,
     check_broken_internal_links,
     check_command_drift,
     check_function_references,
     check_removed_file_references,
-    discover_md_files,
 )
+from tools._docs_markdown import DocFile, discover_md_files
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

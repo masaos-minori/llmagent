@@ -49,11 +49,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._docs_consistency_lib import (
-    DocFile,
     Issue,
-    discover_md_files,
     report_and_exit,
 )
+from tools._docs_markdown import DocFile, discover_md_files
 from tools._known_deviation_identifiers import (
     _CANONICAL_ID_HEADER_RE,
     collect_governance_heading_counts,

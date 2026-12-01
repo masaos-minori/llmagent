@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tools._docs_consistency_lib import DocFile
+from tools._docs_markdown import DocFile
 from tools.check_issue_inventory_conformance import (
     GOVERNANCE_DOC_NAME,
     GOVERNANCE_DOC_PATH,

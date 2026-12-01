@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 import tools.check_docs_consistency as cdc
+from tools._docs_markdown import DocFile
 from tools.check_docs_consistency import (
-    DocFile,
     check_config_key_presence,
     check_tool_name_drift,
 )

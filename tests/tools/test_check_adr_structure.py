@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tools._docs_consistency_lib import DocFile, discover_md_files
+from tools._docs_markdown import DocFile, discover_md_files
 from tools.check_adr_structure import (
     _ADR_FILE_RE,
     _ALLOWED_STATUSES,

@@ -25,7 +25,8 @@ import re
 from pathlib import Path
 
 from tools._adr_authority_core import ADR_FILE_RE
-from tools._docs_consistency_lib import DocFile, Issue
+from tools._docs_consistency_lib import Issue
+from tools._docs_markdown import DocFile
 
 # Decision-item identifier notation (governance_01 "ADR Decision and Invariant
 # Identifiers"); every rule reads only the `DD-NN` form, so a list that is still

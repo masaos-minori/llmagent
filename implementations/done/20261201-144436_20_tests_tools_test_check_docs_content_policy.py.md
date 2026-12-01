@@ -9,7 +9,7 @@ Import the moved names from `tools._docs_markdown` in this test module (`REQ-003
 - Out of scope: every test body and fixture.
 
 ## Assumptions
-- Today the module has `from tools.check_docs_content_policy import DocFile, ...` (3 uses of `DocFile`, read through the tool module) and one use of `discover_all_md_files`.
+- Today the module has `from tools.check_docs_content_policy import DocFile, ...` (3 uses of `DocFile`, read through the tool module) and one use of the prefix-less discovery function.
 - The tests already pass against the old names; after the tool and library members of the unit they fail on import until this edit.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -25,7 +25,7 @@ N/A: a mechanical import change specified by the Plan.
 
 ### Procedure
 1. Add `from tools._docs_markdown import DocFile, discover_md_files`.
-2. Keep the other names imported from the tool module; the one `discover_all_md_files` call becomes `discover_md_files`.
+2. Keep the other names imported from the tool module; the one the prefix-less discovery function call becomes `discover_md_files`.
 3. Run `ruff check --fix` to drop names no longer used and sort the imports.
 
 ### Method
@@ -60,9 +60,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145806 | import switched to tools._docs_markdown |
+| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Completed | — | 20261201-165221 | tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165221 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

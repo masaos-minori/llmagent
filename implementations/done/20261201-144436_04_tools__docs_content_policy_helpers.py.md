@@ -1,5 +1,5 @@
 ## Goal
-Delete `DocFile` and `discover_all_md_files` from the helpers module and keep the guard-comment predicates (`REQ-002`: no local definition remains).
+Delete `DocFile` and the prefix-less discovery function from the helpers module and keep the guard-comment predicates (`REQ-002`: no local definition remains).
 
 ## Scope
 **Release unit**: docfile-switch
@@ -9,7 +9,7 @@ Delete `DocFile` and `discover_all_md_files` from the helpers module and keep th
 - Out of scope: `_is_guard_start` and `_is_guard_end`, which stay.
 
 ## Assumptions
-- The file is 1772 B and holds `DocFile`, `discover_all_md_files` (the same recursive scan without a prefix), and the two guard predicates that `tools/check_docs_content_policy.py` imports.
+- The file is 1772 B and holds `DocFile`, the prefix-less discovery function (the same recursive scan without a prefix), and the two guard predicates that `tools/check_docs_content_policy.py` imports.
 - `tools/check_docs_content_policy.py` is the only importer; it switches in row 13.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -17,14 +17,14 @@ Delete `DocFile` and `discover_all_md_files` from the helpers module and keep th
 - Nothing replaces the deleted function here; the importer calls the shared `discover_md_files(docs_dir)`, whose default prefix is empty.
 
 ## Alternatives considered
-- Keep `discover_all_md_files` as a wrapper of the shared function: rejected, a wrapper is an alias the policy forbids.
+- Keep the prefix-less discovery function as a wrapper of the shared function: rejected, a wrapper is an alias the policy forbids.
 
 ## Implementation
 ### Target file
 `tools/_docs_content_policy_helpers.py`
 
 ### Procedure
-1. Delete the `DocFile` dataclass and `discover_all_md_files`.
+1. Delete the `DocFile` dataclass and the prefix-less discovery function.
 2. Remove imports left unused (`dataclass`, `field`, `Path` as `ruff check --fix` reports).
 
 ### Method
@@ -59,9 +59,9 @@ Revert the commit together with every other member of the unit `docfile-switch`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tool's characterization and tests per Validation plan | Pending | — | — | No characterization of its own: the helpers module has no CLI; `tools/check_docs_content_policy.py` is characterized at row 13 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-145715 | definition removed; import from tools._docs_markdown |
+| 2 | Run the tool's characterization and tests per Validation plan | Completed | — | 20261201-165212 | No characterization of its own: the helpers module has no CLI; `tools/check_docs_content_policy.py` is characterized at row 13 tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165213 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

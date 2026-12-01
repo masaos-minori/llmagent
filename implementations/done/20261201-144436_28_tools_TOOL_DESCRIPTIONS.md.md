@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the checkers named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-150534 | rows updated; sync check passes |
+| 2 | Run the checkers named in `rules/tool-gates.md` "When to run which tool" | Completed | — | 20261201-165226 | tests and 18-tool characterization equal to HEAD |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

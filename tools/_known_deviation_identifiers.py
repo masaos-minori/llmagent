@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import re
 
-from tools._docs_consistency_lib import DocFile, Issue
+from tools._docs_consistency_lib import Issue
+from tools._docs_markdown import DocFile
 
 # Matches both the legacy per-area heading ("### MCP-004: Some title") and the
 # consolidated governance document's heading ("#### RAG-003", no title on the

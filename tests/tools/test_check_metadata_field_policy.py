@@ -131,32 +131,6 @@ def test_is_meta_section(name: str, expected: bool) -> None:
     assert _cmfp_is_meta_section(name) is expected
 
 
-def test_extract_front_matter_none_when_absent() -> None:
-    status, value = _cmfp_extract_front_matter("# No front matter\n")
-    assert status == "none"
-    assert value is None
-
-
-def test_extract_front_matter_ok_when_valid() -> None:
-    content = "---\ntitle: X\narea: overview\n---\n# Doc\n"
-    status, value = _cmfp_extract_front_matter(content)
-    assert status == "ok"
-    assert value == {"title": "X", "area": "overview"}
-
-
-def test_extract_front_matter_error_when_unclosed() -> None:
-    status, value = _cmfp_extract_front_matter("---\ntitle: X\n")
-    assert status == "error"
-    assert value is None
-
-
-def test_extract_front_matter_error_when_malformed() -> None:
-    content = "---\nkey: [1, 2\n---\n"
-    status, value = _cmfp_extract_front_matter(content)
-    assert status == "error"
-    assert value is None
-
-
 def test_iter_sections_template_mode_includes_markdown_block() -> None:
     text = "# Title\n\n```markdown\n## Goal\n\n## Scope\n```\n\n## Field notes\n"
     names = [name for name, _ in _cmfp_iter_sections(text, "template")]
@@ -327,10 +301,6 @@ def _cmfp_permitted_workitem_sections(domain: str):
 
 def _cmfp_is_meta_section(name: str) -> bool:
     return cmfp._is_meta_section(name)
-
-
-def _cmfp_extract_front_matter(content: str):
-    return cmfp._extract_front_matter(content)
 
 
 def _cmfp_iter_sections(content: str, mode: str):

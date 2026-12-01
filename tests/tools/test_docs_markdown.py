@@ -5,6 +5,7 @@ the fence-aware heading scan, section ranges, inline links, and `read_doc`.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -216,3 +217,74 @@ def test_read_doc_tolerates_a_document_with_a_broken_block(tmp_path: Path) -> No
 
     assert doc.front_status == dm.STATUS_ERROR
     assert [h.title for h in doc.headings] == ["Heading"]
+
+
+def test_doc_file_is_frozen_and_its_lines_default_to_a_fresh_list() -> None:
+    first = dm.DocFile(path=Path("a.md"), rel_path="a.md")
+    second = dm.DocFile(path=Path("b.md"), rel_path="b.md")
+
+    field_name = "rel_path"
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(first, field_name, "other.md")
+    assert first.lines == [] and first.lines is not second.lines
+
+
+def test_discover_md_files_returns_sorted_recursive_records(tmp_path: Path) -> None:
+    for rel, text in {
+        "b/two.md": "x\ny\n",
+        "a/one.md": "only\n",
+        "a/deep/three.md": "",
+        "a/note.txt": "skip",
+    }.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    found = dm.discover_md_files(tmp_path)
+
+    assert [doc.rel_path for doc in found] == [
+        "a/deep/three.md",
+        "a/one.md",
+        "b/two.md",
+    ]
+    assert [doc.lines for doc in found] == [[], ["only"], ["x", "y"]]
+    assert found[1].path == tmp_path / "a" / "one.md"
+
+
+def test_discover_md_files_keeps_only_names_with_the_prefix_at_any_depth(
+    tmp_path: Path,
+) -> None:
+    for rel in ("a/01_x.md", "a/02_y.md", "01_top.md", "b/c/01_deep.md"):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("t", encoding="utf-8")
+
+    found = dm.discover_md_files(tmp_path, prefix="01_")
+
+    assert [doc.rel_path for doc in found] == [
+        "01_top.md",
+        "a/01_x.md",
+        "b/c/01_deep.md",
+    ]
+
+
+def test_discover_md_files_reads_strict_utf8(tmp_path: Path) -> None:
+    (tmp_path / "bad.md").write_bytes(b"ok \xff broken")
+
+    with pytest.raises(UnicodeDecodeError):
+        dm.discover_md_files(tmp_path)
+
+
+def test_discover_md_files_ignores_a_directory_named_like_a_document(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "dir.md").mkdir()
+    (tmp_path / "real.md").write_text("r", encoding="utf-8")
+
+    assert [doc.rel_path for doc in dm.discover_md_files(tmp_path)] == ["real.md"]
+
+
+def test_discover_md_files_of_a_directory_without_matches_is_empty(
+    tmp_path: Path,
+) -> None:
+    assert dm.discover_md_files(tmp_path) == []

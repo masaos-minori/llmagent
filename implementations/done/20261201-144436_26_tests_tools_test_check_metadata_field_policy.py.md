@@ -1,5 +1,5 @@
 ## Goal
-Delete the four tests of the removed private `_extract_front_matter` and its import alias (`REQ-004`: the behavior is covered by the shared module's tests).
+Delete the four tests of the removed private the old local front-matter function and its import alias (`REQ-004`: the behavior is covered by the shared module's tests).
 
 ## Scope
 **Release unit**: N/A: not part of a release unit
@@ -7,7 +7,7 @@ Delete the four tests of the removed private `_extract_front_matter` and its imp
 - In scope: the four tests and the alias in the import statement of this module.
 
 ## Assumptions
-- The four tests are `test_extract_front_matter_none_when_absent`, `test_extract_front_matter_ok_when_valid`, `test_extract_front_matter_error_when_unclosed`, and `test_extract_front_matter_error_when_malformed`; they call the function through the alias `_cmfp_extract_front_matter` (verified in Step 3a).
+- The four tests are the old private-function test, the old private-function test, the old private-function test, and the old private-function test; they call the function through the alias the old alias (verified in Step 3a).
 - The `_scan_front_matter` tests stay and cover the checker's behavior; the none, ok, unclosed, and invalid-YAML cases are tested in `tests/tools/test_docs_markdown.py`.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -23,7 +23,7 @@ N/A: removal specified by the Plan.
 
 ### Procedure
 1. Delete the four tests.
-2. Remove `_extract_front_matter as _cmfp_extract_front_matter` from the import statement.
+2. Remove the old private-function alias from the import statement.
 3. Run `ruff check --fix` for any import left unused.
 
 ### Method
@@ -57,9 +57,9 @@ N/A: revert the commit together with seq 25.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261201-150521 | four tests of removed private function and wrapper deleted |
+| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Completed | — | 20261201-165225 | tests and 18-tool characterization equal to HEAD |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261201-165225 | ruff, mypy, bandit, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

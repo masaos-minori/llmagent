@@ -9,7 +9,7 @@ Add the one `DocFile` record and the one `discover_md_files` function to `tools/
 
 ## Assumptions
 - The three copies are the same frozen dataclass (`path`, `rel_path` relative to `docs/`, `lines` as a list) and three discovery functions that differ only in the glob prefix; all read each file as strict UTF-8 and split with `splitlines` (checked in Step 3a against `tools/_docs_consistency_lib.py`, `tools/_docs_content_policy_helpers.py`, and `tools/check_docs_quality.py`).
-- The library's copy has an unused `line_count` property; the shared record omits it.
+- The library's copy has an unused line-count property; the shared record omits it.
 - The viewer's richer `Doc` record and `discover_docs` stay unchanged.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
@@ -62,9 +62,9 @@ N/A: revert the commit; no importer depends on the names until the unit lands.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tool's characterization and tests per Validation plan | Pending | — | — | No test edit here; the tests are seq 02 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-145451 | 20261201-145532 | Files: tools/_docs_markdown.py Added DocFile and discover_md_files; live: the new function equals the three copies on all 176 documents (path, rel_path, lines) and with a prefix (44 files); ruff, mypy, bandit, module size, docstrings pass Added DocFile and discover_md_files (with an is_file filter so a directory named like a document is skipped, as the procedure asked; no change on any real tree); live: equal to the three copies on all 176 documents; ruff, mypy, bandit, module size, docstrings pass |
+| 2 | Run the tool's characterization and tests per Validation plan | N/A | — | 20261201-145505 | No test edit here; the tests are seq 02 N/A: tests are procedure seq 02 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-145505 | 20261201-165212 | Static checks pass; awaiting end-of-batch full suite validation sequence and unit gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

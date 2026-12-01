@@ -3,8 +3,8 @@
 
 Extracted from tools/check_agent_docs_consistency.py so that
 tools/check_mcp_docs_consistency.py (and any future per-domain checker) can
-reuse the same DocFile/Issue shapes, file discovery, and CLI reporting
-instead of re-implementing them.
+reuse the same Issue shape and CLI reporting instead of re-implementing them.
+`DocFile` and `discover_md_files` live in tools/_docs_markdown.py.
 
 Not a check script itself — has no __main__ entry point.
 """
@@ -13,25 +13,14 @@ from __future__ import annotations
 
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
+
+from tools._docs_markdown import DocFile
 
 # ---------------------------------------------------------------------------
 # Data helpers
 # ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class DocFile:
-    """A single documentation file with its contents."""
-
-    path: Path
-    rel_path: str  # relative to docs/
-    lines: list[str] = field(default_factory=list)
-
-    @property
-    def line_count(self) -> int:
-        return len(self.lines)
 
 
 @dataclass(frozen=True)
@@ -42,23 +31,6 @@ class Issue:
     line_no: int
     severity: str  # "ERROR" or "WARNING"
     message: str
-
-
-# ---------------------------------------------------------------------------
-# File discovery
-# ---------------------------------------------------------------------------
-
-
-def discover_md_files(docs_dir: Path, *, prefix: str) -> list[DocFile]:
-    """Return all *prefix*-matching .md files under *docs_dir* (recursive),
-    sorted for determinism."""
-    result: list[DocFile] = []
-    for p in sorted(docs_dir.rglob(f"{prefix}*.md")):
-        rel = str(p.relative_to(docs_dir))
-        content = p.read_text(encoding="utf-8")
-        lines = content.splitlines()
-        result.append(DocFile(path=p, rel_path=rel, lines=lines))
-    return result
 
 
 # ---------------------------------------------------------------------------

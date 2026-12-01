@@ -58,9 +58,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-145505 | 20261201-145532 | Files: tests/tools/test_docs_markdown.py 6 tests added (31 in the module) |
+| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Completed | — | 20261201-145532 | 31 passed (default and -p no:randomly order); taxonomy gate: no findings |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-145532 | 20261201-165212 | ruff, mypy pass; awaiting end-of-batch full suite validation sequence and unit gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
