@@ -6,8 +6,8 @@ Medium
 
 ## Scope
 - **In-Scope**: the shared `DocFile` and `discover_md_files` (`tools/_docs_markdown.py`); deleting the copies in `tools/_docs_consistency_lib.py`, `tools/_docs_content_policy_helpers.py`, and `tools/check_docs_quality.py`; switching the 10 tools and 9 test modules that import them; the Front Matter parse of `tools/check_metadata_field_policy.py` and its tests; the module size baseline where a tool grew; the `tools/TOOL_DESCRIPTIONS.md` rows.
-- **Out-of-Scope**: merging checkers, changing any checker's rules, flags, exit codes, gate ids, or hook ids; `tools/check_adr_preservation.py` (the procedure of the closed Plan adrr012 that edits it is still open); `tools/check_docs_structure.py`, `tools/rename_doc.py`, `tools/manage_frontmatter.py`, and the two section parsers, which stay in place for the reasons under Design; `tools/_front_matter_schema.py`; any change to `docs/*.md` content; a compatibility re-export of the moved names.
-- **Dependencies**: The shared module this Plan extends landed with the issue "docs-viewer-tool" (docstool001), which is closed, so nothing blocks this Plan. It is related to the Plan adrr012, whose open procedure edits `tools/check_adr_preservation.py`; that file is excluded here.
+- **Out-of-Scope**: merging checkers, changing any checker's rules, flags, exit codes, gate ids, or hook ids; `tools/check_adr_preservation.py` (its text-level Front Matter split and H2-only section map serve a normalized text comparison and fit neither shared function; the Plan adrr012 that last edited it has landed); `tools/check_docs_structure.py`, `tools/rename_doc.py`, `tools/manage_frontmatter.py`, and the two section parsers, which stay in place for the reasons under Design; `tools/_front_matter_schema.py`; any change to `docs/*.md` content; a compatibility re-export of the moved names.
+- **Dependencies**: The shared module this Plan extends landed with the issue "docs-viewer-tool" (docstool001), which is closed, so nothing blocks this Plan. The Plan adrr012 edited `tools/check_adr_preservation.py` and has landed, so it no longer constrains this Plan; that file stays out of scope for the fit reasons above.
 
 ## Background
 The docs tools each carry their own copy of the same basic reading steps (Explicit in code, checked in Step 3). `DocFile` is defined three times as the same frozen dataclass (`tools/_docs_consistency_lib.py`, with an unused `line_count` property; `tools/_docs_content_policy_helpers.py`; `tools/check_docs_quality.py`), and each module has its own recursive discovery function that differs only in the glob prefix. A shared module, `tools/_docs_markdown.py`, exists since docstool001 and already provides `split_front_matter`.
@@ -111,7 +111,7 @@ glob patterns, components, file groups, or vague phrases.
 | `tools/check_docs_structure.py` | Holds `check_front_matter`, which prints the YAML error text and cases the shared function does not return; it stays in place | `tools/check_metadata_field_policy.py`, REQ-004 |
 | `tools/rename_doc.py` | Rewrites `related:` entries by offset in the text; it stays in place | `tools/_docs_markdown.py`, REQ-007 |
 | `tools/manage_frontmatter.py` | Rewrites Front Matter in place; it stays in place | `tools/_docs_markdown.py`, REQ-007 |
-| `tools/check_adr_preservation.py` | Splits Front Matter as text for a comparison; excluded while the procedure of the closed Plan adrr012 is open | `tools/_docs_markdown.py`, REQ-007 |
+| `tools/check_adr_preservation.py` | `split_front_matter(text)` returns the block and the body as text and `sections(body)` maps H2 headings, for a normalized comparison against `HEAD`; it stays in place | `tools/_docs_markdown.py`, REQ-007 |
 | `tools/view_docs.py` | The viewer that already uses the shared module; it must keep working | `tools/_docs_markdown.py`, REQ-001 |
 | `tools/check_module_size.py` | Defines the baseline rule (a size above the record fails, an entry under the gate is stale) | `tools/check_module_size_tools_baseline.txt`, REQ-007 |
 | `tools/check_tool_descriptions_sync.py` | The checker that fails when `tools/` and `tools/TOOL_DESCRIPTIONS.md` drift | `tools/TOOL_DESCRIPTIONS.md`, REQ-006 |
@@ -139,7 +139,7 @@ N/A: no `docs/*.md` change is required; the checkers' behavior does not change, 
 - Replacing `_extract_front_matter` by `split_front_matter` leaves `tools/check_metadata_field_policy.py` findings identical: the checker acts only on an `ok` status with a mapping, and the shared function returns exactly that pair for the same inputs; the live output and the `_scan_front_matter` tests confirm it.
 - A tool that imports the shared names inside a function (`tools/check_compat_shims.py`) keeps the function-local import, now from the shared module.
 - Every importer of a moved name is in the list found by `rg` for `DocFile`, `discover_md_files`, and `discover_all_md_files` over `tools/`, `tests/`, `docs/`, `rules/`, and `skills/` (checked in Step 3); `docs/`, `rules/`, and `skills/` name none of them.
-- Overlap judgment (Step 8b, `uv run python tools/check_plan_target_overlaps.py` at HEAD `ea0c947b8`): no file of this Plan is targeted by another Frozen Plan. The open procedure of the closed Plan adrr012 edits `tools/check_adr_preservation.py` and `tests/tools/test_check_adr_preservation.py`, neither of which is a row here.
+- Overlap judgment (Step 8b, `uv run python tools/check_plan_target_overlaps.py` at HEAD `ea0c947b8`): no file of this Plan is targeted by another Frozen Plan. The Plan adrr012 landed and edited `tools/check_adr_preservation.py` and `tests/tools/test_check_adr_preservation.py`, neither of which is a row here.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -192,7 +192,7 @@ separate scope-of-record.
 - **Parsers left in place, with reasons** (to be listed in the implementing change):
   - `tools/check_docs_structure.py` (`check_front_matter`): its messages carry the YAML error text and distinguish a missing block, an unclosed block, and invalid YAML, which the shared function reports only as a status.
   - `tools/rename_doc.py` and `tools/manage_frontmatter.py`: they rewrite documents and need text offsets, which a parse into a mapping does not give.
-  - `tools/check_adr_preservation.py`: it splits Front Matter as text for a normalized comparison, and the open procedure of the closed Plan adrr012 still edits it.
+  - `tools/check_adr_preservation.py`: it splits Front Matter as text (`split_front_matter(text)` returns the block and the body as strings) and maps H2 sections for a normalized comparison against `HEAD`, which the shared function (a parsed mapping and a body start) and `section_range` (one named section) do not give. Corrected in Step 3a: the Plan first excluded it because the procedure of the closed Plan adrr012 was open; that Plan has landed, and the fit reason remains.
   - `tools/check_docs_quality.py` `_extract_sections` and `tools/check_known_deviation_sync.py` `_section_body`: they differ from the shared heading scan and from each other in fence handling, in the heading pattern (`\s+` against one space), in matching a heading by exact line text against by title, and in what they return (a list of dictionaries with a body text, against `(line number, line)` pairs).
 - **Characterization**: the exit code and an output hash of each affected tool, recorded before the first edit; two tools exit 1 today (`tools/check_docs_content_policy.py --strict` and `tools/check_issue_inventory_conformance.py`), so equality, not success, is the criterion.
 - **Consumer scan** (`scan_change_consumers.py --seed DocFile` and `--seed discover_md_files`): the importers are the 10 tools and 9 test modules in the rows; `docs/`, `rules/`, and `skills/` name none of them. Predictable fallout check: module size — four baselined tools can grow by an import line (UNK-02, row 27); skill size and generated blocks — `not affected: no covered instruction file and no generated-reference domain changes`; pinned counts — no test pins the number of importers; tool inventory — no tool is added or removed, only descriptions change (row 28).
@@ -258,11 +258,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the shared `DocFile` and `discover_md_files` and their tests | Pending | — | — | |
-| 2 | Delete the three copies and switch the 10 importing tools | Pending | — | — | |
-| 3 | Switch the 9 importing test modules | Pending | — | — | |
-| 4 | Migrate the Front Matter parse of `tools/check_metadata_field_policy.py` | Pending | — | — | |
-| 5 | Update the baseline and `tools/TOOL_DESCRIPTIONS.md`, and record the characterization and the unmigrated parsers | Pending | — | — | |
+| 1 | Add the shared `DocFile` and `discover_md_files` and their tests | In Progress | — | — |  |
+| 2 | Delete the three copies and switch the 10 importing tools | In Progress | — | — |  |
+| 3 | Switch the 9 importing test modules | In Progress | — | — |  |
+| 4 | Migrate the Front Matter parse of `tools/check_metadata_field_policy.py` | In Progress | — | — |  |
+| 5 | Update the baseline and `tools/TOOL_DESCRIPTIONS.md`, and record the characterization and the unmigrated parsers | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -272,7 +272,34 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-144436_01_tools__docs_markdown.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261201-144436_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-144436_03_tools__docs_consistency_lib.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_04_tools__docs_content_policy_helpers.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_05_tools_check_docs_quality.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_06_tools__known_deviation_identifiers.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_07_tools__adr_decision_identifier_rules.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_08_tools_check_issue_inventory_conformance.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_09_tools_check_dependency_graph_cycles.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_10_tools_check_adr_structure.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_11_tools_check_known_deviation_sync.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_12_tools_check_needs_confirmation_inventory.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_13_tools_check_docs_content_policy.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_14_tools_check_docs_consistency.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_15_tools_check_compat_shims.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-144436_16_tests_tools_test_check_adr_structure.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_17_tests_tools_test_check_agent_docs_consistency.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_18_tests_tools_test_check_docs_consistency_checks.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_19_tests_tools_test_check_docs_consistency_port.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_20_tests_tools_test_check_docs_content_policy.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_21_tests_tools_test_check_docs_quality.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_22_tests_tools_test_check_issue_inventory_conformance.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_23_tests_tools_test_check_known_deviation_sync.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_24_tests_tools_test_check_needs_confirmation_inventory.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-144436_25_tools_check_metadata_field_policy.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-144436_26_tests_tools_test_check_metadata_field_policy.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-144436_27_tools_check_module_size_tools_baseline.txt.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-144436_28_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -281,7 +308,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261201-143137
-- **Evidence revision**: ea0c947b879e7111b9d38fa79bf3d5efcbe66fed
+- **Evidence revision**: 28af7c3ed1c245ad08274d5b17ebcbbe710d327c
 - **Related target files**: `tools/_docs_markdown.py`, `tests/tools/test_docs_markdown.py`, `tools/_docs_consistency_lib.py`, `tools/_docs_content_policy_helpers.py`, `tools/check_docs_quality.py`, `tools/_known_deviation_identifiers.py`, `tools/_adr_decision_identifier_rules.py`, `tools/check_issue_inventory_conformance.py`, `tools/check_dependency_graph_cycles.py`, `tools/check_adr_structure.py`, `tools/check_known_deviation_sync.py`, `tools/check_needs_confirmation_inventory.py`, `tools/check_docs_content_policy.py`, `tools/check_docs_consistency.py`, `tools/check_compat_shims.py`, `tests/tools/test_check_adr_structure.py`, `tests/tools/test_check_agent_docs_consistency.py`, `tests/tools/test_check_docs_consistency_checks.py`, `tests/tools/test_check_docs_consistency_port.py`, `tests/tools/test_check_docs_content_policy.py`, `tests/tools/test_check_docs_quality.py`, `tests/tools/test_check_issue_inventory_conformance.py`, `tests/tools/test_check_known_deviation_sync.py`, `tests/tools/test_check_needs_confirmation_inventory.py`, `tools/check_metadata_field_policy.py`, `tests/tools/test_check_metadata_field_policy.py`, `tools/check_module_size_tools_baseline.txt`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -328,3 +355,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Constraints; Testing Expectations | `tests/tools/test_check_metadata_field_policy.py` | Phase 4 | AC-05 | Validation plan: characterization | Explicit in issue |
 | REQ-006 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | Phase 5 | AC-06 | Validation plan: consistency | Explicit in issue |
 | REQ-007 | Acceptance Criteria; Constraints (baseline) | `tools/check_module_size_tools_baseline.txt` | Phase 5 | AC-07 | Validation plan: module size gate | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-144436 -->

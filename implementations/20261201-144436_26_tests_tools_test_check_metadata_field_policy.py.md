@@ -1,0 +1,82 @@
+## Goal
+Delete the four tests of the removed private `_extract_front_matter` and its import alias (`REQ-004`: the behavior is covered by the shared module's tests).
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+- In scope: the four tests and the alias in the import statement of this module.
+
+## Assumptions
+- The four tests are `test_extract_front_matter_none_when_absent`, `test_extract_front_matter_ok_when_valid`, `test_extract_front_matter_error_when_unclosed`, and `test_extract_front_matter_error_when_malformed`; they call the function through the alias `_cmfp_extract_front_matter` (verified in Step 3a).
+- The `_scan_front_matter` tests stay and cover the checker's behavior; the none, ok, unclosed, and invalid-YAML cases are tested in `tests/tools/test_docs_markdown.py`.
+- Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
+
+## Design decisions
+- Delete, do not skip or xfail: the function the tests exercised no longer exists.
+
+## Alternatives considered
+N/A: removal specified by the Plan.
+
+## Implementation
+### Target file
+`tests/tools/test_check_metadata_field_policy.py`
+
+### Procedure
+1. Delete the four tests.
+2. Remove `_extract_front_matter as _cmfp_extract_front_matter` from the import statement.
+3. Run `ruff check --fix` for any import left unused.
+
+### Method
+- Keep every other test unchanged.
+
+### Details
+- The module collects four fewer tests than before and the rest pass.
+
+## Compatibility considerations
+N/A: test-only change.
+
+## Security considerations
+N/A: tests write only under `tmp_path`.
+
+## Rollback considerations
+N/A: revert the commit together with seq 25.
+
+## Validation plan
+- `uv run ruff format tests/tools/test_check_metadata_field_policy.py` and `uv run ruff check tests/tools/test_check_metadata_field_policy.py`.
+- `uv run pytest tests/tools/test_check_metadata_field_policy.py -v` (collects four fewer tests).
+- `uv run python tools/check_test_taxonomy.py`.
+
+## Completion criteria
+- The four tests and the alias are gone; the remaining tests pass; ruff and the taxonomy gate pass.
+
+## Out of Scope
+- Any change to the `_scan_front_matter` tests.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 2 | Run the module's tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-004` (private function's tests removed), `REQ-005`
+- **Source issue**: issues/20261201-121206_docstool002_docs-markdown-library.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: plans/20261201-143137_docstool002_docs-markdown-library.md
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261201-144436
+- **Related target files**: `tests/tools/test_check_metadata_field_policy.py`
