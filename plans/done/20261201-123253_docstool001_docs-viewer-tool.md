@@ -210,10 +210,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/_docs_markdown.py` and its tests | Pending | — | — | |
-| 2 | Create `tools/_docs_index.py` and its tests | Pending | — | — | |
-| 3 | Create `tools/view_docs.py` and its tests | Pending | — | — | |
-| 4 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree smoke run | Pending | — | — | |
+| 1 | Create `tools/_docs_markdown.py` and its tests | In Progress | — | — |  |
+| 2 | Create `tools/_docs_index.py` and its tests | In Progress | — | — |  |
+| 3 | Create `tools/view_docs.py` and its tests | In Progress | — | — |  |
+| 4 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree smoke run | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -223,7 +223,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-123956_01_tools__docs_markdown.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-123956_02_tests_tools_test_docs_markdown.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-123956_03_tools__docs_index.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-123956_04_tests_tools_test_docs_index.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-123956_05_tools_view_docs.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261201-123956_06_tests_tools_test_view_docs.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-123956_07_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -256,3 +262,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Constraints | `tools/_docs_markdown.py` | Phase 1 | AC-07 | Validation plan: gates | Explicit in issue |
 | REQ-008 | Documentation Impact; Constraints (module size) | `tools/TOOL_DESCRIPTIONS.md` | Phase 4 | AC-08 | Validation plan: consistency | Explicit in issue |
 | REQ-008 | Required Changes | `tests/tools/test_view_docs.py` | Phase 3 | AC-06 | Tests: viewer | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-123956 -->
