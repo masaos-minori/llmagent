@@ -204,9 +204,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extract the phase-order helpers into `tools/_workitem_plan_order.py`; switch `tools/manage_workitem_stage.py` to import them | Pending | — | — | |
-| 2 | Extend `tools/view_workitem.py` (status and priority filters, release unit, `order`, multi-path multi-section `show`) with tests | Pending | — | — | |
-| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree comparisons | Pending | — | — | |
+| 1 | Extract the phase-order helpers into `tools/_workitem_plan_order.py`; switch `tools/manage_workitem_stage.py` to import them | In Progress | — | — |  |
+| 2 | Extend `tools/view_workitem.py` (status and priority filters, release unit, `order`, multi-path multi-section `show`) with tests | In Progress | — | — |  |
+| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and run the live-tree comparisons | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -216,7 +216,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-092303_01_tools__workitem_plan_order.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-092303_02_tests_tools_test_workitem_plan_order.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-092303_03_tools_manage_workitem_stage.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-092303_04_tools_view_workitem.py.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261201-092303_05_tests_tools_test_view_workitem.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-092303_06_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -250,3 +255,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Testing Expectations | `tests/tools/test_view_workitem.py` | Phase 2 | AC-07 | Tests: live tree | Explicit in issue |
 | REQ-007 | Testing Expectations | `tests/tools/test_workitem_plan_order.py` | Phase 1 | AC-07 | Tests: helper module | Explicit in issue |
 | REQ-008 | Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | Phase 3 | AC-08 | Validation plan: consistency | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-092303 -->
