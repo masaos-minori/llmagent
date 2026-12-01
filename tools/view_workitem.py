@@ -60,8 +60,9 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
+from typing import Any
 
 import orjson
 
@@ -73,6 +74,13 @@ from tools._workitem_fields import (
     release_unit,
     source_issue,
     source_plan,
+)
+from tools._workitem_index_cache import (
+    cache_file,
+    load_entries,
+    save_entries,
+    scan_items,
+    schema_key,
 )
 from tools._workitem_markdown import (
     cell_path,
@@ -202,15 +210,54 @@ def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
     )
 
 
-def collect(root: Path, kinds: list[str], directories: list[str]) -> list[Item]:
-    """Every work item of the given kinds in the given directories, sorted by path."""
-    items: list[Item] = []
-    for kind in kinds:
-        base = root / KIND_DIRS[kind]
-        for directory in directories:
-            folder = base if directory == "open" else base / "done"
-            for path in sorted(folder.glob("*.md")):
-                items.append(read_item(root, path, kind, directory))
+_PARSER_FILES = tuple(
+    Path(__file__).resolve().parent / name
+    for name in (
+        "view_workitem.py",
+        "_workitem_markdown.py",
+        "_workitem_fields.py",
+        "_workitem_status_table.py",
+    )
+)
+
+
+def _item_from_dict(raw: dict[str, Any]) -> Item | None:
+    try:
+        return Item(**{**raw, "targets": tuple(raw["targets"])})
+    except (KeyError, TypeError):
+        return None
+
+
+def collect(
+    root: Path, kinds: list[str], directories: list[str], *, use_cache: bool = True
+) -> list[Item]:
+    """Every work item of the given kinds in the given directories, sorted by path.
+
+    With `use_cache` a file whose path, mtime, and size match its cache entry is not
+    parsed again; the cache is rewritten only when an entry changed or vanished.
+    """
+    schema = schema_key([each.name for each in fields(Item)], _PARSER_FILES)
+    path = cache_file(root)
+    cached = load_entries(path, schema) if use_cache else {}
+    folders = [
+        (
+            root / KIND_DIRS[kind] / ("" if directory == "open" else "done"),
+            kind,
+            directory,
+        )
+        for kind in kinds
+        for directory in directories
+    ]
+    items, updated = scan_items(
+        root,
+        folders,
+        cached,
+        lambda file, kind, directory: read_item(root, file, kind, directory),
+        _node,
+        _item_from_dict,
+    )
+    if use_cache and updated is not None:
+        save_entries(path, schema, updated)
     return sorted(items, key=lambda item: item.path)
 
 
@@ -266,7 +313,8 @@ def cmd_list(args: argparse.Namespace) -> int:
         except re.error as exc:
             print(f"ERROR: invalid --grep regex: {exc}", file=sys.stderr)
             return EXIT_USAGE
-    items = [item for item in collect(root, kinds, directories) if _keep(item, args)]
+    items = collect(root, kinds, directories, use_cache=not args.no_cache)
+    items = [item for item in items if _keep(item, args)]
     hits: dict[str, list[dict]] = {}
     if pattern is not None:
         for item in items:
@@ -347,7 +395,9 @@ def cmd_trace(args: argparse.Namespace) -> int:
     if not root.is_dir():
         print(f"ERROR: root not found: {root}", file=sys.stderr)
         return EXIT_MISSING
-    items = collect(root, list(KIND_DIRS), ["open", "done"])
+    items = collect(
+        root, list(KIND_DIRS), ["open", "done"], use_cache=not args.no_cache
+    )
     target = find_item(items, args.path)
     if target is None:
         print(f"ERROR: work item not found: {args.path}", file=sys.stderr)
@@ -566,6 +616,10 @@ def build_parser() -> argparse.ArgumentParser:
     show_parser.add_argument(
         "--section", action="append", dest="sections", required=True, help="Repeatable"
     )
+    for each in (list_parser, trace_parser):
+        each.add_argument(
+            "--no-cache", action="store_true", help="Neither read nor write the cache"
+        )
     for each in (list_parser, show_parser, trace_parser, order_parser):
         each.add_argument("--format", choices=("text", "json"), default="text")
         each.add_argument("--root", default=str(ROOT_DIR), help=argparse.SUPPRESS)

@@ -69,9 +69,9 @@ Revert the commit, together with seq 03 (the same unit).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the updated test module and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-115433 | 20261201-115519 | Files: tests/tools/test_view_workitem.py _snapshot ignores .cache; 12 cache tests added (59 tests in the module) |
+| 2 | Run the updated test module and the test-taxonomy gate per Validation plan | Completed | 20261201-115519 | 20261201-115519 | 59 passed (default and -p no:randomly order); taxonomy gate: no findings; the two read-only-tree tests pass again |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-115519 | 20261201-120042 | ruff, mypy pass; awaiting end-of-batch full suite End-of-batch full suite (all five procedures): 17127 passed, 4 skipped, 0 failed (-n logical, repo_scan deselected, 276 s); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

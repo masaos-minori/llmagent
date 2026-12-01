@@ -200,9 +200,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tools/_workitem_index_cache.py` and its tests | In Progress | — | — |  |
-| 2 | Wire the cache into `tools/view_workitem.py`, add `--no-cache`, and test it | In Progress | — | — |  |
-| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and measure the cold and warm timings on the live tree | In Progress | — | — |  |
+| 1 | Create `tools/_workitem_index_cache.py` and its tests | Completed | — | 20261201-120104 |  |
+| 2 | Wire the cache into `tools/view_workitem.py`, add `--no-cache`, and test it | Completed | — | 20261201-120104 |  |
+| 3 | Update `tools/TOOL_DESCRIPTIONS.md` and measure the cold and warm timings on the live tree | Completed | — | 20261201-120104 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -212,11 +212,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-114143_01_tools__workitem_index_cache.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-114143_02_tests_tools_test_workitem_index_cache.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-114143_03_tools_view_workitem.py.md | 2,3 | Procedure | Pending | — | — |
-| implementations/20261201-114143_04_tests_tools_test_view_workitem.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-114143_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-114143_01_tools__workitem_index_cache.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-114143_02_tests_tools_test_workitem_index_cache.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-114143_03_tools_view_workitem.py.md | 2,3 | Procedure | Completed | — | — |
+| implementations/20261201-114143_04_tests_tools_test_view_workitem.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-114143_05_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

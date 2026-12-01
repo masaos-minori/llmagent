@@ -14,6 +14,7 @@ Apply the index cache inside `collect()` of `tools/view_workitem.py` and add `--
 - `Item` is a frozen dataclass of twelve fields with a tuple `targets`; its dictionary form (`asdict` with `targets` as a list) rebuilds an equal `Item` (verified by an in-process round trip over all 16239 items in the Plan cycle).
 - The parser files are all in `tools/` next to this module, so their paths can be built from `__file__`.
 - The module is 22774 B against the 24576 B gate and the wiring is estimated at under 1 KB (Plan UNK-01). If the file would pass the gate, stop and report: moving the conversion into a further helper is a new target file and needs a Plan amendment (Fallout class), not a silent extra file.
+- Correction found while implementing (Step 3b, Plan UNK-01 materialized): the first wiring inside this file measured 25739 B, over the gate. The scan-and-reuse logic moved into the seq 01 helper as `scan_items`, which is an existing target row and needs no Plan amendment; this file now measures 24171 B.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
 ## Design decisions
@@ -31,21 +32,19 @@ Apply the index cache inside `collect()` of `tools/view_workitem.py` and add `--
 
 ### Procedure
 1. Import `Entries`, `cache_file`, `load_entries`, `save_entries`, and `schema_key` from `tools._workitem_index_cache`, and `fields` from `dataclasses`.
-2. Add `_PARSER_FILES` (new), `_cache_schema` (new), `_item_from_entry` (new), and `_entry_of` (new) next to `collect()`.
+2. Add `_PARSER_FILES` (new) and `_item_from_dict` (new) next to `collect()`; the entry building and reuse are done by `scan_items` in the helper.
 3. Rewrite `collect()` as described under Method.
 4. Add `--no-cache` to the `list` and `trace` subparsers; pass `use_cache=not args.no_cache` from `cmd_list` and `cmd_trace`.
 
 ### Method
 - `_PARSER_FILES` (new): the paths of `view_workitem.py`, `_workitem_markdown.py`, `_workitem_fields.py`, and `_workitem_status_table.py` in the directory of this file, in that order.
-- `_cache_schema()` (new): `schema_key([each.name for each in fields(Item)], _PARSER_FILES)`.
-- `_entry_of(item, stat_result)` (new): `{"mtime_ns": ..., "size": ..., "item": {**asdict(item), "targets": list(item.targets)}}`.
-- `_item_from_entry(entry)` (new): rebuild `Item` with `targets` as a tuple; a missing key or wrong type raises `KeyError` or `TypeError`, which the caller treats as a miss.
+- `_item_from_dict(raw)` (new): rebuild `Item` with `targets` as a tuple; a missing key or wrong type returns `None`, which `scan_items` treats as a miss. The stored dictionary is the existing `_node(item)`.
+- The schema string is `schema_key([each.name for each in fields(Item)], _PARSER_FILES)`, computed inside `collect()`.
 - `collect(root, kinds, directories, *, use_cache=True)`:
   1. Load the cached entries for the schema when `use_cache` (new), else start empty.
-  2. For each kind, directory, and file in the existing order: take `stat`; on an equal key and a valid entry reuse the item, else call `read_item` and mark the cache changed.
-  3. Keep the cached entries whose folder was not scanned; mark the cache changed when an entry of a scanned folder has no file any more.
-  4. When `use_cache` (new) and the cache changed, save the kept entries plus the fresh ones.
-  5. Return the items sorted by path as before.
+  2. Build the `(folder, kind, directory)` list in the existing order and call `scan_items` with `read_item` as the parse function, `_node` as the dump function, and `_item_from_dict` as the load function.
+  3. When `use_cache` (new) and `scan_items` returned entries to save, call `save_entries`.
+  4. Return the items sorted by path as before.
 
 ### Details
 - Keep every function at radon grade B or better; `collect()` may split a small helper for the entry check.
@@ -80,10 +79,10 @@ Revert the commit, together with seq 04 (the same unit). Deleting the ignored `.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are the next procedure (seq 04) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-tree measurement | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is a later procedure (seq 05) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-115102 | 20261201-115433 | Files: tools/view_workitem.py collect() delegates to scan_items in the helper; --no-cache on list and trace; view_workitem.py 24171 B (gate 24576 B); procedure corrected for the helper-side scan_items |
+| 2 | Add or update tests per Validation plan | N/A | — | 20261201-115433 | Tests are the next procedure (seq 04) N/A: tests are procedure seq 04 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-tree measurement | Completed | 20261201-115433 | 20261201-120042 | ruff, mypy, bandit, module size pass; live tree: cold 6.77 s, warm 1.34 s and 1.39 s (about 5x), --no-cache 6.82 s; list --dir all --format json and trace of an issue, a plan, and a procedure are byte-identical with and without the cache; awaiting end-of-batch full suite End-of-batch full suite (all five procedures): 17127 passed, 4 skipped, 0 failed (-n logical, repo_scan deselected, 276 s); diff-cover: no lines with coverage information (no scripts/ change), N/A |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 20261201-115433 | Documentation is a later procedure (seq 05) N/A: tool docs are procedure seq 05 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

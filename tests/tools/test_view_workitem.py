@@ -372,7 +372,7 @@ def _snapshot(root: Path) -> dict[str, tuple[int, str]]:
             hashlib.sha256(path.read_bytes()).hexdigest(),
         )
         for path in sorted(root.rglob("*"))
-        if path.is_file()
+        if path.is_file() and ".cache" not in path.relative_to(root).parts
     }
 
 
@@ -909,3 +909,185 @@ def test_the_new_commands_never_modify_the_tree(
         vw.main([*args, "--root", str(order_repo)])
     capsys.readouterr()
     assert _snapshot(order_repo) == before
+
+
+# --- index cache ------------------------------------------------------------------
+
+ISSUE_PATH = "issues/20261101-100000_aaa001_alpha.md"
+PLAN_PATH = "plans/20261102-110000_plan.md"
+PROCEDURE_PATH = "implementations/20261103-120000_01_scripts_alpha.py.md"
+
+
+def _cache_file(root: Path) -> Path:
+    return root / ".cache" / "workitem_index.json"
+
+
+def _list_all(
+    root: Path, capsys: pytest.CaptureFixture[str], *extra: str
+) -> list[dict]:
+    _, out, _ = _run(root, capsys, "list", "--dir", "all", "--format", "json", *extra)
+    return orjson.loads(out)
+
+
+@pytest.fixture
+def parsed_files(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The names of the files `read_item` parses, in call order."""
+    calls: list[str] = []
+    original = vw.read_item
+
+    def counting(root: Path, path: Path, kind: str, directory: str) -> vw.Item:
+        calls.append(path.name)
+        return original(root, path, kind, directory)
+
+    monkeypatch.setattr(vw, "read_item", counting)
+    return calls
+
+
+def test_cached_output_equals_uncached_output_for_list_and_trace(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cold = _list_all(repo, capsys)
+    warm = _list_all(repo, capsys)
+    off = _list_all(repo, capsys, "--no-cache")
+
+    assert cold == warm == off
+    for target in (ISSUE_PATH, PLAN_PATH, PROCEDURE_PATH):
+        _, with_cache, _ = _run(repo, capsys, "trace", target)
+        _, without, _ = _run(repo, capsys, "trace", target, "--no-cache")
+        assert with_cache == without
+
+
+def test_a_warm_call_parses_no_file(
+    repo: Path, capsys: pytest.CaptureFixture[str], parsed_files: list[str]
+) -> None:
+    _list_all(repo, capsys)
+    assert parsed_files
+    parsed_files.clear()
+
+    _list_all(repo, capsys)
+
+    assert parsed_files == []
+
+
+def test_a_changed_file_is_parsed_again_and_shows_its_new_facts(
+    repo: Path, capsys: pytest.CaptureFixture[str], parsed_files: list[str]
+) -> None:
+    _list_all(repo, capsys)
+    parsed_files.clear()
+    _write(repo, ISSUE_PATH, ISSUE.format(name="alphax", priority="High"))
+
+    items = _list_all(repo, capsys)
+
+    assert parsed_files == ["20261101-100000_aaa001_alpha.md"]
+    titles = {item["path"]: item["title"] for item in items}
+    assert titles[ISSUE_PATH] == "Fix the alphax contract"
+
+
+def test_an_added_removed_and_archived_file_follow_the_tree(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _list_all(repo, capsys)
+    _write(
+        repo,
+        "issues/20261201-100000_new001_added.md",
+        ISSUE.format(name="new", priority="Low"),
+    )
+    (repo / ISSUE_PATH).rename(repo / "issues/done/20261101-100000_aaa001_alpha.md")
+    (repo / "issues/20261105-100000_aaa002_beta.md").unlink()
+
+    paths = {item["path"] for item in _list_all(repo, capsys)}
+    uncached = {item["path"] for item in _list_all(repo, capsys, "--no-cache")}
+
+    assert paths == uncached
+    assert "issues/20261201-100000_new001_added.md" in paths
+    assert "issues/done/20261101-100000_aaa001_alpha.md" in paths
+    assert ISSUE_PATH not in paths
+    assert "issues/20261105-100000_aaa002_beta.md" not in paths
+
+
+def test_a_call_over_one_directory_keeps_the_entries_of_the_other(
+    repo: Path, capsys: pytest.CaptureFixture[str], parsed_files: list[str]
+) -> None:
+    _list_all(repo, capsys)
+    _run(repo, capsys, "list")
+    parsed_files.clear()
+
+    _list_all(repo, capsys)
+
+    assert parsed_files == []
+
+
+def test_a_corrupt_cache_is_rebuilt_silently(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    expected = _list_all(repo, capsys, "--no-cache")
+    _list_all(repo, capsys)
+    _cache_file(repo).write_bytes(b"{not json")
+
+    assert _list_all(repo, capsys) == expected
+
+    assert orjson.loads(_cache_file(repo).read_bytes())["entries"]
+
+
+def test_a_cache_of_another_schema_is_rebuilt(
+    repo: Path, capsys: pytest.CaptureFixture[str], parsed_files: list[str]
+) -> None:
+    expected = _list_all(repo, capsys, "--no-cache")
+    _list_all(repo, capsys)
+    data = orjson.loads(_cache_file(repo).read_bytes())
+    data["schema"] = "another-schema"
+    _cache_file(repo).write_bytes(orjson.dumps(data))
+    parsed_files.clear()
+
+    assert _list_all(repo, capsys) == expected
+
+    assert parsed_files
+
+
+def _poison_title(root: Path) -> None:
+    data = orjson.loads(_cache_file(root).read_bytes())
+    data["entries"][ISSUE_PATH]["item"]["title"] = "POISON"
+    _cache_file(root).write_bytes(orjson.dumps(data))
+
+
+def test_no_cache_ignores_a_poisoned_entry_and_leaves_the_cache_alone(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _list_all(repo, capsys)
+    _poison_title(repo)
+    poisoned = _cache_file(repo).read_bytes()
+
+    cached_titles = {item["path"]: item["title"] for item in _list_all(repo, capsys)}
+    off_titles = {
+        item["path"]: item["title"] for item in _list_all(repo, capsys, "--no-cache")
+    }
+
+    assert cached_titles[ISSUE_PATH] == "POISON"
+    assert off_titles[ISSUE_PATH] == "Fix the alpha contract"
+    assert _cache_file(repo).read_bytes() == poisoned
+
+
+def test_no_cache_creates_no_cache_file(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _list_all(repo, capsys, "--no-cache")
+    _run(repo, capsys, "trace", ISSUE_PATH, "--no-cache")
+
+    assert not (repo / ".cache").exists()
+
+
+def test_the_cache_file_is_the_only_file_a_call_adds(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = {
+        path.relative_to(repo).as_posix() for path in repo.rglob("*") if path.is_file()
+    }
+
+    _list_all(repo, capsys)
+    _run(repo, capsys, "trace", PLAN_PATH)
+
+    after = {
+        path.relative_to(repo).as_posix() for path in repo.rglob("*") if path.is_file()
+    }
+    assert after - before == {".cache/workitem_index.json"}
+    assert before - after == set()

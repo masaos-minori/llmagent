@@ -12,6 +12,7 @@ Create the storage helper of the work item viewer's index cache: load entries un
 - `atomic_write_text(path, text)` in `tools/_atomic_write.py` is the atomic write to use; it writes a temporary file in the target's directory and replaces the target (verified in Step 3a), and it does not create the parent directory, so the helper creates `.cache` itself.
 - `orjson` is the JSON library (`rules/coding.md`): `orjson.dumps(...)` returns bytes, so the text is decoded before it is passed on.
 - The helper treats an entry's `item` as opaque JSON; `collect()` owns the `Item` conversion.
+- Correction found while implementing seq 03 (Step 3b): with the wiring inside `tools/view_workitem.py` the viewer reached 25739 B, over the 24576 B gate (Plan UNK-01). The scan-and-reuse logic therefore lives in this helper as a generic `scan_items` (new), which needs no new file; the viewer keeps only its schema inputs, the `Item` conversion callbacks, and `collect()`.
 - Overlap judgment carried from the Plan: no other Frozen Plan targets this file.
 
 ## Design decisions
@@ -38,6 +39,7 @@ Create the storage helper of the work item viewer's index cache: load entries un
 - `cache_file(root)` (new): `root / ".cache" / "workitem_index.json"`.
 - `schema_key(field_names, parser_files)` (new): a hex digest, shortened to 16 characters, of the field names joined in order followed by `name:size:mtime_ns` per parser file in the given order; a file that cannot be `stat`ed contributes `name:absent`.
 - `load_entries(cache_file, schema)` (new): read bytes and parse with `orjson.loads`; return `{}` on `OSError`, on a parse error, and on any shape or schema mismatch described under Design decisions; otherwise return the `entries` dictionary.
+- `scan_items(root, folders, cached, parse, dump, load)` (new), a generic function over the item type: for each `(folder, kind, directory)` it lists the `*.md` files; a file is reused when `_matching` (new) finds an entry whose `mtime_ns` and `size` equal the file's and `load` accepts the stored item, else `parse` reads it and `dump` builds the entry (`_resolve` (new)); it returns the items and the entries to save, which `_entries_to_save` (new) leaves `None` when nothing was parsed and nothing vanished, keeps entries of folders not scanned, and drops entries of vanished files in scanned folders.
 - `save_entries(cache_file, schema, entries)` (new): create the parent directory with `parents=True, exist_ok=True`, serialize `{"schema": schema, "entries": entries}` with `orjson.dumps` and `OPT_SORT_KEYS`, decode it, and call `atomic_write_text`; catch `OSError` and return silently.
 
 ### Details
@@ -71,10 +73,10 @@ Revert the commit. The module has no caller until seq 03 lands; if that landed, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are the next procedure (seq 02) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is a later procedure (seq 05) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-115001 | 20261201-115102 | Files: tools/_workitem_index_cache.py Helper created; ruff, mypy, bandit, module size, docstrings pass |
+| 2 | Add or update tests per Validation plan | N/A | — | 20261201-115102 | Tests are the next procedure (seq 02) N/A: tests are procedure seq 02 (22 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-115102 | 20261201-120042 | Static checks pass; awaiting end-of-batch full suite End-of-batch full suite (all five procedures): 17127 passed, 4 skipped, 0 failed (-n logical, repo_scan deselected, 276 s); diff-cover: no lines with coverage information (no scripts/ change), N/A |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 20261201-115102 | Documentation is a later procedure (seq 05) N/A: tool docs are procedure seq 05; no docs/00_index.md mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

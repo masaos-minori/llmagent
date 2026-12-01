@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-115519 | 20261201-120042 | Files: tools/TOOL_DESCRIPTIONS.md Two view_workitem rows updated, Shared base row added for the cache helper |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Completed | 20261201-120042 | 20261201-120042 | check_tool_descriptions_sync pass; find_tool lists the new row; docs-only checkers replace tests. End-of-batch full suite (all five procedures): 17127 passed, 4 skipped, 0 failed (-n logical, repo_scan deselected, 276 s); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

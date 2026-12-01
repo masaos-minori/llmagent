@@ -33,6 +33,7 @@ N/A: tests of a new helper; no realistic alternative beyond testing it only thro
 - Other schema: entries saved under one schema string give `{}` under another.
 - Unwritable location: a cache file whose parent path is an existing regular file makes `save_entries` return without raising and writes nothing.
 - Atomic write: after `save_entries` no temporary file remains in the cache directory.
+- `scan_items` (added with the seq 01 correction): a first scan parses every file and returns entries; an unchanged tree parses nothing and returns no entries to save; a changed file is parsed again and nothing else; an added file is parsed; a removed or archived file leaves the entries; a scan of one folder keeps the other folder's entries; an entry the loader rejects is parsed again; a missing folder scans as empty and drops its entries.
 - `schema_key`: the same fields and files give the same string; a changed field name, a changed parser file size, a changed parser file modification time (`os.utime`), and a missing parser file each give a different string.
 
 ### Details
@@ -64,9 +65,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-115022 | 20261201-115102 | Files: tests/tools/test_workitem_index_cache.py 22 tests written |
+| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Completed | 20261201-115102 | 20261201-115102 | 22 passed (default and -p no:randomly order); taxonomy gate: no findings |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-115102 | 20261201-120042 | ruff, mypy pass; awaiting end-of-batch full suite End-of-batch full suite (all five procedures): 17127 passed, 4 skipped, 0 failed (-n logical, repo_scan deselected, 276 s); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
