@@ -83,12 +83,12 @@ N/A: this Plan's target files are themselves the documentation change; no other 
 - Evidence-proportionate wording only: ADR-005 states the controls that exist (supported write paths, directional triggers, static and consistency checks) instead of physical impossibility; ADR-009 states coverage as `Partial`, matching the recorded index status, and keeps the residual manual scope. No status, gate, or behavior is changed. No design decision is left open.
 
 ## Implementation steps
-1. **Phase 1: ADR-005 wording edit** (REQ-001, REQ-002; `docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md`)
-   - [ ] Replace the sentence at `:103` with the issue's wording; re-run the `physical` audit.
-2. **Phase 2: ADR-009 Manual Review rewrite** (REQ-003; `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`)
-   - [ ] Rewrite the bullets at `:254-257` as the partial-coverage statement plus the residual manual scope.
-3. **Phase 3: Editorial pass** (REQ-004; both target files)
-   - [ ] Apply the terminology and editorial fixes in the edited sections; keep test paths, code identifiers, invariant IDs, and table structures.
+1. **Phase 1: ADR-005 wording edit** (REQ-001, REQ-002)
+   - [ ] Replace the sentence at `:103` in `docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md` with the issue's wording; re-run the `physical` audit.
+2. **Phase 2: ADR-009 Manual Review rewrite** (REQ-003)
+   - [ ] Rewrite the bullets at `:254-257` in `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` as the partial-coverage statement plus the residual manual scope.
+3. **Phase 3: Editorial pass** (REQ-004)
+   - [ ] Apply the terminology and editorial fixes in the edited sections of `docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md` and `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`; keep test paths, code identifiers, invariant IDs, and table structures.
 4. **Phase 4: Verification** (REQ-005; both target files)
    - [ ] Run `T-001`–`T-004`; report each result; stop and report if a wording change needs a status change.
 
@@ -114,9 +114,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: ADR-005 wording edit (`docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md`) | Pending | — | — | |
-| 2 | Phase 2: ADR-009 Manual Review rewrite (`docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`) | Pending | — | — | |
-| 3 | Phase 3: editorial pass (both target files) | Pending | — | — | |
+| 1 | Phase 1: ADR-005 wording edit (`docs/10_adr/adr_02_06_005_rag-source-derived-index-relationships.md`) | In Progress | — | — |  |
+| 2 | Phase 2: ADR-009 Manual Review rewrite (`docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md`) | In Progress | — | — |  |
+| 3 | Phase 3: editorial pass (both target files) | In Progress | — | — |  |
 | 4 | Phase 4: verification (both target files) | Pending | — | — | |
 
 ### Blocker Log
@@ -127,7 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | Doc Change | Pending | — | — |
+| implementations/20261201-225715_01_docs_10_adr_adr_02_06_005_rag-source-derived-index-relationships.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261201-225715_02_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -147,3 +148,5 @@ N/A: no release unit
 | REQ-003 | Implementation Intent; lines 254-257 as quoted; index rows 227-230 `Partial` confirmed (Step 2) | `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md` | 2 | AC-002 | T-003 | Confirmed by repository evidence |
 | REQ-004 | Constraints | both target files | 3 | AC-003 | T-003, T-004 | Explicit in issue |
 | REQ-005 | Testing Expectations; gate categories confirmed from tool source (Step 2) | both target files | 4 | AC-003 | T-004 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-225715 -->
