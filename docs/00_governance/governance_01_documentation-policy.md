@@ -338,6 +338,19 @@ Every current-contract section of an ADR (Decision, Invariants, Failure Policy, 
 
 Content moves out of an ADR only when a maintenance benefit is demonstrated and the destination has exactly one authoritative owner; an essential safety or recovery guarantee stays in the ADR even when detailed.
 
+### ADR Decision and Invariant Identifiers
+
+Decision items are addressed by stable identifiers, not by list position; `### ADR Responsibilities and Historical Content` states what an ADR holds, not how an item in its decision list is addressed.
+
+- A decision-item identifier is written `DD-NN` and belongs to one ADR's decision list. In the list, an item writes its identifier immediately after its number: `17. DD-17: the decision text`. An identifier written anywhere else in an item is not that item's identifier.
+- An identifier equals the item's number in its ADR's `### Decision Details` list at the moment the identifier is written, and it never changes afterwards: `ADR-008 DD-04` names item 4 for as long as the ADR records that decision.
+- Identifiers are append-only. A new item takes the next number, and no item is renumbered to close a gap. A retired item declares its identifier unused inside the list (`DD-12 is not used.`); a declared gap is reserved and never reused. Declaring a gap makes an identifier unused; it does not approve removing a decision, which stays a decision change under this section.
+- A decision list is identified as a whole: when a list is amended, every item in it carries its identifier in the same change. A list that identifies some items and not others is a defect.
+- A citation names the ADR whose item it refers to: `ADR-008 DD-04`, also when the citation sits inside ADR-008 itself. A positional citation (`Decision Detail 4`, `Decision Details #23`) names a list position and resolves only against the document it sits in.
+- An edit that only adds identifiers, or rewrites a positional citation into identifier form, labels existing approved text: it is the edit class this section already defines as not reopening approval, and it needs no new approval record. Changing what a decision says still needs one in the same change.
+- `check_adr_structure.py` reports a violation of these rules as an error (see governance_04 §10 "ADR Structure Check"). The rules read the `DD-NN` form only: a decision list that carries no identifier produces no finding.
+- `INV-NN` identifiers follow the same append-only rule. The statements an ADR already makes for its own invariants stay as they are: the do-not-renumber rule at `docs/10_adr/adr_02_02_001_agent-workflow-engine-mandatory.md:224` and the gap form at `docs/10_adr/adr_02_06_009_rag-fts5-text-separation.md:169` (`INV-09 is not used.`) are not restated here.
+
 ## ADR Section Header Standardization
 
 The authoritative list of required top-level (`##`) headings, their order, and conditional markers is

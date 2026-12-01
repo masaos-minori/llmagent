@@ -84,7 +84,7 @@ The normative decision, edge semantics, and invariant list are in [ADR-016](adr_
 
 ## Canonical Sources
 
-See [Documentation Policy](../00_governance/governance_01_documentation-policy.md) for ADR naming conventions, status definitions, and section header rules.
+See [Documentation Policy](../00_governance/governance_01_documentation-policy.md) for ADR naming conventions, status definitions, section header rules, and the `DD-NN` decision-item identifier convention stated in its "ADR Decision and Invariant Identifiers" subsection.
 
 ## Known Issues / Deferred Items
 

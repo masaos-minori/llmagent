@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tools._docs_consistency_lib import DocFile
+from tools._docs_consistency_lib import DocFile, discover_md_files
 from tools.check_adr_structure import (
     _ADR_FILE_RE,
     _ALLOWED_STATUSES,
@@ -21,6 +21,7 @@ from tools.check_adr_structure import (
     _REQUIRED_HEADINGS,
     _ledger_ids_from_lines,
     _load_ledger_ids,
+    check_decision_identifiers,
     check_known_deviations_heading,
     check_notes_references_drift,
     check_pending_approval_form,
@@ -321,3 +322,210 @@ class TestLedgerIds:
     def test_ledger_document_exists_and_lists_entries(self) -> None:
         assert _LEDGER_DOC.is_file()
         assert _load_ledger_ids()
+
+
+def _adr_doc(name: str, *lines: str) -> DocFile:
+    return DocFile(
+        path=Path(name),
+        rel_path=name,
+        lines=list(lines),
+    )
+
+
+_IDENTIFIED = (
+    "## Status",
+    "Accepted",
+    "## Decision",
+    "1. DD-01: first rule.",
+    "2. DD-02: second rule.",
+    "DD-03 is not used.",
+    "4. DD-04: fourth rule.",
+    "   continues item four, see ADR-902 DD-01.",
+    "### Subsection",
+    "5. DD-05: see ADR-902 DD-01.",
+    "```python",
+    'marker = "DD-07"',
+    "```",
+    "## Consequences",
+    "consequences",
+    "## Approval",
+    "1. Approved 2026-01-01. References DD-99 in the approval record.",
+    "## Known Deviations",
+    "None.",
+    "## Keywords",
+    "kw",
+)
+_TARGET = (
+    "# ADR-902: fixture target",
+    "## Status",
+    "Accepted",
+    "## Decision",
+    "### Decision Details",
+    "1. DD-01: one.",
+    "2. DD-02: two.",
+    "DD-03 is not used.",
+    "## Consequences",
+    "consequences",
+    "## Known Deviations",
+    "None.",
+)
+
+
+class TestCheckDecisionIdentifiers:
+    def test_identifier_shaped_list_is_accepted(self) -> None:
+        docs = [
+            _adr_doc("adr_02_99_901_fixture.md", "# ADR-901: fixture", *_IDENTIFIED),
+            _adr_doc("adr_02_99_902_fixture.md", *_TARGET),
+        ]
+        assert check_decision_identifiers(docs) == []
+
+    def test_identifier_that_does_not_equal_its_list_number_is_reported(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "2. DD-03: two.",
+            "## Known Deviations",
+            "None.",
+        )
+        issues = check_decision_identifiers([doc])
+        assert len(issues) == 1
+        assert issues[0].severity == "ERROR"
+        assert issues[0].file == "adr_02_99_901_fixture.md"
+        assert issues[0].line_no == 4
+        assert "does not equal its list number" in issues[0].message
+
+    def test_duplicate_identifier_is_reported(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "2. DD-01: two.",
+            "## Known Deviations",
+            "None.",
+        )
+        issues = check_decision_identifiers([doc])
+        assert len(issues) == 2
+        assert [i.line_no for i in issues] == [4, 4]
+        assert any("one identifier names exactly one item" in i.message for i in issues)
+
+    def test_partially_identified_list_is_reported_on_the_missing_item(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "2. DD-02: two.",
+            "3. third item without an identifier.",
+            "## Known Deviations",
+            "None.",
+        )
+        issues = check_decision_identifiers([doc])
+        assert len(issues) == 1
+        assert issues[0].line_no == 5
+        assert "carries no DD-NN identifier" in issues[0].message
+
+    def test_list_with_no_identifier_is_accepted(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "### Decision Details",
+            "1. one.",
+            "2. two.",
+            "see Decision Detail #2.",
+            "## Known Deviations",
+            "None.",
+        )
+        assert check_decision_identifiers([doc]) == []
+
+    def test_citation_to_a_decision_that_does_not_exist_is_reported(self) -> None:
+        docs = [
+            _adr_doc("adr_02_99_902_fixture.md", *_TARGET),
+            _adr_doc(
+                "adr_02_99_903_fixture.md",
+                "# ADR-903: fixture",
+                "## Decision",
+                "1. see ADR-902 DD-05 for the rule.",
+                "## Known Deviations",
+                "None.",
+            ),
+        ]
+        issues = check_decision_identifiers(docs)
+        assert len(issues) == 1
+        assert issues[0].file == "adr_02_99_903_fixture.md"
+        assert issues[0].line_no == 3
+        assert "does not identify that decision item" in issues[0].message
+
+    def test_citation_to_a_reserved_identifier_is_reported(self) -> None:
+        docs = [
+            _adr_doc("adr_02_99_902_fixture.md", *_TARGET),
+            _adr_doc(
+                "adr_02_99_903_fixture.md",
+                "# ADR-903: fixture",
+                "## Decision",
+                "1. see ADR-902 DD-03 for the rule.",
+                "## Known Deviations",
+                "None.",
+            ),
+        ]
+        issues = check_decision_identifiers(docs)
+        assert len(issues) == 1
+        assert issues[0].line_no == 3
+        assert "is declared unused in adr_02_99_902_fixture.md" in issues[0].message
+
+    def test_reserved_identifier_used_by_an_item_is_reported(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "DD-01 is not used.",
+            "## Known Deviations",
+            "None.",
+        )
+        issues = check_decision_identifiers([doc])
+        assert len(issues) == 1
+        assert issues[0].line_no == 4
+        assert "declared unused and used by a decision item" in issues[0].message
+
+    def test_identifier_citation_without_an_adr_name_is_reported(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "The rule is also stated in DD-02 of the same ADR.",
+            "and in ADR-888 DD-07 elsewhere.",
+            "## Known Deviations",
+            "None.",
+        )
+        issues = check_decision_identifiers([doc])
+        assert len(issues) == 2
+        assert issues[0].line_no == 4
+        assert "is not a decision-item identifier here" in issues[0].message
+        assert issues[1].line_no == 5
+        assert "no ADR body file defines ADR-888" in issues[1].message
+
+    def test_approval_and_known_deviations_text_is_not_read(self) -> None:
+        doc = _adr_doc(
+            "adr_02_99_901_fixture.md",
+            "# ADR-901: fixture",
+            "## Decision",
+            "1. DD-01: one.",
+            "## Approval",
+            "1. Approved on 2026-01-01 as DD-01, see ADR-888 DD-07.",
+            "## Known Deviations",
+            "DD-09 is referenced here.",
+            "## Keywords",
+            "kw",
+        )
+        assert check_decision_identifiers([doc]) == []
+
+    def test_current_repository_has_no_identifier_and_no_finding(self) -> None:
+        adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
+        docs = discover_md_files(adr_dir, prefix="")
+        assert len(docs) == 18
+        assert check_decision_identifiers(docs) == []

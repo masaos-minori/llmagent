@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_adr_structure.py — Structural checks for docs/10_adr/*.md.
 
-Six checks, all operating over docs/10_adr/*.md:
+Seven checks, all operating over docs/10_adr/*.md:
 
 (a) `## Known Deviations` heading presence (ERROR). Every ADR must carry this
     heading per docs/00_governance/governance_04_documentation-checks.md's "ADR Section
@@ -29,6 +29,16 @@ Six checks, all operating over docs/10_adr/*.md:
 (f) Pending approval bullets (ERROR): a `Current Decision Approval (pending)`
     bullet under `### Approval Record` must cite an `AAL-NNN` entry that exists
     in the ADR approval ledger (Part 5 of governance_03).
+(g) Decision-item identifiers (ERROR): a `DD-NN` identifier in an ADR body must
+    sit immediately after its decision-item number and equal it, one identifier
+    names exactly one item, every item of a list that carries one identifier
+    carries its own, a `DD-NN` must be an item identifier, an attributed citation
+    (`ADR-NNN DD-NN`), or a `DD-NN is not used.` declaration inside the decision
+    list, and an attributed citation must resolve to an identifier a live item of
+    the named ADR carries — a number declared `DD-NN is not used.` is not citable.
+    `## Approval` and `## Known Deviations` bodies are not read. The rule group and
+    its notation constants live in `tools/_adr_decision_identifier_rules.py` (the
+    module size gate split); this module imports it and chains it below.
 
 Usage:
     python tools/check_adr_structure.py
@@ -47,6 +57,7 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._adr_decision_identifier_rules import check_decision_identifiers
 from tools._docs_consistency_lib import (
     DocFile,
     Issue,
@@ -182,6 +193,7 @@ _TEMPLATE_RESIDUE_RE = re.compile(
 )
 _GLOBAL_INV_RE = re.compile(r"\bINV-\d{3}\b")
 _ADR_FILE_RE = re.compile(r"^adr_02_\d{2}_\d{3}_.*\.md$")
+
 
 # "ADR Status Definitions" (governance_01); a test pins the two lists together.
 _ALLOWED_STATUSES = ("Proposed", "Accepted", "Withdrawn")
@@ -381,6 +393,7 @@ def collect_issues() -> list[Issue]:
         + check_template_residue(docs)
         + check_status_values(docs)
         + check_pending_approval_form(docs, _load_ledger_ids())
+        + check_decision_identifiers(docs)
     )
 
 
@@ -402,8 +415,12 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Check docs/10_adr/*.md for a missing '## Known Deviations' heading "
             "(ERROR), Implementation Notes vs Implementation References "
-            "file/symbol drift (WARNING), an unknown Status value (ERROR), and "
-            "a pending approval bullet without a resolving ledger ID (ERROR)."
+            "file/symbol drift (WARNING), an unknown Status value (ERROR), a "
+            "pending approval bullet without a resolving ledger ID (ERROR), and "
+            "a decision-item identifier that does not equal its list number, is "
+            "duplicated, is missing from a partly identified list, is cited "
+            "without naming its ADR, or is cited to a reserved or unidentified "
+            "item (ERROR)."
         )
     )
     parser.add_argument(
