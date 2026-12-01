@@ -25,6 +25,10 @@ dependencies = [
 [dependency-groups]
 dev = [
     "aiomonitor>=0.7",
+    # ast-grep CLI: the bare-except gate (rules/toolchain.md section 4) runs this
+    # binary. ast-grep-py alone does not provide the `ast-grep` command, so the gate
+    # reports "Not available" without this entry.
+    "ast-grep-cli>=0.37",
     "ast-grep-py>=0.37",
     "bandit[toml]>=1.7",
     "bowler>=0.9",
