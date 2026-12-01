@@ -56,9 +56,9 @@ Traceability (Steps 2 and 3):
   builder and a payload entry the section cannot reach `AgentConfig` or the reload candidate, so both files
   are target rows and `tests/agent/test_config_builders.py` is their test row.
 - Correction (Step 2): `scripts/agent/services/context_view.py` is a modification target. `/context`
-  builds its state through `collect_context_state` and prints `_format_memory_status`
-  (`scripts/agent/services/context_view.py:130`); the Repository Context state line for `/context`
-  belongs to that file, not to `cmd_context.py` alone.
+  builds its state through `collect_context_state` (`scripts/agent/services/context_view.py:155`) and
+  prints `_format_memory_status` (`scripts/agent/services/context_view.py:130`); the Repository Context
+  state line for `/context` belongs to that file, not to `cmd_context.py` alone.
 - `Confirmed by repository evidence`: the approved architecture is ADR-008 Decision Detail 24 —
   Repository Context is read-only context from explicitly configured repository files, is never
   persisted, and is isolated reference data that is never executable instructions; a snapshot containing
@@ -72,9 +72,36 @@ Traceability (Steps 2 and 3):
   authority value set, the approved BM25 parameters, and the section-merge rule were undefined in the
   repository at plan time and were answered by adopting the proposed resolutions.
 - Resolved during Step 2/3: the approved secret-pattern set is the existing `SECRET_PATTERNS` in
-  `scripts/agent/secrets_masker.py` (`:17-48`), whose categories cover the issue's list — private keys,
+  `scripts/agent/secrets_masker.py` (`:17-47`), whose categories cover the issue's list — private keys,
   known credential formats, authorization headers, password or token assignments. The loader detects
   through `detects_secrets()` rather than a new pattern set.
+
+- Corrections (Step 3a adversarial verification, 2026-12-01, no `docs/` or `scripts/` change):
+  - `Freeze status` read "all 22 rows" while the table and Traceability list 25 frozen rows, 27 with the
+    amendment rows.
+  - `SECRET_PATTERNS` is `scripts/agent/secrets_masker.py:17-47`, not `:17-48` (the list closes at line 47).
+  - `scripts/agent/services/context_view.py`: `_format_memory_status` is at `:130`, `collect_context_state`
+    is at `:155`; the earlier citation gave both as `:130`.
+  - Rows 7 and 8 named `tests/agent/repository_context/test_models.py`, which is neither a target row nor a
+    file in the Tests section; corrected to `tests/agent/repository_context/test_loader.py`, the row that
+    asserts the dataclass immutability and authority constraints through the loader path.
+  - UNK-01 named `scripts/agent/constants.py` as the place the authority set is defined, but that file is a
+    leaf module holding only the default tables and is not a target row; the set is defined once in row 2,
+    the validator that enforces it.
+  - Rows 26 and 27 were added by the 2026-12-01 amendment (`tools/amend_plan.py`, class scope and fallout)
+    because REQ-003 turn injection has no caller in the current source; `handle_memory_injection` at
+    `scripts/agent/conversation_state_manager.py:133` is the only turn-injection path.
+  - Rows 28 and 29 were added by the 2026-12-01 amendment (class scope). Row 2 previously credited
+    unknown-key rejection to `scripts/agent/services/config_validators.py`; the accepted-key set is derived
+    from an explicit sub-config class list in `scripts/agent/production_config_validator.py`
+    (`_get_valid_production_keys` at `:146`, the class list at `:170-179`), which the Plan had no row for,
+    so the new section's keys would be rejected as unknown keys by `build_agent_config()`
+    (`scripts/agent/config_builders.py:146`); row 2's reason now names only the rules it owns.
+  - Rows 30 and 31 were added by the 2026-12-01 amendment (class scope, owner decision). Row 14 builds the
+    aggregate string but `/context` prints only `ContextStateView` fields, and neither
+    `scripts/agent/services/models.py` (`ContextStateView` at `:180`) nor
+    `scripts/agent/commands/cmd_context.py` (`:93`) was a target row, so the line had no carrier and no
+    printer.
 
 ## Problem
 Without Repository Context the repository-backed knowledge has no replacement for legacy Memory. A
@@ -122,29 +149,36 @@ must be answered by the owner before the implementation phase.
   Expectations, in the test paths that actually exist.
 
 ## Implementation Target Files
-**Freeze status**: Frozen — all 22 rows `Verified`. The blocking Unknowns were answered by the owner on
+**Freeze status**: Frozen — all 25 rows `Verified` at freeze; the four rows added by the 2026-12-01
+amendments are `Verified`, for 31 rows. The blocking Unknowns were answered by the owner on
 2026-12-01 by approving the proposed resolutions in `issues/20261201-104252_unknowns.md`: `UNK-01` approves
 the authority set `{canonical, observed}` with default `observed`, `UNK-02` approves the SQLite FTS5 BM25
 constants `k1 = 1.2` and `b = 0.75` with no top-k or minimum-score configuration value, and `UNK-03`
 approves no section merge in the first implementation. Rows are ordered by implementation sequence and
 `Implementation steps` cites them in that 1-indexed order.
+Amended 2026-12-01 (scope): added scripts/agent/conversation_state_manager.py — REQ-003 injection has no caller in the current source; handle_memory_injection is the only turn-injection path, so selection cannot reach the turn payload without a row here
+Amended 2026-12-01 (fallout): added tests/agent/test_conversation_state_manager.py — New file; REQ-005 requires the caller row's injection behavior to be asserted in the test path that mirrors its source path
+Amended 2026-12-01 (scope): added scripts/agent/production_config_validator.py — REQ-001 accepted-key set: the valid production keys are derived from an explicit dataclass list, so the new section's keys are rejected as unknown keys unless the new model is registered here; build_agent_config always runs this validation, so config/agent.toml cannot gain the keys without this row
+Amended 2026-12-01 (scope): added tests/agent/test_production_config_validator.py — REQ-005 requires the accepted-key set change to be asserted in the test that covers this module; this row is the companion of scripts/agent/production_config_validator.py — exactly one other row names it in Related Tests, it needs no design decision of its own, and it is listed after that target in Related target files
+Amended 2026-12-01 (scope): added scripts/agent/services/models.py — REQ-004 /context state is a dataclass field read by the command handler; the aggregate line has no field to carry it, and models.py was not a target row
+Amended 2026-12-01 (scope): added scripts/agent/commands/cmd_context.py — REQ-004 /context output is written by the command handler from ContextStateView fields; without a print here the new aggregate field is never displayed
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/config_dataclasses.py` | Modify: add `RepositoryContextConfig` and `RepositoryContextSourceConfig` | REQ-001 models are attached to `AgentConfig` through the existing dataclass convention | REQ-001 | File exists (16846 B, under the 24576 B gate); `MemoryConfig` at `scripts/agent/config_dataclasses.py:211` is the sibling model pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/integration/test_standard_config_integration.py` | Verified — authority set `{canonical, observed}` approved by the owner answer of 2026-12-01 (UNK-01) |
-| `scripts/agent/services/config_validators.py` | Modify: add validators for the new keys and the authority restriction | REQ-001 validation runs through the typed-validator module before loading; unknown keys and duplicate paths are rejected here | REQ-001 | File exists (17006 B); `validate_memory_retention_days` at `scripts/agent/services/config_validators.py:274` is the sibling validator pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py` | Verified — the approved authority set is `{canonical, observed}` per the owner answer of 2026-12-01 (UNK-01) |
+| `scripts/agent/services/config_validators.py` | Modify: add validators for the new keys and the authority restriction | REQ-001 validation runs through the typed-validator module before loading; the authority restriction, duplicate paths, and absolute paths are rejected here, while unknown-key rejection belongs to row 28 | REQ-001 | File exists (17006 B); `validate_memory_retention_days` at `scripts/agent/services/config_validators.py:274` is the sibling validator pattern (checked in Step 3) | `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py` | Verified — the approved authority set is `{canonical, observed}` per the owner answer of 2026-12-01 (UNK-01) |
 | `scripts/agent/services/config_field_registry.py` | Modify: add registry entries for the new keys | A new key is not hot-reload-classified without a `CONFIG_FIELD_REGISTRY` entry; the issue's reload-behavior field depends on it | REQ-001, REQ-004 | File exists (317 lines); `scripts/agent/services/config_outcome_classification.py` reads the registry and `tests/agent/services/test_config_reload.py:1010` asserts classification per section (checked in Step 3) | `tests/agent/services/test_config_reload_classification.py`, `tests/agent/services/test_config_reload_parity.py` | Verified |
 | `scripts/agent/config_section_builders.py` | Modify: add `_build_repository_context_config` for the new keys | Each configuration section is read by a builder in this module; a new section has no builder, so its keys cannot reach the typed model | REQ-001 | File exists (12323 B); the module docstring lists the sections it owns and `_build_memory_config` at `scripts/agent/config_section_builders.py:191` is the sibling pattern (checked in Step 3) | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/agent/config_builders.py` | Modify: assemble the Repository Context section in `_assemble_agent_config` and add its key to `_PAYLOAD_SECTIONS` | The reload candidate is built by `build_agent_config`; without assembly and payload rendering a `repository_context` change is invisible to `/reload` | REQ-001, REQ-004 | File exists (9999 B); `_PAYLOAD_SECTIONS` at `scripts/agent/config_builders.py:61`, `_assemble_agent_config` at `:158`, `agent_config_payload` at `:238` (checked in Step 3) | `tests/agent/test_config_builders.py` | Verified |
 | `config/agent.toml` | Modify: add the `repository_context` section keys | The typed-config convention requires the section the models read to exist in the Agent process settings file | REQ-001 | File exists; the Memory section at `config/agent.toml:85-101` is the current pattern for a typed section (checked in Step 3) | `tests/integration/test_standard_config_integration.py` | Verified |
-| `scripts/agent/repository_context/models.py` | Create (new): immutable snapshot and source-entry dataclasses | The snapshot contract is the boundary shared by loader, selector, framing, and diagnostics | REQ-002, REQ-003 | New path: `scripts/agent/repository_context/` does not exist (checked in Step 2); the naming follows the package pattern of `scripts/agent/services/` | `tests/agent/repository_context/test_models.py` | Verified — authority field restricted to the approved set `{canonical, observed}` per the owner answer of 2026-12-01 (UNK-01) |
-| `scripts/agent/repository_context/__init__.py` | Create (new): package public API only | The package boundary is a design decision; consumers import the package, not internal modules | REQ-002, REQ-003 | New path (checked in Step 2); the import-layer contract in `skills/DESIGN.md` requires a one-way direction from `agent` to `shared` (checked in Step 3) | `tests/agent/repository_context/test_models.py` | Verified |
+| `scripts/agent/repository_context/models.py` | Create (new): immutable snapshot and source-entry dataclasses | The snapshot contract is the boundary shared by loader, selector, framing, and diagnostics | REQ-002, REQ-003 | New path: `scripts/agent/repository_context/` does not exist (checked in Step 2); the naming follows the package pattern of `scripts/agent/services/` | `tests/agent/repository_context/test_loader.py` | Verified — corrected 2026-12-01: no `test_models.py` row exists; the dataclass immutability and authority constraints are asserted through the loader path, where a candidate is built and swapped |
+| `scripts/agent/repository_context/__init__.py` | Create (new): package public API only | The package boundary is a design decision; consumers import the package, not internal modules | REQ-002, REQ-003 | New path (checked in Step 2); the import-layer contract in `skills/DESIGN.md` requires a one-way direction from `agent` to `shared` (checked in Step 3) | `tests/agent/repository_context/test_loader.py` | Verified — corrected 2026-12-01: no `test_models.py` row exists; the public-API import boundary is asserted in the loader test module |
 | `scripts/agent/repository_context/loader.py` | Create (new): path resolution, file-type and encoding checks, limits, secret rejection, candidate validation, atomic swap | REQ-002 is the loader's responsibility and has no existing owner | REQ-002 | New path (checked in Step 2); `scripts/agent/secrets_masker.py:58` `detects_secrets()` is the existing detection contract reused here (checked in Step 3) | `tests/agent/repository_context/test_loader.py` | Verified |
 | `scripts/agent/context.py` | Modify: hold the active snapshot and expose its aggregate state | REQ-002 and REQ-003 need an active-snapshot owner that a turn reads without mutating, and an in-progress turn keeps the snapshot active at the time it started | REQ-002, REQ-003 | File exists (19767 B); `AppServices` at `scripts/agent/context.py:338` is the service holder, and 15 `scripts/` files import `AgentContext` (checked in Step 3) | `tests/agent/test_context.py`, `tests/agent/test_context_append_message.py` | Verified |
 | `scripts/agent/repository_context/selector.py` | Create (new): in-memory BM25 selection, authority preference, budget limiting (no merge in the first implementation), token budget | REQ-003 selection is in-memory only and has no existing owner | REQ-003 | New path (checked in Step 2); the in-memory BM25 approach is `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422`; the parameters are the owner-approved FTS5 constants `k1 = 1.2` and `b = 0.75` (2026-12-01; see Unknowns `UNK-02`) | `tests/agent/repository_context/test_selector.py` | Verified — the selector contract is the owner-approved parameters and the no-merge rule (UNK-02, UNK-03, 2026-12-01) |
 | `scripts/agent/repository_context/framing.py` | Create (new): reference framing with fixed boundaries and escaping | REQ-003 instruction isolation must be owned by one module so no consumer can inject repository text as instructions | REQ-003 | New path (checked in Step 2); `scripts/agent/message_schema.py` `ROLE_KEY_WHITELIST` and `TRUSTED_SOURCES` are the existing role-isolation boundary imported through `scripts/agent/context.py` (checked in Step 3) | `tests/agent/repository_context/test_framing.py` | Verified |
 | `scripts/agent/services/config_reload.py` | Modify: add the Repository Context step to the commit order | The candidate-snapshot model requires a reload step that rejects the whole reload on any invalid source | REQ-004 | File exists (16631 B); the fixed commit order is documented at `docs/23_agent/agent_07_06_cli-and-commands-hot-reload.md:65`; `memory` is already a reloadable section path at `scripts/agent/services/config_reload.py:105` (checked in Step 3) | `tests/agent/services/test_config_reload_transaction.py`, `tests/agent/services/test_config_pending_state.py` | Verified |
-| `scripts/agent/services/context_view.py` | Modify: add the Repository Context aggregate state for `/context` | `/context` state is built here, not in the command handler; the existing memory status line shows the pattern | REQ-004 | File exists; `collect_context_state` and `_format_memory_status` at `scripts/agent/services/context_view.py:130` (checked in Step 3) | `tests/agent/commands/test_cmd_context_refactor.py` | Verified |
+| `scripts/agent/services/context_view.py` | Modify: add the Repository Context aggregate state for `/context` | `/context` state is built here, not in the command handler; the existing memory status line shows the pattern | REQ-004 | File exists; `_format_memory_status` at `scripts/agent/services/context_view.py:130` and `collect_context_state` at `:155` (corrected 2026-12-01) | `tests/agent/commands/test_cmd_context_refactor.py` | Verified |
 | `scripts/agent/commands/cmd_config_stats.py` | Modify: report source count and aggregate size | REQ-004 aggregate diagnostics owner for `/stats` | REQ-004 | File exists (6484 B); `_cmd_stats` at `scripts/agent/commands/cmd_config_stats.py:106`; it already reads memory counters at `:92-96` and `:130-136`, so the Repository Context line is added beside them (checked in Step 3) | `tests/agent/commands/test_cmd_config_char.py` | Verified |
 | `scripts/agent/commands/cmd_debug.py` | Modify: add candidate count, selected count, and exclusion reasons to verbose output | REQ-004 verbose diagnostics owner; no Repository Context reference exists in the file today | REQ-004 | File exists (2071 B); `_cmd_debug` at `scripts/agent/commands/cmd_debug.py:35`; no Memory reference found (checked in Step 3) | `tests/agent/commands/test_cmd_debug.py` | Verified |
 | `tests/agent/test_config_dataclasses.py` | Modify: add the new-model cases | REQ-001 configuration parsing and unknown-key rejection are asserted here | REQ-001, REQ-005 | File exists; it already references `config_validators` (checked in Step 3) | `tests/agent/test_config_dataclasses.py` | Verified |
@@ -156,6 +190,12 @@ approves no section merge in the first implementation. Rows are ordered by imple
 | `tests/agent/repository_context/test_framing.py` | Create (new): prompt-boundary and instruction isolation | REQ-003 framing acceptance criteria need a dedicated test module | REQ-003, REQ-005 | New path (checked in Step 3); `tests/agent/test_secrets_masker.py` is the existing security-test pattern | `tests/agent/repository_context/test_framing.py` | Verified |
 | `tests/agent/commands/test_cmd_debug.py` | Modify: add the verbose Repository Context counters | REQ-004 verbose output is asserted here | REQ-004, REQ-005 | File exists (checked in Step 3) | `tests/agent/commands/test_cmd_debug.py` | Verified |
 | `tests/agent/commands/test_agent_cmd_context.py` | Modify: add the Repository Context state line | REQ-004 `/context` output is asserted here | REQ-004, REQ-005 | File exists; classified by amem001 as a command-handler test that already reads the context view (checked in Step 3) | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
+| `scripts/agent/conversation_state_manager.py` | Modify: call the package public API for the active turn and append the framed reference block through the existing injection path | REQ-003 injection has no caller in the current source; handle_memory_injection is the only turn-injection path, so selection cannot reach the turn payload without a row here | REQ-003 / N/A: none cites REQ-003 | handle_memory_injection at scripts/agent/conversation_state_manager.py:133, called from scripts/agent/workflow_engine_adapter.py:338; the existing message_schema.py:18-21 memory_injection source and the _memory_injected ephemeral key are reused, so message_schema.py is not modified; `tests/agent/test_memory_injection_recovery.py` already exercises this path and must keep passing | `tests/agent/test_conversation_state_manager.py`, `tests/agent/test_memory_injection_recovery.py` | Verified |
+| `tests/agent/test_conversation_state_manager.py` | New file: Create (new): active-turn injection and history non-accumulation assertions for the caller row | New file; REQ-005 requires the caller row's injection behavior to be asserted in the test path that mirrors its source path | REQ-005 / N/A: none cites REQ-005 | New file; tests/ mirrors scripts/ per skills/python-test-and-fix/workflow.md Test structure; the containing directory tests/agent/ exists (checked 2026-12-01) | `tests/agent/test_conversation_state_manager.py` | Verified |
+| `scripts/agent/production_config_validator.py` | Modify: add RepositoryContextConfig to the sub-config class list that derives the accepted production key set | REQ-001 accepted-key set: the valid production keys are derived from an explicit dataclass list, so the new section's keys are rejected as unknown keys unless the new model is registered here; build_agent_config always runs this validation, so config/agent.toml cannot gain the keys without this row | REQ-001 / N/A: none cites REQ-001 | _get_valid_production_keys at scripts/agent/production_config_validator.py:146 and its explicit class list at :170-179; build_agent_config calls _run_production_validation (scripts/agent/config_builders.py:146); the file is 16435 B, under the module-size gate (checked 2026-12-01) | `tests/agent/test_production_config_validator.py` | Verified |
+| `tests/agent/test_production_config_validator.py` | Modify: add the accepted-key case for the new section keys | REQ-005 requires the accepted-key set change to be asserted in the test that covers this module; this row is the companion of scripts/agent/production_config_validator.py — exactly one other row names it in Related Tests, it needs no design decision of its own, and it is listed after that target in Related target files | REQ-005 / N/A: none cites REQ-005 | File exists (25414 B, 616 lines); TestProductionConfigValidatorUnknownTopLevelKeys at tests/agent/test_production_config_validator.py:198 asserts the accepted-key set by name; tests/agent/test_config_builders.py:410 asserts the same rejection through build_agent_config (checked 2026-12-01) | `tests/agent/test_production_config_validator.py` | Verified |
+| `scripts/agent/services/models.py` | Modify: add the Repository Context aggregate field to ContextStateView | REQ-004 /context state is a dataclass field read by the command handler; the aggregate line has no field to carry it, and models.py was not a target row | REQ-004 / N/A: none cites REQ-004 | ContextStateView at scripts/agent/services/models.py:180 is a frozen dataclass built by collect_context_state at scripts/agent/services/context_view.py:155; cmd_context.py:93 prints state.mem_status, so a new defaulted field is the only way the aggregate state reaches /context (checked 2026-12-01) | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
+| `scripts/agent/commands/cmd_context.py` | Modify: print the Repository Context aggregate line from the context state view | REQ-004 /context output is written by the command handler from ContextStateView fields; without a print here the new aggregate field is never displayed | REQ-004 / N/A: none cites REQ-004 | cmd_context.py:93 prints state.mem_status through write_kv; tests/agent/commands/test_agent_cmd_context.py:673 asserts collect_context_state returns ContextStateView (checked 2026-12-01) | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified.
@@ -166,7 +206,7 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | The Repository Context section (`:40-47`) owns the non-persistence rule, the atomic reload rule, active-turn injection, and states that authority values and configuration keys are undefined | REQ-001, REQ-003, REQ-004 |
 | `docs/23_agent/agent_07_06_cli-and-commands-hot-reload.md` | The fixed commit order and the Repository Context reload step (`:60-70`) define how a failed candidate is refused | REQ-004 |
 | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | File ownership and the hot-reloadable scope definition (`CONFIG_FIELD_REGISTRY` entries with `hot_reloadable=True`) gate the reload-behavior field | REQ-001, REQ-004 |
-| `scripts/agent/secrets_masker.py` | `SECRET_PATTERNS` (`:17-48`) and `detects_secrets()` (`:58`) are the reused detection contract; no new pattern set is created | REQ-002 |
+| `scripts/agent/secrets_masker.py` | `SECRET_PATTERNS` (`:17-47`) and `detects_secrets()` (`:58`) are the reused detection contract; no new pattern set is created | REQ-002 |
 | `scripts/agent/message_schema.py` | `ROLE_KEY_WHITELIST` and `TRUSTED_SOURCES` are the role-isolation boundary the framing module must not cross | REQ-003 |
 | `scripts/agent/factory.py` | Service construction and dependency injection pattern for the new package owner | REQ-002, REQ-003 |
 | `tests/agent/test_secrets_masker.py` | Existing security-test pattern for no-secret-in-log assertions | REQ-002, REQ-005 |
@@ -200,9 +240,10 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 - `REQ-002`: root escape, symlink, special file, encoding, per-file and aggregate limits, secret detection,
   no-secret-in-log, required and optional sources, atomic reload success and rollback, snapshot stability
   for an in-progress turn — `tests/agent/repository_context/test_loader.py`.
-- `REQ-003`: BM25 ranking, authority preference, adjacent merge, budget limits, prompt boundary,
+- `REQ-003`: BM25 ranking, authority preference, no-merge rule (UNK-03), budget limits, prompt boundary,
   instruction isolation, no accumulation in history — `tests/agent/repository_context/test_selector.py`,
-  `tests/agent/repository_context/test_framing.py`.
+  `tests/agent/repository_context/test_framing.py`, `tests/agent/test_conversation_state_manager.py`
+  (row 27, amendment 2026-12-01).
 - `REQ-004`: `/reload` rejection of a whole invalid source set, `/stats`, `/context`,
   `/debug verbose` aggregate reporting — `tests/agent/services/test_config_reload.py`,
   `tests/agent/commands/test_cmd_debug.py`, `tests/agent/commands/test_agent_cmd_context.py`.
@@ -238,14 +279,26 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
 - amem009 is a downstream consumer of this Plan's output, not a prerequisite: this Plan claims no `docs/`
   row and no `routing.md` row, so `tools/compute_plan_dependency_order.py` reports it as ready and the
   documentation and manifest rows for the new package are recorded only in Documentation Impact.
+- The turn injection through row 26 reuses the existing `memory_injection` trusted source and the
+  `_memory_injected` ephemeral key (`scripts/agent/message_schema.py:18-21`); no new source is registered,
+  so `scripts/agent/message_schema.py` stays a reference file and gets no target row (owner decision of
+  2026-12-01, Step 3a G4). If a Repository Context specific source is later required, that is a plan
+  amendment.
+- The active snapshot is populated on first use by row 26; the package is not constructed in
+  `scripts/agent/factory.py` or the `startup_*` modules, so `AppServices` gains an additive optional
+  snapshot reference and no constructor change, which keeps Decision D1's no-signature-change rule
+  (owner decision of 2026-12-01, Step 3a). `scripts/agent/factory.py` remains a reference file.
+- The approved authority set is defined once as a module-level constant in row 2
+  `scripts/agent/services/config_validators.py`, not in `scripts/agent/constants.py`, which holds only the
+  default tables and is not a target row (owner decision of 2026-12-01, Step 3a G2).
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The approved authority value set. `agent_11_01:47` states the values are undefined and names `canonical` and `observed` only as examples | No approval record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` or `docs/23_agent/` defines the set | Resolved by owner decision on 2026-12-01: the set is `{canonical, observed}`, enforced as a literal-set membership check per the `validate_tool_policy_mode` convention (`scripts/agent/services/config_validators.py:199`), the set defined once in `scripts/agent/constants.py`, per-source default `observed`, and an unapproved value rejected at validation time | True |
+| UNK-01 | The approved authority value set. `agent_11_01:47` states the values are undefined and names `canonical` and `observed` only as examples | No approval record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` or `docs/23_agent/` defines the set | Resolved by owner decision on 2026-12-01: the set is `{canonical, observed}`, enforced as a literal-set membership check per the `validate_tool_policy_mode` convention (`scripts/agent/services/config_validators.py:199`), the set defined once as a module-level constant in row 2, per-source default `observed`, and an unapproved value rejected at validation time. Owner decision of 2026-12-01: the set lives in the validator that enforces it, not in `scripts/agent/constants.py`, which holds only the default tables and is not a target row | True |
 | UNK-02 | The approved BM25 parameters (k1, b, top-k, and the minimum-score threshold) | ADR-008 delegates the parameters to `agent_11_01`, but `agent_11_01` and `agent_11_02` state only the engine and the RRF merge, with no parameter values; `docs/23_agent/agent_08_02_configuration-llm-rag.md:45` excludes search-stage parameters from Agent configuration | Resolved by owner decision on 2026-12-01: `k1 = 1.2` and `b = 0.75`, the SQLite FTS5 hard-coded ranking constants, are the approved values so in-memory selection matches the required persistent FTS index; no top-k value (selection fills the per-turn token budget in rank order) and minimum-score `0`; no BM25 configuration keys | True |
 | UNK-03 | The section-merge rule ("when appropriate") | No repository definition of an adjacency or merge rule for Repository Context sections; the only documented merge is the RRF rank merge for Episodic search (`agent_11_02:84`) | Resolved by owner decision on 2026-12-01: no merge in the first implementation; each selected section is framed individually. A merge rule may be added later as a separate decision | False |
-| UNK-04 | Whether the approved secret-pattern set is the existing `SECRET_PATTERNS` or a Repository Context specific set | None — the existing set's categories cover the issue's list (`scripts/agent/secrets_masker.py:17-48`) | Resolved by repository evidence for this Plan: reuse `detects_secrets()`. Recorded as an assumption; only an owner statement of a different set would change it | False |
+| UNK-04 | Whether the approved secret-pattern set is the existing `SECRET_PATTERNS` or a Repository Context specific set | None — the existing set's categories cover the issue's list (`scripts/agent/secrets_masker.py:17-47`) | Resolved by repository evidence for this Plan: reuse `detects_secrets()`. Recorded as an assumption; only an owner statement of a different set would change it | False |
 | UNK-05 | Reload-behavior options beyond the atomic candidate-snapshot model | None — resolved: `agent_11_01:45` and `agent_07_06:60-70` define candidate validation, whole-reload rejection, active-snapshot retention, and application to subsequent turns only | Resolved by repository evidence; the reload step follows that documented model | False |
 | UNK-06 | The proposed configuration key names and whether they are approved | None at plan time — `agent_11_01:47` states the keys are undefined; amem001 `UNK-04` assigns the definition to this Plan | Owner approval of the names proposed in Design; the plan proposes them and does not present them as approved values | False |
 
@@ -279,6 +332,12 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
 | `tests/agent/repository_context/test_framing.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/agent/commands/test_cmd_debug.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
 | `tests/agent/commands/test_agent_cmd_context.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
+| `scripts/agent/conversation_state_manager.py` | Modify | Medium — one caller (`scripts/agent/workflow_engine_adapter.py:338`) and the existing injection tests `tests/agent/test_memory_injection_recovery.py` reach `handle_memory_injection` (checked 2026-12-01) | 5 | High (100% single author) | not applicable (rsynced) |
+| `tests/agent/test_conversation_state_manager.py` | Create | Low (new test module) | N/A (new) | N/A (new) | not applicable (rsynced) |
+| `scripts/agent/production_config_validator.py` | Modify | Not assessed (amendment 2026-12-01) | N/A | N/A | Not assessed (amendment 2026-12-01) |
+| `tests/agent/test_production_config_validator.py` | Modify | Not assessed (amendment 2026-12-01) | N/A | N/A | Not assessed (amendment 2026-12-01) |
+| `scripts/agent/services/models.py` | Modify | Medium — `ContextStateView` is read by 43 `scripts/` and 28 `tests/` files; the change is one defaulted field (checked 2026-12-01) | 8 | High (100% single author) | not applicable (rsynced) |
+| `scripts/agent/commands/cmd_context.py` | Modify | Low — the handler is reached through the command registry and asserted by `tests/agent/commands/test_agent_cmd_context.py` | 2 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
 
@@ -298,9 +357,10 @@ same gap (`UNK-04` there). The generated-reference domain also has no manifest f
   services layer owns configuration and lifecycle, not content selection, and the issue names a new
   package; also rejected because the secret-rejection and framing rules are content rules that would
   scatter across services.
-- **Compatibility impact**: no existing caller changes behavior; `AgentContext` gains one held snapshot
-  reference. `scripts/agent/context.py` is imported by 15 `scripts/` files, so the snapshot is exposed
-  through an additive read-only accessor rather than a changed constructor signature.
+- **Compatibility impact**: `AgentContext` gains one held snapshot reference, exposed through an additive
+  read-only accessor rather than a changed constructor signature (`scripts/agent/context.py` is imported by
+  15 `scripts/` files). The only existing behavior that changes is the active turn payload, where row 26
+  appends the framed reference block; no other caller changes behavior.
 - **Reversibility**: the whole package is additive; reverting the phase removes the package and the
   accessor.
 
@@ -338,6 +398,9 @@ retired Memory keys stay out of scope until amem008.
   that fails names the source, not its content, so a secret value is never reported.
 - Data ownership: the snapshot owns content and hashes; no repository file is mutated; nothing is written
   to SQLite, JSONL, FTS, or a vector index.
+- Initial state: the snapshot is empty until the first turn builds it through row 26, so no startup wiring is
+  added and `scripts/agent/factory.py` and the `startup_*` modules stay reference files (owner decision of
+  2026-12-01, Step 3a).
 
 Alternatives considered: per-source partial activation. Rejected by the issue's constraint and ADR-008's
 fail-closed rule.
@@ -356,6 +419,9 @@ fail-closed rule.
   characters, role tags, and Markdown fences before the payload is built. The escape step is a boundary,
   not a filter applied after framing.
 - Injected content is not appended to conversation history.
+- The caller row (26) appends the block through the existing `memory_injection` path, reusing that trusted
+  source and the `_memory_injected` ephemeral key (`scripts/agent/message_schema.py:18-21`); no new source
+  is registered, so `scripts/agent/message_schema.py` is not modified (owner decision of 2026-12-01, Step 3a).
 
 ### Predictable fallout check (Step 3)
 - Module size gate: 24576 B per `scripts/` file, baseline-gated. Every existing target is below the gate
@@ -373,7 +439,8 @@ fail-closed rule.
   but the blast radius is recorded in Risks.
 
 ### Dependency graphing (Step 3, Path B)
-Concrete list of files that require changes: the 25 `Implementation Target Files` rows. The call
+Concrete list of files that require changes: the 31 `Implementation Target Files` rows, including the
+2026-12-01 amendment rows 26 to 31. The call
 direction is: `config/agent.toml` → `scripts/agent/config_section_builders.py` (key reading) →
 `scripts/agent/config_builders.py` (assembly and reload payload) →
 `scripts/agent/config_dataclasses.py` (models) → `scripts/agent/services/config_validators.py`
@@ -382,8 +449,10 @@ direction is: `config/agent.toml` → `scripts/agent/config_section_builders.py`
 (candidate build) → `scripts/agent/context.py` (active snapshot) →
 `scripts/agent/repository_context/selector.py` and `scripts/agent/repository_context/framing.py`
 (turn payload) → `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_stats.py`,
-`scripts/agent/commands/cmd_debug.py` (diagnostics). `scripts/agent/repository_context/models.py` is the
-shared data type at the center of that chain. `lint-imports` reports 9 contracts kept, 0 broken at the
+`scripts/agent/commands/cmd_debug.py`, `scripts/agent/commands/cmd_context.py` (diagnostics output).
+`scripts/agent/repository_context/models.py` is the
+shared data type at the center of that chain, and `scripts/agent/services/models.py` is the state-view data
+class that carries the `/context` aggregate field from row 14 to the print in `cmd_context.py`. `lint-imports` reports 9 contracts kept, 0 broken at the
 evidence revision, so no new contract is required; the new package sits inside the `agent` root package and
 must not import `mcp_servers` (`agent-no-mdq`).
 
@@ -426,7 +495,7 @@ is needed because no port or process ownership changes.
 ## Implementation steps
 Each step cites rows of `Implementation Target Files` in 1-indexed row order.
 
-1. **Phase 1: Configuration models, validators, registry, builders, and keys (rows 1 to 6)**
+1. **Phase 1: Configuration models, validators, registry, builders, and keys (rows 1 to 6, plus amendment rows 28 and 29)**
    - [ ] Add `RepositoryContextConfig` and `RepositoryContextSourceConfig` (REQ-001; row 1
      `scripts/agent/config_dataclasses.py`) — authority field restricted to the approved set
      `{canonical, observed}`, default `observed` (owner decision of 2026-12-01).
@@ -439,6 +508,8 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
    - [ ] Assemble the section and render it in the reload payload (REQ-001, REQ-004; row 5
      `scripts/agent/config_builders.py`).
    - [ ] Add the section keys to the configuration file (REQ-001; row 6 `config/agent.toml`).
+   - [ ] Modify: add RepositoryContextConfig to the sub-config class list that derives the accepted production key set (REQ-001; `scripts/agent/production_config_validator.py`) — amendment 2026-12-01
+   - [ ] Modify: add the accepted-key case for the new section keys (REQ-005; `tests/agent/test_production_config_validator.py`) — amendment 2026-12-01
 2. **Phase 2: Snapshot package and active snapshot (rows 7 to 10)**
    - [ ] Create the snapshot and source-entry dataclasses (REQ-002, REQ-003; row 7
      `scripts/agent/repository_context/models.py`) — authority field restricted to the approved set
@@ -450,14 +521,15 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
      `scripts/agent/repository_context/loader.py`).
    - [ ] Hold the active snapshot and expose aggregate state through a read-only accessor (REQ-002,
      REQ-003; row 10 `scripts/agent/context.py`).
-3. **Phase 3: Selection and framing (rows 11 to 12)**
+3. **Phase 3: Selection and framing (rows 11 to 12, plus amendment row 26)**
    - [ ] Implement in-memory BM25 selection with the approved constants `k1 = 1.2` and `b = 0.75`,
      authority preference, budget filling in rank order, and no merge in the first implementation (REQ-003;
      row 11 `scripts/agent/repository_context/selector.py`; values approved by the owner decision of
      2026-12-01).
    - [ ] Implement reference framing with fixed boundaries and escaping (REQ-003; row 12
      `scripts/agent/repository_context/framing.py`).
-4. **Phase 4: Reload integration and diagnostics (rows 13 to 16)**
+   - [ ] Modify: call the package public API for the active turn and append the framed reference block through the existing `memory_injection` path (REQ-003; row 26 `scripts/agent/conversation_state_manager.py`) — amendment 2026-12-01. First use builds the initial snapshot here; no factory or startup-module change.
+4. **Phase 4: Reload integration and diagnostics (rows 13 to 16, plus amendment rows 30 and 31)**
    - [ ] Add the Repository Context step to the reload commit order with whole-reload rejection (REQ-004;
      row 13 `scripts/agent/services/config_reload.py`).
    - [ ] Add the aggregate state line for `/context` (REQ-004; row 14
@@ -466,7 +538,9 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
      `scripts/agent/commands/cmd_config_stats.py`).
    - [ ] Add candidate count, selected count, and exclusion reasons to `/debug verbose` (REQ-004; row 16
      `scripts/agent/commands/cmd_debug.py`).
-5. **Phase 5: Tests (rows 17 to 25)**
+   - [ ] Modify: add the Repository Context aggregate field to ContextStateView (REQ-004; `scripts/agent/services/models.py`) — amendment 2026-12-01
+   - [ ] Modify: print the Repository Context aggregate line from the context state view (REQ-004; `scripts/agent/commands/cmd_context.py`) — amendment 2026-12-01
+5. **Phase 5: Tests (rows 17 to 25, plus amendment row 27)**
    - [ ] Configuration parsing and unknown-key tests (REQ-001, REQ-005; row 17
      `tests/agent/test_config_dataclasses.py`).
    - [ ] Validator tests for the new keys and the authority restriction (REQ-001, REQ-005; row 18
@@ -483,10 +557,11 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
      `tests/agent/commands/test_cmd_debug.py`).
    - [ ] The `/context` state line (REQ-004, REQ-005; row 25
      `tests/agent/commands/test_agent_cmd_context.py`).
+   - [ ] Create (new): active-turn injection and history non-accumulation assertions for row 26 (REQ-003, REQ-005; row 27 `tests/agent/test_conversation_state_manager.py`) — amendment 2026-12-01
 6. **Phase 6: Deployment and verification**
    - [ ] Hand off to `skills/deploy/SKILL.md` for the `scripts/` and `config/` sync of the files in rows 1
-     to 16. Prerequisite: the change is committed and pushed first, and deploying is the user's decision
-     (approval gate). (REQ-001 to REQ-004; rows 1 to 16.)
+     to 16 and row 26. Prerequisite: the change is committed and pushed first, and deploying is the user's decision
+     (approval gate). (REQ-001 to REQ-004; rows 1 to 16 and row 26.)
 
 ### Release units
 N/A: no release unit — each phase passes validation alone; Phase 1 does not depend on Phase 2 or later.
@@ -543,33 +618,58 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | Pending | — | — | UNK-01 answered by the owner decision of 2026-12-01; the authority set is `{canonical, observed}`, default `observed` |
-| 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | Pending | — | — | |
-| 3 | Phase 3: rows 11 to 12 — selection and framing | Pending | — | — | UNK-02 and UNK-03 answered by the owner decision of 2026-12-01; `k1 = 1.2`, `b = 0.75`, no top-k or minimum-score key, no merge in the first implementation |
-| 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | Pending | — | — | |
-| 5 | Phase 5: rows 17 to 25 — tests | Pending | — | — | |
+| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | In Progress | — | — | UNK-01 answered by the owner decision of 2026-12-01; the authority set is `{canonical, observed}`, default `observed` |
+| 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | In Progress | — | — |  |
+| 3 | Phase 3: rows 11 to 12 — selection and framing | In Progress | — | — | UNK-02 and UNK-03 answered by the owner decision of 2026-12-01; `k1 = 1.2`, `b = 0.75`, no top-k or minimum-score key, no merge in the first implementation |
+| 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | In Progress | — | — |  |
+| 5 | Phase 5: rows 17 to 25 — tests | In Progress | — | — |  |
 | 6 | Phase 6: deployment hand-off for rows 1 to 16 and verification | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | UNK-01 — the approved authority value set was undefined in the repository (rows 1, 2, 7) | Yes | 2026-12-01 — owner approved the proposed resolution: set `{canonical, observed}`, default `observed`, literal-set check per the `validate_tool_policy_mode` convention, defined in `scripts/agent/constants.py`, unapproved values rejected at validation |
+| 1 | UNK-01 — the approved authority value set was undefined in the repository (rows 1, 2, 7) | Yes | 2026-12-01 — owner approved the proposed resolution: set `{canonical, observed}`, default `observed`, literal-set check per the `validate_tool_policy_mode` convention, defined once as a module-level constant in row 2 `scripts/agent/services/config_validators.py`, unapproved values rejected at validation |
 | 3 | UNK-02 — the approved BM25 parameters were undefined in the repository (row 11) | Yes | 2026-12-01 — owner approved the proposed resolution: FTS5 hard-coded constants `k1 = 1.2`, `b = 0.75`; no top-k or minimum-score configuration value; budget filled in rank order. UNK-03 likewise resolved: no merge in the first implementation |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261201-115837_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_03_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_04_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_05_scripts_agent_config_builders.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_06_config_agent.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_07_scripts_agent_repository_context_models.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-115837_08_scripts_agent_repository_context___init__.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-115837_09_scripts_agent_repository_context_loader.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-115837_10_scripts_agent_context.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-115837_11_scripts_agent_repository_context_selector.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-115837_12_scripts_agent_repository_context_framing.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-115837_13_scripts_agent_services_config_reload.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_14_scripts_agent_services_context_view.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_15_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_16_scripts_agent_commands_cmd_debug.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_17_tests_agent_test_config_dataclasses.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-115837_19_tests_agent_test_config_builders.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-115837_20_tests_agent_services_test_config_reload.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-115837_21_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-115837_25_tests_agent_commands_test_agent_cmd_context.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261201-115837_26_scripts_agent_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-115837_28_scripts_agent_production_config_validator.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261201-115837_30_scripts_agent_services_models.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_31_scripts_agent_commands_cmd_context.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261127-085930_amem002_repository-context-implementation.md`
+- **Source issue**: `issues/done/20261127-085930_amem002_repository-context-implementation.md` (archived; cited from `d89696cdc2e6d70e993de841eb1c905626581dc0`)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261201-104252
-- **Evidence revision**: d89696cdc2e6d70e993de841eb1c905626581dc0
-- **Related target files**: 25 rows, `Frozen` — `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/config_builders.py`, `config/agent.toml`, `scripts/agent/repository_context/models.py`, `scripts/agent/repository_context/__init__.py`, `scripts/agent/repository_context/loader.py`, `scripts/agent/context.py`, `scripts/agent/repository_context/selector.py`, `scripts/agent/repository_context/framing.py`, `scripts/agent/services/config_reload.py`, `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_stats.py`, `scripts/agent/commands/cmd_debug.py`, `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py`, `tests/agent/test_config_builders.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/repository_context/test_loader.py`, `tests/agent/repository_context/test_selector.py`, `tests/agent/repository_context/test_framing.py`, `tests/agent/commands/test_cmd_debug.py`, `tests/agent/commands/test_agent_cmd_context.py`
+- **Evidence revision**: 2dfa2ecfbeb44448363be292e97807ded25fd5db
+- **Evidence re-verified**: 2026-12-01, Step 3a — all cited files checked against this revision; the plan's original revision was `d89696cdc2e6d70e993de841eb1c905626581dc0` and the source issue is now archived under `issues/done/`
+- **Related target files**: 31 rows, `Frozen`, `scripts/agent/production_config_validator.py`, `tests/agent/test_production_config_validator.py`, `scripts/agent/services/models.py`, `scripts/agent/commands/cmd_context.py` — `scripts/agent/config_dataclasses.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/config_builders.py`, `config/agent.toml`, `scripts/agent/repository_context/models.py`, `scripts/agent/repository_context/__init__.py`, `scripts/agent/repository_context/loader.py`, `scripts/agent/context.py`, `scripts/agent/repository_context/selector.py`, `scripts/agent/repository_context/framing.py`, `scripts/agent/services/config_reload.py`, `scripts/agent/services/context_view.py`, `scripts/agent/commands/cmd_config_stats.py`, `scripts/agent/commands/cmd_debug.py`, `tests/agent/test_config_dataclasses.py`, `tests/agent/services/test_typed_validators.py`, `tests/agent/test_config_builders.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/repository_context/test_loader.py`, `tests/agent/repository_context/test_selector.py`, `tests/agent/repository_context/test_framing.py`, `tests/agent/commands/test_cmd_debug.py`, `tests/agent/commands/test_agent_cmd_context.py`, `scripts/agent/conversation_state_manager.py`, `tests/agent/test_conversation_state_manager.py`, `scripts/agent/production_config_validator.py`, `tests/agent/test_production_config_validator.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -583,7 +683,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes (Configuration bullet); `scripts/agent/config_builders.py:158` assembly | `scripts/agent/config_builders.py` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; row 19 `tests/agent/test_config_builders.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes (Configuration bullet); `config/agent.toml:85-101` section pattern | `config/agent.toml` | Phase 1, Step 1 | AC REQ-001 | Validation plan row 1; `tests/integration/test_standard_config_integration.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes (Configuration bullet) — authority restricted to the approved set | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-001 | Validation plan row 3 | Confirmed by owner decision 2026-12-01 (UNK-01) |
-| REQ-002 | Required Changes (Loader bullet); `scripts/agent/secrets_masker.py:17-48` and `:58` | `scripts/agent/repository_context/loader.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3; row 21 `tests/agent/repository_context/test_loader.py` | Confirmed by repository evidence |
+| REQ-002 | Required Changes (Loader bullet); `scripts/agent/secrets_masker.py:17-47` and `:58` | `scripts/agent/repository_context/loader.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3; row 21 `tests/agent/repository_context/test_loader.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes (Loader bullet) — stored path, authority, content hash, immutable content | `scripts/agent/repository_context/models.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3 | Confirmed by owner decision 2026-12-01 (UNK-01) |
 | REQ-002 | Required Changes (Loader bullet); import-layer contract in `skills/DESIGN.md` | `scripts/agent/repository_context/__init__.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 6 (`lint-imports`) | Confirmed by repository evidence |
 | REQ-002 | Required Changes (Loader bullet) — keep the old snapshot for an in-progress turn | `scripts/agent/context.py` | Phase 2, Step 2 | AC REQ-002 | Validation plan row 3; snapshot-stability case in row 21 | Derived from confirmed evidence |
@@ -607,3 +707,11 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Testing Expectations (prompt boundary and instruction isolation) | `tests/agent/repository_context/test_framing.py` | Phase 5, Step 5 | AC REQ-003 | Validation plan row 5 | Derived from confirmed evidence |
 | REQ-005 | Testing Expectations (`/debug verbose` counters) | `tests/agent/commands/test_cmd_debug.py` | Phase 5, Step 5 | AC REQ-004 | Validation plan row 7 | Confirmed by repository evidence |
 | REQ-005 | Testing Expectations (`/context` token usage and state line) | `tests/agent/commands/test_agent_cmd_context.py` | Phase 5, Step 5 | AC REQ-004 | Validation plan row 7 | Confirmed by repository evidence |
+| REQ-003 | Amendment 2026-12-01: REQ-003 injection has no caller in the current source; handle_memory_injection is the only turn-injection path, so selection cannot reach the turn payload without a row here | scripts/agent/conversation_state_manager.py | Phase 3 | N/A: none cites REQ-003 | tests/agent/test_conversation_state_manager.py | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-01: New file; REQ-005 requires the caller row's injection behavior to be asserted in the test path that mirrors its source path | tests/agent/test_conversation_state_manager.py | Phase 5 | N/A: none cites REQ-005 | `tests/agent/test_conversation_state_manager.py` | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-01: REQ-001 accepted-key set: the valid production keys are derived from an explicit dataclass list, so the new section's keys are rejected as unknown keys unless the new model is registered here; build_agent_config always runs this validation, so config/agent.toml cannot gain the keys without this row | scripts/agent/production_config_validator.py | Phase 1 | N/A: none cites REQ-001 | tests/agent/test_production_config_validator.py | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-01: REQ-005 requires the accepted-key set change to be asserted in the test that covers this module; this row is the companion of scripts/agent/production_config_validator.py — exactly one other row names it in Related Tests, it needs no design decision of its own, and it is listed after that target in Related target files | tests/agent/test_production_config_validator.py | Phase 1 | N/A: none cites REQ-005 | tests/agent/test_production_config_validator.py | Confirmed by repository evidence |
+| REQ-004 | Amendment 2026-12-01: REQ-004 /context state is a dataclass field read by the command handler; the aggregate line has no field to carry it, and models.py was not a target row | scripts/agent/services/models.py | Phase 4 | N/A: none cites REQ-004 | tests/agent/commands/test_agent_cmd_context.py | Confirmed by repository evidence |
+| REQ-004 | Amendment 2026-12-01: REQ-004 /context output is written by the command handler from ContextStateView fields; without a print here the new aggregate field is never displayed | scripts/agent/commands/cmd_context.py | Phase 4 | N/A: none cites REQ-004 | tests/agent/commands/test_agent_cmd_context.py | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-115837 -->
