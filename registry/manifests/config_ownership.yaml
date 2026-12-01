@@ -103,6 +103,26 @@ entries:
   hot_reloadable: true
   section: tool
   validator: validate_plan_blocked_tools
+- field: repository_context_enabled
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_enabled
+- field: repository_context_max_files
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_max_files
+- field: repository_context_max_total_chars
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_max_total_chars
+- field: repository_context_reload_behavior
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_reload_behavior
+- field: repository_context_sources
+  hot_reloadable: true
+  section: repository_context
+  validator: validate_repository_context_sources
 - field: serial_tool_calls
   hot_reloadable: true
   section: tool

@@ -7,6 +7,8 @@ Defines:
   LLMConfig       - LLM communication and context management settings
   ToolConfig      - Tool execution, caching, approval policy, and prompt settings
   MemoryConfig    - Persistent semantic memory layer settings
+  RepositoryContextConfig - Read-only repository-file context settings; its source entries are
+              RepositoryContextSourceConfig
   MCPConfig       - MCP server lifecycle settings
   ApprovalConfig  - Risk-based tool approval policy settings
   ObservabilityConfig - OpenTelemetry tracing, audit logging, and structured log settings
@@ -255,6 +257,35 @@ class MemoryConfig:
             )
 
 
+@dataclass(frozen=True)
+class RepositoryContextSourceConfig:
+    """One configured Repository Context source file.
+
+    Data only: the path, limit, and authority rules are enforced by
+    agent.services.config_validators before any file is read (REQ-001).
+    """
+
+    path: str
+    required: bool = False
+    # Restricted to the approved set by the validator that owns the constant
+    authority: str = "observed"
+    max_chars: int = 0
+
+
+@dataclass(frozen=True)
+class RepositoryContextConfig:
+    """Repository Context settings: read-only repository files, never persisted."""
+
+    repository_context_enabled: bool = False
+    repository_context_sources: list[RepositoryContextSourceConfig] = field(
+        default_factory=list
+    )
+    repository_context_max_files: int = 0
+    repository_context_max_total_chars: int = 0
+    # The only approved behavior is the atomic candidate-snapshot model (ADR-008)
+    repository_context_reload_behavior: str = "atomic_candidate"
+
+
 @dataclass
 class MCPConfig:
     """MCP server lifecycle settings."""
@@ -366,7 +397,7 @@ _CANONICAL_SUB_CONFIG_CLASSES: frozenset[type[object]] = frozenset(
 class AgentConfig:
     """Mutable runtime configuration shared by all agent components.
 
-    Composes 8 domain-specific sub-configs plus the resolved DbConfig and the
+    Composes 9 domain-specific sub-configs plus the resolved DbConfig and the
     typed maintenance configuration. Access fields via nested paths:
     cfg.llm.llm_url, cfg.memory.memory_embed_url, etc.
 
@@ -386,6 +417,9 @@ class AgentConfig:
     llm: LLMConfig = field(default_factory=LLMConfig)
     tool: ToolConfig = field(default_factory=ToolConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
+    repository_context: RepositoryContextConfig = field(
+        default_factory=RepositoryContextConfig
+    )
     mcp: MCPConfig = field(default_factory=MCPConfig)
     approval: ApprovalConfig = field(default_factory=ApprovalConfig)
     obs: ObservabilityConfig = field(default_factory=ObservabilityConfig)

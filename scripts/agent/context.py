@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from agent.history import HistoryManager
     from agent.lifecycle_protocol import LifecycleManagerProtocol
     from agent.memory.services import MemoryServices
+    from agent.repository_context import RepositoryContextSnapshot
     from agent.repository_gateway import RepositoryGateway
     from agent.services.maintenance_jobs import MaintenanceJobRegistry
     from agent.tool_preparation import ReplayDirective
@@ -346,6 +347,8 @@ class AppServices:
     pending_config is never None: factory.py passes the process-wide instance, and
     a container built without one gets its own, so a pending record is always
     readable (REQ-009).
+    repository_context is None until the first turn populates it (Decision D3,
+    Initial state); the read-only accessor on AgentContext exposes it.
     """
 
     def __init__(
@@ -362,6 +365,7 @@ class AppServices:
         gateway: RepositoryGateway | None = None,
         runtime_tools: RuntimeToolRegistry | None = None,
         pending_config: PendingConfigState | None = None,
+        repository_context: RepositoryContextSnapshot | None = None,
     ) -> None:
         """Initialize all required service references for the agent runtime."""
         # enforce invariant — all required services must be non-None
@@ -388,6 +392,9 @@ class AppServices:
         self.gateway: RepositoryGateway | None = gateway
         self.runtime_tools: RuntimeToolRegistry | None = runtime_tools
         self.pending_config: PendingConfigState = pending_config or PendingConfigState()
+        # Optional by design (Decision D1): None until row 26's first-use build
+        # populates it, outside the required-services invariant loop above.
+        self.repository_context: RepositoryContextSnapshot | None = repository_context
         # Plain-REPL session intent-store close hook (mcpdl001 REQ-007), set by
         # factory._wire_plain_repl_intent_store; closed by
         # ResourceShutdownCoordinator with the other AppServices resources.
@@ -451,3 +458,19 @@ class AgentContext:
                 "AgentContext.services not initialized — call build_agent_context() first"
             )
         return self.services
+
+    @property
+    def repository_context(self) -> RepositoryContextSnapshot | None:
+        """Return the held Repository Context snapshot, None before the first turn.
+
+        Read-only: a turn reads the snapshot without mutating it and keeps the
+        reference it started with, so a swap during a turn does not change that
+        turn's injected content (Decision D3). Never raises on None; callers
+        branch on it the way the memory service path does. Diagnostics rows
+        (rows 14 to 16) read only the aggregate counters through it —
+        source_count, aggregate_size, candidate_count, selected_count,
+        exclusion_reasons — not content.
+        """
+        if self.services is None:
+            return None
+        return self.services.repository_context

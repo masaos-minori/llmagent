@@ -91,6 +91,7 @@ class _ContextMixin(MixinBase, TokenDisplay):
         self._out.write_kv(
             [
                 ("Memory layer    ", state.mem_status),
+                ("Repo context    ", state.repo_status),
                 ("Git             ", git_str),
             ]
         )

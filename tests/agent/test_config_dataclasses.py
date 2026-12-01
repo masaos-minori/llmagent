@@ -17,6 +17,8 @@ from agent.config_dataclasses import (
     LLMConfig,
     MCPConfig,
     MemoryConfig,
+    RepositoryContextConfig,
+    RepositoryContextSourceConfig,
     ToolConfig,
 )
 from agent.services.config_validators import (
@@ -30,6 +32,8 @@ from agent.services.config_validators import (
     validate_llm_context_token_limit,
     validate_memory_embed_enabled,
     validate_memory_local_only,
+    validate_repository_context_max_files,
+    validate_repository_context_max_total_chars,
     validate_tool_policy_mode,
     validate_use_memory_layer,
 )
@@ -513,6 +517,79 @@ class TestMemoryConfigValidation:
         cfg = MemoryConfig(memory_embed_enabled=False)
         assert cfg.memory_max_pinned == 10
         MemoryConfig(memory_max_pinned=1, memory_embed_enabled=False)
+
+
+# ── Repository Context models (amem002 row 17) ────────────────────────────────
+
+
+class TestRepositoryContextConfigValidation:
+    """REQ-001, REQ-005: the model path for the Repository Context models.
+
+    Parsing and defaults only. The path, duplicate, and authority rules are row 2's
+    validators and are asserted in `tests/agent/services/test_typed_validators.py`; the
+    derived accepted-key set is asserted in row 29. The limit cases below are the ones
+    the plan assigns to this file because they reject a value before any file is read.
+    """
+
+    def test_defaults_are_valid(self) -> None:
+        cfg = RepositoryContextConfig()
+        assert cfg.repository_context_enabled is False
+        assert cfg.repository_context_sources == []
+        assert cfg.repository_context_max_files == 0
+        assert cfg.repository_context_max_total_chars == 0
+        assert cfg.repository_context_reload_behavior == "atomic_candidate"
+
+    def test_source_entry_defaults_use_the_approved_authority(self) -> None:
+        entry = RepositoryContextSourceConfig(path="docs/AGENTS.md")
+        assert entry.required is False
+        assert entry.authority == "observed"
+        assert entry.max_chars == 0
+
+    def test_unknown_key_is_rejected_by_the_model(self) -> None:
+        # REQ-011: a key the model does not declare is rejected, not ignored. The
+        # accepted-key set itself is row 28's, asserted in row 29.
+        with pytest.raises(TypeError, match="unexpected keyword argument"):
+            RepositoryContextConfig(**{"repository_context_authority": "canonical"})
+        with pytest.raises(TypeError, match="unexpected keyword argument"):
+            RepositoryContextSourceConfig(
+                path="docs/AGENTS.md", **{"authority_level": 1}
+            )
+
+    def test_negative_max_files_is_rejected_before_any_file_is_read(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=re.escape("repository_context_max_files must be >= 0, got -1"),
+        ):
+            validate_repository_context_max_files(
+                RepositoryContextConfig(repository_context_max_files=-1)
+            )
+
+    def test_negative_max_total_chars_is_rejected_before_any_file_is_read(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=re.escape("repository_context_max_total_chars must be >= 0, got -1"),
+        ):
+            validate_repository_context_max_total_chars(
+                RepositoryContextConfig(repository_context_max_total_chars=-1)
+            )
+
+    def test_zero_limits_mean_not_configured_and_pass(self) -> None:
+        # The row 1 default is 0, so an unconfigured section stays inert rather than
+        # being rejected; the limit check runs at load time, not at construction.
+        cfg = RepositoryContextConfig()
+        validate_repository_context_max_files(cfg)
+        validate_repository_context_max_total_chars(cfg)
+
+    def test_limit_fields_reject_a_non_int_before_the_range_rule(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=re.escape(
+                "config key 'repository_context_max_files' must be int, got str"
+            ),
+        ):
+            validate_repository_context_max_files(
+                RepositoryContextConfig(repository_context_max_files="10")
+            )
 
 
 # ── Registry validators: type rule before range (cliplc005 row 3) ────────────

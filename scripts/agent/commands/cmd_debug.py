@@ -39,6 +39,17 @@ class _DebugMixin(MixinBase):
 
         if sub == "verbose":
             self._set_log_level(logging.DEBUG, "DEBUG", "Log level set to DEBUG")
+            # Aggregate counters only, read through the read-only accessor: stage
+            # names and counts, never a content excerpt, path, or secret value
+            # (REQ-004). The block is skipped before the first turn builds one.
+            snapshot = ctx.repository_context
+            if snapshot is not None:
+                self._out.write(
+                    f"  Repo context candidates: {snapshot.candidate_count}"
+                )
+                self._out.write(f"  Repo context selected  : {snapshot.selected_count}")
+                reasons = ", ".join(snapshot.exclusion_reasons) or "none"
+                self._out.write(f"  Repo context exclusions: {reasons}")
             return
 
         if sub == "normal":

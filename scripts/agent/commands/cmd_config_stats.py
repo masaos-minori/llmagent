@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from agent.commands.mixin_base import MixinBase
 from agent.commands.models import LatencySnapshot, StatsViewModel
-from agent.services.context_view import _int_safe
+from agent.services.context_view import _int_safe, format_repository_context_status
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -135,6 +135,11 @@ class _ConfigStatsMixin(MixinBase):
             self._out.write(
                 f"  Memory embed: fts_only x{stats.memory_fts_fallback_count} [degraded]"
             )
+        # Aggregate state only: the formatter reads the read-only accessor, so the
+        # line prints counts and sizes and never a path, content, or secret value
+        # (REQ-004), and it renders the disabled or empty form before the first turn.
+        repo_status = format_repository_context_status(self._ctx)
+        self._out.write(f"  Repo context  : {repo_status}")
         self._out.write(f"  Input tokens  : {_fmt_tokens(stats.input_tokens)}")
         self._out.write(f"  Output tokens : {_fmt_tokens(stats.output_tokens)}")
         self._out.write(f"  Debug mode    : {'ON' if stats.debug_mode else 'OFF'}")

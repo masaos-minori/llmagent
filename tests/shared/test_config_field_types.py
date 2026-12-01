@@ -14,6 +14,7 @@ from shared.config_field_types import (
     RULE_BOOL,
     RULE_FLOAT,
     RULE_INT,
+    RULE_LIST,
     RULE_MAPPING,
     RULE_NON_EMPTY,
     RULE_STR,
@@ -26,6 +27,7 @@ from shared.config_field_types import (
     strict_bool,
     strict_float,
     strict_int,
+    strict_list,
     strict_mapping,
     strict_str,
     strict_str_list,
@@ -219,6 +221,47 @@ class TestStrictStrList:
         assert SECRET not in _message(excinfo.value)
 
 
+# --- strict_list ---
+
+
+class TestStrictList:
+    def test_list_of_structured_entries_passes(self) -> None:
+        raw = [{"path": "docs/adr.md", "authority": "canonical"}]
+        assert strict_list(raw, "repository_context_sources") == raw
+
+    def test_empty_list_raises_by_default(self) -> None:
+        with pytest.raises(ConfigFieldTypeError, match="must not be empty"):
+            strict_list([], "repository_context_sources")
+
+    def test_allow_empty_accepts_an_empty_list(self) -> None:
+        assert strict_list([], "repository_context_sources", allow_empty=True) == []
+
+    @pytest.mark.parametrize("value", [("a",), "abc", 7, None, {"a": 1}])
+    def test_non_list_raises_including_a_str(self, value: Any) -> None:
+        with pytest.raises(ConfigFieldTypeError, match="must be list"):
+            strict_list(value, "repository_context_sources")
+
+    def test_item_types_are_not_checked(self) -> None:
+        # The entry shape is the section validator's rule, not this primitive's.
+        assert strict_list([7, "x", None], "repository_context_sources") == [
+            7,
+            "x",
+            None,
+        ]
+
+    def test_rule_is_the_container_only(self) -> None:
+        assert RULE_LIST.name == "list"
+        assert RULE_LIST.type_label == "list"
+        assert RULE_LIST.declared_type is list
+
+    def test_message_excludes_the_value(self) -> None:
+        # Items are not checked by this rule, so the secret can only appear through
+        # the container itself.
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            strict_list(SecretValue(), "repository_context_sources")
+        assert SECRET not in _message(excinfo.value)
+
+
 # --- strict_mapping and strict_str_mapping ---
 
 
@@ -343,6 +386,7 @@ class TestApplyFieldRule:
             (RULE_FLOAT, 1.5, 1.5),
             (RULE_STR, "read_file", "read_file"),
             (RULE_STR_LIST, ["read_file"], ["read_file"]),
+            (RULE_LIST, [{"path": "docs/adr.md"}], [{"path": "docs/adr.md"}]),
             (RULE_MAPPING, {"retention_days": 30}, {"retention_days": 30}),
             (RULE_STR_MAPPING, {"a": "b"}, {"a": "b"}),
         ],

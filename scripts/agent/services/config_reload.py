@@ -17,9 +17,15 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from shared.config_undo import UndoToken
+from shared.runtime_paths import resolve_repo_root
 
 from agent.config_builders import agent_config_payload, build_agent_config
 from agent.prompt_source import load_prompt_source
+from agent.repository_context import (
+    RepositoryContextError,
+    build_candidate,
+    swap,
+)
 from agent.services.config_outcome_classification import (
     PendingChange,
     classify_startup_only_fields,
@@ -51,6 +57,7 @@ from agent.services.models import ConfigReloadRequest
 if TYPE_CHECKING:
     from agent.config_dataclasses import AgentConfig
     from agent.context import AgentContext
+    from agent.repository_context import RepositoryContextSnapshot
     from agent.services.config_section_reload import SectionCandidate
 
 # Suffix the CLI prints for an MCP definition record that names a whole server.
@@ -102,7 +109,7 @@ def _prepare_section_candidates(
     path rather than going through the field registry.
     """
     prepared: list[SectionCandidate] = []
-    for section_path in ("llm", "tool", "approval", "memory"):
+    for section_path in ("llm", "tool", "approval", "memory", "repository_context"):
         extra: dict[str, Any] | None = None
         if (
             section_path == "tool"
@@ -130,6 +137,56 @@ def _section_step(ctx: AgentContext, candidate: SectionCandidate) -> PreparedSte
 
     def apply() -> UndoToken:
         return apply_validated_section(ctx, candidate)
+
+    return PreparedStep(
+        service=candidate.section_path,
+        field_paths=candidate.field_paths,
+        apply=apply,
+    )
+
+
+def _prepare_snapshot_candidate(
+    ctx: AgentContext, candidate: SectionCandidate
+) -> RepositoryContextSnapshot | None:
+    """Run the package loader over one prepared repository_context candidate, without mutating ctx.
+
+    The candidate is validated as a unit here, in the candidate phase, so an invalid
+    source set aborts the reload before any live state is touched (Decision D3, REQ-004).
+    The package defines its own error type because it must not import the services layer
+    (Decision D1); this module owns the conversion to the reload validation error, whose
+    message names the config key, never a configured value (REQ-011).
+
+    Raises:
+        ConfigReloadValidationError: On any loader stage failure.
+    """
+    try:
+        return build_candidate(candidate.section, resolve_repo_root())
+    except RepositoryContextError as exc:
+        raise ConfigReloadValidationError(str(exc)) from exc
+
+
+def _snapshot_step(
+    ctx: AgentContext,
+    candidate: SectionCandidate,
+    snapshot: RepositoryContextSnapshot,
+) -> PreparedStep:
+    """Return the commit step that swaps the active snapshot on the live store.
+
+    The apply performs no validation: the snapshot already passed as a unit during the
+    candidate phase (REQ-005). The snapshot the store held is captured at the point of the
+    swap so the rollback writes it back into the same store (REQ-006), which is what keeps
+    the active snapshot at its previous value when a later step fails.
+    """
+
+    def apply() -> UndoToken:
+        services = ctx.services_required
+        previous = services.repository_context
+        services.repository_context = swap(previous, snapshot)
+        return UndoToken(
+            service=candidate.section_path,
+            field_paths=candidate.field_paths,
+            restore=lambda: setattr(services, "repository_context", previous),
+        )
 
     return PreparedStep(
         service=candidate.section_path,
@@ -220,6 +277,19 @@ class ConfigReloadService:
 
         prepared = _prepare_section_candidates(ctx, candidate)
 
+        # Repository Context is a section candidate like the others, but its commit step
+        # swaps a snapshot the package loader has already validated as a unit, so the
+        # build stays in the candidate phase: an invalid source set raises here and never
+        # reaches the prepare phase (Decision D3, REQ-004).
+        repository_candidate = next(
+            (c for c in prepared if c.section_path == "repository_context"), None
+        )
+        snapshot_candidate = (
+            _prepare_snapshot_candidate(ctx, repository_candidate)
+            if repository_candidate is not None
+            else None
+        )
+
         # Classified before any mutation, so the comparison sees the running
         # values rather than values this reload already wrote (REQ-003).
         startup_only_records = classify_startup_only_fields(ctx, candidate)
@@ -230,6 +300,12 @@ class ConfigReloadService:
         txn = ReloadTransaction()
         for section_candidate in prepared:
             txn.add_step(CommitPhase.SECTIONS, _section_step(ctx, section_candidate))
+
+        if repository_candidate is not None and snapshot_candidate is not None:
+            txn.add_step(
+                CommitPhase.SECTIONS,
+                _snapshot_step(ctx, repository_candidate, snapshot_candidate),
+            )
 
         # Read boundary of the single source (agent.prompt_source): the read and
         # the comparison happen here, before any mutation, so a missing or

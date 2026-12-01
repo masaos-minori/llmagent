@@ -30,7 +30,9 @@ no-merge rule (REQ-003; Decision D4).
 
 ## Implementation
 ### Target file
-`scripts/agent/repository_context/selector.py` (new)
+`scripts/agent/repository_context/selector.py` — created by this cycle (declared new at plan freeze, so the
+`(new)` marker is dropped now that the file exists; `tools/detect_stale_references.py` reads the marker as
+the procedure's premise and reports `new_target_exists` once the file is present)
 
 ### Procedure
 1. Define `k1 = 1.2` and `b = 0.75` as module-level constants.
@@ -39,6 +41,17 @@ no-merge rule (REQ-003; Decision D4).
 4. Fill the per-turn token budget in rank order, dropping entries that do not fit; record exclusion
    reasons for the diagnostics path (rows 15 and 16).
 5. Do not merge adjacent sections; each selected entry passes through framing individually (UNK-03).
+   - Corrections (Step 3a, 2026-12-01, owner decisions):
+     - `select()` returns `SelectionResult`, the fourth frozen dataclass added to row 7's module; it
+       carries the rank-ordered `selected` tuple and the counter-updated snapshot copy.
+     - Exclusion reasons are recorded as `stage:count` strings, one per stage that dropped entries,
+       matching "counts and stage names, never content excerpts".
+     - Minimum score `0` means candidates must score above zero; zero-scoring sections are counted at the
+       `no-match` stage. Terms are casefolded whitespace terms; ties after authority are ordered by
+       snapshot position so the result is deterministic.
+   - Blocker (Step 2, 2026-12-01, owner decision): the companion test row 22 has no generated procedure
+     document, so no test file is written in this cycle; ranking, tie-break, budget, and no-merge
+     assertions stay open for row 22 when its procedure is generated.
 
 ### Method
 - Keep ranking and budget filling as separate functions so the exclusion reasons recorded for `/debug
@@ -84,15 +97,15 @@ Remove the module; nothing persisted is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the constants, ranking, tie-break, and budget-filling functions | Pending | — | — | — |
-| 2 | Add or update tests per Validation plan (companion row 22) | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add the constants, ranking, tie-break, and budget-filling functions | Completed | 20261201-154009 | 20261201-154009 | ranking and budget stages as separate functions; rank order matches FTS5 bm25 on the smoke corpus; tie-break, budget drop, no-merge verified |
+| 2 | Add or update tests per Validation plan (companion row 22) | Blocked | 20261201-154009 | — | companion row 22 procedure document not generated; validation-plan cases open |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; full sequence at batch end Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Companion test row 22 has no generated procedure document, so the validation-plan cases (ranking, authority tie-break, budget filling, no merge) cannot be executed in this cycle | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

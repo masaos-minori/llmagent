@@ -618,11 +618,11 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | In Progress | — | — | UNK-01 answered by the owner decision of 2026-12-01; the authority set is `{canonical, observed}`, default `observed` |
-| 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | In Progress | — | — |  |
-| 3 | Phase 3: rows 11 to 12 — selection and framing | In Progress | — | — | UNK-02 and UNK-03 answered by the owner decision of 2026-12-01; `k1 = 1.2`, `b = 0.75`, no top-k or minimum-score key, no merge in the first implementation |
-| 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | In Progress | — | — |  |
-| 5 | Phase 5: rows 17 to 25 — tests | In Progress | — | — |  |
+| 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | Completed | — | 2026-12-01T18:14:27+09:00 | closed at batch end 2026-12-01. Rows 1-6 and amendment row 28 executed and archived. Row 29 has no procedure document; its accepted-key case for the new section landed inside row 28's procedure in tests/agent/test_production_config_validator.py. |
+| 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | Completed | — | 20261201-181211 |  |
+| 3 | Phase 3: rows 11 to 12 — selection and framing | In Progress | — | — | row 26 executed and archived; rows 11 and 12 stay open at their test steps because companion rows 22 and 23 have no procedure documents, so tests/agent/repository_context/test_selector.py and test_framing.py were not created. |
+| 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | Completed | — | 20261201-181211 |  |
+| 5 | Phase 5: rows 17 to 25 — tests | In Progress | — | — | rows 17, 19, 20, 21, 25 executed and archived; rows 18, 24, 27 landed as the companions of rows 2, 16, 26. Rows 22 and 23 remain open (no procedure documents). Row 21's repo_scan cases are deselected by the local and full runs and were covered by running the module directly. |
 | 6 | Phase 6: deployment hand-off for rows 1 to 16 and verification | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
@@ -634,31 +634,31 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-115837_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_03_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_04_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_05_scripts_agent_config_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_06_config_agent.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_07_scripts_agent_repository_context_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-115837_08_scripts_agent_repository_context___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-115837_09_scripts_agent_repository_context_loader.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-115837_10_scripts_agent_context.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-115837_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_03_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_04_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_05_scripts_agent_config_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_06_config_agent.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_07_scripts_agent_repository_context_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-115837_08_scripts_agent_repository_context___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-115837_09_scripts_agent_repository_context_loader.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-115837_10_scripts_agent_context.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261201-115837_11_scripts_agent_repository_context_selector.py.md | 3 | Procedure | Pending | — | — |
 | implementations/20261201-115837_12_scripts_agent_repository_context_framing.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-115837_13_scripts_agent_services_config_reload.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-115837_14_scripts_agent_services_context_view.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-115837_15_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-115837_16_scripts_agent_commands_cmd_debug.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-115837_17_tests_agent_test_config_dataclasses.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-115837_19_tests_agent_test_config_builders.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-115837_20_tests_agent_services_test_config_reload.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-115837_21_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-115837_25_tests_agent_commands_test_agent_cmd_context.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-115837_26_scripts_agent_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-115837_28_scripts_agent_production_config_validator.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-115837_30_scripts_agent_services_models.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-115837_31_scripts_agent_commands_cmd_context.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261201-115837_13_scripts_agent_services_config_reload.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-115837_14_scripts_agent_services_context_view.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-115837_15_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-115837_16_scripts_agent_commands_cmd_debug.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-115837_17_tests_agent_test_config_dataclasses.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-115837_19_tests_agent_test_config_builders.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-115837_20_tests_agent_services_test_config_reload.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-115837_21_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-115837_25_tests_agent_commands_test_agent_cmd_context.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-115837_26_scripts_agent_conversation_state_manager.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-115837_28_scripts_agent_production_config_validator.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-115837_30_scripts_agent_services_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-115837_31_scripts_agent_commands_cmd_context.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

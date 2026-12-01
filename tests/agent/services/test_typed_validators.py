@@ -10,7 +10,21 @@ contract (REQ-001, REQ-011).
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
+from agent.config_dataclasses import (
+    RepositoryContextConfig,
+    RepositoryContextSourceConfig,
+)
+from agent.services.config_validators import (
+    REPOSITORY_CONTEXT_AUTHORITIES,
+    validate_repository_context_enabled,
+    validate_repository_context_max_files,
+    validate_repository_context_max_total_chars,
+    validate_repository_context_reload_behavior,
+    validate_repository_context_sources,
+)
 from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import (
     _apply_dict_nonempty,
@@ -349,3 +363,127 @@ class TestNonemptyAppliers:
         with pytest.raises(ConfigReloadValidationError, match="must be list"):
             _apply_list_nonempty({"key": "a"}, "key", seen.append)
         assert seen == []
+
+
+# --- Repository Context section validators ---
+
+
+_DEFAULT_SOURCES: list[Any] = [
+    RepositoryContextSourceConfig(path="docs/adr.md", authority="canonical")
+]
+
+
+def _repository_context(
+    *,
+    sources: list[Any] = _DEFAULT_SOURCES,
+    enabled: bool = True,
+    max_files: int = 5,
+    max_total_chars: int = 2000,
+    reload_behavior: str = "atomic_candidate",
+) -> RepositoryContextConfig:
+    """Build a valid section and apply the given overrides to it."""
+    return RepositoryContextConfig(
+        repository_context_enabled=enabled,
+        repository_context_sources=sources,
+        repository_context_max_files=max_files,
+        repository_context_max_total_chars=max_total_chars,
+        repository_context_reload_behavior=reload_behavior,
+    )
+
+
+class TestRepositoryContextValidators:
+    """The section-level rules for the Repository Context keys (REQ-001)."""
+
+    def test_valid_section_passes_every_rule(self) -> None:
+        cfg = _repository_context()
+        validate_repository_context_enabled(cfg)
+        validate_repository_context_sources(cfg)
+        validate_repository_context_max_files(cfg)
+        validate_repository_context_max_total_chars(cfg)
+        validate_repository_context_reload_behavior(cfg)
+
+    def test_authority_set_is_the_one_definition_of_the_approved_values(self) -> None:
+        assert REPOSITORY_CONTEXT_AUTHORITIES == frozenset({"canonical", "observed"})
+        assert "instruction" not in REPOSITORY_CONTEXT_AUTHORITIES
+
+    def test_authority_outside_the_approved_set_is_rejected(self) -> None:
+        cfg = _repository_context(
+            sources=[
+                RepositoryContextSourceConfig(
+                    path="docs/adr.md", authority="instruction"
+                )
+            ]
+        )
+        with pytest.raises(ValueError, match="must be one of"):
+            validate_repository_context_sources(cfg)
+
+    def test_duplicate_path_is_rejected(self) -> None:
+        cfg = _repository_context(
+            sources=[
+                RepositoryContextSourceConfig(path="docs/adr.md"),
+                RepositoryContextSourceConfig(path="docs/adr.md"),
+            ]
+        )
+        with pytest.raises(ValueError, match="duplicates a configured path"):
+            validate_repository_context_sources(cfg)
+
+    def test_absolute_path_is_rejected(self) -> None:
+        cfg = _repository_context(
+            sources=[RepositoryContextSourceConfig(path="/opt/llm/secret.md")]
+        )
+        with pytest.raises(ValueError, match="must be a relative path"):
+            validate_repository_context_sources(cfg)
+
+    def test_message_names_the_key_and_entry_position_not_the_value(self) -> None:
+        """REQ-011: a configured path can carry a token, so it is never echoed."""
+        cfg = _repository_context(
+            sources=[RepositoryContextSourceConfig(path="/opt/llm/do-not-echo.md")]
+        )
+        with pytest.raises(ValueError) as exc_info:
+            validate_repository_context_sources(cfg)
+        assert "do-not-echo" not in str(exc_info.value)
+        assert "repository_context_sources.entry[0].path" in str(exc_info.value)
+
+    def test_entry_with_no_path_is_rejected(self) -> None:
+        cfg = _repository_context(sources=[{}])
+        with pytest.raises(ValueError, match="must be str"):
+            validate_repository_context_sources(cfg)
+
+    def test_empty_list_is_accepted_only_while_the_section_is_disabled(self) -> None:
+        validate_repository_context_sources(
+            _repository_context(sources=[], enabled=False)
+        )
+        with pytest.raises(ValueError, match="must not be empty"):
+            validate_repository_context_sources(_repository_context(sources=[]))
+
+    def test_a_mapping_entry_and_a_built_entry_reach_the_same_rules(self) -> None:
+        """The reload candidate replaces the section with the raw config mapping.
+
+        Both shapes must produce the same result, otherwise AC-1 parity between the
+        startup build and the reload path breaks for the structured source list.
+        """
+        for entry in (
+            {"path": "docs/adr.md", "authority": "instruction"},
+            RepositoryContextSourceConfig(path="docs/adr.md", authority="instruction"),
+        ):
+            with pytest.raises(ValueError, match="must be one of"):
+                validate_repository_context_sources(
+                    _repository_context(sources=[entry])
+                )
+
+    def test_out_of_range_limits_are_rejected(self) -> None:
+        # 0 is the row 1 default (not configured), so only a negative limit is out of range.
+        cfg = _repository_context(max_files=-1)
+        with pytest.raises(
+            ValueError, match="repository_context_max_files must be >= 0"
+        ):
+            validate_repository_context_max_files(cfg)
+
+    def test_an_unconfigured_limit_is_accepted(self) -> None:
+        validate_repository_context_max_files(_repository_context())
+        validate_repository_context_max_total_chars(_repository_context())
+
+    def test_reload_behavior_outside_the_approved_value_is_rejected(self) -> None:
+        cfg = _repository_context(reload_behavior="merge")
+        with pytest.raises(ValueError, match="must be 'atomic_candidate'"):
+            validate_repository_context_reload_behavior(cfg)

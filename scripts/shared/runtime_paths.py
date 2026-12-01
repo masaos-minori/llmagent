@@ -2,15 +2,19 @@
 """scripts/shared/runtime_paths.py
 
 Standard-library-only resolvers for the shared package that locate (a) the agent
-config directory, (b) the Sudachi dictionary path, and (c) the registry directory
-so all three resolve correctly inside a Nuitka ``--onefile`` binary while remaining
-backward compatible with ``uv run``.
+config directory, (b) the Sudachi dictionary path, (c) the registry directory, and
+(d) the repository root so all four resolve correctly inside a Nuitka ``--onefile``
+binary while remaining backward compatible with ``uv run``.
 
-Implements (config-dir resolver), (Sudachi-dict resolver), and (registry-dir
-resolver).
+Implements (config-dir resolver), (Sudachi-dict resolver), (registry-dir resolver),
+and (repository-root resolver).
 Callers import the symbols they need::
 
-    from shared.runtime_paths import resolve_config_dir, resolve_registry_dir
+    from shared.runtime_paths import (
+        resolve_config_dir,
+        resolve_registry_dir,
+        resolve_repo_root,
+    )
 """
 
 from __future__ import annotations
@@ -35,6 +39,12 @@ _REPO_ROOT_CONFIG = Path(__file__).resolve().parent.parent.parent / "config"
 _COMPILED_REGISTRY_ROOT = Path(sys.argv[0]).resolve().parent.parent / "registry"
 # Legacy repository-root ``registry/`` used outside a compiled binary.
 _REPO_ROOT_REGISTRY = Path(__file__).resolve().parent.parent.parent / "registry"
+# Repository root the Repository Context loader confines configured source paths to
+# (same reason as the registry root: a compiled binary cannot locate it from
+# ``__file__``).
+_COMPILED_REPO_ROOT = Path(sys.argv[0]).resolve().parent.parent
+# Legacy repository root used outside a compiled binary.
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def _assert_env_path(env_value: str, *, must_be_dir: bool) -> Path:
@@ -91,6 +101,25 @@ def resolve_registry_dir(registry_dir: str | Path | None = None) -> Path:
     if "__compiled__" in globals():
         return Path(_COMPILED_REGISTRY_ROOT)
     return Path(_REPO_ROOT_REGISTRY)
+
+
+def resolve_repo_root(repo_root: str | Path | None = None) -> Path:
+    """Resolve the repository root a loader confines its configured paths to.
+
+    Precedence: explicit ``repo_root`` argument > ``LLMAGENT_REPO_ROOT`` (must
+    exist) > compiled-adjacent install root (only when ``__compiled__`` is
+    present) > legacy repository root.
+
+    Raises:
+        FileNotFoundError: If ``LLMAGENT_REPO_ROOT`` is set to a missing path.
+    """
+    if repo_root is not None:
+        return Path(repo_root)
+    if env := os.environ.get("LLMAGENT_REPO_ROOT"):
+        return _assert_env_path(env, must_be_dir=True)
+    if "__compiled__" in globals():
+        return Path(_COMPILED_REPO_ROOT)
+    return Path(_REPO_ROOT)
 
 
 def resolve_sudachi_dict_path(

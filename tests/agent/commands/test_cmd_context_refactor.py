@@ -9,6 +9,8 @@ from unittest.mock import MagicMock
 
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.token_display import _token_source_label
+from agent.repository_context import RepositoryContextSnapshot, SnapshotSourceEntry
+from agent.services.context_view import format_repository_context_status
 from agent.services.models import ContextStateView
 
 
@@ -102,3 +104,41 @@ class TestPrintTokenLine:
         mixin._print_token_line(state)
         out = capsys.readouterr().out
         assert "/tokenize" in out
+
+
+class TestFormatRepositoryContextStatus:
+    """Row 14's formatter case: aggregate counts only, never a path or content (REQ-004)."""
+
+    def _ctx(self, *, enabled: bool) -> Any:
+        ctx = _make_ctx_mock()
+        ctx.cfg.repository_context.repository_context_enabled = enabled
+        return ctx
+
+    def test_disabled_section_reports_disabled(self) -> None:
+        ctx = self._ctx(enabled=False)
+        ctx.repository_context = None
+        assert format_repository_context_status(ctx) == "disabled"
+
+    def test_enabled_before_the_first_turn_reports_the_empty_form(self) -> None:
+        ctx = self._ctx(enabled=True)
+        ctx.repository_context = None
+        assert format_repository_context_status(ctx) == "enabled (not loaded)"
+
+    def test_loaded_snapshot_reports_counts_and_sizes_only(self) -> None:
+        ctx = self._ctx(enabled=True)
+        ctx.repository_context = RepositoryContextSnapshot(
+            sources=(
+                SnapshotSourceEntry(
+                    path="docs/private-note.md",
+                    authority="canonical",
+                    content="token-shaped content",
+                    content_hash="h",
+                ),
+            ),
+            source_count=1,
+            aggregate_size=120,
+        )
+        out = format_repository_context_status(ctx)
+        assert out == "enabled (sources=1, chars=120)"
+        assert "private-note.md" not in out
+        assert "token-shaped" not in out

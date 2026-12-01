@@ -221,6 +221,32 @@ class TestProductionConfigValidatorUnknownTopLevelKeys:
             for err in result.errors
         )
 
+    def test_repository_context_keys_are_accepted(self) -> None:
+        """The five Repository Context keys are accepted once the model is registered in the
+        derived class list, so the flat block config/agent.toml ships passes startup validation."""
+        config = {
+            "repository_context_enabled": False,
+            "repository_context_sources": [],
+            "repository_context_max_files": 0,
+            "repository_context_max_total_chars": 0,
+            "repository_context_reload_behavior": "atomic_candidate",
+        }
+        result = ProductionConfigValidator().validate(config)
+        assert not any(
+            "Unknown config keys" in err and "repository_context" in err
+            for err in result.errors
+        )
+
+    def test_mistyped_repository_context_key_is_rejected(self) -> None:
+        """The accepted set comes from the model fields, not from the section name, so a key
+        outside RepositoryContextConfig is still reported as unknown."""
+        config = {"repository_context_max_bytes": 0}
+        result = ProductionConfigValidator().validate(config)
+        assert any(
+            "Unknown config keys" in err and "repository_context_max_bytes" in err
+            for err in result.errors
+        )
+
     def test_single_unknown_key_produces_error(self) -> None:
         config = {"unknown_mistyped_key": True}
         result = ProductionConfigValidator().validate(config)

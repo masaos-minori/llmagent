@@ -14,6 +14,11 @@ REQ-003; Decision D3: the snapshot contract is the boundary these consumers shar
 - Authority membership is not re-checked here: the approved set is defined once in row 2 and enforced on
   the candidate path, and the plan asserts the constraint through the loader test (row 21), not through a
   models-only test.
+  - Confirmed (Step 3a, 2026-12-01, owner decision): the plan's Phase 2 bullet for this row ("authority
+    field restricted to the approved set") is read as a field-level statement — this module carries the
+    field and its shape checks, while membership is enforced by row 2's validator and asserted through
+    row 21's loader test. Reading it as an enforcement point here would require importing
+    `agent.services.config_validators`, which Decision D1's dependency direction forbids.
 - This module does not import `scripts/agent/services/`: Decision D1 keeps the package importing only
   `shared` and `agent` model modules, so the row 2 constant is not imported here.
 
@@ -29,7 +34,9 @@ REQ-003; Decision D3: the snapshot contract is the boundary these consumers shar
 
 ## Implementation
 ### Target file
-`scripts/agent/repository_context/models.py` (new)
+`scripts/agent/repository_context/models.py` — created by this cycle (declared new at plan freeze, so the
+`(new)` marker is dropped now that the file exists; `tools/detect_stale_references.py` reads the marker as
+the procedure's premise and reports `new_target_exists` once the file is present)
 
 ### Procedure
 1. Define `SnapshotSourceEntry` (new): `path`, `authority`, `content_hash`, `content` (immutable).
@@ -37,6 +44,20 @@ REQ-003; Decision D3: the snapshot contract is the boundary these consumers shar
 3. Define `RepositoryContextSnapshot` (new): the tuple of entries plus the aggregate counters
    (source count, aggregate size, candidate count, selected count, exclusion reasons) that rows 14 to 16
    read.
+   - Correction (Step 3a, 2026-12-01, owner decision): "the tuple of entries" is both collections —
+     `sources: tuple[SnapshotSourceEntry, ...]` and `sections: tuple[SnapshotSection, ...]`. The loader
+     records one entry per source, which is where REQ-002's per-source content hash lives, while the
+     selector ranks sections (REQ-003), so a single collection cannot serve both consumers. Counters are
+     stored fields, not derived properties, so the module keeps no methods beyond `__post_init__`.
+   - Deviation (2026-12-01, owner decision, applied during row 11's cycle): a fourth frozen dataclass,
+     `SelectionResult` (`selected: tuple[SnapshotSection, ...]`, `snapshot:` the counter-updated copy),
+     lives in this module because the selector records the per-turn counters on a copy (the copy rule
+     above) and consumers need the rank order and the counters together. Rows 12 and 26 read it through
+     the package public API.
+   - Finding (Step 3a, 2026-12-01): `candidate_count`, `selected_count`, and `exclusion_reasons` describe
+     one turn's selection, while Decision D3 makes the active snapshot immutable after the swap, so the
+     selector records them on a copy (`dataclasses.replace`) rather than on the held snapshot. Confirmed
+     against row 11's procedure when that cycle runs.
 4. Add module docstring stating the ownership rule from Decision D3.
 
 ### Method
@@ -46,6 +67,13 @@ REQ-003; Decision D3: the snapshot contract is the boundary these consumers shar
 ### Details
 - Field order: identity fields first, then content, then hash, so consumers never read content before
   validating the entry shape.
+- `heading` is empty for a plain-text paragraph (the loader splits plain text by paragraph) and `content`
+  may be empty for an empty file, so the shape checks require only `path`, `authority`, and
+  `content_hash`, plus tuple containers and non-negative counters.
+- Shape-check messages name the field and the violated shape and never include a value, following the
+  REQ-011 wording convention used by `scripts/shared/config_field_types.py` (`must be str, got list` /
+  `must not be empty`). The three private helpers are local to this module; no shared primitive is added
+  because `shared.config_field_types` rules cover config values, not snapshot data types.
 - The module stays well under the 24576 B gate.
 
 ## Compatibility considerations
@@ -80,10 +108,10 @@ assertions; see row 21's own document for its procedure.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three frozen dataclasses and the module docstring | Pending | — | — | — |
-| 2 | Tests: covered through row 21 (`tests/agent/repository_context/test_loader.py`) | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add the three frozen dataclasses and the module docstring | Completed | 20261201-150216 | 20261201-150216 | three frozen dataclasses with shape-check helpers; sources and sections both retained per owner decision |
+| 2 | Tests: covered through row 21 (`tests/agent/repository_context/test_loader.py`) | N/A | — | — | N/A: row 21 owns tests/agent/repository_context/test_loader.py, which carries rows 7 and 8 assertions |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; (new) marker dropped on the Target file row so detect_stale_references passes Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

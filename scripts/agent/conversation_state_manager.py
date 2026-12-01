@@ -2,7 +2,8 @@
 """scripts/agent/conversation_state_manager.py
 
 Conversation history manipulation: ephemeral cleanup, system prompt sync,
-user message append, memory injection, and history compression.
+user message append, memory injection, repository reference injection, and
+history compression.
 """
 
 from __future__ import annotations
@@ -13,11 +14,13 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
+from shared.runtime_paths import resolve_repo_root
 from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
 from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import validate_message
+from agent.repository_context import build_candidate, frame, select, swap
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +43,7 @@ class ConversationStateManager:
       - Sync system prompt into history[0] before each turn
       - Append user message and increment turn counter
       - Handle first-turn background task spawning
+      - Inject memory blocks and the framed repository reference block per turn
       - Inject MDQ/RAG mode hints via classify_and_inject_mode
     """
 
@@ -170,6 +174,53 @@ class ConversationStateManager:
                     ctx.conv.memory_disabled = False
                     ctx.conv.memory_warning_shown = False
                     logger.warning("Memory injection recovered; degraded state cleared")
+
+        await self._inject_repository_reference(line)
+
+    async def _inject_repository_reference(self, line: str) -> None:
+        """Append the framed Repository Context reference block for this turn (REQ-003).
+
+        The snapshot is read through the read-only accessor; the first turn builds the
+        initial candidate here, which is what keeps Decision D1's no-signature-change rule
+        for `AppServices`. Selection and framing are reached only through the package public
+        API, so the role decision stays inside the framing module and this step passes the
+        same source and ephemeral key the memory block uses.
+
+        Its own failure boundary, not the memory one: a rejected or unsafe candidate appends
+        nothing and must not set the memory degraded flag, so the memory path's recovery
+        behavior stays unchanged. Nothing is appended when the section is disabled, when the
+        turn budget is not configured (0), or when the selection is empty.
+        """
+        ctx = self._ctx
+        repo_cfg = ctx.cfg.repository_context
+        if not repo_cfg.repository_context_enabled:
+            return
+        # The per-turn budget is the configured token limit; 0 is not configured, so the
+        # selector is not called and no block is appended.
+        budget = ctx.cfg.llm.context_token_limit
+        if not budget:
+            return
+        try:
+            snapshot = ctx.repository_context
+            if snapshot is None:
+                snapshot = swap(None, build_candidate(repo_cfg, resolve_repo_root()))
+            result = select(snapshot, line, budget)
+            # The per-turn counters live on the copy the selector returns, and the
+            # diagnostics rows read that copy through the accessor (Decision D3).
+            ctx.services_required.repository_context = result.snapshot
+            if not result.selected:
+                return
+            block = "\n".join(frame(section) for section in result.selected)
+            await ctx.conv.append_message(
+                {
+                    "role": "system",
+                    "content": block,
+                    "_memory_injected": True,
+                },
+                source="memory_injection",
+            )
+        except Exception as e:  # noqa: BLE001 — an unsafe or rejected candidate must not block the turn
+            logger.debug("Repository context injection skipped: %s", e)
 
     async def handle_history_compression(self) -> None:
         """Compress conversation history if it exceeds configured limits.

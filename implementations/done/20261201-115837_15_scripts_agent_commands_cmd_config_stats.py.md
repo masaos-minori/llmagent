@@ -29,9 +29,21 @@ Report the Repository Context aggregate state on `/stats`: source count and aggr
 
 ### Procedure
 1. Read the aggregate counters through the row 10 accessor.
+   - Correction (Step 3a, 2026-12-01, owner decision): the string is built by row 14's
+     `format_repository_context_status`, not recomputed here, so `/stats` and `/context` report the same
+     three forms and the handler interprets only a string, which is what Decision D1 requires. The accessor
+     itself is the guarded read (it returns `None` when services is not initialized), so no local `_safe`
+     wrapper is added; the design decision that the value is computed in the command is replaced by this.
 2. Print one line with source count and aggregate size beside the existing memory counter lines at
    `scripts/agent/commands/cmd_config_stats.py:130-136`.
+   - Correction (Step 3a, 2026-12-01): the line is `  Repo context  : <formatter value>`, placed after the
+     memory counter block and before `Input tokens`, with the label padded to the width the block already
+     uses; the line now sits at `scripts/agent/commands/cmd_config_stats.py:142`, immediately after that block.
 3. Render a disabled or empty state when the snapshot reference is `None`.
+   - Correction (Step 3a, 2026-12-01, owner decision): the three forms are `disabled` when the section is
+     disabled, `enabled (not loaded)` when it is enabled but no turn has run, and
+     `enabled (sources=N, chars=M)` once a snapshot is held. A disabled section reports `disabled` even when
+     an earlier snapshot is still held, matching row 14.
 
 ### Method
 - Follow the module's existing guarded-read shape so the new line cannot raise when services are not
@@ -68,10 +80,10 @@ Revert the commit; no persisted state is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the aggregate line to `_cmd_stats` | Pending | — | — | — |
-| 2 | Tests: `tests/agent/commands/test_cmd_config_char.py` (named by this row only) | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add the aggregate line to `_cmd_stats` | Completed | 20261201-161224 | 20261201-161224 | prints the string built by row 14's formatter; accessor is the guarded read |
+| 2 | Tests: `tests/agent/commands/test_cmd_config_char.py` (named by this row only) | Completed | 20261201-161224 | 20261201-161224 | three cases added in the Related Tests file (this row's own test step); run 13 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; full sequence at batch end Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -163,6 +163,7 @@ def _get_valid_production_keys() -> frozenset[str]:
         MemoryConfig,
         MessageRoleConfig,
         ObservabilityConfig,
+        RepositoryContextConfig,
         ToolConfig,
     )
 
@@ -177,6 +178,7 @@ def _get_valid_production_keys() -> frozenset[str]:
         ObservabilityConfig,
         DiagnosticsConfig,
         MessageRoleConfig,
+        RepositoryContextConfig,
     ]:
         for f in dataclass_fields(cls):
             valid_keys.add(f.name)

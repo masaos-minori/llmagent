@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 from agent.commands.exceptions import UnknownSubcommandError
+from agent.repository_context import RepositoryContextSnapshot
 
 
 def _make_mixin():
@@ -18,6 +19,9 @@ def _make_mixin():
 
     ctx = SimpleNamespace(
         conv=SimpleNamespace(debug_mode=False),
+        # The verbose block reads the read-only accessor, so the fixture carries the
+        # value; None keeps the block skipped in the existing cases.
+        repository_context=None,
     )
     messages: list[str] = []
 
@@ -101,6 +105,40 @@ class TestDebugValidSubcommands:
             mock_get_logger.return_value = mock_logger
             mixin._cmd_debug("verbose")
         assert any("DEBUG" in m for m in msgs), msgs
+
+    def test_debug_verbose_prints_counters_when_a_snapshot_is_held(self) -> None:
+        """Row 16: the verbose block reports the counters from the read-only accessor."""
+        mixin, msgs = _make_mixin()
+        mixin._ctx.repository_context = RepositoryContextSnapshot(
+            sources=(),
+            candidate_count=7,
+            selected_count=3,
+            exclusion_reasons=("no-match:4", "budget:1"),
+        )
+        with (
+            patch("logging.getLogger") as mock_get_logger,
+            patch("logging.DEBUG", 10),
+        ):
+            mock_logger = SimpleNamespace(setLevel=lambda level: None)
+            mock_get_logger.return_value = mock_logger
+            mixin._cmd_debug("verbose")
+        assert any("Repo context candidates: 7" in m for m in msgs), msgs
+        assert any("Repo context selected  : 3" in m for m in msgs), msgs
+        assert any(
+            "Repo context exclusions: no-match:4, budget:1" in m for m in msgs
+        ), msgs
+
+    def test_debug_verbose_skips_the_block_before_the_first_turn(self) -> None:
+        """No snapshot yet, so the verbose block writes nothing and does not raise."""
+        mixin, msgs = _make_mixin()
+        with (
+            patch("logging.getLogger") as mock_get_logger,
+            patch("logging.DEBUG", 10),
+        ):
+            mock_logger = SimpleNamespace(setLevel=lambda level: None)
+            mock_get_logger.return_value = mock_logger
+            mixin._cmd_debug("verbose")
+        assert not any("Repo context" in m for m in msgs), msgs
 
     def test_debug_normal_sets_info_level(self) -> None:
         """/debug normal sets INFO log level."""

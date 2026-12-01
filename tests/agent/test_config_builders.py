@@ -1,7 +1,8 @@
 """tests/test_config_builders.py
 Unit tests for agent/config_builders.py and agent/config_section_builders.py:
 _build_llm_config, _build_approval_config, _build_memory_config,
-_build_tool_config, build_agent_config, and load_config error handling.
+_build_repository_context_config, _build_tool_config, build_agent_config, load_config,
+and their error handling.
 """
 
 from __future__ import annotations
@@ -20,12 +21,18 @@ from agent.config_builders import (
     build_agent_config,
     load_config,
 )
-from agent.config_dataclasses import AgentConfig
+from agent.config_dataclasses import (
+    AgentConfig,
+    MemoryConfig,
+    RepositoryContextConfig,
+    RepositoryContextSourceConfig,
+)
 from agent.config_section_builders import (
     _build_approval_config,
     _build_diagnostics_config,
     _build_llm_config,
     _build_memory_config,
+    _build_repository_context_config,
     _build_tool_config,
     _get_or_default,
     _get_str_or_default,
@@ -34,7 +41,12 @@ from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import _get_int, _get_str
 from cryptography.fernet import Fernet
 
-from tests.agent._config_test_defaults import SHIPPED_DB_PATH_KEYS
+from tests.agent._config_test_defaults import (
+    MIN_DB_CONFIG,
+    MIN_MAINTENANCE_CONFIG,
+    SHIPPED_DB_PATH_KEYS,
+    SHIPPED_MEMORY_EMBED_URL,
+)
 
 pytestmark = pytest.mark.contract
 
@@ -253,6 +265,66 @@ class TestBuildMemoryConfig:
             assert getattr(cfg, key) == value, key
 
 
+# ── _build_repository_context_config (amem002 row 19) ─────────────────────────
+
+_REPO_CONTEXT_DEFAULTS: dict = {
+    "repository_context_enabled": False,
+    "repository_context_sources": [],
+    "repository_context_max_files": 0,
+    "repository_context_max_total_chars": 0,
+    "repository_context_reload_behavior": "atomic_candidate",
+}
+
+
+class TestBuildRepositoryContextConfig:
+    """REQ-001: the new keys reach the typed model through the section builder."""
+
+    def test_empty_dict_returns_defaults(self) -> None:
+        cfg = _build_repository_context_config({})
+        for key, value in _REPO_CONTEXT_DEFAULTS.items():
+            assert getattr(cfg, key) == value, key
+
+    def test_overrides_are_applied(self) -> None:
+        overrides = {
+            "repository_context_enabled": True,
+            "repository_context_max_files": 3,
+            "repository_context_max_total_chars": 1200,
+            "repository_context_reload_behavior": "atomic_candidate",
+        }
+        cfg = _build_repository_context_config(overrides)
+        for key, value in overrides.items():
+            assert getattr(cfg, key) == value, key
+
+    def test_source_entry_keeps_defaults_when_only_path_given(self) -> None:
+        cfg = _build_repository_context_config(
+            {"repository_context_sources": [{"path": "docs/AGENTS.md"}]}
+        )
+        entry = cfg.repository_context_sources[0]
+        assert entry.path == "docs/AGENTS.md"
+        assert entry.required is False
+        # The approved authority default; membership itself is row 2's validator rule.
+        assert entry.authority == "observed"
+        assert entry.max_chars == 0
+
+    def test_source_entry_overrides_are_reflected(self) -> None:
+        cfg = _build_repository_context_config(
+            {
+                "repository_context_sources": [
+                    {
+                        "path": "docs/AGENTS.md",
+                        "required": True,
+                        "authority": "canonical",
+                        "max_chars": 200,
+                    }
+                ]
+            }
+        )
+        entry = cfg.repository_context_sources[0]
+        assert entry.required is True
+        assert entry.authority == "canonical"
+        assert entry.max_chars == 200
+
+
 # ── _build_approval_config ────────────────────────────────────────────────────
 
 
@@ -412,6 +484,40 @@ class TestBuildAgentConfig:
         # validator rejects them and the build raises.
         with pytest.raises(ConfigReloadValidationError, match="Unknown config keys"):
             build_agent_config({**_MIN_CFG, key: True})
+
+    def test_repository_context_section_renders_into_the_flat_payload(self) -> None:
+        """REQ-004: the reload candidate reads the section through the flat payload.
+
+        The config is assembled directly so this assertion does not depend on the
+        accepted-key set row 28 registers. `sources` renders as the model entries the
+        candidate path re-reads through the section builder, which is what keeps a
+        payload that names one field from resetting the others.
+        """
+        entry = RepositoryContextSourceConfig(
+            path="docs/AGENTS.md", authority="canonical", max_chars=200
+        )
+        cfg = AgentConfig(
+            db=MIN_DB_CONFIG,
+            maintenance=MIN_MAINTENANCE_CONFIG,
+            memory=MemoryConfig(memory_embed_url=SHIPPED_MEMORY_EMBED_URL),
+            repository_context=RepositoryContextConfig(
+                repository_context_enabled=True,
+                repository_context_sources=[entry],
+                repository_context_max_files=3,
+                repository_context_max_total_chars=1200,
+            ),
+        )
+        payload = agent_config_payload(cfg)
+        configured = {
+            "repository_context_enabled": True,
+            "repository_context_max_files": 3,
+            "repository_context_max_total_chars": 1200,
+            "repository_context_reload_behavior": "atomic_candidate",
+        }
+        for key, value in configured.items():
+            assert payload[key] == value, key
+        assert payload["repository_context_sources"] == [entry]
+        assert _build_repository_context_config(payload) == cfg.repository_context
 
     def test_top_level_bool_and_observability_overrides_reflected(self) -> None:
         cfg = build_agent_config(

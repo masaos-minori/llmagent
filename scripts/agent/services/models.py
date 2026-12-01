@@ -195,6 +195,7 @@ class ContextStateView:
     breakdown: ContextBudget
     fallback_truncate_count: int = 0
     partial_completions: int = 0
+    repo_status: str = ""
 
 
 @dataclass(frozen=True)

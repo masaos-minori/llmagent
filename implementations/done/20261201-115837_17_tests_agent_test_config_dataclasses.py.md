@@ -31,14 +31,27 @@ model path (REQ-001, REQ-005).
 
 ### Procedure
 1. Add `TestRepositoryContextConfigValidation` (new) after `TestMemoryConfigValidation` at
-   `tests/agent/test_config_dataclasses.py:437`.
+   `tests/agent/test_config_dataclasses.py:441` (437 before this cycle's import block grew).
+   - Correction (Step 3a, 2026-12-01): the class is the only addition and sits at
+     `tests/agent/test_config_dataclasses.py:525`, immediately before the "Registry validators" section.
 2. Add the defaults case: every field equals the row 1 default, with `authority` default `observed`.
+   - Correction (Step 3a, 2026-12-01): the entry defaults are asserted as a second case because
+     `RepositoryContextSourceConfig` requires `path` positionally, so the model cannot be reached by defaults
+     alone.
 3. Add the model-path rejection cases that live in this file per the plan's Tests section: unknown key,
    and the limit fields rejected before any file is read.
+   - Correction (Step 3a, 2026-12-01): the unknown-key case is the dataclass constructor rejecting an
+     undeclared keyword, the same shape as the removed-field cases at `tests/agent/test_config_dataclasses.py:236`;
+     the derived accepted-key set stays row 29's. The limit cases call row 2's validators directly on a
+     constructed model, which is this file's existing validator-call shape, and they assert that a 0 limit
+     passes as "not configured" so an unconfigured section is not rejected before a file is read.
 
 ### Method
-- Use the file's existing `getattr(cfg, key) == value, key` assertion shape (the pattern at
-  `tests/agent/test_config_dataclasses.py:88`).
+- Use the file's existing assertion shape. Correction (Step 3a, 2026-12-01): the pattern cited at
+  `tests/agent/test_config_dataclasses.py:88` is a rejection case (`pytest.raises(ValueError, match=re.escape(...))`),
+  not a `getattr(cfg, key) == value` shape; the defaults assertions in this file are direct attribute reads
+  (`assert cfg.memory_fts_limit == 50`), so the new class follows that shape. `getattr(cfg, ...)` appears once
+  in the file, at `tests/agent/test_config_dataclasses.py:221`.
 
 ### Details
 - Keep the new class additive; no existing class changes.
@@ -70,9 +83,9 @@ Revert the commit; no persisted state is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestRepositoryContextConfigValidation` (new) with the defaults and model-path cases | Pending | — | — | — |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 3 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add `TestRepositoryContextConfigValidation` (new) with the defaults and model-path cases | Completed | 20261201-162129 | 20261201-162129 | class added at tests/agent/test_config_dataclasses.py:525 with 7 cases (defaults, entry defaults, unknown keyword, two limit rejections, 0 passes, type rule before range) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; targeted run 101 passed in this file and 66 in test_typed_validators.py, integration 6 red for the accepted-key set that row 28 registers; full sequence at batch end Batch-end re-run 101 passed in this module, 0 failed. Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 3 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

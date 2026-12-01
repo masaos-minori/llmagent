@@ -1090,6 +1090,36 @@ class TestRegistryFieldClassification:
         }
         assert set(memory_fields) == expected
 
+    def test_repository_context_section_fields_are_classified_correctly(self) -> None:
+        from agent.services.config_field_registry import CONFIG_FIELD_REGISTRY
+
+        repo_fields = [
+            entry.name
+            for entry in CONFIG_FIELD_REGISTRY.values()
+            if entry.section_path == "repository_context"
+        ]
+        expected = {
+            "repository_context_enabled",
+            "repository_context_sources",
+            "repository_context_max_files",
+            "repository_context_max_total_chars",
+            "repository_context_reload_behavior",
+        }
+        assert set(repo_fields) == expected
+
+    def test_repository_context_fields_classify_as_hot_reloadable(self) -> None:
+        """REQ-004: every key in the new section reaches the reload path."""
+        from agent.services.config_field_registry import registry_for
+
+        live = {entry.name for entry in registry_for("repository_context")}
+        assert live == {
+            "repository_context_enabled",
+            "repository_context_sources",
+            "repository_context_max_files",
+            "repository_context_max_total_chars",
+            "repository_context_reload_behavior",
+        }
+
     def test_mcp_section_fields_are_classified_correctly(self) -> None:
         from agent.services.config_field_registry import CONFIG_FIELD_REGISTRY
 
@@ -1157,7 +1187,7 @@ class TestRegistryFieldClassification:
 class TestConfigFieldRegistrySectionCategorization:
     """Row 4: registry_for returns only hot-reloadable entries and startup_only_for is the complement."""
 
-    _SECTIONS = ("llm", "tool", "approval", "memory")
+    _SECTIONS = ("llm", "tool", "approval", "memory", "repository_context")
 
     def test_every_entry_declares_a_type_rule_and_a_validator(self) -> None:
         """REQ-010: no entry reaches the reload path without a declared rule and validator."""

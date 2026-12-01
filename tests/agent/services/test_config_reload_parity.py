@@ -9,6 +9,12 @@ rather than a documented difference.
 The table also pins the ``allow_empty`` value chosen for each list entry (row 4)
 and records the Plan's ``Newly rejected inputs`` list as the review surface for
 the strictness change (UNK-01).
+
+A structured entry has no item rule, only the container rule (``RULE_LIST``), so it
+cannot run through the generic table: the startup build converts its mapping into a
+typed entry, which is not equal to the table value, and the reload candidate keeps the
+raw mapping. The Repository Context source list is therefore pinned by a dedicated case
+that compares the two paths' results directly (row 3's test step).
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ from agent.config_dataclasses import AgentConfig
 from agent.services.config_field_registry import CONFIG_FIELD_REGISTRY
 from agent.services.config_reload import ConfigReloadService
 from agent.services.exceptions import ConfigReloadValidationError
+from shared.config_field_types import RULE_LIST
 
 from tests.agent._config_test_defaults import (
     MIN_MCP_SERVERS,
@@ -70,6 +77,10 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_max_pinned", 5),
     ("memory", "memory_local_only", True),
     ("memory", "memory_retention_days", 45),
+    # repository_context section
+    ("repository_context", "repository_context_enabled", True),
+    ("repository_context", "repository_context_max_files", 3),
+    ("repository_context", "repository_context_max_total_chars", 1200),
 ]
 
 # Reject rows: the Plan's "Newly rejected inputs" list, plus the inputs the old
@@ -134,6 +145,15 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_retention_days", True),
     ("memory", "use_memory_layer", "true"),
     ("memory", "use_memory_layer", 1),
+    # repository_context section
+    ("repository_context", "repository_context_enabled", "true"),
+    ("repository_context", "repository_context_enabled", 1),
+    ("repository_context", "repository_context_max_files", "3"),
+    ("repository_context", "repository_context_max_files", True),
+    ("repository_context", "repository_context_max_total_chars", "1200"),
+    ("repository_context", "repository_context_max_total_chars", True),
+    ("repository_context", "repository_context_reload_behavior", "merge"),
+    ("repository_context", "repository_context_reload_behavior", 7),
     # startup-only fields: the type rule rejects them on both paths too
     ("llm", "context_token_limit", "0"),
     ("llm", "context_token_limit", True),
@@ -153,6 +173,44 @@ _STARTUP_ONLY_ROWS: list[tuple[str, str, Any]] = [
     ("approval", "gitops_push_blocked", True),
     ("memory", "use_memory_layer", False),
     ("memory", "memory_embed_enabled", False),
+]
+
+# Structured rows: an entry whose rule is the container only (`RULE_LIST`), with no item
+# rule. The startup build converts a mapping into a typed source entry while the reload
+# candidate keeps the raw mapping, so these rows cannot use the generic equality
+# assertion; they are compared as the accept-or-reject result of both paths (see
+# `TestStructuredEntryParity`). The
+# expected outcome is part of the row because the fixture's live section is disabled,
+# which is what makes an empty source list valid.
+_STRUCTURED_ROWS: list[tuple[str, str, Any, str]] = [
+    (
+        "repository_context",
+        "repository_context_sources",
+        [{"path": "docs/adr.md", "authority": "canonical"}],
+        "accept",
+    ),
+    (
+        "repository_context",
+        "repository_context_sources",
+        [{"path": "docs/adr.md", "authority": "instruction"}],
+        "reject",
+    ),
+    (
+        "repository_context",
+        "repository_context_sources",
+        [{"path": "/srv/outside.md", "authority": "observed"}],
+        "reject",
+    ),
+    (
+        "repository_context",
+        "repository_context_sources",
+        [
+            {"path": "docs/adr.md", "authority": "observed"},
+            {"path": "docs/adr.md", "authority": "observed"},
+        ],
+        "reject",
+    ),
+    ("repository_context", "repository_context_sources", [], "accept"),
 ]
 
 # Live (startup-built) values every row is compared against. They are deliberately
@@ -199,6 +257,17 @@ _MEMORY_LIVE: dict[str, Any] = {
     "memory_max_pinned": 10,
     "memory_local_only": False,
 }
+_REPOSITORY_CONTEXT_LIVE: dict[str, Any] = {
+    "repository_context_enabled": False,
+    # The fixture carries one synthetic entry instead of an empty list: row 2's validator
+    # rejects an enabled section whose source list is empty, so the enabled=True accept row
+    # is only reachable when the live state already has a source. The entry is a fixture
+    # value, never read from the repository.
+    "repository_context_sources": [{"path": "docs/adr.md", "authority": "canonical"}],
+    "repository_context_max_files": 1,
+    "repository_context_max_total_chars": 1000,
+    "repository_context_reload_behavior": "atomic_candidate",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -224,6 +293,7 @@ def _startup_payload(**overrides: Any) -> dict[str, Any]:
         **_TOOL_LIVE,
         **_APPROVAL_LIVE,
         **_MEMORY_LIVE,
+        **_REPOSITORY_CONTEXT_LIVE,
         **SHIPPED_DB_PATH_KEYS,
         "mcp_servers": MIN_MCP_SERVERS,
     }
@@ -356,6 +426,31 @@ class TestStartupReloadRejectParity:
         assert "allowed_root" in str(exc_info.value)
 
 
+class TestStructuredEntryParity:
+    """Row 3's pins for the structured source entry, outside the generic table."""
+
+    @pytest.mark.parametrize(
+        "section,field,value,expected",
+        _STRUCTURED_ROWS,
+        ids=[f"{s}-{f}-{i}" for i, (s, f, _, _) in enumerate(_STRUCTURED_ROWS)],
+    )
+    def test_both_paths_return_the_same_result(
+        self, section: str, field: str, value: Any, expected: str
+    ) -> None:
+        startup = _path_result(lambda: _startup_build(**{field: value}))
+        reload = _path_result(lambda: _reload(_make_ctx(), **{field: value}))
+        assert startup == reload, f"{field}: {value}"
+        assert startup[0] == expected
+
+    def test_the_structured_entry_carries_the_allow_empty_decision(self) -> None:
+        """The registry entry is the single source of the empty-list rule for it."""
+        entry = CONFIG_FIELD_REGISTRY["repository_context_sources"]
+        assert entry.field_type is RULE_LIST
+        assert entry.allow_empty is True
+        assert entry.section_path == "repository_context"
+        assert entry.hot_reloadable is True
+
+
 class TestStartupOnlyFields:
     """Startup-only fields: startup reads the value, reload reports it as pending."""
 
@@ -383,7 +478,11 @@ class TestStartupOnlyFields:
         startup_only = {
             name for name, e in CONFIG_FIELD_REGISTRY.items() if not e.hot_reloadable
         }
-        covered_hot = {f for _, f, _ in _ACCEPT_ROWS} | {f for _, f, _ in _REJECT_ROWS}
+        covered_hot = (
+            {f for _, f, _ in _ACCEPT_ROWS}
+            | {f for _, f, _ in _REJECT_ROWS}
+            | {f for _, f, _, _ in _STRUCTURED_ROWS}
+        )
         covered_startup = {f for _, f, _ in _STARTUP_ONLY_ROWS} | {
             f for _, f, _ in _REJECT_ROWS
         }

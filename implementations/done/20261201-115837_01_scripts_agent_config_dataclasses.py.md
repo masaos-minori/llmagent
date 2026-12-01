@@ -10,7 +10,8 @@ Add the two immutable configuration models for the Repository Context section (R
 ## Assumptions
 - The key names are the owner-approved set from `UNK-06` (Decision D2): `repository_context_enabled` (new), `repository_context_sources` (new), `repository_context_max_files` (new), `repository_context_max_total_chars` (new), `repository_context_reload_behavior` (new).
 - The source entry holds only data: `path` (relative), `required`, `authority`, `max_chars`; the authority value set is not defined here because row 2 owns the constant.
-- No `__post_init__` validation is added: the typed-config convention validates a built section through `validate_section_fields` (`scripts/agent/services/config_field_registry.py:302`), and `MemoryConfig` — the sibling model at `scripts/agent/config_dataclasses.py:211` — has no `__post_init__`.
+- No `__post_init__` validation is added: the typed-config convention validates a built section through `validate_section_fields` (`scripts/agent/services/config_field_registry.py:302`), called by `_assemble_agent_config` for each registered section (row 5).
+  - Correction (Step 3a, 2026-12-01): the sibling `MemoryConfig` at `scripts/agent/config_dataclasses.py:211` does have a `__post_init__` (`:242`) that calls the row 2 pattern validators. This row still adds none: adding one here would import `agent.services.config_validators` from `agent.config_dataclasses`, which is already the direction this module uses (`:38-109`), but the registry loop is the single validation entry point the Plan names, and `__post_init__` would give the same key a second, differently worded rejection path.
 
 ## Design decisions
 - `@dataclass(frozen=True)` for both models, because REQ-001 and Decision D3 require the section to be immutable once built; the sibling `MemoryConfig` is mutable only because legacy Memory predates the rule.
@@ -63,10 +64,10 @@ Revert the commit; no persisted state is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two frozen models and the `AgentConfig` field, and update the class docstring | Pending | — | — | — |
-| 2 | Tests: row 17 (`tests/agent/test_config_dataclasses.py`) is not this row's companion (two rows name it), so the new-model cases are added by that document | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add the two frozen models and the `AgentConfig` field, and update the class docstring | Completed | 20261201-140111 | 20261201-140111 | Files: scripts/agent/config_dataclasses.py; Step 3b correction: MemoryConfig has __post_init__ at :242 |
+| 2 | Tests: row 17 (`tests/agent/test_config_dataclasses.py`) is not this row's companion (two rows name it), so the new-model cases are added by that document | Completed | 20261201-140111 | 20261201-140111 | 157 targeted tests passed; no test change in this cycle (row 17 owns the new cases) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | ruff + mypy pass on this file; full-suite run deferred to the end of the plan batch Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | 20261201-140111 | — | N/A: no docs/00_index.md task-scope row (amem009 owns the documentation) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

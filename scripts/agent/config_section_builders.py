@@ -2,15 +2,16 @@
 """scripts/agent/config_section_builders.py — Default-resolution helpers and per-section config builders.
 
 Owns the key-reading half of agent config construction: `_or_default`,
-`_get_or_default`, `_get_str_or_default`, `_validate_dry_run_tools`,
-`_build_model`, and the `_build_*_config` functions for the llm, tool,
-memory, approval and diagnostics sections. `agent.config_builders` delegates to
-them; the assembly entry point (`build_agent_config`, `load_config`,
-`resolved_config_dir`) stays there.
+`_get_or_default`, `_get_str_or_default`, `_get_entry_list`,
+`_validate_dry_run_tools`, `_build_model`, and the `_build_*_config` functions for
+the llm, tool, memory, repository_context, approval and diagnostics sections.
+`agent.config_builders` delegates to them; the assembly entry point
+(`build_agent_config`, `load_config`, `resolved_config_dir`) stays there.
 
 Import from here:  from agent.config_section_builders import (
     _build_llm_config, _build_tool_config,
-    _build_memory_config, _build_approval_config, _build_diagnostics_config,
+    _build_memory_config, _build_repository_context_config,
+    _build_approval_config, _build_diagnostics_config,
 )
 """
 
@@ -20,11 +21,15 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from shared.config_field_types import strict_list
+
 from agent.config_dataclasses import (
     ApprovalConfig,
     DiagnosticsConfig,
     LLMConfig,
     MemoryConfig,
+    RepositoryContextConfig,
+    RepositoryContextSourceConfig,
     ToolConfig,
 )
 from agent.constants import (
@@ -76,6 +81,18 @@ def _get_str_or_default(cfg: dict[str, Any], key: str, default: str = "") -> str
     `_get_str(cfg, key) or default` call sites used before they were folded here.
     """
     return _or_default(_get_str(cfg, key), default)
+
+
+def _get_entry_list(cfg: dict[str, Any], key: str) -> list[Any]:
+    """Extract a list of structured entries, falling back to an empty list when unset.
+
+    Only the container has a rule (`RULE_LIST`): no item rule applies to a structured
+    entry, so the entry shape is checked by the section validator that owns it. The
+    container check goes through `strict_list` so the startup builder and the reload
+    candidate raise the same wording for the same wrong-typed value.
+    """
+    value = cfg.get(key)
+    return [] if value is None else strict_list(value, key, allow_empty=True)
 
 
 def get_str_or_default(cfg: dict[str, Any], key: str, default: str = "") -> str:
@@ -236,6 +253,57 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         memory_rrf_k=memory_rrf_k,
         memory_recency_days=memory_recency_days,
         memory_local_only=memory_local_only,
+    )
+
+
+def _build_source_entry(
+    entry: dict[str, Any] | RepositoryContextSourceConfig,
+) -> RepositoryContextSourceConfig:
+    """Build one configured source entry from a mapping, or pass through a built entry.
+
+    Unconfigured fields fall back to the `RepositoryContextSourceConfig` defaults, the
+    same values `tests/agent/_config_test_defaults.py` mirrors; the path, authority, and
+    entry-shape rules are `config_validators.validate_repository_context_sources`, which
+    runs before assembly on both paths.
+
+    The entry reaches this builder in two shapes: the config file holds a mapping, while
+    `agent_config_payload` renders the section's entries as the entries startup built, so
+    the reload candidate hands back what startup produced. Both shapes must give the same
+    result, otherwise the payload round trip breaks for the structured list.
+    """
+    if isinstance(entry, RepositoryContextSourceConfig):
+        return entry
+    return _build_model(
+        RepositoryContextSourceConfig,
+        path=_get_str_or_default(entry, "path"),
+        required=_get_or_default(entry, "required", _get_bool, False),
+        authority=_get_str_or_default(entry, "authority", "observed"),
+        max_chars=_get_or_default(entry, "max_chars", _get_int, 0),
+    )
+
+
+def _build_repository_context_config(cfg: dict[str, Any]) -> RepositoryContextConfig:
+    """Build RepositoryContextConfig from a raw config dict.
+
+    Unconfigured keys fall back to the dataclass defaults, which keeps the section inert
+    until the owner sets values; the limit and authority rules are row 2's validators.
+    """
+    sources = _get_entry_list(cfg, "repository_context_sources")
+    return _build_model(
+        RepositoryContextConfig,
+        repository_context_enabled=_get_or_default(
+            cfg, "repository_context_enabled", _get_bool, False
+        ),
+        repository_context_sources=[_build_source_entry(entry) for entry in sources],
+        repository_context_max_files=_get_or_default(
+            cfg, "repository_context_max_files", _get_int, 0
+        ),
+        repository_context_max_total_chars=_get_or_default(
+            cfg, "repository_context_max_total_chars", _get_int, 0
+        ),
+        repository_context_reload_behavior=_get_str_or_default(
+            cfg, "repository_context_reload_behavior", "atomic_candidate"
+        ),
     )
 
 

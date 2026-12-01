@@ -9,6 +9,7 @@ from shared.config_field_types import (
     RULE_BOOL,
     RULE_FLOAT,
     RULE_INT,
+    RULE_LIST,
     RULE_STR,
     RULE_STR_LIST,
     FieldRule,
@@ -43,6 +44,11 @@ from agent.services.config_validators import (
     validate_memory_max_pinned,
     validate_memory_retention_days,
     validate_plan_blocked_tools,
+    validate_repository_context_enabled,
+    validate_repository_context_max_files,
+    validate_repository_context_max_total_chars,
+    validate_repository_context_reload_behavior,
+    validate_repository_context_sources,
     validate_serial_tool_calls,
     validate_tool_max_tool_turns,
     validate_tool_policy_mode,
@@ -62,7 +68,8 @@ class ConfigFieldRegistry:
 
     Attributes:
         name: Field name as it appears in the configuration file.
-        section_path: Section the field belongs to (llm, tool, approval, memory).
+        section_path: Section the field belongs to (llm, tool, approval, memory,
+            repository_context).
         hot_reloadable: False means the value is read once at startup and a change
             stays pending until restart (REQ-003).
         validator_fn: Validator the reload candidate runs, always the one that
@@ -269,6 +276,45 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         validate_memory_embed_url,
         RULE_STR,
         allow_empty=True,
+    ),
+    # Repository Context section
+    ConfigFieldRegistry(
+        "repository_context_enabled",
+        "repository_context",
+        True,
+        validate_repository_context_enabled,
+        RULE_BOOL,
+    ),
+    # Structured source entries: no item rule applies to a list of entries, so the
+    # container rule is RULE_LIST and the entry shape is the validator's rule.
+    ConfigFieldRegistry(
+        "repository_context_sources",
+        "repository_context",
+        True,
+        validate_repository_context_sources,
+        RULE_LIST,
+        allow_empty=True,
+    ),
+    ConfigFieldRegistry(
+        "repository_context_max_files",
+        "repository_context",
+        True,
+        validate_repository_context_max_files,
+        RULE_INT,
+    ),
+    ConfigFieldRegistry(
+        "repository_context_max_total_chars",
+        "repository_context",
+        True,
+        validate_repository_context_max_total_chars,
+        RULE_INT,
+    ),
+    ConfigFieldRegistry(
+        "repository_context_reload_behavior",
+        "repository_context",
+        True,
+        validate_repository_context_reload_behavior,
+        RULE_STR,
     ),
 ]
 

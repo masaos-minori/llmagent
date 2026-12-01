@@ -35,6 +35,7 @@ from agent.config_dataclasses import (
     MCPConfig,
     MemoryConfig,
     ObservabilityConfig,
+    RepositoryContextConfig,
     ToolConfig,
 )
 from agent.config_section_builders import (
@@ -42,6 +43,7 @@ from agent.config_section_builders import (
     _build_diagnostics_config,
     _build_llm_config,
     _build_memory_config,
+    _build_repository_context_config,
     _build_tool_config,
     _get_or_default,
     _get_str_or_default,
@@ -58,12 +60,20 @@ from agent.services.typed_validators import (
 logger = logging.getLogger(__name__)
 
 # AgentConfig sections rendered as flat payload keys by agent_config_payload().
-_PAYLOAD_SECTIONS: tuple[str, ...] = ("llm", "tool", "memory", "approval", "obs")
+_PAYLOAD_SECTIONS: tuple[str, ...] = (
+    "llm",
+    "tool",
+    "memory",
+    "repository_context",
+    "approval",
+    "obs",
+)
 # Section objects _section_payload() renders: every dataclass the renderer passes it.
 _PayloadSection = (
     LLMConfig
     | ToolConfig
     | MemoryConfig
+    | RepositoryContextConfig
     | ApprovalConfig
     | ObservabilityConfig
     | DiagnosticsConfig
@@ -77,6 +87,7 @@ _PAYLOAD_AGENT_FIELDS: frozenset[str] = frozenset(
         "llm",
         "tool",
         "memory",
+        "repository_context",
         "mcp",
         "approval",
         "obs",
@@ -167,11 +178,13 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
     llm = _build_llm_config(cfg)
     tool = _build_tool_config(cfg)
     memory = _build_memory_config(cfg)
+    repository_context = _build_repository_context_config(cfg)
     approval = _build_approval_config(cfg)
     for section_path, section in (
         ("llm", llm),
         ("tool", tool),
         ("memory", memory),
+        ("repository_context", repository_context),
         ("approval", approval),
     ):
         validate_section_fields(section_path, section)
@@ -179,6 +192,7 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
         llm=llm,
         tool=tool,
         memory=memory,
+        repository_context=repository_context,
         mcp=MCPConfig(mcp_servers=_build_mcp_servers(cfg)),
         approval=approval,
         obs=ObservabilityConfig(

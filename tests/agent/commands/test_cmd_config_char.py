@@ -17,6 +17,7 @@ from agent.config_dataclasses import (
     ObservabilityConfig,
     ToolConfig,
 )
+from agent.repository_context import RepositoryContextSnapshot, SnapshotSourceEntry
 
 from tests.agent._config_test_defaults import SHIPPED_MEMORY_EMBED_URL
 
@@ -39,6 +40,34 @@ def _make_ctx(**overrides: Any) -> Any:
     )
     ctx.cfg.observability = overrides.get("observability", ObservabilityConfig())
     ctx.conv.plan_mode = overrides.get("plan_mode", False)
+    return ctx
+
+
+def _make_stats_ctx(*, enabled: bool, snapshot: Any) -> Any:
+    """Build the minimal ctx `/stats` needs, with plain ints so the printed line is exact.
+
+    Only the fields `_collect_stats` and the Repository Context line read are set; the
+    memory service is None so the memory degradation lines do not appear.
+    """
+    ctx = _make_ctx()
+    ctx.session.session_id = "s1"
+    ctx.stats.stat_turns = 0
+    ctx.stats.stat_tool_calls = 0
+    ctx.stats.stat_tool_errors = 0
+    ctx.stats.stat_partial_completions = 0
+    ctx.stats.stat_parse_errors = 0
+    ctx.stats.stat_memory_consistency_failures = 0
+    ctx.stats.stat_input_tokens = None
+    ctx.stats.stat_output_tokens = None
+    ctx.stats.stat_latency = {}
+    ctx.conv.debug_mode = False
+    ctx.services_required.memory = None
+    ctx.services_required.llm.stat_reconnects = 0
+    ctx.services_required.llm.stat_heartbeat_timeouts = 0
+    ctx.services_required.hist_mgr.stat_compress_count = 0
+    ctx.services_required.hist_mgr.stat_fallback_truncate_count = 0
+    ctx.cfg.repository_context.repository_context_enabled = enabled
+    ctx.repository_context = snapshot
     return ctx
 
 
@@ -174,3 +203,39 @@ class TestPrintConfigValues:
         ]
         for snippet in expected_snippets:
             assert snippet in out, f"expected {snippet!r} in output"
+
+
+class TestStatsRepositoryContextLine:
+    """Row 15: `/stats` prints the aggregate Repository Context state, counts only (REQ-004)."""
+
+    def test_disabled_section_prints_disabled(self, capsys: Any) -> None:
+        cmd = _Config(_make_stats_ctx(enabled=False, snapshot=None))
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        assert "  Repo context  : disabled" in out
+
+    def test_enabled_before_first_turn_prints_empty_form(self, capsys: Any) -> None:
+        cmd = _Config(_make_stats_ctx(enabled=True, snapshot=None))
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        assert "  Repo context  : enabled (not loaded)" in out
+
+    def test_loaded_snapshot_prints_counts_and_sizes_only(self, capsys: Any) -> None:
+        snapshot = RepositoryContextSnapshot(
+            sources=(
+                SnapshotSourceEntry(
+                    path="docs/private-note.md",
+                    authority="canonical",
+                    content="token-shaped content",
+                    content_hash="h",
+                ),
+            ),
+            source_count=1,
+            aggregate_size=120,
+        )
+        cmd = _Config(_make_stats_ctx(enabled=True, snapshot=snapshot))
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        assert "  Repo context  : enabled (sources=1, chars=120)" in out
+        assert "private-note.md" not in out
+        assert "token-shaped" not in out

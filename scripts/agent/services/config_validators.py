@@ -20,6 +20,7 @@ and identical text on both paths is what AC-1 pins.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
         DiagnosticsConfig,
         LLMConfig,
         MemoryConfig,
+        RepositoryContextConfig,
         ToolConfig,
     )
 
@@ -485,3 +487,108 @@ def validate_memory_embed_url(cfg: MemoryConfig) -> None:
     ``MemoryConfig.__post_init__``.
     """
     strict_str(cfg.memory_embed_url, "memory_embed_url", allow_empty=True)
+
+
+# Approved authority values for a Repository Context source. Defined here because
+# the validator that enforces the set is its only consumer (owner decision of
+# 2026-12-01); scripts/agent/constants.py is not a target row.
+REPOSITORY_CONTEXT_AUTHORITIES: frozenset[str] = frozenset({"canonical", "observed"})
+
+
+def _source_entry_value(entry: object, key: str) -> object:
+    """Read one source-entry field in either shape the two paths deliver it.
+
+    The startup builders pass the built ``RepositoryContextSourceConfig`` entry,
+    while the reload candidate replaces the section with the raw config mapping,
+    so both shapes have to reach the same rule (REQ-001, AC-1).
+    """
+    if isinstance(entry, Mapping):
+        return entry.get(key)
+    return getattr(entry, key, None)
+
+
+def validate_repository_context_enabled(cfg: RepositoryContextConfig) -> None:
+    """Validate that repository_context_enabled is a bool."""
+    strict_bool(cfg.repository_context_enabled, "repository_context_enabled")
+
+
+def validate_repository_context_sources(cfg: RepositoryContextConfig) -> None:
+    """Validate the source list: entry shape, path, authority, and duplicates.
+
+    An empty list is accepted only while the section is disabled; the registry
+    entry's ``allow_empty=True`` is the single source of that decision. The container is
+    the registry's ``RULE_LIST``, not this validator's. Messages name the key and the
+    entry position, never the configured value (REQ-011).
+    """
+    sources = cfg.repository_context_sources
+    if not sources:
+        if cfg.repository_context_enabled:
+            raise ValueError(
+                "repository_context_sources must not be empty while "
+                "repository_context_enabled is true"
+            )
+        return
+
+    seen: set[str] = set()
+    for index, entry in enumerate(sources):
+        position = f"repository_context_sources.entry[{index}]"
+        if not isinstance(entry, Mapping) and not dataclasses.is_dataclass(entry):
+            raise ValueError(
+                f"config key '{position}' must be dict, got {type(entry).__name__}"
+            )
+        path = strict_str(_source_entry_value(entry, "path"), f"{position}.path")
+        if os.path.isabs(path):
+            raise ValueError(f"config key '{position}.path' must be a relative path")
+        if path in seen:
+            raise ValueError(f"config key '{position}' duplicates a configured path")
+        seen.add(path)
+        authority = strict_str(
+            _source_entry_value(entry, "authority"), f"{position}.authority"
+        )
+        if authority not in REPOSITORY_CONTEXT_AUTHORITIES:
+            raise ValueError(
+                f"config key '{position}.authority' must be one of "
+                f"{', '.join(sorted(REPOSITORY_CONTEXT_AUTHORITIES))}"
+            )
+
+
+def validate_repository_context_max_files(cfg: RepositoryContextConfig) -> None:
+    """Validate that repository_context_max_files is a non-negative int.
+
+    0 is the row 1 default and means "not configured", the same reading
+    `validate_llm_context_char_limit` gives to a 0 limit, so only a negative value
+    is rejected.
+    """
+    _require_non_negative(
+        "repository_context_max_files",
+        strict_int(cfg.repository_context_max_files, "repository_context_max_files"),
+    )
+
+
+def validate_repository_context_max_total_chars(cfg: RepositoryContextConfig) -> None:
+    """Validate that repository_context_max_total_chars is a non-negative int.
+
+    0 is the row 1 default and means "not configured"; only a negative value is
+    rejected, so a section nobody has configured yet stays inert.
+    """
+    _require_non_negative(
+        "repository_context_max_total_chars",
+        strict_int(
+            cfg.repository_context_max_total_chars, "repository_context_max_total_chars"
+        ),
+    )
+
+
+def validate_repository_context_reload_behavior(cfg: RepositoryContextConfig) -> None:
+    """Validate that repository_context_reload_behavior is the approved value.
+
+    The candidate-snapshot model is the only documented behavior, so the value set
+    has one member and no merge step exists in the first implementation.
+    """
+    strict_str(
+        cfg.repository_context_reload_behavior, "repository_context_reload_behavior"
+    )
+    if cfg.repository_context_reload_behavior != "atomic_candidate":
+        raise ValueError(
+            "repository_context_reload_behavior must be 'atomic_candidate'"
+        )

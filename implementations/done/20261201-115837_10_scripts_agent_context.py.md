@@ -35,11 +35,19 @@ diagnostics path (REQ-002, REQ-003; Decision D1: `AgentContext` gains one held s
 2. Add a read-only accessor on `AgentContext` (`scripts/agent/context.py:404`) returning the held
    reference, returning `None` before the first turn.
 3. Expose the aggregate counters through the accessor for the diagnostics rows; no content access.
+   - Correction (Step 3a, 2026-12-01): the accessor returns the held snapshot object itself, because the
+     selection path (rows 11 and 26) reads section content through the same accessor; "no content access"
+     is read as a consumer rule, not a return-shape rule — the diagnostics rows (14 to 16) read only the
+     counter fields, and nothing in this module prints content. The accessor also returns `None` when
+     `services` is not yet initialized, so it never raises before `build_agent_context()`.
 
 ### Method
 - Follow the existing additive-optional pattern in this module (the `diagnostics` field at
   `scripts/agent/context.py:404` region is wired later than construction, the same shape as this field),
   so the diff stays inside the module's existing service-holder style.
+- Confirmed (Step 3a, 2026-12-01): the type is imported inside the existing `if TYPE_CHECKING:` block
+  (`scripts/agent/context.py:42`), the module's convention for agent-layer types, so no runtime import
+  cycle is added; the annotation resolves under `from __future__ import annotations`.
 
 ### Details
 - Module size stays under the 24576 B gate (19767 B now).
@@ -79,10 +87,10 @@ Revert the commit; no persisted state is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the optional reference and the read-only accessor | Pending | — | — | — |
-| 2 | Tests: covered by `tests/agent/test_context.py` and `tests/agent/test_context_append_message.py` | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add the optional reference and the read-only accessor | Completed | 20261201-152142 | 20261201-152142 | optional AppServices param + read-only AgentContext accessor; TYPE_CHECKING import; accessor returns None before services |
+| 2 | Tests: covered by `tests/agent/test_context.py` and `tests/agent/test_context_append_message.py` | Completed | 20261201-152142 | 20261201-152142 | targeted run 38 passed 1 skipped; asserting existing behavior kept passing per procedure |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; full sequence at batch end Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

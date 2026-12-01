@@ -727,6 +727,22 @@ class TestCollectContextState:
             result = collect_context_state(ctx)
             assert "enabled" in result.mem_status
 
+    def test_collect_context_state_carries_the_repository_context_line(self) -> None:
+        """The row 30 field is the only path that carries the aggregate string to the handler,
+        so this case pins the pass-through row 14 deferred to row 30's cycle."""
+        from agent.services.context_view import collect_context_state
+
+        ctx = _make_ctx()
+        ctx.conv.history = [_system_msg("sys")]
+        hist_mgr = MagicMock()
+        hist_mgr.count_chars.return_value = 0
+        hist_mgr.stat_compress_count = 0
+        hist_mgr.count_tokens.return_value = None
+        ctx.services_required.hist_mgr = hist_mgr
+        ctx.cfg.repository_context.repository_context_enabled = False
+        result = collect_context_state(ctx)
+        assert result.repo_status == "disabled"
+
 
 # ── _cmd_context ──────────────────────────────────────────────────────────────
 
@@ -747,6 +763,19 @@ class TestCmdContext:
         cmd._cmd_context()
         out = capsys.readouterr().out
         assert "Messages" in out
+
+    def test_cmd_context_prints_the_repository_context_line(self, capsys: Any) -> None:
+        """The handler prints the aggregate string it receives through the state view, so the
+        line carries the formatter form and nothing else (REQ-004)."""
+        ctx = _make_ctx()
+        ctx.conv.history = [_system_msg("system prompt")]
+        self._add_hist_mgr(ctx)
+        ctx.cfg.repository_context.repository_context_enabled = False
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        line = next(line for line in out.splitlines() if "Repo context" in line)
+        assert line.split(": ", 1)[1] == "disabled"
 
     def test_cmd_context_prints_breakdown(self, capsys: Any) -> None:
         ctx = _make_ctx()

@@ -281,6 +281,16 @@ entries:
   summary: Persistent semantic memory layer settings.
 - file: scripts/agent/config_dataclasses.py
   kind: class
+  name: RepositoryContextSourceConfig
+  signature: class RepositoryContextSourceConfig
+  summary: One configured Repository Context source file.
+- file: scripts/agent/config_dataclasses.py
+  kind: class
+  name: RepositoryContextConfig
+  signature: class RepositoryContextConfig
+  summary: 'Repository Context settings: read-only repository files, never persisted.'
+- file: scripts/agent/config_dataclasses.py
+  kind: class
   name: MCPConfig
   signature: class MCPConfig
   summary: MCP server lifecycle settings.
@@ -726,6 +736,68 @@ entries:
   name: ReplInputLoop
   signature: class ReplInputLoop
   summary: Manages REPL input reading, dispatch, and exit conditions.
+- file: scripts/agent/repository_context/framing.py
+  kind: function
+  name: frame
+  signature: def frame(section) -> str
+  summary: Return the framed reference block for one selected section.
+- file: scripts/agent/repository_context/loader.py
+  kind: class
+  name: RepositoryContextError
+  signature: class RepositoryContextError
+  summary: One failure type for the package, naming the configured key and the stage.
+- file: scripts/agent/repository_context/loader.py
+  kind: function
+  name: build_candidate
+  signature: def build_candidate(config, root) -> RepositoryContextSnapshot
+  summary: Run the fixed stage order over every source and return a validated candidate.
+- file: scripts/agent/repository_context/loader.py
+  kind: function
+  name: swap
+  signature: def swap(current, candidate) -> RepositoryContextSnapshot
+  summary: Return the candidate as the new active snapshot (the atomic swap entry
+    point).
+- file: scripts/agent/repository_context/models.py
+  kind: class
+  name: SnapshotSourceEntry
+  signature: class SnapshotSourceEntry
+  summary: 'One loaded source: identity fields first, then content, then its hash.'
+- file: scripts/agent/repository_context/models.py
+  kind: class
+  name: SnapshotSection
+  signature: class SnapshotSection
+  summary: 'One selectable section: the source it came from, its heading, content,
+    and hash.'
+- file: scripts/agent/repository_context/models.py
+  kind: class
+  name: RepositoryContextSnapshot
+  signature: class RepositoryContextSnapshot
+  summary: 'The swapped snapshot: the entries plus the aggregate counters the diagnostics
+    read.'
+- file: scripts/agent/repository_context/models.py
+  kind: class
+  name: SelectionResult
+  signature: class SelectionResult
+  summary: 'One turn''s selection: selected sections in rank order plus the updated
+    snapshot copy.'
+- file: scripts/agent/repository_context/selector.py
+  kind: function
+  name: rank_sections
+  signature: def rank_sections(snapshot, query) -> list[SnapshotSection]
+  summary: Rank the snapshot sections with BM25; the minimum score of 0 drops non-matching
+    ones.
+- file: scripts/agent/repository_context/selector.py
+  kind: function
+  name: fill_budget
+  signature: def fill_budget(ranked, budget_tokens) -> tuple[list[SnapshotSection],
+    int]
+  summary: Fill the per-turn token budget in rank order; count what does not fit (no
+    merge).
+- file: scripts/agent/repository_context/selector.py
+  kind: function
+  name: select
+  signature: def select(snapshot, query, budget_tokens) -> SelectionResult
+  summary: Run the two stages and record the turn's counters on a copy of the snapshot.
 - file: scripts/agent/repository_gateway.py
   kind: class
   name: RepositoryGateway
@@ -1113,11 +1185,41 @@ entries:
   name: validate_memory_embed_url
   signature: def validate_memory_embed_url(cfg) -> None
   summary: Validate that memory_embed_url is a string.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_enabled
+  signature: def validate_repository_context_enabled(cfg) -> None
+  summary: Validate that repository_context_enabled is a bool.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_sources
+  signature: def validate_repository_context_sources(cfg) -> None
+  summary: 'Validate the source list: entry shape, path, authority, and duplicates.'
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_max_files
+  signature: def validate_repository_context_max_files(cfg) -> None
+  summary: Validate that repository_context_max_files is a non-negative int.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_max_total_chars
+  signature: def validate_repository_context_max_total_chars(cfg) -> None
+  summary: Validate that repository_context_max_total_chars is a non-negative int.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_repository_context_reload_behavior
+  signature: def validate_repository_context_reload_behavior(cfg) -> None
+  summary: Validate that repository_context_reload_behavior is the approved value.
 - file: scripts/agent/services/context_view.py
   kind: function
   name: budget_breakdown
   signature: def budget_breakdown(messages) -> ContextBudget
   summary: Compute per-category character counts (system / history / tool_messages).
+- file: scripts/agent/services/context_view.py
+  kind: function
+  name: format_repository_context_status
+  signature: def format_repository_context_status(ctx) -> str
+  summary: Return a one-line summary of the Repository Context aggregate state.
 - file: scripts/agent/services/context_view.py
   kind: function
   name: collect_context_state

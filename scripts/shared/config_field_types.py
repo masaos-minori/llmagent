@@ -40,6 +40,7 @@ RULE_INT = FieldRule(name="int", type_label="int", declared_type=int)
 RULE_FLOAT = FieldRule(name="float", type_label="float", declared_type=float)
 RULE_STR = FieldRule(name="str", type_label="str", declared_type=str)
 RULE_STR_LIST = FieldRule(name="str_list", type_label="list", declared_type=list)
+RULE_LIST = FieldRule(name="list", type_label="list", declared_type=list)
 RULE_MAPPING = FieldRule(name="mapping", type_label="dict", declared_type=dict)
 RULE_STR_MAPPING = FieldRule(name="str_mapping", type_label="dict", declared_type=dict)
 RULE_NON_EMPTY = FieldRule(name="non_empty", type_label="non-empty value")
@@ -148,6 +149,21 @@ def strict_str_list(
     return value
 
 
+def strict_list(
+    value: object, field_path: str, *, allow_empty: bool = False
+) -> list[Any]:
+    """Return ``value`` when it is a ``list``, without checking the item types.
+
+    Used for a configuration value whose items are structured entries: there is no item
+    rule for them, so the entry shape is checked by the section validator that owns it.
+    """
+    if not isinstance(value, list):
+        _reject_type(field_path, RULE_LIST, value)
+    if not value and not allow_empty:
+        _reject_empty(field_path)
+    return value
+
+
 def strict_mapping(
     value: object, field_path: str, *, allow_empty: bool = False
 ) -> dict[str, Any]:
@@ -205,6 +221,8 @@ def apply_field_rule(
         return strict_str(value, field_path, allow_empty=allow_empty)
     if rule is RULE_STR_LIST:
         return strict_str_list(value, field_path, allow_empty=allow_empty)
+    if rule is RULE_LIST:
+        return strict_list(value, field_path, allow_empty=allow_empty)
     if rule is RULE_MAPPING:
         return strict_mapping(value, field_path, allow_empty=allow_empty)
     if rule is RULE_STR_MAPPING:

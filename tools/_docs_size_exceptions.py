@@ -224,5 +224,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 37795 (2026-11-27, cliplc011 row 1): the adaptive-fence helpers add public
     # symbols in scripts/agent/services/export_formatter.py (fence_for, escape_md), so the
     # regenerated index grew 37507 -> 37795. The ceiling equals the accepted size.
-    "agent_14_reference-api-subpackages-generated.md": 37795,
+    # Re-accepted at 40691 (2026-12-01, amem002 rows 8-14): the new agent/repository_context/
+    # package adds public symbols in framing.py (frame), loader.py (RepositoryContextError,
+    # build_candidate, swap), models.py (SnapshotSourceEntry, SnapshotSection,
+    # RepositoryContextSnapshot, SelectionResult), and selector.py (rank_sections, fill_budget,
+    # select), plus the row 2 validators and context_view.format_repository_context_status, so the
+    # regenerated index grew 37795 -> 40691. The ceiling equals the accepted size.
+    "agent_14_reference-api-subpackages-generated.md": 40691,
 }

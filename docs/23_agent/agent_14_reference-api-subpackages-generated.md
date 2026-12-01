@@ -76,6 +76,17 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 | `scripts/agent/commands/utils.py` | `ParsedArgs` | `class ParsedArgs` | Structured result of command argument parsing. |
 |  | `parse_command_args` | `def parse_command_args(tokens) -> ParsedArgs` | Parse command tokens into a structured ParsedArgs. |
 |  | `parse_int_arg` | `def parse_int_arg(raw, *, usage, default, minimum, maximum) -> int \| None` | Parse a command argument into an int, raising on invalid or out-of-range input. |
+| `scripts/agent/repository_context/framing.py` | `frame` | `def frame(section) -> str` | Return the framed reference block for one selected section. |
+| `scripts/agent/repository_context/loader.py` | `RepositoryContextError` | `class RepositoryContextError` | One failure type for the package, naming the configured key and the stage. |
+|  | `build_candidate` | `def build_candidate(config, root) -> RepositoryContextSnapshot` | Run the fixed stage order over every source and return a validated candidate. |
+|  | `swap` | `def swap(current, candidate) -> RepositoryContextSnapshot` | Return the candidate as the new active snapshot (the atomic swap entry point). |
+| `scripts/agent/repository_context/models.py` | `SnapshotSourceEntry` | `class SnapshotSourceEntry` | One loaded source: identity fields first, then content, then its hash. |
+|  | `SnapshotSection` | `class SnapshotSection` | One selectable section: the source it came from, its heading, content, and hash. |
+|  | `RepositoryContextSnapshot` | `class RepositoryContextSnapshot` | The swapped snapshot: the entries plus the aggregate counters the diagnostics read. |
+|  | `SelectionResult` | `class SelectionResult` | One turn's selection: selected sections in rank order plus the updated snapshot copy. |
+| `scripts/agent/repository_context/selector.py` | `rank_sections` | `def rank_sections(snapshot, query) -> list[SnapshotSection]` | Rank the snapshot sections with BM25; the minimum score of 0 drops non-matching ones. |
+|  | `fill_budget` | `def fill_budget(ranked, budget_tokens) -> tuple[list[SnapshotSection], int]` | Fill the per-turn token budget in rank order; count what does not fit (no merge). |
+|  | `select` | `def select(snapshot, query, budget_tokens) -> SelectionResult` | Run the two stages and record the turn's counters on a copy of the snapshot. |
 | `scripts/agent/services/config_field_registry.py` | `ConfigFieldRegistry` | `class ConfigFieldRegistry` | A single entry in CONFIG_FIELD_REGISTRY. |
 |  | `registry_for` | `def registry_for(section_path) -> list[ConfigFieldRegistry]` | Return the hot-reloadable ConfigFieldRegistry entries for the given section path. |
 |  | `startup_only_for` | `def startup_only_for(section_path) -> list[ConfigFieldRegistry]` | Return the ConfigFieldRegistry entries the given section reads only at startup. |
@@ -146,7 +157,13 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_use_memory_layer` | `def validate_use_memory_layer(cfg) -> None` | Validate that use_memory_layer is a bool. |
 |  | `validate_memory_embed_enabled` | `def validate_memory_embed_enabled(cfg) -> None` | Validate that memory_embed_enabled is a bool. |
 |  | `validate_memory_embed_url` | `def validate_memory_embed_url(cfg) -> None` | Validate that memory_embed_url is a string. |
+|  | `validate_repository_context_enabled` | `def validate_repository_context_enabled(cfg) -> None` | Validate that repository_context_enabled is a bool. |
+|  | `validate_repository_context_sources` | `def validate_repository_context_sources(cfg) -> None` | Validate the source list: entry shape, path, authority, and duplicates. |
+|  | `validate_repository_context_max_files` | `def validate_repository_context_max_files(cfg) -> None` | Validate that repository_context_max_files is a non-negative int. |
+|  | `validate_repository_context_max_total_chars` | `def validate_repository_context_max_total_chars(cfg) -> None` | Validate that repository_context_max_total_chars is a non-negative int. |
+|  | `validate_repository_context_reload_behavior` | `def validate_repository_context_reload_behavior(cfg) -> None` | Validate that repository_context_reload_behavior is the approved value. |
 | `scripts/agent/services/context_view.py` | `budget_breakdown` | `def budget_breakdown(messages) -> ContextBudget` | Compute per-category character counts (system / history / tool_messages). |
+|  | `format_repository_context_status` | `def format_repository_context_status(ctx) -> str` | Return a one-line summary of the Repository Context aggregate state. |
 |  | `collect_context_state` | `def collect_context_state(ctx) -> ContextStateView` | Aggregate runtime context data for /context display. |
 | `scripts/agent/services/conversation_service.py` | `clear_conversation` | `async def clear_conversation(ctx, *, new_session) -> ConversationActionResult` | Reset in-memory conversation history to the system prompt and clear stats. |
 | `scripts/agent/services/db_maintenance_service.py` | `DbMaintenanceService` | `class DbMaintenanceService` | Wraps maintenance operations on session.sqlite only. |

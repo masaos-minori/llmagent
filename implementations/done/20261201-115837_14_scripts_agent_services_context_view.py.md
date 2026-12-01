@@ -38,8 +38,18 @@ the `/context` state assembly (REQ-004; Decision D1: the command handler prints,
 1. Add `format_repository_context_status` (new) after `_format_memory_status` at
    `scripts/agent/services/context_view.py:130`; it reads the row 10 accessor and returns a string of
    aggregate counts, with a disabled or empty form when the reference is `None`.
-2. In `collect_context_state` (`scripts/agent/services/context_view.py:155`), pass the result into the
-   `repo_status` (new) field added by row 30.
+   - Corrections (Step 3a, 2026-12-01, owner decision): the three forms are `disabled` when the section is
+     disabled, `enabled (not loaded)` when the section is enabled but no turn has run yet (the accessor
+     returns `None`), and `enabled (sources=<source_count>, chars=<aggregate_size>)` once a snapshot is held.
+     The enabled flag is read from `ctx.cfg.repository_context.repository_context_enabled`, not from the
+     snapshot, so a disabled section reports `disabled` even when an earlier snapshot is still held. The
+     value names the aggregate counters only, never a path, heading, content excerpt, or secret value.
+2. In `collect_context_state` (`scripts/agent/services/context_view.py:173`, 155 before this cycle added the
+   formatter above it), pass the result into the `repo_status` (new) field added by row 30.
+   - Blocker (Step 1 dependency order, 2026-12-01, owner decision): the plan's frozen order puts row 30 after
+     this row, so the field this step writes into does not exist yet and passing `repo_status=` would fail at
+     construction. The formatter landed in this cycle; the one-line pass-through is executed in row 30's cycle,
+     where the field is defined. Split landing, the same rule applied to row 8.
 
 ### Method
 - Follow the existing single-purpose formatter shape (`scripts/agent/services/context_view.py:130`) so the
@@ -79,10 +89,10 @@ Revert the commit; no persisted state is touched.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `format_repository_context_status` (new) and pass its value through `collect_context_state` | Pending | — | — | — |
-| 2 | Add the formatter case in `tests/agent/commands/test_cmd_context_refactor.py` | Pending | — | — | — |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | — |
-| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | Pending | — | — | — |
+| 1 | Add `format_repository_context_status` (new) and pass its value through `collect_context_state` | Completed | 20261201-180642 | 20261201-180642 | formatter landed; the pass-through waits for row 30's field because the plan's frozen order puts row 30 after this row Pass-through landed in row 30's cycle and is asserted by row 25's case. Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 2 | Add the formatter case in `tests/agent/commands/test_cmd_context_refactor.py` | Completed | 20261201-160745 | 20261201-160745 | three cases added (disabled, enabled-before-first-turn, counts-only); targeted run 77 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-180642 | 20261201-180642 | fast gates pass except the stale-manifest gate; full sequence at batch end Batch end 2026-12-01: full suite 17233 passed / 4 skipped / 0 failed; diff-cover 93% over 147 changed lines (fail-under 90); fast gates pass on the changed files; pre-commit clean; reference-table manifests and generated docs regenerated. |
+| 4 | Documentation: N/A — no `docs/` row in this Plan (amem009 owns it) | N/A | — | — | N/A: no docs/ row in this Plan (amem009 owns it) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

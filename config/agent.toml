@@ -100,6 +100,18 @@ memory_max_content_chars = 500
 memory_retention_days = 90
 memory_max_pinned = 10
 
+# ── Repository Context ────────────────────────────────────────────────────────
+# Owned keys: the read-only repository source list and its limits. BM25
+# parameters are constants owned by the selector, not configuration keys.
+# Shipped values are the dataclass defaults, so the section stays inert.
+# Entry shape: { path, required, authority, max_chars } as an inline table.
+
+repository_context_enabled = false
+repository_context_sources = []
+repository_context_max_files = 0
+repository_context_max_total_chars = 0
+repository_context_reload_behavior = "atomic_candidate"
+
 # ── Observability ─────────────────────────────────────────────────────────────
 
 otel_enabled = false
