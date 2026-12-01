@@ -86,13 +86,13 @@ N/A: this Plan's target file is itself the documentation change; no other docume
 
 ## Implementation steps
 1. **Phase 1: Rewrite Data Ownership and Persistence** (REQ-001; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`)
-   - [ ] Replace the paragraph at `:240` with the concise summary; keep the DB limitation and the audit-record evidence point; do not duplicate `Restart semantics`.
+   - [ ] Replace the paragraph at `:240` with the concise summary; keep the DB limitation and the audit-record evidence point; do not duplicate `Restart semantics` (`REQ-001`; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`).
 2. **Phase 2: Replace the risk bullet** (REQ-002; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`)
-   - [ ] Replace line 191 with the issue's given replacement wording.
+   - [ ] Replace line 191 with the issue's given replacement wording (`REQ-002`; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`).
 3. **Phase 3: Terminology and editorial pass** (REQ-003; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`)
-   - [ ] Apply the terminology and editorial fixes in the two edited passages; keep configuration keys and code identifiers exactly.
+   - [ ] Apply the terminology and editorial fixes in the two edited passages; keep configuration keys and code identifiers exactly (`REQ-003`; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`).
 4. **Phase 4: Verification and gate report** (REQ-004, REQ-005; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`)
-   - [ ] Run `T-001` searches, `T-002` consistency check, and the `T-003` checkers; report each result with the sentence-level mapping; stop and report if `Restart semantics` contradicts the new summary.
+   - [ ] Run `T-001` searches, `T-002` consistency check, and the `T-003` checkers; report each result with the sentence-level mapping; stop and report if `Restart semantics` contradicts the new summary (`REQ-004`, `REQ-005`; `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`).
 
 ### Release units
 N/A: no release unit
@@ -116,10 +116,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite Data Ownership and Persistence (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 2 | Phase 2: replace the risk bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 3 | Phase 3: terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 4 | Phase 4: verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
+| 1 | Phase 1: rewrite Data Ownership and Persistence (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
+| 2 | Phase 2: replace the risk bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
+| 3 | Phase 3: terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
+| 4 | Phase 4: verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +129,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | Doc Change | Pending | — | — |
+| implementations/20261201-212033_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1,2,3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -149,3 +149,5 @@ N/A: no release unit
 | REQ-003 | Required Changes | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | 3 | AC-003 | T-003 | Explicit in issue |
 | REQ-004 | Constraints | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | 4 | AC-004 | T-003 | Explicit in issue |
 | REQ-005 | Testing Expectations; gate categories confirmed from tool source (Step 2) | `docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md` | 4 | AC-003 | T-003 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-212033 -->

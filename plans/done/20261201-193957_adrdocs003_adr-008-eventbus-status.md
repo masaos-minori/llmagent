@@ -9,7 +9,7 @@ High
 ## Scope
 - **In-Scope**: the `eventbus.sqlite` cells of the Capacity monitoring row (line 109) and the Verification row (line 111), the Negative Consequences line (line 246), the Alternative C Reconsideration Conditions line (line 215), an audit of the other `transaction` occurrences in the ADR, and editorial fixes in the edited sections of `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`.
 - **Out-of-Scope**: capacity monitoring for the other five stores, running or changing the cited tests, changing the EventBus recovery policy, designing a distributed transaction, saga, or compensation framework, and changing the six-store separation decision or any invariant.
-- **Dependencies**: `N/A: none`. Sequencing note: this Plan blocks `adrdocs004` (ADR Index summary), which must be updated from the corrected source ADR. Related, not blocking: `issues/20261201-173301_dbdocs001_db-canonical-responsibility-model.md` also edits this ADR (wording and cross-references only); the edits touch different sentences and can be applied in either order.
+- **Dependencies**: `N/A: none`. Sequencing note: this Plan blocks `adrdocs004` (ADR Index summary), which must be updated from the corrected source ADR. Related, not blocking: `issues/done/20261201-173301_dbdocs001_db-canonical-responsibility-model.md` listed this ADR as a possible wording target, but its plan (`plans/20261201-192410_dbdocs001_db-canonical-responsibility-model.md`) concludes that ADR-008 needs no edit because its count statements already name the scope, so no edit-order conflict with this Plan remains (corrected during this pass from the Step 2 claim; the issue is archived).
 
 ## Background
 Line 109 says for `eventbus.sqlite`: "capacity signals defined by ADR-006 Decision Detail 20 (not yet implemented)". The ADR Index rows for ADR-006 INV-19 to INV-22 (lines 210-213) are `Confirmed`, including INV-22 (dedicated retention maintenance task; a critical disk shortage or retention-invariant failure makes readiness false), with evidence `tests/eventbus/test_eventbus_retention.py` and `tests/eventbus/test_eventbus_health.py::TestCapacityRetentionSignals` (the class exists at line 528 of the test file, checked in Step 2). Line 111 cites `tests/db/test_db_recovery.py::test_recover_eventbus_target_is_unsupported` (confirmed at test file line 630) and then says retention and capacity are Not verified, conflating the recovery prohibition with the verified retention/capacity evidence. Line 246 (Consequences) reads "Composite transactions become necessary" and line 215 (Alternative C) gives "composite transactions become necessary" as a reconsideration condition, which reads as an approved distributed-transaction mechanism while the ADR itself prohibits cross-store `ATTACH`, foreign keys, and transactions (ADR-008 INV-19, index line 220, `Partial`) and relies on per-DB transaction boundaries. All four cited test files exist (checked in Step 2).
@@ -89,13 +89,13 @@ N/A: this Plan's target file is itself the documentation change; no other docume
 
 ## Implementation steps
 1. **Phase 1: Rewrite the Capacity monitoring cell** (REQ-001; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`)
-   - [ ] Replace "not yet implemented" in the `eventbus.sqlite` cell at line 109 with the implemented-state statement; keep the other five cells unchanged.
+   - [ ] Replace "not yet implemented" in the `eventbus.sqlite` cell at line 109 with the implemented-state statement; keep the other five cells unchanged (`REQ-001`; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`).
 2. **Phase 2: Rewrite the Verification cell** (REQ-002; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`)
-   - [ ] Separate the evidence by concern (recovery prohibition, retention and purge, replay floor, capacity and readiness) and state that ADR-006 owns the EventBus retention and capacity contract; keep the 7-column row.
+   - [ ] Separate the evidence by concern (recovery prohibition, retention and purge, replay floor, capacity and readiness) and state that ADR-006 owns the EventBus retention and capacity contract; keep the 7-column row (`REQ-002`; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`).
 3. **Phase 3: Reword the transaction statements** (REQ-003, REQ-004; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`)
-   - [ ] Replace line 246 and the line-215 reconsideration condition with the issue's wordings.
+   - [ ] Replace line 246 and the line-215 reconsideration condition with the issue's wordings (`REQ-003`, `REQ-004`; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`).
 4. **Phase 4: Conflation audit and editorial pass** (REQ-005, REQ-006; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`)
-   - [ ] Audit the other `transaction` occurrences for database-transaction/business-operation conflation; fix only editorial conflation.
+   - [ ] Audit the other `transaction` occurrences for database-transaction/business-operation conflation; fix only editorial conflation (`REQ-005`, `REQ-006`; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`).
    - [ ] Fix spelling, punctuation, capitalization, and article usage in the edited sections; unify the terminology.
 5. **Phase 5: Verification and gate report** (REQ-007; `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`)
    - [ ] Run `T-001` searches, `T-002` comparison, `T-003` path confirmation, and the `T-004` checkers; report each result, including the sentence-level mapping for the `## Decision` cells; stop and report if the preservation gate requires an approval for the added test citations.
@@ -123,10 +123,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite the Capacity monitoring cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
-| 2 | Phase 2: rewrite the Verification cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
-| 3 | Phase 3: reword the transaction statements (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
-| 4 | Phase 4: conflation audit and editorial pass (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
+| 1 | Phase 1: rewrite the Capacity monitoring cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
+| 2 | Phase 2: rewrite the Verification cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
+| 3 | Phase 3: reword the transaction statements (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
+| 4 | Phase 4: conflation audit and editorial pass (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
 | 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
 
 ### Blocker Log
@@ -137,7 +137,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | Doc Change | Pending | — | — |
+| implementations/20261201-211212_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1,2,3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -159,3 +159,5 @@ N/A: no release unit
 | REQ-005 | Required Changes; occurrence audit completed in Step 2 | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | 4 | AC-004 | T-001 | Confirmed by repository evidence |
 | REQ-006 | Required Changes | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | 4 | AC-003 | T-004 | Explicit in issue |
 | REQ-007 | Constraints; gate categories confirmed from tool source (Step 2) | `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` | 5 | AC-005, AC-006, AC-007 | T-004 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-211212 -->

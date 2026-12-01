@@ -83,7 +83,7 @@ N/A: this Plan's target file is itself the documentation change; no other docume
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether the apparent line-break defect in a generated section comes from the file or from `tools/generate_adr_authority.py` | None remaining: `render_intentional_cycles` (`tools/generate_adr_authority.py:144-165`) documents joining both directions' notes with ` | ` for reference-only pairs, and `--check` passes (exit 0, no drift, 2026-12-01), so the file equals the generator output — the behavior is generator format, not file corruption | Resolved from tool source and the `--check` run in Step 2; deferred per the issue if it is treated as a formatting defect | False |
-| UNK-02 | Whether the summary lines are in the manual part or in a generated block | None remaining: guard comments found only at `:72-91,101-134,140-153`; lines 257, 258, 262 are in the hand-written Pipeline Mapping Summary (`generate_adr_authority.py` docstring `:24-25`) | Resolved in Step 2; re-check guard comments before editing per the issue's instruction | False |
+| UNK-02 | Whether the summary lines are in the manual part or in a generated block | None remaining: guard comments found only at `:72-91,101-134,140-153`; lines 257, 258, 262 are in the hand-written Pipeline Mapping Summary (`generate_adr_authority.py` docstring `:22-25`; re-read in the procedure pass) | Resolved in Step 2; re-check guard comments before editing per the issue's instruction | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -95,14 +95,14 @@ N/A: this Plan's target file is itself the documentation change; no other docume
 
 ## Implementation steps
 1. **Phase 0: Pre-edit guard check** (REQ-006; `docs/10_adr/adr_01_index.md`)
-   - [ ] Check the guard comments around lines 257, 258, 262; stop and report if any needed line lies inside a generated block.
+   - [ ] Check the guard comments around lines 257, 258, 262; stop and report if any needed line lies inside a generated block (`REQ-006`; `docs/10_adr/adr_01_index.md`).
 2. **Phase 1: Rewrite the three summary lines** (REQ-001, REQ-002, REQ-003; `docs/10_adr/adr_01_index.md`)
-   - [ ] Rewrite lines 257, 258, 262 as specified, expanding every affected range to individual IDs.
+   - [ ] Rewrite lines 257, 258, 262 as specified, expanding every affected range to individual IDs (`REQ-001`, `REQ-002`, `REQ-003`; `docs/10_adr/adr_01_index.md`).
 3. **Phase 2: Matrix comparison and editorial pass** (REQ-004, REQ-005; `docs/10_adr/adr_01_index.md`)
-   - [ ] Compare each affected ID with its matrix row (T-001); confirm one classification per ID; change a matrix row only for a direct typo (none found in Step 2).
+   - [ ] Compare each affected ID with its matrix row (T-001); confirm one classification per ID; change a matrix row only for a direct typo (none found in Step 2) (`REQ-004`; `docs/10_adr/adr_01_index.md`).
    - [ ] Editorial fixes in the manually maintained summary only.
 4. **Phase 3: Verification** (REQ-006; `docs/10_adr/adr_01_index.md`)
-   - [ ] Run `T-002` diff inspection, `T-003` checkers, and `T-004` guard check; report each result.
+   - [ ] Run `T-002` diff inspection, `T-003` checkers, and `T-004` guard check; report each result (`REQ-006`; `docs/10_adr/adr_01_index.md`).
 
 ### Release units
 N/A: no release unit
@@ -126,10 +126,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 0: pre-edit guard check (`docs/10_adr/adr_01_index.md`) | Pending | — | — | |
-| 2 | Phase 1: rewrite the three summary lines (`docs/10_adr/adr_01_index.md`) | Pending | — | — | |
-| 3 | Phase 2: matrix comparison and editorial pass (`docs/10_adr/adr_01_index.md`) | Pending | — | — | |
-| 4 | Phase 3: verification (`docs/10_adr/adr_01_index.md`) | Pending | — | — | |
+| 1 | Phase 0: pre-edit guard check (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
+| 2 | Phase 1: rewrite the three summary lines (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
+| 3 | Phase 2: matrix comparison and editorial pass (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
+| 4 | Phase 3: verification (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +139,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | Doc Change | Pending | — | — |
+| implementations/20261201-211650_01_docs_10_adr_adr_01_index.md.md | 1,2,3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -160,3 +160,5 @@ N/A: no release unit
 | REQ-004 | Required Changes; Step 2 audit found no matrix-row typo | `docs/10_adr/adr_01_index.md` | 3 | AC-003 | T-001 | Confirmed by repository evidence |
 | REQ-005 | Required Changes | `docs/10_adr/adr_01_index.md` | 3 | AC-003 | T-001 | Explicit in issue |
 | REQ-006 | Constraints; guard blocks and check-mode gate confirmed (Step 2) | `docs/10_adr/adr_01_index.md` | 1, 4 | AC-004, AC-005 | T-002, T-003, T-004 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-211650 -->

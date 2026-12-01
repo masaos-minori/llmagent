@@ -83,13 +83,13 @@ N/A: this Plan's target file is itself the documentation change; no other docume
 
 ## Implementation steps
 1. **Phase 1: Rewrite Decision Detail 18** (REQ-001, REQ-002; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
-   - [ ] Replace the last sentence of Decision Detail 18 with the approved contract; each sentence traceable to line 361, INV-19, or Decision Detail 19.
+   - [ ] Replace the last sentence of Decision Detail 18 with the approved contract; each sentence traceable to line 361, INV-19, or Decision Detail 19 (`REQ-001`, `REQ-002`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
 2. **Phase 2: Replace the Review Trigger** (REQ-003; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
-   - [ ] Replace the line at `:334` with the future-change trigger, keeping the retention-rules/capacity-thresholds part.
+   - [ ] Replace the line at `:334` with the future-change trigger, keeping the retention-rules/capacity-thresholds part (`REQ-003`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
 3. **Phase 3: Fill Known Deviations** (REQ-004; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
-   - [ ] Add the issue's "Not applicable." text under the heading at `:320` as a prose paragraph.
+   - [ ] Add the issue's "Not applicable." text under the heading at `:320` as a prose paragraph (`REQ-004`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
 4. **Phase 4: Editorial pass** (REQ-005; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
-   - [ ] Fix spelling, punctuation, capitalization, and hyphenation in the edited passages; unify `retention participant` / `retention-participant registry` usage.
+   - [ ] Fix spelling, punctuation, capitalization, and hyphenation in the edited passages; unify `retention participant` / `retention-participant registry` usage (`REQ-005`; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`).
 5. **Phase 5: Verification and gate report** (REQ-006; `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`)
    - [ ] Run `T-001` searches, `T-002` comparison, and the `T-003` checkers; report each result; stop and report if `tools/check_adr_preservation.py` requires an approval for the Known Deviations addition.
 
@@ -115,10 +115,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite Decision Detail 18 (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
-| 2 | Phase 2: replace the Review Trigger (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
-| 3 | Phase 3: fill Known Deviations (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
-| 4 | Phase 4: editorial pass (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
+| 1 | Phase 1: rewrite Decision Detail 18 (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
+| 2 | Phase 2: replace the Review Trigger (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
+| 3 | Phase 3: fill Known Deviations (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
+| 4 | Phase 4: editorial pass (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
 | 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
 
 ### Blocker Log
@@ -129,7 +129,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | Doc Change | Pending | — | — |
+| implementations/20261201-210404_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1,2,3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -150,3 +150,5 @@ N/A: no release unit
 | REQ-004 | Implementation Intent; empty `## Known Deviations` at `:320`, prose form examples (Step 2/6) | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 3 | AC-004 | T-003 | Confirmed by repository evidence |
 | REQ-005 | Required Changes | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 4 | AC-006 | T-003 | Explicit in issue |
 | REQ-006 | Constraints; tool-source gate behavior confirmed (Step 6) | `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` | 5 | AC-006 | T-003 | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261201-210404 -->
