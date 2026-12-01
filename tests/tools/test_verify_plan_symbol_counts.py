@@ -136,7 +136,9 @@ def test_unnamed_measured_file_is_a_finding(tmp_path: Path, measured: Path) -> N
 def test_file_covered_by_basename_or_aggregate_is_not_a_finding(
     tmp_path: Path, measured: Path
 ) -> None:
-    by_basename = _plan(tmp_path, "| `MemoryType` | 2 | — | — | `enums.py` and `models.py` |")
+    by_basename = _plan(
+        tmp_path, "| `MemoryType` | 2 | — | — | `enums.py` and `models.py` |"
+    )
     assert _run(by_basename, "scripts").returncode == 0
 
     by_aggregate = _plan(
