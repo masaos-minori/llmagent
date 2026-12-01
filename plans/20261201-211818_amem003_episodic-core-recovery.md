@@ -43,9 +43,8 @@ existing file, states a concrete modification, cites checkable repository eviden
 Requirement or Acceptance criterion defined in this Plan; no path appears in both `Implementation
 Target Files` and `Reference Files`. Step 8 checks at this revision:
 `tools/audit_plan_target_paths.py` 0 findings, `tools/check_plan_target_overlaps.py` no findings,
-`tools/check_workitem_structure.py` no findings, `tools/check_evidence_freshness.py` 83 cited files
-unchanged at revision `578988668a06b433bf829c22124306c96e7840bc` (the source issue is reported
-`uncommitted` because it is archived in this cycle), and
+`tools/check_workitem_structure.py` no findings, `tools/check_evidence_freshness.py` 84 cited files
+unchanged at revision `72b64ed73e8614948f02fe87c078a12ac56f8483`, and
 `tools/check_plan_target_rows.py` 49 rows with 13 companion test rows, 36 documents to generate.
 Rows are ordered by implementation sequence and `Implementation steps` cites them in that 1-indexed order.
 
@@ -392,12 +391,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261127-085931_amem003_episodic-core-recovery.md`
+- **Source issue**: `issues/done/20261127-085931_amem003_episodic-core-recovery.md` (archived by this cycle)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261201-211818
-- **Evidence revision**: 578988668a06b433bf829c22124306c96e7840bc
+- **Evidence revision**: 72b64ed73e8614948f02fe87c078a12ac56f8483
 - **Related target files**: `scripts/db/schema_sql.py`, `scripts/db/create_schema.py`, `tools/check_db_separation.py`, `config/agent.toml`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `scripts/agent/factory.py`, `scripts/agent/memory/enums.py`, `scripts/agent/memory/models.py`, `scripts/agent/memory/mapper.py`, `scripts/agent/memory/extract.py`, `scripts/agent/memory/sql_constants.py`, `scripts/agent/memory/write_ops.py`, `scripts/agent/memory/store.py`, `scripts/agent/memory/ingestion.py`, `scripts/agent/memory/fts_query.py`, `scripts/agent/memory/rrf.py`, `scripts/agent/memory/scoring.py`, `scripts/agent/memory/retriever.py`, `scripts/agent/memory/snippet_filter.py`, `scripts/agent/memory/injection.py`, `scripts/db/session_consistency.py`, `scripts/db/recovery.py`, `scripts/db/rotation.py`, `scripts/db/recovery_verification.py`, `tests/db/test_create_schema.py`, `tests/db/test_schema_validation_per_database.py`, `tests/db/test_db_store_impl.py`, `tests/db/test_session_consistency.py`, `tests/db/test_recovery_drill.py`, `tests/db/test_db_maintenance.py`, `tests/integration/test_session_recovery.py`, `tests/deploy/test_init_db_schema_gate.py`, `deploy/init_db.sh`, `tests/agent/test_config_dataclasses.py`, `tests/agent/test_config_builders.py`, `tests/agent/services/test_config_reload_parity.py`, `tests/agent/test_agent_factory.py`, `tests/agent/test_session_memory_boundary.py`, `tests/agent/memory/test_mapper.py`, `tests/agent/memory/test_memory_docs_examples.py`, `tests/agent/memory/test_memory_extract.py`, `tests/agent/memory/test_memory_layer.py`, `tests/agent/memory/test_memory_store.py`, `tests/agent/memory/test_memory_retriever.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/memory/test_snippet_filter.py`
 
 ### Requirement Traceability
