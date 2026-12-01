@@ -225,6 +225,7 @@ def test_list_json_reports_every_field(
         "source_issue": "issues/20261101-100000_aaa001_alpha.md",
         "source_plan": "",
         "freeze": "Frozen",
+        "release_unit": "",
     }
 
 
@@ -542,3 +543,369 @@ def test_trace_does_not_loop_on_a_cyclic_reference(
         "## Goal\nx\n\n## Traceability\n- **Source issue**: plans/20261107-100000_a.md\n",
     )
     assert _trace(repo, capsys, "plans/20261107-100000_a.md")
+
+
+ORDER_PLAN = "plans/20261201-000000_order_plan.md"
+ORDER_PLAN_TEXT = (
+    "## Implementation steps\n"
+    "1. **Phase 1: first**\n"
+    "   - [ ] change one (`REQ-001`; `tools/one.py`)\n"
+    "2. **Phase 2: second**\n"
+    "   - [ ] change two (`REQ-002`; `tools/two.py`, `tools/three.py`)\n"
+)
+
+
+def _order_procedure(
+    plan: str,
+    target: str,
+    *,
+    status: str = "Pending",
+    notes: str = "",
+    unit: str | None = None,
+) -> str:
+    scope = f"## Scope\n**Release unit**: {unit}\n\n" if unit else ""
+    return (
+        f"## Goal\nChange {target}.\n\n{scope}"
+        "## Execution Status\n\n"
+        "### Execution Status\n"
+        "| Step | Description | Status | Started | Completed | Notes |\n"
+        "|------|-------------|--------|---------|-----------|-------|\n"
+        f"| 1 | do it | {status} | — | — | {notes} |\n\n"
+        "## Traceability\n"
+        f"- **Source plan**: {plan}\n"
+        f"- **Related target files**: {target}\n"
+    )
+
+
+@pytest.fixture
+def order_repo(repo: Path) -> Path:
+    _write(repo, ORDER_PLAN, ORDER_PLAN_TEXT)
+    procedures = {
+        "20261201-000001_01_tools_one.py.md": ("tools/one.py", "", "unit-a"),
+        "20261201-000001_02_tools_two.py.md": ("tools/two.py", "", "unit-a"),
+        "20261201-000001_03_tools_three.py.md": (
+            "tools/three.py",
+            "Gated: plans/x.md phase all - why",
+            None,
+        ),
+        "20261201-000001_04_tools_other.py.md": ("tools/other.py", "", None),
+    }
+    for name, (target, notes, unit) in procedures.items():
+        _write(
+            repo,
+            f"implementations/{name}",
+            _order_procedure(ORDER_PLAN, target, notes=notes, unit=unit),
+        )
+    _write(
+        repo,
+        "implementations/20261201-000001_05_foreign.md",
+        _order_procedure("plans/other_plan.md", "tools/one.py"),
+    )
+    return repo
+
+
+def _run(
+    repo: Path, capsys: pytest.CaptureFixture[str], *args: str
+) -> tuple[int, str, str]:
+    code = vw.main([*args, "--root", str(repo)])
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+def test_list_status_keeps_a_substring_match_and_drops_issues(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, _ = _run(order_repo, capsys, "list", "--status", "Pending")
+
+    assert code == 0
+    paths = _paths(out.splitlines())
+    assert "implementations/20261201-000001_01_tools_one.py.md" in paths
+    assert "plans/20261102-110000_plan.md" in paths
+    assert not any(path.startswith("issues/") for path in paths)
+    assert "implementations/20261103-120000_01_scripts_alpha.py.md" not in paths
+
+
+def test_list_status_combines_with_kind_and_dir(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(
+        order_repo,
+        "implementations/done/20260901-000000_01_tools_done.py.md",
+        _order_procedure("plans/z.md", "tools/done.py", status="Completed"),
+    )
+
+    _, out, _ = _run(
+        order_repo,
+        capsys,
+        "list",
+        "--kind",
+        "implementation-procedure",
+        "--dir",
+        "all",
+        "--status",
+        "Completed",
+    )
+
+    assert _paths(out.splitlines()) == [
+        "implementations/20261103-120000_01_scripts_alpha.py.md",
+        "implementations/done/20260901-000000_01_tools_done.py.md",
+    ]
+
+
+def test_list_priority_ignores_case_and_drops_procedures(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(order_repo, capsys, "list", "--priority", "high")
+
+    assert _paths(out.splitlines()) == ["issues/20261101-100000_aaa001_alpha.md"]
+
+
+def test_list_json_reports_the_release_unit_of_a_procedure(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(
+        order_repo,
+        capsys,
+        "list",
+        "--kind",
+        "implementation-procedure",
+        "--prefix",
+        "20261201-000001_0",
+        "--format",
+        "json",
+    )
+
+    units = {
+        item["path"].rsplit("_", 1)[-1]: item["release_unit"]
+        for item in orjson.loads(out)
+    }
+    assert units["one.py.md"] == "unit-a"
+    assert units["other.py.md"] == ""
+
+
+def test_list_by_unit_groups_procedures_under_a_unit_line(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = (
+        "list",
+        "--kind",
+        "implementation-procedure",
+        "--prefix",
+        "20261201-000001_0",
+    )
+
+    _, plain, _ = _run(order_repo, capsys, *args)
+    _, grouped, _ = _run(order_repo, capsys, *args, "--by-unit")
+
+    assert "Unit:" not in plain
+    lines = grouped.splitlines()
+    index = lines.index(f"Unit: unit-a ({ORDER_PLAN})")
+    assert lines[index + 1].startswith("  implementations/20261201-000001_01_")
+    assert lines[index + 2].startswith("  implementations/20261201-000001_02_")
+    assert any(line.startswith("implementations/20261201-000001_03_") for line in lines)
+
+
+def test_show_execution_status_ends_with_the_release_unit_of_a_procedure(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with_unit = "implementations/20261201-000001_01_tools_one.py.md"
+    without = "implementations/20261201-000001_04_tools_other.py.md"
+
+    _, out, _ = _run(
+        order_repo, capsys, "show", with_unit, "--section", "Execution Status"
+    )
+    _, plain, _ = _run(
+        order_repo, capsys, "show", without, "--section", "Execution Status"
+    )
+
+    assert out.splitlines()[-1] == "Release unit: unit-a"
+    assert "Release unit" not in plain
+
+
+def test_order_lists_procedures_by_phase_with_gated_and_unmatched_markers(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, err = _run(order_repo, capsys, "order", ORDER_PLAN)
+
+    assert code == 0
+    assert out.splitlines() == [
+        f"Plan: {ORDER_PLAN}",
+        "  Phase 1",
+        "    implementations/20261201-000001_01_tools_one.py.md [Pending]",
+        "  Phase 2",
+        "    implementations/20261201-000001_02_tools_two.py.md [Pending]",
+        "    implementations/20261201-000001_03_tools_three.py.md [Pending] [gated]",
+        "  Phase (unmatched)",
+        "    implementations/20261201-000001_04_tools_other.py.md [Pending]",
+    ]
+    assert err.splitlines() == [
+        "WARNING: no Plan step cites implementations/20261201-000001_04_tools_other.py.md"
+    ]
+
+
+def test_order_finds_an_archived_plan_by_its_open_path(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (order_repo / ORDER_PLAN).rename(order_repo / "plans/done" / Path(ORDER_PLAN).name)
+
+    code, out, _ = _run(order_repo, capsys, "order", ORDER_PLAN)
+
+    assert code == 0
+    assert "  Phase 1" in out.splitlines()
+
+
+def test_order_reports_a_plan_without_procedures(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = "plans/20261201-000009_empty_plan.md"
+    _write(repo, empty, ORDER_PLAN_TEXT)
+
+    code, out, _ = _run(repo, capsys, "order", empty)
+
+    assert code == 0
+    assert out.strip() == f"No procedures found for plan {empty}"
+
+
+def test_order_of_a_missing_plan_is_reported_as_missing(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out, err = _run(repo, capsys, "order", "plans/absent.md")
+
+    assert code == vw.EXIT_MISSING
+    assert out == ""
+    assert "plan not found" in err
+
+
+def test_order_json_returns_the_phases_with_their_procedures(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(order_repo, capsys, "order", ORDER_PLAN, "--format", "json")
+
+    payload = orjson.loads(out)
+    assert payload["plan"] == ORDER_PLAN
+    assert [phase["phase"] for phase in payload["phases"]] == [1, 2, "unmatched"]
+    gated = [row for phase in payload["phases"] for row in phase["procedures"]]
+    assert [row["gated"] for row in gated] == [False, False, True, False]
+
+
+def test_show_several_paths_and_sections_prints_each_behind_a_header(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "implementations/20261201-000001_01_tools_one.py.md"
+    second = "implementations/20261201-000001_02_tools_two.py.md"
+
+    code, out, _ = _run(
+        order_repo,
+        capsys,
+        "show",
+        first,
+        second,
+        "--section",
+        "Goal",
+        "--section",
+        "Scope",
+    )
+
+    assert code == 0
+    headers = [line for line in out.splitlines() if line.startswith("== ")]
+    assert headers == [
+        f"== {first} :: Goal",
+        f"== {first} :: Scope",
+        f"== {second} :: Goal",
+        f"== {second} :: Scope",
+    ]
+
+
+def test_show_reports_a_missing_file_and_still_prints_the_others(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "implementations/20261201-000001_01_tools_one.py.md"
+
+    code, out, err = _run(
+        order_repo,
+        capsys,
+        "show",
+        first,
+        "implementations/absent.md",
+        "--section",
+        "Goal",
+    )
+
+    assert code == vw.EXIT_MISSING
+    assert "Change tools/one.py." in out
+    assert "file not found: implementations/absent.md" in err
+
+
+def test_show_a_missing_section_exits_with_the_section_code(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "implementations/20261201-000001_01_tools_one.py.md"
+
+    code, out, err = _run(
+        order_repo, capsys, "show", first, "--section", "Goal", "--section", "Nope"
+    )
+
+    assert code == vw.EXIT_NO_SECTION
+    assert "Change tools/one.py." in out
+    assert "section not found: Nope" in err
+
+
+def test_show_several_paths_in_json_is_a_list_and_one_path_is_an_object(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = "implementations/20261201-000001_01_tools_one.py.md"
+    second = "implementations/20261201-000001_02_tools_two.py.md"
+
+    _, many, _ = _run(
+        order_repo,
+        capsys,
+        "show",
+        first,
+        second,
+        "--section",
+        "Goal",
+        "--format",
+        "json",
+    )
+    _, single, _ = _run(
+        order_repo, capsys, "show", first, "--section", "Goal", "--format", "json"
+    )
+
+    assert [item["path"] for item in orjson.loads(many)] == [first, second]
+    assert orjson.loads(single)["path"] == first
+
+
+def test_show_with_one_path_and_one_section_has_no_header(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, out, _ = _run(
+        order_repo,
+        capsys,
+        "show",
+        "implementations/20261201-000001_01_tools_one.py.md",
+        "--section",
+        "Goal",
+    )
+
+    assert out == "Change tools/one.py.\n"
+
+
+def test_the_new_commands_never_modify_the_tree(
+    order_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _snapshot(order_repo)
+    for args in (
+        ["order", ORDER_PLAN],
+        ["order", ORDER_PLAN, "--format", "json"],
+        ["list", "--status", "Pending", "--by-unit"],
+        [
+            "show",
+            "implementations/20261201-000001_01_tools_one.py.md",
+            "implementations/20261201-000001_02_tools_two.py.md",
+            "--section",
+            "Goal",
+        ],
+    ):
+        vw.main([*args, "--root", str(order_repo)])
+    capsys.readouterr()
+    assert _snapshot(order_repo) == before

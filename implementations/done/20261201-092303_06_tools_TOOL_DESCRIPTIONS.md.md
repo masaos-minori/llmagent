@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-094404 | 20261201-095156 | Files: tools/TOOL_DESCRIPTIONS.md Stale check clean; two view_workitem rows updated, Shared base row added |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Completed | 20261201-095156 | 20261201-095156 | check_tool_descriptions_sync pass, find_tool lists the rows, run_validation_gates: no failure from this file; docs-only checkers replace tests |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

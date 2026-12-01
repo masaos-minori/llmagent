@@ -68,9 +68,9 @@ N/A: revert the commit; the new module stays unused.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the existing stage-tool tests unchanged and the before/after output comparison per Validation plan | Pending | — | — | No test edit: the existing tests are the check |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-094004 | 20261201-094047 | Files: tools/manage_workitem_stage.py Stale check clean; 8 private names removed, helpers imported |
+| 2 | Run the existing stage-tool tests unchanged and the before/after output comparison per Validation plan | Completed | 20261201-094047 | 20261201-094047 | No test edit: the existing tests are the check No test edit; 198 existing stage-tool, batch-close, status-update and helper tests pass; live-Plan output identical to HEAD version (stdout and stderr) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-094047 | 20261201-095156 | ruff, mypy, bandit, module size (28672 B -> 26018 B) pass; awaiting end-of-batch full suite End-of-batch full suite 17098 passed, 4 skipped (-n logical, repo_scan deselected); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -66,9 +66,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-093928 | 20261201-093950 | Files: tests/tools/test_workitem_plan_order.py Stale check clean (sibling-resolved names) |
+| 2 | Run the new tests and the test-taxonomy gate per Validation plan | Completed | 20261201-093950 | 20261201-093950 | 15 passed (default order and -p no:randomly); taxonomy gate run |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-093950 | 20261201-095156 | ruff, mypy pass; awaiting end-of-batch full suite End-of-batch full suite 17098 passed, 4 skipped (-n logical, repo_scan deselected); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

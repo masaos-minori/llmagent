@@ -81,10 +81,10 @@ Revert the commit. The change is additive; the helper module (seq 01) and the st
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are the next procedure (seq 05) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-tree comparison | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is a later procedure (seq 06) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-094047 | 20261201-094248 | Files: tools/view_workitem.py Stale check clean; list filters, --by-unit, release_unit, order, multi show added |
+| 2 | Add or update tests per Validation plan | N/A | — | 20261201-094248 | Tests are the next procedure (seq 05) N/A: tests are procedure seq 05 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the live-tree comparison | Completed | 20261201-094248 | 20261201-095156 | ruff, mypy, bandit, module size (22774 B of 24576 B) pass; live-tree comparison: --status sets for plan and procedure x Pending/In Progress/Completed equal to the stage tool, order output identical; awaiting end-of-batch full suite End-of-batch full suite 17098 passed, 4 skipped (-n logical, repo_scan deselected); diff-cover: no lines with coverage information (no scripts/ change), N/A |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | 20261201-094248 | Documentation is a later procedure (seq 06) N/A: tool docs are procedure seq 06; no docs/00_index.md mapping |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

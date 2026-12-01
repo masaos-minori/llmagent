@@ -68,9 +68,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the updated test module and the test-taxonomy gate per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261201-094248 | 20261201-094404 | Files: tests/tools/test_view_workitem.py Stale check clean; 17 tests added, JSON key-set test updated by the release_unit key only |
+| 2 | Run the updated test module and the test-taxonomy gate per Validation plan | Completed | 20261201-094404 | 20261201-094404 | 49 passed (default and -p no:randomly order); taxonomy gate: no findings |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261201-094404 | 20261201-095156 | ruff, mypy pass; awaiting end-of-batch full suite End-of-batch full suite 17098 passed, 4 skipped (-n logical, repo_scan deselected); diff-cover: no lines with coverage information (no scripts/ change), N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

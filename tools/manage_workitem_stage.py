@@ -66,7 +66,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 import time
 from collections.abc import Callable
@@ -79,11 +78,14 @@ if __package__ in (None, ""):
 from typing import TYPE_CHECKING
 
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
-from tools._workitem_fields import (
-    freeze_status,
-    related_target_files,
-    release_unit,
-    source_plan,
+from tools._workitem_fields import freeze_status, release_unit
+from tools._workitem_plan_order import (
+    NO_PHASE,
+    normalize_plan_path,
+    order_procedures,
+    procedure_is_gated,
+    resolve_plan_file,
+    source_plan_path,
 )
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
@@ -548,87 +550,21 @@ def cmd_detect_stale(args):
     return 0
 
 
-_PHASE_LINE_RE = re.compile(r"^(\d+)\.\s")
-_NO_PHASE = float("inf")
-
-
-def _plan_phase_map(plan_text: str) -> list[tuple[int, str]]:
-    """Return `(phase number, item text)` for each `## Implementation steps` item.
-
-    An item opens at a line starting `N. ` and runs through its sub-bullets.
-    """
-    match = re.search(r"(?m)^## Implementation steps\s*$", plan_text)
-    if match is None:
-        return []
-    following = re.compile(r"(?m)^## ").search(plan_text, match.end())
-    section = plan_text[match.end() : following.start() if following else None]
-    phases: list[tuple[int, list[str]]] = []
-    for line in section.splitlines():
-        opener = _PHASE_LINE_RE.match(line)
-        if opener is not None:
-            phases.append((int(opener.group(1)), [line]))
-        elif phases:
-            phases[-1][1].append(line)
-    return [(number, "\n".join(lines)) for number, lines in phases]
-
-
-def _phase_of_targets(targets: list[str], phases: list[tuple[int, str]]) -> int | float:
-    """Return the first Plan phase citing any of `targets`, or `_NO_PHASE`."""
-    for number, text in phases:
-        for target in targets:
-            if re.search(rf"(?<![\w/.-]){re.escape(target)}(?![\w/-])", text):
-                return number
-    return _NO_PHASE
-
-
-def _normalize_plan_path(path: str) -> str:
-    """Treat `plans/done/x.md` and `plans/x.md` as the same Plan."""
-    return path.replace("plans/done/", "plans/", 1)
-
-
-def _resolve_plan_file(plan_arg: str) -> Path | None:
-    """Return the Plan file at `plan_arg`, or its `plans/` / `plans/done/` twin."""
-    plan = Path(plan_arg)
-    if plan.is_file():
-        return plan
-    normalized = _normalize_plan_path(plan.as_posix())
-    for candidate in (Path(normalized), Path(normalized).parent / "done" / plan.name):
-        if candidate.is_file():
-            return candidate
-    return None
-
-
-def _procedure_is_gated(content: str) -> bool:
-    rows = parse_execution_status_rows(content) or []
-    return any(row.get("Notes", "").startswith("Gated:") for row in rows)
-
-
-def _source_plan_path(content: str) -> str | None:
-    """Return the normalized `**Source plan**` path, or None when absent or `N/A`."""
-    value = source_plan(content)
-    return None if value is None else _normalize_plan_path(value)
-
-
 def cmd_list_order(args):
     """List the procedures of one Plan grouped by Plan phase order (read-only)."""
-    plan = _resolve_plan_file(args.plan)
+    plan = resolve_plan_file(args.plan)
     if plan is None:
         print(f"ERROR: plan not found: {args.plan}", file=sys.stderr)
         return 1
-    plan_key = _normalize_plan_path(plan.as_posix())
-    phases = _plan_phase_map(plan.read_text(encoding="utf-8"))
-
-    entries: list[tuple[int | float, int, Path, str]] = []
-    for fpath in _get_workitem_files("implementation-procedure"):
-        content = fpath.read_text(encoding="utf-8")
-        source = source_plan(content)
-        if source is None or _normalize_plan_path(source) != plan_key:
-            continue
-        related = (related_target_files(content) or "").replace("`", "")
-        targets = [item.strip() for item in related.split(",") if item.strip()]
-        seq_match = re.match(r"\d{8}-\d{6}_(\d+)_", fpath.name)
-        seq = int(seq_match.group(1)) if seq_match else 0
-        entries.append((_phase_of_targets(targets, phases), seq, fpath, content))
+    procedures = [
+        (fpath, fpath.read_text(encoding="utf-8"))
+        for fpath in _get_workitem_files("implementation-procedure")
+    ]
+    entries = order_procedures(
+        normalize_plan_path(plan.as_posix()),
+        plan.read_text(encoding="utf-8"),
+        procedures,
+    )
 
     if not entries:
         print(f"No procedures found for plan {args.plan}")
@@ -636,15 +572,17 @@ def cmd_list_order(args):
 
     print(f"Plan: {args.plan}")
     current: int | float | None = None
-    for phase, _seq, fpath, content in sorted(entries, key=lambda e: (e[0], e[1])):
-        if phase != current:
-            current = phase
-            print("  Phase (unmatched)" if phase == _NO_PHASE else f"  Phase {phase}")
-        status = _get_status_from_file(fpath) or "no status"
-        gated = " [gated]" if _procedure_is_gated(content) else ""
-        print(f"    {fpath} [{status}]{gated}")
-        if phase == _NO_PHASE:
-            print(f"WARNING: no Plan step cites {fpath}", file=sys.stderr)
+    for entry in entries:
+        if entry.phase != current:
+            current = entry.phase
+            print(
+                "  Phase (unmatched)" if current == NO_PHASE else f"  Phase {current}"
+            )
+        status = _get_status_from_file(entry.path) or "no status"
+        gated = " [gated]" if procedure_is_gated(entry.content) else ""
+        print(f"    {entry.path} [{status}]{gated}")
+        if entry.phase == NO_PHASE:
+            print(f"WARNING: no Plan step cites {entry.path}", file=sys.stderr)
     return 0
 
 
@@ -673,7 +611,7 @@ def cmd_list(args):
                 content = fpath.read_text(encoding="utf-8")
                 unit = release_unit(content)
                 if unit is not None:
-                    unit_key = (_source_plan_path(content) or "N/A", unit)
+                    unit_key = (source_plan_path(content) or "N/A", unit)
             results.setdefault(status, []).append((fpath, kind, unit_key))
 
     if not results:

@@ -8,17 +8,24 @@ It never writes a file and never runs `git`.
 Usage:
     python tools/view_workitem.py list [--kind {issue,plan,implementation-procedure}]...
         [--dir {open,done,all}] [--prefix YYYYMMDD[-HHMMSS]] [--since YYYYMMDD]
-        [--target PATH] [--source-issue PATH] [--grep REGEX] [--format {text,json}]
-        [--root DIR]
+        [--target PATH] [--source-issue PATH] [--grep REGEX] [--status TEXT]
+        [--priority VALUE] [--by-unit] [--format {text,json}] [--root DIR]
     python tools/view_workitem.py trace PATH [--format {text,json}] [--root DIR]
-    python tools/view_workitem.py show PATH --section NAME [--format {text,json}]
-        [--root DIR]
+    python tools/view_workitem.py order PLAN [--format {text,json}] [--root DIR]
+    python tools/view_workitem.py show PATH [PATH ...] --section NAME
+        [--section NAME ...] [--format {text,json}] [--root DIR]
 
 `list` reports, per work item: path, kind, directory (`open` or `done`), title, priority,
 status (a plan's or procedure's Execution Status values), summary, target paths, its
 `Source issue` and `Source plan` (a procedure's Plan), and for a plan its `Freeze status`. A field an older work item lacks is empty,
 never an error. `--target` keeps items whose target paths contain PATH as a substring;
 `--source-issue` keeps plans whose Traceability `Source issue` equals PATH.
+
+`--status TEXT` keeps items whose status summary contains TEXT (items with no status
+are dropped, so issues never match); `--priority VALUE` keeps items whose `## Priority`
+first line equals VALUE ignoring case (a procedure has none and is dropped). `--by-unit`
+groups the text output of procedures that declare a release unit under `Unit: NAME
+(PLAN)` lines; the JSON form always carries `release_unit` (empty when none).
 
 `--grep REGEX` keeps items whose file text matches the case-insensitive regular expression
 (after the other filters) and reports the first matching lines (`MAX_MATCHES`) with their
@@ -31,11 +38,21 @@ parent that is empty or names nothing known is reported as `unknown`; nothing is
 from file names. The JSON form gives `ancestors`, `descendants` (nested `children`), and
 `unresolved`.
 
+`order PLAN` lists the procedures whose `Source plan` is PLAN (found under `plans/` or
+`plans/done/`) in Plan phase order: `Phase N` groups, `[gated]` for a procedure whose
+Execution Status carries a `Gated:` note, a stderr warning for a procedure no Plan step
+cites. Procedures are read from the open `implementations/` directory.
+
 `show` prints the body of the section whose title is NAME (case-insensitive; a `## `
 section first, then `### `). The JSON form adds the section's table, when it has one.
+With several paths or several `--section` options every requested section is printed
+behind a `== PATH :: SECTION` line (JSON: a list), each missing file or section is
+reported on stderr, and the rest still print. Printing the `Execution Status` section of
+a procedure that declares a release unit adds a `Release unit: NAME` line.
 
 Exit codes: 0 success; 1 a file or directory is missing (for `trace`, the work item is not
-found); 2 usage error (including an invalid `--grep` regex); 3 the section is not found.
+found; for `order`, the Plan); 2 usage error (including an invalid `--grep` regex); 3 the
+section is not found. With several paths or sections the worst applies: 2, then 1, then 3.
 """
 
 from __future__ import annotations
@@ -51,13 +68,26 @@ import orjson
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools._workitem_fields import freeze_status, source_issue, source_plan
+from tools._workitem_fields import (
+    freeze_status,
+    release_unit,
+    source_issue,
+    source_plan,
+)
 from tools._workitem_markdown import (
     cell_path,
     parse_table,
     section_bounds,
     section_text,
     target_rows,
+)
+from tools._workitem_plan_order import (
+    NO_PHASE,
+    OrderedProcedure,
+    normalize_plan_path,
+    order_procedures,
+    procedure_is_gated,
+    resolve_plan_file,
 )
 from tools._workitem_status_table import status_summary
 from tools._workitem_trace import Lineage, Tree, build_lineage, find_item
@@ -96,6 +126,7 @@ class Item:
     source_issue: str
     source_plan: str
     freeze: str
+    release_unit: str
 
 
 def _first_line(text: str | None, limit: int | None = None) -> str:
@@ -138,6 +169,13 @@ def _targets(kind: str, lines: list[str]) -> list[str]:
     return [path for path in found if path]
 
 
+def _unit_of(kind: str, text: str) -> str:
+    """The release unit a procedure declares, empty for other kinds or none."""
+    if kind != "implementation-procedure":
+        return ""
+    return release_unit(text) or ""
+
+
 def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
     """Parse one work item file into an `Item` (missing fields are empty)."""
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -160,6 +198,7 @@ def read_item(root: Path, path: Path, kind: str, directory: str) -> Item:
         source_issue=source or "",
         source_plan=source_plan(trace) or "",
         freeze=freeze or "",
+        release_unit=_unit_of(kind, text),
     )
 
 
@@ -175,6 +214,13 @@ def collect(root: Path, kinds: list[str], directories: list[str]) -> list[Item]:
     return sorted(items, key=lambda item: item.path)
 
 
+def _state_matches(item: Item, args: argparse.Namespace) -> bool:
+    """The `--status` and `--priority` filters; an item without the field is dropped."""
+    if args.status and not (item.status and args.status in item.status):
+        return False
+    return not (args.priority and item.priority.lower() != args.priority.lower())
+
+
 def _keep(item: Item, args: argparse.Namespace) -> bool:
     name = Path(item.path).name
     if args.prefix and not name.startswith(args.prefix):
@@ -182,6 +228,8 @@ def _keep(item: Item, args: argparse.Namespace) -> bool:
     if args.since and name[:8] < args.since:
         return False
     if args.target and not any(args.target in target for target in item.targets):
+        return False
+    if not _state_matches(item, args):
         return False
     return not (args.source_issue and item.source_issue != args.source_issue)
 
@@ -233,11 +281,29 @@ def cmd_list(args: argparse.Namespace) -> int:
         sys.stdout.write(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode())
         sys.stdout.write("\n")
     else:
-        for item in items:
-            print(_item_line(item))
-            for match in hits.get(item.path, []):
-                print(f"    L{match['line']}: {match['text']}")
+        _print_items(items, hits, args.by_unit)
     return EXIT_OK
+
+
+def _print_items(items: list[Item], hits: dict[str, list[dict]], by_unit: bool) -> None:
+    """Print `list` text output; `by_unit` groups procedures under `Unit:` lines."""
+    groups: dict[tuple[str, str], list[Item]] = {}
+    for item in items:
+        if by_unit and item.release_unit:
+            plan = normalize_plan_path(item.source_plan) if item.source_plan else "N/A"
+            groups.setdefault((plan, item.release_unit), []).append(item)
+            continue
+        _print_item(item, hits, "")
+    for (plan, unit), members in sorted(groups.items()):
+        print(f"Unit: {unit} ({plan})")
+        for item in members:
+            _print_item(item, hits, "  ")
+
+
+def _print_item(item: Item, hits: dict[str, list[dict]], indent: str) -> None:
+    print(indent + _item_line(item))
+    for match in hits.get(item.path, []):
+        print(f"{indent}    L{match['line']}: {match['text']}")
 
 
 def _node(item: Item) -> dict:
@@ -298,37 +364,32 @@ def _find_section(lines: list[str], name: str) -> tuple[int, int] | None:
     return None
 
 
-def cmd_show(args: argparse.Namespace) -> int:
-    root = Path(args.root)
-    path = Path(args.path)
+def _open_item(root: Path, path_arg: str) -> tuple[Path, list[str]] | int:
+    """The work item's path relative to `root` and its lines, or an exit code."""
+    path = Path(path_arg)
     path = path if path.is_absolute() else root / path
     if not path.is_file():
-        print(f"ERROR: file not found: {args.path}", file=sys.stderr)
+        print(f"ERROR: file not found: {path_arg}", file=sys.stderr)
         return EXIT_MISSING
     try:
         relative = path.resolve().relative_to(root.resolve())
     except ValueError:
-        print(f"ERROR: not under the root: {args.path}", file=sys.stderr)
+        print(f"ERROR: not under the root: {path_arg}", file=sys.stderr)
         return EXIT_USAGE
     if relative.parts[0] not in _DIR_KINDS:
-        print(f"ERROR: not a work item path: {args.path}", file=sys.stderr)
+        print(f"ERROR: not a work item path: {path_arg}", file=sys.stderr)
         return EXIT_USAGE
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    bounds = _find_section(lines, args.section)
-    if bounds is None:
-        print(f"ERROR: section not found: {args.section}", file=sys.stderr)
-        return EXIT_NO_SECTION
+    return relative, path.read_text(encoding="utf-8", errors="replace").splitlines()
+
+
+def _section_payload(relative: Path, lines: list[str], bounds: tuple[int, int]) -> dict:
     start, end = bounds
-    body = "\n".join(lines[start + 1 : end]).strip("\n")
-    if args.format == "text":
-        print(body)
-        return EXIT_OK
     table = parse_table(lines, start + 1, end, mismatch="keep", contiguous=False)
-    payload = {
+    return {
         "path": relative.as_posix(),
         "kind": _DIR_KINDS[relative.parts[0]],
         "section": lines[start].strip(),
-        "text": body,
+        "text": "\n".join(lines[start + 1 : end]).strip("\n"),
         "table": None
         if table is None
         else {
@@ -336,8 +397,135 @@ def cmd_show(args: argparse.Namespace) -> int:
             "rows": [list(row.cells) for row in table.rows],
         },
     }
-    sys.stdout.write(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode())
-    sys.stdout.write("\n")
+
+
+def _unit_of_status_section(relative: Path, lines: list[str], name: str) -> str:
+    """The release unit to report with an `Execution Status` section, else empty."""
+    if name.strip().lower() != "execution status":
+        return ""
+    if _DIR_KINDS[relative.parts[0]] != "implementation-procedure":
+        return ""
+    return release_unit("\n".join(lines)) or ""
+
+
+def _show_sections(
+    relative: Path, lines: list[str], args: argparse.Namespace, payloads: list[dict]
+) -> set[int]:
+    """Print or collect the requested sections of one file; the exit codes hit."""
+    many = len(args.paths) > 1 or len(args.sections) > 1
+    codes: set[int] = set()
+    for name in args.sections:
+        bounds = _find_section(lines, name)
+        if bounds is None:
+            print(f"ERROR: section not found: {name}", file=sys.stderr)
+            codes.add(EXIT_NO_SECTION)
+            continue
+        payload = _section_payload(relative, lines, bounds)
+        unit = _unit_of_status_section(relative, lines, name)
+        if args.format == "json":
+            payloads.append({**payload, "release_unit": unit} if unit else payload)
+            continue
+        if many:
+            print(f"== {payload['path']} :: {name}")
+        print(payload["text"])
+        if unit:
+            print(f"Release unit: {unit}")
+    return codes
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    codes: set[int] = set()
+    payloads: list[dict] = []
+    for path_arg in args.paths:
+        opened = _open_item(root, path_arg)
+        if isinstance(opened, int):
+            codes.add(opened)
+            continue
+        codes |= _show_sections(*opened, args, payloads)
+    if payloads:
+        many = len(args.paths) > 1 or len(args.sections) > 1
+        body = payloads if many else payloads[0]
+        sys.stdout.write(orjson.dumps(body, option=orjson.OPT_INDENT_2).decode())
+        sys.stdout.write("\n")
+    return next(
+        (code for code in (EXIT_USAGE, EXIT_MISSING, EXIT_NO_SECTION) if code in codes),
+        EXIT_OK,
+    )
+
+
+def _phase_label(phase: int | float) -> int | str:
+    return "unmatched" if phase == NO_PHASE else int(phase)
+
+
+def _order_phases(
+    entries: list[OrderedProcedure], root: Path
+) -> list[tuple[int | str, list[dict]]]:
+    """Group ordered procedures by phase; warn on stderr for an uncited one."""
+    phases: list[tuple[int | str, list[dict]]] = []
+    for entry in entries:
+        label = _phase_label(entry.phase)
+        if not phases or phases[-1][0] != label:
+            phases.append((label, []))
+        relative = entry.path.relative_to(root).as_posix()
+        phases[-1][1].append(
+            {
+                "path": relative,
+                "status": status_summary(entry.content) or "no status",
+                "gated": procedure_is_gated(entry.content),
+            }
+        )
+        if entry.phase == NO_PHASE:
+            print(f"WARNING: no Plan step cites {relative}", file=sys.stderr)
+    return phases
+
+
+def _print_order(
+    plan: str, phases: list[tuple[int | str, list[dict]]], fmt: str
+) -> None:
+    if fmt == "json":
+        payload = {
+            "plan": plan,
+            "phases": [{"phase": label, "procedures": rows} for label, rows in phases],
+        }
+        sys.stdout.write(orjson.dumps(payload, option=orjson.OPT_INDENT_2).decode())
+        sys.stdout.write("\n")
+        return
+    if not phases:
+        print(f"No procedures found for plan {plan}")
+        return
+    print(f"Plan: {plan}")
+    for label, rows in phases:
+        print("  Phase (unmatched)" if label == "unmatched" else f"  Phase {label}")
+        for row in rows:
+            gated = " [gated]" if row["gated"] else ""
+            print(f"    {row['path']} [{row['status']}]{gated}")
+
+
+def cmd_order(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    if not root.is_dir():
+        print(f"ERROR: root not found: {root}", file=sys.stderr)
+        return EXIT_MISSING
+    plan = resolve_plan_file(args.plan, root)
+    if plan is None:
+        print(f"ERROR: plan not found: {args.plan}", file=sys.stderr)
+        return EXIT_MISSING
+    try:
+        located = plan.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        print(f"ERROR: not under the root: {args.plan}", file=sys.stderr)
+        return EXIT_USAGE
+    procedures = [
+        (path, path.read_text(encoding="utf-8", errors="replace"))
+        for path in sorted((root / "implementations").glob("*.md"))
+    ]
+    entries = order_procedures(
+        normalize_plan_path(located),
+        plan.read_text(encoding="utf-8", errors="replace"),
+        procedures,
+    )
+    _print_order(args.plan, _order_phases(entries, root), args.format)
     return EXIT_OK
 
 
@@ -358,14 +546,27 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser.add_argument(
         "--grep", help="Keep items whose text matches this regex (case-insensitive)"
     )
+    list_parser.add_argument("--status", help="Keep items whose status contains it")
+    list_parser.add_argument("--priority", help="Keep items with this Priority")
+    list_parser.add_argument(
+        "--by-unit",
+        action="store_true",
+        help="Group procedures that declare a release unit (text output)",
+    )
     trace_parser = sub.add_parser(
         "trace", help="Print the issue -> plan -> procedure lineage of one work item"
     )
     trace_parser.add_argument("path")
-    show_parser = sub.add_parser("show", help="Print one named section of a work item")
-    show_parser.add_argument("path")
-    show_parser.add_argument("--section", required=True)
-    for each in (list_parser, show_parser, trace_parser):
+    order_parser = sub.add_parser(
+        "order", help="List the procedures of one Plan in Plan phase order"
+    )
+    order_parser.add_argument("plan")
+    show_parser = sub.add_parser("show", help="Print named sections of work items")
+    show_parser.add_argument("paths", nargs="+", metavar="path")
+    show_parser.add_argument(
+        "--section", action="append", dest="sections", required=True, help="Repeatable"
+    )
+    for each in (list_parser, show_parser, trace_parser, order_parser):
         each.add_argument("--format", choices=("text", "json"), default="text")
         each.add_argument("--root", default=str(ROOT_DIR), help=argparse.SUPPRESS)
     return parser
@@ -373,7 +574,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    handlers = {"list": cmd_list, "show": cmd_show, "trace": cmd_trace}
+    handlers = {
+        "list": cmd_list,
+        "show": cmd_show,
+        "trace": cmd_trace,
+        "order": cmd_order,
+    }
     return handlers[args.command](args)
 
 
