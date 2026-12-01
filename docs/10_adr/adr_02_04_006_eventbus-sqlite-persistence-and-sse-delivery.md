@@ -73,7 +73,7 @@ The EventBus has one system of record, `eventbus.sqlite`, plus derived DLQ artif
 6. Consumer IDs stay fixed across restarts, and ACK Offsets are persisted.
 7. Moving an ACKed Offset backward is not permitted.
 8. Event IDs are assigned so that Consumers can process idempotently.
-9. At-Least-Once Delivery is the baseline: duplicates are tolerated but losses are not. The guarantee holds when the Consumer initiates delivery from a start position the Consumer itself selected, either a `since_seq` greater than zero or a `Last-Event-ID` header. Events that are not carried over when the database is archived and recreated under the ADR-008 schema-mismatch rule are outside the guarantee (Decision Detail #22).
+9. At-Least-Once Delivery is the baseline: duplicates are tolerated but losses are not. The guarantee holds when the Consumer initiates delivery from a start position the Consumer itself selected, either a `since_seq` greater than zero or a `Last-Event-ID` header. Events that are not carried over when the database is archived and recreated under the ADR-008 schema-mismatch rule are outside the guarantee (ADR-008 DD-22).
 10. The state, count, and history of NAK, Retry, DLQ, and Requeue are persisted.
 11. The following delivery rules apply:
     - 11a. An ACK with `new_offset <= current_offset` is accepted, offset unchanged (Monotonicity Invariant); enforced atomically in SQL on the per-consumer offset table.
@@ -200,7 +200,7 @@ A single system of record with state-aware retention keeps storage bounded witho
 - INV-04: Consumer IDs stay fixed across restarts, and ACK Offsets are persisted.
 - INV-05: Moving an ACKed Offset backward is not permitted.
 - INV-06: Event IDs are assigned so that Consumers can process idempotently.
-- INV-07: At-Least-Once Delivery is the baseline: duplicates are tolerated but losses are not. The guarantee holds when the Consumer initiates delivery from a start position the Consumer itself selected, either a `since_seq` greater than zero or a `Last-Event-ID` header. Events that are not carried over when the database is archived and recreated under the ADR-008 schema-mismatch rule are outside the guarantee (Decision Detail #22).
+- INV-07: At-Least-Once Delivery is the baseline: duplicates are tolerated but losses are not. The guarantee holds when the Consumer initiates delivery from a start position the Consumer itself selected, either a `since_seq` greater than zero or a `Last-Event-ID` header. Events that are not carried over when the database is archived and recreated under the ADR-008 schema-mismatch rule are outside the guarantee (ADR-008 DD-22).
 - INV-08: The state, count, and history of NAK, Retry, DLQ, and Requeue are persisted.
 - INV-09: An ACK with `new_offset <= current_offset` never updates the offset.
 - INV-10: A non-empty Consumer ID has at most one active `GET /subscribe` connection. On Subscribe, ACK, and NACK, a caller may use only the `consumer_id` and topic values explicitly bound to its authenticated Consumer principal; no superuser bypass exists (ADR-013 INV-02).

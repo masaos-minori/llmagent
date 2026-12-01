@@ -22,7 +22,9 @@ Plan Phase 2. Two citation tokens in `docs/10_adr/adr_02_04_006_eventbus-sqlite-
   `tools/_adr_decision_identifier_rules.py:211-224` fires only when another item of the same list already
   carries one, so a list with no identifiers produces no finding.
 - The rewrite shrinks the file from 43033 B to 42973 B; the ceiling at `tools/_docs_size_exceptions.py:92`
-  is not edited here (row 5 of the frozen table).
+  is not edited here (row 5 of the frozen table). Corrected 2026-12-01 at HEAD `f564e3e64`: 42973 B is the
+  figure for all 13 sites. This row rewrites only the two, `Decision Detail #22` at `:76` and `:203`, each
+  19 B becoming 13 B, so the file lands at 43021 B. Row 5 writes the value measured from the tree.
 - `:76` and `:203` are the same sentence in two places (item 9 and `INV-07`), so the change report needs one
   sentence-level mapping covering both.
 
@@ -90,8 +92,8 @@ the invariant manifest cites no ADR-008 item.`
    on the migration diff — no ERROR (AC-6); the added attribution and the `Decision`/`Invariants` text change
    are reported as WARNINGs.
 3. `uv run python tools/check_adr_reference.py` and `uv run python tools/check_docs_quality.py` — exit 0.
-4. `uv run python tools/check_docs_structure.py` — exit 0 with the file at 42973 B, which requires row 5's
-   tightened ceiling in the same commit.
+4. `uv run python tools/check_docs_structure.py` — exit 0 with the file at 43021 B (measured), which
+   requires row 5's tightened ceiling in the same commit.
 5. `git diff` shows two changed citation tokens and nothing else (AC-4).
 
 ## Completion criteria
@@ -111,8 +113,8 @@ the invariant manifest cites no ADR-008 item.`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Attribute `:76` and `:203` to `ADR-008 DD-22` (REQ-004) | Pending | — | — | Lands in the same commit as rows 3 and 5. |
-| 2 | Run the ADR and docs checkers named in the Validation plan | Pending | — | — | AC-4, AC-6. `check_adr_preservation.py` is run by hand on the diff. |
+| 1 | Attribute `:76` and `:203` to `ADR-008 DD-22` (REQ-004) | Completed | 20261201-142437 | 20261201-142437 | Lands in the same commit as rows 3 and 5. Applied at :76 and :203; file 43033 -> 43021 B. |
+| 2 | Run the ADR and docs checkers named in the Validation plan | Completed | 20261201-142437 | 20261201-142437 | AC-4, AC-6. `check_adr_preservation.py` is run by hand on the diff. check_adr_structure, check_adr_reference, check_docs_quality exit 0. The gate on the diff: 0 ERROR, 18 WARNING. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

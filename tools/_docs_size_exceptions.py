@@ -71,7 +71,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 55792 (2026-11-30, adrr009 procedure 20261130-091329_03): the six-store
     # `### Automated Tests` claim for INV-19 and the rewritten INV-19 `### Manual Review` clause
     # grew the ADR 55499 -> 55792; the ceiling equals the accepted size.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 55792,
+    # Re-accepted at 55820 (2026-12-01, adrr012 procedure 20261201-114516_03): the citation
+    # rewrite to the attributed form `ADR-008 DD-NN` added `N. DD-NN:` identifiers to the 27
+    # decision items, which outweighed the shorter citations and grew the ADR 55792 -> 55820;
+    # the ceiling equals the accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 55820,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -89,7 +93,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Automated Tests row, the INV-18 verified-evidence sentence, and the removed
     # EVENTBUS-001 Known Deviation bullet grew the ADR 42729 -> 43033; the ceiling equals the
     # accepted size.
-    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 43033,
+    # Tightened to 43021 (2026-12-01, adrr012 procedure 20261201-114516_04): the attributed
+    # citation form `ADR-008 DD-22` at decision item 9 and the `INV-07` line shrank the ADR
+    # 43033 -> 43021; the ceiling equals the accepted size.
+    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 43021,
     # Re-accepted at 34153 (2026-11-29, adrr001 procedure 20261128-173757_04): the one
     # sentence appended to Decision Detail 12 (a body without `consumer_authorization` is
     # rejected with HTTP 422) grew the ADR 33889 -> 34153. Re-accepted again at 34188

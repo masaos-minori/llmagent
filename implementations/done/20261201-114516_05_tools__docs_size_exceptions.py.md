@@ -31,6 +31,18 @@ above each. No other entry, no other file.
   procedure document, with the before and after byte counts and "the ceiling equals the accepted size"
   (`:65-73` and `:88-91` are such records).
 
+### Step 3a corrections (re-verified 2026-12-01 at HEAD `f564e3e64`)
+
+- `check_size()` is `tools/check_docs_structure.py:80-84` (the plan cited `:79-84`).
+- The two predicted sizes do not reproduce from the procedures' own scope. Measured on a faithful
+  simulation of procedures 03 and 04: ADR-008 55792 -> 55789 B, ADR-006 43033 -> 43021 B. Both are still
+  below the recorded ceilings, so the entries stay a tightening; the integers written are the values
+  measured from the tree after rows 3 and 4 land, not these predictions.
+- Measured from the tree after rows 3 and 4 landed (2026-12-01): ADR-008 55792 -> 55820 B and ADR-006
+  43033 -> 43021 B. ADR-008 is above the recorded value, not below it, because the 27 identifier insertions
+  (+189 B) outweigh the citation shrink (-161 B); its record is therefore a growth record, and the word for
+  it is `Re-accepted at 55820`, while ADR-006 keeps the `Tightened to 43021` form.
+
 ## Design decisions
 
 - Write the record for both entries even though the gate does not require it, so the next editor reads the
@@ -118,8 +130,8 @@ is the state AC-5 exists to prevent.
 
 ## Completion criteria
 
-- Both ceilings equal the measured post-rewrite sizes, 55792 -> 55695 B and 43033 -> 42973 B, each with a
-  dated comment naming `adrr012` and this procedure (AC-5).
+- Both ceilings equal the measured post-rewrite sizes (55789 B and 43021 B on the simulation, written from
+  the tree), each with a dated comment naming `adrr012` and this procedure (AC-5).
 - The key strings are unchanged, no other entry or comment changed, and no baseline entry was added (AC-5).
 - `check_docs_structure.py` and the tools module-size gate pass, with lint and type checks clean.
 
@@ -134,8 +146,8 @@ is the state AC-5 exists to prevent.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Measure both ADRs after rows 3 and 4, tighten `:74` and `:92`, and add the two dated comment blocks | Pending | — | — | REQ-005. Predicted 55695 B and 42973 B; write the measured values. Must land in the same commit as rows 3 and 4 (unit `adr-008-migration`). |
-| 2 | Run the docs structure, module-size, lint, and type checks named in the Validation plan | Pending | — | — | AC-5. |
+| 1 | Measure both ADRs after rows 3 and 4, tighten `:74` and `:92`, and add the two dated comment blocks | Completed | 20261201-142437 | 20261201-142437 | REQ-005. Predicted 55695 B and 42973 B; write the measured values. Must land in the same commit as rows 3 and 4 (unit `adr-008-migration`). Measured from the tree: key :74 55820 B (Re-accepted, a growth) and key :92 43021 B (Tightened); both dated comment blocks added. |
+| 2 | Run the docs structure, module-size, lint, and type checks named in the Validation plan | Completed | 20261201-142437 | 20261201-142437 | AC-5. check_docs_structure, check_module_size --scripts-dir tools, ruff check and format pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
