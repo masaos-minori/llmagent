@@ -14,7 +14,11 @@ from fastapi.responses import JSONResponse
 from eventbus.auth import Principal, Role, require_role
 from eventbus.db_conn import check_db
 from eventbus.dlq_repo import count_failed_outbox
-from eventbus.retention import count_blocked_events, get_retention_state
+from eventbus.retention import (
+    count_blocked_events,
+    get_latest_available_seq,
+    get_retention_state,
+)
 from eventbus.route_helpers import (
     _db_lock_contention,
     _db_lock_wait_time,
@@ -272,6 +276,7 @@ async def health_check(
                     lambda: {
                         "state": get_retention_state(db),
                         "counts": count_blocked_events(db),
+                        "latest": get_latest_available_seq(db),
                     }
                 )
             except sqlite3.Error:
@@ -283,6 +288,7 @@ async def health_check(
             blocked, retained = retention_read["counts"]
             retention_info = {
                 "earliest_available_seq": state["earliest_available_seq"],
+                "latest_available_seq": retention_read["latest"],
                 "legal_hold": state["legal_hold"],
                 "last_result": state["last_retention_result"],
                 "last_run_at": state["last_retention_at"],

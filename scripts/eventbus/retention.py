@@ -10,6 +10,8 @@ Implements ADR-006 Decision Details 18-20 and INV-19/INV-22 (adrr004):
 - Eligibility is the blocker set only; no age criterion gates a purge
   (`events` carries no EventBus-generated event timestamp, so oldest-retained-age
   stays a documented gap). Candidates are selected oldest-first by `seq`.
+- The retained-history bounds are the floor read from `retention_state` and the
+  upper bound `MAX(seq)` over the rows still present in `events`.
 - One Event is purged per cycle in one transaction, together with its dependent
   `consumer_delivery` and `dlq_outbox` rows, in FK-safe order.
 - The task is inert while `retention_enabled` is false and never holds the DB
@@ -133,6 +135,19 @@ def get_earliest_available_seq(conn: sqlite3.Connection) -> int:
         (_STATE_ID,),
     ).fetchone()
     return int(row["earliest_available_seq"]) if row else 0
+
+
+def get_latest_available_seq(conn: sqlite3.Connection) -> int:
+    """Return the highest `seq` still in `events` (0 for an empty store).
+
+    The upper bound of the retained history (ADR-006 Decision Detail 19). It is
+    read from `events` on the read path, not persisted: the documented no-purge
+    state is the same `0` that `get_earliest_available_seq` returns, so an empty
+    store and a never-purged store report the same value.
+    """
+    row = conn.execute("SELECT MAX(seq) AS latest_seq FROM events").fetchone()
+    latest = row["latest_seq"] if row else None
+    return int(latest) if latest is not None else 0
 
 
 def get_legal_hold(conn: sqlite3.Connection) -> bool:
