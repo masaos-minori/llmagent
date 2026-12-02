@@ -35,6 +35,11 @@ import argparse
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._baseline_notes import write_with_notes
+
 DEFAULT_LIMIT = 24576
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "check_module_size_baseline.txt"
@@ -77,52 +82,22 @@ def load_baseline(path: Path) -> dict[str, int]:
     return entries
 
 
-def _split_notes(
-    text: str,
-) -> tuple[list[str], dict[str, list[str]], list[str]]:
-    """Split an existing baseline into its header, per-entry notes, and trailing notes.
-
-    A note is a blank line or a `#` comment. The notes before the first entry are the
-    header; the notes between two entries belong to the entry that follows them.
-    """
-    header: list[str] = []
-    notes: dict[str, list[str]] = {}
-    pending: list[str] = []
-    seen_entry = False
-    for raw in text.splitlines():
-        stripped = raw.strip()
-        if not stripped or stripped.startswith("#"):
-            pending.append(raw)
-            continue
-        relpath, separator, _ = stripped.partition("\t")
-        if not separator or not relpath:
-            continue
-        if seen_entry:
-            notes[relpath] = pending
-        else:
-            header = pending
-            seen_entry = True
-        pending = []
-    return header, notes, pending
+def _entry_key(stripped: str) -> str | None:
+    """Return the relpath of a `<relpath>\\t<size>` line, or None when it is malformed."""
+    relpath, separator, _ = stripped.partition("\t")
+    return relpath if separator and relpath else None
 
 
 def write_baseline(path: Path, entries: dict[str, int]) -> None:
     """Write the baseline file sorted by relpath, keeping the existing comments.
 
-    The header and the trailing notes stay. A note block stays attached to the entry it
-    preceded, so it is dropped with that entry; an entry added by this call has none.
+    The comment rule is `tools/_baseline_notes.py`: the header and the trailing notes stay,
+    and a note block goes with the entry it preceded.
     """
-    header: list[str] = []
-    notes: dict[str, list[str]] = {}
-    trailer: list[str] = []
-    if path.is_file():
-        header, notes, trailer = _split_notes(path.read_text(encoding="utf-8"))
-    lines = list(header)
-    for relpath, size in sorted(entries.items()):
-        lines.extend(notes.get(relpath, []))
-        lines.append(f"{relpath}\t{size}")
-    lines.extend(trailer)
-    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    rows = [
+        (relpath, f"{relpath}\t{size}") for relpath, size in sorted(entries.items())
+    ]
+    write_with_notes(path, rows, _entry_key)
 
 
 def main(argv: list[str] | None = None) -> int:

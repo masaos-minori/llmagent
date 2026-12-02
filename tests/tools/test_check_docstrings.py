@@ -81,3 +81,23 @@ def test_different_kind_in_baselined_file_is_new(tmp_path: Path) -> None:
         '"""scripts/other.py — Wrong path."""\n', encoding="utf-8"
     )
     assert main(args) == 1
+
+
+def test_write_baseline_keeps_comments_and_drops_the_note_of_a_removed_entry(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "baseline.txt"
+    path.write_text(
+        "# header\na.py\tmissing separator\n# note for b\nb.py\tno docstring\n"
+        "# trailer\n",
+        encoding="utf-8",
+    )
+    write_baseline(path, {("a.py", "missing separator"), ("b.py", "no docstring")})
+    assert path.read_text(encoding="utf-8") == (
+        "# header\na.py\tmissing separator\n# note for b\nb.py\tno docstring\n"
+        "# trailer\n"
+    )
+    write_baseline(path, {("a.py", "missing separator")})
+    assert path.read_text(encoding="utf-8") == (
+        "# header\na.py\tmissing separator\n# trailer\n"
+    )

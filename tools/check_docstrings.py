@@ -32,6 +32,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools._baseline_notes import write_with_notes
+
 EM_DASH = "\u2014"  # —
 
 # Patterns that must be skipped before looking for the module-level docstring
@@ -145,10 +150,19 @@ def load_baseline(path: Path) -> set[tuple[str, str]]:
     return entries
 
 
+def _entry_key(stripped: str) -> str:
+    """Return the key of an entry line: the whole `<relpath>\\t<issue kind>` line."""
+    return stripped
+
+
 def write_baseline(path: Path, entries: set[tuple[str, str]]) -> None:
-    """Write the baseline sorted, one `<relpath>\\t<issue kind>` per line."""
+    """Write the baseline sorted, one `<relpath>\\t<issue kind>` per line.
+
+    The existing comments stay (`tools/_baseline_notes.py`); a note block goes with the entry
+    it preceded.
+    """
     lines = [f"{relpath}\t{kind}" for relpath, kind in sorted(entries)]
-    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    write_with_notes(path, [(line, line) for line in lines], _entry_key)
 
 
 def main(argv: list[str] | None = None) -> int:
