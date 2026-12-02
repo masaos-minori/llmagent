@@ -72,6 +72,10 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
             "memories_vec",
             "memory_links",
             "session_diagnostics",
+            "episodic_events",
+            "episodic_relations",
+            "episodic_events_fts",
+            "episodic_events_vec",
         }
     ),
     "workflow": frozenset(
@@ -107,7 +111,7 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
 # Virtual tables backed by the sqlite-vec extension, by owning database.
 VEC_TABLES: dict[str, frozenset[str]] = {
     "rag": frozenset({"chunks_vec"}),
-    "session": frozenset({"memories_vec"}),
+    "session": frozenset({"memories_vec", "episodic_events_vec"}),
 }
 
 # Table names two stores legitimately create, and the only pair allowed to share
