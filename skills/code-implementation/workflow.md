@@ -170,13 +170,17 @@ If not already loaded, read the following before starting:
 - `rules/coding.md`
 - `rules/toolchain.md`
 - `rules/workflow-lifecycle.md`
-- `skills/python-implementation/SKILL.md`
-- `skills/python-lint-typecheck/SKILL.md`
-- `skills/python-test-and-fix/SKILL.md`
 - `rules/ai-execution.md`
 - `templates/implementation-procedure.md`
 - `templates/execution-status.md`
 - `SKILL.md` (this skill), and this file.
+
+Code-change skills — load `skills/python-implementation/SKILL.md`,
+`skills/python-lint-typecheck/SKILL.md`, and `skills/python-test-and-fix/SKILL.md` at the end
+of Step 2 (once the procedure's files are known), only when at least one file this cycle
+changes (target, companions, matched docs) lies outside `docs/`, `issues/`, `plans/`, and
+`implementations/` — the complement of Step 4's documentation-only case. A documentation-only
+cycle loads none of them.
 
 MUST NOT load these two eagerly — load each only at the step that actually needs it:
 - `skills/python-debug-root-cause/SKILL.md` — load at Step 4, only if a failure's
@@ -295,7 +299,7 @@ are still accurate. Step 2's stale detector already aborted on a missing symbol,
 so this step covers what pattern matching cannot — check via `rg`/Read whether the
 behavior, call path, and dependencies the procedure describes still match current source,
 and whether any assumption or scope boundary is stale or inconsistent with a sibling
-procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: `uv run python tools/check_evidence_freshness.py check {procedure_path}`.
+procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}`. Exit 0: no cited file changed since the Source plan's recorded `Evidence revision`, so MUST NOT re-verify the procedure's claims about those files. Exit 1: re-verify only the files named on the `changed:`, `uncommitted:`, and `unrecorded:` lines; exit 1 is a re-verify signal, not a defect. Exit 2 or a tool failure: verify all claims as before.
 
 **Completed when**: the target file, its specific symbol/line/call-path claims, and its
 stated dependencies have each been checked once against current source.
@@ -342,8 +346,8 @@ changed by an earlier cycle of this batch, including a cycle of an earlier sessi
 (Multi-file processing > Batch mode (plan batch), Resume). A path in the `Files:` note of this procedure's own row 1 (Progress recording, reduced cadence) counts the same way.
 
 Implement the feature per the (possibly corrected) procedure, applying the guidance
-loaded in Step 0 from `skills/python-implementation/SKILL.md` and
-`skills/python-lint-typecheck/SKILL.md`. MUST NOT change anything the procedure's
+loaded at the end of Step 2 from `skills/python-implementation/SKILL.md` and
+`skills/python-lint-typecheck/SKILL.md` (none for a documentation-only cycle). MUST NOT change anything the procedure's
 `## Out of Scope` lists. Record the changed file list in this Step's
 Execution Status Notes as it is produced — Final Report's `{files}` reads it back from
 there, not from `git diff` at report time.
@@ -365,8 +369,9 @@ run which tool" its type triggers (e.g. `tools/*.py`, `scripts/**/*.py`,
 `skills/*.md`/`rules/*.md`/`prompts/*.md`, `tests/`) — Step 6 covers `docs/*.md` only.
 A changed `tools/*.py` file also follows `routing.md` "Adding a new tool": pass the file
 path to `uv run mypy` explicitly as the narrowest check (a bare `uv run mypy` also covers `tools/` but reports every file's findings).
-`uv run python tools/run_validation_gates.py` (fast mode, the default) may be used to run
-the routing checkers the changed files trigger; it does not replace the tools above, and
+Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once to execute
+the routing checkers the changed files trigger; run the rows of `rules/tool-gates.md` by hand
+only when the tool is unavailable. It does not replace the tools above, and
 MUST NOT be run with `--full` here (Step 4 owns the single full-suite run).
 
 **Completed when**: every validator passed against the final content of the files it examines; for a tool with countable output (e.g. files `ruff check` or `mypy` examined), confirm it ran against a
@@ -385,7 +390,7 @@ Notes as `skipped: {validator} — passed earlier, unaffected by {fix}`.
 
 ## Step 4: Test the Feature
 
-Apply the guidance from `skills/python-test-and-fix/SKILL.md` (loaded in Step 0). If a
+Apply the guidance from `skills/python-test-and-fix/SKILL.md` (loaded at the end of Step 2; a documentation-only cycle runs no tests and does not load it). If a
 failure's cause is not immediately obvious, load and apply
 `skills/python-debug-root-cause/SKILL.md` now.
 

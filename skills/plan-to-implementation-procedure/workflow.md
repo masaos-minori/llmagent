@@ -193,7 +193,7 @@ target file, symbol, call path, or test might be wrong — shifted line numbers,
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
 Background never checked — verifying each via `rg`/Read. See `rules/ai-execution.md`,
-section "Tool Usage". Apply its unchanged-since skip: `uv run python tools/check_evidence_freshness.py check {plan_path}`.
+section "Tool Usage". Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: no cited file changed since the Plan's recorded `Evidence revision`, so MUST NOT re-verify the Plan's claims about those files. Exit 1: re-verify only the files named on the `changed:`, `uncommitted:`, and `unrecorded:` lines; exit 1 is a re-verify signal, not a defect. Exit 2 or a tool failure: verify all claims as before.
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
@@ -300,9 +300,10 @@ condition keeps its own document, and every other file keeps the one-file rule:
     document lists the target first and each companion in its `### Companion test files`
     section (`templates/implementation-procedure.md` Notes), and the companion row gets
     no document.
-  - Optionally scaffold the empty file first with `uv run python
+  - Scaffold the empty file first with `uv run python
     tools/generate_workitem.py --kind implementation-procedure --source-plan
-    {plan_path} --target-file-path {target_file_path} --seq {seq}` — it reproduces
+    {plan_path} --target-file-path {target_file_path} --seq {seq}` (MUST use it; write the
+    file by hand only when the tool is unavailable or fails) — it reproduces
     `templates/implementation-procedure.md`'s current field order exactly, computes
     `target_file_slug` per the naming rule above, and shares this pass's timestamp
     automatically across every row's invocation (see Allowed file operations).

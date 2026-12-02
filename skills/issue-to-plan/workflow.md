@@ -311,11 +311,14 @@ the baseline as `N/A: no Python target` and run none of the commands below.
 
 ```bash
 radon cc <path> -s    # once per Python target file under scripts/ or tools/ (<path> as in Step 3)
-vulture scripts/ --min-confidence 80
-bandit -r scripts/ -c pyproject.toml
+vulture <scope> --min-confidence 80
+bandit -r <scope> -c pyproject.toml
 ```
 
-Per `rules/ai-execution.md` Repository Tool Usage #8, a zero-finding exit-0 run is evidence only if the target path was scanned; confirm it exists before recording "no findings".
+`<scope>`: Path A = the Python target files only (same `<path>` values as `radon`; no `-r`
+for a file list); Path B = `scripts/` as a whole plus each `tools/` target file.
+
+Per `rules/ai-execution.md` Repository Tool Usage #8, a zero-finding exit-0 run counts only if the target path was scanned.
 
 See `rules/toolchain.md` section 7 for the diff-cover baseline command sequence (run
 without `--fail-under` here, just to record the current number). The Plan MUST include
@@ -342,8 +345,9 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   available zero-padded sequence before the id (`plans/{timestamp}_01_{id}_{slug}.md`,
   `plans/{timestamp}_02_{id}_{slug}.md`, ...), applying `rules/filename-collision.md`
   Collision Retry Bound.
-- Optionally scaffold the empty file first with `uv run python
-  tools/generate_workitem.py --kind plan --source-issue issues/{filename}.md` — it
+- Scaffold the empty file first with `uv run python
+  tools/generate_workitem.py --kind plan --source-issue issues/{filename}.md` (MUST use it; by hand only if
+  the tool is unavailable or fails other than the collision case below) — it
   derives `{id}_{slug}` as above and reproduces `templates/plan.md`'s current field order
   exactly. The tool refuses (non-zero exit, no write) on a path collision
   rather than auto-incrementing; treat that refusal as the trigger for the zero-padded
@@ -370,9 +374,6 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   lives in the existing column; no Plan template column is added.
 - For a Path A Plan, apply Step 4's Path A collapse condition when filling the sections
   that `templates/plan.md` lists as collapsible; Path B Plans fill every section.
-- Path A sizing: a Plan classified Path A whose `Implementation Target Files` has more
-  than 3 rows, or whose scope otherwise meets a Path B criterion in `SKILL.md` Routing,
-  is reclassified to Path B or split into separate Issues before it is frozen.
 - Generate the `Affected areas` table per `templates/plan.md`: one row for every
   `Implementation Target Files` row, so that the `File` column is a subset of those rows,
   with all six columns populated (`File`, `Change`, `Blast Radius`, `Churn (30d)`,

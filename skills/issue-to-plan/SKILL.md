@@ -48,7 +48,7 @@ the filename.
 | 7 | Add Traceability | Fill the canonical Traceability fields and the per-Requirement Requirement Traceability table. |
 | 8 | Validate information completeness | Confirm no Issue information was dropped, every Requirement ID is traceable, and `Implementation Target Files` passes validation (from the recorded checks, all four criteria kept) and is marked `Frozen`. Then check the Frozen Plan against other active Frozen Plans (`workflow.md` Step 8b); a conflict returns it to `Draft`. `Fail`/`Partial` or a not-`Frozen` section re-enters Step 8 (see `workflow.md` Step 8c); the Issue is not moved. |
 | 9 | Final validation | Confirm all Step 8 checks pass (including `Frozen`); report the outcome. On `Fail`/`Partial`/`Blocked`, stop here; MUST NOT proceed to Step 10. |
-| 10 | Move the Issue | `git mv` only (via `close-issue` or the direct command; no other method), once the case's gate in `workflow.md` Step 10 holds — for a generated Plan: Step 9 passes and the Plan is `Frozen` (never for a `Draft` Plan or a `Blocked` cycle); no human approval required. |
+| 10 | Move the Issue | `git mv` only (via `close-issue` or the direct command; no other method), once the case's gate in `workflow.md` Step 10 holds (that Step is the single source of the gate conditions); no human approval required. |
 
 See `workflow.md` for the per-step procedure and multi-file processing rules.
 See `workflow-path-b.md` for the Path B-only toolchain and analysis (load it at Step 5, only when
@@ -123,8 +123,8 @@ quality analysis. MUST NOT skip any analysis.
 - **Frozen scope**: the Plan's `Implementation Target Files` section is the canonical,
   frozen source of implementation scope once Step 8 validates it — see
   `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan Freeze).
-- **Move is required** (`workflow.md` Step 10): it MUST NOT be skipped once its gate passes, and MUST NOT happen while the Plan is `Draft`/not `Frozen` or the cycle is `Blocked`. It needs no
-  human approval; it is gated on Step 9's validation (`rules/workflow-lifecycle.md` Validation Reporting).
+- **Move is required** (`workflow.md` Step 10): it MUST NOT be skipped once its gate passes. The gate conditions are defined only in `workflow.md` Step 10 (per case); it needs no
+  human approval (`rules/workflow-lifecycle.md` Validation Reporting).
 - Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
 - Output language: see `skills/DESIGN.md` §Output language.
 

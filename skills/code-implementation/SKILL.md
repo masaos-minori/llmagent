@@ -24,7 +24,7 @@ upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 
 | Step | Name | Goal / AI Action |
 |---|---|---|
-| 0 | Load required instructions | Read routing, rules, templates, and the implementation/lint/test skills before starting. |
+| 0 | Load required instructions | Read routing, rules, and templates before starting; the implementation/lint/test skills load at the end of Step 2, only when a changed file is outside the documentation-only paths. |
 | 1 | Identify the target implementation procedure file(s) | Confirm every specified `implementations/{filename}.md` path exists before processing. |
 | 2 | Read the current implementation procedure file | Read in full; extract its Traceability values for reuse in the Final Report. Then run pre-execution stale detection: verify the procedure's referenced code constructs still exist in current source; abort if stale. |
 | 3 | Implement the feature | Apply `python-implementation` + `python-lint-typecheck` guidance; fix all validation errors. |
