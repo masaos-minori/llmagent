@@ -21,11 +21,11 @@ This is a document-only phase. Allowed operations:
 - Create the work plan document in `plans/`.
 - Create unresolved unknown or risk items as issue files in `issues/` when required by
   Step 6.
-- Move the processed Issue file to `issues/done/` once Step 9's validation passes
-  (no human approval).
+- Move the processed Issue file to `issues/done/` once Step 9's validation passes.
 - See `SKILL.md` Purpose and `rules/skill-runtime.md` "Analysis-only phase constraint".
 - MUST NOT modify files outside `plans/`, `issues/`, and the Issue file being moved
-  (`issues/` -> `issues/done/`) — see `AGENTS.md` Global Rule 5.
+  (`issues/` -> `issues/done/`) — `AGENTS.md` Global Rule 5 and `rules/workflow-lifecycle.md`
+  Global Safety Restrictions.
 
 ## Toolchain
 
@@ -47,8 +47,8 @@ states the fallback if the tool is unavailable or refuses.
 ## Multi-file processing
 
 Apply `rules/ai-execution.md` Sequential Target Processing (Base): each cycle covers
-Steps 1-10, ending with the move to `issues/done/` in Step 10 (gated on Step 9's
-validation passing, not on human approval) before starting Step 1 for the next file.
+Steps 1-10, ending with the move to `issues/done/` in Step 10 before starting Step 1 for the
+next file.
 
 Additional context-hygiene guidance specific to this workflow:
 - Perform Step 2 (verifying claims in the Issue against current source) sequentially.
@@ -592,21 +592,17 @@ Per `rules/ai-execution.md` Progress Reporting (Base), read every value above ba
 where it was recorded (e.g. Path A/B from Step 3's record, freeze status from Step 8's
 validation) rather than re-deriving it, unless the source is known to have changed.
 
-The move to `issues/done/` needs no human approval (`rules/workflow-lifecycle.md` Validation Reporting) — proceed to Step 10 once Step 8 and all required validations are `Pass`.
-
-If `Implementation Target Files` is not `Frozen`, or Step 8 is `Fail`, `Partial`, or
-`Blocked`, MUST NOT proceed to Step 10 and MUST NOT move the Issue. For `Fail`/`Partial`,
-resume from the Step named in Step 8's cause → re-entry-Step table above, then re-run
-Step 8 before reconsidering Step 10. For `Blocked`, stop and report; the Issue stays in
-`issues/`.
+Proceed to Step 10 only when Step 8 and all required validations are `Pass` and the section
+is `Frozen`; otherwise MUST NOT move the Issue. For `Fail`/`Partial`, resume from the Step
+named in Step 8c's re-entry table, then re-run Step 8; for `Blocked`, stop and report.
 
 ---
 
 ## Step 10: Move the Issue
 
-This step MUST NOT be skipped. Apply `rules/workflow-lifecycle.md` Archival Move
-(issue-to-plan section) — same before/after verification checklist and `Blocked`-on-
-failure rule.
+This step MUST NOT be skipped, and needs no human approval (`rules/workflow-lifecycle.md`
+Validation Reporting). Apply `rules/workflow-lifecycle.md` Archival Move (issue-to-plan
+section) — same before/after verification checklist and `Blocked`-on-failure rule.
 
 - Gate, by case:
   - Plan generated this cycle: move once Step 9 confirms information completeness is
@@ -641,16 +637,3 @@ verified (both locations checked, per Archival Move), or this Issue's cycle ende
 `Blocked` state per Step 2/3/8's own stop conditions — in either case, emit this
 cycle's Step 9 report once, then (per Multi-file processing) begin Step 1 for the next
 target Issue, or end the batch if none remain.
-
----
-
-## Out of Scope
-
-See `rules/workflow-lifecycle.md` Global Safety Restrictions for the full list.
-(Source code / `docs/*.md` scope: `rules/skill-runtime.md` Analysis-only phase constraint,
-declared in `SKILL.md` Purpose. File-scope restrictions: declared above in Allowed
-file operations. Not repeated here.)
-
-## Output format
-
-See `SKILL.md` Output format for the exact Markdown structure to generate.

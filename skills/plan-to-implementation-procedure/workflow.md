@@ -24,8 +24,7 @@ document — there is no separate design phase in this pipeline.
 
 This is a document-only phase. Allowed operations:
 - Create implementation procedure documents in `implementations/`.
-- Move the processed plan file to `plans/done/` once Step 3's validation passes
-  (no human approval, `rules/workflow-lifecycle.md` Validation Reporting).
+- Move the processed plan file to `plans/done/` once Step 3's validation passes.
 - This workflow archives the Plan only (`plans/done/`) and never moves an
   implementation procedure to `implementations/done/`; that move belongs to
   `code-implementation` Step 7.
@@ -36,12 +35,8 @@ This is a document-only phase. Allowed operations:
   rewriting existing content) so invocations against one Plan share a
   timestamp — an expected side effect.
 - See `SKILL.md` Purpose and `rules/skill-runtime.md` "Analysis-only phase constraint".
-- MUST NOT modify files outside `implementations/` and the plan file being moved — the
-  general prohibition is `AGENTS.md` Global Rule 5.
-
-## Out of Scope
-
-See `rules/workflow-lifecycle.md` Global Safety Restrictions for the full list.
+- MUST NOT modify files outside `implementations/` and the plan file being moved —
+  `AGENTS.md` Global Rule 5 and `rules/workflow-lifecycle.md` Global Safety Restrictions.
 
 ## Toolchain
 
@@ -252,11 +247,9 @@ mechanism) and will be reused for every document this pass creates.
 ### Step 3c: Process each target file row
 
 For each row in `Implementation Target Files`, in the order they appear in that table
-— **one target file = one implementation procedure document** (see `SKILL.md` Core
-Execution Rules). One exception: a test file that qualifies as a companion of a code
-row (the conditions are in the "One target file = one procedure document" rule of
-`SKILL.md`) is covered by that row's document and gets none of its own. A test file that fails a
-condition keeps its own document, and every other file keeps the one-file rule:
+— **one target file = one implementation procedure document**. A companion test row
+(conditions: `SKILL.md` Core Execution Rules; `uv run python tools/check_plan_target_rows.py
+{plan_path}` lists them) is covered by its code row's document and gets none of its own:
 
 - `target_file_path` is the row's `File Path` (e.g. `scripts/agent/foo.py`);
   `target_file_name` is its base name only. Use `target_file_path` for traceability
@@ -296,11 +289,9 @@ condition keeps its own document, and every other file keeps the one-file rule:
   `Needs confirmation`.
 - If `Not implemented`, create the document only (MUST NOT implement anything):
   - Create a file-level implementation and test procedure document containing
-    modification instructions for exactly this row's `File Path` — no other file,
-    except that an eligible test row of this code row may be added as a companion: the
-    document lists the target first and each companion in its `### Companion test files`
-    section (`templates/implementation-procedure.md` Notes), and the companion row gets
-    no document.
+    modification instructions for exactly this row's `File Path` — no other file, except
+    its companion test rows, which the document lists after the target in its
+    `### Companion test files` section (`templates/implementation-procedure.md` Notes).
   - Scaffold the empty file first with `uv run python
     tools/generate_workitem.py --kind implementation-procedure --source-plan
     {plan_path} --target-file-path {target_file_path} --seq {seq}` (MUST use it; write the
@@ -395,31 +386,22 @@ completes and the checks below pass, without asking.
 Read these values back from each row's Step 3c/3d outcome as already recorded — MUST NOT
 recount by rescanning `implementations/`; the in-memory listing `Procedure-Specific
 Guidance` describes maintaining through Step 3 already reflects every document this
-cycle created. Verify that:
-- every `Implementation Target Files` row in the Plan is covered by a document
-  (`Already implemented` by an existing document, `Partially implemented` by an existing
-  document plus this cycle's remainder document, or newly created this cycle). A row
-  that ended `Blocked`, `Plan Gap`, or the terminal `Needs confirmation` has no document
-  and fails this check;
-- the number of `Implementation Target Files` rows equals the number of rows covered
-  (each counted once, including `Already implemented` matches and companions covered by
-  their code row's document), and the documents generated this cycle number at most one
-  per code or standalone row;
-- every document generated this cycle maps back to exactly one row (plus its companion
-  rows), and no row has more than one document generated this cycle; no companion is
-  also the target or a companion of another document;
-- no procedure document modifies more than one file except its companions (its
-  `Implementation > Target file` names exactly one path, and every other file it changes
-  is a companion in `### Companion test files`);
-- run `uv run python tools/check_workitem_traceability.py --plan-coverage {plan_path}`
-  and require exit 0 before the move (`tools/finalize_procedures.py` runs it with the
-  per-document checks);
-- no file outside `Implementation Target Files` was added as a modification target
-  during this cycle (an additional target file discovery MUST already have been
-  reported `Blocked` and resolved per Step 3, not silently included here);
-- each document created this cycle has every step in its Execution Status `Pending`
-  (nothing in it has been executed), and each caveat from a non-blocking `Needs
-  confirmation` is recorded in its `Assumptions`.
+cycle created. Verify with `uv run python tools/append_plan_work_items.py {prefix} {plan_path}
+--dry-run` and `uv run python tools/check_workitem_traceability.py --plan-coverage {plan_path}`
+(exit 0 required; `finalize_procedures.py` runs the second with the per-document checks).
+Between them they cover: every row covered by a document (`Already implemented`, a
+`Partially implemented` remainder, newly created, or a companion of a code row's document),
+at most one document per code or standalone row, one target file per document, no companion
+also a target or companion elsewhere, the release unit, and every Execution Status step
+`Pending`. A row that ended `Blocked`, `Plan Gap`, or the terminal `Needs confirmation` has no
+document and fails. Check by hand only what neither tool reads:
+- no file outside `Implementation Target Files` was added as a modification target during this
+  cycle (an additional target file discovery MUST already have been reported `Blocked` and
+  resolved per Step 3);
+- each caveat from a non-blocking `Needs confirmation` is recorded in its document's
+  `Assumptions`.
+The checklist for a run without these tools is in `workflow-edge.md` "Step 4: manual
+verification".
 
 If any of the above does not hold, MUST NOT proceed to the move — report `Blocked`, list
 every uncovered row with its outcome (`Blocked` / `Plan Gap` / `Needs confirmation`),
@@ -523,7 +505,3 @@ form: load `skills/plan-to-implementation-procedure/workflow-edge.md` and follow
   source file (locate them with grep first, then read a limited range) rather than the
   full file. Retain only what is needed for the procedure document, not full file
   contents.
-
-## Output format
-
-See `SKILL.md` Output format for the exact Markdown structure to generate.

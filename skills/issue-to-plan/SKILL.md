@@ -38,17 +38,17 @@ the filename.
 
 | Step | Name | Goal / AI Action |
 |---|---|---|
-| 0 | Load required instructions | Read routing, rules, templates, and this skill before starting. |
-| 1 | Identify target Issues | Confirm every specified `issues/{filename}.md` path exists before any processing. Then check for an existing Plan (`workflow.md` Step 1b): a Plan that is not `Frozen` never allows the Issue to be moved. |
-| 2 | Assess the current Issue | Read the Issue in full, verify its claims against current source (each claim once per cycle, within a bounded investigation depth), and classify each extracted item's evidence basis. If already resolved or no longer applicable, report the evidence and MUST NOT write a Plan; skip Steps 3-8, emit Step 9's reduced report, and move the Issue per Step 10's no-Plan case. |
+| 0 | Load required instructions | Read routing, rules, and the always-needed templates; the Plan-only templates load when a Plan is generated. |
+| 1 | Identify target Issues | Confirm every specified path exists, then check for an existing Plan (`workflow.md` Step 1b). |
+| 2 | Assess the current Issue | Read in full, verify its claims against current source, and classify each item's evidence basis; an already-resolved Issue gets no Plan (reduced report, then the no-Plan move). |
 | 3 | Inspect related files | Classify the Issue as Path A or B (see Routing below), then inspect related source, tests, config, and docs at the depth the Path calls for. |
 | 4 | Map Issue information to Plan information | Build an explicit mapping from every extracted Issue item to its Plan destination before writing anything. |
-| 5 | Create the Plan | Apply Path B's broader analysis if applicable, then generate `plans/{timestamp}_{id}_{slug}.md` (`{id}` and `{slug}` = the Issue filename's) with stable Requirement IDs; each `Repository Evidence` entry records the step that checked it. |
+| 5 | Create the Plan | Apply Path B's broader analysis if applicable, then generate `plans/{timestamp}_{id}_{slug}.md` with stable Requirement IDs. |
 | 6 | Analyze Unknowns and Risks | Resolve what evidence allows; file unresolved blocking items as issues. |
 | 7 | Add Traceability | Fill the canonical Traceability fields and the per-Requirement Requirement Traceability table. |
-| 8 | Validate information completeness | Confirm no Issue information was dropped, every Requirement ID is traceable, and `Implementation Target Files` passes validation (from the recorded checks, all four criteria kept) and is marked `Frozen`. Then check the Frozen Plan against other active Frozen Plans (`workflow.md` Step 8b); a conflict returns it to `Draft`. `Fail`/`Partial` or a not-`Frozen` section re-enters Step 8 (see `workflow.md` Step 8c); the Issue is not moved. |
-| 9 | Final validation | Confirm all Step 8 checks pass (including `Frozen`); report the outcome. On `Fail`/`Partial`/`Blocked`, stop here; MUST NOT proceed to Step 10. |
-| 10 | Move the Issue | `git mv` only (via `close-issue` or the direct command; no other method), once the case's gate in `workflow.md` Step 10 holds (that Step is the single source of the gate conditions); no human approval required. |
+| 8 | Validate information completeness | Check that no Issue information was dropped and every Requirement ID is traceable, run the target-file checks, and freeze `Implementation Target Files` (Steps 8a-8c). |
+| 9 | Final validation | Report the outcome; on `Fail`/`Partial`/`Blocked`, stop here. |
+| 10 | Move the Issue | `git mv` only, once the gate in `workflow.md` Step 10 holds. |
 
 See `workflow.md` for the per-step procedure and multi-file processing rules.
 See `workflow-path-b.md` for the Path B-only toolchain and analysis (load it at Step 5, only when
@@ -105,26 +105,10 @@ quality analysis. MUST NOT skip any analysis.
 
 ## Core Execution Rules
 
-- **No Guesswork**: Verify the Issue's factual claims (affected files, whether the
-  described problem still reproduces) against current source before writing anything.
-  Every file listed in `Implementation Target Files` or `Reference Files` MUST be
-  verified via environment tools per `rules/workflow-lifecycle.md` Implementation Target
-  Files Validation (Plan Freeze); MUST NOT guess filenames or directory structures.
-- **Isolate Unknowns**: If you lack context or code access to answer a question, mark it
-  as `BLOCKING: True` in Step 6 and ask the user for clarification. Step 5 has already
-  written the Plan by then, so the cycle ends `Blocked` with that Plan left in `plans/`
-  unfrozen (`Draft`) and the Issue left in `issues/`; MUST NOT freeze the Plan or move
-  the Issue until the blocking Unknown is resolved (a later run re-enters through `workflow.md` Step 1b
-  and resumes at Step 8 against that Plan, after the Unknown is resolved in it).
 - **Incrementalism**: Design implementation steps in small, reviewable increments; reuse
   this skill's Path A ≤3-file threshold (see Routing above) as the size bound per step,
   where applicable. Each step MUST leave the codebase in a testable state.
-- **One Issue at a time**: see `workflow.md` Multi-file processing.
-- **Frozen scope**: the Plan's `Implementation Target Files` section is the canonical,
-  frozen source of implementation scope once Step 8 validates it — see
-  `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan Freeze).
-- **Move is required** (`workflow.md` Step 10): it MUST NOT be skipped once its gate passes. The gate conditions are defined only in `workflow.md` Step 10 (per case); it needs no
-  human approval (`rules/workflow-lifecycle.md` Validation Reporting).
+- The rules of each Step (claim verification, unknowns, the frozen scope, the move) live in `workflow.md` only.
 - Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
 - Output language: see `skills/DESIGN.md` §Output language.
 
@@ -140,10 +124,6 @@ under the condition in `workflow.md` Step 4. The
 plan file is the working document: update it as scope changes. MUST NOT implement
 directly from it; the next pipeline phase is `plan-to-implementation-procedure`, which
 produces the file-level procedure documents `code-implementation` executes (see Composes with).
-
-## See Also
-See `workflow.md` for detailed phase content, commands, and the toolchain reference.
-See `rules/env.md` for service ports, DB schema, and module decomposition.
 
 ## Composes with
 - `plan-to-implementation-procedure` — the next pipeline phase once the plan is approved; converts it into file-level implementation procedure documents

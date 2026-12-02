@@ -24,14 +24,14 @@ upstream phases, this phase legitimately modifies source code and `docs/*.md`.
 
 | Step | Name | Goal / AI Action |
 |---|---|---|
-| 0 | Load required instructions | Read routing, rules, and templates before starting; the implementation/lint/test skills load at the end of Step 2, only when a changed file is outside the documentation-only paths. |
-| 1 | Identify the target implementation procedure file(s) | Confirm every specified `implementations/{filename}.md` path exists before processing. |
-| 2 | Read the current implementation procedure file | Read in full; extract its Traceability values for reuse in the Final Report. Then run pre-execution stale detection: verify the procedure's referenced code constructs still exist in current source; abort if stale. |
-| 3 | Implement the feature | Apply `python-implementation` + `python-lint-typecheck` guidance; fix all validation errors. |
-| 4 | Test the feature | Determine targeted test scope, run it, then run the full suite once (retry on failure within Attempt Limit); a documentation-only cycle follows `workflow.md` Step 4 instead. |
-| 5 | Update documentation | Update only `docs/*.md` sections matched by `docs/00_index.md`'s Document References by Task table. |
-| 6 | Validate documentation | Check the sections edited in Step 5, or skip if none were edited. |
-| 7 | Move the completed implementation procedure file | `git mv` only, once Step 2 (stale detection) and Steps 3/4/5/6 pass; no human approval required. |
+| 0 | Load required instructions | Read routing, rules, and templates; the Python skills load at the end of Step 2, for code changes only. |
+| 1 | Identify the target implementation procedure file(s) | Confirm every specified path exists. |
+| 2 | Read the current implementation procedure file | Read in full, extract its Traceability values, then run pre-execution stale detection (abort if stale). |
+| 3 | Implement the feature | Verify the procedure's claims, implement, and fix all validation errors. |
+| 4 | Test the feature | Targeted tests, then the full suite once; a documentation-only cycle follows `workflow.md` Step 4. |
+| 5 | Update documentation | Only the `docs/*.md` sections `docs/00_index.md` maps to a changed file. |
+| 6 | Validate documentation | Check the Step 5 edits, or skip if none. |
+| 7 | Move the completed implementation procedure file | `git mv` only, once Steps 2-6 pass. |
 
 See `workflow.md` for the detailed per-step procedure and multi-file processing
 rules, and `templates/implementation-procedure.md` for the input document's
@@ -39,26 +39,10 @@ structure.
 
 ## Core Execution Rules
 
-- Code and docs are in scope, unlike `issue-to-plan` and
-  `plan-to-implementation-procedure`. See `workflow.md` Allowed file operations for
-  the exact boundary.
-- The move to `implementations/done/` needs no human approval; it is gated on Step 2 (stale detection) and Steps 3/4/5/6 passing. `rules/workflow-lifecycle.md` applies here only through Target Validation and Correction-and-Recheck Cycle Bound, not its Archival Move or Plan Freeze rules (`workflow.md` Step 7).
-- Documentation is routed, not guessed: only update a `docs/*.md` section that
-  `docs/00_index.md`'s "Document References by Task" table maps a changed file to. A
-  changed file with no matching row is a normal, non-blocking outcome.
-- Run the repository-defined full test suite once per run unit (a single procedure's cycle, or
-  the end of a plan batch or release unit) after targeted tests pass; a failure may be fixed and re-run within Attempt Limit (3 attempts) (`workflow.md` Step 4);
-  the documentation-only case is defined in `workflow.md` Step 4.
-- Process one procedure file at a time. See `workflow.md` Multi-file processing. A
-  `Blocked` cycle stops the remaining procedures of the same Plan until the user decides
-  (Dependency order).
-- The procedure's own Execution Status has the template's four rows, mapped to Steps in
-  `workflow.md` Progress recording (Row mapping).
+- Code and docs are in scope, unlike the two upstream phases (`workflow.md` Allowed file
+  operations gives the boundary). The rules of each Step live in `workflow.md` only.
 - The procedure's `Validation plan`, `Completion criteria`, `Rollback considerations`, and
   `Out of Scope` sections are binding inputs to Steps 3-7, not background.
-- The move MUST NOT be skipped. See `workflow.md` Step 7.
-- Pre-execution stale detection (`workflow.md` Step 2): abort if any referenced construct is missing from current source; any single mismatch is "stale"; report all failures in a single pass.
-- Archive destination already exists (`workflow.md` Step 7): source gone means already archived; both exist means `Blocked` — never rename to a disambiguated path.
 - Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
 
 ## Output format
@@ -84,13 +68,3 @@ Created).
 
 After running, if a Step needed clarification or a documentation-mapping edge case was
 missed, update `workflow.md` (a missing Final Report field goes in `workflow.md` Final Report, not here).
-
-## Final Rule
-
-You are executing an already-approved implementation procedure into real code, tests,
-and (where mapped) documentation, one procedure document per cycle, validated before
-it is archived.
-
-When in doubt, this SHOULD be prioritized: correctness over speed, minimal scope (see
-`AGENTS.md` Global Rule 5), complete validation before the archival move, and
-traceability back to the Plan and Issue.

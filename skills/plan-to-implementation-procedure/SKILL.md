@@ -32,9 +32,9 @@ processed plan file to `plans/done/`. This skill MUST NOT modify source code fil
 |---|---|---|
 | 0 | Load required instructions | Read routing, rules, templates, and this skill before starting. |
 | 1 | Identify the target plan file(s) | Confirm every specified `plans/{filename}.md` path exists before starting any processing. |
-| 2 | Read the target plan file | Check the Plan's structure, confirm `Freeze status` is `Frozen`, check the Plan-level start conditions (no `Blocking? = True` Unknown, no open Dependency, Frozen-Plan overlaps judged), revalidate the frozen inventory, then read the plan in full and extract its own `Source issue` value for reuse downstream. |
+| 2 | Read the target plan file | Check structure and `Frozen`, check the Plan-level start conditions, revalidate the frozen inventory, then read the Plan in full. |
 | 3 | Create implementation procedure documents | For each row in the Plan's `Implementation Target Files` table, check whether it is already implemented; if not, generate a new document per `templates/implementation-procedure.md`. |
-| 4 | Move the completed plan file | Update the Plan's Execution Status (mapped steps only) and `Work Items Created`, then `git mv` only, once Step 3 passes; no human approval required; verify pre- and post-conditions; emit the final report. |
+| 4 | Move the completed plan file | Update the Plan's Execution Status and `Work Items Created`, then `git mv` only once Step 3 passes. |
 
 See `workflow.md` for the detailed per-step procedure and multi-file processing rules.
 
@@ -46,7 +46,7 @@ See `workflow.md` for the detailed per-step procedure and multi-file processing 
   document per `Implementation Target Files` row; a document MUST NOT contain
   modification instructions for more than one file. For a `Partially implemented` row,
   the existing document that already covers part of the row and the one remainder
-  document this cycle generates together cover the row (`workflow.md` Step 3c).
+  document this cycle generates together cover the row.
   Exception, for test files only: a test file that is a companion of a code row's document
   is covered by that document and gets none of its own. A test file is a companion only when
   all of the following hold: (1) it is a row of this Plan's `Implementation Target Files`
@@ -56,26 +56,7 @@ See `workflow.md` for the detailed per-step procedure and multi-file processing 
   its `### Companion test files` section (defined in `templates/implementation-procedure.md`).
   A companion MUST NOT also be the target or a companion of another document. The rule is
   unchanged for source files, docs, config, and any test file that fails a condition.
-- **No duplicate work**: a row may be skipped only when an existing document under
-  `implementations/` or `implementations/done/` has both a matching `Source plan` and a
-  matching `Related target files` (by `target_file_path`, not `target_file_name`), or when an
-  existing document with a matching `Source plan` lists the row's file as a companion.
-  `tools/check_workitem_traceability.py` checks row coverage for a Plan.
-- **Sortable, collision-safe naming**: see `workflow.md`, section "Workflow position",
-  for the `{timestamp}_{seq}_{target_file_slug}.md` naming algorithm.
-- **Frozen-inventory revalidation**: before generating any document, revalidate the
-  Plan's `Implementation Target Files` section per `rules/workflow-lifecycle.md`
-  Implementation Target Files Validation (Plan Freeze) — see `workflow.md` Step 2.
-- **Blocked on new target discovery**: if implementing a target file requires
-  modifying a file not listed in `Implementation Target Files`, stop and report
-  `Blocked` — MUST NOT generate further documents until the Plan is amended and
-  revalidated.
-- **One plan at a time**: see `workflow.md` Multi-file processing.
-- **Move is required** (`workflow.md` Step 4): it MUST NOT be skipped once its
-  gate holds — every row is covered by a document — and MUST NOT happen while any row
-  ended `Blocked`, `Plan Gap`, or `Needs confirmation` without a document. It needs no
-  human approval; it is gated on Step 3's validation and Step 4's pre-move checklist
-  (`rules/workflow-lifecycle.md` Validation Reporting).
+- Every other rule (duplicate-work check, naming, frozen-inventory revalidation, new target discovery, the move) lives in `workflow.md` only.
 - Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
 - Output language: see `skills/DESIGN.md` §Output language.
 
@@ -83,17 +64,10 @@ See `workflow.md` for the detailed per-step procedure and multi-file processing 
 
 ## Output format
 
-Generate `implementations/{timestamp}_{seq}_{target_file_slug}.md` (naming per Core
-Execution Rules above) using the exact Markdown structure defined in
+Generate `implementations/{timestamp}_{seq}_{target_file_slug}.md` (naming: `workflow.md`
+Workflow position) using the exact Markdown structure defined in
 `templates/implementation-procedure.md`. MUST NOT omit any section. Sorting filenames by
 `seq` reproduces the plan's implementation order — see `workflow.md` Step 3.
-
----
-
-## See Also
-See `workflow.md` for detailed phase content.
-See `templates/plan.md` for the input Plan's structure.
-See `templates/implementation-procedure.md` for the output structure.
 
 ---
 
@@ -114,15 +88,3 @@ See `templates/implementation-procedure.md` for the output structure.
 A consistently missing or unclear document field: update
 `templates/implementation-procedure.md` (the canonical output format), not this file. A Step needing clarification or a
 false positive/negative duplicate-work check: update `workflow.md`.
-
----
-
-## Final Rule
-
-You are not writing an architecture document — you are converting an approved Plan
-into small, file-level, independently reviewable implementation and test procedures,
-one per target file, ready for `code-implementation` to execute.
-
-When in doubt, this SHOULD be prioritized: no duplicate work, collision-safe naming,
-traceability back to the Plan and Issue, and the scope discipline of `AGENTS.md`
-Global Rule 5.

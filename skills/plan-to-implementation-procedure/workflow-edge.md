@@ -117,7 +117,7 @@ per code or standalone row, companion coverage and exclusivity, one target file 
 `Pending` Execution Status, and the release unit each document names against the Plan's
 `### Release units`, then writes the `### Work Items Created` rows (`--dry-run` writes nothing).
 
-It does not check, so Step 4's checklist still applies (by hand, or `tools/finalize_procedures.py`):
+It does not check, so these Step 4 checks still apply (by hand, or `tools/finalize_procedures.py`):
 - `tools/check_workitem_traceability.py --plan-coverage`;
 - that no file outside `Implementation Target Files` was added;
 - the Plan's `### Execution Status` updates (`manage_workitem_stage.py set-step-status`);
@@ -132,6 +132,22 @@ same Plan (same `Source plan` file name, the row as target or companion, under
 
 A finding is a real coverage failure and is `Blocked` per Step 4, not a reason to edit by hand;
 the direct edit is for a run where the tool is unavailable.
+
+### Step 4: manual verification
+
+When `append_plan_work_items.py` and `check_workitem_traceability.py --plan-coverage` are
+unavailable, verify by hand that:
+- every `Implementation Target Files` row is covered by a document (`Already implemented`,
+  `Partially implemented` by an existing document plus this cycle's remainder, or newly
+  created); a row that ended `Blocked`, `Plan Gap`, or `Needs confirmation` without a
+  document fails;
+- the number of rows equals the number of rows covered (each counted once, companions
+  included), and the documents generated this cycle number at most one per code or standalone row;
+- every document generated this cycle maps back to exactly one row plus its companions, and
+  no companion is also the target or a companion of another document;
+- no document modifies more than one file except its companions (`Implementation > Target
+  file` names one path; every other changed file is in `### Companion test files`);
+- every Execution Status step of each new document is `Pending`.
 
 ### Final report: full form
 
