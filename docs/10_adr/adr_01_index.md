@@ -254,12 +254,12 @@ Invariants that stay out of this matrix are Non-Blocking and need no gate: ADR-0
 
 | Pipeline Stage | Invariants Covered |
 |----------------|-------------------|
-| CI (pull request), confirmed | ADR-001 INV-01, INV-02, INV-08, INV-10 and INV-11; ADR-002 INV-01, INV-02 and INV-03; ADR-003 INV-02, INV-03, INV-04 and INV-07; ADR-004 INV-14; ADR-005 INV-02; ADR-006 INV-02, INV-05, INV-09 and INV-16; ADR-007 INV-06, INV-09, INV-11 and INV-12; ADR-013 INV-01, INV-02, INV-03, INV-05 and INV-07; ADR-015 INV-01; ADR-009 INV-07 and INV-10; ADR-012 INV-01, INV-02, INV-03 and INV-04; ADR-014 INV-02; ADR-016 INV-01 to INV-05; ADR-017 INV-01 to INV-05 |
-| CI (pull request), Partial | ADR-002 INV-04; ADR-004 INV-07, INV-10; ADR-008 INV-19; ADR-013 INV-04 and INV-06; ADR-009 INV-05, INV-06, INV-08 and INV-11 |
+| CI (pull request), confirmed | ADR-001 INV-01, INV-02, INV-08, INV-10 and INV-11; ADR-002 INV-01, INV-02 and INV-03; ADR-003 INV-02, INV-03, INV-04 and INV-07; ADR-004 INV-14; ADR-005 INV-02; ADR-006 INV-02, INV-05, INV-09, INV-16, INV-18, INV-19, INV-20, INV-21 and INV-22; ADR-007 INV-06, INV-09, INV-11 and INV-12; ADR-013 INV-01, INV-02, INV-03, INV-05 and INV-07; ADR-015 INV-01; ADR-009 INV-07 and INV-10; ADR-012 INV-01, INV-02, INV-03 and INV-04; ADR-014 INV-02; ADR-016 INV-01 to INV-05; ADR-017 INV-01 to INV-05 |
+| CI (pull request), Partial | ADR-002 INV-04; ADR-004 INV-07, INV-10; ADR-008 INV-19 and INV-22; ADR-013 INV-04 and INV-06; ADR-009 INV-05, INV-06, INV-08 and INV-11 |
 | Startup validation | ADR-004 INV-01, INV-02, INV-07 (Partial), INV-08, INV-09, INV-10 (Partial) and INV-14; ADR-002 INV-01 and INV-02 through the Security Posture contract |
 | Pre-deployment validation | ADR-008 INV-01 to INV-05 (also enforced in CI) |
 | Manual (review) | ADR-004 INV-15 and INV-16 (release-review fallback audit); ADR-014 INV-01 and INV-03 |
-| Not verified | ADR-006 INV-17 to INV-22; ADR-008 INV-20 to INV-23 |
+| Not verified | ADR-006 INV-17; ADR-008 INV-20, INV-21 and INV-23 |
 
 ## Keywords
 

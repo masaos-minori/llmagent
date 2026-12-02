@@ -126,10 +126,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 0: pre-edit guard check (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
-| 2 | Phase 1: rewrite the three summary lines (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
-| 3 | Phase 2: matrix comparison and editorial pass (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
-| 4 | Phase 3: verification (`docs/10_adr/adr_01_index.md`) | In Progress | — | — |  |
+| 1 | Phase 0: pre-edit guard check (`docs/10_adr/adr_01_index.md`) | Completed | — | 20261202-091804 |  |
+| 2 | Phase 1: rewrite the three summary lines (`docs/10_adr/adr_01_index.md`) | Completed | — | 20261202-091804 |  |
+| 3 | Phase 2: matrix comparison and editorial pass (`docs/10_adr/adr_01_index.md`) | Completed | — | 20261202-091804 |  |
+| 4 | Phase 3: verification (`docs/10_adr/adr_01_index.md`) | Completed | — | 20261202-091804 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,7 +139,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-211650_01_docs_10_adr_adr_01_index.md.md | 1,2,3,4 | Procedure | Pending | — | — |
+| implementations/20261201-211650_01_docs_10_adr_adr_01_index.md.md | 1,2,3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
