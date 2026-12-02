@@ -375,9 +375,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-155546_01_scripts_shared_tool_registry.py.md | 1,2,4 | Procedure | Pending | — | — |
-| implementations/20261202-155546_02_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-155546_03_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-155546_01_scripts_shared_tool_registry.py.md | 1,2,4 | Procedure | Completed | — | — |
+| implementations/20261202-155546_02_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-155546_03_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

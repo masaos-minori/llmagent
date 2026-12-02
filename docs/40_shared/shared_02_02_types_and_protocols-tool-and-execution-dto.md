@@ -63,7 +63,9 @@ An in-memory registry holding `{name: RuntimeTool}`. `resolve()` returns `None` 
 
 Immutable tool definition — each tool belongs to exactly one MCP server.
 
-**Boundary Conditions:** `name` and `server_key` are the fields validation reads (`shared/tool_routing_validation.py`); `description` and `input_schema` are optional fields that default registry initialization does not populate and that no caller reads. The authoritative tool schema for LLMs is the `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
+**Boundary Conditions:** `name` and `server_key` are the fields validation reads
+(`shared/tool_routing_validation.py`). The authoritative tool schema for LLMs is the
+`TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
 
 `ToolRegistry` handles static tool ownership only; it is not a runtime route resolver. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.
 

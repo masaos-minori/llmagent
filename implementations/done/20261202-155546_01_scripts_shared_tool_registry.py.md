@@ -23,6 +23,11 @@
 - `tools/check_docstrings_baseline.txt:260` records the grandfathered `shared/tool_registry.py  empty description`
   violation; keep the current docstring shape or update that baseline entry in the same step and report which was done
   (UNK-03).
+  Implementation-time result (2026-12-02): the baseline entry was already removed by the routing-authority plan's
+  docstring rewrite; `check_docstrings.py` passes with the 262-entry baseline unchanged, so no baseline update was
+  needed here (UNK-03 resolved: nothing to do). The `:233` self reference paragraph no longer exists in the current
+  file (replaced by the routing-authority rewrite with the `shared/tool_routing_validation.py` symbol reference), so
+  the `:233` -> `_register_set()` replacement is a no-change; no new reference sentence was added.
 
 ## Design decisions
 - The dataclass shrinks to the fields validation actually reads (`name`, `server_key`); no replacement purpose
@@ -113,9 +118,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | the zero-caller `rg` re-check is part of this step |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-190000 | 20261202-191500 | Pre-edit zero-caller re-check confirmed: no ToolDefinition reads of description/input_schema (test reads are RuntimeTool fixtures); all 20 construction sites pass name/server_key only. Executed: removed both fields and their comments, removed field and Any imports, removed the fields-not-populated docstring sentence. :233 reference already gone via routing-authority rewrite (no-change, no replacement reference added); baseline entry already removed (UNK-03 no action). |
 | 2 | Add or update tests per Validation plan | N/A | — | — | no new test; existing tests run unchanged |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-191500 | 20261202-193000 | ruff format unchanged, ruff check pass (no F401), mypy clean, radon all A, vulture no finding in target file, impact tests 250 passed unchanged (plan recorded 249; +1 from later test additions), coverage xml + diff-cover master 100% (no added executable line), check_docstrings.py pass (baseline unchanged), check_compat_shims.py pass, check_docs_consistency.py --domain mcp pass, run_validation_gates.py pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | the documentation change is other rows of the Plan |
 
 ### Blocker Log

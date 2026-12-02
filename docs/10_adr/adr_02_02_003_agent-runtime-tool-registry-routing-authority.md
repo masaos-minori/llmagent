@@ -31,9 +31,25 @@ Accepted
 
 ## Summary
 
-The authority that determines the target MCP server from a Tool name is consolidated into `RuntimeToolRegistry`, preventing duplicated routing through static definitions, configuration, and Discovery results. At startup, Tool definitions obtained from each MCP server are normalized and registered as `RuntimeTool`, and `ToolRouteResolver` references only `RuntimeToolRegistry`. The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt are not used for runtime Routing.
+The authority that determines the target MCP server from a Tool name is consolidated into
+`RuntimeToolRegistry`, preventing duplicated routing through static definitions, configuration, and
+Discovery results.
+At startup, Tool definitions obtained from each MCP server are normalized and registered as
+`RuntimeTool`, and `ToolRouteResolver` references only `RuntimeToolRegistry`.
+The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt
+are not used for runtime Routing.
 
-`RuntimeToolRegistry` is the sole authority for Tool ownership, Routing, LLM-visibility metadata, and the declared values used by execution eligibility; `ToolRouteResolver` resolves a Tool name through it only. Dynamic Health is owned by the Dynamic Health Subsystem (`McpServerHealthRegistry`, `ToolExecutor`), which has no authority over LLM visibility. Approval is owned by the Approval Subsystem (`agent/tool_policy.py`, `agent/tool_approval.py`) as a per-call decision applied after Routing is resolved. These concepts are distinct and are not merged into a single "enabled/disabled" flag. Approval risk and execution eligibility derive from the `agent_safety_tier` and write attributes each tool's producer declares on its `RuntimeTool` entry, not from per-tool configuration maps (Decision Details #2, #8, #9, #14).
+`RuntimeToolRegistry` is the sole authority for Tool ownership, Routing, LLM-visibility metadata,
+and the declared values used by execution eligibility; `ToolRouteResolver` resolves a Tool name
+through it only.
+Dynamic Health is owned by the Dynamic Health Subsystem (`McpServerHealthRegistry`, `ToolExecutor`),
+which has no authority over LLM visibility.
+Approval is owned by the Approval Subsystem (`agent/tool_policy.py`, `agent/tool_approval.py`) as a
+per-call decision applied after Routing is resolved.
+These concepts are distinct and are not merged into a single "enabled/disabled" flag.
+Approval risk and execution eligibility derive from the `agent_safety_tier` and write attributes
+each tool's producer declares on its `RuntimeTool` entry, not from per-tool configuration maps
+(Decision Details #2, #8, #9, #14).
 
 ## Context
 
@@ -45,14 +61,25 @@ When routing from a Tool name to an MCP server happens through multiple paths, o
 - If the `tool_names` list in a configuration file acts as a routing input, mismatches between configuration and Discovery results cause unexpected routing
 - Routing an unregistered Tool by inferring from naming conventions allows Security Controls to be bypassed
 - When multiple MCP servers expose the same Tool name, it becomes unclear which one to route to
-- Tool definition existence, Discovery, LLM visibility, Routing ownership, static configuration-derived availability, dynamic server health, approval state, and execution eligibility are distinct concepts; when they are implicitly merged into a single "enabled/disabled" flag, code references the wrong concept, or documentation describes processing stages as filtering when they actually do not. The same separation applies to the two policy inputs: the declared tier feeds approval risk, and the declared tier and write attributes feed execution eligibility
+- Tool definition existence, Discovery, LLM visibility, Routing ownership, static
+configuration-derived availability, dynamic server health, approval state, and execution eligibility
+are distinct concepts; when they are implicitly merged into a single "enabled/disabled" flag, code
+references the wrong concept, or documentation describes processing stages as filtering when they
+actually do not.
+The same separation applies to the two policy inputs: the declared tier feeds approval risk, and the
+declared tier and write attributes feed execution eligibility
 
 ### Constraints
 
 - Execution on a single host with multiple processes is assumed
 - In the deployment environment, Tool definitions must be obtained from each MCP server before startup
 - Security requirement: execution of unregistered Tools must be rejected
-- Data integrity: Safety Tier and Write attributes must reference the same values in Routing, approval, and auditing. Argument validation on the registered schema also fails closed: a tool schema that defines no `properties` (or an empty `properties`) rejects any non-empty argument set (`agent/tool_arg_validator.py`); `allow_extra_fields` on the `RuntimeTool` is the only per-tool escape hatch
+- Data integrity: Safety Tier and Write attributes must reference the same values in Routing,
+approval, and auditing.
+Argument validation on the registered schema also fails closed: a tool schema that defines no
+`properties` (or an empty `properties`) rejects any non-empty argument set
+(`agent/tool_arg_validator.py`); `allow_extra_fields` on the `RuntimeTool` is the only per-tool
+escape hatch
 - Operational requirement: Discovery results are obtained once at startup and are not re-obtained until the Agent process restarts
 - External dependencies: the `/v1/tools` endpoint of each MCP server
 
@@ -62,30 +89,100 @@ When routing from a Tool name to an MCP server happens through multiple paths, o
 - Expected scale: limited concurrency
 - Trust boundary: privileges are granted only within each MCP server
 - External dependencies: the MCP servers' `/v1/tools` endpoints
-- Items to re-evaluate if the assumptions no longer hold: multi-host configuration, distributed execution, integration with an external tool-definition store, adding or removing MCP servers without restarting the Agent (Hot Reload)
+- Items to re-evaluate if the assumptions no longer hold: multi-host configuration, distributed
+execution, integration with an external tool-definition store, adding or removing MCP servers
+without restarting the Agent (Hot Reload)
 
 ## Decision
 
 ### Decision Details
 
 1. At startup, Tool definitions obtained from each MCP server are normalized and registered as `RuntimeTool`.
-2. `RuntimeTool` holds the policy fields its producer declares on the tool definition — Tool name, owning MCP server, description, Input Schema, Read/Write classification (`is_write`, `side_effect_class`), Safety Tier (`agent_safety_tier`), execution constraints (`requires_serial`, `retry_policy`, `reconciliation_policy`, `idempotency_required`, `preview_capability`), and resource scope declarations (`resource_scope_kind`, `resource_scope_keys`) — plus the policy-derived state the registry applies to it, such as LLM visibility.
+2.
+`RuntimeTool` holds the policy fields its producer declares on the tool definition — Tool name,
+owning MCP server, description, Input Schema, Read/Write classification (`is_write`,
+`side_effect_class`), Safety Tier (`agent_safety_tier`), execution constraints (`requires_serial`,
+`retry_policy`, `reconciliation_policy`, `idempotency_required`, `preview_capability`), and resource
+scope declarations (`resource_scope_kind`, `resource_scope_keys`) — plus the policy-derived state
+the registry applies to it, such as LLM visibility.
 3. `ToolRouteResolver` references only `RuntimeToolRegistry`.
 4. The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt are not used for runtime Routing.
-5. Static definitions are limited to tests, expected values, and documentation generation; their only runtime-adjacent use is startup Drift validation (Decision Detail #15). They never supply a runtime value.
+5.
+Static definitions are limited to tests, expected values, and documentation generation; their only
+runtime-adjacent use is startup Drift validation (Decision Detail #15).
+They never supply a runtime value.
 6. Unregistered Tools are not routed by inferring from naming conventions. There is no Fallback to the static Registry.
 7. When multiple MCP servers expose the same Tool name, startup fails.
-8. Safety Tier and Write attributes reference the same `RuntimeTool` in Routing, approval, and auditing, and the value referenced is the one its producer declared on that entry; no configuration map or static set supplies them.
-9. Registry updates are limited to policy application (`RuntimeToolRegistry.apply_policy()`), which builds a complete replacement mapping and installs it in a single assignment, so lookups never observe a partially updated Registry. `apply_policy()` applies allowlist policy only: it never applies a configuration-derived tier, and the tier each entry carries remains the value its producer declared. (Explicit in code — `scripts/shared/runtime_tool_registry.py`)
-10. Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable, Approved, and Executable are distinct concepts and are not merged, without distinction, into a single "enabled/disabled" flag.
-11. Static availability (a value based on configuration, computed by each MCP server at Discovery time and taken in once at startup by `McpToolDiscoveryService`) and Dynamic Health (server reachability and Circuit Breaker state, continuously tracked during execution by `McpServerHealthRegistry`/`ToolExecutor`) are separate subsystems. Static availability controls whether a Tool is exposed to the LLM and whether it is eligible for Routing; Dynamic Health controls whether an already Routable call succeeds at runtime. A Tool that is statically enabled but dynamically Down stays visible to the LLM and Routable, and fails only at runtime.
+8.
+Safety Tier and Write attributes reference the same `RuntimeTool` in Routing, approval, and
+auditing, and the value referenced is the one its producer declared on that entry; no configuration
+map or static set supplies them.
+9.
+Registry updates are limited to policy application (`RuntimeToolRegistry.apply_policy()`), which
+builds a complete replacement mapping and installs it in a single assignment, so lookups never
+observe a partially updated Registry.
+`apply_policy()` applies allowlist policy only: it never applies a configuration-derived tier, and
+the tier each entry carries remains the value its producer declared.
+(Explicit in code — `scripts/shared/runtime_tool_registry.py`)
+10.
+Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable,
+Approved, and Executable are distinct concepts and are not merged, without distinction, into a
+single "enabled/disabled" flag.
+11.
+Static availability (a value based on configuration, computed by each MCP server at Discovery time
+and taken in once at startup by `McpToolDiscoveryService`) and Dynamic Health (server reachability
+and Circuit Breaker state, continuously tracked during execution by
+`McpServerHealthRegistry`/`ToolExecutor`) are separate subsystems.
+Static availability controls whether a Tool is exposed to the LLM and whether it is eligible for
+Routing; Dynamic Health controls whether an already Routable call succeeds at runtime.
+A Tool that is statically enabled but dynamically Down stays visible to the LLM and Routable, and
+fails only at runtime.
 12. Dynamic Health state must not automatically change LLM visibility (such as `enabled_for_llm`).
-13. An Approval requirement is not a kind of disabled Tool state. Approval is owned by `agent/tool_policy.py`/`tool_approval.py` and is a per-call policy decision applied after Routing is resolved (risk can vary with arguments); it must not be represented as, or confused with, a disabled Tool.
-14. Reflecting Discovery-derived Tool definitions (`raw_definition`, the static `status`, and so on) requires a full restart of the Agent process. Unless the currently approved specification explicitly defines Rediscovery, a Reload operation updates only policy-derived fields such as allowlist-derived LLM visibility; the Safety Tier is a declared value carried by the Tool definition and is not updated by Reload. Reload behavior is described only to the extent currently supported.
-15. The static `ToolRegistry` may be used only as input data for startup Drift validation (comparison of the configured `tool_names` and the runtime `/v1/tools` responses by `shared/tool_routing_validation.py`; the live `/v1/tools` check runs via `agent/services/mcp_tool_discovery.py`). This use is not a Routing decision itself; it is a diagnostic verification of the already determined `RuntimeToolRegistry`-based Routing result whose drift finding aborts startup (ADR-004 INV-02), and it does not change the principle that `ToolRouteResolver.resolve()` references only `RuntimeToolRegistry` (Decision Detail #3, INV-02).
-16. A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is constructed, so its Tools are neither exposed to the LLM nor routable. The exclusion is a Static Availability decision (Decision Detail #11): it is computed once at startup from the posture each server publishes on its own `/health`, it is not a Dynamic Health state, and it is not re-evaluated until the process restarts (Decision Detail #14). For this rule a Security Posture that is not accepted is a `FAILED` result: ADR-004 treats a `FAILED` posture as a safety/integrity failure that aborts Agent startup regardless of the server's `required` value, and a `required = false` server does not permit startup to continue. This row restates only the registry-exclusion decision; ADR-004 owns the abort consequence and remains the single normative authority for it.
-17. Dynamic health hints are advisory error metadata and do not change the static visibility contract: a tool is registered and exposed based on registration-time configuration (Decision 11), and a transient health state only annotates an error result that the runtime already produced (Decision 12).
-18. Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by `scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by each tool's declared `retry_policy`. `RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the declarations and never decides the class itself. No configuration key supplies the retry class. (Explicit in code — `scripts/agent/tool_call_identity.py::_classify_retry_class`, `scripts/shared/mcp_dedup_config.py`)
+13.
+An Approval requirement is not a kind of disabled Tool state.
+Approval is owned by `agent/tool_policy.py`/`tool_approval.py` and is a per-call policy decision
+applied after Routing is resolved (risk can vary with arguments); it must not be represented as, or
+confused with, a disabled Tool.
+14.
+Reflecting Discovery-derived Tool definitions (`raw_definition`, the static `status`, and so on)
+requires a full restart of the Agent process.
+Unless the currently approved specification explicitly defines Rediscovery, a Reload operation
+updates only policy-derived fields such as allowlist-derived LLM visibility; the Safety Tier is a
+declared value carried by the Tool definition and is not updated by Reload.
+Reload behavior is described only to the extent currently supported.
+15.
+The static `ToolRegistry` may be used only as input data for startup Drift validation (comparison of
+the configured `tool_names` and the runtime `/v1/tools` responses by
+`shared/tool_routing_validation.py`; the live `/v1/tools` check runs via
+`agent/services/mcp_tool_discovery.py`).
+This use is not a Routing decision itself; it is a diagnostic verification of the already determined
+`RuntimeToolRegistry`-based Routing result whose drift finding aborts startup (ADR-004 INV-02), and
+it does not change the principle that `ToolRouteResolver.resolve()` references only
+`RuntimeToolRegistry` (Decision Detail #3, INV-02).
+16.
+A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is
+constructed, so its Tools are neither exposed to the LLM nor routable.
+The exclusion is a Static Availability decision (Decision Detail #11): it is computed once at
+startup from the posture each server publishes on its own `/health`, it is not a Dynamic Health
+state, and it is not re-evaluated until the process restarts (Decision Detail #14).
+For this rule a Security Posture that is not accepted is a `FAILED` result: ADR-004 treats a
+`FAILED` posture as a safety/integrity failure that aborts Agent startup regardless of the server's
+`required` value, and a `required = false` server does not permit startup to continue.
+This row restates only the registry-exclusion decision; ADR-004 owns the abort consequence and
+remains the single normative authority for it.
+17.
+Dynamic health hints are advisory error metadata and do not change the static visibility contract: a
+tool is registered and exposed based on registration-time configuration (Decision 11), and a
+transient health state only annotates an error result that the runtime already produced (Decision 12).
+18.
+Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by
+`scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by
+each tool's declared `retry_policy`.
+`RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the
+declarations and never decides the class itself.
+No configuration key supplies the retry class.
+(Explicit in code — `scripts/agent/tool_call_identity.py::_classify_retry_class`,
+`scripts/shared/mcp_dedup_config.py`)
 
 ### State and Effect
 
@@ -100,7 +197,9 @@ Exclusions are decided once at construction, with the reason `unavailable`, `dis
 | Post-startup Circuit Breaker state | unchanged | unchanged (INV-07) | unchanged | the call fails at runtime | no |
 | Restart-required recovery | recomputed only at a restart | unchanged | unchanged | unchanged | yes |
 
-Evaluation order: the posture gate is read once per server from its own `/health`, then `RuntimeToolRegistry` is constructed from that result and applies the exclusions, and the startup-abort conditions owned by ADR-004 are evaluated for a `FAILED` posture.
+Evaluation order: the posture gate is read once per server from its own `/health`, then
+`RuntimeToolRegistry` is constructed from that result and applies the exclusions, and the
+startup-abort conditions owned by ADR-004 are evaluated for a `FAILED` posture.
 
 ### Responsibility Boundaries
 
@@ -117,7 +216,9 @@ Being Discoverable or Owned alone does not mean the Tool is always Executable. I
 - **Target processes**: the Agent process and each MCP server process
 - **Target data**: Tool definitions, Discovery results, configuration files
 - **Target Environment Profile**: production (the only supported execution mode; ADR-004 applies one failure-handling policy to every environment)
-- **Target APIs or processing paths**: `RuntimeToolRegistry.resolve()`, `RuntimeToolRegistry.llm_tool_definitions()`, `RuntimeToolRegistry.apply_policy()`, `ToolRouteResolver.resolve()`, `McpToolDiscoveryService.discover_all()`
+- **Target APIs or processing paths**: `RuntimeToolRegistry.resolve()`,
+`RuntimeToolRegistry.llm_tool_definitions()`, `RuntimeToolRegistry.apply_policy()`,
+`ToolRouteResolver.resolve()`, `McpToolDiscoveryService.discover_all()`
 
 ### Out of Scope
 
@@ -132,26 +233,41 @@ Being Discoverable or Owned alone does not mean the Tool is always Executable. I
 
 ### 1. Primary Reason for Adoption — Security
 
-To reject execution of unregistered Tools Fail-Closed. If both static definitions and Discovery results are referenced, a Tool that exists only in a configuration file can be routed to an unexpected MCP server. If RuntimeToolRegistry is the only authority, a Tool whose Discovery failed is not executed.
+To reject execution of unregistered Tools Fail-Closed.
+If both static definitions and Discovery results are referenced, a Tool that exists only in a
+configuration file can be routed to an unexpected MCP server.
+If RuntimeToolRegistry is the only authority, a Tool whose Discovery failed is not executed.
 
 ### 2. Second Reason for Adoption — Data Integrity
 
-Because Safety Tier and Write attributes reference the same values in Routing, approval, and auditing, the approval decision matches the actual privileged operation. If different paths reference different values, a contradiction arises in which an approved Tool actually has Write privileges.
+Because Safety Tier and Write attributes reference the same values in Routing, approval, and
+auditing, the approval decision matches the actual privileged operation.
+If different paths reference different values, a contradiction arises in which an approved Tool
+actually has Write privileges.
 
 ### 3. Third Reason for Adoption — Operability
 
-Because the Routing authority is limited to one, it is always clear which path's value was actually applied. If both static definitions and Discovery results are referenced, it becomes unclear which path's value was actually applied.
+Because the Routing authority is limited to one, it is always clear which path's value was actually
+applied.
+If both static definitions and Discovery results are referenced, it becomes unclear which path's
+value was actually applied.
 
 ### 4. Fourth Reason for Adoption — Correctness / Maintainability
 
-A single "enabled/disabled" concept carrying several meanings causes the misreferences described in Context. Explicitly distinguishing "static availability vs. Dynamic Health" and "Approval vs. disabled state" prevents the cheap and likely mistake of writing a Dynamic Health-driven feature into the same field as LLM visibility.
+A single "enabled/disabled" concept carrying several meanings causes the misreferences described in
+Context.
+Explicitly distinguishing "static availability vs.
+Dynamic Health" and "Approval vs. disabled state" prevents the cheap and likely mistake of writing a
+Dynamic Health-driven feature into the same field as LLM visibility.
 
 ## Alternatives Considered
 
 ### Alternative A: Dual routing authority (ToolRegistry + RuntimeToolRegistry)
 
 - **Advantages:** Redundancy when Discovery fails; Continued support for the legacy specification
-- **Disadvantages:** Possible ownership conflicts; Unexpected routing due to mismatches between configuration and Discovery results; Reduced safety for unregistered Tools; Inconsistent Safety Tier and Write attributes
+- **Disadvantages:** Possible ownership conflicts; Unexpected routing due to mismatches between
+configuration and Discovery results; Reduced safety for unregistered Tools; Inconsistent Safety Tier
+and Write attributes
 - **Reason for Rejection:** Rejected to prioritize Security and reject execution of unregistered Tools Fail-Closed.
 - **Reconsideration Conditions:** The reliability of the Discovery mechanism improves significantly; Consistency between static definitions and Discovery results is guaranteed
 
@@ -172,14 +288,19 @@ A single "enabled/disabled" concept carrying several meanings causes the misrefe
 ### Alternative D: Unify static availability and dynamic health into one `enabled` signal
 
 - **Advantages:** Simple mental model; Only one flag to check
-- **Disadvantages:** The list of LLM-visible Tools changes every time a Circuit Breaker trips, so temporary network trouble destabilizes Tool availability as seen by the LLM; The impact is far larger than that of a runtime error
+- **Disadvantages:** The list of LLM-visible Tools changes every time a Circuit Breaker trips, so
+temporary network trouble destabilizes Tool availability as seen by the LLM; The impact is far
+larger than that of a runtime error
 - **Reason for Rejection:** The current separation is the safer design.
 - **Reconsideration Conditions:** A new requirement arises that changes in Dynamic Health should be reflected in LLM visibility
 
 ### Alternative E: Represent approval-required as a disabled state
 
 - **Advantages:** The existing disabled-Tool mechanism can be reused
-- **Disadvantages:** Approval is a per-call decision involving Risk Escalation based on arguments (for example, a path or a Branch) and cannot be expressed as a static per-Tool disable flag; Merging the two would make Approval-target Tools invisible even where they should be visible to the LLM, making the design of gating at runtime impossible
+- **Disadvantages:** Approval is a per-call decision involving Risk Escalation based on arguments
+(for example, a path or a Branch) and cannot be expressed as a static per-Tool disable flag; Merging
+the two would make Approval-target Tools invisible even where they should be visible to the LLM,
+making the design of gating at runtime impossible
 - **Reason for Rejection:** Confuses call-time Policy decisions with per-Tool availability flags.
 
 ## Consequences
@@ -190,7 +311,9 @@ A single "enabled/disabled" concept carrying several meanings causes the misrefe
 - Execution of unregistered Tools is rejected Fail-Closed
 - Safety Tier and Write attributes are consistent across Routing, approval, and auditing
 - Duplicate Tool names across multiple MCP servers are detected at startup
-- The shared vocabulary (Defined/Discoverable/Owned/LLM-visible/Statically available/Dynamically available/Routable/Approved/Executable) makes misuse easier to prevent in future MCP server implementations and Agent-side Routing implementations
+- The shared vocabulary (Defined/Discoverable/Owned/LLM-visible/Statically available/Dynamically
+available/Routable/Approved/Executable) makes misuse easier to prevent in future MCP server
+implementations and Agent-side Routing implementations
 - Making the Reload/restart boundary explicit prevents the mistaken operational judgment that a Config change has already been reflected in the Live Registry
 
 ### Negative Consequences
@@ -205,7 +328,10 @@ A single "enabled/disabled" concept carrying several meanings causes the misrefe
 - Routing is determined at startup based on Discovery results
 - Adding or removing Tools at runtime is prohibited
 - A configuration change that affects Discovery-derived state requires a full restart of the Agent process and is not reflected by Reload
-- Impact on Health Checks: startup is aborted when Discovery fails for a required MCP server; when a non-mandatory MCP server is unavailable at Discovery, its Tools are disabled and startup continues (ADR-004 Decision Group 7, item 18); a subprocess server that fails to spawn aborts startup regardless of `required` (ADR-004 Exceptions)
+- Impact on Health Checks: startup is aborted when Discovery fails for a required MCP server; when a
+non-mandatory MCP server is unavailable at Discovery, its Tools are disabled and startup continues
+(ADR-004 Decision Group 7, item 18); a subprocess server that fails to spawn aborts startup
+regardless of `required` (ADR-004 Exceptions)
 - Incident response: a restart is required when Discovery fails
 
 ### Security Consequences
@@ -246,7 +372,10 @@ Dynamic Health uses the Circuit Breaker's CLOSED/OPEN/HALF_OPEN Trial-Recovery S
 
 ### Fallback Policy
 
-There is no Fallback to the static `ToolRegistry` and no Routing by name inference (Decision Details #4 and #6). An unregistered Tool is rejected at runtime (Fail-Closed, ADR-004 Decision Group 5 item 15): `ToolRouteResolver.resolve()` raises `ValueError` (INV-02).
+There is no Fallback to the static `ToolRegistry` and no Routing by name inference (Decision Details #4
+and #6).
+An unregistered Tool is rejected at runtime (Fail-Closed, ADR-004 Decision Group 5 item 15):
+`ToolRouteResolver.resolve()` raises `ValueError` (INV-02).
 
 ## Data Ownership and Persistence
 
@@ -278,7 +407,10 @@ There is no Fallback to the static `ToolRegistry` and no Routing by name inferen
 
 - Routing is determined at startup based on Discovery results
 - Startup aborts when Discovery fails for a required MCP server or a subprocess server fails to spawn (ADR-004 Exceptions); an unavailable non-mandatory server has its Tools disabled (ADR-004 item 18)
-- Each MCP server's published Security Posture is evaluated before `RuntimeToolRegistry` is built: a posture that is not accepted excludes that server's Tools, and a posture failure aborts startup through `check_readiness()` regardless of the server's `required` value (Decision Detail #16; ADR-004)
+- Each MCP server's published Security Posture is evaluated before `RuntimeToolRegistry` is built: a
+posture that is not accepted excludes that server's Tools, and a posture failure aborts startup
+through `check_readiness()` regardless of the server's `required` value (Decision Detail #16;
+ADR-004)
 
 ### Deployment Validation
 
@@ -292,13 +424,21 @@ There is no Fallback to the static `ToolRegistry` and no Routing by name inferen
 ### Manual Review
 
 - INV-05, INV-08, and INV-09 have no dedicated automated test and are verified by review of the Registry and approval code paths.
-- The Safety Tier reference part of INV-03 (Routing, approval, and auditing referencing the same Safety Tier) is verified by `tests/agent/test_safety_tier_single_source.py::TestSafetyTierSingleSource`; review remains a secondary trigger for changes to the Registry, approval and audit code paths.
+- The Safety Tier reference part of INV-03 (Routing, approval, and auditing referencing the same
+Safety Tier) is verified by
+`tests/agent/test_safety_tier_single_source.py::TestSafetyTierSingleSource`; review remains a
+secondary trigger for changes to the Registry, approval and audit code paths.
 - Confirm that a future PR does not re-merge static availability and Dynamic Health by writing to `enabled_for_llm` from a Dynamic Health-driven code path.
 
 ## Implementation Notes
 
-- Startup validation runs MCP tool discovery and connects the resulting `RuntimeToolRegistry` to `ToolExecutor`; `ToolRouteResolver.resolve()` consults only that Registry (Explicit in code — `scripts/agent/startup_validation.py`, `scripts/shared/route_resolver.py`).
-- Approval and audit operation types never classify a tool whose `RuntimeTool` is a write tool as READ; startup validation reports a mismatch between the static tool sets and `RuntimeTool` write attributes (FATAL) (Explicit in code — `scripts/agent/tool_policy.py`, `scripts/agent/services/mcp_tool_discovery.py`).
+- Startup validation runs MCP tool discovery and connects the resulting `RuntimeToolRegistry` to
+`ToolExecutor`; `ToolRouteResolver.resolve()` consults only that Registry (Explicit in code —
+`scripts/agent/startup_validation.py`, `scripts/shared/route_resolver.py`).
+- Approval and audit operation types never classify a tool whose `RuntimeTool` is a write tool as
+READ; startup validation reports a mismatch between the static tool sets and `RuntimeTool` write
+attributes (FATAL) (Explicit in code — `scripts/agent/tool_policy.py`,
+`scripts/agent/services/mcp_tool_discovery.py`).
 
 See Implementation References for the file/symbol list.
 
@@ -345,7 +485,18 @@ Task-level approval decision for Decision Details #10 to #15 and INV-04 (runtime
 - **Approval Date**: 2026-10-07
 - **Approval Reference**: documentation task reviewing the approval scope of ADR-003; the repository owner approved the current content, including Decision Details #10 to #15
 
-- **Current Decision Approval (amendment, 2026-11-21)**: Masao Sugimoto (repository owner) approved moving authority from per-tool configuration maps and static sets to the metadata each tool's producer declares: Decision Detail #2 (the declared field set `RuntimeTool` holds), Decision Detail #5 (static definitions limited to tests, expected values, documentation generation, and Drift validation only), Decision Detail #8 (the declared tier and write attributes as the shared reference), Decision Detail #9 (`apply_policy()` applies allowlist policy only and never a configuration-derived tier), Decision Detail #14 (Reload does not update the declared Safety Tier), Decision Detail #18 (the declared `retry_policy` owns dispatch dedup retry classification; the dedup layer stays owned by ADR-008), and the INV-03 wording change restating the same rule. The Summary and Context sentences that previously named the removed `approval_risk_rules`/`tool_safety_tiers` config keys were reworded to match. Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
+- **Current Decision Approval (amendment, 2026-11-21)**: Masao Sugimoto (repository owner) approved
+moving authority from per-tool configuration maps and static sets to the metadata each tool's
+producer declares: Decision Detail #2 (the declared field set `RuntimeTool` holds), Decision Detail #5
+(static definitions limited to tests, expected values, documentation generation, and Drift
+validation only), Decision Detail #8 (the declared tier and write attributes as the shared
+reference), Decision Detail #9 (`apply_policy()` applies allowlist policy only and never a
+configuration-derived tier), Decision Detail #14 (Reload does not update the declared Safety Tier),
+Decision Detail #18 (the declared `retry_policy` owns dispatch dedup retry classification; the dedup
+layer stays owned by ADR-008), and the INV-03 wording change restating the same rule.
+The Summary and Context sentences that previously named the removed
+`approval_risk_rules`/`tool_safety_tiers` config keys were reworded to match.
+Scope: Decision Details #2, #5, #8, #9, #14, #18, INV-03, Summary, Context.
 
 - **Current Decision Approval (pending)**: The Decision Detail #15 severity correction (a Drift finding aborts startup instead of warning) is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-021.
 - **Current Decision Approval (pending)**: Decision Detail #16 (Security Posture exclusion from `RuntimeToolRegistry` and its startup consequence) has no approval record and awaits maintainer approval; it is tracked by AAL-022.

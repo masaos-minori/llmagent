@@ -69,9 +69,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-161000 | 20261202-164500 | All claims verified against current source (no corrections needed); doc rewritten to current-state structure; historical identifiers removed. Front matter and keywords preserved. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | No behavior tests (documentation only); verification gap recorded instead |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-164500 | 20261202-165500 | run_validation_gates.py pass; check_docs_structure.py, check_docs_quality.py, check_docs_consistency.py --domain db, check_docs_content_policy.py pass; no inbound heading anchors to this file (links are file-level only). Size 29180 B < 32768 B. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation change |
 
 ### Blocker Log

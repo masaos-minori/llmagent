@@ -9,6 +9,9 @@
 ## Assumptions
 - No cross-plan overlap names this file.
 - This document is already the canonical serialization reference (triggers, `ROUND_SERIALIZATION` format, `/mcp` statistics mention at `:129`, re-verified 2026-12-02); the receiving edit adds counters and interpretation guidance only, not duplicate content (Plan Risk).
+- Adversarial verification 2026-12-02: the `:129` mention resolves (the `Log Format` line states that `/mcp` shows cumulative serialization statistics), and `scripts/agent/tool_run_recorder.py` (`_serialization_stats`, `get_serialization_stats()`) matches the moved content. `tools/detect_stale_references.py` reports no stale reference.
+- The moved block as it read in the health document carried a stale `/mcp status` output sample; the receiving text states the shape the code produces (`scripts/agent/commands/cmd_mcp.py`, `_write_serialization_stats()`), which is new content this document did not already state, so no duplication was introduced.
+- The health document's pre-existing audit `jq` examples in this file were not changed: the Plan treats them as the runbook-owned content and the procedure's Out of Scope excludes any wording change beyond the receiving edit.
 
 ## Design decisions
 - Add only the content `mcp_06_06` lacks; keep the health document's pointer as the single cross-reference.
@@ -56,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-172000 | 20261202-172500 | Receiving edit added in the serialization section: the three counters from tool_run_recorder.py and the interpretation guidance, plus the shape /mcp actually prints. No existing statement restated. |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-172500 | 20261202-173000 | check_docs_structure.py, check_docs_quality.py, check_docs_content_policy.py pass for the file; tests/agent/test_tool_run_recorder.py 21 passed unchanged. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation change |
 
 ### Blocker Log

@@ -25,6 +25,15 @@
 - Defect lines may move after the preceding rewrite; apply each requirement to content present at implementation
   time (UNK-01). Where the preceding plan's per-contract section rebuild already normalizes the depth, this row is
   a verification-only no-change.
+  Step 1 re-verification 2026-12-02 against the current file: the preceding healthdocs003 rewrite already satisfied
+  both requirements, so this cycle is a verification-only no-change with no file modified. Searches over the current
+  file: no prose paragraph over 200 characters (`REQ-003` satisfied); no `####` heading remains — all headings are
+  `##` per contract with `###` subsections (`REQ-004` satisfied); the `statistics.--- Tool Scheduling ---` fenced
+  block no longer exists in the current content (removed by the rewrite, not a defect to reformat); no joined
+  links, no unfenced console output, no unformatted identifiers remain. Inbound-anchor re-check: no anchored links
+  to this file exist in `docs/`; the heading text was not renamed. Migration vocabulary (`replaced`) retained
+  (`Plan Out-of-Scope`). The `NC-004` registration recorded by the preceding plan remains in
+  `governance_03` Part 2 and is not reversed.
 
 ## Design decisions
 - Normalize to the document's contract grouping level (`##` per contract, `###` per subsection); heading text is not
@@ -88,8 +97,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | includes the step 1 re-verification |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | includes the heading-depth and inbound-anchor re-check |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-183000 | 20261202-183500 | Re-verification against current content (post healthdocs003 rewrite): no prose >200, no heading-depth jump (all ## per contract, ### subsections), fenced statistics block absent, disconfirmed claims remain no-change. Verification-only, no file modified. |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-183500 | 20261202-184000 | check_docs_structure.py pass (internal links reachable), check_docs_content_policy.py pass (pre-existing out-of-scope warning at 22_mcp/mcp_04_03:85), run_validation_gates.py pass. Heading-depth scan re-run: clean. Inbound anchors: none exist; none broken. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

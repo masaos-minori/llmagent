@@ -290,10 +290,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-155044_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-155044_02_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-155044_03_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-155044_04_scripts_shared_tool_registry.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-155044_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-155044_02_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-155044_03_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-155044_04_scripts_shared_tool_registry.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

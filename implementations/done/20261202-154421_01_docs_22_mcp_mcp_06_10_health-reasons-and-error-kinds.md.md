@@ -12,6 +12,9 @@
 - No inbound heading anchors to this file exist (Step 2, re-verified 2026-12-02); re-check before renaming any heading (`REQ-007`).
 - `UNK-01`/`UNK-03`: the pending `audit.sqlite` decision is recorded as a Needs Confirmation item, delegation by reference only, no query command; the pending canonical audit runbook assumption stays per the Plan.
 - `UNK-02`: the three untested MDQ readiness rows are kept as current contract with implementation evidence and recorded as a verification gap.
+- Adversarial verification 2026-12-02 (full pass, no Evidence revision recorded on the Plan): every Method claim matches current source — `extract_health_reason()` six priorities and the `None` result, `_readiness_condition()` and `READY_CONDITION_*`, `_build_audit_logger()` writing JSON-lines to `audit_log_file`, `tool_exec` `error_type`, constant ownership, `retry_after_seconds()`, the tool-versus-transport boundary, `ToolTransportInvoker` counters versus `AgentContext.stats.stat_tool_errors`, and every cited test node exists. No claim needed correction.
+- Refinement recorded from the code read: `summarize_dependencies()` returns every entry whose status is not `ok`, not only required ones, and `summarize_details()` returns every detail entry rather than the first; the Plan's "first failed required dependency" and "first non-ok component" wording comes from the module docstring. The document states priorities 3 and 4 as assembled, truncated summaries.
+- Scope conflict resolved by user decision (2026-12-02): `REQ-001` requires the pending `audit.sqlite` decision to be recorded as a Needs Confirmation item, which `rules/tool-gates.md` enforces as registration in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` Part 2, while `AC-005` states no documentation outside the two target files is changed. The user chose registration, so `NC-004` was added to the inventory and the inline marker in the target doc points to it; `AC-005` is read as excluding the governance registration.
 
 ## Design decisions
 - The health document owns no audit query command; audit guidance is delegated by reference to `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, and the audit/application-log boundary is stated as the code implements it (`REQ-001`).
@@ -69,8 +72,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | Includes the before/after `audit.log` search |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-170000 | 20261202-172000 | Rewrote as one section per contract with producer/consumer responsibilities; priority table corrected to the six priorities and the None result; audit jq example replaced by delegation to mcp_06_05 plus the audit/application-log boundary; MDQ provenance moved to a Verification section with the untested-row gap; statistics block moved out (pointer kept). NC-004 registered in governance_03 per user decision. |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-172000 | 20261202-173000 | run_validation_gates.py pass; check_docs_structure.py, check_docs_quality.py, check_docs_consistency.py --domain mcp, check_docs_content_policy.py, check_needs_confirmation_inventory.py pass. audit.log before/after: target file now has no audit query command of its own; remaining hits are the delegation target and the reported no-change files. No inbound heading anchors. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | This document is the documentation change |
 
 ### Blocker Log

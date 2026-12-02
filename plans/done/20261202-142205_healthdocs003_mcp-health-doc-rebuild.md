@@ -307,8 +307,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-154421_01_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-154421_02_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-154421_01_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-154421_02_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -7,138 +7,261 @@ tags:
   - scheduling
 related:
   - mcp_00_document-guide.md
+  - mcp_02_02_startup-modes-and-health.md
   - mcp_06_01_configuration-file-inventory.md
+  - mcp_06_05_reading-audit-logs.md
+  - mcp_06_06_end-to-end-tool-call-tracing.md
   - agent_08_03_configuration-tools-memory.md
 ---
 
 # MCP Health Reasons and Error Kinds
 
-## Health Reasons Priority
+This document owns the health contracts, one section each: the `/health` producer schema,
+the Agent parser contract, capability states, the closed reason-code vocabulary, dynamic
+availability hints, the display-only reason, and the tool-versus-transport error
+classification. Each section states what the producer must emit and what the consumer may
+infer from it.
 
-When probing an HTTP MCP server via `/health`, structured fields are returned that determine both LIFECYCLE actions and display reasons.
+Audit-record query guidance is not owned here. Serialization statistics are not owned here;
+this document carries only a pointer to the canonical serialization reference.
 
-`McpProbeResult` carries `restart_recommended` (true if the health endpoint says so, or `lifecycle_state == FAILED`), `operator_action_required` (true only if the health endpoint sets it), and a derived `health_reason`.
+## Producer Contract: The `/health` Body
 
-Priority for deriving `health_reason`:
+Producer: each MCP server's health endpoint. Consumer: the Agent, through the parser contract
+below. The body shape is defined once by the shared health contract
+(`scripts/shared/mcp_health_contract.py`), the single definition both sides read.
 
-| Priority | Condition | Result |
-|-----------|-----------|--------|
-| 1 | The `/health` body has a `reason` (fallback `message`) string | That string |
-| 2 | No body reason and the health endpoint set `operator_action_required` | `"operator_action_required"` |
-| 3 | No body reason and `restart_recommended` is true | `"restart_recommended"` |
-| - | All other cases | Empty string |
+| Field | Contract |
+|---|---|
+| `health_schema_version` | Version 1 is the current contract. A body with no `capabilities` block is a legacy report and reports version 0. |
+| `liveness` | Boolean. |
+| `ready` | Boolean. |
+| `degraded_reasons` | A list of reason codes from the closed vocabulary below. |
+| `capabilities` | A map of capability name to a capability state plus an optional reason code. |
 
-The `restart_recommended` field has two different sources with distinct semantics:
+Producer responsibilities:
 
-1. **From the `/health` endpoint**: Indicates proactive recommendation from the server itself.
-2. **From `LifecycleProtocol.ensure_ready()`**: Set when `lifecycle_state == FAILED` — indicates reactive detection based on transport layer failures.
+- Emit only reason codes from the closed vocabulary, and only capability states from the closed
+  state set.
+- Emit no free-text reason. A reason that is not a member of the vocabulary is not an unknown
+  value the consumer can tolerate; it is a contract violation at parse time.
+- Report a capability state even when nothing supplies a reason code for it.
 
-Both are treated equally at the display level.
+## Consumer Contract: The Agent Parser
 
-#### Degraded Reasons Are Not Stored
+`parse_health_body()` (`scripts/shared/mcp_health_contract.py`) is strict typing with no truthy
+coercion: a present field of the wrong type, a reason code outside the closed vocabulary, or an
+unknown capability state raises `ValueError` naming the field. An absent field is not a wrong
+type; it parses as its default, which is what makes a legacy body (only `liveness` and `ready`)
+parseable.
 
-The `/health` body reason is used for display only; `record_failure()` takes no reason argument.
+Consumer responsibilities:
 
+- Treat a parse failure as a contract violation, not as a degraded reading. A mistyped reason
+  name fails at parse time rather than at comparison.
+- Read `capabilities` as read-only: the parser returns a read-only mapping.
+- Do not read `is_legacy` as a health signal; it only records that the body carried no capability
+  block.
 
-`McpServerHealthRegistry` does not store a degraded reason. A server's state changes only through `record_failure()` (`DEGRADED` below the failure threshold, `UNAVAILABLE` at or above it) and `record_success()` (back to `HEALTHY`, clearing the failure count).
+Canonical constant ownership sits outside the contract module: `config_missing` is owned by
+`scripts/shared/security/result_dto.py` and the two availability-hint codes by
+`scripts/shared/mcp_health.py`. The contract references them instead of redefining them, which is
+what makes a mistyped name fail at import.
 
-#### Degraded Reason-Code Vocabulary
+## Capability States And Reason Codes Are Separate Axes
 
-The reason codes a `/health` body reports are a closed vocabulary defined once by the shared health contract (`scripts/shared/mcp_health_contract.py`), the single definition both sides read:
+Capability state answers "what does this component report"; a reason code answers "why". They are
+two closed sets and must not be read as one field.
+
+| Closed capability state | Meaning |
+|---|---|
+| `ok` | Reporting normally |
+| `degraded` | Reporting a problem that does not make the capability unserviceable |
+| `unavailable` | The capability cannot be served |
+
+A capability entry carries a state and an optional reason code, so an entry with a state and no
+code is a valid reading. The reason codes a `/health` body reports are a closed vocabulary
+defined once by the shared health contract:
 
 | Code | Meaning |
-|------|---------|
+|---|---|
 | `config_missing` | A prerequisite the server needs is not configured |
 | `server_unavailable` | Availability hint: the server is in the `UNAVAILABLE` circuit state |
 | `half_open_trial_in_progress` | Availability hint: a recovery trial is in progress |
 
-- Producers may emit only these codes, and the same set is the vocabulary for a capability entry's reason.
-- A code outside the set is not accepted as an unknown value: the strict parser rejects the body as a contract violation, so a mistyped name fails at parse time rather than at comparison.
-- The canonical constants are owned outside the contract module: `config_missing` by `result_dto.py` and the two availability hints by `mcp_health.py`. The contract references them instead of redefining them, which is what makes a mistyped name fail at import.
-- The vocabulary is a parse-time rule for the body. It does not store a reason per server, consistent with "Degraded Reasons Are Not Stored" above.
+- Producers may emit only these codes, and the same set is the vocabulary for a capability
+  entry's reason.
+- The vocabulary is a parse-time rule for the body. It does not store a reason per server,
+  consistent with the display-reason section below.
 
-##### mdq Readiness Conditions
+## Display Reason And Its Priority Order
 
-The mdq health path names the condition its probe observed as a `details` entry, `readiness_condition`. Each condition reports through the closed vocabulary above; the condition names themselves are neither capability states nor reason codes, and both closed sets are unchanged.
+The display reason is a derived string, and it is free text outside the closed reason-code
+vocabulary. It is what the operator sees; it authorizes no action by itself.
+
+Priority for deriving `health_reason` (`extract_health_reason()` in
+`scripts/agent/shared/health_models.py`), against an empty body: no match returns `None`.
+
+| Priority | Condition | Result |
+|---|---|---|
+| 1 | `reason` present | Its value as text |
+| 2 | No `reason`, `message` present | Its value as text |
+| 3 | No `reason` or `message`, and a dependency entry is not `ok` | `"Dependency failure: "` plus the dependency summaries, joined |
+| 4 | No `reason`, `message`, or dependency summary, and a detail entry exists | `"Issue: "` plus the detail summaries, joined |
+| 5 | Nothing above, and `operator_action_required` is set | `"Operator action required"` |
+| 6 | Nothing above, and `restart_recommended` is set | `"Restart recommended"` |
+| — | Nothing matches | `None` |
+
+Consumer responsibilities:
+
+- Read priorities 3 and 4 as assembled summaries, not as single-entry values. The dependency
+  summary covers every entry whose status is not `ok`; the detail summary covers every detail
+  entry, and both are truncated at the summarizer's length limits.
+- Do not read the display reason as a stored field. The `/health` body reason is used for display
+  only, and `record_failure()` takes no reason argument.
+
+### The Two Sources Of `restart_recommended`
+
+`McpProbeResult` carries `restart_recommended` (true when the health endpoint says so, or
+`lifecycle_state == FAILED`) and `operator_action_required` (true only when the health endpoint
+sets it).
+
+1. **From the `/health` endpoint**: proactive recommendation from the server itself.
+2. **From `LifecycleProtocol.ensure_ready()`**: set when `lifecycle_state == FAILED`, so reactive
+   detection from transport-layer failures.
+
+Both are treated equally at the display level, and neither is a display-level authority to
+restart a service.
+
+### Display Reasons Are Not Stored
+
+`McpServerHealthRegistry` does not store a degraded reason. A server's state changes only through
+`record_failure()` (`DEGRADED` below the failure threshold, `UNAVAILABLE` at or above it) and
+`record_success()` (back to `HEALTHY`, clearing the failure count and the unavailable timestamp).
+
+## Dynamic Availability Hints
+
+When a tool call is rejected by the circuit breaker, the structured tool result may carry a
+dynamic availability hint whose reason is one of the two availability-hint codes of the closed
+vocabulary:
+
+| Code | Circuit state at rejection | `retry_after_seconds` |
+|---|---|---|
+| `server_unavailable` | `UNAVAILABLE` | Cooldown remainder in seconds (rounded up) |
+| `half_open_trial_in_progress` | `HALF_OPEN` | Absent |
+
+- The codes are derived from the circuit state at rejection time, not from the `/health` body.
+  They are not a stored per-server field.
+- `retry_after_seconds` is a computed cooldown remainder, present only for the unavailable case,
+  and is never stored.
+- Boundary: the codes never gate, reroute, or retry a call, and they do not change LLM tool
+  visibility (ADR-003 Decision 17). The reason set is closed and never carries server-supplied
+  free text.
+
+## Static Availability vs Dynamic Health In Diagnostics
+
+`/mcp status` shows two separate labeled values per server:
+
+- `Static visibility: visible|excluded` — the config-derived fact (startup_mode=none means the
+  server's tools are excluded from the LLM tool surface).
+- `Dynamic health: <state>` — the circuit state, optionally followed by `reason=<code>` and
+  `retry_after=<seconds>`.
+
+Static visibility is computed once at startup and is unchanged by any dynamic health state or
+hint.
+
+## MDQ Readiness Conditions
+
+The mdq health path names the condition its probe observed as a `details` entry,
+`readiness_condition`. Each condition reports through the closed vocabulary above; the condition
+names themselves are neither capability states nor reason codes, and both closed sets are
+unchanged.
 
 | Readiness condition | Capability state it reports | Reason code |
-|---------------------|-----------------------------|-------------|
+|---|---|---|
 | `healthy` | `ok` | none |
 | `rebuild_in_progress` | `degraded` | none |
 | `degraded` | `degraded` | none |
 | `inconsistent` | `degraded` | none |
 | `failed` | `unavailable` | none |
 
-- A condition reports its state without a reason code, so the mapping adds no code and no new producer rule. A condition that does not block readiness still reports its state, and `ready` is derived from the dependency result plus the posture's validated flag, not from the condition name alone.
-- A reason code appears only when a dependency or configuration check supplies one: `config_missing` for a prerequisite that is not configured, and `server_unavailable` when the corpus cannot be served at all. A `failed` condition therefore reports `unavailable` with no code when nothing else supplies one.
-- The condition names are internal labels for what the probe observed, so they are not part of the parse-time rule and a body carrying one as a reason is a contract violation. Proven by `tests/mcp_servers/mdq/test_mdq_health_endpoint.py` (`test_details_names_the_readiness_condition`, `test_definition_refusal_names_the_failed_condition`, `test_degraded_body_names_the_capability_as_unavailable`) and `tests/mcp_servers/mdq/test_mdq_health_posture.py` (`test_empty_index_over_rows_is_not_validated_and_refuses_bind`). The `healthy` and `failed` rows of the table are the ones pinned by tests; the three middle rows are the mapping as the code applies it, and no test drives a `rebuild_in_progress`, `degraded`, or `inconsistent` condition, so those rows carry no test provenance.
+- A condition reports its state without a reason code, so the mapping adds no code and no new
+  producer rule. A condition that does not block readiness still reports its state, and `ready` is
+  derived from the dependency result plus the posture's validated flag, not from the condition name
+  alone.
+- A reason code appears only when a dependency or configuration check supplies one:
+  `config_missing` for a prerequisite that is not configured, and `server_unavailable` when the
+  corpus cannot be served at all. A `failed` condition therefore reports `unavailable` with no code
+  when nothing else supplies one.
+- The condition names are internal labels for what the probe observed (`_readiness_condition()` and
+  the `READY_CONDITION_*` constants in `scripts/mcp_servers/mdq/health_check.py`), so they are not
+  part of the parse-time rule and a body carrying one as a reason is a contract violation.
 
----
-
-## Availability Hint Reason Codes
-
-When a tool call is rejected by the circuit breaker, the structured tool result may carry a dynamic availability hint whose reason is one of the two availability-hint codes of the closed vocabulary above:
-
-| Code | Circuit state at rejection | `retry_after_seconds` |
-|------|---------------------------|----------------------|
-| `server_unavailable` | `UNAVAILABLE` | Cooldown remainder in seconds (rounded up) |
-| `half_open_trial_in_progress` | `HALF_OPEN` | Absent |
-
-- The codes are derived from the circuit state at rejection time, not from the `/health` body. They are not a stored per-server field, consistent with "Degraded Reasons Are Not Stored" above.
-- `retry_after_seconds` is a computed cooldown remainder, present only for the unavailable case, and is never stored.
-- Boundary: the codes never gate, reroute, or retry a call, and they do not change LLM tool visibility (ADR-003 Decision 17). The reason set is closed and never carries server-supplied free text.
-
-## Static Availability vs Dynamic Health in Diagnostics
-
-`/mcp status` shows two separate labeled values per server:
-
-- `Static visibility: visible|excluded` — the config-derived fact (startup_mode=none means the server's tools are excluded from the LLM tool surface).
-- `Dynamic health: <state>` — the circuit state, optionally followed by `reason=<code>` and `retry_after=<seconds>`.
-
-Static visibility is computed once at startup and is unchanged by any dynamic health state or hint.
-
----
-
-## Difference Between Tool Errors and Transport Errors
+## Tool Errors And Transport Errors
 
 In an MCP server, errors are divided into two categories:
 
-1. **Transport Error**: Failures in communication itself, such as network issues, timeouts, or server unreachability.
-2. **Tool Error**: The server is reachable, but a specific tool execution failed (e.g., invalid arguments, upstream API error).
+1. **Transport Error**: failures in communication itself, such as network issues, timeouts, or
+   server unreachability.
+2. **Tool Error**: the server is reachable, but a specific tool execution failed (invalid
+   arguments, upstream API error).
 
-Transport errors affect the MCP server's health state (`McpServerHealthRegistry`). Tool errors do not — the server is operating normally, but a specific tool call failed.
+Transport errors affect the MCP server's health state (`McpServerHealthRegistry`). Tool errors do
+not — the server is operating normally, but a specific tool call failed.
 
-#### Error Counter Tracking
+Per-server tool and transport error counters are kept in memory by `ToolTransportInvoker`
+(inherited by `ToolExecutor`) and drive no automatic warning or threshold. The similarly named
+`AgentContext.stats.stat_tool_errors` is a separate agent-session aggregate for `/stats`, so the
+two counters are not the same measurement.
 
-Per-server tool and transport error counters are kept in memory by `ToolTransportInvoker` (inherited by `ToolExecutor`) and drive no automatic warning or threshold. The similarly named `AgentContext.stats.stat_tool_errors` is a separate agent-session aggregate for `/stats`.
+## Audit Boundary And Query Delegation
 
-#### Audit Log Detail Verification
+Audit records are the structured JSON-lines events written by the audit logger
+(`scripts/agent/factory.py`, `_build_audit_logger()`) to the file named by the `audit_log_file`
+configuration key. `scripts/agent/tool_audit.py` writes the `tool_exec` events, each carrying
+`error_type` of `"tool"`, `"transport"`, or `""` (success).
 
-Each `tool_exec` audit event carries `error_type` of `"tool"`, `"transport"`, or `""` (success); filter with `jq 'select(.error_type == "tool")' <log_dir>/audit.log`.
+- Query guidance for those records is not duplicated here: the canonical audit runbook
+  [mcp_06_05](mcp_06_05_reading-audit-logs.md) owns the query examples and the per-layer file
+  inventory.
+- Per-server application logs are not audit evidence. Only the audit destination named by
+  `audit_log_file` carries the audit records; a server's own application log is a different
+  evidence class, and some servers record audit-shaped content into it instead of a dedicated
+  audit file.
+- Needs confirmation: whether the audit destination moves to an `audit.sqlite` store is an open
+  decision with no approved record in the repository, so this document states no SQLite query
+  interface for audit data and delegates by reference only. Tracked as `NC-004` in
+  [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md).
 
----
+## Serialization And Statistics
 
-### Tool Scheduling and Serialization
+Serialization of side-effecting tool calls, its triggers, the `ROUND_SERIALIZATION` log format,
+and the serialization statistics counters are owned by
+[mcp_06_06](mcp_06_06_end-to-end-tool-call-tracing.md). This document keeps no statistics
+section; scheduling content belongs to the serialization reference.
 
-An agent executes tool calls grouped by resource scope through a single DAG scheduler. Serialization is an intentional safety measure against concurrent writes to shared resources, not a configuration error. The triggers (`requires_serial`, `forced_serial`, resource read/write and write/write conflicts, `global_write_scope`) and the `ROUND_SERIALIZATION` log format are defined in [mcp_06_06](mcp_06_06_end-to-end-tool-call-tracing.md#serialization-of-side-effects); `serial_tool_calls` is described in [agent_08_03](../23_agent/agent_08_03_configuration-tools-memory.md).
+## Verification
 
-#### Serialization Statistics via `/mcp status`
+Proven by tests:
 
-Running `/mcp status` allows you to view cumulative session statistics.
+- Priority table: `tests/agent/shared/test_mcp_health_interpretation.py`
+  (`test_priority_3_dependencies_when_no_reason_or_message`,
+  `test_priority_4_details_when_deps_and_reason_absent`,
+  `test_priority_5_operator_action_required`,
+  `test_priority_6_restart_recommended`, `test_no_reason_when_everything_absent`).
+- MDQ readiness: `tests/mcp_servers/mdq/test_mdq_health_endpoint.py`
+  (`test_details_names_the_readiness_condition`,
+  `test_definition_refusal_names_the_failed_condition`,
+  `test_degraded_body_names_the_capability_as_unavailable`) and
+  `tests/mcp_servers/mdq/test_mdq_health_posture.py`
+  (`test_empty_index_over_rows_is_not_validated_and_refuses_bind`). The `healthy` and `failed` rows
+  of the readiness table are the ones pinned by tests.
 
-``` text
---- Tool Scheduling ---
-  Serialization events this session: 5
-  Tools affected by serialization:   12
-```
-
-These counters are reset upon agent restart. If the number of serialization events is high relative to total tool calls, it may be a candidate for adding `resource_scope_kind`/`resource_scope_keys` annotations or reviewing `requires_serial=False` — however, this should only be decided after analyzing which tools are causing them.
-
-#### Before Optimization
-
-Do not change `requires_serial` or `resource_scope_kind`/`resource_scope_keys` values without reviewing the serialization log data. The observability layer provides the necessary data for safe decision-making.
-
----
+Verification gap: the `rebuild_in_progress`, `degraded`, and `inconsistent` readiness rows are
+implemented in `scripts/mcp_servers/mdq/health_check.py` (`_readiness_condition()`) but no test
+drives those conditions, so they are stated as current implementation with code evidence and carry
+no test provenance. `test_degraded_body_names_the_capability_as_unavailable` pins display naming
+only, not the readiness decision behind it.
 
 ## Keywords
 

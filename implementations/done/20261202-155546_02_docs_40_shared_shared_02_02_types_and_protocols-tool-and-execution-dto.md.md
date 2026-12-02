@@ -15,6 +15,12 @@
 - Evidence at `:66` is unchanged since the recorded revision `4cda37ed954e` (freshness check exit 0, 2026-12-02), so
   the claim is used as verified; re-read the row at implementation time because the preceding rewrite may move it.
 - No inbound heading anchor to this file was found (Plan Affected areas); re-check before renaming any heading.
+  Step 1 re-verification 2026-12-02: the row at `:66` was unchanged since the recorded revision; the row was rewritten
+  as required — field list `name` and `server_key`, reserved-field clause removed (the fields are no longer declared
+  after the Plan's code row, executed first per this Assumptions), TOOL_LIST sentence and the routing-authority
+  wording kept. The 376-character row exceeded the house-style 100-column wrap, so the rewritten row is wrapped at
+  sentence boundaries. No heading renamed; inbound file links only (no anchors). `agent_safety_tier` confirmed as the
+  declared field read on `RuntimeTool` in `shared/tool_routing_validation.py`, not added to the row.
 - The field removal itself is another row of this Plan (`scripts/shared/tool_registry.py`); this document must not
   describe a field that the code no longer declares, so the row is implemented after that row.
 
@@ -75,8 +81,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | runs after the row that removes the fields |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-193500 | 20261202-194500 | Row at :66 confirmed unchanged since recorded revision; rewritten: field list name/server_key, reserved-field clause removed (fields already removed by the Plan code row executed first), TOOL_LIST and routing-authority wording kept; wrapped at sentence boundaries (house style 100). |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-194500 | 20261202-195000 | check_docs_consistency.py --domain shared pass; check_docs_content_policy.py --strict pass, no new warning (pre-existing out-of-scope warning at 22_mcp/mcp_04_03:85); check_docs_quality.py pass; check_docs_structure.py pass; tests/tools/test_check_docs_consistency_checks.py 16 passed unchanged; run_validation_gates.py pass. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

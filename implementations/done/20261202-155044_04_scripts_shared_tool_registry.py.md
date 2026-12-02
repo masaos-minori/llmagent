@@ -22,6 +22,14 @@
   points to no construct.
 - No behavior target: Path A, so the complexity, dead-code, and security-tool thresholds are `N/A: no Python target`
   (Plan Tests).
+  Step 1 re-verification 2026-12-02 against the current file: both defects were already removed by the executed
+  preceding plans, so this cycle is a verification-only no-change with no file modified. The module docstring has no
+  dated history sentence (`2026-09-02` / `2026-08-25` absent; the routing-authority plan's rewrite replaced them with
+  the ADR-003 Decision Detail #15 / INV-04 reference and the drift-detection role wording) and no fixed line-number
+  reference (`rg -nE ':[0-9]{2,3}\b'` is empty). The `ToolDefinition` class docstring paragraph that contained the
+  stale `:233` self reference no longer exists in that form; the current text cites
+  `shared/tool_routing_validation.py` by symbol. Format preserved: first docstring line is the file path
+  (`check_docstrings.py` pass). Governance file read only, not modified (`REQ-005`).
 
 ## Design decisions
 - Replace the stale line-number reference with the symbol name of the construction site rather than a new line
@@ -87,9 +95,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | includes the step 1 re-verification |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-184500 | 20261202-185000 | Re-verification: dated history sentences and the :52 self line-number reference already removed by the preceding routing-authority plan; verification-only no-change, no file modified. |
 | 2 | Add or update tests per Validation plan | N/A | — | — | no new test required; impact-based run of existing tests only |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `check_docstrings.py`, content policy, path-keyed gates |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-185000 | 20261202-185500 | check_docstrings.py pass (no new violations), tests/shared/test_tool_registry.py + test_tool_registry_counts.py 16 passed unchanged, check_docs_content_policy.py pass (pre-existing out-of-scope warning at 22_mcp/mcp_04_03:85), run_validation_gates.py pass. After-search for ':[0-9]{2,3}' empty. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | the documentation change is other rows of the Plan |
 
 ### Blocker Log

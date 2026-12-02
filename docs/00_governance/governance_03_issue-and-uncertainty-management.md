@@ -383,6 +383,24 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the decision recorded in ADR-006 Decision item 14
 - **Blocking:** None
 
+#### NC-004
+
+- **ID:** NC-004
+- **Source File:** `mcp_06_10_health-reasons-and-error-kinds.md`
+- **Section:** Audit Boundary And Query Delegation
+- **Line Number:** 231
+- **Question:** Whether the audit destination moves from the configured JSON-lines audit log to an `audit.sqlite` store, and which source then becomes the canonical audit query interface.
+- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved.
+- **Impact:** Until resolved, the health document delegates audit query guidance to `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface; a reader could otherwise treat an unapproved store as current behavior.
+- **Required Action:** The maintainer decides the audit destination; the implementer writes no query command for an unapproved interface. Re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-02
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the approved audit-storage decision recorded by the open audit issues
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose

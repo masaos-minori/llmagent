@@ -23,263 +23,305 @@ related:
 
 # MCP Dedup Store and Execution Snapshot Tables
 
-Operational and failure semantics for the two durable stores introduced by toolexec001 and
-renewed by mcpdl002 (lease + identity contract):
-the standalone `mcp_dedup.sqlite` dedup store (owned by the shared MCP dispatcher) and
-the `tool_call_state` table inside `workflow.sqlite` (owned by
-the agent; the former `execution_snapshots` table is retired, see its section). Transport-facing semantics: [mcp_03_03](../22_mcp/mcp_03_03_transport-and-health.md).
+Two durable stores describe one logical tool call, under two owners:
+
+- `mcp_dedup.sqlite` — the dedup store owned by the shared MCP dispatcher.
+- `tool_call_state` in `workflow.sqlite` — the agent-side record of the same call.
+
+This document owns their current contract: bootstrap, store identity, configuration,
+acquisition, replay, reconciliation, result storage, retention, and the column contract.
+Transport-facing semantics: [mcp_03_03](../22_mcp/mcp_03_03_transport-and-health.md).
 Agent-facing semantics: [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md).
+The SQLite-store inventory and its per-store attributes are maintained by
+[db_08](db_08_active_databases.md), which this document reaches by link.
 
-## The Standalone `mcp_dedup.sqlite` Store
+## Purpose and ownership
 
-This document owns the dedup store's own contract: bootstrap, the identity start states and refusal classes, and the operator resolution; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
-
-`mcp_dedup.sqlite` is one of the six SQLite stores: a store outside the four platform databases in the scope [db_08](db_08_active_databases.md) defines.
-[ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) separates stores by owner:
-this file is owned by the shared MCP dispatcher layer (`scripts/shared/mcp_dedup.py`,
-`DedupStore`) and is never opened by the agent, the RAG pipeline, or the MDQ index.
-The agent's tool-call view lives in `workflow.sqlite` instead, and the dispatcher never
-writes into `mdq.sqlite` or `rag.sqlite`.
-
-Contract details (owned by the `scripts/shared/mcp_dedup*.py` module family; `shared.mcp_dedup`
-is the public facade):
-
-- File location: each MCP server process owns its store reference in the `[dedup]` table of
-  its own `config/{server}_mcp_server.toml` (ten tables, one shared store). At bootstrap the
-  server validates its table with `load_dedup_section()` (`scripts/shared/mcp_dedup_config.py`)
-  and injects the typed `DedupStoreConfig` into the dispatcher; there is no shared dedup config
-  file and no config discovery. A missing table raises `ConfigMissingError` and a bad value
-  raises `ConfigParseError`, both aborting startup before any socket is created. `dedup.db_path`
-  is pinned to `dedup_db_dir()/mcp_dedup.sqlite`, where `dedup_db_dir()` is `LLMAGENT_DB_DIR`
-  or the default `/opt/llm/db` — the same fallback-literal shape the other platform databases
-  use. The contract pins the filename too: the installation marker is directory-scoped.
-- Bootstrap and identity stamp: the store creates its canonical tables and indexes on open
-  (`scripts/shared/mcp_dedup_schema.py`) and stamps its identity as a three-part handshake:
-  a `store_meta` identity row (random `store_uuid` + generation), `PRAGMA user_version` as [db_08](db_08_active_databases.md) records it,
-  and an external installation marker file (`.mcp_dedup_installed`) next to the database. Automatic
-  migration is not supported: a future schema change lands as a new canonical DDL and the file is
-  archived and recreated (see Adoption Path below).
-- Identity start states: every open classifies the file before any write —
-  `first_initialization` (genuinely new; writes the identity stamp), `healthy` (stamp, identity
-  row, marker, and canonical fingerprint all agree), or a typed refusal: `lost` (a known
-  generation's file is gone), `replaced` (the marker names a different store),
-  `legacy_or_unverified` (pre-change shape, no identity row, or a missing marker),
-  `schema_mismatch` (fingerprint or `user_version` drift), and `identity_mismatch` (the
-  injected config's validated fingerprint drifts from the installed store's identity). Refusals raise
-  `DedupStoreError` with the shared archive-and-recreate guidance; nothing is migrated,
-  stamped, or repaired automatically. Proven by `tests/shared/test_mcp_dedup_identity.py`
-  (`test_creation_writes_identity_stamp_and_marker_atomically`, `test_reopen_of_healthy_store_classifies_healthy`,
-  `test_db_only_deletion_classifies_lost`, `test_replaced_foreign_store_uuid_classifies_replaced`,
-  `test_legacy_db_without_identity_classifies_legacy_or_unverified`, `test_drifted_ledger_shape_raises_typed_store_error`).
-  For `identity_mismatch` the recovery is to correct the
-  server's `[dedup]` values (never the store file); `resolve_store` remains the operator-runbook
-  path for archive-and-recreate.
-- Concurrency: WAL journal mode (set only after a successful classification, so refused opens
-  stay strictly read-only), `PRAGMA busy_timeout` (default 5000 ms), `synchronous = NORMAL`,
-  one held connection guarded by a `threading.Lock`, and every write runs under `BEGIN IMMEDIATE`.
-  Cross-process writers rely on the busy timeout; a `sqlite3.Error` rolls back and is re-raised.
-- Lease-based state machine: `pending -> completed`, `pending -> failed`, `pending -> interrupted`.
-  Each acquisition (`try_acquire_execution`) gives the acquiring caller an `owner_id` and a lease
-  (`lease_expires_epoch = now + lease_seconds`). The owner can heartbeat with `renew_lease`.
-  Finalization (`record_completed`, `record_failed`, `mark_interrupted`) is owner-conditional:
-  a non-owner write, a write to a terminal row, or a heartbeat on an expired or terminal row
-  raises `DedupLeaseConflict` and never mutates the row. Proven by `tests/shared/test_mcp_dedup.py`
-  (`test_acquire_creates_owned_pending_row`, `test_second_caller_gets_in_progress`,
-  `test_non_owner_finalization_raises`, `test_non_owner_renew_raises`, `test_expired_owner_renew_raises`).
-- Acquisition vocabulary (the decision `try_acquire_execution` returns, and the dispatcher maps):
-  `acquired` (first attempt or a permitted recovery attempt), `replay_completed` (terminal
-  completed row with matching snapshot and intact payload), `in_progress` (live lease held by
-  another owner), `contract_mismatch` (stored `tool_name`/`args_hash` disagree with the incoming
-  call), `reconciliation_required` (expired `pending` lease — classification only, never a new
-  owner), `outcome_unknown` (attempt cap reached), `replay_unavailable` (terminal row that
-  cannot be safely replayed: completed with a snapshot mismatch or a truncated payload, or failed).
-- Terminal immutability: terminal rows are never rewritten. There is no force-reset path; a
-  completed row with a different snapshot or a truncated payload refuses re-execution as
-  `replay_unavailable` in every retry class. Recovery of an expired `pending` lease requires
-  `reconcile_execution` first (audited `pending -> interrupted` transition plus a history entry);
-  only then may one reacquisition proceed (`attempt_number + 1`), gated by `dedup.max_attempts`.
-  Reacquisition never rewrites the stored snapshot. Proven by `tests/shared/test_mcp_dedup.py`
-  (`test_terminal_rows_are_immutable`, `test_completed_snapshot_mismatch_is_replay_unavailable`,
-  `test_truncated_completed_is_replay_unavailable`, `test_failed_terminal_is_replay_unavailable`,
-  `test_expired_pending_yields_reconciliation_required`, `test_reconcile_then_reacquire_advances_attempt`,
-  `test_max_attempts_gate_reaches_outcome_unknown`).
-- Attempt history: `call_attempt_history` records every decision (attempt, completed, failed,
-  reconciled) per key with its attempt number. History entries are deleted by their own
-  `recorded_epoch` past the retention cutoff, independently of the parent row's state (see
-  retention sweep below); this state-independent rule is recorded as intentional (`U-5`, owner
-  decision `D-2`).
-- Result size cap: a stored result larger than 8000 serialized characters is replaced by a
-  truncated sentinel (`{"truncated": true, "sha256": <full-payload hash>, "preview": <first 1000 chars>}`).
-  The preview is built by redacting the serialized text first (bearing tokens, secret query
-  parameters, absolute paths), then cutting the redacted text to the preview length, so the
-  stored preview is not the first 1000 characters of the raw result.
-  A truncated stored payload is never served as a replay result; acquisition reports it as
-  `replay_unavailable` (refused), not a fresh attempt.
-- Result metadata columns: `dedup_call_state` also carries `result_sha256`, `result_size_bytes`,
-  `result_class`, `result_code`, `external_ref`. All five are nullable and are written only at terminal
-  finalization. `result_class` is one of `complete` (the serialized result stored in full),
-  `secure_reference` (an external reference is recorded), `redacted_preview` (the sentinel), or
-  `replay_unavailable` (a failed row, where `result_code` is the error class). `result_sha256` and
-  `result_size_bytes` describe the full serialized result whatever the class. These columns record
-  facts only: the replay decision table is unchanged, and a row whose stored payload is a truncated
-  sentinel is still refused. How the classes reach a caller is described in
-  [mcp_02_01](../22_mcp/mcp_02_01_endpoints-and-transport.md).
-- Retry classification: the declared `retry_policy` field in each tool's `TOOL_LIST` metadata
-  (`shared.tool_metadata.RetryPolicy`) is the sole authority; the dispatcher maps
-  `same_logical_call_only`/`reconcile_then_retry` to retryable and everything else, including
-  unknown tools, to non-retryable (fail-safe unreplayable). `RETRYABLE_TOOLS` in
-  `scripts/shared/tool_constants.py` remains only as reference data, drift-checked against the
-  declarations in tests; there is no config-file `[retry_class]` mirror.
-- Retention sweep: `purge_expired(retention_days)` deletes terminal rows older than the retention
-  window (default 14 days), and separately deletes `call_attempt_history` entries recorded before
-  the same cutoff regardless of the parent row's state. States listed in `legal_hold_states`
-  (`[dedup]` config entry) are excluded from the sweep. Pending rows are never purged; their
-  timeout path is lease classification. The dispatcher purges once per process on first use.
-  The per-state eligibility matrix is in the Retention and Capacity Monitoring section below.
-- Idempotency key: the key is the caller-supplied logical call id, carried end to end
-  (`X-Idempotency-Key` at the transport; the agent passes `context.call_id` through
-  `scripts/agent/tool_runner.py::_logical_call_id`). Nothing is derived — the old hash
-  derivations collided. A row whose stored `tool_name`/`args_hash` disagree with the incoming
-  call is rejected as `idempotency_key_reused` before any dispatch.
-
-Config keys (in the `[dedup]` table of each `config/{server}_mcp_server.toml`): `db_path`
-(pinned to the dedup database directory contract above), `retention_days` (14, accepted range
-1..365), `pending_timeout_minutes` (10, accepted range 1..1440), `lease_seconds` (30, accepted
-range 1..3600), and `max_attempts` (3, accepted range 1..10). Zero, negative, boolean, and
-non-integer values are rejected. Every shipped `[dedup]` table sets `pending_timeout_minutes`
-explicitly to the default; the key is validated and part of the config fingerprint, and no
-server-side code reads it. The table is read once per process at bootstrap and injected as an
-immutable `DedupStoreConfig`. The stale-pending timeout that drives classification is
-Agent-side only: `pending_timeout_minutes` (10) in `config/agent.toml` via
-`AgentConfig.pending_timeout_minutes`.
-
-## `tool_call_state` (workflow.sqlite); `execution_snapshots` retired
-
-The `execution_snapshots` table and the `tool_call_state.snapshot_id` foreign key are never written by any code path and are retired. Fresh databases do not create them; a legacy database that still carries the empty table fails startup under exact fingerprint matching and is archived and recreated by the operator.
-
-Snapshot state is carried in the `execution_snapshot` component map instead
-(`scripts/shared/execution_snapshot.py`): six component keys — `deployed_rev`, `git_sha`,
-`config_hash`, `schema_versions`, `dedup`, and `mdq_schema`. The `dedup` component is read from the dedup
-store identity via a read-only `read_store_identity()` lookup and renders as
-`gen=<generation>;schema=<schema-fingerprint>`, or `absent` when the store is unconfigured,
-unopenable, or identity-less; building a snapshot never creates or mutates the store.
-
-The `mdq_schema` component is the shape identity of the canonical mdq DDL text: SHA-256 over the normalized
-text owned by `scripts/shared/mdq_schema.py`. It is computed from that text rather than read from a live
-database header, which is what distinguishes it from `schema_versions` and makes the component present for
-every configured build. The identity covers the table definitions and the trigger definitions, so formatting
-does not move the component while an added column or a changed trigger body does. `mismatching_components`
-names `mdq_schema` when the identity changes; a snapshot recorded before the component existed lacks the key,
-so the comparison names it for the missing-key case rather than for an identity change. Proven by
-`tests/mcp_servers/mdq/test_mdq_schema_identity.py` (`test_shape_change_flags_only_the_component`) and
-`tests/shared/test_execution_snapshot.py`.
-
-`tool_call_state` lives in `workflow.sqlite`, defined in the canonical create-path DDL
-`db/schema_sql.py` and created at database creation; the fingerprint gate compares the
-database shape against that canonical DDL. Column definitions (canonical DDL:
-`scripts/db/schema_sql.py::build_workflow_schema_sql`):
-
-- `tool_call_state`: `idempotency_key` (TEXT PK), `task_id` (TEXT NOT NULL),
-  `tool` (TEXT NOT NULL), `state` (TEXT NOT NULL, CHECK `pending|completed|failed|interrupted`),
-  `retry_class` (TEXT NOT NULL),
-  `args_hash` (TEXT NOT NULL, populated by the recording write path; it is the value
-  replay-directive reconstruction matches a reissued call against at turn entry),
-  `created_at` / `updated_at` (REAL NOT NULL).
-- Index: `idx_tool_call_state_task_state` on `tool_call_state(task_id, state)`.
-
-Operational notes:
-
-- Ownership: the agent executor path writes these rows through the `StateStore` facade
-  (`scripts/agent/workflow/tool_call_state_ops.py`). `workflow.sqlite` `tool_call_state`
-  is the system of record. The dispatcher's `mcp_dedup.sqlite` store is a disposable
-  cache behind the dispatcher boundary, not a system of record (adrrev008 settled
-  the producer-ownership question the archived issue tracked). As [db_08](db_08_active_databases.md)
+- `mcp_dedup.sqlite` is one of the six SQLite stores: a store outside the four platform
+  databases in the scope [db_08](db_08_active_databases.md) defines.
+  [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) separates stores by
+  owner: this file is owned by the shared MCP dispatcher layer
+  (`scripts/shared/mcp_dedup.py`, `DedupStore`) and is never opened by the agent, the RAG
+  pipeline, or the MDQ index. The dispatcher never writes into `mdq.sqlite` or `rag.sqlite`.
+- Ownership of the durable rows: `workflow.sqlite` `tool_call_state` is the system of record,
+  written by the agent executor path through the `StateStore` facade
+  (`scripts/agent/workflow/tool_call_state_ops.py`). The dispatcher's `mcp_dedup.sqlite` is a
+  disposable cache behind the dispatcher boundary. As [db_08](db_08_active_databases.md)
   classifies it, that role is qualified on the operational status axis: the store carries
-  operational state (owner leases) and reconciliation evidence (`call_attempt_history`), and that
-  evidence is archive-only because the store is never rebuilt from a source.
-- Timestamps: `created_at`/`updated_at` are REAL epoch seconds (wall-clock),
-  unlike the ISO-8601 TEXT columns of the older workflow tables.
-  Consumers must not assume a single timestamp format across workflow tables
-  (see db_02 section 7b).
-- The `idempotency_key` column holds the same logical call id the transport carries, so an
-  agent row and a dedup-store row for one call can be matched.
-- Stale-pending classification: `classify_stale_pending` transitions this task's `pending`
-  rows older than the Agent-side `AgentConfig.pending_timeout_minutes` to `interrupted` inside a WHERE-guarded
-  UPDATE (idempotent on re-run, same discipline as `recover_stale_attempts`). The rows it
-  transitions are surfaced to the next LLM turn as a control message
-  (see [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md)).
+  operational state (owner leases) and reconciliation evidence (`call_attempt_history`), and
+  that evidence is archive-only because the store is never rebuilt from a source.
+- The agent's view of the same call lives in `workflow.sqlite`, so one call can be matched
+  across the two stores: the `idempotency_key` column holds the same logical call id the
+  transport carries.
+- Contract details are owned by the `scripts/shared/mcp_dedup*.py` module family;
+  `shared.mcp_dedup` is the public facade. The family splits by responsibility: lifecycle and
+  identity (`mcp_dedup.py`), config loading (`mcp_dedup_config.py`), canonical DDL and state
+  vocabularies (`mcp_dedup_schema.py`), row and result records (`mcp_dedup_rows.py`), the
+  call-ledger state machine (`mcp_dedup_ledger.py`), and the read-only metrics payload
+  (`mcp_dedup_metrics.py`).
 
-## Replay Decision Table
+## The `mcp_dedup.sqlite` store
 
-What ops reads when a call "wasn't re-run". Branch labels are the shipped `dedup_state`
-values on `DispatchResult` and the `error_type` taxonomy in `scripts/mcp_servers/dispatch.py`.
-The acquisition statuses behind the branches are listed in the store section above.
+File location: each MCP server process owns its store reference in the `[dedup]` table of its
+own `config/{server}_mcp_server.toml` (ten tables, one shared store). At bootstrap the server
+validates its table with `load_dedup_section()` (`scripts/shared/mcp_dedup_config.py`) and
+injects the typed `DedupStoreConfig` into the dispatcher; there is no shared dedup config file
+and no config discovery. A missing table raises `ConfigMissingError` and a bad value raises
+`ConfigParseError`, both aborting startup before any socket is created. `dedup.db_path` is
+pinned to `dedup_db_dir()/mcp_dedup.sqlite`, where `dedup_db_dir()` is `LLMAGENT_DB_DIR` or the
+default `/opt/llm/db` — the same fallback-literal shape the other platform databases use. The
+contract pins the filename too: the installation marker is directory-scoped.
 
-| Stored row state | Call condition | Action | Audit tag |
+Concurrency discipline: WAL journal mode (set only after a successful classification, so refused
+opens stay strictly read-only), `PRAGMA busy_timeout` (default 5000 ms), `synchronous = NORMAL`,
+one held connection guarded by a `threading.Lock`, and every write runs under `BEGIN IMMEDIATE`.
+Cross-process writers rely on the busy timeout; a `sqlite3.Error` rolls back and is re-raised.
+The store opens only through an injected `DedupStoreConfig`; the lifecycle module performs no
+config discovery and keeps no cache.
+
+### Store identity
+
+The store creates its canonical tables and indexes on open (`scripts/shared/mcp_dedup_schema.py`)
+and stamps its identity as a three-part handshake:
+
+- a `store_meta` identity row (random `store_uuid` plus generation),
+- `PRAGMA user_version`, as [db_08](db_08_active_databases.md) records it,
+- an external installation marker file (`.mcp_dedup_installed`) next to the database.
+
+Automatic migration is not supported: a schema change lands as a new canonical DDL and an
+existing file matching the previous shape is archived and recreated (see Recovery below). The
+fingerprint written at first initialization is compared on every reopen.
+
+Every open classifies the file before any write:
+
+| Start state | Meaning |
+|---|---|
+| `first_initialization` | genuinely new; writes the identity stamp |
+| `healthy` | stamp, identity row, marker, and canonical fingerprint all agree |
+| `lost` | a known generation's file is gone |
+| `replaced` | the marker names a different store |
+| `legacy_or_unverified` | pre-change shape, no identity row, or a missing marker |
+| `schema_mismatch` | fingerprint or `user_version` drift |
+| `identity_mismatch` | the injected config's validated fingerprint drifts from the installed store's identity |
+
+Refusals raise `DedupStoreError` with the shared archive-and-recreate guidance; nothing is
+migrated, stamped, or repaired automatically. For `identity_mismatch` the recovery is to correct
+the server's `[dedup]` values (never the store file). Proven by
+`tests/shared/test_mcp_dedup_identity.py`
+(`test_creation_writes_identity_stamp_and_marker_atomically`,
+`test_reopen_of_healthy_store_classifies_healthy`, `test_db_only_deletion_classifies_lost`,
+`test_replaced_foreign_store_uuid_classifies_replaced`,
+`test_legacy_db_without_identity_classifies_legacy_or_unverified`,
+`test_drifted_ledger_shape_raises_typed_store_error`).
+
+### Configuration
+
+Keys in the `[dedup]` table of each `config/{server}_mcp_server.toml`: `db_path` (pinned to the
+dedup database directory contract above), `retention_days` (14, accepted range 1..365),
+`pending_timeout_minutes` (10, accepted range 1..1440), `lease_seconds` (30, accepted range
+1..3600), `max_attempts` (3, accepted range 1..10), and the optional `legal_hold_states` list.
+Zero, negative, boolean, and non-integer values are rejected, and an unknown key is rejected.
+Optional capacity keys (`max_dedup_rows`, `max_dedup_growth_per_hour`, `max_dedup_wal_mb`) are
+validation ranges only: their values are operator-supplied and an absent key stays unset, so no
+default is invented for them, and they are not part of the config fingerprint — store identity is
+unchanged by them.
+
+Every shipped `[dedup]` table sets `pending_timeout_minutes` explicitly to the default; the key
+is validated and part of the config fingerprint, and no server-side code reads it. The table is
+read once per process at bootstrap and injected as an immutable `DedupStoreConfig`. The
+stale-pending timeout that drives workflow-side classification is Agent-side only:
+`pending_timeout_minutes` (10) in `config/agent.toml` via `AgentConfig.pending_timeout_minutes`
+(see the `tool_call_state` section).
+
+### Acquisition and owner lease
+
+The key is the caller-supplied logical call id, carried end to end (`X-Idempotency-Key` at the
+transport; the agent passes `context.call_id` through `scripts/agent/tool_runner.py`
+`_logical_call_id`). Nothing is derived from the arguments. A call without a key is never cached
+and always executes; a side-effecting call without a key is refused with
+`idempotency_key_required`.
+
+Exactly one caller owns a logical call at a time. `try_acquire_execution` gives the acquiring
+caller an `owner_id` and a lease (`lease_expires_epoch = now + lease_seconds`); the owner can
+heartbeat with `renew_lease`. Acquisition is the single decision point when the durable store is
+available: the in-process overlay is neither read nor written, and serves the degraded
+(storeless) path only.
+
+Acquisition statuses, and the tags the dispatcher reports for them:
+
+| Status | Condition | Tag |
+|---|---|---|
+| `acquired` | first attempt, or a permitted recovery attempt | `dedup_state=""` (owner-scoped), or `replayed` after reconciliation |
+| `replay_completed` | terminal completed row with matching snapshot and intact payload | `duplicate_hit` |
+| `in_progress` | live lease held by another owner | `in_progress` |
+| `contract_mismatch` | stored `tool_name`/`args_hash` disagree with the incoming call | `idempotency_key_reused` |
+| `reconciliation_required` | expired `pending` lease — classification only, never a new owner | `reconciliation_required`, or `interrupted` for a row already in that state |
+| `outcome_unknown` | attempt cap reached | `outcome_unknown` |
+| `replay_unavailable` | terminal row that cannot be safely replayed | `replay_unavailable` |
+
+Read-time classification (`classify_interrupted`, `scripts/shared/mcp_dedup_rows.py`) reports an
+old `pending` row as `interrupted` without mutating it: a lookup never advances any epoch, so a
+lookup alone never re-authorizes execution. A finalization that loses ownership (a 0-row
+owner-conditional UPDATE) raises `DedupLeaseConflict` and is reported as `dedup_state=lease_conflict`;
+the dispatcher logs it and never re-dispatches the call. Proven by
+`tests/shared/test_mcp_dedup.py` (`test_expired_lease_classifies_interrupted_without_mutation`,
+`test_live_lease_stays_pending`, `test_terminal_rows_are_not_reclassified`) and
+`tests/mcp_servers/test_mcp_dispatch_concurrency.py`
+(`test_lost_lease_surfaces_without_redispatch`).
+
+### Terminal states and replay
+
+The state machine is `pending -> completed`, `pending -> failed`,
+`pending -> pending -> interrupted` through the audited reconciliation transition, plus an
+owner's explicit `mark_interrupted`. Terminal rows are immutable evidence and repeats append to
+`call_attempt_history`. There is no force-reset path.
+
+Branch labels below are the shipped `dedup_state` values on `DispatchResult` and the `error_type`
+taxonomy in `scripts/mcp_servers/dispatch.py`. Write outcome is `execution_mode`: `no_op` when the
+handler did not run, `applied` when it ran, `preview` for a preview call. `side_effect_applied` is
+true only for an applied success on a side-effecting tool, and both fields are written by the
+dispatcher, not derived from the branch.
+
+Replay and re-execution are two different decisions. A row in the first table can only be served
+from storage; a row in the second table can only re-run the handler.
+
+Stored result replay (the handler does not run):
+
+| Stored state | Declared `retry_policy` | Additional condition | Decision | `dedup_state` | Error code | Write outcome |
+|---|---|---|---|---|---|---|
+| `completed` | any | snapshot matches and the stored payload is intact | serve the stored result, no side effect | `duplicate_hit` | none | `no_op` |
+| `completed` | any | snapshot mismatch, or the stored payload is the truncated sentinel | refused; no force-reset path | `replay_unavailable` | `dedup_unreplayable` | `no_op` |
+| `failed` | any | — | refused; terminal rows are immutable | `replay_unavailable` | `dedup_unreplayable` | `no_op` |
+| `pending` | any | live lease held by another owner | refused before dispatch | `in_progress` | `dedup_in_progress` | `no_op` |
+| any | any | stored `tool_name`/`args_hash` disagree with the incoming call | rejected before dispatch | — | `idempotency_key_reused` | `no_op` |
+| `outcome_unknown` | outside the replayable set | attempt cap reached | refused; stored-result replay is prohibited | `outcome_unknown` | `dedup_unreplayable` | `no_op` |
+
+New handler execution (the handler runs, under the acquiring caller's lease):
+
+| Stored state | Declared `retry_policy` | Additional condition | Decision | `dedup_state` | Error code | Write outcome |
+|---|---|---|---|---|---|---|
+| no row | any | — | acquire attempt 1; handler runs | `""` (owner-scoped) | none | `applied` |
+| `pending` | `same_logical_call_only` or `reconcile_then_retry` | lease expired and attempts remain | audited `reconcile_execution`, then one reacquisition (`attempt_number + 1`); handler runs | `replayed` | none | `applied` |
+| `pending` | outside the replayable set (`never`, `safe_read_retry`, or an undeclared tool) | lease expired | refused before dispatch; reconciliation is a classification, not a re-authorization | `reconciliation_required` | `dedup_unreplayable` | `no_op` |
+| `interrupted` | `same_logical_call_only` or `reconcile_then_retry` | attempts remain | reacquire with `attempt_number + 1`; handler runs | `replayed` | none | `applied` |
+| `interrupted` | outside the replayable set | attempts remain | refused; the refusal is the guarantee and the operator decides the next step | `interrupted` | `dedup_unreplayable` | `no_op` |
+| `outcome_unknown` | `same_logical_call_only` or `reconcile_then_retry` | attempt cap reached | audited degraded dispatch (overlay-only marker), no ownership acquired | `store_error` | none | `applied` |
+
+Store-side rows, when the durable store is unavailable or the open is refused by classification:
+
+| Start state | Declared `retry_policy` | Decision | `dedup_state` | Error code | Write outcome |
+|---|---|---|---|---|---|
+| refused open or unavailable | `same_logical_call_only` or `reconcile_then_retry` | dispatch continues with the audited degraded marker; the in-process overlay is the only record | `store_error` | none | `applied` |
+| refused open or unavailable | outside the replayable set | fail closed, call refused | `store_error` | `dedup_store_error` | `no_op` |
+| `lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch` | any | open refused as `DedupStoreError`; the operator resolves by archive-and-recreate | `store_error` | `dedup_store_error` | `no_op` |
+
+The replayable set is the declared `retry_policy` field in each tool's `TOOL_LIST` metadata
+(`scripts/shared/tool_metadata.py`, `RetryPolicy`, `retry_policy_is_retryable`):
+`same_logical_call_only` and `reconcile_then_retry` map to the replayable class, and everything
+else — including a tool with no policy entry — maps to non-replayable, fail closed. The
+distinction between the two replayable values is a policy statement, not a separate code branch:
+`same_logical_call_only` restricts replay to the same logical call, while
+`reconcile_then_retry` requires the audited reconciliation step before the additional attempt.
+`safe_read_retry` values live in the transport layer and are not dedup replay targets.
+`RETRYABLE_TOOLS` in `scripts/shared/tool_constants.py` remains reference data only,
+drift-checked against the declarations in `tests/shared/test_tool_constants.py`; there is no
+config-file `[retry_class]` mirror, and the declared policy is the sole authority.
+
+Only real, successful, non-dry-run results are recorded. A dry-run outcome clears the key, so no
+replayable state is left behind, and a preview call never acquires: no lease, no heartbeat, no
+finalization, no overlay write.
+
+### Reconciliation
+
+`reconcile_execution()` (`scripts/shared/mcp_dedup_ledger.py`) proves ledger state only. It moves
+an expired `pending` row to `interrupted` and appends the decision to `call_attempt_history`, and
+it refuses a live lease, a non-pending row, and a row whose attempts are exhausted. Nothing else
+changes: the stored snapshot is never rewritten, and reacquisition is gated by `max_attempts`.
+
+A ledger transition is not proof about the outside world. It does not show whether an external
+operation — a Git write, a file deletion, an API call — was applied before the lease expired. The
+declared `reconciliation_policy` (`not_required`, `local_state`, `external_state`) records what
+kind of state a tool's effect touches; it is metadata read by the approval path, not by the dedup
+decision, so a tool declared `external_state` is not reconciled by this function. Reconciling
+external state is a separate operator action, and the audited transition alone never authorizes
+re-execution of a side-effecting tool.
+
+Post-cap dispatch for a declared-retryable tool is the code's audited degraded path, and safety
+evidence for it does not exist in the repository: no approval record establishes that degraded
+dispatch is safe for any tool class. The behavior is stated as what the code does; treat it as a
+policy gap, not as an approved guarantee.
+
+### Result storage and redaction
+
+Result metadata columns on `dedup_call_state`: `result_sha256`, `result_size_bytes`,
+`result_class`, `result_code`, `external_ref`. All five are nullable and written only at terminal
+finalization. `result_class` is one of:
+
+- `complete` — the serialized result stored in full, replayed exactly,
+- `secure_reference` — an external reference is recorded,
+- `redacted_preview` — the truncated sentinel,
+- `replay_unavailable` — a failed row, where `result_code` is the error class.
+
+`result_sha256` and `result_size_bytes` describe the full serialized result whatever the class.
+These columns record facts only: they do not change the replay decision, and a row whose stored
+payload is a truncated sentinel is still refused. How the classes reach a caller is described in
+[mcp_02_01](../22_mcp/mcp_02_01_endpoints-and-transport.md).
+
+A stored result larger than `RESULT_MAX_CHARS` (8000 serialized characters) is replaced by the
+truncated sentinel `{"truncated": true, "sha256": <full-payload hash>, "preview": <first preview characters>}`.
+Redaction runs before preview creation: bearer values, secret-like query parameters, and absolute
+filesystem paths are masked, then the redacted text is sliced to `RESULT_PREVIEW_CHARS` (1000),
+so the stored preview is not the first characters of the raw result. Only previews are redacted; a
+`complete` result replays exactly. Redaction-before-slicing is code behavior from
+`scripts/shared/mcp_dedup_rows.py`; no test covers that ordering, so it is recorded here as an
+uncovered behavior rather than a proven one. Truncation itself is proven by
+`tests/shared/test_mcp_dedup.py` (`test_result_truncation`), and a truncated stored payload is
+never served as a replay result (`test_truncated_completed_is_replay_unavailable`).
+
+### Retention and legal holds
+
+`purge_expired(retention_days)` (`scripts/shared/mcp_dedup_ledger.py`) deletes terminal rows older
+than the retention window, and separately deletes `call_attempt_history` entries recorded before
+the same cutoff. It deletes rows only and never rewrites a row's state. The dispatcher purges at
+most once per process on first use (`_purge_once` in `scripts/mcp_servers/dispatch.py`).
+
+The legal hold protects matching parent state rows only. `legal_hold_states` is an optional
+`[dedup]` entry listing stored state names excluded from the parent-row sweep; a held row is
+reported as held rather than as retained at large (`held_past_retention`). Configuration-based
+only: no schema change and no fingerprint change.
+
+Attempt history has no legal-hold clause: entries past the cutoff are deleted regardless of the
+parent row's state, including the history of a held parent row. Preserving attempt history under
+legal hold would need a separate approved design change. Keeping the history rule
+state-independent is the current specification; preserving it per state is not implemented.
+
+Retention eligibility per stored state:
+
+| State or table | Retention applies | Rule | Legal hold |
 |---|---|---|---|
-| no row | any | acquire attempt 1 under the caller's lease; handler runs | `dedup_state=""` (owner-scoped) |
-| completed | snapshot matches, stored result present and not truncated | serve cached replay, no handler executed, no side effects | `dedup_state=duplicate_hit` |
-| completed | snapshot mismatch, or stored payload is a truncated sentinel | refused; the force-reset path is gone | `is_error`, `error_type=dedup_unreplayable`, `dedup_state=replay_unavailable` |
-| pending | live lease held by another owner | refused before dispatch | `is_error`, `error_type=dedup_in_progress`, `dedup_state=in_progress` |
-| pending | lease expired, tool `retryable` | `reconcile_execution` (audited `pending -> interrupted`), then one reacquisition (`attempt_number + 1`), handler runs | `dedup_state=replayed` (owner-scoped) |
-| pending | lease expired, tool `non_retryable` | refused before dispatch | `is_error`, `error_type=dedup_unreplayable`, `dedup_state=reconciliation_required` |
-| interrupted | attempts remain | reacquire with `attempt_number + 1`, handler runs | `dedup_state=replayed` (owner-scoped) |
-| interrupted | `dedup.max_attempts` exhausted | tool `retryable`: audited degraded dispatch (overlay-only marker); tool `non_retryable`: refused | `dedup_state=store_error` / `is_error`, `error_type=dedup_unreplayable`, `dedup_state=outcome_unknown` |
-| failed | any | refused; terminal rows are immutable | `is_error`, `error_type=dedup_unreplayable`, `dedup_state=replay_unavailable` |
-| any | stored `tool_name`/`args_hash` disagree with incoming call | rejected before dispatch | `is_error`, `error_type=idempotency_key_reused` |
-| any (store side) | store unavailable or refused open, tool `retryable` | dispatch continues with an audited degraded marker | `dedup_state=store_error` |
-| any (store side) | store unavailable or refused open, tool `non_retryable` | fail closed, call refused | `is_error`, `error_type=dedup_store_error`, `dedup_state=store_error` |
-| any (store side) | store identity lost/replaced/legacy/mismatch | open refused as `DedupStoreError`; operator resolves via archive-and-recreate | `is_error`, `error_type=dedup_store_error`, `dedup_state=store_error` (non-retryable) / `dedup_state=store_error` (retryable) |
+| `completed` | Yes | terminal row past the `retention_days` cutoff on `updated_epoch` | excluded when the state is listed in `legal_hold_states` |
+| `failed` | Yes | same terminal rule | same |
+| `interrupted` | Yes | same terminal rule | same |
+| `pending` | No | never swept; its lifecycle is reconciliation | not applicable: no held row can exist in this state |
+| `call_attempt_history` | Yes | deleted by `recorded_epoch` past the same cutoff, independently of the parent state | no hold clause |
 
-Side notes:
+Proven by `tests/shared/test_mcp_dedup.py` (`test_expired_terminal_rows_and_history_purged`,
+`test_expired_terminal_states_all_purged`, `test_pending_rows_never_purged`,
+`test_overdue_pending_never_purged`, `test_reconciled_row_becomes_sweepable`,
+`test_held_terminal_row_not_purged`, `test_no_hold_purge_behaviour_unchanged`).
 
-- Only real, successful, non-dry-run results are cached; a dry-run outcome clears the key so
-  no replayable state is left behind.
-- Expired-pending semantics on the dedup store side are read-time classification
-  (`classify_interrupted` in `scripts/shared/mcp_dedup.py`): a lookup reports an old `pending`
-  row as `interrupted` without mutating it. An expired lease is never re-authorized without
-  the audited `reconcile_execution` step first.
-- A finalization that loses ownership (0-row owner-conditional UPDATE) raises
-  `DedupLeaseConflict` and is reported as `dedup_state=lease_conflict`; the dispatcher logs it
-  and never re-dispatches the call. Proven by `tests/mcp_servers/test_mcp_dispatch_concurrency.py`
-  (`test_lost_lease_surfaces_without_redispatch`); exactly-once handler execution under concurrent
-  callers is proven by `test_100_concurrent_callers_execute_handler_exactly_once` in the same file.
-- Interrupted rows are never silently re-executed for `non_retryable` tools: the refusal is
-  the guarantee, and the operator decides the next step.
+The per-state eligibility matrix covers stored states; `reconciliation_required`,
+`outcome_unknown`, and `replay_unavailable` have no stored status, so they describe a row in
+`pending` or `interrupted` rather than being swept states themselves, and behavior is asserted only
+for what is observable.
 
-## Retention and Capacity Monitoring
+### Capacity metrics
 
-Retention eligibility is defined per stored state. The sweep is `purge_expired(retention_days)`
-(`scripts/shared/mcp_dedup_ledger.py`, line 551), run at most once per process on first use by
-`_purge_once` in `scripts/mcp_servers/dispatch.py`; it deletes rows only and never rewrites a
-row's state.
-
-| State or table | Stored status | Retention applies | Rule | Legal hold |
-|---|---|---|---|---|
-| completed | `completed` | Yes | terminal row past the `retention_days` cutoff on `updated_epoch` | excluded when the state is listed in `legal_hold_states` |
-| failed | `failed` | Yes | same terminal rule | same |
-| interrupted | `interrupted` | Yes | same terminal rule | same |
-| pending (unresolved) | `pending` | No | never swept; its lifecycle is `reconcile_execution` (line 395): an expired lease with attempts remaining becomes `interrupted` through the audited transition, and attempts exhausted is a refusal (outcome unknown) | n/a, no held row can exist in this state |
-
-The three result classifications (`reconciliation_required`, `outcome_unknown`,
-`replay_unavailable`) have no stored status; their matrix rows map them to the stored status of
-the row they describe (`pending`, or `interrupted` for an interrupted execution) and are
-state-conditional definitions applied when those states exist — that vocabulary belongs to the
-mcpdl006 plan (`U-6`), and behaviour is asserted only for what is observable.
-
-`call_attempt_history` has no stored state, so its retention cannot be decided by the matrix:
-entries are deleted by `recorded_epoch` past the same cutoff regardless of the parent state,
-recorded as intentional (`U-5`, owner decision `D-2`). A state-dependent history exception would
-need a separate owner approval.
-
-Legal-hold boundary: `legal_hold_states` (new) is an optional `[dedup]` entry listing stored
-state names excluded from the sweep; `purge_expired` gains the `AND status NOT IN (...)`
-exclusion reading the store's own config. Held rows are reported as held, not as
-retained-at-large (`held_past_retention`). Configuration-based only: no schema change, no
-fingerprint change (`U-2`).
-
-Capacity fields — the payload contract of `collect_dedup_metrics()` (new), read-only: no write,
-no migration, no new service. Published through the health `details` block:
+`collect_dedup_metrics()` (`scripts/shared/mcp_dedup_metrics.py`) is the read-only payload
+contract published through the health `details` block: one read pass, no write, no migration, no
+new service. A per-metric block appears only when its `[dedup]` threshold key is configured, and a
+read that cannot acquire the store lock inside the view's deadline reports null values and never
+raises, so `/health` still answers.
 
 | Field | Meaning |
 |---|---|
@@ -292,32 +334,107 @@ no migration, no new service. Published through the health `details` block:
 | `lock_wait_ms` | elapsed milliseconds to acquire the store lock and run the reads |
 | `legal_hold_states` | the configured held states |
 | `held_past_retention` | held-state rows past the retention cutoff |
-| `rows`, `growth`, `wal` | per-threshold blocks `value`, `threshold`, `status` (`ok`, `warning`, `fail`); present only when the matching `[dedup]` threshold key is set |
+| `rows`, `growth`, `wal` | per-threshold blocks `value`, `threshold`, `status` (`ok`, `warning`, `fail`) |
 
-Status-only semantics (owner decision `D-6`): a computed status never changes store or
-dispatcher behaviour, and threshold values are operator-supplied (`U-1`). The operator criteria
-for these fields are in
+A computed status never changes store or dispatcher behavior, and threshold values are
+operator-supplied. The operator criteria for these fields are in
 [agent_10_05](../23_agent/agent_10_05_operations-and-observability-monitoring.md); the payload
 shape for the wired servers is in [mcp_02_02](../22_mcp/mcp_02_02_startup-modes-and-health.md);
 the key inventory is in [mcp_06_01](../22_mcp/mcp_06_01_configuration-file-inventory.md).
 
-## Adoption Path (Current-Only Policy)
+## `workflow.sqlite.tool_call_state`
 
-`mcp_dedup.sqlite` bootstraps with its canonical DDL plus the identity stamp ([db_08](db_08_active_databases.md): `store_meta`
-row, `PRAGMA user_version`, external installation marker) and carries no version ledger or
-migration step. A schema change lands as a new canonical DDL in
-`scripts/shared/mcp_dedup_schema.py`, and an existing file matching the previous shape is
-archived and recreated: the version 2 result-metadata columns were added this way, so a store
-created under version 1 is refused as `schema_mismatch` and resolved by the operator runbook.
-Recovery for this file is recreating it: the store is a disposable cache in the scope
-[db_08](db_08_active_databases.md) classifies it — its operational state (owner leases) and
+`tool_call_state` lives in `workflow.sqlite`, defined in the canonical create-path DDL
+`scripts/db/schema_sql.py` (`build_workflow_schema_sql`) and created at database creation; the
+fingerprint gate compares the database shape against that canonical DDL.
+
+- Columns: `idempotency_key` (TEXT PK), `task_id` (TEXT NOT NULL), `tool` (TEXT NOT NULL),
+  `state` (TEXT NOT NULL, CHECK `pending|completed|failed|interrupted`), `retry_class`
+  (TEXT NOT NULL), `args_hash` (TEXT NOT NULL, populated by the recording write path; it is the
+  value replay-directive reconstruction matches a reissued call against at turn entry),
+  `created_at` / `updated_at` (REAL NOT NULL).
+- Index: `idx_tool_call_state_task_state` on `tool_call_state(task_id, state)`.
+
+Operational notes:
+
+- Every dispatched call writes one row: `pending` before the executor runs, finalized to
+  `completed` or `failed` once the result row exists. A call aborted by a `BaseException` never
+  reaches the finalize step, so its row stays `pending`.
+- Timestamps are REAL epoch seconds (wall-clock), unlike the ISO-8601 TEXT columns of the older
+  workflow tables; consumers must not assume a single timestamp format across workflow tables
+  (see db_02 section 7b).
+- Stale-pending classification: `classify_stale_pending` transitions this task's `pending` rows
+  older than the Agent-side `AgentConfig.pending_timeout_minutes` to `interrupted` inside a
+  WHERE-guarded UPDATE, idempotent on re-run. The rows it transitions are surfaced to the next LLM
+  turn as a control message (see
+  [agent_04_03](../23_agent/agent_04_03_state-and-persistence-platform-databases.md)). This
+  workflow-side classification is separate from the store-side read-time classification described
+  above, and it is the agent-side timeout that `config/agent.toml` supplies.
+- A `tool_call_state` row and a dedup-store row for one call describe the same in-flight fact
+  from two owners: the workflow consumes the stale pending row, while the attempt history keeps
+  the human- and LLM-facing account of the decision.
+
+## Execution snapshot
+
+Snapshot state is carried in the `execution_snapshot` component map (`scripts/shared/execution_snapshot.py`):
+six component keys — `deployed_rev`, `git_sha`, `config_hash`, `schema_versions`, `dedup`, and
+`mdq_schema`. The `dedup` component is read from the dedup store identity through a read-only
+`read_store_identity()` lookup and renders as `gen=<generation>;schema=<schema-fingerprint>`, or
+`absent` when the store is unconfigured, unopenable, or identity-less. Building a snapshot never
+creates or mutates the store.
+
+The `mdq_schema` component is the shape identity of the canonical mdq DDL text: SHA-256 over the
+normalized text owned by `scripts/shared/mdq_schema.py`. It is computed from that text rather than
+read from a live database header, which is what distinguishes it from `schema_versions` and makes
+the component present for every configured build. The identity covers table and trigger
+definitions, so formatting does not move the component while an added column or a changed trigger
+body does. `mismatching_components` names `mdq_schema` when the identity changes; a snapshot
+recorded before the component existed lacks the key, so the comparison names it for the missing-key
+case rather than for an identity change. Proven by
+`tests/mcp_servers/mdq/test_mdq_schema_identity.py` and `tests/shared/test_execution_snapshot.py`.
+
+## Recovery
+
+Recovery of this store is recreating it. `mcp_dedup.sqlite` is a disposable cache in the scope
+[db_08](db_08_active_databases.md) classifies it: its operational state (owner leases) and
 reconciliation evidence (`call_attempt_history`) are archive-only, so it is never rebuilt from a
-source — and a fresh empty store only means the next call of each key runs for
-real. Identity refusals (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`) follow
-the same operator resolution: `resolve_store` archives the file as `<path>.corrupt-<ts>`, rolls the
-generation, and refreshes the marker; a healthy store refuses resolution
-(`tests/shared/test_mcp_dedup_identity.py`: `test_resolution_rolls_generation_and_logs_decision`,
+source, and a fresh empty store only means the next call of each key runs for real.
+
+A schema change lands as a new canonical DDL in `scripts/shared/mcp_dedup_schema.py`, and an
+existing file matching the previous shape is refused and archived. Identity refusals (`lost`,
+`replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) follow the same
+operator resolution: `resolve_store` (`scripts/shared/mcp_dedup.py`) archives the file as
+`<path>.corrupt-<ts>`, rolls the generation, and refreshes the marker. A healthy store refuses
+resolution. For `identity_mismatch` the resolution is not a store action: correct the server's
+`[dedup]` values. Proven by `tests/shared/test_mcp_dedup_identity.py`
+(`test_resolution_rolls_generation_and_logs_decision`,
 `test_resolution_archives_the_old_file`, `test_resolution_refused_for_healthy_store`).
+
+## Verification references
+
+Claims in this document are read from `scripts/`, `config/`, and the tests named beside them. Where
+a claim has no test, it is stated as code behavior and marked as uncovered:
+
+- Replay decision branches: `tests/mcp_servers/test_mcp_dispatch.py` covers the attempt-cap
+  refusal and the degraded dispatch for a declared-retryable tool
+  (`test_attempt_cap_outcome_unknown_matrix`) and the store-failure split between the replayable
+  and non-replayable classes
+  (`test_store_error_retryable_proceeds_non_retryable_fails_closed`);
+  `tests/mcp_servers/test_mcp_dispatch_concurrency.py` covers exactly-once handler execution under
+  concurrent callers (`test_100_concurrent_callers_execute_handler_exactly_once`) and lease
+  conflicts (`test_lost_lease_surfaces_without_redispatch`).
+- Ledger state machine and immutability: `tests/shared/test_mcp_dedup.py`
+  (`test_terminal_rows_are_immutable`, `test_non_owner_finalization_raises`,
+  `test_reconcile_then_reacquire_advances_attempt`, `test_max_attempts_gate_reaches_outcome_unknown`,
+  `test_attempt_history_records_each_decision`).
+- Retention and hold scope: `tests/shared/test_mcp_dedup.py`, listed in the retention section.
+- Store identity and recovery: `tests/shared/test_mcp_dedup_identity.py`.
+- Config contract: `tests/shared/test_mcp_dedup.py` config rows (`test_unknown_dedup_key_rejected`,
+  the out-of-range tests), and `tests/shared/test_tool_constants.py` for the reference-data drift.
+- Uncovered behavior: the redaction-before-preview ordering in
+  `scripts/shared/mcp_dedup_rows.py` has no test; the safety of degraded dispatch for any tool
+  class has no approval record, and no test asserts that a tool declared `external_state` was
+  reconciled outside the ledger.
 
 ## Keywords
 
