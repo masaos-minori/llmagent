@@ -66,6 +66,30 @@ ADR-006 evidence, the Approval Ledger, the Known Issue, and EventBus schema, adm
 ## AI Implementation Instruction
 Stop before implementation if the `AAL-042` approval is not recorded. Never write approval text, an approver, or a date. Do not implement purge on age alone.
 
+## Adversarial Verification (2026-12-02)
+Most of the Background is stale: the sibling `adrr004` was executed and archived, and the retention engine exists on master.
+- Refuted: "`earliest_available_seq` and `replay_position_expired` appear in docs only". They exist in `scripts/eventbus/schema.sql` (line 81), `retention.py` (`get_earliest_available_seq`), `replay_route.py` (lines 60, 77), `subscribe_route.py` (line 141, HTTP 410), and `health_route.py` (285), with tests `tests/eventbus/test_eventbus_retention.py`, `test_eventbus_replay_floor.py`, `test_eventbus_replay_subscribe.py`.
+- Refuted: "pending approval `AAL-042` (approver and date `Not recorded`)". `AAL-042` in `governance_03_issue-and-uncertainty-management.md` records approver `masaos-minori (repository owner)`, date 2026-11-29, in a deliberately minimal form. The "Blocked by the maintainer's approval of `AAL-042`" dependency and the "Stop before implementation if the approval is not recorded" instruction are therefore obsolete.
+- Refuted: "overlaps the open issue `adrr004`". `issues/20261125-103310_adrr004_eventbus-retention-replay.md` is in `issues/done/` (commit `4208eb063`, "execute the 37 retention and replay procedures"). The fix-order dependency is satisfied.
+- Not confirmed: Known Issue `EVENTBUS-002` was not found in `governance_03` by `grep` (only `SHARED-004` to `SHARED-006` and `AAL-042` were located). Re-check before relying on "close `EVENTBUS-002`".
+- Already implemented (do not re-plan): table `retention_participants` (`consumer_id`, `status` `active|decommissioned`, `registered_at`, `updated_at`); single-row `retention_state` (`earliest_available_seq`, `legal_hold`, `last_retention_result`, `last_retention_at`); state-aware eligibility SQL in `retention.py` (pending or failed `dlq_outbox`, unacknowledged active participant, global legal hold; no age criterion); one-event-per-cycle purge with dependent `consumer_delivery` and `dlq_outbox` rows; `retention_loop` as a task separate from the DLQ worker; `POST /admin/consumers/{consumer_id}/decommission` (`admin_route.py` 303); schema fingerprint gate with archive-and-recreate (`schema.py` uses `shared.schema_fingerprint`); health signals and thresholds in `config/eventbus.toml` (lines 58-75) and `scripts/eventbus/config.py` (103-116); retention is off by default (`retention_enabled = false`).
+- Real gaps against this issue's Required Changes (the remaining scope): 
+  1. Registration is implicit (first successful ACK, `delivery_repo.py` around line 235), as approved in `AAL-042`; this issue asks for explicit administrative registration. That is a change of an approved decision, not an implementation of it.
+  2. The approved registry has no actor, reason code, or decommission time columns; this issue requires them. Also a change to the approved model.
+  3. Normal versus forced decommission, and the "normal decommission fails while unprocessed events remain" rule: `admin_route.py` 303-375 updates the row to `decommissioned` unconditionally (no blocker check was seen); a forced variant does not exist.
+  4. Consumer-ID reuse prohibition: not seen in code.
+  5. Legal hold is one global flag read by the purge query; no API or admin route sets it (the only writers found are the schema default and tests); this issue asks for separate legal-hold state.
+  6. `latest_available_seq` is documented (`eventbus_11_replay_endpoint.md` 68, ADR-006 line 98) but has no match under `scripts/`.
+  7. Purge is one Event per cycle, so throughput is bounded by `retention_interval_seconds` (3600 s default); whether that is acceptable for the backlog is an open sizing question.
+- Defect: items 1 to 2 and 5 contradict the "approved minimal form" and require a new, owner-supplied amendment of `AAL-042`/ADR-006 Decision Detail 18 before any code. The AI must not draft the approval.
+
+## Proposed Realization Approach
+- Re-scope this issue to a delta issue titled around "EventBus retention: close gaps beyond the minimal AAL-042 registry". Split into two units:
+  - Unit A, no new approval needed: (a) add `latest_available_seq` to the replay response and health state, computed from `MAX(seq)` of retained events and covered by tests (file: `replay_route.py`, `health_route.py`, `retention.py`); (b) make normal decommission fail with a typed error while the participant still has unacknowledged events (reuse the blocker predicate in `_BLOCKED_COUNT_SQL`, restricted to the consumer); (c) a read-and-set admin operation for the existing `legal_hold` flag (ADMIN role, audited like decommission); (d) tests that disconnect, token expiry, authorization TTL expiry, and restart do not change `retention_participants` (search first; several may already exist in `test_authz_generation_ttl.py` and `test_eventbus_retention.py`).
+  - Unit B, blocked on an owner decision: explicit registration, actor and reason columns, forced decommission, consumer-ID reuse prohibition, and per-event or per-consumer legal holds. Present the decision as options with consequences (additive columns are a schema change under `rules/persisted-schema-change.md` and, because EventBus uses an exact fingerprint with archive-and-recreate, an upgrade would archive the existing database; the owner must accept that) and stop.
+- Re-run the sibling-based test inventory before planning, to avoid duplicating the 37 executed procedures; update the Documentation Impact to ADR-006 and `docs/24_eventbus/` wording only where Unit A changes behavior.
+- Close nothing in the ledger from this issue until the evidence exists.
+
 ## Traceability
 - **Workflow phase**: `issue-creator`
 - **Source issue**: N/A: this document is the issue
