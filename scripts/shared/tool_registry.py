@@ -36,8 +36,7 @@ Drift detection:
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 from shared.tool_constants import CONFIG_GATED_TOOLS
 
@@ -49,8 +48,7 @@ class ToolDefinition:
     """Immutable tool definition owned by a single server.
 
     Drift validation reads `name` and `server_key`
-    (`shared/tool_routing_validation.py`). `description` and `input_schema` are optional
-    fields that default registration does not populate.
+    (`shared/tool_routing_validation.py`).
 
     LLM-visible tool schemas are sourced from each server's own `tools.py` `TOOL_LIST`,
     not from this registry.
@@ -58,10 +56,6 @@ class ToolDefinition:
 
     name: str
     server_key: str
-    description: str = ""  # optional; not populated by default registration
-    input_schema: dict[str, Any] = field(
-        default_factory=dict
-    )  # optional; not populated by default registration
 
 
 def _diff_messages(
