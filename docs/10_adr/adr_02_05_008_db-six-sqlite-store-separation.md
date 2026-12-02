@@ -106,9 +106,9 @@ Without an explicit safety contract, recovery across several SQLite files is dan
 | Data-loss disclosure requirement | loss between backup point and failure time must be reported | same | same | same | not applicable (disposable; completed non-retryable replay is blocked, not restored) | not applicable (derived, rebuilt) |
 | Schema-mismatch rule | refused and archived, then recreated; the corpus is re-ingested (ADR-008 DD-22) | refused and archived, then recreated; a conversation export with `/session export` (not an Episodic Memory recovery) is optional beforehand; session history and Episodic Memory are not carried over (ADR-008 DD-22) | refused (shared fingerprint) and archived with `rotate_all_dbs()`, then recreated; task history is not carried over (ADR-008 DD-22) | refused (shared fingerprint) and archived with `python -m eventbus.db_tools rotate`, then recreated; events and delivery state are not carried over (ADR-008 DD-22) | recreated empty (ADR-008 DD-22) | refused (shared fingerprint); the file is deleted and re-indexed (ADR-008 DD-22) |
 | Retention rule | no automatic purge of `documents` or `chunks`; derived indexes are rebuilt (ADR-008 DD-23) | `purge_old_sessions()` on demand and `retention_days` purge of diagnostics; Episodic Memory retention is state-aware and configurable (ADR-008 DD-23) | `purge_finished_workflow_events()` at startup removes `processed_events` of terminal tasks past the horizon; `tasks` and `attempts` are never purged (ADR-008 DD-23) | state-aware retention defined by ADR-006 (never by age alone, purge as one unit, replay floor); no unbounded growth is accepted (ADR-008 DD-23) | `purge_expired()` removes terminal rows past the retention (ADR-008 DD-23) | none needed: rebuilt from the Markdown files (ADR-008 DD-23) |
-| Capacity monitoring | WAL checkpoint counts (`WalCheckpointCounts`); capacity policy and monitoring are mandatory with configuration-managed thresholds, not yet implemented (ADR-008 DD-26) | same | same | capacity signals defined by ADR-006 Decision Detail 20 (not yet implemented) | capacity policy and monitoring are mandatory, not yet implemented (ADR-008 DD-26) | same |
+| Capacity monitoring | WAL checkpoint counts (`WalCheckpointCounts`); capacity policy and monitoring are mandatory with configuration-managed thresholds, not yet implemented (ADR-008 DD-26) | same | same | capacity signals defined by ADR-006 Decision Detail 20, implemented in the EventBus health and retention paths; a critical disk shortage or a retention-invariant failure makes readiness false, a warning does not (ADR-008 DD-26) | capacity policy and monitoring are mandatory, not yet implemented (ADR-008 DD-26) | same |
 | Failure mode | connection failure stops RAG functionality (Fail-Fast) | connection failure stops session functionality (Fail-Fast) | connection failure stops workflow functionality (Fail-Fast) | connection failure stops event delivery (Fail-Fast) | recreated empty; non-retryable tools are rejected until an operator resolves the state (Fail-Closed) | rebuilt from the Markdown files |
-| Verification | `tests/db/test_db_recovery.py`, `tools/check_db_separation.py` | `tests/db/test_db_recovery.py`, `tools/check_db_separation.py` | `tests/db/test_db_recovery.py::test_recover_corrupt_workflow_prohibited` | `tests/db/test_db_recovery.py::test_recover_eventbus_target_is_unsupported`; retention and capacity are Not verified | `tools/check_db_separation.py` | `tools/check_db_separation.py` |
+| Verification | `tests/db/test_db_recovery.py`, `tools/check_db_separation.py` | `tests/db/test_db_recovery.py`, `tools/check_db_separation.py` | `tests/db/test_db_recovery.py::test_recover_corrupt_workflow_prohibited` | recovery prohibition: `tests/db/test_db_recovery.py::test_recover_eventbus_target_is_unsupported`; retention and purge: `tests/eventbus/test_eventbus_retention.py`; replay floor: `tests/eventbus/test_eventbus_replay_floor.py`; capacity and readiness: `tests/eventbus/test_eventbus_health.py::TestCapacityRetentionSignals`; the EventBus retention and capacity contract is owned by ADR-006 | `tools/check_db_separation.py` | `tools/check_db_separation.py` |
 
 Future persistence domains: default policy is fail-closed—no automatic restore until an approved architectural decision defines its recovery policy.
 
@@ -212,7 +212,7 @@ Leaving the `workflow`/`eventbus` recovery policy undefined would give operators
 - **Advantages:** Consistency is ensured; composite queries are possible
 - **Disadvantages:** The implementation becomes complex; performance degrades; the failure scope expands
 - **Reason for Rejection:** Operability requires keeping the failure scope localized.
-- **Reconsideration Conditions:** Consistency across DBs becomes mandatory; composite transactions become necessary
+- **Reconsideration Conditions:** Atomic cross-store consistency becomes mandatory and an approved transaction mechanism is introduced
 
 ### Alternative D: Treat every DB-open failure as corruption and always restore from backup
 
@@ -243,8 +243,7 @@ Leaving the `workflow`/`eventbus` recovery policy undefined would give operators
 ### Negative Consequences
 
 - JOINs across DBs are not possible
-- Composite transactions become necessary
-- Backup scripting is required
+- Cross-store operations cannot commit atomically, so they require application-level idempotency, durable progress tracking, reconciliation, and, where necessary, compensating handling for partial completion
 - Incident response requires checking multiple DBs
 - physical-recovery requires more steps (verifying, Staging, re-verifying, and Atomically replacing the candidate) than a simple single-copy implementation
 

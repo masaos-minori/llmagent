@@ -123,11 +123,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite the Capacity monitoring cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
-| 2 | Phase 2: rewrite the Verification cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
-| 3 | Phase 3: reword the transaction statements (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
-| 4 | Phase 4: conflation audit and editorial pass (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | In Progress | — | — |  |
-| 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Pending | — | — | |
+| 1 | Phase 1: rewrite the Capacity monitoring cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Completed | — | 20261202-091426 |  |
+| 2 | Phase 2: rewrite the Verification cell (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Completed | — | 20261202-091426 |  |
+| 3 | Phase 3: reword the transaction statements (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Completed | — | 20261202-091426 |  |
+| 4 | Phase 4: conflation audit and editorial pass (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Completed | — | 20261202-091426 |  |
+| 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`) | Completed | — | 20261202-091426 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -137,7 +137,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-211212_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1,2,3,4 | Procedure | Pending | — | — |
+| implementations/20261201-211212_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1,2,3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
