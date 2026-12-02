@@ -450,6 +450,11 @@ entries:
   summary: Return the persisted replay floor (0 when no purge has ever run).
 - file: scripts/eventbus/retention.py
   kind: function
+  name: get_latest_available_seq
+  signature: def get_latest_available_seq(conn) -> int
+  summary: Return the highest `seq` still in `events` (0 for an empty store).
+- file: scripts/eventbus/retention.py
+  kind: function
   name: get_legal_hold
   signature: def get_legal_hold(conn) -> bool
   summary: Return the persisted legal-hold flag (False when no state row exists).

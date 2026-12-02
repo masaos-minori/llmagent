@@ -99,7 +99,7 @@ The `signals` object reports one of `ok`, `warning`, or `critical` for each impl
 | `retention_blocked_high` | Blocked Events vs retained Events from `count_blocked_events`: warning when blocked Events exist, critical when every retained Event is blocked (retention cannot progress) | none — structural | Yes |
 | `retention_last_result_failed` | `retention_state.last_retention_result`: critical on `failed`, warning on any other unrecognized value | none — structural | Yes |
 
-The `retention` object carries the reported snapshot: `earliest_available_seq`, `legal_hold`, `last_result`, `last_run_at`, `blocked_events`, `retained_events`; it is empty while retention is disabled or the state read fails.
+The `retention` object carries the reported snapshot: `earliest_available_seq`, `latest_available_seq`, `legal_hold`, `last_result`, `last_run_at`, `blocked_events`, `retained_events`; it is empty while retention is disabled or the state read fails.
 
 Not implemented (stated gap, not a closed claim): the archived and dead-letter directory and audit-log sizes, the total event count, the purge-eligible count, and per-cycle deleted-event counts are not measured or reported. The age of the oldest retained event is not reported at all: `events` carries no EventBus-generated event timestamp and this feature adds none, so no age threshold or field exists.
 

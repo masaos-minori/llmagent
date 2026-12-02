@@ -189,7 +189,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 51608 (2026-12-02, auditsql001 procedure 20261202-213851_02): the ADR-018
     # ADR List row and the ADR-008 Title cell that follows row 1's title change grew the index
     # 51470 -> 51608; the ceiling equals the accepted size.
-    "adr_01_index.md": 51608,
+    # Re-accepted at 51851 (2026-12-03, amem004 procedure 20261202-223503_12): the
+    # ADR-006 INV-19 citation list gained the three test node ids recorded by procedure
+    # 11, growing the index 51608 -> 51851; the ceiling equals the accepted size.
+    "adr_01_index.md": 51851,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

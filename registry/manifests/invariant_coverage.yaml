@@ -256,9 +256,12 @@ entries:
 - adr: ADR-006
   check_type: Integration Test
   cited:
+  - tests/eventbus/test_authz_generation_ttl.py::TestTTLExpiryIsNotDecommission
   - tests/eventbus/test_eventbus_retention.py::TestNoAgeCriterion
   - tests/eventbus/test_eventbus_retention.py::TestParticipantRegistry
+  - tests/eventbus/test_eventbus_retention.py::TestParticipantStabilityAcrossLifecycleEvents
   - tests/eventbus/test_eventbus_retention.py::TestPurgeUnit
+  - tests/eventbus/test_eventbus_retention.py::TestRetainedHistoryBounds
   - tests/eventbus/test_eventbus_retention.py::TestRetentionEligibility
   gate: Non-Blocking
   invariant: INV-19

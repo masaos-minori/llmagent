@@ -132,6 +132,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/replay_route.py` | `replay` | `async def replay(request, principal, since_seq, fmt, limit, offset) -> Any` | Replay events from a given sequence number via SSE or JSON response. |
 | `scripts/eventbus/retention.py` | `get_retention_state` | `def get_retention_state(conn) -> dict[str, Any]` | Return the persisted retention maintenance state. |
 |  | `get_earliest_available_seq` | `def get_earliest_available_seq(conn) -> int` | Return the persisted replay floor (0 when no purge has ever run). |
+|  | `get_latest_available_seq` | `def get_latest_available_seq(conn) -> int` | Return the highest `seq` still in `events` (0 for an empty store). |
 |  | `get_legal_hold` | `def get_legal_hold(conn) -> bool` | Return the persisted legal-hold flag (False when no state row exists). |
 |  | `count_blocked_events` | `def count_blocked_events(conn) -> tuple[int, int]` | Return (blocked Event count, retained Event count) for the health signal. |
 |  | `run_retention_cycle` | `def run_retention_cycle(conn, clock) -> dict[str, Any]` | Run one retention cycle and return its outcome. |
