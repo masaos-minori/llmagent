@@ -110,7 +110,7 @@ decision_target = "agent.approval-configuration-posture"
 claim_type = "configuration-schema"
 source_paths = ["config/agent.toml"]
 area = "Agent"
-notes = "Shipped approval_risk_rules/tool_safety_tiers/concurrency posture; docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md defers to it."
+notes = "Shipped approval posture: per-tool base risk comes from the declared agent_safety_tier plus the shipped escalation and auto-approval lists in config/agent.toml; the removed per-tool maps (approval_risk_rules, tool_safety_tiers) are rejected as unknown keys. docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md defers to it."
 
 [[canonical_sources]]
 decision_target = "agent.argument-validation-default"

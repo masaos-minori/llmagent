@@ -20,8 +20,8 @@ Before deploying to production, verify the following:
 - [ ] `allowed_tools` is not an empty list when `tool_policy_mode = "explicit_allowlist"` (an empty list denies every tool at runtime, including after `/reload` under `explicit_allowlist`; under `discovered` an empty list is valid and base visibility applies)
 - [ ] `allowed_root` is not empty (an empty or absent value is a config load error — see [agent_08_01](../23_agent/agent_08_01_configuration-loading-agent-config.md))
 - [ ] `protected_branches` is not empty in `config/git_mcp_server.toml` and `config/github_mcp_server.toml` (an empty or absent value is a config load error for that server; the server does not start)
-- [ ] All registered tools have an entry in `tool_safety_tiers` (Missing tier → Fatal error in production)
-- [ ] No unknown keys in `tool_safety_tiers` (Unknown key → Fatal error in production)
+- [ ] Every registered tool declares its `agent_safety_tier` in its tool definition under `scripts/mcp_servers/` (Undeclared tier → rejected at registration, fail closed)
+- [ ] The removed `tool_safety_tiers` key is rejected as an unknown key at config validation (naming it → Fatal error in production); no live map audit is required
 - [ ] shell-mcp: `shell_sandbox_backend = "firejail"` (`"none"` is NOT allowed) and the `firejail` binary is installed
 - [ ] cicd-mcp: `workflow_allowlist` is explicitly configured (Empty = the server starts and denies all workflow triggers with `CicdAuthorizationError` (fail-closed), and its posture check `server.workflow_allowlist` reports `failed`, which blocks Agent startup — see [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md))
 - [ ] Health check thresholds (`startup_timeout_sec`, `McpServerHealthRegistry.failure_threshold`) have been reviewed

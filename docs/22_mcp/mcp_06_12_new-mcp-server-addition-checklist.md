@@ -21,7 +21,7 @@ When adding a new server:
 - [ ] Register the tool in the frozenset of `shared/tool_constants.py` (static seed for drift detection, not a routing input); the `tool_names` in the config side is only used for optional drift validation
 - [ ] Add the new file to the copy list in `deploy/deploy.sh`
 - [ ] Define `[mcp_servers.<key>]` with `startup_mode = "subprocess"` in `config/agent.toml` — the agent starts the server; `deploy/setup_services.sh` has no per-server step
-- [ ] For every new tool, add an entry for `tool_safety_tiers` in `config/agent.toml`
+- [ ] For every new tool, declare `agent_safety_tier` in the tool definition under `scripts/mcp_servers/`
 - [ ] Update `routing.md` (repository root) if new documentation is required
 
 ---

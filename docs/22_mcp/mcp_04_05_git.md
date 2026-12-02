@@ -20,7 +20,7 @@ related:
 
 # MCP Server Catalog: git-mcp
 
-Tool membership and risk tiers are owned by [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ownership_matrix.md) and `[tool_safety_tiers]` in `config/agent.toml`; the git-mcp server does not determine or maintain tiers. Health response semantics common to all servers: [mcp_02_02](mcp_02_02_startup-modes-and-health.md).
+Tool membership and risk tiers are owned by [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ownership_matrix.md); tiers come from the `agent_safety_tier` declaration in the tool definitions under `scripts/mcp_servers/`. The git-mcp server does not determine or maintain tiers. Health response semantics common to all servers: [mcp_02_02](mcp_02_02_startup-modes-and-health.md).
 
 ## git-mcp
 
@@ -106,7 +106,7 @@ Unlike GitHub MCP's `protected_branches` (a distinct, unrelated setting on `GitH
 
 ### Approval level
 
-`git_checkout`/`git_pull`/`git_push` are tiered `WRITE_DANGEROUS` and have an explicit `"high"` override in `agent.toml::approval_risk_rules`, so they require full-word `yes` confirmation — see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`.
+`git_checkout`/`git_pull`/`git_push` are `WRITE_DANGEROUS`-tiered tools: their effective risk follows from the tier mapping (`medium`) plus the escalation conditions (protected paths, high-risk branches), which raise them to `high` when matched — see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`.
 
 ### Rejection messages
 

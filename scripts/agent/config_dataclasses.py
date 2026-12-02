@@ -184,7 +184,7 @@ class ToolConfig:
         default_factory=lambda: ["content", "old_text", "new_text"]
     )
     # Tools blocked in plan mode in addition to every tool whose
-    # tool_safety_tiers entry is not READ_ONLY (see agent.tool_policy)
+    # declared agent_safety_tier is not READ_ONLY (see agent.tool_policy)
     plan_blocked_tools: list[str] = field(
         default_factory=lambda: list(_DEFAULT_PLAN_BLOCKED_TOOLS),
     )

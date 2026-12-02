@@ -37,7 +37,7 @@ Key points:
 2. **Add the tool name to the frozenset in `shared/tool_constants.py` [REQUIRED for the static ownership seed — not a routing input]** — The static `ToolRegistry` built from these frozensets is used only as drift-detection input (compared against live `/v1/tools` and the configured `tool_names`) and for static classification; it never decides routing.
 3. **Add `tool_names` to the server configuration [OPTIONAL]** — Only serves as a hint for drift validation; not required for routing.
 4. **Add the LLM schema to `[[tool_definitions]]` in `config/agent.toml` [REQUIRED if you want the tool visible to the LLM]**
-5. **Add an entry to `tool_safety_tiers` in `config/agent.toml` [REQUIRED — all tools must declare their safety tier]**
+5. **Declare `agent_safety_tier` in the tool definition under `scripts/mcp_servers/` [REQUIRED — the strict builder rejects a tool with no declared tier]**
 
 ### Summary of Routing Precedence
 
@@ -50,7 +50,7 @@ See [ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-author
 | Owning server's `/v1/tools` (`TOOL_LIST`) — declare the tool with schema-2.0 fields | **Required** | Sole routing basis; a missing or invalid entry leaves the tool unroutable |
 | `shared/tool_constants.py` — Add tool to frozenset | **Required** (static seed) | Feeds drift detection and static classification only; not a routing input |
 | `config/agent.toml` — Add to `[[tool_definitions]]` | **Required** (if tool is to be visible to LLM) | OpenAI function-calling format; required for LLM to call the tool |
-| `config/agent.toml` — Add `tool_safety_tiers` entry | **Required** | All tools must declare a safety tier |
+| Tool definitions under `scripts/mcp_servers/` — declare `agent_safety_tier` | **Required** | All tools must declare a safety tier; the strict builder rejects a tool with no declared tier at registration |
 | `config/<key>_mcp_server.toml` — Server config file | **Required** (for new servers) | Server application settings (server-specific values only). The `[mcp_servers.<key>]` transport section belongs in `config/agent.toml`. |
 | `deploy/deploy.sh` — Add installation/copy step | **Required** (for new servers) | The deployment must include the new server |
 | Update `routing.md` (repository root) | **Required** | Documentation guide must reference the new server |
@@ -72,5 +72,5 @@ Even if `tool_names` is omitted or incomplete, routing is still determined by `/
 - process introspection
 - new mcp server
 - tool_constants
-- tool_safety_tiers
+- agent_safety_tier
 - deploy

@@ -33,7 +33,7 @@ When adding a new tool to an **existing** MCP server:
 | 3 | Add the tool name to the corresponding `frozenset` in `shared/tool_constants.py` (e.g., add to `READ_TOOLS`, `WRITE_TOOLS`, or create a new `<SERVER>_TOOLS` frozenset and add it to `get_all_mcp_tool_names()`) | **[Required]** — static seed for drift detection and classification; not a routing input |
 | 4 | The static `ToolRegistry` is built from these frozensets upon import — manual editing of the registry is not required | (Automatic) |
 | 5 | Add the LLM schema to `[[tool_definitions]]` in `config/agent.toml` (OpenAI function-calling format) | **[Required]** — if the tool is to be visible to the LLM |
-| 6 | Add an entry for the new tool to `tool_safety_tiers` in `config/agent.toml` | **[Required]** — all tools must declare their safety tier |
+| 6 | Declare `agent_safety_tier` in the tool definition under `scripts/mcp_servers/` for the new tool | **[Required]** — all tools must declare their safety tier |
 | 7 | Add the tool name to the `tool_names` section of `[mcp_servers.<key>]` in `config/agent.toml` | **[Optional]** — only enables drift validation at startup; not required for routing |
 
 **Note**: Routing resolves only through `RuntimeToolRegistry` (built from live `/v1/tools` discovery); there is no fallback to the static `ToolRegistry` and no prefix-based routing (ADR-003).

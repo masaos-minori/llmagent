@@ -64,7 +64,7 @@ The Orchestrator never falls back directly to unapproved execution if it cannot 
 ## Key Constraints
 
 - Fail-closed: `approval_github_allowed_repos=[]`, `allowed_tools=[]` under `explicit_allowlist` (denies every tool at runtime, also after reload), workflow creation failure
-- Fail-safe: tools missing from `tool_safety_tiers` are rejected at startup; at classification time a tool absent from the registry is `high`
+- Fail-safe: a tool whose producer declares no `agent_safety_tier` is rejected when it is registered by the strict builder; at classification time a tool absent from the registry is `high`
 - ToolLoopGuard guard hints are not injected into history
 
 ## Known Limitations

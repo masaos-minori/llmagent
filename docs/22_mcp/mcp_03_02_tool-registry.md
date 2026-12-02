@@ -56,9 +56,9 @@ Parallel/serial determination is owned by the DAG scheduler and reads `PreparedT
 
 ### Safety Tier Verification
 
-- `check_tool_safety_tiers()`: Warns about registered tools not declared in `tool_safety_tiers`. Called at startup from `agent/services/routing_drift.py`.
-- `check_unknown_tool_safety_tiers()`: Detects when a key in `tool_safety_tiers` is unregistered (e.g., specifying a server key instead of an individual tool name). Called from `agent/production_config_validator.py`.
-- Both functions return an empty list if `tool_safety_tiers` is empty/unset (skipping checks).
+- `check_tool_safety_tiers()`: reports reference-seed tools with no entry in the live `RuntimeToolRegistry` — a seed tool whose producer declared no tier is reported as drift. Findings only; called at startup from `agent/services/routing_drift.py`.
+- `check_unknown_tool_safety_tiers()`: the mirror check over the live registry — entries present there but absent from the reference seed. Findings only; no production caller, used only by `tests/shared/test_tool_safety_tiers.py`.
+- Both functions return an empty list when no runtime registry is available. No caller may use their results to classify a tool.
 
 ### ToolSpec
 

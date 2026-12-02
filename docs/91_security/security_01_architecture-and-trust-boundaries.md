@@ -150,7 +150,7 @@ Fail-open vs fail-closed behavior by component, applied identically in every env
 
 | Component | Behavior | Notes |
 |---|---|---|
-| Tool safety tier missing or unknown | Fail-closed (fatal at startup) | `tool_safety_tiers` entries must match registered tools exactly |
+| Tool safety tier missing or unknown | Fail-closed (rejected at registration) | A tool whose producer declares no `agent_safety_tier` is rejected by the strict builder (`shared/runtime_tool.py`); at classification time a tool absent from the registry resolves to `high` |
 | `approval_github_allowed_repos` empty | Fail-closed (deny all GitHub mutation tools) | Pre-flight check in `agent/tool_policy.py` |
 | `allowed_dirs` empty | Fail-closed (allow none) | |
 | `allowed_repos` (github-mcp) empty | Fail-closed (denies all writes; no fail-open mode exists) | See `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` Fail-Open vs Fail-Closed Summary |
@@ -159,7 +159,7 @@ Fail-open vs fail-closed behavior by component, applied identically in every env
 | `protected_branches` empty (git-mcp and github-mcp) | Fail-closed (config load error) | Enforced in each server's config build |
 | `path_denylist` empty (github-mcp) | Permitted — the registered ADR-004 exception (denies no paths) | The only permitted empty-safety-list relaxation; rationale recorded in ADR-004 Group 1 (pending) |
 | MCP server bind address | Loopback-only binding is unconditional | No override key exists |
-| MCP tool approval | Safety-tier default, overridable per tool by `approval_risk_rules` | Tier mapping and prompt behavior: `agent_06_02_tool-execution-and-approval-approval.md` |
+| MCP tool approval | Declared tier mapped through `_TIER_TO_RISK` plus argument-dependent escalation; no per-tool override source exists | Tier mapping and prompt behavior: `agent_06_02_tool-execution-and-approval-approval.md` |
 | Shell command allowlist | Empty = none allowed | Fail-closed by default |
 
 *Source: `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md` Summary of Fail-Open vs Fail-Closed*
