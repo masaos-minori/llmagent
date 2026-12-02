@@ -89,7 +89,9 @@ echo "=== setup_services.sh: サービス設定開始 ==="
 
 # ── LLM サービスのヘルスチェック（リモート）─────────────────────────────────────
 # embed-llm / agent-llm はリモートサービス（本リポジトリは起動せず、ヘルスを検証するだけ）。
-# config/agent.toml の embed_url / llm_url から base を読み取り、/health が HTTP 200 かを確認する。
+# config/agent.toml の memory_embed_url / llm_url から base を読み取り、/health が HTTP 200 かを確認する。
+# The embedding endpoint is owned by the Memory section, so the gate reads that key;
+# there is no top-level embed_url in the canonical config.
 echo "--- LLM サービスのヘルスチェック ---"
 
 # 待機上限（REQ-002: 未確定値。運用確認後に固定推奨）。既定値は 30 回 x 5 秒 ~= 150 秒。
@@ -112,11 +114,11 @@ except Exception:
         "${REPO_ROOT}/config/agent.toml" || true
 }
 
-EMBED_URL=$(read_llm_base embed_url)
+EMBED_URL=$(read_llm_base memory_embed_url)
 LLM_URL=$(read_llm_base llm_url)
 
 if [ -z "${EMBED_URL}" ] || [ -z "${LLM_URL}" ]; then
-    echo "[FATAL] LLM base URL(s) not configured in config/agent.toml (embed_url/llm_url)." >&2
+    echo "[FATAL] LLM base URL(s) not configured in config/agent.toml (memory_embed_url/llm_url)." >&2
     exit 1
 fi
 
@@ -273,7 +275,7 @@ echo ""
 echo "=== setup_services.sh: 完了 ==="
 echo ""
 echo "次のステップ:"
-echo "  # LLM サービスのヘルスは本スクリプトで自動確認済み (config/agent.toml の embed_url / llm_url)"
+echo "  # LLM サービスのヘルスは本スクリプトで自動確認済み (config/agent.toml の memory_embed_url / llm_url)"
 echo "  # llama-agent の起動はモデルロード完了後に行う"
 echo ""
 echo "  # ドキュメント収集・投入 (uv run を使用)"

@@ -106,7 +106,7 @@ def _write_configs(
     sb: pathlib.Path, eventbus_port: int, llm_embed_port: int, llm_url_port: int
 ) -> None:
     (sb / "config" / "agent.toml").write_text(
-        f'embed_url = "http://127.0.0.1:{llm_embed_port}"\n'
+        f'memory_embed_url = "http://127.0.0.1:{llm_embed_port}"\n'
         f'llm_url = "http://127.0.0.1:{llm_url_port}"\n',
         encoding="utf-8",
     )
