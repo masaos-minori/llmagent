@@ -10,6 +10,7 @@ See `routing.md`, section 'Document workflow directories', for the full pipeline
 - Optional outputs: `issues/{timestamp}_unknowns.md`, `issues/{timestamp}_risks.md`
 - Archive destination: `issues/done/`
 - Workflow phase: `issue-to-plan`
+- Placeholders: `{issue_path}` = `issues/{filename}.md`; `{plan_path}` = the generated Plan's `plans/{timestamp}_{id}_{slug}.md`
 
 No standalone requirement document (`requires/*.md`) is produced. Evidence verification
 and planning happen in one continuous cycle, Steps 1-10 below.
@@ -30,8 +31,8 @@ This is a document-only phase. Allowed operations:
 
 Both paths: `rg`/`fd`/`ast-grep` (search), `radon`/`vulture`/
 `bandit`/`diff-cover` (validation quality baseline, Step 5; the commands in Step 5 are the whole baseline, `semgrep` and `pytest-testmon` are not part of it), and
-`tools/audit_plan_target_paths.py` (Step 8b, before the freeze) and
-`tools/check_plan_target_overlaps.py` (Step 8b, after it).
+`tools/finalize_plan.py` (Step 8a before the freeze: citation wrap, structure and target-path
+checks; Step 8b after it: overlap report). If it is unavailable, run the tools it wraps one by one.
 Path B's extra analysis tools are in `workflow-path-b.md`, loaded only when Step 3 classifies Path B.
 
 Repository scaffolding/archival tools (see `tools/TOOL_DESCRIPTIONS.md` for usage):
@@ -72,13 +73,15 @@ Report an interim update only when a sub-investigation's outcome is Blocking (se
 ## Step 0: Load Required Instructions
 
 Read, if not already loaded this session: `routing.md`,
-`rules/ai-execution.md`, `rules/workflow-lifecycle.md`,
-`rules/filename-collision.md`, `templates/traceability.md`,
-`templates/requirement-traceability.md`, `templates/execution-status.md`,
-`templates/issue.md`, `templates/plan.md`, `rules/skill-runtime.md` (Output language,
-Change-impact table, Out-of-scope paths, Tool availability guard), `SKILL.md` (this
-skill), and this file. Load `templates/unknowns-issue.md` / `templates/risks-issue.md` at
-Step 6, only when a standalone Unknown/Risk file is actually filed.
+`rules/ai-execution.md`, `rules/workflow-lifecycle.md`, `templates/issue.md`,
+`rules/skill-runtime.md` (Output language, Change-impact table, Out-of-scope paths, Tool
+availability guard), `SKILL.md` (this skill), and this file.
+Load the rest only when a Plan is being generated, since the no-Plan and existing-Plan
+cases skip Steps 3-8: `templates/plan.md` at Step 4; `templates/execution-status.md` at
+Step 5; `templates/traceability.md` and `templates/requirement-traceability.md` at Step 7
+(a cycle resumed at Step 8 by Step 1b loads them there); `rules/filename-collision.md` only
+when the Plan path collides at Step 5; `templates/unknowns-issue.md` / `templates/risks-issue.md`
+at Step 6, only when a standalone Unknown/Risk file is actually filed.
 MUST NOT load `workflow-path-b.md` here — see Step 5, which loads it only once Step 3
 determines Path B.
 Load `rules/coding.md` at Step 5 only when a target row changes a file under `scripts/`,
@@ -346,7 +349,7 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   `plans/{timestamp}_02_{id}_{slug}.md`, ...), applying `rules/filename-collision.md`
   Collision Retry Bound.
 - Scaffold the empty file first with `uv run python
-  tools/generate_workitem.py --kind plan --source-issue issues/{filename}.md` (MUST use it; by hand only if
+  tools/generate_workitem.py --kind plan --source-issue {issue_path}` (MUST use it; by hand only if
   the tool is unavailable or fails other than the collision case below) — it
   derives `{id}_{slug}` as above and reproduces `templates/plan.md`'s current field order
   exactly. The tool refuses (non-zero exit, no write) on a path collision
@@ -471,12 +474,12 @@ raising it to the threshold defined in `rules/toolchain.md` Completion checklist
   `N/A: this document is the generated plan`; Source implementation procedure =
   `N/A: not applicable in this phase`; Generated at = the Step 5 timestamp; Related
   target files = the affected paths; Evidence revision = the line `uv run python
-  tools/check_evidence_freshness.py record plans/{filename}.md` prints.
+  tools/check_evidence_freshness.py record {plan_path}` prints.
 - Add the "Requirement Traceability" subsection right after those fields, in the column
   format of `templates/requirement-traceability.md` (Requirement ID, Source Issue section
   or evidence, Target file, Implementation step, Acceptance criterion, Test or validation
   item, Status); Status is the Step 2 evidence classification of the Requirement.
-  The mechanical columns come from `uv run python tools/generate_requirement_traceability.py plans/{filename}.md`.
+  The mechanical columns come from `uv run python tools/generate_requirement_traceability.py {plan_path}`.
 
 ---
 
@@ -514,10 +517,11 @@ when Step 4's Path A collapse condition holds; otherwise it fails this check. Re
 Path A sizing check: more than 3 target rows in a Path A Plan means reclassify or split it
 before freezing.
 
-Run `uv run python tools/backtick_plan_related_tests.py plans/{filename}.md`, then
-`uv run python tools/check_workitem_structure.py --file plans/{filename}.md` on the filled
-Plan (per `rules/tool-gates.md` "When to run which tool"). It checks the required `## `
-sections and plain path citations; the content checks above still apply.
+Run `uv run python tools/finalize_plan.py {plan_path} --apply` on the filled Plan (per
+`rules/tool-gates.md` "When to run which tool"): it wraps plain path citations, runs
+`check_workitem_structure.py --file` and `audit_plan_target_paths.py`, and prints only failures
+(fix, then re-run). It checks the required `## ` sections, plain path citations, and target
+paths; the content checks above still apply.
 
 **Completed when**: every item in the preserved-information list above is present in the
 Plan, and every Requirement ID is traceable to all four of its required links. The
@@ -536,29 +540,21 @@ A row whose existence and evidence were recorded this cycle with a `(checked in 
 tag is validated from that record (Step 2's same-cycle dedup rule), and all four Freeze
 criteria still apply to it. A row without a tag is checked as before.
 
-Before marking the section `Frozen`, run `uv run python tools/audit_plan_target_paths.py <plan file>`.
-It is read-only and flags every target row whose path does not exist; such a row MUST state
-create or new in its `Change Responsibility`, the column the tool reads. When the tool cannot
-run, fall back to the manual existence check of `rules/workflow-lifecycle.md` (its Freeze
-existence criterion).
+Before marking the section `Frozen`, `finalize_plan.py` (Step 8a) must have passed its
+`audit_plan_target_paths.py` check, run again if a target row changed since. It flags every
+target row whose path does not exist; such a row MUST state create or new in its `Change
+Responsibility`, the column the tool reads. When the tool cannot run, fall back to the manual
+existence check of `rules/workflow-lifecycle.md` (its Freeze existence criterion).
 
 **Completed when**: every row is `Verified` and the section is marked `Frozen`.
 
 After marking the section `Frozen`, check it against the other active Plans: run
-`uv run python tools/check_plan_target_overlaps.py`. It is report-only (exit 0) and lists
+`uv run python tools/finalize_plan.py {plan_path} --stage post-freeze` (it runs
+`check_plan_target_overlaps.py --plan`). It is report-only (exit 0) and lists
 a file that appears in more than one `Frozen` Plan under `plans/`, this Plan included, so
-it only sees this Plan once it is `Frozen`. For each finding that names this Plan, read the
-other Plan's design and judge it as one of:
-- **compatible**: record it in this Plan's `Assumptions`; when `Scope` mentions the other Plan at all, name it by title or id, never by a `plans/` or `issues/` path;
-- **sequencing dependency**: record it in `Assumptions` and add a structured `Depends on` bullet for the other Plan in `Scope`, never a path in the prose `Dependencies` line — `tools/compute_plan_dependency_order.py` reads every `plans/` or `issues/` path in that line as a dependency on phase `all`;
-- **conflict** (the two designs contradict each other on that file): set `Freeze status`
-  back to `Draft` (a conflicting scope is not validated), report
-  `Blocked: conflicting Plan {path} — {description}`, and leave the Issue in `issues/`
-  until the user decides the order or scope. (Setting `Draft` is this skill's own rule;
-  `rules/workflow-lifecycle.md` does not define it.)
-
-`plan-to-implementation-procedure` Step 2 runs the same tool, so an overlap missed here
-would only surface after the Plan is frozen and consumed.
+it only sees this Plan once it is `Frozen`. For each finding that names this Plan (applies
+only when one is listed): load `skills/issue-to-plan/workflow-edge.md` and follow its "Step 8b: overlap judgment" section
+(compatible, sequencing dependency, or conflict; a conflict returns the Plan to `Draft`).
 
 ### Step 8c: Report the outcome and re-entry
 
@@ -625,7 +621,7 @@ failure rule.
   - Existing-Plan case (Step 1b): move only when that Plan is in `plans/done/` or reads
     back `Frozen` in `plans/`.
 - Prefer `uv run python tools/manage_workitem_stage.py close-issue
-  issues/{filename}.md`. If the Issue file has uncommitted changes, the tool stages
+  {issue_path}`. If the Issue file has uncommitted changes, the tool stages
   it (no commit), so the rename lands in the next real commit; pass `--commit` only to
   commit it first (`chore: auto-commit ...`). It then performs the same
   `git mv issues/{filename}.md issues/done/{filename}.md` move.

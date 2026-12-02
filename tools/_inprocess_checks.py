@@ -1,6 +1,6 @@
 """tools/_inprocess_checks.py - Run a checker tool in this process, with a subprocess fallback.
 
-The per-procedure tools (`finalize_procedures.py`, `check_procedure_pass.py`,
+The per-procedure tools (`finalize_procedures.py`,
 `mark_procedure_new_symbols.py`, `generate_repeated_procedures.py`) used to start a new
 interpreter for each check of each procedure, which is most of their time. `run_checker` runs
 the checker's own `main(argv)` here instead and returns what the subprocess would have:

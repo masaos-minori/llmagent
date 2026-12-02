@@ -8,6 +8,7 @@ See `routing.md`, section 'Document workflow directories'.
 - Output: code changes, tests, and `docs/*.md` updates; the input file moved to `implementations/done/`
 - Archive destination: `implementations/done/`
 - Workflow phase: `code-implementation`
+- Placeholders: `{procedure_path}` = `implementations/{filename}.md`; `{plan_path}` = its `Source plan`
 
 Unlike the two upstream phases, this is not a document-only phase — see Allowed file
 operations below.
@@ -30,7 +31,7 @@ below still requires the full inspection that rule describes):
 | `lint-imports` | 3e | Architecture/import-boundary check |
 | `bandit` | 3e | Security check |
 | `pytest` (targeted, then full suite), `pytest --testmon` | 4 | Test execution and impact-based selection |
-| See `rules/tool-gates.md` "When to run which tool" | 6 | Documentation validation |
+| `tools/run_validation_gates.py` (table: `rules/tool-gates.md` "When to run which tool") | 3e, 4, 6 | Routing checkers for the changed files, documentation included |
 
 `close-implementation` (usage: `tools/TOOL_DESCRIPTIONS.md`) refuses (non-zero exit, no
 move) if the target's `### Execution Status` table still has a `Pending` row, without `--force --reason`. Per
@@ -116,7 +117,7 @@ frequency gate): update the implementation procedure file's own
 every Step transition or completion within Steps 3-6, whether or not a chat report is
 also made — this is the persisted record if the session is interrupted before Step 7's
 move. Use `uv run python
-tools/manage_workitem_stage.py set-step-status implementation-procedure {path}
+tools/manage_workitem_stage.py set-step-status implementation-procedure {procedure_path}
 --step {N} {status} --started {timestamp} --completed {timestamp}` (`{N}` is the
 procedure's own row number from the mapping below, not this workflow's Step number;
 timestamps from
@@ -127,7 +128,7 @@ report's Execution Status table. This update is never itself a claim about curre
 source that Step 3a's Adversarial Verification would need to re-check on a later
 cycle.
 
-**Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
+**Reduced cadence (short documentation-only procedure).** When the procedure's own table has at most two rows and the cycle is the documentation-only case of Step 4, write the Execution Status twice instead of at every transition: at the start of Step 3d, `set-step-status ... --step 1 "In Progress" --started {timestamp} --notes "Files: {every file the procedure changes}"`, and after Step 6 passes, `uv run python tools/manage_workitem_stage.py set-status implementation-procedure {procedure_path} Completed --date {timestamp}` with a `--note` for the outcome. The Notes file list is what a resumed run reads as this cycle's earlier edits (Step 3d). Every other procedure keeps the per-transition writes.
 
 **Row mapping.** The procedure document's own table has the four rows of
 `templates/implementation-procedure.md`, numbered independently of this workflow's Steps:
@@ -223,7 +224,7 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 - If the implementation procedure is ambiguous or the scope is unclear, stop and ask
   for clarification before proceeding.
 - Before reading, run `uv run python tools/check_workitem_structure.py --file
-  implementations/{filename}.md`. A `missing required section` finding is a stop
+  {procedure_path}`. A `missing required section` finding is a stop
   condition for Step 3: report the missing headings. Where `templates/implementation-procedure.md`
   "Lightweight fill for small rows" applies, add the heading with `N/A: {short reason}` as
   a Step 3b correction and re-run the check; otherwise stop and ask. MUST NOT start
@@ -234,7 +235,7 @@ Apply `rules/workflow-lifecycle.md` Target Validation (Step 1) — target files 
 Before proceeding to implementation, verify that the procedure's referenced code
 constructs still exist in the current source.
 
-Run `uv run python tools/detect_stale_references.py {proc_path}` where `{proc_path}` is
+Run `uv run python tools/detect_stale_references.py {procedure_path}` where `{procedure_path}` is
 the repository-relative path to the implementation procedure file (e.g.,
 `implementations/20260916-232443_01_scripts_agent_orchestrator.py.md`). The tool reads
 the procedure document, extracts cited line ranges, symbol names, import paths, and
@@ -275,7 +276,7 @@ If the stale detector reports any mismatch:
   Rules).
 - Offer the user these ways forward and do none of them without their decision: (a) they
   approve a correction to the procedure document — for a name the procedure creates,
-  `uv run python tools/mark_procedure_new_symbols.py mark {proc_path} --all` applies the
+  `uv run python tools/mark_procedure_new_symbols.py mark {procedure_path} --all` applies the
   `(new)` markers the detector left unmarked — then re-invoke this skill; (b)
   regenerate it with `plan-to-implementation-procedure` once they decide how to reopen the
   Plan (it may already be in `plans/done/`; this skill does not move it); (c) drop the
@@ -299,7 +300,7 @@ are still accurate. Step 2's stale detector already aborted on a missing symbol,
 so this step covers what pattern matching cannot — check via `rg`/Read whether the
 behavior, call path, and dependencies the procedure describes still match current source,
 and whether any assumption or scope boundary is stale or inconsistent with a sibling
-procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}`. Exit 0: no cited file changed since the Source plan's recorded `Evidence revision`, so MUST NOT re-verify the procedure's claims about those files. Exit 1: re-verify only the files named on the `changed:`, `uncommitted:`, and `unrecorded:` lines; exit 1 is a re-verify signal, not a defect. Exit 2 or a tool failure: verify all claims as before.
+procedure or the source Plan. See `rules/ai-execution.md`, section "Tool Usage". Unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {procedure_path}`. Exit 0: nothing cited changed since the Source plan's recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims.
 
 **Completed when**: the target file, its specific symbol/line/call-path claims, and its
 stated dependencies have each been checked once against current source.
@@ -369,9 +370,12 @@ run which tool" its type triggers (e.g. `tools/*.py`, `scripts/**/*.py`,
 `skills/*.md`/`rules/*.md`/`prompts/*.md`, `tests/`) — Step 6 covers `docs/*.md` only.
 A changed `tools/*.py` file also follows `routing.md` "Adding a new tool": pass the file
 path to `uv run mypy` explicitly as the narrowest check (a bare `uv run mypy` also covers `tools/` but reports every file's findings).
-Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once to execute
-the routing checkers the changed files trigger; run the rows of `rules/tool-gates.md` by hand
-only when the tool is unavailable. It does not replace the tools above, and
+Run `uv run python tools/run_validation_gates.py` (fast mode, the default) once: it selects
+the `rules/tool-gates.md` checkers for every changed file, `docs/*.md` included (Step 4's
+documentation-only case and Step 6 reuse this run); it never sees an untracked file, so run
+`git add -N <path>` for each new file first. Run a row by hand
+only when the tool is unavailable, reports `Not available`, or omits a gate that needs a
+runtime argument. It does not replace the tools above, and
 MUST NOT be run with `--full` here (Step 4 owns the single full-suite run).
 
 **Completed when**: every validator passed against the final content of the files it examines; for a tool with countable output (e.g. files `ruff check` or `mypy` examined), confirm it ran against a
@@ -398,10 +402,10 @@ failure's cause is not immediately obvious, load and apply
   plus the files Step 5 edits) lies under `docs/`, `issues/`, `plans/`, or
   `implementations/`, and no file under `scripts/`, `tests/`, `tools/`, `config/`, or any
   other path changed, no test run applies (the coverage gate is recorded `N/A`). Run
-  instead, for each file Step 3d changed, the checkers `rules/tool-gates.md` "When to run
-  which tool" requires for that file (Step 6 applies the same list to the files Step 5
-  edits, so a checker is not run twice for one file), and record `N/A: documentation-only
-  change; replaced by {checkers run}` in the Notes of procedure row 3. A cycle whose
+  instead `tools/run_validation_gates.py` (Step 3e's run already covers Step 3d's files; do
+  not repeat it, and Step 6 runs it once more for the files Step 5 edits), and record `N/A:
+  documentation-only change; replaced by run_validation_gates.py` in the Notes of procedure
+  row 3. A cycle whose
   changed files include any other path follows the bullets below unchanged.
 - Determine the targeted test scope via `uv run pytest --testmon-forceselect -m "not
   integration and not production_paths_allowed and not repo_scan" tests/` (impact-based selection that
@@ -470,9 +474,10 @@ If Step 5 made no edits (no changed file matched a Task scope row), skip this st
 content checks entirely and mark Step 6 Completed with Notes = `N/A: no documentation
 changes to validate`.
 
-Run the checkers `rules/tool-gates.md` "When to run which tool" requires for an edited
-`docs/*.md` file (`AGENTS.md` Global Rule 9: MUST NOT rely on manual review alone for
-what they automate); MUST NOT hardcode tool names or invocations here (that table is the single source of truth).
+Run `uv run python tools/run_validation_gates.py` once after Step 5's edits: it maps each
+edited `docs/*.md` file to the checkers `rules/tool-gates.md` "When to run which tool" requires
+(`AGENTS.md` Global Rule 9: MUST NOT rely on manual review alone for what they automate).
+Run a row by hand only as Step 3e says. MUST NOT hardcode checker invocations here (that table is the single source of truth).
 
 Still confirm manually, for the edited sections, whatever they do not automate:
 - Markdown structure is not broken.
@@ -521,7 +526,7 @@ Moving a procedure to `implementations/done/` before its Execution Status rows a
     performed (completed items show Completed status, blocked items have blocker
     descriptions filled in, Work Items Created includes all artifacts produced).
 - Prefer `uv run python tools/manage_workitem_stage.py close-implementation
-  implementations/{filename}.md` — it stages the implementation procedure
+  {procedure_path}` — it stages the implementation procedure
   file first if it has uncommitted changes (e.g. a Step 3b correction earlier in
   this cycle), then performs the same `git mv` move; it refuses (non-zero exit, no
   move) only if the source is missing, the destination already exists, or

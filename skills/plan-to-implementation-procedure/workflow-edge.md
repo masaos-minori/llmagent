@@ -106,7 +106,7 @@ the same pass, breaking the "one shared timestamp per pass" guarantee.
 - When the user chose to proceed with a gated Plan in Step 2, start the Notes cell of each
   pending row of every generated document with `Gated: {blocking path} phase {N or all}
   - {reason}`, as `templates/execution-status.md` defines it: write it while authoring
-  the document, or with `set-step-status implementation-procedure {path} --step {N}
+  the document, or with `set-step-status implementation-procedure {procedure_path} --step {N}
   Pending --notes "Gated: ..."` only while that row's Notes is empty (the call appends).
   The owner decides the order and clears the marker, not this workflow.
 

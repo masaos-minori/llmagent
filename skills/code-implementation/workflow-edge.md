@@ -88,7 +88,7 @@ with `--stage-only`, then the Plan Execution Status update.
   table. If every step row shows `Completed` (no `Pending`, `Blocked`, or other status),
   the procedure is fully executed — MUST NOT re-execute it. Move it to
   `implementations/done/` (same rules as Step 7): prefer `uv run python
-  tools/manage_workitem_stage.py close-implementation implementations/{filename}.md`;
+  tools/manage_workitem_stage.py close-implementation {procedure_path}`;
   fall back to `git mv implementations/{filename}.md implementations/done/{filename}.md`
   only if the tool is unavailable. Verify the file exists in `implementations/done/`
   after the move. Report
@@ -108,7 +108,7 @@ with `--stage-only`, then the Plan Execution Status update.
 - **Superseded procedure**: when the procedure's design no longer matches live code
   (another change landed first, or a duplicate procedure covers it) and the user has
   decided not to implement it, do not execute it. Archive it with `uv run python
-  tools/manage_workitem_stage.py close-implementation implementations/{filename}.md
+  tools/manage_workitem_stage.py close-implementation {procedure_path}
   --superseded --reason "{why}"`: every unfinished row becomes `Superseded` with the reason
   in its Notes, so the archive does not claim the work was done. A procedure whose rows are
   `Superseded` is never resumed; archive it with the same command. MUST NOT move it with

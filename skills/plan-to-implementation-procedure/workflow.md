@@ -15,6 +15,7 @@ skill produces the `implementations/` step.
   companion test row (Step 3c) has no file of its own, so its `seq` is skipped.
 - Archive destination: `plans/done/`
 - Workflow phase: `plan-to-implementation-procedure`
+- Placeholders: `{plan_path}` = `plans/{filename}.md`; `{procedure_path}` = `implementations/{timestamp}_{seq}_{target_file_slug}.md`
 
 This phase produces the **implementation procedure**, not an architecture design
 document — there is no separate design phase in this pipeline.
@@ -193,7 +194,7 @@ target file, symbol, call path, or test might be wrong — shifted line numbers,
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
 Background never checked — verifying each via `rg`/Read. See `rules/ai-execution.md`,
-section "Tool Usage". Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: no cited file changed since the Plan's recorded `Evidence revision`, so MUST NOT re-verify the Plan's claims about those files. Exit 1: re-verify only the files named on the `changed:`, `uncommitted:`, and `unrecorded:` lines; exit 1 is a re-verify signal, not a defect. Exit 2 or a tool failure: verify all claims as before.
+section "Tool Usage". Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims.
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
@@ -353,7 +354,7 @@ confirmation` for an existing path). A row reported without a document leaves th
 cycle unmoved: Step 4's move gate requires every row to be covered by a document.
 
 **Output structure check** (per generated document, before Step 3d): run
-`uv run python tools/check_workitem_structure.py --file implementations/{filename}.md`
+`uv run python tools/check_workitem_structure.py --file {procedure_path}`
 for every document this cycle created. A `missing required section` finding is fixed in
 the document, then the check is re-run: add the heading with a body, or with
 `N/A: {short reason}` where `templates/implementation-procedure.md` "Lightweight fill for
@@ -471,7 +472,7 @@ progress report once, then (per Multi-file processing) begin Step 1 for the next
 target Plan, or end the batch if none remain.
 
 Prefer `uv run python tools/manage_workitem_stage.py close-plan
-plans/{filename}.md` over a direct `git mv` — it stages the Plan file first
+{plan_path}` over a direct `git mv` — it stages the Plan file first
 if it has uncommitted changes (commonly this Step's own Execution Status
 update above, or an earlier Step 3a correction), then performs the move; it refuses
 (non-zero exit, no move) only if the source is missing or the destination already

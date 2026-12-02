@@ -79,9 +79,11 @@ lighter validation sequence instead, then consider the tool done:
 ### Checkers by situation
 
 The table of checkers to run, by situation, is `rules/tool-gates.md` "When to run which tool".
-Load it before finishing a task that added, edited, or removed a file; `AGENTS.md` Global Rule 9
-requires it for `docs/` and `tools/` changes, and `uv run python tools/run_validation_gates.py`
-runs the path-keyed rows for the changed files.
+Before finishing a task that added, edited, or removed a file, run
+`uv run python tools/run_validation_gates.py`: it runs the path-keyed rows for the changed
+files (`AGENTS.md` Global Rule 9 requires this for `docs/` and `tools/` changes) and never sees an
+untracked file, so run `git add -N <path>` for each new file first. Load the table only for a row
+the tool reports `Not available` or omits (a runtime argument), or when the tool is unavailable.
 
 ## Workflow files
 
@@ -142,7 +144,7 @@ Load in addition to the skill when the task involves:
 - `skills/DESIGN.md` — any task that touches module boundaries, interfaces, or data models
 - `rules/env.md` — service ports, DB schema, config files, or deployment
 - `rules/persisted-schema-change.md` — persisted SQLite schema, DDL, schema version, or migration changes
-- `rules/tool-gates.md` — before finishing any task that added, edited, or removed a file: the checkers to run, by situation
+- `rules/tool-gates.md` — only when `tools/run_validation_gates.py` is unavailable, reports `Not available`, or omits a gate for a changed file (see "Checkers by situation")
 
 ## Multiple task types
 

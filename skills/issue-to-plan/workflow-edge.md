@@ -78,6 +78,20 @@ name still resolves there.
   exactly one Issue and one Plan): Source issue = current
   Issue path; Source plan = the Step 5 Plan file.
 
+### Step 8b: overlap judgment
+
+Read the other Plan's design and judge each finding that names this Plan as one of:
+- **compatible**: record it in this Plan's `Assumptions`; when `Scope` mentions the other Plan at all, name it by title or id, never by a `plans/` or `issues/` path;
+- **sequencing dependency**: record it in `Assumptions` and add a structured `Depends on` bullet for the other Plan in `Scope`, never a path in the prose `Dependencies` line — `tools/compute_plan_dependency_order.py` reads every `plans/` or `issues/` path in that line as a dependency on phase `all`;
+- **conflict** (the two designs contradict each other on that file): set `Freeze status`
+  back to `Draft` (a conflicting scope is not validated), report
+  `Blocked: conflicting Plan {path} — {description}`, and leave the Issue in `issues/`
+  until the user decides the order or scope. (Setting `Draft` is this skill's own rule;
+  `rules/workflow-lifecycle.md` does not define it.)
+
+`plan-to-implementation-procedure` Step 2 runs the same tool, so an overlap missed here
+would only surface after the Plan is frozen and consumed.
+
 ### Step 8c: re-entry after a failed Step 8
 
 If Step 8 reports `Fail` or `Partial`, resume from the Step matching the failure's cause,
