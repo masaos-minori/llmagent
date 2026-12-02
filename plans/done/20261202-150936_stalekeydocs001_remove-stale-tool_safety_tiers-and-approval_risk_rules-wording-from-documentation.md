@@ -69,6 +69,13 @@ Documentation currently asserts behavior that no longer exists. Confirmed rows (
   (`scripts/agent/production_config_validator.py:_check_approval_risk_floor`).
 - `docs/22_mcp/mcp_01_tool_ownership_matrix.md:26,27,35,36,40-43` — the approval column attributes effective
   risk to `approval_risk_rules` entries; `:61` defines the Safety tier as the `tool_safety_tiers` map.
+  Re-verified 2026-12-02: the same defect class also appears in the hand-authored prose after the table, which the
+  Issue did not enumerate — `:62` states risk comes from an explicit `approval_risk_rules` entry first, `:64` states
+  that such an entry can raise a tool above its tier default and that the matrix "reflects `config/agent.toml`",
+  and `:68` states the approval flow follows `cfg.approval.tool_safety_tiers` and `cfg.approval.approval_risk_rules`,
+  fields `ApprovalConfig` does not have (`scripts/agent/config_dataclasses.py:296-303`). All four lines are outside
+  the `AUTO-GENERATED` guard block (`:84-99`), so they are editable under `REQ-007` and are part of this row for
+  AC-001.
 - Instruction rows that tell a reader to add a `config/agent.toml` entry the validator rejects:
   `docs/22_mcp/mcp_03_05_lifecycle-and-new-server.md:40,53,75`,
   `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md:24`,
@@ -78,7 +85,9 @@ Documentation currently asserts behavior that no longer exists. Confirmed rows (
 - `config/documentation_canonical_sources.toml:113` — the canonical-source note describes "Shipped
   approval_risk_rules/tool_safety_tiers/concurrency posture", presenting removed keys as shipped.
 - `scripts/agent/config_dataclasses.py:187` — comment says plan-mode blocking extends to every tool whose
-  `tool_safety_tiers` entry is not `READ_ONLY`; `scripts/agent/tool_policy.py:433-441` uses the declared tier.
+  `tool_safety_tiers` entry is not `READ_ONLY`; `scripts/agent/tool_policy.py:428-450`
+  (`is_plan_mode_blocked()`) uses the declared tier. The symbol name recorded in the earlier pass
+  (`is_plan_blocked()`, `:430-441`) is wrong: no such symbol exists in `scripts/` (re-verified 2026-12-02).
 
 ## Reason for Change
 Stale rows instruct a reader to add configuration that startup rejects, and describe drift checks whose
@@ -109,7 +118,7 @@ truth, plus one comment correction in `scripts/`.
 - `REQ-004`: Update the canonical-source registry note so it describes the shipped approval posture without
   presenting a removed key as shipped, while keeping the deferral statement.
 - `REQ-005`: Correct the `scripts/agent/config_dataclasses.py` comment to name the declared tier, matching
-  `tool_policy.is_plan_blocked()`.
+  `tool_policy.is_plan_mode_blocked()` (`scripts/agent/tool_policy.py:428-450`).
 - `REQ-006`: Keep removal history only in the existing migration mapping rows, the registry migration
   manifest, and the ADR Approval Records; do not change the already-correct rows.
 - `REQ-007`: Do not hand-edit content inside an `AUTO-GENERATED` guard block. The `mcp_01_tool_ownership_matrix.md`
@@ -127,9 +136,9 @@ Implementation Target Files Validation (Plan Freeze)).
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/agent/config_dataclasses.py` | Modify (comment only) | Comment at `:187` describes the removed `tool_safety_tiers` map as the plan-mode rule | REQ-005; AC-005 | `scripts/agent/config_dataclasses.py:187`, `scripts/agent/tool_policy.py:433-441` | `tests/agent/test_config_dataclasses.py`, `tests/agent/test_tool_policy.py` | Verified |
+| `scripts/agent/config_dataclasses.py` | Modify (comment only) | Comment at `:187` describes the removed `tool_safety_tiers` map as the plan-mode rule | REQ-005; AC-005 | `scripts/agent/config_dataclasses.py:187`, `scripts/agent/tool_policy.py:428-450` (`is_plan_mode_blocked()`) | `tests/agent/test_config_dataclasses.py`, `tests/agent/test_tool_policy.py` | Verified |
 | `config/documentation_canonical_sources.toml` | Modify | Note at `:113` presents the removed keys as shipped | REQ-004; AC-001, AC-002 | `config/documentation_canonical_sources.toml:113`, `config/agent.toml` (no entry for either key) | `tests/tools/test_check_canonical_source_registry.py`, `tests/tools/test_check_canonical_document_prose.py` | Verified |
-| `docs/22_mcp/mcp_01_tool_ownership_matrix.md` | Modify (hand-authored table rows) | Approval column attributes risk to `approval_risk_rules`; `:61` defines the tier as the config map | REQ-002, REQ-007; AC-001, AC-004 | `docs/22_mcp/mcp_01_tool_ownership_matrix.md:26,27,35,36,40-43,61`; guard block `:84-99` is the generated table | `tests/tools/test_generate_reference_table.py` | Verified |
+| `docs/22_mcp/mcp_01_tool_ownership_matrix.md` | Modify (hand-authored table rows and the hand-authored definition prose after the table) | Approval column attributes risk to `approval_risk_rules`; `:61` defines the tier as the config map; `:62`, `:64`, `:68` state the maps as the risk source and as `cfg.approval` fields | REQ-002, REQ-007; AC-001, AC-004 | `docs/22_mcp/mcp_01_tool_ownership_matrix.md:26,27,35,36,40-43,61,62,64,68`; guard block `:84-99` is the generated table; `scripts/agent/config_dataclasses.py:296-303` shows `ApprovalConfig` has no field for either map | `tests/tools/test_generate_reference_table.py` | Verified |
 | `docs/23_agent/agent_06_03_tool-execution-and-approval-concurrency-safety.md` | Modify | Fail-safe row states startup rejection through the removed map | REQ-002; AC-001 | `docs/23_agent/agent_06_03_tool-execution-and-approval-concurrency-safety.md:67`; `scripts/shared/runtime_tool.py` strict builder, `scripts/agent/tool_policy.py:471-472` | `tests/agent/test_tool_approval_risk.py` | Verified |
 | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | Modify | Rows state the map as a live input and as an override source | REQ-002; AC-001 | `docs/91_security/security_01_architecture-and-trust-boundaries.md:153`, `:162` | `tests/agent/test_tool_approval_risk.py` | Verified |
 | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | Modify | Risk priority chain starts with the removed maps | REQ-002; AC-001 | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md:158`; `scripts/agent/tool_policy.py:461-474` | `tests/agent/test_tool_policy_comprehensive.py` | Verified |
@@ -137,7 +146,7 @@ Implementation Target Files Validation (Plan Freeze)).
 | `docs/40_shared/shared_01_overview.md` | Modify | Row lists a removed key as a validated key | REQ-002; AC-001 | `docs/40_shared/shared_01_overview.md:142`; `scripts/agent/production_config_validator.py:65-73` | `tests/agent/test_removed_config_keys_rejected.py` | Verified |
 | `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md` | Modify | States an opt-in gate on the removed map | REQ-001; AC-001 | `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md:48`; `scripts/shared/tool_routing_validation.py:47-73`, `:74-118` | `tests/shared/test_tool_safety_tiers.py` | Verified |
 | `docs/22_mcp/mcp_03_02_tool-registry.md` | Modify | Function rows read the removed map and name a non-existent caller | REQ-001, REQ-009; AC-001, AC-006 | `docs/22_mcp/mcp_03_02_tool-registry.md:59-61`; caller scan over `scripts/` and `tools/` finds only `tests/shared/test_tool_safety_tiers.py` | `tests/shared/test_tool_safety_tiers.py`, `tests/agent/services/test_routing_drift.py` | Verified |
-| `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | Modify | Inventory row presents the key as a live config field | REQ-003; AC-001 | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md:39` | `tests/tools/test_check_docs_content_policy.py` | Verified |
+| `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | Modify | Inventory row presents the key as a live config field | REQ-003; AC-001 | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md:39`; `config/tool_catalog.toml` declares only `owned_tools`, `capabilities`, `required_capability` (no tier field), so the row states the producer-declared `agent_safety_tier` from the tool definitions under `scripts/mcp_servers/` and defers to the designated migration mapping `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:263` | `tests/tools/test_check_docs_content_policy.py` | Verified |
 | `docs/22_mcp/mcp_03_05_lifecycle-and-new-server.md` | Modify | Procedure step requires a config entry the validator rejects | REQ-003; AC-001 | `docs/22_mcp/mcp_03_05_lifecycle-and-new-server.md:40,53,75` | `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` | Verified |
 | `docs/22_mcp/mcp_06_11_new-tool-registration-procedure.md` | Modify | Step 6 requires a config entry the validator rejects | REQ-003; AC-001 | `docs/22_mcp/mcp_06_11_new-tool-registration-procedure.md:36` | `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` | Verified |
 | `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md` | Modify | Checklist item requires a config entry the validator rejects | REQ-003; AC-001 | `docs/22_mcp/mcp_06_12_new-mcp-server-addition-checklist.md:24` | `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` | Verified |
@@ -155,7 +164,7 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | Approval Record at `:333` records the amendment; must not be reworded | REQ-006 |
 | `registry/manifests/agent_config_migration.yaml` | Migration record of the removed keys (`:6,9`), read by `tools/generate_reference_table.py` | REQ-006, REQ-007 |
 | `docs/23_agent/agent_06_02_tool-execution-and-approval-approval.md` | Canonical policy document for risk evaluation that the rewritten rows must defer to | REQ-002 |
-| `scripts/agent/tool_policy.py` | Source of the current risk contract (`classify_risk()` `:453-476`, `is_plan_blocked()` `:430-441`) | REQ-002, REQ-005 |
+| `scripts/agent/tool_policy.py` | Source of the current risk contract (`classify_risk()` `:453-476`, `is_plan_mode_blocked()` `:428-450`) | REQ-002, REQ-005 |
 | `scripts/shared/tool_routing_validation.py` | Source of the current drift-check contract (`:47-73`, `:74-118`) | REQ-001, REQ-009 |
 | `scripts/agent/services/routing_drift.py` | Confirms the only production caller of `check_tool_safety_tiers()` and that the removed map no longer feeds the check (`:21`) | REQ-001, REQ-009 |
 | `scripts/agent/production_config_validator.py` | Removed-key set (`:65-73`) and the replacement mapping (`:76-86`) the rewritten rows must match | REQ-002, REQ-003 |
@@ -168,8 +177,14 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 - **AC-001** (REQ-001..REQ-004): no row under `docs/`, `config/`, or `scripts/` presents `tool_safety_tiers`
   or `approval_risk_rules` as a live input. `rg -n "tool_safety_tiers|approval_risk_rules" docs/ config/ scripts/`
   returns only the migration mapping rows and manifest, the ADR Approval Record, the generator source
-  (`_REMOVED_KEY_REPLACEMENTS`), and rows that state the keys as removed with a `removed` marker; see
-  `Unknowns` UNK-01 for the literal reading of the Issue's criterion.
+  (`_REMOVED_KEY_REPLACEMENTS`), and rows that state the keys as removed with a `removed` marker. Read on
+  2026-12-02, the criterion also requires two further categories that no rewrite can remove because they are not
+  live-input claims: function-name references in `scripts/` (`scripts/shared/tool_routing_validation.py:47`, `:74`,
+  `:80`, `scripts/agent/services/routing_drift.py:26`, `:30`), and test-file-name references inside ADR rows
+  (`docs/10_adr/adr_01_index.md:193`, `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md:255`,
+  both naming `tests/shared/test_tool_safety_tiers.py`). With AC-001 read as "no current section presents the keys as
+  live inputs", these two categories are allowed and the remaining hits are the targets or the must-not-change rows;
+  see `Unknowns` UNK-01 for the literal reading of the Issue's criterion.
 - **AC-002** (REQ-004, REQ-008): the documentation gates pass on the changed files —
   `check_docs_quality.py`, `check_docs_structure.py`, `check_docs_content_policy.py --strict`,
   `check_canonical_document_prose.py`, `check_canonical_source_registry.py`,
@@ -181,8 +196,9 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 - **AC-004** (REQ-007): the `docs/22_mcp/mcp_01_tool_ownership_matrix.md` edit is outside the `AUTO-GENERATED`
   guard block (`:84-99`) and `generate_reference_table.py --check` reports no manifest-vs-block drift.
 - **AC-005** (REQ-005): the `scripts/agent/config_dataclasses.py` comment names the declared
-  `agent_safety_tier` and matches `tool_policy.is_plan_blocked()`; the recorded docstring baseline entry for
-  the file (`tools/check_docstrings_baseline.txt:24`) is unchanged because no docstring is edited.
+  `agent_safety_tier` and matches `tool_policy.is_plan_mode_blocked()` (`scripts/agent/tool_policy.py:428-450`); the
+  recorded docstring baseline entry for the file (`tools/check_docstrings_baseline.txt:24`, a recorded `missing
+  separator` violation rather than a passing docstring) is unchanged because no docstring is edited.
 - **AC-006** (REQ-009): the corrected caller statement matches the scan — `check_tool_safety_tiers()` is called
   at startup from `scripts/agent/services/routing_drift.py`, and `check_unknown_tool_safety_tiers()` has no
   production caller.
@@ -221,13 +237,18 @@ document needs updating, and no new Needs Confirmation marker is expected.
 
 ## Assumptions
 - The rewrite keeps each row's existing shape (table row stays a table row, the `Fail-safe:` marker stays on
-  the fail-safe row) so `check_docs_content_policy.py` does not flag the rewritten text as
-  a config-file inventory correspondence entry or a default-value restatement.
+  the fail-safe row, the `:61-64` and `:68` vocabulary definitions stay bullet or paragraph lines) so
+  `check_docs_content_policy.py` does not flag the rewritten text as a config-file inventory correspondence entry
+  or a default-value restatement.
 - `docs/22_mcp/mcp_01_tool_ownership_matrix.md` is treated as a hand-authored table for rows `:23-60`; the
   generated block is `:84-99` only. This resolves the Issue's Unresolved Question.
 - `config/documentation_canonical_sources.toml` note wording is used by
   `tools/check_canonical_document_prose.py` only for subject extraction and reporting; no test pins the note's
   current wording, so the note change needs the registry schema check only.
+- Report-only observation from this cycle's re-verification (no change, different defect class, out of scope):
+  `docs/22_mcp/mcp_03_05_lifecycle-and-new-server.md:39-40` still instruct adding `tool_names` and
+  `[[tool_definitions]]` in `config/agent.toml`, which `config/tool_catalog.toml` replaced as the static ownership
+  registry. Not a removed-key row, so this Plan reports it and does not edit it.
 - The rewritten risk rows do not restate the evaluation order in detail; they name the declared tier and defer
   to the canonical policy document, matching the existing deferral in `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`.
 - Step 8b overlap judgment (`tools/check_plan_target_overlaps.py`, 2026-12-02, 3 findings, all compatible —
@@ -241,8 +262,11 @@ document needs updating, and no new Needs Confirmation marker is expected.
   - `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md`: `routedocs001`
     rewrites the `ToolRegistry` server-resolution wording at `:35`, `:40`; this Plan rewrites the drift-function
     row at `:48`, which that plan's Out of Scope names as this issue's row. Compatible.
-  - Neither overlapping plan is implemented yet (`implementations/` has no procedure for either), so the two
-    sets of rows are applied independently in either order.
+  - Neither overlapping plan is implemented yet, so the two sets of rows are applied independently in either
+    order. Re-checked 2026-12-02 in this cycle: procedure documents for the routing-authority plan and the
+    tool-definition plan now exist (`implementations/20261202-153418_07`, `20261202-153418_08`,
+    `20261202-155546_03`), and both name this Plan's rows as theirs, so the judgment stands as a sequencing
+    dependency; each document must not reverse wording the other records.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -307,6 +331,17 @@ Step 2/3 verification against current source (2026-12-02):
   (`tests/tools/test_check_canonical_document_prose.py` counts fixtures; `tests/tools/test_check_canonical_source_registry.py`
   counts fixture entries); no `tools/` change, so `check_tool_descriptions_sync.py` is not applicable; the
   generated blocks are unchanged, so `generate_reference_table.py --check` must report no drift.
+- Adversarial re-verification in this cycle (2026-12-02; `check_evidence_freshness.py` reports the Issue file as
+  changed against the recorded revision `4cda37ed954e`, so every claim was re-checked against current source).
+  Three corrections are recorded in this Plan: the plan-mode symbol is `is_plan_mode_blocked()` at
+  `scripts/agent/tool_policy.py:428-450`, not `is_plan_blocked()` at `:430-441`; the same defect class continues in
+  the hand-authored definitions at `docs/22_mcp/mcp_01_tool_ownership_matrix.md:62`, `:64`, `:68`, which the Issue
+  did not enumerate and which AC-001 requires rewriting; and AC-001's allowed set needs the function-name and
+  test-file-name categories, without which the literal `rg` criterion fails on
+  `docs/10_adr/adr_01_index.md:193` and `adr_02_02_003...:255`. All other evidence lines re-checked match: the
+  generated guard block is `:84-99`, `config/agent.toml` and `registry/manifests/tool_ownership.yaml` carry no entry
+  for either key, `check_unknown_tool_safety_tiers()` has no production caller, and
+  `tools/check_documentation_authority.py` does not exist (UNK-02).
 
 Path B analyses (Step 3/5, 2026-12-02):
 
@@ -341,8 +376,9 @@ Path B analyses (Step 3/5, 2026-12-02):
      `config/documentation_canonical_sources.toml`).
 2. **Phase 2: Approval-risk and safety-tier rows**
    - [ ] Rewrite the hand-authored ownership table rows so the approval column attributes effective risk to the
-     declared tier mapping, and the tier definition names the declared field (REQ-002, REQ-007;
-     `docs/22_mcp/mcp_01_tool_ownership_matrix.md`).
+     declared tier mapping, and rewrite the hand-authored vocabulary definitions after the table (`:61`, `:62`,
+     `:64`, `:68`) so the tier definition names the declared field, the risk source is the declared tier mapping,
+     and no `cfg.approval` map is named (REQ-002, REQ-007; `docs/22_mcp/mcp_01_tool_ownership_matrix.md`).
    - [ ] Rewrite the fail-safe row to state the registration-time rejection and the absent-tool `high`
      classification, keeping the `Fail-safe:` marker (REQ-002;
      `docs/23_agent/agent_06_03_tool-execution-and-approval-concurrency-safety.md`).
@@ -361,8 +397,12 @@ Path B analyses (Step 3/5, 2026-12-02):
    - [ ] Rewrite the three registry rows: the comparison basis, the actual callers, and the empty-list condition,
      stating that findings are a drift report only (REQ-001, REQ-009; `docs/22_mcp/mcp_03_02_tool-registry.md`).
 4. **Phase 4: Instruction and inventory rows**
-   - [ ] Point the configuration inventory row at the declared per-tool tier field in `config/tool_catalog.toml`
-     instead of the removed key (REQ-003; `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`).
+   - [ ] Remove the inventory row for the removed key and state the tier as the per-tool field each tool's
+     producer declares (the tool definitions under `scripts/mcp_servers/`), deferring to the designated migration
+     mapping row; `config/tool_catalog.toml` has no tier field, so the earlier "point at `tool_catalog.toml`" wording
+     is not executable (REQ-003; `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`). Report the code mapping
+     string `scripts/agent/production_config_validator.py:82`, which names `config/tool_catalog.toml` for a field the
+     file does not carry, without changing it.
    - [ ] Replace the procedure steps that require a `config/agent.toml` entry with the declared-tier requirement
      enforced at registration (REQ-003; `docs/22_mcp/mcp_03_05_lifecycle-and-new-server.md`).
    - [ ] Replace the registration-procedure step 6 with the declared-tier requirement (REQ-003;
@@ -425,10 +465,10 @@ N/A: no release unit — every phase passes validation alone.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: code comment and registry note | Pending | — | — | |
-| 2 | Phase 2: approval-risk and safety-tier rows | Pending | — | — | |
-| 3 | Phase 3: tier-drift function rows | Pending | — | — | |
-| 4 | Phase 4: instruction and inventory rows | Pending | — | — | |
+| 1 | Phase 1: code comment and registry note | In Progress | — | — |  |
+| 2 | Phase 2: approval-risk and safety-tier rows | In Progress | — | — |  |
+| 3 | Phase 3: tier-drift function rows | In Progress | — | — |  |
+| 4 | Phase 4: instruction and inventory rows | In Progress | — | — |  |
 | 5 | Phase 5: validation and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -439,7 +479,21 @@ N/A: no release unit — every phase passes validation alone.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-160608_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-160608_02_config_documentation_canonical_sources.toml.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261202-160608_03_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_04_docs_23_agent_agent_06_03_tool-execution-and-approval-concurrency-safety.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_05_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_07_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_08_docs_40_shared_shared_01_overview.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160608_09_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-160608_10_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-160608_11_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160608_12_docs_22_mcp_mcp_03_05_lifecycle-and-new-server.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160608_13_docs_22_mcp_mcp_06_11_new-tool-registration-procedure.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160608_14_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160608_15_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -456,7 +510,7 @@ N/A: no release unit — every phase passes validation alone.
 |---|---|---|---|---|---|---|
 | REQ-001 | Problem (`shared_03_02...:48` opt-in gate claim) | `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md` | 3 (Phase 3) | AC-001 | `check_docs_consistency.py --domain shared`, `check_docs_content_policy.py --strict` | Explicit in issue |
 | REQ-001 | Problem (`mcp_03_02...:59-61` functions reading the map) | `docs/22_mcp/mcp_03_02_tool-registry.md` | 3 (Phase 3) | AC-001 | `check_docs_consistency.py --domain mcp`, `tests/shared/test_tool_safety_tiers.py` | Explicit in issue |
-| REQ-002 | Problem (approval column `:26,27,35,36`; additional same-class rows `:40-43`, `:61` per UNK-03) | `docs/22_mcp/mcp_01_tool_ownership_matrix.md` | 2 (Phase 2) | AC-001, AC-004 | `check_docs_content_policy.py --strict`, `check_docs_structure.py` | Explicit in issue |
+| REQ-002 | Problem (approval column `:26,27,35,36`; additional same-class rows `:40-43`, `:61`, `:62`, `:64`, `:68` per UNK-03 and this cycle's re-verification) | `docs/22_mcp/mcp_01_tool_ownership_matrix.md` | 2 (Phase 2) | AC-001, AC-004 | `check_docs_content_policy.py --strict`, `check_docs_structure.py` | Explicit in issue |
 | REQ-002 | Problem (`agent_06_03...:67` startup-rejection row) | `docs/23_agent/agent_06_03_tool-execution-and-approval-concurrency-safety.md` | 2 (Phase 2) | AC-001 | `check_docs_content_policy.py --strict`, `check_docs_consistency.py --domain agent` | Explicit in issue |
 | REQ-002 | Problem (`security_01...:153`, `:162`) | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | 2 (Phase 2) | AC-001 | `check_docs_quality.py`, `check_docs_content_policy.py --strict` | Explicit in issue |
 | REQ-002 | Step 2 scan (`mcp_03_01...:158` priority chain), same-class per UNK-03 | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | 2 (Phase 2) | AC-001 | `check_docs_content_policy.py --strict`, `check_docs_consistency.py --domain mcp` | Derived from confirmed evidence |
@@ -473,3 +527,5 @@ N/A: no release unit — every phase passes validation alone.
 | REQ-007 | Unresolved Questions resolved by Step 2: hand-authored table `:23-60`, generated block `:84-99` | `docs/22_mcp/mcp_01_tool_ownership_matrix.md` | 2 (Phase 2) | AC-004 | `generate_reference_table.py --check` | Confirmed by repository evidence |
 | REQ-008 | Testing Expectations | N/A: cross-cutting gate requirement; the named test is a Reference File row | 5 (Phase 5) | AC-002, AC-003 | `run_validation_gates.py`, `pytest tests/agent/test_tool_approval_risk.py::test_removed_maps_are_unknown_keys_for_the_validator` | Explicit in issue |
 | REQ-009 | Step 2 caller scan: no production caller of `check_unknown_tool_safety_tiers()` | `docs/22_mcp/mcp_03_02_tool-registry.md` | 3 (Phase 3) | AC-006 | `tests/shared/test_tool_safety_tiers.py`, `tests/agent/services/test_routing_drift.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-160608 -->

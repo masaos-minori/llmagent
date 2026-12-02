@@ -249,6 +249,13 @@ documentation is affected; `docs/22_mcp/mcp_07_tool_schema_export_policy.md` is 
     reset helper, not this sentence, so removing the sentence changes no checker result.
 - `field` and `Any` have no other use in `scripts/shared/tool_registry.py`, confirmed by the import-usage search, so
   removing them is part of the same edit rather than a separate cleanup.
+- Cross-plan duplicate work found in this cycle (2026-12-02): the stale `scripts/shared/tool_registry.py:233`
+  reference at `:52` is claimed by both this Plan (`REQ-003`, replaced by `_register_set()`) and
+  `plans/20261202-143154_editdocs004_docs-editorial-cleanup.md` (`REQ-002` after this cycle's correction). The whole
+  paragraph is deleted here, so the reference fix is executed by exactly one Plan: this one, if it lands first; the
+  editorial pass records it as already satisfied otherwise. Recorded in the editorial plan's Assumptions. The
+  editorial plan's docstring line numbers are also corrected there (`:5`, `:18` in this Plan's Assumptions are the
+  pre-drift values; the dated sentences are at `:13-14` and `:15`), so the two Plans agree on the same sentences.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? |
@@ -354,9 +361,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: zero-caller re-check | Pending | — | — | REQ-001 |
-| 2 | Phase 2: field, import, and docstring removal | Pending | — | — | REQ-002, REQ-003 |
-| 3 | Phase 3: documentation rows | Pending | — | — | REQ-004, REQ-005, REQ-006 |
+| 1 | Phase 1: zero-caller re-check | In Progress | — | — | REQ-001 |
+| 2 | Phase 2: field, import, and docstring removal | In Progress | — | — | REQ-002, REQ-003 |
+| 3 | Phase 3: documentation rows | In Progress | — | — | REQ-004, REQ-005, REQ-006 |
 | 4 | Phase 4: validation gates, tests, diff-cover, generator check | Pending | — | — | REQ-007, REQ-008, REQ-009 |
 | 5 | Phase 5: deploy hand-off | Pending | — | — | REQ-010 |
 
@@ -368,7 +375,9 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-155546_01_scripts_shared_tool_registry.py.md | 1,2,4 | Procedure | Pending | — | — |
+| implementations/20261202-155546_02_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-155546_03_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -396,3 +405,5 @@ N/A: no release unit
 | REQ-009 | Acceptance Criteria bullet 3 | `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md` | 4 | AC-007 | Validation plan rows 6, 9 | Explicit in issue |
 | REQ-009 | Acceptance Criteria bullet 3 | `docs/22_mcp/mcp_03_02_tool-registry.md` | 4 | AC-007 | Validation plan rows 7, 9 | Explicit in issue |
 | REQ-010 | `rules/toolchain.md` deploy rule (a deploy step is required when `scripts/` changes); `rules/skill-runtime.md` Change-impact table | `scripts/shared/tool_registry.py` | 5 | AC-008 | `skills/deploy/SKILL.md` hand-off | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-155546 -->

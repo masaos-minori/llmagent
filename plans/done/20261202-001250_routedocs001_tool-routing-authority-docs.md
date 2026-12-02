@@ -230,10 +230,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: source docstrings (`scripts/shared/tool_registry.py`, `scripts/shared/tool_spec.py`) | Pending | — | — | |
-| 2 | Phase 2: ADR-003 rewrite | Pending | — | — | |
-| 3 | Phase 3: shared-layer documentation | Pending | — | — | |
-| 4 | Phase 4: MCP documentation | Pending | — | — | |
+| 1 | Phase 1: source docstrings (`scripts/shared/tool_registry.py`, `scripts/shared/tool_spec.py`) | In Progress | — | — |  |
+| 2 | Phase 2: ADR-003 rewrite | In Progress | — | — |  |
+| 3 | Phase 3: shared-layer documentation | In Progress | — | — |  |
+| 4 | Phase 4: MCP documentation | In Progress | — | — |  |
 | 5 | Phase 5: verification and deployment check | Pending | — | — | |
 
 ### Blocker Log
@@ -246,6 +246,14 @@ N/A: no release unit
 |---------|--------------|------|--------|-------|----------|
 | `tooldef001` | 1 | Issue (code cleanup, out of this Plan's scope) | Open | N/A | N/A |
 | `stalekeydocs001` | 3 | Issue (documentation, out of this Plan's scope) | Open | N/A | N/A |
+| implementations/20261202-153418_01_scripts_shared_tool_registry.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261202-153418_02_scripts_shared_tool_spec.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261202-153418_03_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-153418_04_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-153418_05_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-153418_06_docs_22_mcp_mcp_01_system_overview.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-153418_07_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-153418_08_docs_22_mcp_mcp_03_02_tool-registry.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -273,3 +281,5 @@ N/A: no release unit
 | REQ-008 | Verified defect; `docs/22_mcp/mcp_03_01_dispatch-and-routing.md:106` against `scripts/agent/llm_turn_runner.py` | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | Phase 4 | AC-008 | `tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
 | REQ-009 | Verified defect; `docs/22_mcp/mcp_03_02_tool-registry.md:21-22` against `scripts/agent/tool_policy.py:86-104` | `docs/22_mcp/mcp_03_02_tool-registry.md` | Phase 4 | AC-009 | `tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
 | REQ-009 | `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md:66` | `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md` | Phase 3 | AC-009 | `tools/check_docs_content_policy.py --strict` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-153418 -->

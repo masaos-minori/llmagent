@@ -152,9 +152,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: replay safety rewrite of the decision table and surrounding text | Pending | — | — | REQ-001, REQ-002, REQ-003 |
-| 2 | Phase 2: current-state restructure and history removal | Pending | — | — | REQ-004, REQ-006 |
-| 3 | Phase 3: retention and legal-hold rewrite | Pending | — | — | REQ-005 |
+| 1 | Phase 1: replay safety rewrite of the decision table and surrounding text | In Progress | — | — | REQ-001, REQ-002, REQ-003 |
+| 2 | Phase 2: current-state restructure and history removal | In Progress | — | — | REQ-004, REQ-006 |
+| 3 | Phase 3: retention and legal-hold rewrite | In Progress | — | — | REQ-005 |
 | 4 | Phase 4: documentation gates and anchor re-check | Pending | — | — | REQ-007 |
 
 ### Blocker Log
@@ -165,7 +165,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-154236_01_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 1,2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -188,3 +188,5 @@ N/A: no release unit
 | REQ-005 | Required Changes bullet 5; `scripts/shared/mcp_dedup_ledger.py` (`purge_expired`) | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 3 | AC-004 | Validation plan row 5 | Confirmed by repository evidence |
 | REQ-006 | Constraints; Step 2 inbound-anchor search (zero heading-anchor matches in `docs/`) | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 2 | AC-006 | Validation plan row 4 | Confirmed by repository evidence |
 | REQ-007 | Testing Expectations | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 4 | AC-007 | Validation plan rows 1-3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-154236 -->

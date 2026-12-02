@@ -294,9 +294,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: contract separation and display-reason priority correction | Pending | — | — | REQ-002, REQ-003 |
-| 2 | Phase 2: audit boundary and delegation to the runbook | Pending | — | — | REQ-001 |
-| 3 | Phase 3: MDQ provenance move and serialization statistics move | Pending | — | — | REQ-004, REQ-005 |
+| 1 | Phase 1: contract separation and display-reason priority correction | In Progress | — | — | REQ-002, REQ-003 |
+| 2 | Phase 2: audit boundary and delegation to the runbook | In Progress | — | — | REQ-001 |
+| 3 | Phase 3: MDQ provenance move and serialization statistics move | In Progress | — | — | REQ-004, REQ-005 |
 | 4 | Phase 4: documentation gates, `audit.log` re-search, anchor re-check | Pending | — | — | REQ-006, REQ-007 |
 
 ### Blocker Log
@@ -307,7 +307,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-154421_01_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-154421_02_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -332,3 +333,5 @@ N/A: no release unit
 | REQ-006 | Required Changes bullet 2 report-only clause; Step 2 `rg -n 'audit\.log' docs/` hits outside the target files | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 4 | AC-005 | Validation plan row 7 | Confirmed by repository evidence |
 | REQ-007 | Constraints; Testing Expectations | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 4 | AC-006, AC-007 | Validation plan rows 1-2 | Explicit in issue |
 | REQ-007 | Constraints; Testing Expectations | `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | 4 | AC-007 | Validation plan row 3 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-154421 -->

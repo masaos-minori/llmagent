@@ -44,18 +44,32 @@ Confirmed:
   sentence. The intended term is `Bearer tokens`, which is how the same concept is written in
   `scripts/mcp_servers/shell/shell_service_static_helpers.py:45`.
 - Fixed line-number references: `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:253`
-  (`scripts/shared/mcp_dedup_ledger.py`, line 551) and `:262` (`reconcile_execution` (line 395)). These are the
-  only fixed line-number references in the four target files; the ADR and the health document have none.
-- Long paragraphs (over 200 characters on a single line) exist in all three documents: the ADR at `:34`, `:36`,
-  `:48`, `:55`, `:65`; `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` at `:35`, `:158`, `:224`, `:227`,
-  `:232`; `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` at `:20`, `:43`, `:57`, `:62`, `:72`.
+  (`scripts/shared/mcp_dedup_ledger.py`, line 551) and `:262` (`reconcile_execution` (line 395)); the ADR and the
+  health document have none. The Issue's "only" claim was incomplete: the `scripts/shared/tool_registry.py`
+  docstring also carries a fixed self line-number reference at `:52` (`see scripts/shared/tool_registry.py:233`),
+  and line 233 is now a blank line, so that reference points to no construct. It is added to the row's evidence and
+  to `REQ-002` (re-verified 2026-12-02). `tooldef001` removes the paragraph that contains it, so this reference is
+  executed only if that paragraph remains (compatible, sequencing). The two references in the dedup document point
+  outside the file: `scripts/shared/mcp_dedup_ledger.py` is 399 lines, and the symbols are at `:355`
+  (`purge_expired`) and `:198` (`reconcile_execution`), so both references are stale beyond repair and the symbol
+  reference is the only correct form (re-verified 2026-12-02).
+- Long paragraphs (over 200 characters on a single line) exist in all three documents. The Issue's lists are a
+  subset, not the full set (re-verified 2026-12-02): the ADR has 38 such lines including `:34`, `:36`, `:48`,
+  `:55`, `:65`, of which three are table rows (`:255`, `:257`, `:260`) excluded by `REQ-003`'s no-table rule;
+  `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` has 6 including `:35`, `:158`, `:224`, `:227`, `:232`;
+  `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` has 13 including `:20`, `:43`, `:57`, `:62`, `:72`.
+  `AC-003` applies to prose paragraphs only, at implementation-time content (UNK-01).
 - Heading-depth inconsistency is confirmed only in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`:
   `## Health Reasons Priority` is followed by `#### Degraded Reasons Are Not Stored` (`:38`), and `##` sections
   jump to `####` at `:111` and `:115` with `###` siblings elsewhere in the same level. The ADR and the dedup
   document use one consistent `##`/`###` depth, so the Issue's claim does not apply to them.
 - Residual implementation-history wording: `(new)` annotations at
   `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:275` and `:281`; `the former execution_snapshots table is
-  retired` at `:30`; dated history wording in the `scripts/shared/tool_registry.py` module docstring (`:5`, `:18`).
+  retired` at `:30`; dated history sentences in the `scripts/shared/tool_registry.py` module docstring (`:13-14`,
+  `2026-09-02`, and `:15`, `2026-08-25`; the Issue stated `:5` and `:18` — line drift, re-verified 2026-12-02).
+  The `(new)` annotations and the `former` wording are already removed by `plans/20261202-115438_dedupdocs002_dedup-replay-safety-docs.md`'s
+  rewrite of the same file, so this row's requirement is executed only on content that remains after that Plan
+  (compatible, sequencing; see Assumptions and UNK-01).
   The ADR's `Retired Decision` section is governance-required history and is not a target.
 
 Disconfirmed, reported as no-change:
@@ -98,18 +112,21 @@ breaks an inbound anchor.
 - `REQ-002`: Replace the fixed line-number references in
   `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (`:253`, `:262`) with file and symbol references
   (`scripts/shared/mcp_dedup_ledger.py` (`purge_expired`), `scripts/shared/mcp_dedup_ledger.py`
-  (`reconcile_execution)`). Record that the other three target files have no fixed line-number reference, so the
+  (`reconcile_execution)`), and the fixed self line-number reference in the `scripts/shared/tool_registry.py`
+  docstring at `:52` (`see scripts/shared/tool_registry.py:233`, stale: line 233 is a blank line), replacing it with
+  a symbol reference. Record that the ADR and the health document have no fixed line-number reference, so the
   requirement is a no-change for them.
 - `REQ-003`: Split the confirmed long paragraphs in the four target files at sentence boundaries; do not change
-  meaning, and do not reformat code blocks, tables, or front matter.
+  meaning, and do not reformat code blocks, tables, or front matter. Table rows over 200 characters are excluded by
+  this no-table rule, so `AC-003` applies to prose paragraphs only.
 - `REQ-004`: Normalize heading depth in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` to the level the
   document's contract grouping uses; state in the report that the ADR and the dedup document already use one
   consistent depth. Do not rename a heading that an inbound anchor references.
 - `REQ-005`: Remove residual implementation-history wording where governance does not require it: `(new)`
   annotations at `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:275` and `:281`, `the former
   execution_snapshots table` at `:30`, and the dated history sentences in the `scripts/shared/tool_registry.py`
-  module docstring (`:5`, `:18`). Keep the ADR Decision Records section, the retired-table section, and every word
-  that is contract vocabulary.
+  module docstring (`:13-14`, `:15` — see Background for the corrected line numbers). Keep the ADR Decision Records
+  section, the retired-table section, and every word that is contract vocabulary.
 - `REQ-006`: Report to the user the claims Step 2 could not confirm (joined links, the `statistics.\--- Tool
   Scheduling ---` separator, unfenced console output, unformatted identifiers, heading depth in the ADR and the
   dedup document, fixed line numbers in the ADR and the health document) and make no change for them.
@@ -131,7 +148,7 @@ table — no other file may be treated as a modification target.
 | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | Modify (editorial: long paragraphs; history wording only where not governance-required) | Long single-line paragraphs at `:34`, `:36`, `:48`, `:55`, `:65`; no fixed line-number reference and no heading-depth defect found | REQ-003, REQ-005, REQ-006, REQ-007; AC-002, AC-003, AC-004, AC-005 | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md:34`, `:36`, `:48`, `:55`, `:65` (checked in Step 2) | N/A: Path A, documentation only | Verified |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Modify (editorial: typo, fixed line-number references, long paragraphs, `(new)` and `former` wording) | Confirmed typo, two fixed line-number references, long paragraphs, `(new)` annotations, `former` history wording | REQ-001, REQ-002, REQ-003, REQ-005, REQ-007; AC-001, AC-002, AC-003, AC-004, AC-005 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:113`, `:253`, `:262`, `:275`, `:281`, `:30`, `:35`, `:158`, `:224`, `:227`, `:232` (checked in Step 2) | N/A: Path A, documentation only | Verified |
 | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Modify (editorial: long paragraphs, heading-depth normalization) | Long paragraphs at `:20`, `:43`, `:57`, `:62`, `:72`; heading-depth jumps from `##` to `####` at `:38`, `:111`, `:115` | REQ-003, REQ-004, REQ-007; AC-002, AC-003, AC-004, AC-005 | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md:20`, `:43`, `:57`, `:62`, `:72`, `:38`, `:111`, `:115`, `:129-133` (checked in Step 2) | N/A: Path A, documentation only | Verified |
-| `scripts/shared/tool_registry.py` | Modify (docstring text only) | Module docstring carries dated implementation history at `:5` and `:18`; must keep the `check_docstrings.py` format | REQ-005, REQ-007; AC-004, AC-005 | `scripts/shared/tool_registry.py:5`, `:18` (checked in Step 2) | `tests/shared/test_tool_registry.py`, `tests/shared/test_tool_registry_counts.py` | Verified |
+| `scripts/shared/tool_registry.py` | Modify (docstring text only) | Module docstring carries dated implementation history at `:13-14` and `:15`, and a stale fixed self line-number reference at `:52`; must keep the `check_docstrings.py` format | REQ-002, REQ-005, REQ-007; AC-002, AC-004, AC-005 | `scripts/shared/tool_registry.py:13-14`, `:15`, `:52` (checked 2026-12-02) | `tests/shared/test_tool_registry.py`, `tests/shared/test_tool_registry_counts.py` | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified.
@@ -150,8 +167,9 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 - `AC-001` (REQ-001): the typo is corrected to `Bearer tokens` and the redaction sentence's meaning is unchanged.
 - `AC-002` (REQ-002): no fixed line-number reference remains in the four target files; references name file and
   symbol.
-- `AC-003` (REQ-003, REQ-004): no single-line paragraph over 200 characters remains in the target files; heading
-  depth in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` is consistent, and no inbound anchor is
+- `AC-003` (REQ-003, REQ-004): no single-line prose paragraph over 200 characters remains in the target files
+  (table rows are excluded by REQ-003's no-table rule); heading depth in
+  `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` is consistent, and no inbound anchor is
   broken.
 - `AC-004` (REQ-005): `(new)` annotations and `former`-style history wording are removed where governance does not
   require them, and no contract term, state code, error code, or classification was altered.
@@ -175,6 +193,14 @@ other task's documentation; the governance files named in the Issue's Constraint
 - The pass runs after the routing-authority, dedup-replay, and health-document plans are implemented; the confirmed
   defect lines are the current content and may move after those rewrites, so each requirement is executed against
   the content present at implementation time.
+- Much of the confirmed defect content is produced by the preceding plans themselves: the dedup-replay plan already
+  removes the `(new)` annotations, the `former` wording, and fixed line numbers in
+  `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, and the health-document plan restructures the health
+  document's sections. Where that rewrite already satisfies a requirement here, the row is a verification-only
+  no-change; record the evidence, do not re-edit.
+- The `scripts/shared/tool_registry.py` docstring sentence carrying the stale `:52` self reference is removed by
+  `plans/20261202-144241_tooldef001_remove-the-unused-tooldefinition-description-and-input_schema-fields.md`; if
+  that plan lands first, REQ-002 for this file is satisfied by its removal (compatible, sequencing).
 - `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` heading depth is normalized to the level used by the
   health-document plan's contract sections.
 
@@ -252,9 +278,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: re-verify content after the preceding plans land | Pending | — | — | REQ-001 to REQ-006 |
-| 2 | Phase 2: apply the editorial pass | Pending | — | — | REQ-001 to REQ-005 |
-| 3 | Phase 3: structure, content-policy, and gate verification | Pending | — | — | REQ-006, REQ-007 |
+| 1 | Phase 1: re-verify content after the preceding plans land | In Progress | — | — | REQ-001 to REQ-006 |
+| 2 | Phase 2: apply the editorial pass | In Progress | — | — | REQ-001 to REQ-005 |
+| 3 | Phase 3: structure, content-policy, and gate verification | In Progress | — | — | REQ-006, REQ-007 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -264,7 +290,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-155044_01_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-155044_02_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-155044_03_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-155044_04_scripts_shared_tool_registry.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -282,13 +311,14 @@ N/A: no release unit
 |---|---|---|---|---|---|---|
 | REQ-001 | Background (confirmed typo), `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:113` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 1, 2 | AC-001 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-002 | Constraints (line-number references are not acceptable evidence), `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:253`, `:262` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 1, 2 | AC-002 | Validation plan row 6 | Confirmed by repository evidence |
+| REQ-002 | Background (stale self line-number reference found 2026-12-02), `scripts/shared/tool_registry.py:52` | `scripts/shared/tool_registry.py` | 1, 2 | AC-002 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-003 | Constraints (split long paragraphs), Step 2 line-length search | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 1, 2 | AC-003 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-003 | Constraints (split long paragraphs), Step 2 line-length search | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 1, 2 | AC-003 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-003 | Constraints (split long paragraphs), Step 2 line-length search | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 1, 2 | AC-003 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-004 | Constraints (consistent heading depth), Step 2 heading search (`docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md:38`, `:111`, `:115`) | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 1, 2 | AC-003 | Validation plan row 1 | Confirmed by repository evidence |
 | REQ-005 | Background (residual implementation-history wording), `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:30`, `:275`, `:281`; `scripts/shared/tool_registry.py:5`, `:18` | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 1, 2 | AC-004 | Validation plan row 6 | Confirmed by repository evidence |
 | REQ-005 | Background (residual implementation-history wording), `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:30`, `:275`, `:281` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 1, 2 | AC-004 | Validation plan row 6 | Confirmed by repository evidence |
-| REQ-005 | Background (residual implementation-history wording), `scripts/shared/tool_registry.py:5`, `:18` | `scripts/shared/tool_registry.py` | 1, 2 | AC-004 | Validation plan row 5 | Confirmed by repository evidence |
+| REQ-005 | Background (residual implementation-history wording), `scripts/shared/tool_registry.py:13-14`, `:15`, `:52` | `scripts/shared/tool_registry.py` | 1, 2 | AC-004 | Validation plan row 5 | Confirmed by repository evidence |
 | REQ-006 | Constraints (report every claim that cannot be confirmed); Step 2 disconfirmed searches | `docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md` | 1, 3 | AC-005 | Validation plan row 7 | Explicit in issue |
 | REQ-006 | Constraints (report every claim that cannot be confirmed); Step 2 disconfirmed searches | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 1, 3 | AC-005 | Validation plan row 7 | Explicit in issue |
 | REQ-006 | Constraints (report every claim that cannot be confirmed); Step 2 disconfirmed searches | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 1, 3 | AC-005 | Validation plan row 7 | Explicit in issue |
@@ -296,3 +326,5 @@ N/A: no release unit
 | REQ-007 | Constraints; Testing Expectations | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 3 | AC-005 | Validation plan row 2 | Explicit in issue |
 | REQ-007 | Constraints; Testing Expectations | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 3 | AC-005 | Validation plan row 3 | Explicit in issue |
 | REQ-007 | Constraints; Testing Expectations | `scripts/shared/tool_registry.py` | 3 | AC-005 | Validation plan row 5 | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-155044 -->
