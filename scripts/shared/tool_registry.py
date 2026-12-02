@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""scripts/shared/tool_registry.py
+"""scripts/shared/tool_registry.py — Static ownership reference and drift-validation seed.
 
-Tool ownership registry and routing seed data. RuntimeToolRegistry
-(shared/runtime_tool_registry.py) is the sole runtime routing authority, populated from
-live /v1/tools discovery. ToolRegistry serves one verified production role:
+RuntimeToolRegistry (shared/runtime_tool_registry.py) is the sole runtime routing authority,
+populated from live /v1/tools discovery. ToolRegistry serves one verified production role:
   (a) drift-detection input for McpToolDiscoveryService
       (validate_routing_against_live() in
       shared/tool_routing_validation.py) and config drift checks
       (agent/production_config_validator.py, agent/startup_validation.py).
-This role remains active and maintained (not abolished) — confirmed by the live wiring in
+This role is active and maintained, confirmed by the live wiring in
 agent/startup_validation.py (via agent/services/routing_drift.py), mcp_tool_discovery.py, and
-agent/production_config_validator.py. Formalized as ADR-003 Decision Detail #15 / INV-04
-(2026-09-02): see docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.
-As of 2026-08-25, ToolRegistry is no longer consulted by agent.tool_policy.classify_operation_type() for risk classification — that function now uses RuntimeToolRegistry exclusively (ADR-003 Decision #8); see docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.
+agent/production_config_validator.py. Formalized as ADR-003 Decision Detail #15 / INV-04: see
+docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.
+agent.tool_policy.classify_operation_type() reads RuntimeToolRegistry for risk classification
+(ADR-003 Decision #8); see the same document.
 
 Ownership model:
-  - This module is the primary registry of all MCP tools.
+  - This module is the static ownership reference for all MCP tools.
   - Each tool belongs to exactly one server (server_key).
   - tool_constants.py frozensets populate this registry at import time.
   - Config mcp_servers.toml tool_names lists are optional; they are validated
     against the registry but not required as a source of truth.
   - Server /v1/tools responses are validated against the registry at startup.
-  - This module owns tool-to-server ownership and routing only; it is not a
-    schema/description registry. LLM-visible tool schemas come from each
+  - This module owns tool-to-server ownership only; it is not a runtime route
+    resolver and not a schema/description registry. LLM-visible tool schemas come from each
     server's own `tools.py` `TOOL_LIST` (see
     `docs/04_mcp_07_tool_schema_export_policy.md`).
 
@@ -48,13 +48,9 @@ logger = logging.getLogger(__name__)
 class ToolDefinition:
     """Immutable tool definition owned by a single server.
 
-    `description` and `input_schema` have no current consumers: none of the callers
-    that construct `ToolDefinition` (see `scripts/shared/tool_registry.py:233` and
-    all test construction sites) populate these fields. They remain present as a
-    compatibility shim for servers that may supply them in their `/v1/tools` payloads.
-    Per `rules/coding.md`'s Deprecation policy, these fields are eligible for removal
-    the next time this file is touched for an unrelated reason, subject to a fresh
-    zero-caller `rg` re-check at that time.
+    Drift validation reads `name` and `server_key`
+    (`shared/tool_routing_validation.py`). `description` and `input_schema` are optional
+    fields that default registration does not populate.
 
     LLM-visible tool schemas are sourced from each server's own `tools.py` `TOOL_LIST`,
     not from this registry.
@@ -62,10 +58,10 @@ class ToolDefinition:
 
     name: str
     server_key: str
-    description: str = ""  # reserved for future use; not populated today
+    description: str = ""  # optional; not populated by default registration
     input_schema: dict[str, Any] = field(
         default_factory=dict
-    )  # reserved for future use; not populated today
+    )  # optional; not populated by default registration
 
 
 def _diff_messages(
@@ -84,7 +80,11 @@ def _diff_messages(
 
 
 class ToolRegistry:
-    """Central registry of MCP tools. Single source of truth for tool ownership."""
+    """Static ownership reference for tool-to-server ownership.
+
+    Its verified production role is drift-detection input for
+    `shared/tool_routing_validation.py`.
+    """
 
     def __init__(self) -> None:
         """Initialize with empty tool and server mappings."""
@@ -103,7 +103,7 @@ class ToolRegistry:
         self._by_server.setdefault(definition.server_key, []).append(definition.name)
 
     def get_server_for_tool(self, tool_name: str) -> str | None:
-        """Return the server_key that owns tool_name, or None if unknown."""
+        """Static ownership lookup: return the server_key that owns tool_name, or None if unknown."""
         td = self._tools.get(tool_name)
         return td.server_key if td else None
 
