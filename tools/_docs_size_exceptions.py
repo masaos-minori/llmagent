@@ -75,7 +75,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # rewrite to the attributed form `ADR-008 DD-NN` added `N. DD-NN:` identifiers to the 27
     # decision items, which outweighed the shorter citations and grew the ADR 55792 -> 55820;
     # the ceiling equals the accepted size.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 55820,
+    # Re-accepted at 56396 (2026-12-02, adrdocs003 procedure 20261201-211212_01): the Recovery
+    # Policy Matrix Capacity and Verification cells for `eventbus.sqlite`, the Negative
+    # Consequences line, and the Alternative C reconsideration condition grew the ADR
+    # 55820 -> 56396; the ceiling equals the accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 56396,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -96,7 +100,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Tightened to 43021 (2026-12-01, adrr012 procedure 20261201-114516_04): the attributed
     # citation form `ADR-008 DD-22` at decision item 9 and the `INV-07` line shrank the ADR
     # 43033 -> 43021; the ceiling equals the accepted size.
-    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 43021,
+    # Re-accepted at 43591 (2026-12-02, adrdocs002 procedure 20261201-210404_01): the AAL-042
+    # approved-contract wording in Decision Detail 18, the future-change Review Trigger line, and
+    # the Known Deviations statement grew the ADR 43021 -> 43591; the ceiling equals the accepted
+    # size.
+    "adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md": 43591,
     # Re-accepted at 34153 (2026-11-29, adrr001 procedure 20261128-173757_04): the one
     # sentence appended to Decision Detail 12 (a body without `consumer_authorization` is
     # rejected with HTTP 422) grew the ADR 33889 -> 34153. Re-accepted again at 34188
@@ -113,7 +121,12 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Re-accepted at 35654 (2026-11-29, adrr004 procedure 20261129-075743_34): the Admin
     # route enumeration gained `POST /admin/consumers/{consumer_id}/decommission`, growing
     # the ADR 35602 -> 35654; the ceiling equals the accepted size.
-    "adr_02_04_013_eventbus-authentication-authorization.md": 35654,
+    # Re-accepted at 36193 (2026-12-02, adrdocs005 procedure 20261201-212033_01): the `Data
+    # Ownership and Persistence` paragraph was rewritten to separate the absence of a persistent
+    # authorization database from ownership of in-memory runtime state, and the `Ongoing Risks`
+    # consumer-identity bullet was replaced with the token-to-principal wording, growing the ADR
+    # 35654 -> 36193; the ceiling equals the accepted size.
+    "adr_02_04_013_eventbus-authentication-authorization.md": 36193,
     # Re-accepted at 36609 (2026-11-20, adrchk013 procedure 20261120-111659_03): the
     # ADR-016/ADR-017 matrix rows, the split-out ADR-012 INV-04 row, the ADR-003 INV-03
     # Partial rewrite, the dropped migration-window wording and the Pipeline Mapping
@@ -159,7 +172,12 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # INV-01, INV-02, INV-03 row states the protected-branch rule on the branch the operation
     # changes and gains three HEAD-destination citations, growing the index 50862 -> 51420;
     # the ceiling equals the accepted size.
-    "adr_01_index.md": 51420,
+    # Re-accepted at 51470 (2026-12-02, adrdocs004 procedure 20261201-211650_01): the three
+    # hand-written Pipeline Mapping Summary lines were rewritten to project the statuses their own
+    # matrix rows record, which expanded the ADR-006 confirmed group to individual IDs and moved
+    # ADR-008 INV-22 to the Partial line, growing the index 51420 -> 51470; the ceiling equals the
+    # accepted size.
+    "adr_01_index.md": 51470,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.
