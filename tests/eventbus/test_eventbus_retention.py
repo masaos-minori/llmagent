@@ -24,7 +24,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.eventbus.eventbus_helpers import eventbus_test_tokens
+from tests.eventbus.eventbus_helpers import (
+    eventbus_auth_headers,
+    eventbus_test_tokens,
+    make_eventbus_client,
+)
 
 _SCHEMA_PATH = Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
 
@@ -92,6 +96,16 @@ def _participant(
         (consumer_id, status, "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
     )
     conn.commit()
+
+
+def _registry_row(conn: sqlite3.Connection, consumer_id: str) -> tuple[Any, ...] | None:
+    """Read the persisted participant fields for one consumer."""
+    row = conn.execute(
+        "SELECT status, registered_at, updated_at FROM retention_participants "
+        "WHERE consumer_id = ?",
+        (consumer_id,),
+    ).fetchone()
+    return None if row is None else tuple(row)
 
 
 def _delivery(
@@ -780,3 +794,130 @@ class TestDecommissionEndpoint:
         )
 
         assert resp.status_code == 403
+
+
+class TestRetainedHistoryBounds:
+    """`get_latest_available_seq` is the documented upper bound of the retained
+    history."""
+
+    def test_bound_is_the_highest_seq_still_retained(
+        self, db: sqlite3.Connection
+    ) -> None:
+        from eventbus import retention
+
+        _insert_event(db, "evt-bound-low")
+        highest = _insert_event(db, "evt-bound-high")
+
+        assert retention.get_latest_available_seq(db) == highest
+        stored = db.execute("SELECT MAX(seq) FROM events").fetchone()[0]
+        assert retention.get_latest_available_seq(db) == stored
+
+    def test_empty_store_reports_the_documented_no_purge_state(
+        self, db: sqlite3.Connection
+    ) -> None:
+        from eventbus import retention
+
+        assert retention.get_latest_available_seq(db) == 0
+
+    def test_bound_moves_only_when_a_purge_removes_the_highest_event(
+        self, db: sqlite3.Connection
+    ) -> None:
+        from eventbus import delivery_repo, retention
+
+        low = _insert_event(db, "evt-bound-low")
+        high = _insert_event(db, "evt-bound-high")
+
+        # An ordinary ACK leaves the Event in `events`, so the bound does not move.
+        delivery_repo.ack_event_for_consumer(
+            db, "evt-bound-high", "consumer-A", "2026-03-01T00:00:00Z"
+        )
+        assert retention.get_latest_available_seq(db) == high
+
+        # The first cycle purges the eligible Event: `evt-bound-high` is acked,
+        # while `evt-bound-low` is held by the participant that first ACK registered.
+        assert retention.run_retention_cycle(db, clock=_fixed_clock()) == {
+            "status": "ok",
+            "purged_seq": high,
+        }
+        assert retention.get_latest_available_seq(db) == low
+
+        # The participant that first ACK registered still holds the remaining Event,
+        # so the bound does not move until a purge removes it.
+        assert retention.run_retention_cycle(db, clock=_fixed_clock())["status"] == (
+            "no_eligible_event"
+        )
+        assert retention.get_latest_available_seq(db) == low
+
+        # The cycle that removes the last retained Event reports the documented
+        # no-purge state.
+        delivery_repo.ack_event_for_consumer(
+            db, "evt-bound-low", "consumer-A", "2026-03-02T00:00:00Z"
+        )
+        assert retention.run_retention_cycle(db, clock=_fixed_clock()) == {
+            "status": "ok",
+            "purged_seq": low,
+        }
+        assert retention.get_latest_available_seq(db) == 0
+
+
+class TestParticipantStabilityAcrossLifecycleEvents:
+    """A subscriber disconnect and a restart leave `retention_participants`
+    unchanged."""
+
+    def test_subscriber_disconnect_leaves_the_registry_unchanged(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with make_eventbus_client(
+            tmp_path, monkeypatch, sse_idle_timeout=1.0
+        ) as client:
+            db = client.app.state.db
+            _participant(db, "consumer-A", "active")
+            before = _registry_row(db, "consumer-A")
+
+            resp = client.post(
+                "/publish",
+                json={
+                    "event_id": "3f2b6c9e-1d4a-4b5c-8e6f-7a0b1c2d3e4f",
+                    "topic": "t",
+                    "payload": {},
+                    "producer": "p",
+                    "published_at": "2026-01-01T00:00:00Z",
+                },
+            )
+            assert resp.status_code == 200
+
+            # Closing the stream mid-delivery is the client disconnect the route
+            # logs; the route never writes the participant registry.
+            with client.stream(
+                "GET",
+                "/subscribe",
+                params={"topic": "t", "consumer_id": "consumer-A"},
+                headers=eventbus_auth_headers("consumer"),
+            ) as stream:
+                for line in stream.iter_lines():
+                    if line.startswith("id:"):
+                        break
+
+            assert _registry_row(db, "consumer-A") == before
+            assert (
+                db.execute("SELECT COUNT(*) FROM retention_participants").fetchone()[0]
+                == 1
+            )
+
+    def test_restart_leaves_the_registry_unchanged(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with make_eventbus_client(tmp_path, monkeypatch) as client:
+            db = client.app.state.db
+            _participant(db, "consumer-A", "active")
+            before = _registry_row(db, "consumer-A")
+
+        # Leaving the context manager is the service stop; re-entering it on the
+        # same database is the restart, which recreates app state only.
+        with make_eventbus_client(tmp_path, monkeypatch) as client:
+            db = client.app.state.db
+            assert _registry_row(db, "consumer-A") == before
+            assert (
+                db.execute("SELECT COUNT(*) FROM retention_participants").fetchone()[0]
+                == 1
+            )

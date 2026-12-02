@@ -275,6 +275,61 @@ class TestTTLExpirySweep:
         assert ("c1", "keep-b") in current_principals()[CONSUMER_TOKEN].consumer_grants
 
 
+class TestTTLExpiryIsNotDecommission:
+    """ADR-006 Decision Detail 18: TTL expiry is not a retention-participant
+    decommission."""
+
+    def test_expiry_leaves_the_participant_row_unchanged(
+        self, gen_client: TestClient
+    ) -> None:
+        """The grant leaves the in-force generation; the participant row stays as
+        registered, with no transition to `decommissioned`."""
+        from eventbus import app as eb_app
+
+        db = eb_app.app.state.db
+        db.execute(
+            "INSERT INTO retention_participants "
+            "(consumer_id, status, registered_at, updated_at) "
+            "VALUES (?, 'active', ?, ?)",
+            ("c1", "2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+        )
+        db.commit()
+
+        def row() -> tuple[Any, ...]:
+            return tuple(
+                db.execute(
+                    "SELECT status, registered_at, updated_at "
+                    "FROM retention_participants WHERE consumer_id = ?",
+                    ("c1",),
+                ).fetchone()
+            )
+
+        before = row()
+
+        resp = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["ttl-topic"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert resp.status_code == 200
+        clock, advance = injectable_clock(start=resp.json()["effective_at"])
+        advance(3601)
+        expired = sweep_expired_authorizations(gen_client.app, clock)
+
+        # The expiry did run: the grant is gone from the in-force generation.
+        assert expired is not None
+        assert ("c1", "ttl-topic") not in current_principals()[
+            CONSUMER_TOKEN
+        ].consumer_grants
+        # The participant set is untouched by it.
+        assert row() == before
+        assert row()[0] == "active"
+        assert (
+            db.execute("SELECT COUNT(*) FROM retention_participants").fetchone()[0] == 1
+        )
+
+
 class TestRestartBaselineAudit:
     def test_startup_emits_one_authz_baseline_record(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

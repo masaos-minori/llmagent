@@ -632,6 +632,9 @@ class TestCapacityRetentionSignals:
     def test_retention_blocked_warning_keeps_readiness(
         self, monitoring_client: TestClient
     ) -> None:
+        from eventbus import app as eb_app
+        from eventbus.retention import get_latest_available_seq
+
         _enable_retention(monitoring_client)
         # One blocked Event among two retained: a backlog warning, not an
         # invariant failure.
@@ -647,6 +650,11 @@ class TestCapacityRetentionSignals:
         assert body["readiness"] is True
         assert body["retention"]["blocked_events"] == 1
         assert body["retention"]["retained_events"] == 2
+        # The reported bound is the read-path getter's result for the same store,
+        # so the populated snapshot carries the upper bound of the retained history.
+        assert body["retention"]["latest_available_seq"] == get_latest_available_seq(
+            eb_app.app.state.db
+        )
 
     def test_retention_blocked_critical_flips_readiness(
         self, monitoring_client: TestClient

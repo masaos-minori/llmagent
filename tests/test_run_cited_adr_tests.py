@@ -172,5 +172,8 @@ class TestRealMatrixRegression:
         # 122 after 2026-12-01: adrr018 procedure 20261130-210826_05 extended the ADR-012
         # INV-01, INV-02, INV-03 row with the HEAD-destination cases for git_add/git_commit
         # (3 newly counted node ids).
+        # 125 after 2026-12-03: amem004 procedure 20261202-223503_11 extended the ADR-006 INV-19 row
+        # with the bounds, lifecycle-stability, and TTL non-decommission node ids
+        # (3 newly counted node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 122
+        assert len(helper.extract_cited_node_ids(lines)) == 125
