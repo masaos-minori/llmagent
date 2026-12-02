@@ -40,7 +40,7 @@ Keep the stable principles in ADR-008 and put the changeable values in typed Age
 - `REQ-015`: Legal hold and backup state are not eligibility inputs in this Plan: no approved definition and no representation in `session.sqlite` (the Issue's own Unresolved Questions). They stay recorded as unknowns and the implementation does not ship them.
 
 ## Implementation Target Files
-**Freeze status**: Frozen (all 33 rows `Verified`; no path appears in both `Implementation Target Files` and `Reference Files`; no directory, glob, or group value. Verified at evidence revision `25bc566c873234fa646dd3d359990363cb0a2567`.)
+**Freeze status**: Frozen (all 33 rows `Verified`; no path appears in both `Implementation Target Files` and `Reference Files`; no directory, glob, or group value. Verified at the recorded `Evidence revision`.)
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
@@ -134,7 +134,7 @@ Required. The policy statement (protection before age, precedence, fail-closed) 
 | UNK-004 | `pyan3` and `git-fame` are not installed on this host | Call graph and per-author contribution data | Blast radius uses direct importer counts from `rg`; Bus Factor comes from `git log` author shares via `tools/fill_affected_areas.py` | False |
 
 ## Affected areas
-`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor` columns. The `File` column covers every `Implementation Target Files` row. Importer counts come from `tools/scan_blast_radius.py` (static imports only, so a zero is not proof of absence); module sizes and headroom against the 24576 B gate are from `tools/fill_affected_areas.py`.
+`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor` columns. The `File` column covers every `Implementation Target Files` row. Importer counts come from `tools/scan_blast_radius.py`, measured at the recorded `Evidence revision`; an earlier estimate for `scripts/agent/config_dataclasses.py` (13 scripts / 31 tests) is replaced by the measured 12 scripts / 32 test files. (static imports only, so a zero is not proof of absence); module sizes and headroom against the 24576 B gate are from `tools/fill_affected_areas.py`.
 
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 |---|---|---|---|---|---|
@@ -298,7 +298,7 @@ These are the decisions the Issue left open; they are recorded here because the 
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261202-235450
-- **Evidence revision**: `fc2009f432cbed1482f5bb25de32f7eb21068e33` — every cited line was read at this HEAD, the first HEAD at which `tools/scan_blast_radius.py` is committed, because the `Affected areas` importer counts come from it. Rows verified earlier at `25bc566c873234fa646dd3d359990363cb0a2567` were re-read at this HEAD and only the `scripts/agent/config_dataclasses.py` count changed (13 scripts / 31 tests became the measured 12 scripts / 32 tests).
+- **Evidence revision**: `fc2009f432cbed1482f5bb25de32f7eb21068e33`
 - **Related target files**: `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `config/agent.toml`, `scripts/db/episodic_retention.py`, `scripts/db/__init__.py`, `scripts/agent/services/models.py`, `scripts/agent/services/db_maintenance_service.py`, `scripts/agent/services/maintenance_jobs.py`, `scripts/agent/commands/enums.py`, `scripts/agent/commands/command_defs_list.py`, `scripts/agent/commands/db_session_ops.py`, `scripts/agent/commands/cmd_session.py`, `tests/agent/test_config_dataclasses.py`, `tests/agent/test_config_builders.py`, `tests/agent/_config_test_defaults.py`, `tests/agent/services/test_config_reload.py`, `tests/agent/services/test_config_reload_parity.py`, `tests/db/test_episodic_retention.py`, `tests/agent/services/test_maintenance_jobs.py`, `tests/agent/commands/test_agent_cmd_session.py`, `registry/manifests/agent_api.yaml`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`, `docs/10_adr/adr_01_index.md`, `registry/manifests/invariant_coverage.yaml`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/23_agent/agent_11_01_memory-overview-and-modes.md`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`, `docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md`, `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`, `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` (33 rows; see `Implementation Target Files`)
 
 ### Requirement Traceability
