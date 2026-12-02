@@ -251,10 +251,11 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 
 - Investigation of consistency-check mismatches
 - Consistency-check verification before deployment
-- INV-05, INV-06, INV-08 and INV-11 are covered by the automated rows above for the ingestion,
-  rebuild, and storage paths
-- Manual review still covers a real Sudachi dictionary failure, a SplitMode or dictionary change, and
-  the `scripts/db/store_impl.py` insert path that no production call site reaches
+- INV-05, INV-06, INV-08, and INV-11 have partial automated coverage: the automated tests cover only
+  the scenarios identified in the Automated Tests table.
+- Manual review still covers a real Sudachi dictionary failure, a SplitMode or dictionary change, and the
+  `scripts/db/store_impl.py` insert path that no production call site reaches; these remain Non-Blocking
+  manual-review scope.
 
 ## Implementation Notes
 

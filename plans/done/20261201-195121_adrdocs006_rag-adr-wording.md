@@ -127,8 +127,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-225715_01_docs_10_adr_adr_02_06_005_rag-source-derived-index-relationships.md.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261201-225715_02_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261201-225715_01_docs_10_adr_adr_02_06_005_rag-source-derived-index-relationships.md.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261201-225715_02_docs_10_adr_adr_02_06_009_rag-fts5-text-separation.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -100,7 +100,7 @@ The RAG infrastructure has four data stores, `documents`, `chunks`, `chunks_fts`
 
 ### 1. Primary Reason for Adoption — Data Integrity
 
-A clear separation between canonical and derived data ensures data consistency. It physically prevents the mistake of updating canonical data from a derived index.
+A clear canonical/derived boundary prevents reverse updates through the supported write paths and makes violations detectable through static and consistency checks.
 
 ### 2. Second Reason for Adoption — Operability
 
