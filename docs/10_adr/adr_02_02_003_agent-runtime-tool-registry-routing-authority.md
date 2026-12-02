@@ -33,7 +33,7 @@ Accepted
 
 The authority that determines the target MCP server from a Tool name is consolidated into `RuntimeToolRegistry`, preventing duplicated routing through static definitions, configuration, and Discovery results. At startup, Tool definitions obtained from each MCP server are normalized and registered as `RuntimeTool`, and `ToolRouteResolver` references only `RuntimeToolRegistry`. The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt are not used for runtime Routing.
 
-`RuntimeToolRegistry` is also the sole authority for LLM visibility, static availability, Dynamic Health, approval state, and execution eligibility, which are distinct concepts and are not merged into a single "enabled/disabled" flag. Approval risk and execution eligibility derive from the `agent_safety_tier` and write attributes each tool's producer declares on its `RuntimeTool` entry; they are not fed by per-tool configuration maps (Decision Details #2, #8, #9, #14; agentcfg003).
+`RuntimeToolRegistry` is the sole authority for Tool ownership, Routing, LLM-visibility metadata, and the declared values used by execution eligibility; `ToolRouteResolver` resolves a Tool name through it only. Dynamic Health is owned by the Dynamic Health Subsystem (`McpServerHealthRegistry`, `ToolExecutor`), which has no authority over LLM visibility. Approval is owned by the Approval Subsystem (`agent/tool_policy.py`, `agent/tool_approval.py`) as a per-call decision applied after Routing is resolved. These concepts are distinct and are not merged into a single "enabled/disabled" flag. Approval risk and execution eligibility derive from the `agent_safety_tier` and write attributes each tool's producer declares on its `RuntimeTool` entry, not from per-tool configuration maps (Decision Details #2, #8, #9, #14).
 
 ## Context
 
@@ -85,7 +85,22 @@ When routing from a Tool name to an MCP server happens through multiple paths, o
 15. The static `ToolRegistry` may be used only as input data for startup Drift validation (comparison of the configured `tool_names` and the runtime `/v1/tools` responses by `shared/tool_routing_validation.py`; the live `/v1/tools` check runs via `agent/services/mcp_tool_discovery.py`). This use is not a Routing decision itself; it is a diagnostic verification of the already determined `RuntimeToolRegistry`-based Routing result whose drift finding aborts startup (ADR-004 INV-02), and it does not change the principle that `ToolRouteResolver.resolve()` references only `RuntimeToolRegistry` (Decision Detail #3, INV-02).
 16. A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is constructed, so its Tools are neither exposed to the LLM nor routable. The exclusion is a Static Availability decision (Decision Detail #11): it is computed once at startup from the posture each server publishes on its own `/health`, it is not a Dynamic Health state, and it is not re-evaluated until the process restarts (Decision Detail #14). For this rule a Security Posture that is not accepted is a `FAILED` result: ADR-004 treats a `FAILED` posture as a safety/integrity failure that aborts Agent startup regardless of the server's `required` value, and a `required = false` server does not permit startup to continue. This row restates only the registry-exclusion decision; ADR-004 owns the abort consequence and remains the single normative authority for it.
 17. Dynamic health hints are advisory error metadata and do not change the static visibility contract: a tool is registered and exposed based on registration-time configuration (Decision 11), and a transient health state only annotates an error result that the runtime already produced (Decision 12).
-18. Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by `scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by each tool's declared `retry_policy`. `RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the declarations and never decides the class itself. (The former `config/mcp_dedup.toml [retry_class]` dispatcher mirror is removed.) (Explicit in code — `scripts/agent/tool_call_identity.py::_classify_retry_class`, `scripts/shared/mcp_dedup_config.py`)
+18. Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by `scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by each tool's declared `retry_policy`. `RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the declarations and never decides the class itself. No configuration key supplies the retry class. (Explicit in code — `scripts/agent/tool_call_identity.py::_classify_retry_class`, `scripts/shared/mcp_dedup_config.py`)
+
+### State and Effect
+
+Exclusions are decided once at construction, with the reason `unavailable`, `disabled`, `posture`, or `capability`; `apply_policy()` rebinds LLM visibility only.
+
+| State | Registration | LLM visibility | Routability | Execution behavior | Restart required |
+|---|---|---|---|---|---|
+| Configured disablement (`startup_mode=none`) | dropped, `disabled` | none | no | refused at the server gate (`tool_disabled`) | yes |
+| Posture not accepted | dropped, `posture` | none | no | not executed; a `FAILED` posture aborts startup for any `required` value (ADR-004) | yes |
+| Startup unavailability | dropped, `unavailable` | none | no | not executed; startup continues only for `required = false` | yes |
+| Capability degradation | dropped, `capability` | none | no | not executed; no `diagnostics()` row | yes |
+| Post-startup Circuit Breaker state | unchanged | unchanged (INV-07) | unchanged | the call fails at runtime | no |
+| Restart-required recovery | recomputed only at a restart | unchanged | unchanged | unchanged | yes |
+
+Evaluation order: the posture gate is read once per server from its own `/health`, then `RuntimeToolRegistry` is constructed from that result and applies the exclusions, and the startup-abort conditions owned by ADR-004 are evaluated for a `FAILED` posture.
 
 ### Responsibility Boundaries
 

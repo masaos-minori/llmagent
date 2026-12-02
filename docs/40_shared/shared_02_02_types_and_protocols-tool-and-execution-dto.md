@@ -37,7 +37,7 @@ A generic machine-decidable schema (an `ActionType` enum plus a frozen dataclass
 
 ## 7a. `ToolSpec` (`shared/tool_spec.py`)
 
-A frozen dataclass of DAG scheduling metadata: the call identity, arguments, kind-prefixed `resource_scopes` for conflict detection (resolved per call by `shared/resource_scope.py::resolve_resource_scopes()`), `requires_serial` (forces serialization regardless of parallel mode) and an `is_write` classification. `agent/tool_runner.py` builds one per approved tool call; scheduling logic resides in `agent/tool_scheduler.py`.
+A frozen dataclass of DAG scheduling metadata: the call identity, arguments, kind-prefixed `resource_scopes` for conflict detection (resolved per call by `shared/resource_scope.py::resolve_resource_scopes()`), `requires_serial` (forces serialization regardless of parallel mode) and `is_write`, the producer-declared boolean copied unchanged from the `RuntimeTool` entry, which covers side effects other than filesystem writes. `agent/tool_preparation.py` builds one per approved tool call through `RuntimeToolRegistry.tool_spec_for_call()`, so `ToolSpec` is the per-call scheduler projection of a `RuntimeTool` entry; scheduling logic resides in `agent/tool_scheduler.py`. `RuntimeTool` is the metadata authority for retry policy, reconciliation policy, safety tier, and the full tool definition; `ToolSpec` carries none of those. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `tools.py` `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).
 
 ---
 
@@ -63,9 +63,9 @@ An in-memory registry holding `{name: RuntimeTool}`. `resolve()` returns `None` 
 
 Immutable tool definition — each tool belongs to exactly one MCP server.
 
-**Boundary Conditions:** `description` and `input_schema` are reserved fields; they are not set by default registry initialization functions and are not read by any caller. The authoritative tool schema for LLMs is the `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
+**Boundary Conditions:** `name` and `server_key` are the fields validation reads (`shared/tool_routing_validation.py`); `description` and `input_schema` are optional fields that default registry initialization does not populate and that no caller reads. The authoritative tool schema for LLMs is the `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
 
-`ToolRegistry` only handles tool ownership and routing. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.
+`ToolRegistry` handles static tool ownership only; it is not a runtime route resolver. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.
 
 ---
 

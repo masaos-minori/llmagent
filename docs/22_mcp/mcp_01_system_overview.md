@@ -115,7 +115,7 @@ HTTP is the only supported transport (`TransportType` in `scripts/shared/mcp_con
 Responsibilities:
 
 - `MCPServer` (`scripts/mcp_servers/server.py`) is the base class for all servers: HTTP startup, `/v1/call_tool`, `/v1/tools`, `/health`. Request/response models are shared by all servers.
-- `ToolExecutor` (`shared/tool_executor.py`) owns routing, concurrent execution, and the health registry. It resolves tool names through `ToolRouteResolver` and sends calls through `HttpTransport`.
+- `ToolExecutor` (`shared/tool_executor.py`) owns execution: it resolves tool names through `ToolRouteResolver`, which consults `RuntimeToolRegistry` only, sends calls through `HttpTransport`, and tracks post-call success and failure through `McpServerHealthRegistry`. Routing ownership belongs to `RuntimeToolRegistry`, not to `ToolExecutor`.
 - `RuntimeToolRegistry` (`shared/runtime_tool_registry.py`) is the sole routing authority. It is constructed from live `/v1/tools` discovery at startup.
 - `ToolRegistry` (`shared/tool_registry.py`) is seed data for drift detection of tool definitions and ownership, built from the frozensets in `tool_constants.py`. It is not used for routing.
 - `McpServerConfig` (`shared/mcp_config.py`) holds per-server transport settings. `McpServerHealthRegistry` (`shared/mcp_health.py`) tracks HEALTHY/DEGRADED/UNAVAILABLE/HALF_OPEN/UNKNOWN status.

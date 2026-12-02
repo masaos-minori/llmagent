@@ -32,9 +32,9 @@ Parallel/serial determination for tool call batches is delegated to `agent/tool_
 
 ### `ToolRegistry` (`shared/tool_registry.py`)
 
-`ToolRegistry` registers `ToolDefinition` objects and handles server resolution for tool names, retrieving all tools by server, and validating consistency between config and live tool lists. `get_registry()` returns a global singleton that auto-registers tools from `tool_constants` upon first call.
+`ToolRegistry` is the static ownership reference for `ToolDefinition` objects: `get_server_for_tool()` is a static ownership lookup, `get_tool_names()` retrieves tools by server, and the registered entries are the seed data for drift validation between config and live tool lists. It is not a runtime route resolver. `get_registry()` returns a global singleton that auto-registers tools from `tool_constants` upon first call.
 
-`ToolDefinition.description` and `input_schema` are currently reserved fields and are unused. The authoritative tool schema for LLMs is the `TOOL_LIST` defined in each server's `tools.py`. Default registration maps the `tool_constants.py` category frozensets to their corresponding `server_key`.
+`ToolDefinition.description` and `input_schema` are optional fields that default registration does not populate and that no caller reads. The authoritative tool schema for LLMs is the `TOOL_LIST` defined in each server's `tools.py`. Default registration maps the `tool_constants.py` category frozensets to their corresponding `server_key`. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).
 
 ### `ToolRouteResolver` (`shared/route_resolver.py`)
 
