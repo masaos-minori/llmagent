@@ -413,3 +413,67 @@ class TestToolsDirectoryWithItsOwnBaseline:
         assert _tools_gate(tools, tools_baseline) == 0
         assert _tools_gate(tools, scripts_baseline) == 1
         assert _tools_gate(scripts, tools_baseline) == 1
+
+
+_COMMENTED_BASELINE = (
+    "# header line 1\n"
+    "# header line 2\n"
+    "a.py\t200\n"
+    "b.py\t300\n"
+    "# note about c\n"
+    "c.py\t400\n"
+    "# trailing note\n"
+)
+
+
+def test_write_baseline_keeps_header_notes_and_trailer(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline.txt"
+    baseline.write_text(_COMMENTED_BASELINE, encoding="utf-8")
+    write_baseline(baseline, {"a.py": 190, "b.py": 290, "c.py": 390})
+    assert baseline.read_text(encoding="utf-8") == (
+        "# header line 1\n"
+        "# header line 2\n"
+        "a.py\t190\n"
+        "b.py\t290\n"
+        "# note about c\n"
+        "c.py\t390\n"
+        "# trailing note\n"
+    )
+
+
+def test_write_baseline_drops_the_note_of_a_removed_entry(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline.txt"
+    baseline.write_text(_COMMENTED_BASELINE, encoding="utf-8")
+    write_baseline(baseline, {"a.py": 200, "b.py": 300})
+    text = baseline.read_text(encoding="utf-8")
+    assert "# note about c" not in text
+    assert text.startswith("# header line 1\n# header line 2\na.py\t200\n")
+    assert text.endswith("# trailing note\n")
+
+
+def test_write_baseline_adds_a_new_entry_without_notes(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline.txt"
+    baseline.write_text(_COMMENTED_BASELINE, encoding="utf-8")
+    write_baseline(baseline, {"0.py": 50, "a.py": 200})
+    lines = baseline.read_text(encoding="utf-8").splitlines()
+    assert lines[:4] == ["# header line 1", "# header line 2", "0.py\t50", "a.py\t200"]
+
+
+def test_write_baseline_drops_a_malformed_line_and_is_idempotent(
+    tmp_path: Path,
+) -> None:
+    baseline = tmp_path / "baseline.txt"
+    baseline.write_text("# header\nnot-an-entry\na.py\t200\n", encoding="utf-8")
+    write_baseline(baseline, {"a.py": 200})
+    once = baseline.read_text(encoding="utf-8")
+    assert once == "# header\na.py\t200\n"
+    write_baseline(baseline, {"a.py": 200})
+    assert baseline.read_text(encoding="utf-8") == once
+
+
+def test_write_baseline_without_an_existing_file_writes_entries_only(
+    tmp_path: Path,
+) -> None:
+    baseline = tmp_path / "new.txt"
+    write_baseline(baseline, {"b.py": 2, "a.py": 1})
+    assert baseline.read_text(encoding="utf-8") == "a.py\t1\nb.py\t2\n"

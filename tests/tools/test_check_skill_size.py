@@ -123,6 +123,19 @@ def test_main_update_baseline_records_over_limit_files_and_passes(
     assert _run(tmp_path, baseline) == 0
 
 
+def test_main_update_baseline_keeps_the_comment_lines(tmp_path: Path) -> None:
+    _tree(tmp_path)
+    baseline = tmp_path / "baseline.txt"
+    baseline.write_text(
+        "# history note\nskills/a/workflow.md\t200\n# trailing note\n",
+        encoding="utf-8",
+    )
+    assert _run(tmp_path, baseline, "--update-baseline") == 0
+    assert baseline.read_text(encoding="utf-8") == (
+        "# history note\nskills/a/workflow.md\t150\n# trailing note\n"
+    )
+
+
 def test_main_growth_after_baseline_exits_one(tmp_path: Path) -> None:
     _tree(tmp_path)
     baseline = tmp_path / "baseline.txt"

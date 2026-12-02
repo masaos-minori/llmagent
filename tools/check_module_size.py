@@ -77,9 +77,51 @@ def load_baseline(path: Path) -> dict[str, int]:
     return entries
 
 
+def _split_notes(
+    text: str,
+) -> tuple[list[str], dict[str, list[str]], list[str]]:
+    """Split an existing baseline into its header, per-entry notes, and trailing notes.
+
+    A note is a blank line or a `#` comment. The notes before the first entry are the
+    header; the notes between two entries belong to the entry that follows them.
+    """
+    header: list[str] = []
+    notes: dict[str, list[str]] = {}
+    pending: list[str] = []
+    seen_entry = False
+    for raw in text.splitlines():
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            pending.append(raw)
+            continue
+        relpath, separator, _ = stripped.partition("\t")
+        if not separator or not relpath:
+            continue
+        if seen_entry:
+            notes[relpath] = pending
+        else:
+            header = pending
+            seen_entry = True
+        pending = []
+    return header, notes, pending
+
+
 def write_baseline(path: Path, entries: dict[str, int]) -> None:
-    """Write the baseline file sorted by relpath."""
-    lines = [f"{relpath}\t{size}" for relpath, size in sorted(entries.items())]
+    """Write the baseline file sorted by relpath, keeping the existing comments.
+
+    The header and the trailing notes stay. A note block stays attached to the entry it
+    preceded, so it is dropped with that entry; an entry added by this call has none.
+    """
+    header: list[str] = []
+    notes: dict[str, list[str]] = {}
+    trailer: list[str] = []
+    if path.is_file():
+        header, notes, trailer = _split_notes(path.read_text(encoding="utf-8"))
+    lines = list(header)
+    for relpath, size in sorted(entries.items()):
+        lines.extend(notes.get(relpath, []))
+        lines.append(f"{relpath}\t{size}")
+    lines.extend(trailer)
     path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
 
 
