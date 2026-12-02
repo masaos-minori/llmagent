@@ -74,6 +74,21 @@ def truncate_snippet(text: str, max_length: int = 500) -> TruncatedSnippet:
     )
 
 
+# ── Past-observation labeling ─────────────────────────────────────────────────
+
+PAST_OBSERVATION_LABEL = "[Past observation]"
+
+
+def label_as_past_observation(text: str) -> str:
+    """Return *text* with the past-observation label applied as its prefix.
+
+    The label is the rule that keeps an injected event reading as a past observation rather
+    than as current policy, so the caller that builds the injected text must use this helper
+    instead of declaring its own prefix.
+    """
+    return f"{PAST_OBSERVATION_LABEL} {text}"
+
+
 # ── Memory block framing ──────────────────────────────────────────────────────
 
 MEMORY_BLOCK_HEADER = "--- USER MEMORY ---"

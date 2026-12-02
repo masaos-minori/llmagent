@@ -12,7 +12,11 @@ from db.recovery_classification import (
     DbCondition,
     _classify_error,
 )
-from db.recovery_verification import _run_logical_verification
+from db.recovery_verification import (
+    _canonical_inconsistency_entries,
+    _run_logical_verification,
+)
+from db.session_consistency import _CANONICAL_FINDING_FIELDS
 
 from tests.agent._config_test_defaults import SHIPPED_DB_PATH_KEYS
 
@@ -1907,6 +1911,48 @@ class TestLogicalVerificationDetailCharacterization:
 
         assert ok is False
         assert detail == "orphan_msgs=1"
+
+    def test_canonical_only_finding_fails_verification_and_lists_its_count(
+        self, mock_recovery_db, mock_db_cfg
+    ) -> None:
+        """A canonical-only finding reaches the detail builder because the predicate now covers it."""
+        report = _session_report(canonical_relation_orphan_count=1)
+
+        with patch(
+            "db.recovery_verification.check_session_consistency", return_value=report
+        ):
+            ok, detail = _run_logical_verification(
+                mock_db_cfg, Path("/tmp/session.db"), "session"
+            )
+
+        assert (ok, detail) == (False, "canon_rel_orphan=1")
+
+    def test_session_detail_lists_canonical_entries_after_the_legacy_ones(
+        self, mock_recovery_db, mock_db_cfg
+    ) -> None:
+        report = _session_report(
+            orphaned_message_count=1,
+            canonical_fts_gap=2,
+            non_finite_embedding_count=3,
+        )
+
+        with patch(
+            "db.recovery_verification.check_session_consistency", return_value=report
+        ):
+            ok, detail = _run_logical_verification(
+                mock_db_cfg, Path("/tmp/session.db"), "session"
+            )
+
+        assert ok is False
+        assert detail == "orphan_msgs=1; canon_fts_gap=2; non_finite_embedding=3"
+
+    def test_canonical_summary_covers_every_canonical_finding_field(self) -> None:
+        """One entry per field the predicate checks, so a failing field is always summarized."""
+        report = _session_report(**{name: 1 for name in _CANONICAL_FINDING_FIELDS})
+        entries = _canonical_inconsistency_entries(report)
+
+        assert len(entries) == len(_CANONICAL_FINDING_FIELDS)
+        assert all(include for include, _ in entries)
 
     def test_unknown_target_skips_verification(
         self, mock_recovery_db, mock_db_cfg

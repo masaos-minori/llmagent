@@ -1,9 +1,9 @@
 """tests/test_create_schema.py
 Unit tests for create_schema: create_rag_schema, create_session_schema, idempotency.
 
-vec0 virtual tables (chunks_vec, memories_vec) require the sqlite-vec extension.
-Those DDL statements are excluded by patching build_*_schema_sql so the tests
-run without the extension installed.
+vec0 virtual tables (chunks_vec, memories_vec, episodic_events_vec) require the
+sqlite-vec extension. Those DDL statements are excluded by patching build_*_schema_sql
+so the tests run without the extension installed.
 
 Schema creation is DDL-only. Idempotency is guaranteed by CREATE ... IF NOT EXISTS.
 No migration helpers exist.
@@ -21,7 +21,7 @@ import db.create_schema as cs
 import pytest
 from db.config import DbConfig
 from db.helper import SQLiteHelper
-from db.schema_sql import build_workflow_schema_sql
+from db.schema_sql import build_session_schema_sql, build_workflow_schema_sql
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
 from eventbus.schema import _init_schema as eventbus_init_schema
 from shared.schema_fingerprint import (
@@ -63,8 +63,10 @@ _RAG_SCHEMA_NO_VEC0 = """
     );
 """
 
-# Session schema without the vec0 virtual tables (memories_vec requires sqlite-vec).
-_SESSION_SCHEMA_NO_VEC0 = """
+# Session schema without the vec0 virtual tables (memories_vec and episodic_events_vec
+# require sqlite-vec). The legacy block stays declared because the canonical builder still
+# declares it; the canonical block is the additive shape.
+_SESSION_SCHEMA_LEGACY_NO_VEC0 = """
     CREATE TABLE IF NOT EXISTS sessions (
   session_id INTEGER PRIMARY KEY AUTOINCREMENT,
         created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
@@ -119,6 +121,68 @@ _SESSION_SCHEMA_NO_VEC0 = """
         PRIMARY KEY (src_id, dst_id)
     );
 """
+
+# The canonical additions the session fixture carries beside the legacy block.
+_SESSION_SCHEMA_CANONICAL_NO_VEC0 = """
+    CREATE TABLE IF NOT EXISTS episodic_events (
+        event_id         TEXT PRIMARY KEY,
+        event_type       TEXT NOT NULL CHECK (event_type IN ('failure', 'resolution', 'review_finding', 'investigation_result', 'work_result', 'decision_history')),
+        resolution_state TEXT NOT NULL DEFAULT 'unresolved' CHECK (resolution_state IN ('unresolved', 'resolved', 'verified')),
+        repository       TEXT NOT NULL DEFAULT '',
+        branch           TEXT NOT NULL DEFAULT '',
+        session_id       INTEGER,
+        turn_id          TEXT,
+        tool_call_id     TEXT,
+        content          TEXT NOT NULL,
+        summary          TEXT NOT NULL DEFAULT '',
+        entities         TEXT NOT NULL DEFAULT '[]',
+        recurrence       INTEGER NOT NULL DEFAULT 1 CHECK (recurrence >= 1),
+        importance       REAL NOT NULL DEFAULT 0.5 CHECK (importance >= 0.0 AND importance <= 1.0),
+        event_time       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        updated_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS episodic_relations (
+        source_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+        target_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+        relation_type    TEXT NOT NULL CHECK (relation_type IN ('duplicate_of', 'resolution_of', 'evidence_of')),
+        created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        PRIMARY KEY (source_event_id, target_event_id)
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_fts USING fts5(
+        event_id UNINDEXED,
+        content,
+        summary,
+        entities,
+        tokenize      = 'unicode61'
+    );
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_type
+        ON episodic_events(event_type);
+"""
+
+_SESSION_SCHEMA_NO_VEC0 = (
+    _SESSION_SCHEMA_LEGACY_NO_VEC0 + _SESSION_SCHEMA_CANONICAL_NO_VEC0
+)
+
+# The session domain's vec0 tables are the only canonical entries this fixture cannot
+# carry, because they need the extension.
+_SESSION_VEC0_TABLES = {"memories_vec", "episodic_events_vec"}
+
+# Canonical session tables asserted by name, so the assertion follows whatever names the
+# DDL source declares.
+_CANONICAL_SESSION_TABLES = {
+    "episodic_events",
+    "episodic_relations",
+    "episodic_events_fts",
+}
+
+
+def _ddl_table_names(ddl: str) -> set[str]:
+    """Table names a DDL text declares, virtual tables included."""
+    return {
+        match.group(1)
+        for match in re.finditer(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)", ddl)
+    }
 
 
 def _table_names(conn: sqlite3.Connection) -> set[str]:
@@ -258,6 +322,22 @@ class TestCreateSessionSchema:
         tables = _table_names(session_tmp_db)
         assert "memories" in tables
         assert "memory_links" in tables
+
+    def test_session_schema_has_canonical_tables(
+        self, session_tmp_db: sqlite3.Connection
+    ) -> None:
+        """The canonical shape adds the event table, the relation table, and the required FTS index."""
+        tables = _table_names(session_tmp_db)
+        assert _CANONICAL_SESSION_TABLES <= tables
+
+    def test_canonical_fixture_names_come_from_the_ddl_source(self) -> None:
+        """The names asserted here are the names the canonical builder declares, so a rename
+        in the DDL source is visible in this test. The fixture is the canonical DDL minus the
+        vec0 tables, which need the extension."""
+        assert (
+            _ddl_table_names(build_session_schema_sql(384))
+            == _ddl_table_names(_SESSION_SCHEMA_NO_VEC0) | _SESSION_VEC0_TABLES
+        )
 
     def test_messages_has_tool_call_id(
         self, session_tmp_db: sqlite3.Connection
@@ -1389,6 +1469,38 @@ class TestValidateFirstGate:
         conn = sqlite3.connect(str(db_file))
         try:
             assert "unexpected_gate" in _table_names(conn)
+        finally:
+            conn.close()
+
+    def test_session_legacy_only_shape_is_refused_unchanged(
+        self, tmp_path: Path
+    ) -> None:
+        """A persisted database matching only the legacy shape is refused, not migrated: the
+        canonical tables are part of the current shape, so their absence is drift, and the file
+        is left as it was for archive-and-recreate."""
+        db_file = tmp_path / "session_legacy_gate.sqlite"
+        cfg = _make_db_config(db_file, "session")
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(_SESSION_SCHEMA_LEGACY_NO_VEC0)
+        conn.commit()
+        conn.close()
+
+        with ExitStack() as stack:
+            stack.enter_context(
+                patch(
+                    "db.create_schema.build_session_schema_sql",
+                    return_value=_SESSION_SCHEMA_NO_VEC0,
+                )
+            )
+            stack.enter_context(
+                patch.object(SQLiteHelper, "_load_vec_extension", return_value=None)
+            )
+            with pytest.raises(RuntimeError, match="missing table 'episodic_events'"):
+                cs.create_session_schema(cfg)
+
+        conn = sqlite3.connect(str(db_file))
+        try:
+            assert _CANONICAL_SESSION_TABLES.isdisjoint(_table_names(conn))
         finally:
             conn.close()
 

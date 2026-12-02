@@ -27,10 +27,19 @@ def _fake_module(monkeypatch: pytest.MonkeyPatch, main: object) -> None:
 
 
 def test_a_passing_document_and_a_missing_procedure_exit_like_the_subprocess() -> None:
+    """A document that passes the structure check and a document that does not exist must give the
+    same result in process as in a subprocess.
+
+    The document is read from `plans/`, including the archived `plans/done/` layout, because the
+    in-process path resolves the argument against the repository root; a temporary fixture outside
+    the repository cannot be classified and would only compare two error paths.
+    """
     root = ic.REPO_ROOT
-    doc = next((root / "plans").glob("*.md")).relative_to(root).as_posix()
+    doc = next((root / "plans").rglob("*.md"), None)
+    if doc is None:
+        pytest.skip("no plan document in plans/ to check against the template")
     for tool, args in (
-        ("check_workitem_structure.py", ("--file", doc)),
+        ("check_workitem_structure.py", ("--file", doc.relative_to(root).as_posix())),
         ("detect_stale_references.py", ("implementations/no_such.md",)),
     ):
         assert ic.run_checker(root, tool, *args) == ic._subprocess(

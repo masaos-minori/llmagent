@@ -103,32 +103,34 @@ def _vacuum_db(db_config: DbConfig, target: str = "rag") -> RecoveryResult:
     return RecoveryResult(success=True, action="vacuum")
 
 
-_REQUIRED_TABLE_BY_DOMAIN: dict[str, str] = {
-    "rag": "documents",
-    "session": "sessions",
+_REQUIRED_TABLE_BY_DOMAIN: dict[str, tuple[str, ...]] = {
+    "rag": ("documents",),
+    "session": ("sessions", "episodic_events"),
 }
 
 
 def _verify_domain_identity(backup: Path, target: str) -> tuple[bool, str | None]:
-    """Verify backup contains the required table for target's domain.
+    """Verify backup contains every required table for target's domain.
 
-    Returns (True, None) if the domain's required table is present in the backup's
+    Returns (True, None) if all the domain's required tables are present in the backup's
     sqlite_master; (False, detail) otherwise. Unknown/unmapped targets pass through
-    (no domain-identity constraint defined for them).
+    (no domain-identity constraint defined for them). The detail names the first missing
+    table, so the failure format stays as it was for single-table domains.
     """
-    required_table = _REQUIRED_TABLE_BY_DOMAIN.get(target)
-    if required_table is None:
+    required_tables = _REQUIRED_TABLE_BY_DOMAIN.get(target)
+    if required_tables is None:
         return True, None
     with SQLiteHelper(target, db_path=str(backup)).open(read_only=True) as db:
-        cursor = db.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-            (required_table,),
-        )
-        if cursor.fetchone() is None:
-            return False, (
-                f"backup missing required table '{required_table}' for "
-                f"domain '{target}'"
+        for required_table in required_tables:
+            cursor = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                (required_table,),
             )
+            if cursor.fetchone() is None:
+                return False, (
+                    f"backup missing required table '{required_table}' for "
+                    f"domain '{target}'"
+                )
     return True, None
 
 

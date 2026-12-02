@@ -133,6 +133,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_memory_embed_timeout_sec` | `def validate_memory_embed_timeout_sec(cfg) -> None` | Validate that memory_embed_timeout_sec is positive. |
 |  | `validate_memory_retention_days` | `def validate_memory_retention_days(cfg) -> None` | Validate that memory_retention_days is at least 1. |
 |  | `validate_memory_max_pinned` | `def validate_memory_max_pinned(cfg) -> None` | Validate that memory_max_pinned is at least 1. |
+|  | `validate_memory_max_events_per_session` | `def validate_memory_max_events_per_session(cfg) -> None` | Validate that memory_max_events_per_session is at least 1. |
 |  | `validate_diagnostics_encryption_key` | `def validate_diagnostics_encryption_key(cfg) -> None` | Validate encryption_key is a valid Fernet key when configured (empty = disabled). |
 |  | `validate_diagnostics_retention_days` | `def validate_diagnostics_retention_days(cfg) -> None` | Validate retention_days is an int (<= 0 disables purge). |
 |  | `validate_diagnostics_sensitive_fields` | `def validate_diagnostics_sensitive_fields(cfg) -> None` | Validate sensitive_fields is a frozenset of strings. |

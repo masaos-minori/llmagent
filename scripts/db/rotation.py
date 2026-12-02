@@ -2,7 +2,9 @@
 """scripts/db/rotation.py — Database rotation operations."""
 
 import logging
+import shutil
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 
 from db.config import DbConfig, format_timestamp, resolve_unique_path
@@ -24,6 +26,47 @@ def _resolve_archive_dir(maintenance: DbMaintenanceConfig) -> str:
     return maintenance.archive_dir
 
 
+SIDECAR_SUFFIXES = ("-wal", "-shm")
+
+
+def _existing_sidecars(db_path: Path) -> list[tuple[str, Path]]:
+    """Return the (suffix, path) pairs for the sidecars that exist before the open.
+
+    A sidecar this process creates during the open is not part of the archived
+    unit, so existence is resolved before the connection is opened.
+    """
+    return [
+        (suffix, Path(str(db_path) + suffix))
+        for suffix in SIDECAR_SUFFIXES
+        if Path(str(db_path) + suffix).exists()
+    ]
+
+
+def _archive_sidecars(
+    pre_open_sidecars: Sequence[tuple[str, Path]],
+    dest_dir: Path,
+    archive_stem: str,
+) -> list[Path]:
+    """Copy the sidecars that belong to the archived unit beside the archive copy.
+
+    Only sidecars that existed before the open are recorded, which is what keeps a
+    sidecar this process created from becoming part of the unit. Each copy keeps the
+    rotation naming pattern, so the archive and its sidecars are one recovery point
+    under the same stem. A missing sidecar is skipped: a failure to copy what still
+    exists is reported by the caller's failure path, and an already-consumed sidecar
+    has no content left to record.
+    """
+    recorded: list[Path] = []
+    for suffix, sidecar in pre_open_sidecars:
+        if not sidecar.exists():
+            logger.info("Sidecar consumed before recording, skipped: %s", sidecar)
+            continue
+        dest = dest_dir / f"{archive_stem}{suffix}"
+        shutil.copy2(sidecar, dest)
+        recorded.append(dest)
+    return recorded
+
+
 def _archive_db_file(
     db_path: Path,
     archive_dir: str | Path | None,
@@ -37,6 +80,10 @@ def _archive_db_file(
     domain integrity and identity checks before it is returned as a recovery
     point. A failing archive raises and is left in place for forensics
     (verified recovery points).
+
+    For the session domain the sidecars that existed before the open are recorded
+    beside the copy, so the archive is one unit rather than a copy plus separate
+    sidecar files.
 
     `maintenance` supplies the default archive directory when `archive_dir` is
     not given; the caller that owns the configuration builds it.
@@ -53,6 +100,8 @@ def _archive_db_file(
     ts = format_timestamp()
     dest = resolve_unique_path(dest_dir / f"{db_path.stem}_{ts}{db_path.suffix}")
 
+    pre_open_sidecars = _existing_sidecars(db_path)
+
     src = sqlite3.connect(str(db_path))
     dst = sqlite3.connect(str(dest))
     try:
@@ -62,6 +111,15 @@ def _archive_db_file(
         src.close()
 
     _verify_archive(dest, target)
+
+    # Only the session domain archives its sidecars as part of the unit; the other
+    # domains keep the archive-copy-only behavior they have today.
+    if target == "session":
+        recorded = _archive_sidecars(
+            pre_open_sidecars, dest_dir, dest.name.removesuffix(db_path.suffix)
+        )
+        if recorded:
+            logger.info("Session archive unit recorded: %s", [p.name for p in recorded])
 
     size = dest.stat().st_size
     logger.info("DB archived and verified: %s (%s bytes)", dest, size)

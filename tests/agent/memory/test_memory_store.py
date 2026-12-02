@@ -1,6 +1,7 @@
 """
 tests/test_memory_store.py
-Behavior-lock tests for MemoryStore (new memories / memories_fts schema).
+Behavior-lock tests for MemoryStore (new memories / memories_fts schema) and the canonical
+Episodic read path (episodic_events / episodic_events_fts / episodic_events_vec fixtures).
 
 SQLiteHelper is patched with _FakeSQLiteHelper backed by in-memory SQLite.
 """
@@ -24,7 +25,9 @@ from agent.memory.count_ops import (
     count_prunable,
     count_vec,
 )
+from agent.memory.enums import EventType
 from agent.memory.jsonl_store import _emit_change_event
+from agent.memory.models import EpisodicEvent
 from agent.memory.pin_ops import pin, unpin
 from agent.memory.store import MemoryStore
 from agent.memory.types import MemoryEntry
@@ -68,6 +71,47 @@ CREATE TABLE memory_links (
     src_id  TEXT NOT NULL REFERENCES memories(memory_id),
     dst_id  TEXT NOT NULL REFERENCES memories(memory_id),
     PRIMARY KEY (src_id, dst_id)
+);
+"""
+
+# Canonical Episodic shape, mirroring scripts/db/schema_sql.py. The legacy fixtures above stay
+# because the legacy read path is unchanged until the amem008 cutover, so both shapes coexist here.
+_CANONICAL_SCHEMA_SQL = """
+CREATE TABLE episodic_events (
+    event_id         TEXT PRIMARY KEY,
+    event_type       TEXT NOT NULL CHECK (event_type IN ('failure','resolution','review_finding','investigation_result','work_result','decision_history')),
+    resolution_state TEXT NOT NULL DEFAULT 'unresolved' CHECK (resolution_state IN ('unresolved','resolved','verified')),
+    repository       TEXT NOT NULL DEFAULT '',
+    branch           TEXT NOT NULL DEFAULT '',
+    session_id       INTEGER,
+    turn_id          TEXT,
+    tool_call_id     TEXT,
+    content          TEXT NOT NULL,
+    summary          TEXT NOT NULL DEFAULT '',
+    entities         TEXT NOT NULL DEFAULT '[]',
+    recurrence       INTEGER NOT NULL DEFAULT 1,
+    importance       REAL NOT NULL DEFAULT 0.5,
+    event_time       TEXT,
+    created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE VIRTUAL TABLE episodic_events_fts USING fts5(
+    event_id UNINDEXED,
+    content,
+    summary,
+    entities,
+    tokenize = 'unicode61'
+);
+CREATE TABLE episodic_events_vec (
+    event_id TEXT PRIMARY KEY,
+    embedding BLOB
+);
+CREATE TABLE episodic_relations (
+    source_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+    target_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+    relation_type    TEXT NOT NULL CHECK (relation_type IN ('duplicate_of','resolution_of','evidence_of')),
+    created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (source_event_id, target_event_id)
 );
 """
 
@@ -183,6 +227,7 @@ class _FakeSQLiteHelper:
 def db_conn() -> Generator[sqlite3.Connection]:
     conn = sqlite3.connect(":memory:")
     conn.executescript(_SCHEMA_SQL)
+    conn.executescript(_CANONICAL_SCHEMA_SQL)
     conn.commit()
     yield conn
     conn.close()
@@ -831,6 +876,128 @@ class TestGetById:
 
     def test_returns_none_when_not_found(self, store: MemoryStore) -> None:
         assert store.get_by_id("nonexistent") is None
+
+
+# ── get_event() / search_events() ─────────────────────────────────────────────
+
+
+def _insert_event(
+    db_conn: sqlite3.Connection,
+    event_id: str,
+    *,
+    event_type: str = "failure",
+    content: str = "the run failed with a traceback in the worker loop",
+    repository: str = "repo-a",
+    branch: str = "main",
+    session_id: int | None = 7,
+    entities: str = '["db"]',
+) -> None:
+    """Insert one canonical event row on the read path's fixture, without the write row."""
+    db_conn.execute(
+        "INSERT INTO episodic_events (event_id, event_type, content, repository, branch,"
+        " session_id, entities) VALUES (?,?,?,?,?,?,?)",
+        (event_id, event_type, content, repository, branch, session_id, entities),
+    )
+    db_conn.commit()
+
+
+class TestCanonicalRead:
+    """The store's canonical read path returns the canonical DTO (REQ-007).
+
+    The legacy read path is asserted beside it, because `_MEMORY_COLUMNS` is not reinterpreted as
+    the canonical column set and the legacy callers continue to resolve until the amem008 cutover.
+    """
+
+    def test_get_event_returns_the_canonical_dto(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        _insert_event(db_conn, "ev-1")
+        event = store.get_event("ev-1")
+        assert isinstance(event, EpisodicEvent)
+        assert event.event_id == "ev-1"
+        assert event.event_type is EventType.FAILURE
+        assert event.entities == ["db"]
+
+    def test_get_event_returns_none_when_not_found(self, store: MemoryStore) -> None:
+        assert store.get_event("nonexistent") is None
+
+    def test_search_events_returns_canonical_dtos(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        _insert_event(db_conn, "ev-1")
+        _insert_event(db_conn, "ev-2", event_type="resolution")
+        hits = store.search_events(repository="repo-a", branch="main")
+        assert all(isinstance(h, EpisodicEvent) for h in hits)
+        assert {h.event_id for h in hits} == {"ev-1", "ev-2"}
+
+    def test_repository_and_branch_are_hard_filters(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        """An event from another repository or branch is not returned, and the legacy permissive
+        empty-value fallback is not inherited by the canonical read."""
+        _insert_event(db_conn, "ev-keep")
+        _insert_event(db_conn, "ev-other-repo", repository="repo-b")
+        _insert_event(db_conn, "ev-other-branch", branch="release")
+        _insert_event(db_conn, "ev-unscoped", repository="", branch="")
+        hits = store.search_events(repository="repo-a", branch="main")
+        assert {h.event_id for h in hits} == {"ev-keep"}
+
+    def test_current_session_is_excluded(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        _insert_event(db_conn, "ev-other-session", session_id=8)
+        _insert_event(db_conn, "ev-current-session", session_id=7)
+        hits = store.search_events(
+            repository="repo-a", branch="main", exclude_session_id=7
+        )
+        assert {h.event_id for h in hits} == {"ev-other-session"}
+
+    def test_legacy_read_path_still_returns_the_legacy_shape(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        add(_make_entry(memory_id="legacy-1"), db_config=MIN_DB_CONFIG)
+        legacy = store.get_by_id("legacy-1")
+        assert isinstance(legacy, MemoryEntry)
+        canonical_fields = {f.name for f in dataclasses.fields(EpisodicEvent)}
+        assert "memory_id" not in canonical_fields
+        assert "pinned" not in canonical_fields
+
+    def test_rebuild_leaves_the_canonical_rows_untouched(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        """The rebuild path is not extended to the canonical rows, so a rebuild run changes only the
+        legacy indexes it measures and the canonical read still resolves afterwards."""
+        _insert_event(db_conn, "ev-1")
+        db_conn.execute(
+            "INSERT INTO episodic_events_fts (event_id, content, summary, entities) VALUES (?,?,?,?)",
+            (
+                "ev-1",
+                "the run failed with a traceback in the worker loop",
+                "",
+                '["db"]',
+            ),
+        )
+        db_conn.execute(
+            "INSERT INTO episodic_events_vec (event_id, embedding) VALUES (?,NULL)",
+            ("ev-1",),
+        )
+        db_conn.commit()
+
+        result = store.rebuild()
+        assert result.verified is True
+        assert (
+            int(db_conn.execute("SELECT COUNT(*) FROM episodic_events").fetchone()[0])
+            == 1
+        )
+        assert (
+            int(
+                db_conn.execute("SELECT COUNT(*) FROM episodic_events_fts").fetchone()[
+                    0
+                ]
+            )
+            == 1
+        )
+        assert store.get_event("ev-1") is not None
 
 
 # ── concurrent upsert() ──────────────────────────────────────────────────────

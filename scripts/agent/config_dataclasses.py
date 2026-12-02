@@ -240,6 +240,8 @@ class MemoryConfig:
     memory_recency_days: float = 7.0
     # When true, reject non-local embed_url — local-only safety mode
     memory_local_only: bool = False
+    # Canonical per-session event limit (amem003 REQ-004)
+    memory_max_events_per_session: int = 20
 
     def __post_init__(self) -> None:
         """Validate memory configuration fields after initialization."""

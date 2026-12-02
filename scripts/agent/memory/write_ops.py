@@ -9,9 +9,16 @@ from db.config import DbConfig
 from db.helper import SQLiteHelper
 from shared.json_utils import dumps, now_iso
 
+from agent.memory.enums import RelationType
+from agent.memory.exceptions import MemoryConsistencyError
 from agent.memory.mapper import _floats_to_blob, _stamp_entry
-from agent.memory.models import MemoryMaintenanceResult
-from agent.memory.sql_constants import _INSERT_SQL, _UPSERT_SQL
+from agent.memory.models import EpisodicEvent, MemoryMaintenanceResult
+from agent.memory.sql_constants import (
+    _EPISODIC_UPSERT_SQL,
+    _INSERT_SQL,
+    _RELATION_INSERT_SQL,
+    _UPSERT_SQL,
+)
 from agent.memory.types import MemoryEntry
 
 logger = logging.getLogger(__name__)
@@ -175,6 +182,131 @@ def _delete_run(db: SQLiteHelper, memory_id: str) -> MemoryMaintenanceResult:
     if verified:
         _emit_delete_event(memory_id)
     return result
+
+
+def _build_event_params(event: EpisodicEvent) -> tuple[object, ...]:
+    """Return the param tuple for a canonical event INSERT statement."""
+    return (
+        event.event_id,
+        event.event_type.value,
+        event.resolution_state.value,
+        event.repository,
+        event.branch,
+        event.session_id,
+        event.turn_id,
+        event.tool_call_id,
+        event.content,
+        event.summary,
+        dumps(event.entities),
+        event.recurrence,
+        event.importance,
+        event.event_time,
+        event.created_at,
+        event.updated_at,
+    )
+
+
+def save_event(
+    event: EpisodicEvent,
+    embedding: list[float] | None = None,
+    embed_dim: int | None = None,
+    *,
+    db_config: DbConfig,
+    db: SQLiteHelper | None = None,
+) -> None:
+    """Insert or replace one canonical event and sync its required FTS entry.
+
+    The Vector entry is optional: without an embedding the FTS-only event is still saved.
+    Uses BEGIN IMMEDIATE for atomicity across episodic_events + episodic_events_fts, matching
+    the legacy entry path, and the postcondition is measured on the canonical tables.
+    """
+    if db is not None:
+        _insert_event(db, event, embedding, embed_dim)
+        return
+    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
+        with own.begin_immediate():
+            _insert_event(own, event, embedding, embed_dim)
+    logger.debug("write_ops.save_event event_id=%r", event.event_id)
+
+
+def _insert_event(
+    db: SQLiteHelper,
+    event: EpisodicEvent,
+    embedding: list[float] | None,
+    embed_dim: int | None,
+) -> None:
+    """Run one event's statements on the caller's connection inside its transaction."""
+    db.execute(_EPISODIC_UPSERT_SQL, _build_event_params(event))
+    # FTS5 has no upsert, so the required entry is synced the same way the legacy path syncs it.
+    db.execute("DELETE FROM episodic_events_fts WHERE event_id = ?", (event.event_id,))
+    db.execute(
+        "INSERT INTO episodic_events_fts (event_id, content, summary, entities) VALUES (?,?,?,?)",
+        (event.event_id, event.content, event.summary, dumps(event.entities)),
+    )
+    if embedding is not None:
+        db.execute(
+            "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)",
+            (event.event_id, _floats_to_blob(embedding, embed_dim)),
+        )
+    if not _event_postcondition(db, event.event_id):
+        raise MemoryConsistencyError(
+            f"event {event.event_id} is not in episodic_events after the write"
+        )
+
+
+def _event_postcondition(db: SQLiteHelper, event_id: str) -> bool:
+    """Measure the committed state for the canonical row the save reported as written."""
+    rows = db.fetchall(
+        "SELECT COUNT(*) FROM episodic_events WHERE event_id = ?", (event_id,)
+    )
+    return bool(rows) and int(rows[0][0]) == 1
+
+
+def write_relation(
+    source_event_id: str,
+    target_event_id: str,
+    relation_type: RelationType,
+    *,
+    db_config: DbConfig,
+    db: SQLiteHelper | None = None,
+) -> None:
+    """Record one canonical relation between two events.
+
+    A failure raises MemoryConsistencyError with the relation kind and the pair, so the caller
+    reports a relation failure without inspecting the database. The event row is not part of the
+    transaction, so a relation failure does not roll back the event (REQ-008).
+    """
+    params = (source_event_id, target_event_id, relation_type.value, now_iso())
+    try:
+        if db is not None:
+            db.execute(_RELATION_INSERT_SQL, params)
+        else:
+            with SQLiteHelper("session", db_config=db_config).open(
+                write_mode=True
+            ) as own:
+                with own.begin_immediate():
+                    own.execute(_RELATION_INSERT_SQL, params)
+    except sqlite3.Error as exc:
+        raise MemoryConsistencyError(
+            f"relation write failed ({relation_type.value}): "
+            f"{source_event_id} -> {target_event_id}: {exc}"
+        ) from exc
+
+
+def increment_recurrence(
+    event_id: str,
+    *,
+    db_config: DbConfig,
+    db: SQLiteHelper | None = None,
+) -> None:
+    """Increment the recurrence counter of one canonical event."""
+    sql = "UPDATE episodic_events SET recurrence = recurrence + 1 WHERE event_id = ?"
+    if db is not None:
+        db.execute(sql, (event_id,))
+        return
+    with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as own:
+        with own.begin_immediate():
+            own.execute(sql, (event_id,))
 
 
 def _postcondition(db: SQLiteHelper, memory_id: str) -> bool:

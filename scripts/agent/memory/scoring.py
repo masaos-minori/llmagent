@@ -1,22 +1,35 @@
-"""scripts/agent/memory/scoring.py — Memory entry scoring functions for FTS5 search results."""
+"""scripts/agent/memory/scoring.py — Canonical event scoring functions for FTS5 search results."""
 
 from __future__ import annotations
 
 import datetime
+import re
 
-from agent.memory.enums import MemoryType
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
+from agent.memory.models import EpisodicHit
 from agent.memory.types import MemoryEntry
 
 # Boost amounts
-_PIN_BOOST = 0.3
-_IMPORTANCE_BOOST_SCALE = 0.5  # importance (0–1) x scale
-_RECENCY_MAX_BOOST = 0.2  # applied to entries within 7 days
+_RESOLUTION_BOOST = 0.15
+_RECURRENCE_BOOST = 0.05
+_RECENCY_MAX_BOOST = (
+    0.2  # applied to entries within 7 days; also the cap for the recurrence factor
+)
 _CONTEXT_MATCH_BOOST = 0.1
 
 # Seconds per day
 _SECS_PER_DAY = 86_400.0
 _RECENCY_DAYS = 7.0
+
+# Query terms that make an unresolved failure relevant to the current query. The ASCII terms are
+# matched at word boundaries; the Japanese terms are matched as substrings, which is the same rule the
+# extraction row records for its evidence groups.
+_QUERY_INTENT_PATTERN = re.compile(
+    r"\b(?:failure|failed|error|bug|broke|traceback|resolution|resolved|fix|fixed|workaround)\b"
+    r"|失败|不具合|エラー|解決|修正",
+    re.IGNORECASE,
+)
 
 
 def recency_boost(created_at: str, recency_days: float = _RECENCY_DAYS) -> float:
@@ -47,32 +60,47 @@ def context_boost(
 
 def score(
     bm25_rank: float,
-    entry: MemoryEntry,
+    hit: EpisodicHit,
     project: str,
     repo: str,
     recency_days: float = _RECENCY_DAYS,
     branch: str = "",
+    query: str = "",
 ) -> float:
-    """Combined score; higher is better.
+    """Combined score for one canonical event; higher is better.
 
     Scoring formula:
-      score = -bm25_rank                  # BM25 from FTS5 (negative = higher is better)
-            + importance_boost             # 0.0–0.5 based on entry.importance
-            + pin_boost                    # 0.3 when pinned
-            + recency_decay                # 0.0–0.2 based on age (newer = higher)
-            + context_match                # 0.1 when project/repo match
+      score = -bm25_rank            # relevance: BM25 from FTS5 (negative = higher is better)
+            + resolution_factor     # 0.15 when resolved or verified, and when an unresolved failure
+                                    # is relevant to the query
+            + recurrence_factor     # 0.05 per occurrence, capped at 0.2
+            + recency_factor        # 0.0–0.2 based on event_time age (newer = higher)
+            + context_factor        # 0.1 for repository match, 0.15 for branch match
 
-    semantic  : importance_weight = 1.0, recency_weight = 0.5
-    episodic  : importance_weight = 0.5, recency_weight = 1.0
+    `project` has no canonical field to compare against, so it stays only as the argument the caller
+    passes; the canonical context factor reads repository and branch. An empty event_time contributes
+    no recency factor rather than raising, because the recency helper keeps its unchanged contract.
     """
-    importance_w = 1.0 if entry.memory_type == MemoryType.SEMANTIC else 0.5
-    recency_w = 0.5 if entry.memory_type == MemoryType.SEMANTIC else 1.0
+    event = hit.event
 
-    score: float = (
-        -bm25_rank  # FTS5 rank is negative (lower magnitude = better match)
-        + importance_w * entry.importance * _IMPORTANCE_BOOST_SCALE
-        + (_PIN_BOOST if entry.pinned else 0.0)
-        + recency_w * recency_boost(entry.created_at, recency_days)
-        + context_boost(entry, project, repo, branch)
-    )
-    return score
+    resolution = 0.0
+    if event.resolution_state in (ResolutionState.RESOLVED, ResolutionState.VERIFIED):
+        resolution = _RESOLUTION_BOOST
+    elif (
+        event.event_type == EventType.FAILURE
+        and event.resolution_state == ResolutionState.UNRESOLVED
+        and _QUERY_INTENT_PATTERN.search(query)
+    ):
+        resolution = _RESOLUTION_BOOST
+
+    recurrence = min(event.recurrence * _RECURRENCE_BOOST, _RECENCY_MAX_BOOST)
+
+    context = 0.0
+    if branch and event.branch == branch:
+        context = _CONTEXT_MATCH_BOOST + 0.05
+    elif repo and event.repository == repo:
+        context = _CONTEXT_MATCH_BOOST
+
+    recency = recency_boost(event.event_time, recency_days) if event.event_time else 0.0
+
+    return -bm25_rank + resolution + recurrence + recency + context

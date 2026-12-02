@@ -23,6 +23,7 @@ the module skips when /opt/llm has no pyproject.toml.
 import hashlib
 import os
 import pathlib
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -37,6 +38,8 @@ from db.schema_sql import (
 from db.store_protocols import get_embedding_dims
 from eventbus.db_tools import schema_sql as eventbus_schema_sql
 from shared.mcp_dedup_schema import _USER_VERSION
+
+from tools.check_db_separation import TABLE_OWNERSHIP
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _INIT_DB = _REPO_ROOT / "deploy" / "init_db.sh"
@@ -162,6 +165,21 @@ def _provision_canonical_vec_db(name: str, path: pathlib.Path) -> None:
                 "INSERT INTO memories (memory_id, memory_type, content) "
                 "VALUES ('m1', 'semantic', 'mem content')"
             )
+            # Canonical seed: one event with its required FTS entry and one relation that
+            # resolves to it, so the additive shape is exercised by the fixture, not only
+            # declared by the DDL. The legacy link insertion stays.
+            helper.execute(
+                "INSERT INTO episodic_events (event_id, event_type, content) "
+                "VALUES ('e1', 'failure', 'event content')"
+            )
+            helper.execute(
+                "INSERT INTO episodic_events_fts (event_id, content, summary, entities) "
+                "VALUES ('e1', 'event content', 'event summary', '[]')",
+            )
+            helper.execute(
+                "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type) "
+                "VALUES ('e1', 'e1', 'duplicate_of')"
+            )
             helper.execute(
                 "INSERT INTO memory_links (src_id, dst_id) VALUES ('m1', 'm1')"
             )
@@ -276,6 +294,28 @@ def _hash(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _ddl_table_names(ddl: str) -> set[str]:
+    """Table names a DDL text declares, virtual tables included."""
+    return {
+        match.group(1)
+        for match in re.finditer(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)", ddl)
+    }
+
+
+def _expectation_names(target: str) -> set[str]:
+    """Table names the deploy script's expectation comment declares for one database."""
+    lines = _INIT_DB.read_text(encoding="utf-8").splitlines()
+    for index, line in enumerate(lines):
+        if f'{target}.sqlite" ".tables"' in line:
+            match = re.search(r":\s*(.+)$", lines[index + 1])
+            if match is None:
+                raise AssertionError(
+                    f"no name list in the expectation comment for {target}"
+                )
+            return set(match.group(1).split())
+    raise AssertionError(f"init_db.sh declares no expectation comment for {target}")
+
+
 def _provision_all_canonical(db_dir: pathlib.Path) -> None:
     _provision_canonical_eventbus(db_dir / "eventbus.sqlite")
     _provision_workflow(db_dir / "workflow.sqlite")
@@ -292,6 +332,18 @@ def test_fingerprint_gate_passes_on_canonical_databases(tmp_path: pathlib.Path) 
     assert result.returncode == 0, result.stderr
     assert _BANNER in result.stdout
     assert _FINGERPRINT_OK in result.stdout
+
+
+def test_session_expectation_line_lists_the_names_the_ddl_declares() -> None:
+    """The session expectation comment lists every table the session DDL declares, so the
+    pre-deploy expectation names the canonical shape through the DDL source instead of inventing
+    names, and the shape it names is the same one the ownership inventory registers. The shape is
+    additive, so the legacy names stay in the expectation too. The comment's extra name for a
+    table the DDL does not declare is outside this assertion's scope."""
+    declared = _ddl_table_names(build_session_schema_sql(get_embedding_dims()))
+    names = _expectation_names("session")
+    assert TABLE_OWNERSHIP["session"] == declared
+    assert declared <= names
 
 
 @pytest.mark.parametrize("marker", ["schema_migrations", "workflow_schema_version"])

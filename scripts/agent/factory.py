@@ -192,6 +192,7 @@ def _build_memory_services(
         EmbeddingClientConfig,
     )
     from agent.memory.enums import DedupPolicy  # lazy
+    from agent.memory.extract import ExtractionPolicy  # lazy
     from agent.memory.ingestion import (  # lazy
         MemoryIngestionService,
     )
@@ -228,6 +229,7 @@ def _build_memory_services(
         embed_client,
         ctx,
         DedupPolicy,
+        ExtractionPolicy,
         MemoryIngestionService,
         branch=_branch,
     )
@@ -308,11 +310,15 @@ def _build_ingestion_service[T](
     embed_client: EmbeddingClient,
     ctx: AgentContext,
     dedup_cls: type,
+    extraction_cls: type,
     service_cls: type[T],
     branch: str = "",
 ) -> T:
     """Build and return the memory ingestion service."""
     dedup_policy = dedup_cls(threshold=ctx.cfg.memory.memory_dedup_threshold)
+    extraction_policy = extraction_cls(
+        max_events_per_session=ctx.cfg.memory.memory_max_events_per_session
+    )
     ctor = cast("Callable[..., T]", service_cls)
     return ctor(
         store=store,
@@ -323,6 +329,7 @@ def _build_ingestion_service[T](
         max_content_chars=ctx.cfg.memory.memory_max_content_chars,
         branch=branch,
         db_config=ctx.cfg.db,
+        extraction_policy=extraction_policy,
     )
 
 

@@ -4,6 +4,9 @@ The schema is created through a default-opened ``SQLiteHelper("session")`` so th
 tests fail when the session default stops loading sqlite-vec. Unit tests elsewhere
 model ``memories_vec`` as a plain table, which hides vec0 behavior. The interrupted
 rebuild case asserts the rollback against this real table, so it cannot be modeled.
+
+The retrieval cases read the canonical tables, since that is the table the retriever
+searches; the write, count, and rebuild cases stay on the legacy entry path.
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ from unittest.mock import patch
 
 import pytest
 from agent.memory import count_ops, write_ops
+from agent.memory.enums import EventType
+from agent.memory.models import EpisodicEvent
 from agent.memory.retriever import HybridRetriever, VectorRetriever
 from agent.memory.store import MemoryStore
 from agent.memory.types import MemoryEntry, MemoryQuery, MemoryType, SourceType
@@ -57,6 +62,37 @@ def _entry(memory_id: str, memory_type: MemoryType, branch: str) -> MemoryEntry:
         content=f"alpha beta {memory_id}",
         summary=f"summary {memory_id}",
     )
+
+
+def _event(event_id: str, branch: str) -> EpisodicEvent:
+    """Build one canonical event with the same content shape as `_entry`."""
+    return EpisodicEvent(
+        event_id=event_id,
+        event_type=EventType.FAILURE,
+        content=f"alpha beta {event_id}",
+        summary=f"summary {event_id}",
+        branch=branch,
+    )
+
+
+def _seed_canonical(cfg: DbConfig) -> None:
+    """Seed the canonical event table and its Vector entry."""
+    write_ops.save_event(
+        _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
+    )
+    write_ops.save_event(
+        _event("m2", "dev"), [0.9, 0.8, 0.7, 0.6], _DIMS, db_config=cfg
+    )
+    write_ops.save_event(
+        _event("m3", "main"), [0.2, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
+    )
+
+
+def _count_canonical_vec(cfg: DbConfig) -> int:
+    """Count rows in the canonical Vector table, the table the retriever searches."""
+    with SQLiteHelper("session", db_config=cfg).open() as db:
+        rows = db.fetchall("SELECT COUNT(*) FROM episodic_events_vec")
+    return int(rows[0][0])
 
 
 @pytest.fixture
@@ -106,23 +142,14 @@ def test_add_and_count_vec(vec_session_db: DbConfig) -> None:
 
 
 def test_upsert_replaces_vec_row(vec_session_db: DbConfig) -> None:
-    write_ops.add(
-        _entry("m1", MemoryType.SEMANTIC, "main"),
-        [0.1, 0.2, 0.3, 0.4],
-        _DIMS,
-        db_config=vec_session_db,
-    )
-    write_ops.upsert(
-        _entry("m1", MemoryType.SEMANTIC, "main"),
-        [0.9, 0.9, 0.9, 0.9],
-        _DIMS,
-        db_config=vec_session_db,
-    )
-    assert count_ops.count_vec(db_config=vec_session_db) == 1
+    event = _event("m1", "main")
+    write_ops.save_event(event, [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=vec_session_db)
+    write_ops.save_event(event, [0.9, 0.9, 0.9, 0.9], _DIMS, db_config=vec_session_db)
+    assert _count_canonical_vec(vec_session_db) == 1
     hits = VectorRetriever(db_config=vec_session_db).knn_search(
-        [0.9, 0.9, 0.9, 0.9], None, 5
+        [0.9, 0.9, 0.9, 0.9], None, 5, branch="main"
     )
-    assert [h.entry.memory_id for h in hits] == ["m1"]
+    assert [h.event.event_id for h in hits] == ["m1"]
     assert hits[0].score == pytest.approx(0.0, abs=1e-5)
 
 
@@ -141,22 +168,25 @@ def test_delete_removes_vec_row(vec_session_db: DbConfig) -> None:
 
 
 def test_knn_search_returns_nearest_with_filters(vec_session_db: DbConfig) -> None:
-    _seed(vec_session_db)
+    _seed_canonical(vec_session_db)
     retriever = VectorRetriever(db_config=vec_session_db)
     query = [0.1, 0.2, 0.3, 0.4]
-    nearest = retriever.knn_search(query, None, 5)
-    assert [h.entry.memory_id for h in nearest] == ["m1", "m3", "m2"]
-    by_type = retriever.knn_search(query, "semantic", 5)
-    assert [h.entry.memory_id for h in by_type] == ["m1", "m3"]
-    # The branch filter keeps entries on the branch or with an empty branch.
-    by_branch = retriever.knn_search(query, None, 5, branch="main")
-    assert [h.entry.memory_id for h in by_branch] == ["m1"]
+    nearest = retriever.knn_search(query, None, 5, branch="main")
+    assert [h.event.event_id for h in nearest] == ["m1", "m3"]
+    # The canonical path does not apply a type filter: the argument is accepted and not used.
+    by_type = retriever.knn_search(query, "semantic", 5, branch="main")
+    assert [h.event.event_id for h in by_type] == ["m1", "m3"]
+    # A hard branch filter returns only the row carrying the caller's branch.
+    by_branch = retriever.knn_search(query, None, 5, branch="dev")
+    assert [h.event.event_id for h in by_branch] == ["m2"]
 
 
 def test_hybrid_search_reports_hybrid_mode(vec_session_db: DbConfig) -> None:
-    _seed(vec_session_db)
+    _seed_canonical(vec_session_db)
     retriever = HybridRetriever(db_config=vec_session_db)
-    hits = retriever.search(MemoryQuery(query="alpha"), embedding=[0.1, 0.2, 0.3, 0.4])
+    hits = retriever.search(
+        MemoryQuery(query="alpha"), embedding=[0.1, 0.2, 0.3, 0.4], branch="main"
+    )
     assert retriever.last_retrieval_mode == "hybrid"
     assert hits
 

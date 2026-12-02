@@ -64,6 +64,21 @@ entries:
   summary: Modes for retrieving memory entries.
 - file: scripts/agent/memory/enums.py
   kind: class
+  name: EventType
+  signature: class EventType
+  summary: Canonical episodic event types.
+- file: scripts/agent/memory/enums.py
+  kind: class
+  name: ResolutionState
+  signature: class ResolutionState
+  summary: Canonical episodic resolution states.
+- file: scripts/agent/memory/enums.py
+  kind: class
+  name: RelationType
+  signature: class RelationType
+  summary: Canonical episodic relation types.
+- file: scripts/agent/memory/enums.py
+  kind: class
   name: ExtractionDecision
   signature: class ExtractionDecision
   summary: Decisions made during memory extraction.
@@ -131,8 +146,8 @@ entries:
   kind: function
   name: extract_memories
   signature: def extract_memories(history, session_id, turn_id, project, repo, branch,
-    max_content_chars, policy) -> list[MemoryEntry]
-  summary: Extract MemoryEntry candidates from a conversation history list.
+    max_content_chars, policy, tool_call_id) -> list[EpisodicEvent]
+  summary: Extract canonical episodic events from a conversation history list.
 - file: scripts/agent/memory/fts_query.py
   kind: function
   name: build_fts_query
@@ -170,6 +185,21 @@ entries:
   name: row_to_entry
   signature: def row_to_entry(row) -> MemoryEntry
   summary: Convert a sqlite3.Row or dict to MemoryEntry.
+- file: scripts/agent/memory/mapper.py
+  kind: function
+  name: row_to_event
+  signature: def row_to_event(row) -> EpisodicEvent
+  summary: Convert a canonical episodic_events sqlite3.Row or dict to EpisodicEvent.
+- file: scripts/agent/memory/models.py
+  kind: class
+  name: EpisodicEvent
+  signature: class EpisodicEvent
+  summary: One canonical Episodic event row as a frozen DTO.
+- file: scripts/agent/memory/models.py
+  kind: class
+  name: EpisodicHit
+  signature: class EpisodicHit
+  summary: 'One ranked canonical retrieval result: the event DTO and its score.'
 - file: scripts/agent/memory/models.py
   kind: class
   name: HistoryMessage
@@ -231,12 +261,12 @@ entries:
   kind: class
   name: FtsRetriever
   signature: class FtsRetriever
-  summary: FTS5 BM25 search with importance / pin / recency rescoring.
+  summary: FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring.
 - file: scripts/agent/memory/retriever.py
   kind: class
   name: VectorRetriever
   signature: class VectorRetriever
-  summary: KNN search on memories_vec using sqlite-vec extension.
+  summary: KNN search on episodic_events_vec using the sqlite-vec extension.
 - file: scripts/agent/memory/retriever.py
   kind: class
   name: HybridRetriever
@@ -245,7 +275,7 @@ entries:
 - file: scripts/agent/memory/rrf.py
   kind: function
   name: rrf_merge
-  signature: def rrf_merge(hit_lists, k) -> list[MemoryHit]
+  signature: def rrf_merge(hit_lists, k) -> list[EpisodicHit]
   summary: 'Reciprocal Rank Fusion: merge multiple ranked hit lists by rank position.'
 - file: scripts/agent/memory/scoring.py
   kind: function
@@ -260,8 +290,9 @@ entries:
 - file: scripts/agent/memory/scoring.py
   kind: function
   name: score
-  signature: def score(bm25_rank, entry, project, repo, recency_days, branch) -> float
-  summary: Combined score; higher is better.
+  signature: def score(bm25_rank, hit, project, repo, recency_days, branch, query)
+    -> float
+  summary: Combined score for one canonical event; higher is better.
 - file: scripts/agent/memory/services.py
   kind: class
   name: MemoryServices
@@ -287,6 +318,11 @@ entries:
   name: truncate_snippet
   signature: def truncate_snippet(text, max_length) -> TruncatedSnippet
   summary: Truncate *text* to *max_length* characters with an indicator suffix.
+- file: scripts/agent/memory/snippet_filter.py
+  kind: function
+  name: label_as_past_observation
+  signature: def label_as_past_observation(text) -> str
+  summary: Return *text* with the past-observation label applied as its prefix.
 - file: scripts/agent/memory/snippet_filter.py
   kind: function
   name: neutralize_snippet_text
@@ -342,6 +378,22 @@ entries:
   name: upsert
   signature: def upsert(entry, embedding, embed_dim, *, db_config, db) -> None
   summary: Insert or replace a MemoryEntry; updates updated_at.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: save_event
+  signature: def save_event(event, embedding, embed_dim, *, db_config, db) -> None
+  summary: Insert or replace one canonical event and sync its required FTS entry.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: write_relation
+  signature: def write_relation(source_event_id, target_event_id, relation_type, *,
+    db_config, db) -> None
+  summary: Record one canonical relation between two events.
+- file: scripts/agent/memory/write_ops.py
+  kind: function
+  name: increment_recurrence
+  signature: def increment_recurrence(event_id, *, db_config, db) -> None
+  summary: Increment the recurrence counter of one canonical event.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: delete

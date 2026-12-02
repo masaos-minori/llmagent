@@ -4,6 +4,8 @@ Behavior-lock tests for memory sub-services (MemoryInjectionService,
 MemoryIngestionService, EmbeddingClient).
 
 MemoryStore, HybridRetriever, and JsonlMemoryStore are MagicMock-patched.
+The ingestion tests cover the canonical pipeline: exact-hash dedup, the near-duplicate relation
+write, the recurrence increment, and no JSONL persistence.
 """
 
 from __future__ import annotations
@@ -14,13 +16,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
-from agent.memory.ingestion import DedupPolicy, MemoryIngestionService
+from agent.memory.enums import EventType, RelationType
+from agent.memory.extract import ExtractionPolicy
+from agent.memory.ingestion import (
+    DedupPolicy,
+    MemoryIngestionService,
+    _normalized_hash,
+)
 from agent.memory.injection import InjectionPolicy, MemoryInjectionService
 from agent.memory.jsonl_store import JsonlMemoryStore
-from agent.memory.models import HistoryMessage, MemorySnippet
+from agent.memory.models import (
+    EpisodicEvent,
+    EpisodicHit,
+    HistoryMessage,
+    MemorySnippet,
+)
 from agent.memory.retriever import HybridRetriever
+from agent.memory.snippet_filter import PAST_OBSERVATION_LABEL
 from agent.memory.store import MemoryStore
-from agent.memory.types import EmbeddingResult, MemoryEntry, MemoryHit
+from agent.memory.types import EmbeddingResult, MemoryEntry
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 
@@ -141,31 +155,28 @@ class TestOnSessionStart:
 
 
 class TestOnUserPrompt:
+    """The injection read path consumes canonical hits and labels them as past observation."""
+
     @pytest.mark.asyncio
     async def test_returns_snippets_for_matching_query(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc()
-        sem_entry = _make_entry(memory_type="semantic", content="policy X")
-        epi_entry = _make_entry(memory_type="episodic", content="fixed bug Y")
         mock_ret.search.side_effect = [
-            [MemoryHit(entry=sem_entry, score=1.0)],
-            [MemoryHit(entry=epi_entry, score=0.8)],
+            [_make_hit(content="policy X")],
+            [_make_hit(content="fixed bug Y", score=0.8)],
         ]
         mock_embed.fetch = AsyncMock(
             return_value=EmbeddingResult(success=False, error_kind="disabled")
         )
         snippets = await svc.on_user_prompt("some query", session_id=99)
         assert len(snippets) == 2
-        assert any("Semantic" in s.text for s in snippets)
-        assert any("Episodic" in s.text for s in snippets)
+        assert {s.source for s in snippets} == {"semantic", "episodic"}
+        assert all(s.text.startswith(PAST_OBSERVATION_LABEL) for s in snippets)
 
     @pytest.mark.asyncio
     async def test_redacts_pii_from_hit_snippet(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc()
-        sem_entry = _make_entry(
-            memory_type="semantic", content="Call me at 555-123-4567"
-        )
         mock_ret.search.side_effect = [
-            [MemoryHit(entry=sem_entry, score=1.0)],
+            [_make_hit(content="Call me at 555-123-4567")],
             [],
         ]
         mock_embed.fetch = AsyncMock(
@@ -179,9 +190,8 @@ class TestOnUserPrompt:
     @pytest.mark.asyncio
     async def test_truncates_hit_snippet_longer_than_max_length(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc(max_snippet_length=50)
-        sem_entry = _make_entry(memory_type="semantic", content="word " * 30)
         mock_ret.search.side_effect = [
-            [MemoryHit(entry=sem_entry, score=1.0)],
+            [_make_hit(content="word " * 30)],
             [],
         ]
         mock_embed.fetch = AsyncMock(
@@ -221,16 +231,12 @@ class TestOnUserPrompt:
     @pytest.mark.asyncio
     async def test_excludes_memories_from_current_session(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc()
-        same = _make_entry(memory_type="semantic", content="same origin", session_id=7)
-        other = _make_entry(
-            memory_type="semantic", content="other origin", session_id=8
-        )
-        deleted_source = _make_entry(
-            memory_type="episodic", content="deleted source", session_id=404
-        )
         mock_ret.search.side_effect = [
-            [MemoryHit(entry=same, score=1.0), MemoryHit(entry=other, score=0.9)],
-            [MemoryHit(entry=deleted_source, score=0.8)],
+            [
+                _make_hit(content="same origin", session_id=7),
+                _make_hit(content="other origin", session_id=8, score=0.9),
+            ],
+            [_make_hit(content="deleted source", session_id=404, score=0.8)],
         ]
         mock_embed.fetch = AsyncMock(
             return_value=EmbeddingResult(success=False, error_kind="disabled")
@@ -244,8 +250,7 @@ class TestOnUserPrompt:
     @pytest.mark.asyncio
     async def test_keeps_all_memories_when_session_id_unknown(self) -> None:
         svc, mock_ret, mock_embed = _make_injection_svc()
-        entry = _make_entry(memory_type="semantic", content="kept", session_id=7)
-        mock_ret.search.side_effect = [[MemoryHit(entry=entry, score=1.0)], []]
+        mock_ret.search.side_effect = [[_make_hit(content="kept", session_id=7)], []]
         mock_embed.fetch = AsyncMock(
             return_value=EmbeddingResult(success=False, error_kind="disabled")
         )
@@ -257,6 +262,8 @@ class TestOnUserPrompt:
 
 
 class TestOnSessionStop:
+    """The session-end pipeline processes the canonical DTO the extraction row returns."""
+
     @pytest.mark.asyncio
     async def test_calls_extract_and_persists(self) -> None:
         svc, mock_store, _, mock_jsonl = _make_ingestion_svc()
@@ -274,17 +281,22 @@ class TestOnSessionStop:
                 ),
             ),
         ]
-        with patch("agent.memory.ingestion.write_upsert") as mock_write:
+        with patch("agent.memory.ingestion.save_event") as mock_save:
             await svc.on_session_stop(session_id=1, history=history)
-        assert mock_write.called or mock_jsonl.write.called
+        assert mock_save.called
+        assert isinstance(mock_save.call_args[0][0], EpisodicEvent)
 
     @pytest.mark.asyncio
     async def test_no_op_on_short_history(self) -> None:
         svc, mock_store, _, mock_jsonl = _make_ingestion_svc()
         history: list[HistoryMessage] = [HistoryMessage(role="user", content="hi")]
-        with patch("agent.memory.ingestion.write_upsert") as mock_write:
+        with (
+            patch("agent.memory.ingestion.write_upsert") as mock_write,
+            patch("agent.memory.ingestion.save_event") as mock_save,
+        ):
             await svc.on_session_stop(session_id=1, history=history)
         mock_write.assert_not_called()
+        mock_save.assert_not_called()
         mock_jsonl.write.assert_not_called()
 
     @pytest.mark.asyncio
@@ -305,7 +317,7 @@ class TestOnSessionStop:
             ),
         ]
         with patch(
-            "agent.memory.ingestion.write_upsert", side_effect=Exception("db error")
+            "agent.memory.ingestion.save_event", side_effect=Exception("db error")
         ):
             with pytest.raises(Exception, match="db error"):
                 await svc.on_session_stop(session_id=1, history=history)
@@ -379,14 +391,11 @@ class TestEmbeddingInOnSessionStop:
                 ),
             ),
         ]
-        with patch("agent.memory.ingestion.write_upsert") as mock_write:
+        with patch("agent.memory.ingestion.save_event") as mock_save:
             await svc.on_session_stop(session_id=1, history=history)
 
-        if mock_write.called:
-            call_args = mock_write.call_args_list[0]
-            assert call_args.kwargs.get("embedding") == fake_embedding or (
-                len(call_args.args) >= 2 and call_args.args[1] == fake_embedding
-            )
+        assert mock_save.called
+        assert mock_save.call_args.kwargs.get("embedding") == fake_embedding
 
     @pytest.mark.asyncio
     async def test_no_entry_when_embed_fails(self) -> None:
@@ -418,8 +427,12 @@ class TestEmbeddingInOnSessionStop:
                 ),
             ),
         ]
-        with patch("agent.memory.ingestion.write_upsert"):
+        with patch("agent.memory.ingestion.save_event") as mock_save:
             await svc.on_session_stop(session_id=1, history=history)
+
+        # The FTS-only fallback still persists the event without an embedding.
+        assert mock_save.called
+        assert mock_save.call_args.kwargs.get("embedding") is None
 
 
 # ── EmbeddingClient: timeout and circuit breaker ─────────────────────────────
@@ -625,6 +638,12 @@ class TestEmbeddingClientTimeout:
 
 
 class TestIngestionDedup:
+    """The similarity-threshold decision, driven on the legacy entry path.
+
+    The canonical path persists and links instead of discarding, so the threshold decision is asserted
+    through the unchanged legacy helpers here.
+    """
+
     @pytest.mark.asyncio
     async def test_skip_new_skips_when_near_duplicate(self) -> None:
         """SKIP_NEW dedup policy prevents persisting when near-duplicate exists."""
@@ -634,10 +653,10 @@ class TestIngestionDedup:
         mock_jsonl = MagicMock(spec=JsonlMemoryStore)
 
         fake_embedding = [0.1, 0.2, 0.3]
-        near_dup = dataclasses.replace(_make_entry(), memory_id="existing-id")
+        near_dup = dataclasses.replace(_make_event(), event_id="existing-id")
         # Distance 0.1 < threshold 0.3 → near-duplicate
         mock_retriever.knn_search.return_value = [
-            MemoryHit(entry=near_dup, score=-0.1),
+            EpisodicHit(event=near_dup, score=-0.1),
         ]
 
         svc = MemoryIngestionService(
@@ -654,18 +673,8 @@ class TestIngestionDedup:
             return_value=EmbeddingResult(success=True, embedding=fake_embedding)
         )
 
-        history: list[HistoryMessage] = [
-            HistoryMessage(role="user", content="What is the rule?"),
-            HistoryMessage(
-                role="assistant",
-                content=(
-                    "Always follow the policy and constraint established "
-                    "by the team. This is a decided rule everyone must comply with."
-                ),
-            ),
-        ]
         with patch("agent.memory.ingestion.write_upsert") as mock_write:
-            await svc.on_session_stop(session_id=1, history=history)
+            await svc._persist_entry_with_dedup(_make_entry())
         mock_write.assert_not_called()
 
     @pytest.mark.asyncio
@@ -692,22 +701,149 @@ class TestIngestionDedup:
             return_value=EmbeddingResult(success=True, embedding=fake_embedding)
         )
 
-        history: list[HistoryMessage] = [
-            HistoryMessage(role="user", content="What is the rule?"),
-            HistoryMessage(
-                role="assistant",
-                content=(
-                    "Always follow the policy and constraint established "
-                    "by the team. This is a decided rule everyone must comply with."
-                ),
-            ),
-        ]
         with patch("agent.memory.ingestion.write_upsert") as mock_write:
-            await svc.on_session_stop(session_id=1, history=history)
-        # No near-duplicate → write_upsert should be called if extraction found entries
-        assert (
-            mock_write.called or not mock_write.called
-        )  # extraction may or may not find entries
+            await svc._persist_entry_with_dedup(_make_entry())
+        mock_write.assert_called_once()
+
+
+# ── Canonical pipeline: exact-hash dedup, relation write, no JSONL ─────────────
+
+
+def _make_event(
+    event_id: str = "test-event",
+    content: str = "the worker failed with a traceback and the retry timed out",
+    event_type: EventType = EventType.FAILURE,
+    session_id: int | None = 1,
+) -> EpisodicEvent:
+    """Build one canonical event DTO for the pipeline tests."""
+    return EpisodicEvent(
+        event_id=event_id,
+        event_type=event_type,
+        content=content,
+        repository="repo",
+        branch="main",
+        session_id=session_id,
+    )
+
+
+def _make_hit(
+    content: str = "test content",
+    session_id: int | None = 1,
+    score: float = 1.0,
+) -> EpisodicHit:
+    """Build one canonical hit for the injection read path, which reads the canonical shape."""
+    return EpisodicHit(
+        event=_make_event(content=content, session_id=session_id), score=score
+    )
+
+
+class TestCanonicalPipeline:
+    """The canonical pipeline's dedup decisions and its persistence target (REQ-008)."""
+
+    @pytest.mark.asyncio
+    async def test_normalized_hash_reaches_the_same_key_for_formatting(self) -> None:
+        """Punctuation and whitespace differences reach the same hash key."""
+        assert _normalized_hash("The run failed, again!") == _normalized_hash(
+            "the run failed again"
+        )
+
+    @pytest.mark.asyncio
+    async def test_exact_hash_match_increments_recurrence(self) -> None:
+        """An identical normalized content updates the existing event instead of creating one."""
+        svc, mock_store, _, mock_jsonl = _make_ingestion_svc()
+        mock_store.search_events.return_value = [
+            _make_event(event_id="existing-event", content="The run failed, again!")
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await svc._persist_event_with_dedup(
+                _make_event(content="the run failed again")
+            )
+        mock_increment.assert_called_once_with(
+            "existing-event", db_config=MIN_DB_CONFIG
+        )
+        mock_save.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_exact_hash_dedup_runs_before_the_similarity_check(self) -> None:
+        """The hash decision is made first, so the embedding lookup is not reached."""
+        svc, mock_store, mock_retriever, _ = _make_ingestion_svc()
+        mock_store.search_events.return_value = [
+            _make_event(event_id="existing-event", content="The run failed, again!")
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event"),
+            patch("agent.memory.ingestion.increment_recurrence"),
+        ):
+            await svc._persist_event_with_dedup(
+                _make_event(content="the run failed again")
+            )
+        mock_retriever.knn_search.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_near_duplicate_links_through_write_relation(self) -> None:
+        """A near-duplicate event is persisted and linked by the relation write."""
+        svc, mock_store, mock_retriever, mock_jsonl = _make_ingestion_svc()
+        mock_store.search_events.return_value = []
+        neighbor = dataclasses.replace(_make_event(), event_id="existing-event")
+        mock_retriever.knn_search.return_value = [
+            EpisodicHit(event=neighbor, score=-0.1)
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.write_relation") as mock_relation,
+        ):
+            await svc._persist_event_with_dedup(_make_event())
+        mock_save.assert_called_once()
+        mock_relation.assert_called_once_with(
+            "test-event",
+            "existing-event",
+            RelationType.DUPLICATE_OF,
+            db_config=MIN_DB_CONFIG,
+        )
+
+    @pytest.mark.asyncio
+    async def test_canonical_threshold_reads_the_conversation_key(self) -> None:
+        """The canonical path reads the threshold table's conversation key, not the policy value.
+
+        The policy threshold here is below the neighbor distance, so a link proves the table key
+        (0.85) is the one the canonical path uses.
+        """
+        svc, mock_store, mock_retriever, _ = _make_ingestion_svc(dedup_threshold=0.05)
+        mock_store.search_events.return_value = []
+        neighbor = dataclasses.replace(_make_event(), event_id="existing-event")
+        mock_retriever.knn_search.return_value = [
+            EpisodicHit(event=neighbor, score=-0.1)
+        ]
+        with (
+            patch("agent.memory.ingestion.save_event"),
+            patch("agent.memory.ingestion.write_relation") as mock_relation,
+        ):
+            await svc._persist_event_with_dedup(_make_event())
+        mock_relation.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_no_jsonl_write_on_the_canonical_path(self) -> None:
+        """The canonical path persists to SQLite only, so no JSONL file is written."""
+        svc, mock_store, mock_retriever, mock_jsonl = _make_ingestion_svc()
+        mock_store.search_events.return_value = []
+        mock_retriever.knn_search.return_value = []
+        with patch("agent.memory.ingestion.save_event"):
+            await svc._persist_event_with_dedup(_make_event())
+        mock_jsonl.write.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_extraction_policy_reaches_extract_memories(self) -> None:
+        """The constructor parameter the factory row adds reaches the extraction call."""
+        svc, _, _, _ = _make_ingestion_svc()
+        with patch("agent.memory.ingestion.extract_memories", return_value=[]):
+            await svc.on_session_stop(
+                session_id=1, history=[HistoryMessage(role="user", content="hi")]
+            )
+        assert isinstance(svc._extraction_policy, ExtractionPolicy)
+        assert svc._extraction_policy.max_events_per_session == 20
 
 
 # ── _link_duplicates via ingestion service ────────────────────────────────────
@@ -750,9 +886,9 @@ class TestLinkDuplicates:
             dedup_policy=DedupPolicy(threshold=0.9),
             db_config=MIN_DB_CONFIG,
         )
-        self_entry = dataclasses.replace(_make_entry(), memory_id="mem-1")
+        self_entry = dataclasses.replace(_make_event(), event_id="mem-1")
         mock_retriever.knn_search.return_value = [
-            MemoryHit(entry=self_entry, score=-0.01)
+            EpisodicHit(event=self_entry, score=-0.01)
         ]
 
         mock_helper = MagicMock()
@@ -768,6 +904,8 @@ class TestLinkDuplicates:
 
 
 class TestStatEmbedSkip:
+    """The embed-skip stat, measured through the pipeline the extraction row now returns."""
+
     def test_counter_starts_at_zero(self) -> None:
         """stat_embed_skip is 0 on construction."""
         svc, _, _, _ = _make_ingestion_svc()
@@ -803,7 +941,7 @@ class TestStatEmbedSkip:
                 ),
             ),
         ]
-        with patch("agent.memory.ingestion.write_upsert"):
+        with patch("agent.memory.ingestion.save_event"):
             await svc.on_session_stop(session_id=1, history=history)
         assert svc.stat_embed_skip == 1
 
@@ -837,7 +975,7 @@ class TestStatEmbedSkip:
                 ),
             ),
         ]
-        with patch("agent.memory.ingestion.write_upsert"):
+        with patch("agent.memory.ingestion.save_event"):
             await svc.on_session_stop(session_id=1, history=history)
         assert svc.stat_embed_skip == 0
 

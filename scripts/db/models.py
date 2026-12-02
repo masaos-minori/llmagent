@@ -195,3 +195,19 @@ class SessionConsistencyReport:
     affected_orphaned_message_ids: tuple[int, ...] | None = None
     affected_orphaned_memory_link_pairs: tuple[tuple[str, str], ...] | None = None
     diagnostic_errors: tuple[str, ...] | None = None
+    # Canonical Episodic counts (amem003 REQ-011). Additive with defaults, so the existing
+    # construction sites and the report shape stay. Counts only: no row content is carried.
+    canonical_events: int = 0
+    canonical_fts: int = 0
+    canonical_vec: int = 0
+    canonical_relations: int = 0
+    canonical_fts_gap: int = 0
+    canonical_fts_orphan_count: int = 0
+    canonical_vec_orphan_count: int = 0
+    canonical_relation_orphan_count: int = 0
+    invalid_event_type_count: int = 0
+    invalid_resolution_state_count: int = 0
+    invalid_relation_type_count: int = 0
+    importance_out_of_range_count: int = 0
+    embedding_dimension_mismatch_count: int = 0
+    non_finite_embedding_count: int = 0

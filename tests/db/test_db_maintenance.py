@@ -36,6 +36,8 @@ from db.models import RecoveryResult, WalCheckpointCounts
 from db.recovery import DbCondition, recover_corruption
 from db.rotation import (
     _archive_db_file,
+    _archive_sidecars,
+    _existing_sidecars,
     rotate_all_dbs,
     rotate_session_db,
     rotate_workflow_db,
@@ -44,7 +46,9 @@ from db.store_impl import SQLiteMemoryDeleteStore
 
 _TEST_EMBED_URL = "http://127.0.0.1:8081/embedding"
 
-# Minimal session schema for purge tests (no vec0 dependency).
+# Minimal session schema for purge tests (no vec0 dependency). The canonical tables
+# are the plain stand-in shapes, so the fixtures build without the sqlite-vec extension
+# while still carrying what the session domain-identity check requires.
 _SESSION_SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     session_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,6 +62,8 @@ CREATE TABLE IF NOT EXISTS messages (
     content TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
+CREATE TABLE IF NOT EXISTS episodic_events (event_id TEXT PRIMARY KEY);
+CREATE TABLE episodic_events_fts (event_id TEXT);
 """
 
 
@@ -176,14 +182,18 @@ class TestPurgeOldSessions:
         """Create a minimal valid SQLite database file.
 
         Includes the required tables for every domain-identity check (rag needs
-        ``documents``, session needs ``sessions``) so the file passes archive
-        verification when archived under any target (dbmig001 row 12).
+        ``documents``, session needs ``sessions`` and the canonical event table) so
+        the file passes archive verification when archived under any target
+        (dbmig001 row 12).
         """
         import sqlite3
 
         conn = sqlite3.connect(str(path))
         conn.execute("CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY)")
         conn.execute("CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY)")
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS episodic_events (event_id TEXT PRIMARY KEY)"
+        )
         conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
         conn.commit()
         conn.close()
@@ -1066,14 +1076,18 @@ class TestRotateWorkflowAndAll:
         """Create a minimal valid SQLite database file.
 
         Includes the required tables for every domain-identity check (rag needs
-        ``documents``, session needs ``sessions``) so the file passes archive
-        verification when archived under any target (dbmig001 row 12).
+        ``documents``, session needs ``sessions`` and the canonical event table) so
+        the file passes archive verification when archived under any target
+        (dbmig001 row 12).
         """
         import sqlite3
 
         conn = sqlite3.connect(str(path))
         conn.execute("CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY)")
         conn.execute("CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY)")
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS episodic_events (event_id TEXT PRIMARY KEY)"
+        )
         conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY)")
         conn.commit()
         conn.close()
@@ -1248,6 +1262,148 @@ class TestArchiveVerification:
         assert not any(n.startswith("workflow_") for n in archives)
 
 
+# ── Session archive as one unit (amem003 REQ-002) ─────────────────────────────
+
+
+class TestSessionArchiveUnit:
+    """The session archive records the database copy and its sidecars as one unit."""
+
+    def test_sidecars_existing_before_the_open_are_the_unit(
+        self, tmp_path: Path
+    ) -> None:
+        """Existence is resolved before the open, so a sidecar this process creates is excluded."""
+        db_file = tmp_path / "session.sqlite"
+        wal = Path(str(db_file) + "-wal")
+        wal.write_bytes(b"seeded sidecar")
+
+        found = _existing_sidecars(db_file)
+
+        assert found == [("-wal", wal)]
+
+    def test_recorded_sidecars_keep_the_rotation_stem(self, tmp_path: Path) -> None:
+        """The recorded copies share the archive copy's stem, so the unit has one name."""
+        db_file = tmp_path / "session.sqlite"
+        archive_dir = tmp_path / "archive"
+        archive_dir.mkdir()
+        wal = Path(str(db_file) + "-wal")
+        shm = Path(str(db_file) + "-shm")
+        wal.write_bytes(b"seeded sidecar")
+        shm.write_bytes(b"seeded header")
+
+        recorded = _archive_sidecars(
+            [("-wal", wal), ("-shm", shm)],
+            archive_dir,
+            "session_20260101_000000",
+        )
+
+        assert [p.name for p in recorded] == [
+            "session_20260101_000000-wal",
+            "session_20260101_000000-shm",
+        ]
+        assert (
+            archive_dir / "session_20260101_000000-wal"
+        ).read_bytes() == b"seeded sidecar"
+
+    def test_canonical_fts_table_is_in_the_archive_copy(self, tmp_path: Path) -> None:
+        """The archived session copy carries the canonical event and FTS tables."""
+        maint = _make_maintenance()
+        archive_dir = tmp_path / "archive"
+        archive_dir.mkdir()
+        db_file = tmp_path / "session.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(_SESSION_SCHEMA)
+        conn.commit()
+        conn.close()
+
+        dest = _archive_db_file(
+            db_file, archive_dir, target="session", maintenance=maint
+        )
+
+        probe = sqlite3.connect(str(dest))
+        names = {
+            row[0]
+            for row in probe.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        probe.close()
+        assert "episodic_events" in names
+        assert "episodic_events_fts" in names
+
+    def test_pre_open_sidecar_is_recorded_through_the_archive_flow(
+        self, tmp_path: Path
+    ) -> None:
+        """The full archive flow records a sidecar that existed before the open.
+
+        The sidecar is produced by a connection that stays open, so it is still
+        present when the archive open resolves what belongs to the unit.
+        """
+        maint = _make_maintenance()
+        archive_dir = tmp_path / "archive"
+        archive_dir.mkdir()
+        db_file = tmp_path / "session.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(_SESSION_SCHEMA)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("INSERT INTO sessions DEFAULT VALUES")
+        conn.commit()
+        wal = Path(str(db_file) + "-wal")
+        assert wal.exists()
+        snapshot = wal.read_bytes()
+
+        try:
+            dest = _archive_db_file(
+                db_file, archive_dir, target="session", maintenance=maint
+            )
+        finally:
+            conn.close()
+
+        recorded = archive_dir / f"{dest.name.removesuffix(db_file.suffix)}-wal"
+        assert recorded.exists()
+        assert recorded.read_bytes() == snapshot
+
+    def test_other_domains_keep_archive_copy_only(self, tmp_path: Path) -> None:
+        """A sidecar is not recorded for a domain that keeps copy-only behavior."""
+        maint = _make_maintenance()
+        archive_dir = tmp_path / "archive"
+        archive_dir.mkdir()
+        db_file = tmp_path / "rag.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.execute("CREATE TABLE documents (id INTEGER PRIMARY KEY)")
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("INSERT INTO documents DEFAULT VALUES")
+        conn.commit()
+        assert Path(str(db_file) + "-wal").exists()
+
+        try:
+            dest = _archive_db_file(
+                db_file, archive_dir, target="rag", maintenance=maint
+            )
+        finally:
+            conn.close()
+
+        assert sorted(p.name for p in archive_dir.iterdir()) == [dest.name]
+
+    def test_no_sidecar_copy_when_none_existed_before_the_open(
+        self, tmp_path: Path
+    ) -> None:
+        """A sidecar this process creates during the open is not recorded as part of the unit."""
+        maint = _make_maintenance()
+        archive_dir = tmp_path / "archive"
+        archive_dir.mkdir()
+        db_file = tmp_path / "session.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(_SESSION_SCHEMA)
+        conn.commit()
+        conn.close()
+
+        dest = _archive_db_file(
+            db_file, archive_dir, target="session", maintenance=maint
+        )
+
+        assert sorted(p.name for p in archive_dir.iterdir()) == [dest.name]
+
+
 # ── Rotation archive invariance (dbreview004, REQ-006) ───────────────────────
 
 
@@ -1269,6 +1425,7 @@ def test_verify_archive_leaves_archive_unchanged(tmp_path: Path) -> None:
     conn = sqlite3.connect(archive)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("CREATE TABLE sessions (session_id INTEGER PRIMARY KEY)")
+    conn.execute("CREATE TABLE episodic_events (event_id TEXT PRIMARY KEY)")
     conn.execute("INSERT INTO sessions DEFAULT VALUES")
     conn.commit()
     conn.close()

@@ -45,7 +45,7 @@ sqlite3 "${DEPLOY_DB}/rag.sqlite" ".tables"
 # 期待値: chunks  chunks_fts  chunks_vec  documents
 
 sqlite3 "${DEPLOY_DB}/session.sqlite" ".tables"
-# 期待値: memories  memories_fts  memories_vec  memory_links  messages  session_diagnostics  sessions  tool_results
+# 期待値: memories  memories_fts  memories_vec  memory_links  messages  session_diagnostics  sessions  tool_results  episodic_events  episodic_events_fts  episodic_events_vec  episodic_relations
 
 # ── 指紋ゲート (REQ-003/REQ-004) ──────────────────────────────────────────────
 # workflow.sqlite, rag.sqlite, session.sqlite must each match the canonical DDL

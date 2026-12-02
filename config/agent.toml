@@ -99,6 +99,7 @@ memory_embed_timeout_sec = 5.0
 memory_max_content_chars = 500
 memory_retention_days = 90
 memory_max_pinned = 10
+memory_max_events_per_session = 20
 
 # ── Repository Context ────────────────────────────────────────────────────────
 # Owned keys: the read-only repository source list and its limits. BM25

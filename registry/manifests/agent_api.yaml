@@ -1062,6 +1062,11 @@ entries:
   summary: Validate that memory_max_pinned is at least 1.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_max_events_per_session
+  signature: def validate_memory_max_events_per_session(cfg) -> None
+  summary: Validate that memory_max_events_per_session is at least 1.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_diagnostics_encryption_key
   signature: def validate_diagnostics_encryption_key(cfg) -> None
   summary: Validate encryption_key is a valid Fernet key when configured (empty =

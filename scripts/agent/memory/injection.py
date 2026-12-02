@@ -14,17 +14,21 @@ from dataclasses import dataclass
 from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.enums import MemoryType
 from agent.memory.exceptions import InjectionValidationError
-from agent.memory.models import MemorySnippet
+from agent.memory.models import EpisodicHit, MemorySnippet
 from agent.memory.retriever import HybridRetriever
-from agent.memory.snippet_filter import filter_pii, truncate_snippet
-from agent.memory.types import MemoryEntry, MemoryHit, MemoryQuery
+from agent.memory.snippet_filter import (
+    filter_pii,
+    label_as_past_observation,
+    truncate_snippet,
+)
+from agent.memory.types import MemoryEntry, MemoryQuery
 
 logger = logging.getLogger(__name__)
 
 
 def _exclude_current_session(
-    hits: Sequence[MemoryHit], session_id: int | None
-) -> list[MemoryHit]:
+    hits: Sequence[EpisodicHit], session_id: int | None
+) -> list[EpisodicHit]:
     """Drop hits extracted from the session whose history is already in context.
 
     Deduplication belongs to injection, not to the session layer: the restored
@@ -32,7 +36,7 @@ def _exclude_current_session(
     """
     if session_id is None:
         return list(hits)
-    return [hit for hit in hits if hit.entry.session_id != session_id]
+    return [hit for hit in hits if hit.event.session_id != session_id]
 
 
 @dataclass(frozen=True)
@@ -87,44 +91,29 @@ class MemoryInjectionService:
         )
         return snippets
 
-    def _build_snippets(
-        self,
-        entries: Sequence[MemoryEntry],
-        prefix: str,
-        source: str,
-        log_method_name: str,
-    ) -> list[MemorySnippet]:
-        """Build MemorySnippet list from ranked entries.
+    def _snippet_text(self, text: str, log_method_name: str) -> str:
+        """Apply the redaction and size rules to one snippet text.
 
         `log_method_name` is embedded in warning logs to preserve the exact
         message text previously emitted by each of this method's two callers.
+        The size rule bounds the content, not the label that frames it.
         """
-        snippets: list[MemorySnippet] = []
-        for entry in entries:
-            snippet_text = entry.summary if entry.summary else entry.content[:100]
-            filtered = filter_pii(snippet_text)
-            snippet_text = filtered.text if filtered.text is not None else snippet_text
-            truncated = truncate_snippet(snippet_text, self._policy.max_snippet_length)
-            snippet_text = truncated.text
-            if filtered.was_filtered:
-                logger.warning(
-                    "MemoryInjectionService.%s: redacted PII from 1 snippet",
-                    log_method_name,
-                )
-            if truncated.was_truncated:
-                logger.warning(
-                    "MemoryInjectionService.%s: truncated snippet from %d chars to %d chars",
-                    log_method_name,
-                    truncated.original_length,
-                    self._policy.max_snippet_length,
-                )
-            snippets.append(
-                MemorySnippet(
-                    text=f"{prefix} {snippet_text}",
-                    source=source,
-                )
+        filtered = filter_pii(text)
+        text = filtered.text if filtered.text is not None else text
+        truncated = truncate_snippet(text, self._policy.max_snippet_length)
+        if filtered.was_filtered:
+            logger.warning(
+                "MemoryInjectionService.%s: redacted PII from 1 snippet",
+                log_method_name,
             )
-        return snippets
+        if truncated.was_truncated:
+            logger.warning(
+                "MemoryInjectionService.%s: truncated snippet from %d chars to %d chars",
+                log_method_name,
+                truncated.original_length,
+                self._policy.max_snippet_length,
+            )
+        return truncated.text
 
     def _build_snippets_from_entries(
         self,
@@ -132,18 +121,42 @@ class MemoryInjectionService:
         prefix: str,
         source: str,
     ) -> list[MemorySnippet]:
-        """Build MemorySnippet list from ranked entries."""
-        return self._build_snippets(
-            entries, prefix, source, "_build_snippets_from_entries"
-        )
+        """Build MemorySnippet list from ranked legacy entries."""
+        return [
+            MemorySnippet(
+                text=(
+                    f"{prefix} "
+                    f"{self._snippet_text(entry.summary if entry.summary else entry.content[:100], '_build_snippets_from_entries')}"
+                ),
+                source=source,
+            )
+            for entry in entries
+        ]
 
     def _build_snippets_from_hits(
-        self, hits: Sequence[MemoryHit], prefix: str, source: str
+        self,
+        hits: Sequence[EpisodicHit],
+        source: str,
     ) -> list[MemorySnippet]:
-        """Build MemorySnippet list from ranked hits."""
-        return self._build_snippets(
-            [hit.entry for hit in hits], prefix, source, "_build_snippets_from_hits"
-        )
+        """Build MemorySnippet list from ranked canonical events.
+
+        Canonical events are past observation, so the snippet carries the label the redaction
+        module owns instead of the policy prefix the legacy entry path uses.
+        """
+        return [
+            MemorySnippet(
+                text=label_as_past_observation(
+                    self._snippet_text(
+                        hit.event.summary
+                        if hit.event.summary
+                        else hit.event.content[:100],
+                        "_build_snippets_from_hits",
+                    )
+                ),
+                source=source,
+            )
+            for hit in hits
+        ]
 
     async def on_user_prompt(
         self,
@@ -184,12 +197,10 @@ class MemoryInjectionService:
         )
         snippets_s = self._build_snippets_from_hits(
             _exclude_current_session(hits_s, session_id),
-            self._policy.format_prefix_semantic,
             "semantic",
         )
         snippets_e = self._build_snippets_from_hits(
             _exclude_current_session(hits_e, session_id),
-            self._policy.format_prefix_episodic,
             "episodic",
         )
         snippets = snippets_s + snippets_e

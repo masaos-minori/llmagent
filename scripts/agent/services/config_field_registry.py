@@ -41,6 +41,7 @@ from agent.services.config_validators import (
     validate_memory_embed_enabled,
     validate_memory_embed_url,
     validate_memory_local_only,
+    validate_memory_max_events_per_session,
     validate_memory_max_pinned,
     validate_memory_retention_days,
     validate_plan_blocked_tools,
@@ -255,6 +256,13 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
     ),
     ConfigFieldRegistry(
         "memory_max_pinned", "memory", True, validate_memory_max_pinned, RULE_INT
+    ),
+    ConfigFieldRegistry(
+        "memory_max_events_per_session",
+        "memory",
+        False,
+        validate_memory_max_events_per_session,
+        RULE_INT,
     ),
     ConfigFieldRegistry(
         "memory_local_only", "memory", True, validate_memory_local_only, RULE_BOOL

@@ -26,7 +26,11 @@ from unittest.mock import patch
 import pytest
 from db.config import DbConfig
 
-from tests.integration.conftest import apply_session_schema, hold_write_lock
+from tests.integration.conftest import (
+    _VEC_SO,
+    apply_session_schema,
+    hold_write_lock,
+)
 
 
 def _db_config(tmp_path: Path, session_db_path: str) -> DbConfig:
@@ -36,6 +40,9 @@ def _db_config(tmp_path: Path, session_db_path: str) -> DbConfig:
     only requires their parent directory to exist, not the files themselves.
     sqlite_timeout/sqlite_busy_timeout_ms are shortened so lock-contention
     tests (E05) resolve quickly instead of waiting out the 30s default.
+    sqlite_vec_so is supplied so the logical verification can read the canonical
+    vec0 table that the canonical fixture creates; the fail-closed logical layer
+    would otherwise report a healthy canonical database as inconsistent.
     """
     return DbConfig(
         rag_db_path=str(tmp_path / "rag.sqlite"),
@@ -43,6 +50,7 @@ def _db_config(tmp_path: Path, session_db_path: str) -> DbConfig:
         workflow_db_path=str(tmp_path / "workflow.sqlite"),
         sqlite_timeout=1,
         sqlite_busy_timeout_ms=500,
+        sqlite_vec_so=_VEC_SO,
     )
 
 
@@ -251,12 +259,12 @@ def _make_orphaned_memory_link_db(tmp_path: Path) -> str:
 
 
 def test_e07_session_logical_verify_failed_on_missing_table(tmp_path: Path) -> None:
-    """Recovering from a backup missing a required table should fail logical verification."""
+    """Recovering from a backup missing the canonical event table fails the domain identity check."""
     from db.recovery import DbCondition, recover_corruption
 
     session_db = tmp_path / "session.sqlite"
     backup_db = tmp_path / "backup.sqlite"
-    # Create a minimal backup with ONLY the sessions table (missing messages and memory_links)
+    # Create a backup with the legacy session tables only, without the canonical event table.
     backup_conn = sqlite3.connect(str(backup_db))
     # Only create the sessions table, not the full schema
     sessions_ddl = """
@@ -277,7 +285,6 @@ CREATE TABLE IF NOT EXISTS sessions(
         side_effect=[
             (DbCondition.CORRUPTION, "DB corruption"),  # current DB
             (DbCondition.HEALTHY, None),  # backup
-            (DbCondition.HEALTHY, None),  # post-restore
         ],
     ):
         # session_db/backup_db are real files created above, so their own
@@ -292,9 +299,103 @@ CREATE TABLE IF NOT EXISTS sessions(
         )
 
     assert result.success is False
-    assert result.action == "logical_verify_failed"
-    # Verify no content leaked into detail string
-    assert "placeholder" not in result.detail.lower()
-    assert "content" not in result.detail.lower()
-    assert "message" not in result.detail.lower()
-    assert "memory" not in result.detail.lower()
+    assert result.action == "backup_wrong_domain"
+    assert "episodic_events" in result.detail
+
+
+# ── Canonical Episodic shape (amem003 REQ-012) ───────────────────────────────
+
+
+def _make_canonical_session_db(tmp_path: Path, name: str) -> str:
+    """Create a session.sqlite on the canonical shape with one event, return path."""
+    db_path = str(tmp_path / name)
+    conn = sqlite3.connect(db_path)
+    conn.execute("PRAGMA journal_mode=WAL")
+    apply_session_schema(conn)
+    conn.execute(
+        "INSERT INTO episodic_events(event_id, event_type, resolution_state, content, importance) "
+        "VALUES ('canonical_event', 'failure', 'unresolved', 'canonical content', 0.5)"
+    )
+    conn.execute(
+        "INSERT INTO episodic_events_fts(event_id, content, summary, entities) "
+        "VALUES ('canonical_event', 'canonical content', '', '[]')"
+    )
+    conn.commit()
+    conn.close()
+    return db_path
+
+
+@pytest.mark.skipif(
+    not Path(_VEC_SO).exists(),
+    reason="sqlite-vec extension required for the canonical vec0 table",
+)
+def test_e08_canonical_data_survives_backup_and_restore(tmp_path: Path) -> None:
+    """A backup taken from a canonical session DB preserves the canonical event row."""
+    from db.recovery import DbCondition, recover_corruption
+
+    session_db = _make_canonical_session_db(tmp_path, "session.sqlite")
+    backup_db = tmp_path / "backup.sqlite"
+    src = sqlite3.connect(session_db)
+    dst = sqlite3.connect(str(backup_db))
+    src.backup(dst)
+    dst.close()
+    src.close()
+
+    Path(session_db).write_bytes(b"corrupted data")
+    cfg = _db_config(tmp_path, session_db)
+
+    with patch(
+        "db.recovery._run_integrity_check",
+        side_effect=[
+            (DbCondition.CORRUPTION, "DB corruption"),  # current DB
+            (DbCondition.HEALTHY, None),  # backup
+            (DbCondition.HEALTHY, None),  # staged candidate
+            (DbCondition.HEALTHY, None),  # post-restore
+        ],
+    ):
+        result = recover_corruption(
+            db_config=cfg, backup_path=str(backup_db), target="session"
+        )
+
+    assert result.success is True
+    assert result.action == "restored"
+    restored = sqlite3.connect(str(tmp_path / "session.sqlite"))
+    row = restored.execute(
+        "SELECT event_id FROM episodic_events WHERE event_id = 'canonical_event'"
+    ).fetchone()
+    restored.close()
+    assert row is not None
+
+
+def test_e09_backup_missing_canonical_event_table_is_refused(tmp_path: Path) -> None:
+    """The session-domain identity expectation includes the canonical event table."""
+    from db.recovery import DbCondition, recover_corruption
+
+    legacy_db = _make_canonical_session_db(tmp_path, "legacy_source.sqlite")
+    backup_db = tmp_path / "legacy_backup.sqlite"
+    src = sqlite3.connect(legacy_db)
+    dst = sqlite3.connect(str(backup_db))
+    src.backup(dst)
+    dst.execute("DROP TABLE IF EXISTS episodic_events")
+    dst.commit()
+    dst.close()
+    src.close()
+
+    session_db = tmp_path / "session.sqlite"
+    Path(session_db).write_bytes(b"corrupted data")
+    cfg = _db_config(tmp_path, str(session_db))
+
+    with patch(
+        "db.recovery._run_integrity_check",
+        side_effect=[
+            (DbCondition.CORRUPTION, "DB corruption"),  # current DB
+            (DbCondition.HEALTHY, None),  # backup
+        ],
+    ):
+        result = recover_corruption(
+            db_config=cfg, backup_path=str(backup_db), target="session"
+        )
+
+    assert result.success is False
+    assert result.action == "backup_wrong_domain"
+    assert "episodic_events" in result.detail

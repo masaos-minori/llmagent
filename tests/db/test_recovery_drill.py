@@ -25,6 +25,7 @@ from unittest.mock import patch
 import pytest
 from db.config import DbConfig
 from db.models import RagConsistencyReport
+from db.recovery import _REQUIRED_TABLE_BY_DOMAIN
 from db.recovery_drill import DOMAINS, run_drill
 from db.schema_sql import (
     build_rag_schema_sql,
@@ -51,6 +52,11 @@ _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
     "chunks_vec": "CREATE TABLE chunks_vec (chunk_id INTEGER PRIMARY KEY, embedding BLOB)",
     "memories_vec": (
         "CREATE TABLE memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
+    ),
+    # Canonical Vector stand-in. The shape gate compares a vec0 table by name only, so the
+    # stand-in keeps the DDL's name and a plain BLOB column is enough for the fixture.
+    "episodic_events_vec": (
+        "CREATE TABLE episodic_events_vec (event_id TEXT PRIMARY KEY, embedding BLOB)"
     ),
 }
 
@@ -163,6 +169,26 @@ _COMMON_ARTIFACT_KEYS = {
 
 def _connect(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(str(path))
+
+
+def _ddl_table_names(ddl: str) -> set[str]:
+    """Table names a DDL text declares, virtual tables included."""
+    return {
+        match.group(1)
+        for match in re.finditer(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)", ddl)
+    }
+
+
+def _fixture_table_names(path: Path) -> set[str]:
+    """Table names a built fixture declares."""
+    conn = _connect(path)
+    try:
+        return {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+    finally:
+        conn.close()
 
 
 def _build_workflow(path: Path, *, marker: str | None = None) -> None:
@@ -357,6 +383,55 @@ def test_verify_per_domain_reports_expected_verdicts(
         "schema_matches": True,
     }
     assert "eventbus" not in artifacts
+
+
+# ── Canonical session shape ────────────────────────────────────────────────────
+
+
+def test_session_fixture_covers_the_names_the_identity_check_requires(
+    tmp_path: Path,
+) -> None:
+    """The session fixture is the shape the session DDL declares, and every table the
+    domain-identity check requires for the session domain is one of those names, so the fixture
+    covers the canonical shape without this file naming a table of its own."""
+    path = tmp_path / "session.sqlite"
+    _build_session(path)
+    declared = _ddl_table_names(build_session_schema_sql(EMBED_DIMS))
+    assert declared <= _fixture_table_names(path)
+    assert set(_REQUIRED_TABLE_BY_DOMAIN["session"]) <= declared
+
+
+@pytest.mark.parametrize("required_table", _REQUIRED_TABLE_BY_DOMAIN["session"])
+def test_session_backup_missing_a_required_table_is_refused_before_activation(
+    tmp_path: Path, required_table: str
+) -> None:
+    """A session backup whose sqlite_master lacks one of the names the domain-identity check
+    requires is refused at the archive verification stage, before any copy is put in place, and
+    the domain artifact is still written."""
+    paths = {domain: tmp_path / f"{domain}.sqlite" for domain in DOMAINS}
+    _build_rag(paths["rag"])
+    _build_session(paths["session"])
+    _build_workflow(paths["workflow"])
+    conn = _connect(paths["session"])
+    try:
+        conn.execute("DROP TABLE " + required_table)
+        conn.commit()
+    finally:
+        conn.close()
+    before = _sha256(paths["session"])
+    drill_dir = tmp_path / "drills"
+    ok = run_drill(
+        _config(paths),
+        MIN_MAINTENANCE_CONFIG,
+        "session",
+        str(tmp_path / "archive"),
+        str(drill_dir),
+    )
+    assert ok is False
+    (art,) = _load_artifacts(drill_dir)
+    assert art["verification"] == {"archive_failed": False}
+    assert f"missing required table '{required_table}'" in (art["error"] or "")
+    assert _sha256(paths["session"]) == before  # live DB untouched
 
 
 # ── Rag fail-closed logical layer (ragverify001 AC-004/AC-005) ──────────────

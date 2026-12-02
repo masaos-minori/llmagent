@@ -7,12 +7,21 @@ the system actually does today, not what it ought to do tomorrow.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
+from agent.memory.embedding_client import EmbeddingClient
+from agent.memory.enums import EventType
+from agent.memory.injection import InjectionPolicy, MemoryInjectionService
+from agent.memory.models import EpisodicEvent, EpisodicHit
+from agent.memory.retriever import HybridRetriever
 from agent.memory.snippet_filter import (
+    PAST_OBSERVATION_LABEL,
     PII_PATTERNS,
     filter_pii,
     truncate_snippet,
 )
+from agent.memory.types import EmbeddingResult
 
 # ── PII Filtering ──────────────────────────────────────────────────────────────
 
@@ -529,3 +538,111 @@ class TestMemoryBlockBuilding:
         block = build_memory_block(["note"])
         assert not block.startswith("\n")
         assert not block.endswith("\n")
+
+
+# ── Canonical Injection Path ───────────────────────────────────────────────────
+
+
+class TestCanonicalInjectionPath:
+    """The canonical path's count limit, size limit, label, and conversation-history boundary."""
+
+    def _service(
+        self, max_episodic: int, max_snippet_length: int
+    ) -> tuple[MemoryInjectionService, MagicMock]:
+        """Build the service with a retriever whose hits each test controls."""
+        retriever = MagicMock(spec=HybridRetriever)
+        embed_client = MagicMock(spec=EmbeddingClient)
+        embed_client.fetch = AsyncMock(
+            return_value=EmbeddingResult(success=False, error_kind="disabled")
+        )
+        service = MemoryInjectionService(
+            policy=InjectionPolicy(
+                max_episodic=max_episodic,
+                max_snippet_length=max_snippet_length,
+            ),
+            retriever=retriever,
+            embed_client=embed_client,
+        )
+        return service, retriever
+
+    @staticmethod
+    def _hit(content: str, session_id: int | None = 9) -> EpisodicHit:
+        """Build one canonical hit from a session other than the one being injected into."""
+        event = EpisodicEvent(
+            event_id=f"event-{content[:12]}",
+            event_type=EventType.FAILURE,
+            content=content,
+            session_id=session_id,
+        )
+        return EpisodicHit(event=event, score=0.8)
+
+    @pytest.mark.asyncio
+    async def test_count_limit_is_requested_from_the_canonical_read(self) -> None:
+        """The per-turn budget is the count the canonical read is asked for."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
+        hits = [self._hit(f"event number {index}") for index in range(1, 4)]
+        retriever.search.side_effect = [[], hits]
+        snippets = await service.on_user_prompt("failed deploy", session_id=1)
+        queries = [call[0][0] for call in retriever.search.call_args_list]
+        assert [query.limit for query in queries] == [5, 3]
+        assert len(snippets) == 3
+
+    @pytest.mark.asyncio
+    async def test_size_limit_bounds_each_snippet_independently(self) -> None:
+        """One oversized event is truncated without displacing the other injected events."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=50)
+        long_content = "note " * 80
+        retriever.search.side_effect = [
+            [],
+            [self._hit(long_content), self._hit("short note")],
+        ]
+        snippets = await service.on_user_prompt("query", session_id=1)
+        assert len(snippets) == 2
+        prefix = f"{PAST_OBSERVATION_LABEL} "
+        long_part = snippets[0].text[len(prefix) :]
+        assert len(long_part) == 50 + len("...[truncated]")
+        assert long_part.startswith("note " * 10)
+        assert snippets[1].text == f"{prefix}short note"
+
+    @pytest.mark.asyncio
+    async def test_canonical_snippets_carry_the_past_observation_label(self) -> None:
+        """An injected event reads as a past observation, not as current policy."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
+        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        snippets = await service.on_user_prompt("query", session_id=1)
+        assert snippets[0].text == f"{PAST_OBSERVATION_LABEL} the deploy failed"
+        assert snippets[0].source == "episodic"
+
+    @pytest.mark.asyncio
+    async def test_canonical_path_does_not_reuse_the_policy_prefix(self) -> None:
+        """The label is the canonical prefix, so the legacy policy prefix is not composed here."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
+        policy = service._policy
+        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        snippets = await service.on_user_prompt("query", session_id=1)
+        assert policy.format_prefix_episodic not in snippets[0].text
+
+    @pytest.mark.asyncio
+    async def test_injected_events_do_not_enter_conversation_history(self) -> None:
+        """Injection returns snippets; the caller's conversation history is not written."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
+        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        history: list[str] = ["user: why did the deploy fail?"]
+        snippets = await service.on_user_prompt("query", session_id=1)
+        assert len(snippets) == 1
+        assert history == ["user: why did the deploy fail?"]
+
+    @pytest.mark.asyncio
+    async def test_current_session_events_are_not_reinjected(self) -> None:
+        """An event from the session already in context is not injected again."""
+        service, retriever = self._service(max_episodic=3, max_snippet_length=500)
+        retriever.search.side_effect = [
+            [],
+            [
+                self._hit("same session note", session_id=1),
+                self._hit("other session note"),
+            ],
+        ]
+        snippets = await service.on_user_prompt("query", session_id=1)
+        assert len(snippets) == 1
+        assert "other session note" in snippets[0].text

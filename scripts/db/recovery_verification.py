@@ -65,12 +65,63 @@ def _rag_inconsistency_detail(report: RagConsistencyReport) -> str:
     return "; ".join(text for include, text in entries if include)
 
 
+def _canonical_inconsistency_entries(
+    report: SessionConsistencyReport,
+) -> list[tuple[bool, str]]:
+    """Summarize the canonical findings of a session report as counts only (AC-7).
+
+    Labels name the fields `_CANONICAL_FINDING_FIELDS` in db.session_consistency lists,
+    so the predicate and this summary cover the same findings. An entry is included only
+    when its count is above zero, so a consistent canonical database adds no output.
+    """
+    return [
+        (report.canonical_fts_gap > 0, f"canon_fts_gap={report.canonical_fts_gap}"),
+        (
+            report.canonical_fts_orphan_count > 0,
+            f"canon_fts_orphan={report.canonical_fts_orphan_count}",
+        ),
+        (
+            report.canonical_vec_orphan_count > 0,
+            f"canon_vec_orphan={report.canonical_vec_orphan_count}",
+        ),
+        (
+            report.canonical_relation_orphan_count > 0,
+            f"canon_rel_orphan={report.canonical_relation_orphan_count}",
+        ),
+        (
+            report.invalid_event_type_count > 0,
+            f"bad_event_type={report.invalid_event_type_count}",
+        ),
+        (
+            report.invalid_resolution_state_count > 0,
+            f"bad_resolution_state={report.invalid_resolution_state_count}",
+        ),
+        (
+            report.invalid_relation_type_count > 0,
+            f"bad_relation_type={report.invalid_relation_type_count}",
+        ),
+        (
+            report.importance_out_of_range_count > 0,
+            f"importance_out_of_range={report.importance_out_of_range_count}",
+        ),
+        (
+            report.embedding_dimension_mismatch_count > 0,
+            f"dim_mismatch={report.embedding_dimension_mismatch_count}",
+        ),
+        (
+            report.non_finite_embedding_count > 0,
+            f"non_finite_embedding={report.non_finite_embedding_count}",
+        ),
+    ]
+
+
 def _session_inconsistency_detail(report: SessionConsistencyReport) -> str:
     """Summarize a session report's inconsistencies as counts/identifiers only (AC-7).
 
     Entries are included only when they indicate an inconsistency: orphan counts above
     zero, an unreadable diagnostics table, a failed read smoke test, or non-empty
-    diagnostic_errors.
+    diagnostic_errors. The canonical findings are appended after the legacy entries, so
+    the existing summary text stays the same for a report with no canonical findings.
     """
     errors = report.diagnostic_errors or ()
     entries: list[tuple[bool, str]] = [
@@ -86,6 +137,7 @@ def _session_inconsistency_detail(report: SessionConsistencyReport) -> str:
         (not report.read_smoke_test_ok, "read_smoke_fail"),
         (bool(errors), f"errors={len(errors)}"),
     ]
+    entries.extend(_canonical_inconsistency_entries(report))
     return "; ".join(text for include, text in entries if include)
 
 

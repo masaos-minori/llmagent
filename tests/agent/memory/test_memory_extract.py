@@ -1,13 +1,16 @@
 """
 tests/test_memory_extract.py
-Unit tests for agent.memory.extract rule-based extraction logic.
+Unit tests for agent.memory.extract canonical event extraction.
 """
 
 from __future__ import annotations
 
+from agent.memory.enums import EventType
 from agent.memory.extract import (
+    MAX_ENTRIES,
     MIN_USER_CONTENT_CHARS,
-    _classify_content,
+    ExtractionPolicy,
+    _classify_event_type,
     extract_memories,
 )
 from agent.memory.models import HistoryMessage
@@ -31,234 +34,283 @@ class TestExtractMemories:
         result = extract_memories(history)
         assert result == []
 
-    def test_extracts_semantic_with_rule_keywords(self) -> None:
+    def test_extracts_failure_event(self) -> None:
         content = (
-            "The rule is that we should always follow the constraint and policy "
-            "established by the team. This is a decided rule that everyone must follow."
+            "The suite failed with an exception in the timeout handler and the "
+            "worker crashed on the second retry."
         )
-        history = _hist(
-            ("user", "What is the rule?"),
-            ("assistant", content),
-        )
+        history = _hist(("user", "What happened?"), ("assistant", content))
         result = extract_memories(history)
-        semantic = [e for e in result if e.memory_type == "semantic"]
-        assert len(semantic) >= 1
+        assert [e.event_type for e in result] == [EventType.FAILURE]
 
-    def test_extracts_episodic_failure_pattern(self) -> None:
+    def test_extracts_resolution_event(self) -> None:
         content = (
-            "The error was caused by a missing import. I fixed the issue by "
-            "adding the correct import statement. The bug is now resolved and "
-            "the exception no longer occurs in the traceback."
+            "The write path was repaired by serialising the access, and the root cause "
+            "is documented as the mitigation for the next run."
         )
-        history = _hist(
-            ("user", "What happened?"),
-            ("assistant", content),
-        )
+        history = _hist(("user", "How was it solved?"), ("assistant", content))
         result = extract_memories(history)
-        failure = [e for e in result if e.source_type == "failure"]
-        assert len(failure) >= 1
+        assert [e.event_type for e in result] == [EventType.RESOLUTION]
 
-    def test_extracts_episodic_qa_for_long_answer(self) -> None:
-        content = "A " * 100  # 200 chars, above MIN_CONTENT_CHARS * 2
-        history = _hist(
-            ("user", "Explain something"),
-            ("assistant", content),
-        )
-        result = extract_memories(history)
-        assert len(result) >= 1
-
-    def test_passes_session_id_to_entry(self) -> None:
-        content = "The rule is that we should always follow the policy and constraint decided by the team."
-        history = _hist(("user", "Q"), ("assistant", content))
-        result = extract_memories(history, session_id=42)
-        assert all(e.session_id == 42 for e in result)
-
-    def test_passes_project_repo_branch(self) -> None:
-        content = "The rule is that we should always follow the policy and constraint decided by the team."
-        history = _hist(("user", "Q"), ("assistant", content))
-        result = extract_memories(history, project="p", repo="r", branch="b")
-        for e in result:
-            assert e.project == "p"
-            assert e.repo == "r"
-            assert e.branch == "b"
-
-    def test_all_entries_have_valid_memory_id(self) -> None:
-        content = "The rule is that we should always follow the policy and constraint decided by the team."
-        history = _hist(("user", "Q"), ("assistant", content))
-        result = extract_memories(history)
-        for e in result:
-            assert len(e.memory_id) == 36  # UUID format
-
-    def test_importance_in_range(self) -> None:
+    def test_extracts_review_finding_event(self) -> None:
         content = (
-            "The rule is that we should always follow the policy and constraint "
-            "decided by the team. This must be followed by everyone always."
+            "In the review, the finding is that the branch name is inconsistent and "
+            "the helper should be renamed before it is merged."
         )
-        history = _hist(("user", "Q"), ("assistant", content))
+        history = _hist(("user", "Any comments?"), ("assistant", content))
         result = extract_memories(history)
-        for e in result:
-            assert 0.0 <= e.importance <= 1.0
+        assert [e.event_type for e in result] == [EventType.REVIEW_FINDING]
 
-    def test_does_not_exceed_max_entries(self) -> None:
-        # Create many history items with substantive content
-        msgs: list[HistoryMessage] = []
-        for i in range(30):
-            msgs.append(HistoryMessage(role="user", content=f"question {i}"))
-            msgs.append(
-                HistoryMessage(
-                    role="assistant",
-                    content=(
-                        f"The rule is that we should always follow the policy {i} constraint decided. "
-                        * 5
-                    ),
-                )
-            )
-        result = extract_memories(msgs)
-        from agent.memory.extract import MAX_ENTRIES
-
-        assert len(result) <= MAX_ENTRIES
-
-    def test_skips_when_no_keywords_and_under_double_min(self) -> None:
-        # Content is >= MIN_CONTENT_CHARS (80) but < MIN_CONTENT_CHARS*2 (160)
-        # and has no semantic/failure keywords → _classify_content returns None → no entry
-        content = "x" * 90  # 90 chars, no keywords
-        history = _hist(
-            ("user", "Q"),
-            ("assistant", content),
+    def test_extracts_investigation_result_event(self) -> None:
+        content = (
+            "Investigated the failing job and confirmed the evidence: the fixture "
+            "reads the wrong database, verified by inspecting the connection string."
         )
+        history = _hist(("user", "What did you find?"), ("assistant", content))
         result = extract_memories(history)
-        assert result == []
+        assert [e.event_type for e in result] == [EventType.INVESTIGATION_RESULT]
 
-    def test_user_rule_message_extracted_as_semantic(self) -> None:
-        """User message with semantic keywords >= MIN_USER_CONTENT_CHARS is extracted."""
-        user_content = (
-            "Always use type annotations in all Python functions. "
-            "This is a policy we should always follow as a team constraint."
+    def test_extracts_work_result_event(self) -> None:
+        content = (
+            "Implemented the canonical mapper and added the row conversion, then "
+            "completed the companion tests for the read path."
         )
-        assert len(user_content) >= MIN_USER_CONTENT_CHARS
-        history = _hist(
-            ("user", user_content),
-            ("assistant", "Understood."),
-        )
+        history = _hist(("user", "What is done?"), ("assistant", content))
         result = extract_memories(history)
-        user_rules = [e for e in result if "user-rule" in e.tags]
-        assert len(user_rules) >= 1
-        assert user_rules[0].memory_type == "semantic"
+        assert [e.event_type for e in result] == [EventType.WORK_RESULT]
 
-    def test_user_message_without_keywords_not_extracted(self) -> None:
-        """User message >= MIN_USER_CONTENT_CHARS but without semantic keywords → not extracted."""
-        user_content = "x" * MIN_USER_CONTENT_CHARS  # long enough but no keywords
-        history = _hist(
-            ("user", user_content),
-            ("assistant", "Understood."),
+    def test_extracts_decision_history_event(self) -> None:
+        content = (
+            "We decided to keep the frozen DTO and the trade-off is recorded: the "
+            "rationale is that the read path must not own normalization."
         )
+        history = _hist(("user", "Why that design?"), ("assistant", content))
         result = extract_memories(history)
-        user_rules = [e for e in result if "user-rule" in e.tags]
-        assert len(user_rules) == 0
+        assert [e.event_type for e in result] == [EventType.DECISION_HISTORY]
 
-    def test_short_user_message_not_extracted(self) -> None:
-        """User message below MIN_USER_CONTENT_CHARS is not extracted."""
-        history = _hist(
-            ("user", "always"),  # has keyword but too short
-            ("assistant", "Understood."),
+    def test_message_supporting_several_types_yields_several_events(self) -> None:
+        """Each evidence group that matches contributes its own event for the same message."""
+        content = (
+            "The job failed on the missing index, so the fix is documented; the "
+            "decision is to rebuild the database instead of migrating it."
         )
+        history = _hist(("user", "Summary?"), ("assistant", content))
         result = extract_memories(history)
-        user_rules = [e for e in result if "user-rule" in e.tags]
-        assert len(user_rules) == 0
+        assert {e.event_type for e in result} == {
+            EventType.FAILURE,
+            EventType.DECISION_HISTORY,
+        }
 
-    def test_non_assistant_non_user_role_skipped(self) -> None:
-        """Messages with role 'tool' are not extracted."""
+    def test_japanese_evidence_uses_the_same_decision_path(self) -> None:
+        """The word-boundary rule serves Japanese terms as it serves English ones."""
+        content = (
+            "調査した結果、設定ファイルの読み込み順序が原因で失敗することが判明した。"
+            "解決策は単一プロセス化であり、その理由はプロセス間の競合をなくすことだからである。"
+            "読み込み順序を固定する判断で収まる。"
+        )
+        assert len(content) >= 80
+        history = _hist(("user", "何が原因ですか？"), ("assistant", content))
+        result = extract_memories(history)
+        assert EventType.INVESTIGATION_RESULT in {e.event_type for e in result}
+        assert EventType.DECISION_HISTORY in {e.event_type for e in result}
+
+    def test_generic_qa_without_evidence_is_not_persisted(self) -> None:
+        """A long answer that states no canonical evidence produces no event."""
+        content = "That is a good question about the config. " * 5
+        history = _hist(("user", "What is the config?"), ("assistant", content))
+        assert extract_memories(history) == []
+
+    def test_unknown_root_cause_is_not_inferred(self) -> None:
+        """An event is emitted only from text that states it, not from a guess."""
+        content = (
+            "The behavior is probably caused by something we have not looked at yet. "
+            "I am not sure what happened in that run at all."
+        )
+        history = _hist(("user", "Why did it break?"), ("assistant", content))
+        assert extract_memories(history) == []
+
+    def test_raw_tool_result_is_not_persisted(self) -> None:
+        """Tool output is not an event source, even when it carries evidence words."""
         history = [
-            HistoryMessage(role="user", content="Q"),
+            HistoryMessage(role="user", content="Run the command."),
             HistoryMessage(
                 role="tool",
-                content="always follow the policy constraint rule " * 5,
+                content="The command failed and the exception is printed here.",
             ),
             HistoryMessage(role="assistant", content="Understood."),
         ]
-        result = extract_memories(history)
-        assert all(e.memory_type != "tool" for e in result)
+        assert extract_memories(history) == []
 
-    def test_importance_priority_ordering_caps_at_max_entries(self) -> None:
-        """When candidates exceed MAX_ENTRIES, highest-importance entries are kept."""
-        from agent.memory.extract import MAX_ENTRIES
-
-        msgs: list[HistoryMessage] = [
-            HistoryMessage(role="user", content="seed"),
-            HistoryMessage(role="assistant", content="seed"),
-        ]
-        # Add many user-rule messages with semantic keywords
-        rule = "always follow the policy constraint rule standard principle " * 3
-        for _ in range(MAX_ENTRIES + 5):
-            msgs.append(HistoryMessage(role="user", content=rule))
-            msgs.append(HistoryMessage(role="assistant", content=rule))
-        result = extract_memories(msgs)
-        assert len(result) <= MAX_ENTRIES
-
-    def test_over_limit_assistant_message_yields_multiple_entries(self) -> None:
-        """An over-long assistant message is chunked into multiple entries sharing identity fields."""
+    def test_full_code_block_is_not_persisted(self) -> None:
         content = (
-            "The rule is that we should always follow the policy and constraint decided "
-            "by the team. This must be followed by everyone in the group at all times."
+            "```python\n"
+            "def helper():\n"
+            "    result = 1\n"
+            "    for item in range(10):\n"
+            "        result += item\n"
+            "    return result\n"
+            "```"
         )
-        history = _hist(("user", "What is the rule?"), ("assistant", content))
+        assert len(content) >= 80
+        history = _hist(("user", "Show the code."), ("assistant", content))
+        assert extract_memories(history) == []
+
+    def test_full_log_block_is_not_persisted(self) -> None:
+        content = (
+            "2026-12-01T10:00:00Z ERROR worker failed\n"
+            "2026-12-01T10:00:01Z ERROR worker failed again\n"
+            "Traceback (most recent call last):\n"
+            '  File "worker.py", line 12, in run\n'
+        )
+        history = _hist(("user", "Paste the log."), ("assistant", content))
+        assert extract_memories(history) == []
+
+    def test_secrets_and_personal_data_are_redacted(self) -> None:
+        """The stored content carries the redaction markers, not the original value."""
+        content = (
+            "The decision is recorded for the contact team@example.com and the "
+            "credential is the 40-character key AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJ."
+        )
+        history = _hist(("user", "What is recorded?"), ("assistant", content))
+        result = extract_memories(history)
+        assert result
+        for event in result:
+            assert "team@example.com" not in event.content
+            assert "[REDACTED_EMAIL]" in event.content
+            assert "[REDACTED_API_KEY]" in event.content
+            assert sorted({"EMAIL", "API_KEY"}) == event.entities
+
+    def test_assistant_needs_a_neighboring_user_message(self) -> None:
+        """Turn structure: a lone assistant statement is not a turn answer."""
+        history = [
+            HistoryMessage(
+                role="assistant",
+                content=(
+                    "The job failed with an exception and the retry crashed before "
+                    "the report was written to the database."
+                ),
+            ),
+            HistoryMessage(role="user", content="What changed?"),
+        ]
+        assert extract_memories(history) == []
+
+    def test_passes_session_and_turn_provenance(self) -> None:
+        content = (
+            "The job failed with an exception on the first attempt and crashed again "
+            "on the retry, before the report was written."
+        )
+        history = _hist(("user", "What happened?"), ("assistant", content))
         result = extract_memories(
             history,
             session_id=42,
             turn_id="turn-1",
-            project="p",
+            repo="llmagent",
+            branch="master",
+        )
+        assert result
+        for event in result:
+            assert event.session_id == 42
+            assert event.turn_id == "turn-1"
+            assert event.repository == "llmagent"
+            assert event.branch == "master"
+
+    def test_passes_tool_call_provenance(self) -> None:
+        content = (
+            "The command failed with an exception before the report file was "
+            "written, and the worker exited on the same run."
+        )
+        history = _hist(("user", "What happened?"), ("assistant", content))
+        result = extract_memories(history, tool_call_id="call-7")
+        assert result
+        assert all(e.tool_call_id == "call-7" for e in result)
+
+    def test_importance_in_range(self) -> None:
+        content = (
+            "The job failed with an exception, so the decision is to keep the "
+            "canonical shape and the trade-off is recorded in the procedure."
+        )
+        history = _hist(("user", "Why?"), ("assistant", content))
+        for event in extract_memories(history):
+            assert 0.0 <= event.importance <= 1.0
+
+    def test_summary_keeps_the_120_character_rule(self) -> None:
+        content = ("word " * 40).strip() + " failed"
+        history = _hist(("user", "Summary?"), ("assistant", content))
+        result = extract_memories(history)
+        assert result
+        for event in result:
+            assert len(event.summary) <= 120
+
+    def test_user_message_without_evidence_is_not_extracted(self) -> None:
+        """A user message long enough for the gate but stating nothing canonical is skipped."""
+        user_content = "x" * MIN_USER_CONTENT_CHARS
+        history = _hist(("user", user_content), ("assistant", "Understood."))
+        assert extract_memories(history) == []
+
+    def test_user_message_below_min_user_content_chars_is_not_extracted(self) -> None:
+        history = _hist(("user", "failed"), ("assistant", "Understood."))
+        assert extract_memories(history) == []
+
+    def test_per_session_limit_stops_at_the_configured_count(self) -> None:
+        """The fixture value is not the approved default, so the policy field is what is read."""
+        policy = ExtractionPolicy(max_events_per_session=3)
+        content = (
+            "The job failed with an exception and the retry crashed again "
+            "before the report was written to the database."
+        )
+        msgs: list[HistoryMessage] = []
+        for i in range(10):
+            msgs.append(HistoryMessage(role="user", content=f"question {i}"))
+            msgs.append(HistoryMessage(role="assistant", content=f"{content} {i}"))
+        result = extract_memories(msgs, policy=policy)
+        assert len(result) == 3
+
+    def test_per_call_cap_is_separate_from_the_session_limit(self) -> None:
+        policy = ExtractionPolicy(max_events_per_session=200, max_entries=2)
+        content = (
+            "The job failed with an exception and the retry crashed again "
+            "before the report was written to the database."
+        )
+        msgs: list[HistoryMessage] = []
+        for i in range(10):
+            msgs.append(HistoryMessage(role="user", content=f"question {i}"))
+            msgs.append(HistoryMessage(role="assistant", content=f"{content} {i}"))
+        result = extract_memories(msgs, policy=policy)
+        assert len(result) <= MAX_ENTRIES
+        assert len(result) == 2
+
+    def test_over_limit_message_yields_multiple_events_sharing_identity_fields(
+        self,
+    ) -> None:
+        content = (
+            "The job failed with an exception on the first attempt. "
+            "The retry crashed before the report was written to the database."
+        )
+        history = _hist(("user", "What happened?"), ("assistant", content))
+        result = extract_memories(
+            history,
+            session_id=42,
+            turn_id="turn-1",
             repo="r",
             branch="b",
             max_content_chars=50,
         )
         assert len(result) > 1
-        first = result[0]
-        for e in result:
-            assert e.session_id == 42
-            assert e.turn_id == "turn-1"
-            assert e.project == "p"
-            assert e.repo == "r"
-            assert e.branch == "b"
-            assert e.memory_type == first.memory_type
-            assert e.source_type == first.source_type
-        assert len({e.memory_id for e in result}) == len(result)
+        for event in result:
+            assert event.session_id == 42
+            assert event.turn_id == "turn-1"
+            assert event.repository == "r"
+            assert event.branch == "b"
+            assert event.event_type == result[0].event_type
+        assert len({e.event_id for e in result}) == len(result)
         assert "".join(e.content for e in result) == content
 
-    def test_over_limit_user_rule_message_yields_multiple_entries(self) -> None:
-        """The max_content_chars parameter is wired through the user-rule extraction path too."""
-        user_content = (
-            "Always use type annotations in all Python functions across the codebase. "
-            "This is a policy we should always follow as a team constraint without exception."
-        )
-        history = _hist(("user", user_content), ("assistant", "Understood."))
-        result = extract_memories(
-            history,
-            session_id=7,
-            turn_id="turn-2",
-            project="p2",
-            repo="r2",
-            branch="b2",
-            max_content_chars=50,
-        )
-        user_rules = [e for e in result if "user-rule" in e.tags]
-        assert len(user_rules) > 1
-        for e in user_rules:
-            assert e.session_id == 7
-            assert e.turn_id == "turn-2"
-            assert e.project == "p2"
-            assert e.repo == "r2"
-            assert e.branch == "b2"
-            assert e.memory_type == "semantic"
-        assert len({e.memory_id for e in user_rules}) == len(user_rules)
-        assert "".join(e.content for e in user_rules) == user_content
-
-    def test_under_limit_message_still_yields_single_entry(self) -> None:
-        """Content just under max_content_chars is not split into multiple entries."""
+    def test_under_limit_message_still_yields_single_event(self) -> None:
         content = (
-            "The rule is that we should always follow the policy and constraint decided "
-            "by the team. This must be followed by everyone in the group at all times."
+            "The job failed with an exception on the first attempt. The retry crashed "
+            "before the report was written to the database."
         )
-        history = _hist(("user", "What is the rule?"), ("assistant", content))
+        history = _hist(("user", "What happened?"), ("assistant", content))
         result = extract_memories(history, max_content_chars=200)
         assert len(result) == 1
         assert result[0].content == content
@@ -300,43 +352,21 @@ class TestSplitContent:
         assert _split_content(content, -5) == [content]
 
 
-class TestClassifyContent:
-    """Regression tests for _classify_content source-type classification."""
+class TestClassifyEventType:
+    """Canonical event-type decision from the evidence groups."""
 
-    def test_rule_keywords_classify_as_rule(self) -> None:
-        from agent.memory.extract import _SEMANTIC_KEYWORDS
+    def test_failure_evidence_classifies_as_failure(self) -> None:
+        text = "The run failed with a traceback and a deadlock in the worker loop."
+        assert _classify_event_type(text) == [EventType.FAILURE]
 
-        text = "You must always use uv run pytest"
-        semantic_hits = len(_SEMANTIC_KEYWORDS.findall(text))
-        failure_hits = 0
-        result = _classify_content(text * 5, semantic_hits, failure_hits)
-        assert result is not None
-        assert result[1] == "rule"
+    def test_resolution_evidence_classifies_as_resolution(self) -> None:
+        text = "The write path was repaired and the root cause is documented as the mitigation."
+        assert _classify_event_type(text) == [EventType.RESOLUTION]
 
-    def test_decision_keywords_classify_as_decision(self) -> None:
-        from agent.memory.extract import _SEMANTIC_KEYWORDS
+    def test_no_evidence_returns_no_event(self) -> None:
+        assert _classify_event_type("That is a good question about the config.") == []
 
-        text = (
-            "We decided to use SQLite because the trade-off is clear: it must be "
-            "the default policy for this project always."
-        )
-        semantic_hits = len(_SEMANTIC_KEYWORDS.findall(text))
-        failure_hits = 0
-        result = _classify_content(text, semantic_hits, failure_hits)
-        assert result is not None
-        assert result[1] == "decision"
-
-    def test_failure_keywords_classify_as_failure(self) -> None:
-        from agent.memory.extract import _EPISODIC_FAILURE_KEYWORDS
-
-        text = "Fixed the regression by resetting the root cause of the deadlock"
-        failure_hits = len(_EPISODIC_FAILURE_KEYWORDS.findall(text))
-        result = _classify_content(text, 0, failure_hits)
-        assert result is not None
-        assert result[1] == "failure"
-
-    def test_plain_conversation_classifies_as_conversation(self) -> None:
-        text = "That is a good question about the config. " * 5  # long enough
-        result = _classify_content(text, 0, 0)
-        assert result is not None
-        assert result[1] == "conversation"
+    def test_japanese_terms_are_matched_by_the_same_rule(self) -> None:
+        assert _classify_event_type("調査して判明した事実を記録する。") == [
+            EventType.INVESTIGATION_RESULT
+        ]

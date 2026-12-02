@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """scripts/agent/memory/retriever.py
 
-FTS5-based memory search with importance / pin / recency scoring.
-Phase 2: optional KNN search via memories_vec + RRF merge.
+FTS5-based canonical event search with relevance / recency / resolution / recurrence scoring.
+Phase 2: optional KNN search via episodic_events_vec + RRF merge.
 
 Classes:
   FtsRetriever     — FTS5 BM25 search + rescoring
-  VectorRetriever  — KNN search on memories_vec; knn_search() is the public API
+  VectorRetriever  — KNN search on episodic_events_vec; knn_search() is the public API
   HybridRetriever  — composes both; primary external interface
 
 See scoring.py for scoring formula details.
@@ -22,10 +22,11 @@ from db.helper import SQLiteHelper
 
 from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.fts_query import build_fts_query
-from agent.memory.mapper import _floats_to_blob, row_to_entry
+from agent.memory.mapper import _floats_to_blob, row_to_entry, row_to_event
+from agent.memory.models import EpisodicHit
 from agent.memory.rrf import RRF_K, rrf_merge
 from agent.memory.scoring import score
-from agent.memory.types import MemoryEntry, MemoryHit, MemoryQuery
+from agent.memory.types import MemoryEntry, MemoryQuery
 
 logger = logging.getLogger(__name__)
 
@@ -33,39 +34,49 @@ logger = logging.getLogger(__name__)
 _FTS_CANDIDATE_LIMIT = 50
 
 
-def _build_filters(memory_type: str | None, branch: str = "") -> tuple[str, str]:
-    """Build type and branch filter clauses for SQL queries."""
-    type_filter = ""
-    if memory_type:
-        type_filter = "AND m.memory_type = ?"
+def _build_filters(repo: str, branch: str) -> tuple[str, str]:
+    """Build the hard repository and branch filter clauses.
 
-    branch_filter = ""
-    if branch:
-        branch_filter = "AND (? = '' OR m.branch = '' OR m.branch = ?)"
+    Each clause compares the caller's value with the row exactly, so an empty value matches only
+    rows that also carry an empty value instead of matching every row.
+    """
+    return "AND m.repository = ?", "AND m.branch = ?"
 
-    return type_filter, branch_filter
+
+def _build_exclusion(session_id: int | None) -> str:
+    """Build the current-session exclusion clause; no clause when the caller has no session.
+
+    A row without a session is not the current session, so it stays in the result set.
+    """
+    if session_id is None:
+        return ""
+    return "AND (m.session_id IS NULL OR m.session_id != ?)"
 
 
 def _build_query_params(
-    primary_param: object, limit: int, memory_type: str | None, branch: str = ""
-) -> tuple[list[object], str, str]:
-    """Build SQL query params, type filter, and branch filter.
+    primary_param: object,
+    limit: int,
+    repo: str,
+    branch: str,
+    session_id: int | None = None,
+) -> tuple[list[object], str, str, str]:
+    """Build SQL query params, the repository filter, the branch filter, and the exclusion clause.
 
-    Returns (params, type_filter_sql, branch_filter_sql).
-    Param order matches SQL clause order: primary, [type], [branch, branch], limit.
+    Returns (params, repo_filter_sql, branch_filter_sql, exclusion_sql).
+    Param order matches SQL clause order: primary, repo, branch, [session], limit.
     """
-    type_filter, branch_filter = _build_filters(memory_type, branch)
-    params: list[object] = [primary_param]
-    if memory_type:
-        params.append(memory_type)
-    if branch:
-        params.extend([branch, branch])
+    repo_filter, branch_filter = _build_filters(repo, branch)
+    exclusion = _build_exclusion(session_id)
+
+    params: list[object] = [primary_param, repo, branch]
+    if exclusion:
+        params.append(session_id)
     params.append(limit)
-    return params, type_filter, branch_filter
+    return params, repo_filter, branch_filter, exclusion
 
 
 class FtsRetriever:
-    """FTS5 BM25 search with importance / pin / recency rescoring."""
+    """FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring."""
 
     def __init__(
         self,
@@ -90,38 +101,38 @@ class FtsRetriever:
         project: str = "",
         repo: str = "",
         branch: str = "",
-    ) -> list[MemoryHit]:
+    ) -> list[EpisodicHit]:
         """FTS5 BM25 search; returns [] on error or empty query."""
         fts_query = build_fts_query(query.query)
         if not fts_query or fts_query == '""':
             return []
 
-        sql, params = self._build_search_query(fts_query, query.memory_type, branch)
-        hits = self._fetch_hits(sql, tuple(params), project, repo, branch)
+        sql, params = self._build_search_query(
+            fts_query, repo, branch, query.session_id
+        )
+        hits = self._fetch_hits(sql, tuple(params), query.query, project, repo, branch)
         hits.sort(key=lambda h: h.score, reverse=True)
         return hits[: query.limit]
 
     def _build_search_query(
-        self, fts_query: str, memory_type: str | None, branch: str = ""
+        self, fts_query: str, repo: str, branch: str, session_id: int | None
     ) -> tuple[str, list[object]]:
-        """Build FTS5 search SQL and parameter tuple."""
-        params, type_filter, branch_filter = _build_query_params(
-            fts_query, self._fts_limit, memory_type, branch
+        """Build FTS5 search SQL and parameter tuple for the canonical event table."""
+        params, repo_filter, branch_filter, exclusion = _build_query_params(
+            fts_query, self._fts_limit, repo, branch, session_id
         )
 
         sql = f"""
-            SELECT m.memory_id, m.memory_type, m.source_type, m.session_id, m.turn_id,
-                   m.project, m.repo, m.branch, m.content, m.summary, m.tags,
-                   m.importance, m.pinned, m.created_at, m.updated_at,
-                   f.rank AS bm25_rank
-            FROM memories_fts f
-            JOIN memories m ON m.memory_id = f.memory_id
-            WHERE memories_fts MATCH ?
-            {type_filter}
+            SELECT m.*, f.rank AS bm25_rank
+            FROM episodic_events_fts f
+            JOIN episodic_events m ON m.event_id = f.event_id
+            WHERE episodic_events_fts MATCH ?
+            {repo_filter}
             {branch_filter}
+            {exclusion}
             ORDER BY f.rank
             LIMIT ?
-        """  # nosec B608 — type_filter and branch_filter are literal strings; all values use ? placeholders
+        """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
 
         return sql, params
 
@@ -129,28 +140,30 @@ class FtsRetriever:
         self,
         sql: str,
         params: tuple[object, ...],
+        query: str,
         project: str,
         repo: str,
         branch: str = "",
-    ) -> list[MemoryHit]:
-        """Execute query and build scored MemoryHit list."""
+    ) -> list[EpisodicHit]:
+        """Execute query and build scored EpisodicHit list."""
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
             rows = db.fetchall(sql, params)
 
-        hits: list[MemoryHit] = []
+        hits: list[EpisodicHit] = []
         for row in rows:
             d = dict(row)
             bm25_rank = float(d.pop("bm25_rank", 0.0))
-            entry = row_to_entry(d)
-            s = score(bm25_rank, entry, project, repo, self._recency_days, branch)
-            hits.append(MemoryHit(entry=entry, score=s))
+            event = row_to_event(d)
+            hit = EpisodicHit(event=event, score=0.0)
+            s = score(bm25_rank, hit, project, repo, self._recency_days, branch, query)
+            hits.append(EpisodicHit(event=event, score=s))
         return hits
 
 
 class VectorRetriever:
-    """KNN search on memories_vec using sqlite-vec extension."""
+    """KNN search on episodic_events_vec using the sqlite-vec extension."""
 
     def __init__(self, *, db_config: DbConfig) -> None:
         """Initialize KNN search with the typed DB configuration supplied by the owner."""
@@ -162,47 +175,51 @@ class VectorRetriever:
         memory_type: str | None,
         limit: int,
         branch: str = "",
-    ) -> list[MemoryHit]:
-        """KNN search on memories_vec; raises OperationalError when table missing."""
-        params, type_filter, branch_filter = _build_query_params(
-            _floats_to_blob(embedding), limit, memory_type, branch
+        repo: str = "",
+        session_id: int | None = None,
+    ) -> list[EpisodicHit]:
+        """KNN search on episodic_events_vec; raises OperationalError when the table is missing.
+
+        `memory_type` is accepted for the caller shape this row does not change; the canonical
+        event table has no such column, so the type is not applied as a filter here.
+        """
+        params, repo_filter, branch_filter, exclusion = _build_query_params(
+            _floats_to_blob(embedding), limit, repo, branch, session_id
         )
         # vec0 requires the KNN bound (k = ?) on the vec0 scan itself, so the KNN runs
-        # in a subquery and memories is joined afterward; the filters therefore apply
+        # in a subquery and episodic_events is joined afterward; the filters therefore apply
         # after the bound and can return fewer than `limit` rows.
         params.insert(1, limit)
 
         sql = f"""
-            SELECT m.memory_id, m.memory_type, m.source_type, m.session_id, m.turn_id,
-                   m.project, m.repo, m.branch, m.content, m.summary, m.tags,
-                   m.importance, m.pinned, m.created_at, m.updated_at,
-                   mv.distance
+            SELECT m.*, mv.distance
             FROM (
-                SELECT memory_id, distance
-                FROM memories_vec
+                SELECT event_id, distance
+                FROM episodic_events_vec
                 WHERE embedding MATCH ? AND k = ?
             ) mv
-            JOIN memories m ON m.memory_id = mv.memory_id
+            JOIN episodic_events m ON m.event_id = mv.event_id
             WHERE 1 = 1
-            {type_filter}
+            {repo_filter}
             {branch_filter}
+            {exclusion}
             ORDER BY mv.distance
             LIMIT ?
-        """  # nosec B608 — type_filter and branch_filter are literal strings; all values use ? placeholders
+        """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
 
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
             rows = db.fetchall(sql, tuple(params))
 
-        hits: list[MemoryHit] = []
+        hits: list[EpisodicHit] = []
         for row in rows:
             d = dict(row)
             distance = float(d.pop("distance", 999.0))
-            entry = row_to_entry(d)
-            # Negate L2 (Euclidean) distance: MemoryHit.score convention is higher-is-better
+            event = row_to_event(d)
+            # Negate L2 (Euclidean) distance: the hit score convention is higher-is-better
             # Embeddings are not normalized before insertion, so ranking is magnitude-sensitive.
-            hits.append(MemoryHit(entry=entry, score=-distance))
+            hits.append(EpisodicHit(event=event, score=-distance))
         return hits
 
 
@@ -240,10 +257,10 @@ class HybridRetriever:
         project: str = "",
         repo: str = "",
         branch: str = "",
-    ) -> list[MemoryHit]:
-        """Run FTS5 search (and optionally KNN) and return ranked MemoryHit list.
+    ) -> list[EpisodicHit]:
+        """Run FTS5 search (and optionally KNN) and return ranked EpisodicHit list.
 
-        Falls back to FTS-only when embedding is None or vec table is unavailable.
+        Falls back to FTS-only when embedding is None or the vec table is unavailable.
         When embedding is supplied, merges FTS5 and KNN results via RRF.
         """
 
@@ -256,7 +273,12 @@ class HybridRetriever:
 
         try:
             vec_hits = self._vec.knn_search(
-                embedding, query.memory_type, self._fts.candidate_limit, branch
+                embedding,
+                query.memory_type,
+                self._fts.candidate_limit,
+                branch,
+                repo,
+                query.session_id,
             )
         except sqlite3.OperationalError as e:
             logger.warning("Vector KNN failed, falling back to FTS-only: %s", e)
@@ -281,9 +303,10 @@ class HybridRetriever:
         memory_type: str | None,
         limit: int,
         branch: str = "",
-    ) -> list[MemoryHit]:
-        """Delegate KNN search to VectorRetriever (used by ingestion dedup)."""
-        return self._vec.knn_search(embedding, memory_type, limit, branch)
+        repo: str = "",
+    ) -> list[EpisodicHit]:
+        """Delegate KNN search to VectorRetriever (used by the canonical ingestion path)."""
+        return self._vec.knn_search(embedding, memory_type, limit, branch, repo)
 
     def top_semantic(
         self,
@@ -295,7 +318,9 @@ class HybridRetriever:
     ) -> list[MemoryEntry]:
         """Return top semantic entries by importance + pin, no FTS needed.
 
-        Pinned entries bypass ``min_importance`` so they reach every session.
+        Pinned entries bypass ``min_importance`` so they reach every session. This is the legacy
+        path: it reads the legacy entry table, so its permissive branch clause stays until the
+        amem008 cutover.
         """
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True

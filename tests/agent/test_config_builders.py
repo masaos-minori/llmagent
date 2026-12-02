@@ -208,6 +208,7 @@ _MEMORY_DEFAULTS = {
     "memory_recency_days": 7.0,
     "memory_local_only": False,
     "memory_embed_url": "",
+    "memory_max_events_per_session": 20,
 }
 
 

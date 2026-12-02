@@ -291,6 +291,15 @@ def validate_memory_max_pinned(cfg: MemoryConfig) -> None:
     )
 
 
+def validate_memory_max_events_per_session(cfg: MemoryConfig) -> None:
+    """Validate that memory_max_events_per_session is at least 1."""
+    _require_at_least(
+        "memory_max_events_per_session",
+        strict_int(cfg.memory_max_events_per_session, "memory_max_events_per_session"),
+        1,
+    )
+
+
 def validate_diagnostics_encryption_key(cfg: DiagnosticsConfig) -> None:
     """Validate encryption_key is a valid Fernet key when configured (empty = disabled)."""
     key = strict_str(cfg.encryption_key, "encryption_key", allow_empty=True)

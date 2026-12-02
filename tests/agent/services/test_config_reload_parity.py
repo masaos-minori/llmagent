@@ -145,6 +145,7 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_retention_days", True),
     ("memory", "use_memory_layer", "true"),
     ("memory", "use_memory_layer", 1),
+    ("memory", "memory_max_events_per_session", 0),
     # repository_context section
     ("repository_context", "repository_context_enabled", "true"),
     ("repository_context", "repository_context_enabled", 1),
@@ -173,6 +174,7 @@ _STARTUP_ONLY_ROWS: list[tuple[str, str, Any]] = [
     ("approval", "gitops_push_blocked", True),
     ("memory", "use_memory_layer", False),
     ("memory", "memory_embed_enabled", False),
+    ("memory", "memory_max_events_per_session", 25),
 ]
 
 # Structured rows: an entry whose rule is the container only (`RULE_LIST`), with no item

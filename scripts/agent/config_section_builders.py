@@ -235,6 +235,9 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, 60)
     memory_recency_days = _get_or_default(cfg, "memory_recency_days", _get_float, 7.0)
     memory_local_only = _get_or_default(cfg, "memory_local_only", _get_bool, False)
+    memory_max_events_per_session = _get_or_default(
+        cfg, "memory_max_events_per_session", _get_int, 20
+    )
     return _build_model(
         MemoryConfig,
         use_memory_layer=use_memory_layer,
@@ -253,6 +256,7 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         memory_rrf_k=memory_rrf_k,
         memory_recency_days=memory_recency_days,
         memory_local_only=memory_local_only,
+        memory_max_events_per_session=memory_max_events_per_session,
     )
 
 

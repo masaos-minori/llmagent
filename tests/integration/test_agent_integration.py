@@ -60,28 +60,20 @@ class TestMemoryScoringWithRealDB:
             )
             db.commit()
 
-        # Score memory entries — this exercises the real scoring logic
-        from agent.memory.types import MemoryEntry, MemoryType
+        # Score canonical events — this exercises the real scoring logic
+        from agent.memory.models import EpisodicEvent, EpisodicHit
 
-        entry = MemoryEntry(
-            memory_id="test-score-entry",
-            memory_type=MemoryType.SEMANTIC,
-            source_type="conversation",
-            session_id=1,
-            turn_id=None,
-            project="test-project",
-            repo="test-repo",
-            branch="main",
+        event = EpisodicEvent(
+            event_id="test-score-entry",
+            event_type="decision_history",
             content="test content",
             summary="test summary",
-            importance=0.5,
-            pinned=False,
-            created_at="2026-01-01T00:00:00Z",
-            updated_at="",
+            repository="test-repo",
+            branch="main",
+            event_time="2026-01-01T00:00:00Z",
         )
-        scores = score(
-            bm25_rank=1.0, entry=entry, project="test-project", repo="test-repo"
-        )
+        hit = EpisodicHit(event=event, score=0.0)
+        scores = score(bm25_rank=1.0, hit=hit, project="test-project", repo="test-repo")
 
         assert isinstance(scores, float)
 
@@ -100,28 +92,22 @@ class TestMemoryScoringWithRealDB:
 
     def test_memory_scoring_boundary_values(self) -> None:
         """Test score function with boundary values."""
-        from agent.memory.types import MemoryEntry, MemoryType
+        from agent.memory.models import EpisodicEvent, EpisodicHit
 
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type=MemoryType.SEMANTIC,
-            source_type="conversation",
-            session_id=1,
-            turn_id=None,
-            project="test-project",
-            repo="test-repo",
-            branch="main",
+        event = EpisodicEvent(
+            event_id="test-id",
+            event_type="investigation_result",
             content="test content",
             summary="test summary",
-            importance=0.5,
-            pinned=False,
-            created_at="2026-01-01T00:00:00Z",
-            updated_at="",
+            repository="test-repo",
+            branch="main",
+            event_time="2026-01-01T00:00:00Z",
         )
+        hit = EpisodicHit(event=event, score=0.0)
         bm25_rank = 1.0
         project = "test-project"
         repo_name = "test-repo"
         branch = "main"
 
-        result = score(bm25_rank, entry, project, repo_name, branch=branch)
+        result = score(bm25_rank, hit, project, repo_name, branch=branch)
         assert isinstance(result, float)

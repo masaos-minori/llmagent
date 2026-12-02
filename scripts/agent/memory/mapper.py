@@ -1,6 +1,7 @@
 """scripts/agent/memory/mapper.py
 
-Shared SQLite row → MemoryEntry conversion helper, plus shared utilities.
+Shared SQLite row → MemoryEntry conversion helper, plus the canonical event row →
+EpisodicEvent conversion, and shared utilities.
 
 Used by both store.py (Row objects) and retriever.py (dict rows).
 """
@@ -14,8 +15,9 @@ from dataclasses import replace
 
 import orjson
 
-from agent.memory.enums import MemoryType
+from agent.memory.enums import EventType, MemoryType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
+from agent.memory.models import EpisodicEvent
 from agent.memory.types import MemoryEntry, SourceType
 
 
@@ -128,6 +130,36 @@ def _parse_memory_type(d: Mapping[str, object]) -> MemoryType:
         raise MemorySchemaError(str(e)) from e
 
 
+def _parse_event_type(d: Mapping[str, object]) -> EventType:
+    """Parse and validate the canonical event_type field."""
+    try:
+        return EventType(str(_require(d, "event_type")))
+    except ValueError as e:
+        raise MemorySchemaError(str(e)) from e
+
+
+def _parse_resolution_state(raw: object | None) -> ResolutionState:
+    """Parse resolution_state with UNRESOLVED as the default, the DDL default value."""
+    if raw is None:
+        return ResolutionState.UNRESOLVED
+    try:
+        return ResolutionState(str(raw))
+    except ValueError as e:
+        raise MemorySchemaError(f"Invalid resolution_state: {e}") from e
+
+
+def _parse_recurrence(d: Mapping[str, object]) -> int:
+    """Parse recurrence with a default of 1 when None, the DDL default value."""
+    val = d.get("recurrence")
+    if val is None:
+        return 1
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise MemorySchemaError(
+            f"Field 'recurrence' must be int or None, got {type(val).__name__}"
+        )
+    return val
+
+
 def _parse_source_type(raw: object | None) -> SourceType:
     """Parse source_type with CONVERSATION as default."""
     if raw is None:
@@ -166,6 +198,41 @@ def row_to_entry(row: sqlite3.Row | Mapping[str, object]) -> MemoryEntry:
         tags=_parse_tags(d.get("tags", "[]")),
         importance=_parse_importance(d),
         pinned=bool(d["pinned"]) if d.get("pinned") is not None else False,
+        created_at=_opt_str(d, "created_at"),
+        updated_at=_opt_str(d, "updated_at"),
+    )
+
+
+def row_to_event(row: sqlite3.Row | Mapping[str, object]) -> EpisodicEvent:
+    """Convert a canonical episodic_events sqlite3.Row or dict to EpisodicEvent.
+
+    Required fields (NOT NULL in the canonical DDL): event_id, event_type, content.
+    Fields with DDL defaults: resolution_state → unresolved, recurrence → 1, importance → 0.5,
+    repository, branch, summary, entities → empty. Nullable fields: session_id, turn_id,
+    tool_call_id, event_time, created_at, updated_at. The canonical shape has no pinned column.
+    """
+    d = dict(row)
+    _eid = _require(d, "event_id")
+    _eid = str(_eid) if not isinstance(_eid, str) else _eid
+    _content = _require(d, "content")
+    if not isinstance(_content, str):
+        raise MemorySchemaError(f"content must be str, got {type(_content).__name__}")
+
+    return EpisodicEvent(
+        event_id=_eid,
+        event_type=_parse_event_type(d),
+        content=_content,
+        resolution_state=_parse_resolution_state(d.get("resolution_state")),
+        repository=_opt_str(d, "repository"),
+        branch=_opt_str(d, "branch"),
+        session_id=_opt_int(d, "session_id"),
+        turn_id=_opt_str_or_none(d, "turn_id"),
+        tool_call_id=_opt_str_or_none(d, "tool_call_id"),
+        summary=_opt_str(d, "summary"),
+        entities=_parse_tags(d.get("entities", "[]")),
+        recurrence=_parse_recurrence(d),
+        importance=_parse_importance(d),
+        event_time=_opt_str(d, "event_time"),
         created_at=_opt_str(d, "created_at"),
         updated_at=_opt_str(d, "updated_at"),
     )

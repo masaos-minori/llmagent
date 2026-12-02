@@ -144,6 +144,59 @@ _SESSION_SCHEMA_TEMPLATE: str = """
         -- distance_metric is a column-level option, not a separate constructor arg (no comma)
         embedding float[DIMS] distance_metric=L2
     );
+    -- Canonical Episodic shape (amem003 REQ-001). Additive: the legacy statements above
+    -- stay declared until the amem008 cutover, so the fence enumeration still resolves.
+    CREATE TABLE IF NOT EXISTS episodic_events (
+        event_id         TEXT PRIMARY KEY,
+        event_type       TEXT NOT NULL CHECK (event_type IN ('failure', 'resolution', 'review_finding', 'investigation_result', 'work_result', 'decision_history')),
+        resolution_state TEXT NOT NULL DEFAULT 'unresolved' CHECK (resolution_state IN ('unresolved', 'resolved', 'verified')),
+        repository       TEXT NOT NULL DEFAULT '',
+        branch           TEXT NOT NULL DEFAULT '',
+        session_id       INTEGER,
+        turn_id          TEXT,
+        tool_call_id     TEXT,
+        content          TEXT NOT NULL,
+        summary          TEXT NOT NULL DEFAULT '',
+        entities         TEXT NOT NULL DEFAULT '[]',
+        recurrence       INTEGER NOT NULL DEFAULT 1 CHECK (recurrence >= 1),
+        importance       REAL NOT NULL DEFAULT 0.5 CHECK (importance >= 0.0 AND importance <= 1.0),
+        event_time       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        updated_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+    );
+    CREATE TABLE IF NOT EXISTS episodic_relations (
+        source_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+        target_event_id  TEXT NOT NULL REFERENCES episodic_events(event_id) ON DELETE CASCADE,
+        relation_type    TEXT NOT NULL CHECK (relation_type IN ('duplicate_of', 'resolution_of', 'evidence_of')),
+        created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        PRIMARY KEY (source_event_id, target_event_id)
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_fts USING fts5(
+        event_id UNINDEXED,
+        content,
+        summary,
+        entities,
+        tokenize      = 'unicode61'
+    );
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_type
+        ON episodic_events(event_type);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_repository
+        ON episodic_events(repository);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_branch
+        ON episodic_events(branch);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_event_time
+        ON episodic_events(event_time);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_session
+        ON episodic_events(session_id);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_turn
+        ON episodic_events(turn_id);
+    CREATE INDEX IF NOT EXISTS idx_episodic_events_tool_call
+        ON episodic_events(tool_call_id);
+    CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_vec USING vec0(
+        event_id TEXT PRIMARY KEY,
+        -- distance_metric is a column-level option, not a separate constructor arg (no comma)
+        embedding float[DIMS] distance_metric=L2
+    );
 """
 
 

@@ -79,6 +79,7 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.memory.memory_dedup_threshold = 0.9
     ctx.cfg.memory.memory_embed_timeout_sec = 5.0
     ctx.cfg.memory.memory_max_content_chars = 2000
+    ctx.cfg.memory.memory_max_events_per_session = 20
     # services は初期状態で None
     ctx.services.http = None
     ctx.services.llm = None
@@ -373,6 +374,70 @@ class TestBuildJsonlStore:
         # Path / handles trailing slashes correctly
         expected_path = Path("/opt/llm/memory") / "memories.jsonl"
         jsonl_cls_mock.assert_called_once_with(expected_path)
+
+
+# ── _build_ingestion_service: extraction policy from configuration ────────────
+
+
+class TestBuildIngestionServiceExtractionPolicy:
+    """REQ-004: the configured per-session event limit reaches the extraction policy."""
+
+    def _build_policy(self, configured: int) -> Any:
+        """Call the factory helper and return the policy it passed to the service."""
+        from agent.factory import _build_ingestion_service
+        from agent.memory.extract import ExtractionPolicy
+
+        ctx = _make_ctx()
+        ctx.cfg.memory.memory_max_events_per_session = configured
+        service_cls_mock = MagicMock()
+
+        _build_ingestion_service(
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            ctx,
+            MagicMock(),
+            ExtractionPolicy,
+            service_cls_mock,
+        )
+        return service_cls_mock.call_args.kwargs["extraction_policy"]
+
+    def test_configured_limit_reaches_the_extraction_policy(self) -> None:
+        """The fixture-set limit reaches the policy the factory builds."""
+        policy = self._build_policy(20)
+        assert policy.max_events_per_session == 20
+
+    def test_policy_is_built_from_configuration_not_the_module_default(self) -> None:
+        """The policy is the configured value, not the module-level default."""
+        from agent.memory.extract import MAX_EVENTS_PER_SESSION
+
+        policy = self._build_policy(7)
+        assert policy.max_events_per_session == 7
+        assert policy.max_events_per_session != MAX_EVENTS_PER_SESSION
+
+    def test_dedup_policy_construction_is_unchanged(self, monkeypatch: Any) -> None:
+        """The dedup policy still carries the configured threshold value."""
+        from agent.factory import _build_ingestion_service
+        from agent.memory.enums import DedupPolicy
+
+        ctx = _make_ctx()
+        service_cls_mock = MagicMock()
+
+        _build_ingestion_service(
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+            ctx,
+            DedupPolicy,
+            MagicMock(),
+            service_cls_mock,
+        )
+
+        dedup_policy = service_cls_mock.call_args.kwargs["dedup_policy"]
+        assert isinstance(dedup_policy, DedupPolicy)
+        assert dedup_policy.threshold == 0.9
 
 
 # ── init_tracer ───────────────────────────────────────────────────────────────

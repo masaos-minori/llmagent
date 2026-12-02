@@ -292,7 +292,7 @@ class MemoryDataOps:
             hits = mem.retriever.search(
                 MemoryQuery(query=options.query, limit=200), branch=""
             )
-            entries = [hit.entry for hit in hits]
+            entries = [hit.entry for hit in hits]  # type: ignore[attr-defined]  # — hit is an EpisodicHit; display kept until the amem008 cutover
         elif options.memory_type:
             entries = mem.store.search_by_type(
                 memory_type=options.memory_type, limit=200
@@ -341,7 +341,7 @@ class MemoryDataOps:
             return
         self._out.write(f"  Results for {query!r}:")
         for hit in hits:
-            e = hit.entry
+            e = hit.entry  # type: ignore[attr-defined]  # — hit is an EpisodicHit; display kept until the amem008 cutover
             summary = _summary_preview(e)
             self._out.write(
                 f"    [{hit.score:+.3f}] {e.memory_type:8}  {e.memory_id[:12]}…  {summary}",

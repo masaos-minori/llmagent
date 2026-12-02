@@ -462,6 +462,7 @@ class TestMemoryConfigValidation:
         assert cfg.memory_fts_limit == 50
         assert cfg.memory_rrf_k == 60
         assert cfg.memory_recency_days == 7.0
+        assert cfg.memory_max_events_per_session == 20
 
     def test_fts_limit_zero_raises(self) -> None:
         with pytest.raises(ValueError, match="memory_fts_limit must be >= 1"):

@@ -91,6 +91,10 @@ entries:
   hot_reloadable: true
   section: memory
   validator: validate_memory_local_only
+- field: memory_max_events_per_session
+  hot_reloadable: false
+  section: memory
+  validator: validate_memory_max_events_per_session
 - field: memory_max_pinned
   hot_reloadable: true
   section: memory

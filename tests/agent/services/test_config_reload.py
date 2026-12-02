@@ -1083,6 +1083,7 @@ class TestRegistryFieldClassification:
         expected = {
             "memory_retention_days",
             "memory_max_pinned",
+            "memory_max_events_per_session",
             "memory_local_only",
             "use_memory_layer",
             "memory_embed_enabled",
@@ -1233,6 +1234,7 @@ class TestConfigFieldRegistrySectionCategorization:
             "approval_medium_preview_fallback",
             "use_memory_layer",
             "memory_embed_enabled",
+            "memory_max_events_per_session",
         }
 
     def test_mcp_has_no_reloadable_field_entries(self) -> None:

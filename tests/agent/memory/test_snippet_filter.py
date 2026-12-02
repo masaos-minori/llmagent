@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+from agent.memory.enums import EventType
+from agent.memory.models import EpisodicEvent
 from agent.memory.snippet_filter import (
+    MEMORY_BLOCK_FRAMING,
+    MEMORY_BLOCK_HEADER,
+    PAST_OBSERVATION_LABEL,
+    build_memory_block,
     filter_pii,
+    label_as_past_observation,
     truncate_snippet,
 )
 
@@ -162,3 +169,66 @@ class TestTruncateSnippet:
         result_longer = truncate_snippet(text_longer, max_length=500)
         assert result_longer.was_truncated is True
         assert result_longer.original_length == 505
+
+
+class TestCanonicalPath:
+    """The redaction, size, and label rules applied to text taken from a canonical event."""
+
+    def _event(self, content: str) -> EpisodicEvent:
+        """Build one canonical event whose text the rules are applied to."""
+        return EpisodicEvent(
+            event_id="event-1",
+            event_type=EventType.FAILURE,
+            content=content,
+            summary=content[:80],
+        )
+
+    def test_secret_in_canonical_content_is_redacted(self) -> None:
+        """A credential in a canonical event is redacted before the snippet is built."""
+        event = self._event(
+            "worker failed after the token "
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx== leaked"
+        )
+        result = filter_pii(event.content)
+        assert result.was_filtered is True
+        assert "[REDACTED_API_KEY]" in result.text
+        assert "ABCDEFGHIJKLMNOPQRSTUVWXYZ" not in result.text
+
+    def test_personal_data_in_canonical_summary_is_redacted(self) -> None:
+        """Personal data carried in a canonical event's summary is redacted as well."""
+        event = self._event(
+            "contact user@example.com or 555-123-4567 for the failed deploy"
+        )
+        result = filter_pii(event.summary)
+        assert result.was_filtered is True
+        assert "[REDACTED_EMAIL]" in result.text
+        assert "[REDACTED_PHONE]" in result.text
+
+    def test_canonical_snippet_is_bounded_by_the_default_size_rule(self) -> None:
+        """Canonical text inside the default rule is not cut again; text above it is."""
+        short = self._event("retry timed out after the worker exited")
+        assert truncate_snippet(short.content).was_truncated is False
+        assert truncate_snippet(short.summary).was_truncated is False
+
+        long = self._event("traceback line " * 40)
+        result = truncate_snippet(long.content)
+        assert result.was_truncated is True
+        assert len(result.text) == 500 + len("...[truncated]")
+
+    def test_canonical_snippet_carries_the_past_observation_label(self) -> None:
+        """The label is the prefix of the canonical snippet and the text after it is unchanged."""
+        event = self._event("retry timed out after the worker exited with code 1")
+        snippet = label_as_past_observation(filter_pii(event.content).text)
+        assert snippet.startswith(f"{PAST_OBSERVATION_LABEL} ")
+        assert snippet[len(PAST_OBSERVATION_LABEL) + 1 :] == event.content
+
+    def test_canonical_snippet_stays_data_inside_the_block(self) -> None:
+        """The labeled canonical snippet is framed as data, so the block cannot read as policy."""
+        event = self._event("use the retry policy from the last run")
+        block = build_memory_block([label_as_past_observation(event.content)])
+        assert block.startswith(MEMORY_BLOCK_HEADER)
+        assert MEMORY_BLOCK_FRAMING in block
+        assert (
+            f"- {PAST_OBSERVATION_LABEL} use the retry policy from the last run"
+            in block
+        )

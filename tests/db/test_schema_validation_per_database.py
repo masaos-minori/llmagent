@@ -383,6 +383,87 @@ class TestFourDrifts:
         )
 
 
+class TestCanonicalSessionShape:
+    """The canonical Episodic shape the session domain declares (amem003 REQ-001).
+
+    The drift matrix already refuses a missing CHECK or a missing index for whatever
+    snippet the session entry names, so this class pins the canonical entries
+    themselves: the event, relation, FTS, and Vector declarations, the canonical index
+    set, and the refusal for a canonical CHECK, index, or FTS definition mutation.
+    """
+
+    _SESSION = next(d for d in _DOMAINS if d.name == "session")
+
+    _TABLES = (
+        "episodic_events",
+        "episodic_relations",
+        "episodic_events_fts",
+        "episodic_events_vec",
+    )
+    _INDEXES = (
+        "idx_episodic_events_type",
+        "idx_episodic_events_repository",
+        "idx_episodic_events_branch",
+        "idx_episodic_events_event_time",
+        "idx_episodic_events_session",
+        "idx_episodic_events_turn",
+        "idx_episodic_events_tool_call",
+    )
+    _EVENT_TYPE_CHECK = (
+        "CHECK (event_type IN ('failure', 'resolution', 'review_finding', "
+        "'investigation_result', 'work_result', 'decision_history'))"
+    )
+    _FTS_TOKENIZER = "tokenize      = 'unicode61'"
+
+    def test_canonical_entries_are_declared(self) -> None:
+        """Every canonical table and index the Plan names is in the Session DDL."""
+
+        ddl = build_session_schema_sql(8)
+        for name in self._TABLES:
+            assert f"IF NOT EXISTS {name}" in ddl, f"canonical table {name} missing"
+        for name in self._INDEXES:
+            assert f"CREATE INDEX IF NOT EXISTS {name}" in ddl, (
+                f"canonical index {name} missing"
+            )
+
+    def test_canonical_event_type_check_drift_refused(self, tmp_path: Path) -> None:
+        assert self._EVENT_TYPE_CHECK in _SESSION_CANONICAL
+        _assert_refused(
+            tmp_path,
+            self._SESSION,
+            _SESSION_CANONICAL.replace(self._EVENT_TYPE_CHECK, "", 1),
+        )
+
+    def test_canonical_index_drift_refused(self, tmp_path: Path) -> None:
+        _assert_refused(
+            tmp_path,
+            self._SESSION,
+            _append_mutated(
+                _SESSION_CANONICAL, "DROP INDEX idx_episodic_events_event_time;"
+            ),
+        )
+
+    def test_canonical_fts_definition_drift_refused(self, tmp_path: Path) -> None:
+        """An FTS5 entry is compared by statement text, so a tokenizer change refuses."""
+
+        assert self._FTS_TOKENIZER in _SESSION_CANONICAL
+        _assert_refused(
+            tmp_path,
+            self._SESSION,
+            _SESSION_CANONICAL.replace(self._FTS_TOKENIZER, "tokenize = 'ascii'", 1),
+        )
+
+    def test_canonical_vector_entry_is_name_only(self) -> None:
+        """The optional Vector entry is compared by name only (UNK-01 in the fingerprint
+        module), so this test pins its declaration, not its shape."""
+
+        ddl = build_session_schema_sql(8)
+        assert (
+            "CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_vec USING vec0(" in ddl
+        )
+        assert "embedding float[8] distance_metric=L2" in ddl
+
+
 class TestIdentityMismatch:
     """mcp_dedup only (REQ-005/REQ-006): the identity stamp and the store_meta
     row are part of the canonical shape. A stamped, identity-bearing baseline

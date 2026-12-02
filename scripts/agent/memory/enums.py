@@ -24,6 +24,33 @@ class RetrievalMode(StrEnum):
     HYBRID = "hybrid"
 
 
+class EventType(StrEnum):
+    """Canonical episodic event types."""
+
+    FAILURE = "failure"
+    RESOLUTION = "resolution"
+    REVIEW_FINDING = "review_finding"
+    INVESTIGATION_RESULT = "investigation_result"
+    WORK_RESULT = "work_result"
+    DECISION_HISTORY = "decision_history"
+
+
+class ResolutionState(StrEnum):
+    """Canonical episodic resolution states."""
+
+    UNRESOLVED = "unresolved"
+    RESOLVED = "resolved"
+    VERIFIED = "verified"
+
+
+class RelationType(StrEnum):
+    """Canonical episodic relation types."""
+
+    DUPLICATE_OF = "duplicate_of"
+    RESOLUTION_OF = "resolution_of"
+    EVIDENCE_OF = "evidence_of"
+
+
 class ExtractionDecision(StrEnum):
     """Decisions made during memory extraction."""
 

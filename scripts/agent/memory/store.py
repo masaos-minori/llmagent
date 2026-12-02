@@ -10,6 +10,8 @@ Write operations (add, upsert, delete) are in write_ops module.
 
 Responsibilities:
   - search_by_type()   : Filter memories by memory_type (semantic|episodic)
+  - get_event()        : Return one canonical event as the canonical DTO
+  - search_events()    : Select canonical events for the hard repository and branch filters
   - count_vec()        : Return total row count in memories_vec
   - check_consistency(): Return counts for memories / memories_fts / memories_vec
   - pinned_count()     : Return the pinned count on the store's connection
@@ -32,9 +34,10 @@ from db.maintenance import MaintenanceResult, prune_old_memories
 from db.store_impl import SQLiteMemoryDeleteStore
 
 from agent.memory import count_ops, import_ops, pin_ops, rebuild_ops, write_ops
-from agent.memory.mapper import row_to_entry
+from agent.memory.mapper import row_to_entry, row_to_event
 from agent.memory.models import (
     ConsistencyReport,
+    EpisodicEvent,
     MemoryImportResult,
     MemoryMaintenanceResult,
 )
@@ -46,6 +49,12 @@ logger = logging.getLogger(__name__)
 _MEMORY_COLUMNS = """memory_id, memory_type, source_type, session_id, turn_id,
                       project, repo, branch, content, summary, tags,
                       importance, pinned, created_at, updated_at"""
+
+# The canonical column set is kept separate from _MEMORY_COLUMNS: the legacy read path is not
+# reinterpreted as the canonical shape until the amem008 cutover.
+_EVENT_COLUMNS = """event_id, event_type, resolution_state, repository, branch,
+                    session_id, turn_id, tool_call_id, content, summary, entities,
+                    recurrence, importance, event_time, created_at, updated_at"""
 
 
 class MemoryStore:
@@ -120,6 +129,62 @@ class MemoryStore:
         ) as db:
             rows = db.fetchall(sql, tuple(params))
         return [row_to_entry(dict(r)) for r in rows]
+
+    def get_event(self, event_id: str) -> EpisodicEvent | None:
+        """Return one EpisodicEvent by event_id, or None if not found."""
+        with SQLiteHelper("session", db_config=self._db_config).open(
+            row_factory=True
+        ) as db:
+            rows = db.fetchall(
+                f"""SELECT {_EVENT_COLUMNS}
+                   FROM episodic_events WHERE event_id=?""",  # nosec B608 — _EVENT_COLUMNS is a static module constant, no user input; params via ?
+                (event_id,),
+            )
+        return row_to_event(rows[0]) if rows else None
+
+    def search_events(
+        self,
+        event_type: str | None = None,
+        *,
+        repository: str | None = None,
+        branch: str | None = None,
+        exclude_session_id: int | None = None,
+        limit: int = 10,
+    ) -> list[EpisodicEvent]:
+        """Return canonical events for the hard repository and branch filters.
+
+        The filters themselves are defined by the retrieval row; this accessor only selects the
+        rows they pick. A value that is not None must match the row exactly, so an event from
+        another repository or branch is never returned, and `exclude_session_id` removes the
+        current session. Rows are selected, not ranked: ordering is `event_time DESC` and the
+        score is added by the scoring and retrieval rows.
+        """
+        where_clauses = []
+        params: list[object] = []
+        if event_type:
+            where_clauses.append("event_type = ?")
+            params.append(event_type)
+        if repository is not None:
+            where_clauses.append("repository = ?")
+            params.append(repository)
+        if branch is not None:
+            where_clauses.append("branch = ?")
+            params.append(branch)
+        if exclude_session_id is not None:
+            where_clauses.append("session_id != ?")
+            params.append(exclude_session_id)
+        where = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+        params.append(limit)
+        sql = f"""SELECT {_EVENT_COLUMNS}
+                  FROM episodic_events
+                  {where}
+                  ORDER BY event_time DESC
+                  LIMIT ?"""  # nosec B608 — where clause uses only literal strings; params via ?
+        with SQLiteHelper("session", db_config=self._db_config).open(
+            row_factory=True
+        ) as db:
+            rows = db.fetchall(sql, tuple(params))
+        return [row_to_event(dict(r)) for r in rows]
 
     def count_vec(self) -> int:
         """Return total entry count in memories_vec. Raises sqlite3.OperationalError if unavailable."""

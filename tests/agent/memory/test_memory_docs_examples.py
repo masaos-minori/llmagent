@@ -11,13 +11,19 @@ import dataclasses
 
 import pytest
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
-from agent.memory.models import MemorySnippet
+from agent.memory.enums import EventType, ResolutionState
+from agent.memory.models import (
+    CONTENT_MAX_CHARS,
+    SUMMARY_MAX_CHARS,
+    EpisodicEvent,
+    EpisodicHit,
+    MemorySnippet,
+)
 from agent.memory.rrf import rrf_merge
 from agent.memory.types import (
     EmbeddingErrorKind,
     EmbeddingResult,
     MemoryEntry,
-    MemoryHit,
 )
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -43,8 +49,18 @@ def _make_entry(memory_id: str = "test-id") -> MemoryEntry:
     )
 
 
-def _make_hit(memory_id: str, score: float = 0.5) -> MemoryHit:
-    return MemoryHit(entry=_make_entry(memory_id), score=score)
+def _make_event(event_id: str) -> EpisodicEvent:
+    return EpisodicEvent(
+        event_id=event_id,
+        event_type=EventType.FAILURE,
+        content="test content",
+        repository="repo",
+        branch="main",
+    )
+
+
+def _make_hit(event_id: str, score: float = 0.5) -> EpisodicHit:
+    return EpisodicHit(event=_make_event(event_id), score=score)
 
 
 # ── Data model schema verification ────────────────────────────────────────────
@@ -96,6 +112,83 @@ class TestMemoryEntrySchema:
             entry.content = "mutated"  # type: ignore[misc]
 
 
+class TestEpisodicEventSchema:
+    """Canonical EpisodicEvent fields match the canonical column set (`REQ-005`)."""
+
+    def test_field_set_matches_canonical_columns(self):
+        expected = {
+            "event_id",
+            "event_type",
+            "resolution_state",
+            "repository",
+            "branch",
+            "session_id",
+            "turn_id",
+            "tool_call_id",
+            "content",
+            "summary",
+            "entities",
+            "recurrence",
+            "importance",
+            "event_time",
+            "created_at",
+            "updated_at",
+        }
+        field_names = {f.name for f in dataclasses.fields(EpisodicEvent)}
+        assert expected == field_names
+
+    def test_importance_range_validated(self):
+        with pytest.raises(ValueError, match="importance"):
+            EpisodicEvent(
+                event_id="x",
+                event_type="failure",
+                content="c",
+                importance=1.5,
+            )
+
+    def test_enum_fields_coerce_from_strings(self):
+        event = EpisodicEvent(
+            event_id="x",
+            event_type="review_finding",
+            content="c",
+            resolution_state="resolved",
+        )
+        assert event.event_type == EventType.REVIEW_FINDING
+        assert event.resolution_state == ResolutionState.RESOLVED
+
+    def test_unknown_enum_value_is_rejected(self):
+        with pytest.raises(ValueError, match="EventType"):
+            EpisodicEvent(event_id="x", event_type="semantic", content="c")
+
+    def test_summary_and_content_use_the_length_rule(self):
+        event = EpisodicEvent(
+            event_id="x",
+            event_type="failure",
+            content="c" * 600,
+            summary="s" * 200,
+        )
+        assert len(event.summary) == SUMMARY_MAX_CHARS + 1
+        assert len(event.content) == CONTENT_MAX_CHARS + 1
+
+    def test_no_legacy_jsonl_shape_fields(self):
+        field_names = {f.name for f in dataclasses.fields(EpisodicEvent)}
+        assert (
+            not {"pinned", "memory_type", "source_type", "tags", "memory_links"}
+            & field_names
+        )
+
+    def test_is_frozen_dataclass(self):
+        event = EpisodicEvent(event_id="x", event_type="failure", content="c")
+        with pytest.raises((dataclasses.FrozenInstanceError, AttributeError)):
+            event.content = "mutated"
+
+    def test_hit_shape_carries_the_canonical_dto(self):
+        event = EpisodicEvent(event_id="x", event_type="failure", content="c")
+        hit = EpisodicHit(event=event, score=0.5)
+        assert hit.event is event
+        assert hit.score == 0.5
+
+
 class TestMemorySnippetSchema:
     """Documented MemorySnippet fields match the actual dataclass."""
 
@@ -131,7 +224,7 @@ class TestRrfFormula:
         # rank=1 → score = 1/(60 + 1 + 1) = 1/62
         hits = [_make_hit("first"), _make_hit("second")]
         merged = rrf_merge([hits])
-        second = next(h for h in merged if h.entry.memory_id == "second")
+        second = next(h for h in merged if h.event.event_id == "second")
         expected = 1.0 / (60 + 1 + 1)
         assert abs(second.score - expected) < 1e-9
 

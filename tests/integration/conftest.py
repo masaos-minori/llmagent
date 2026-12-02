@@ -136,6 +136,7 @@ def _has_table(conn: sqlite3.Connection, name: str) -> bool:
 
 _VEC_SO = "/opt/llm/sqlite-vec/vec0.so"
 _MEMORIES_VEC_DDL = "CREATE VIRTUAL TABLE IF NOT EXISTS memories_vec"
+_EPISODIC_EVENTS_VEC_DDL = "CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_vec"
 
 
 def apply_session_schema(
@@ -143,10 +144,10 @@ def apply_session_schema(
 ) -> None:
     """Create the session schema on a raw connection, with or without sqlite-vec.
 
-    When the extension file exists it is loaded so the full schema (including the
-    ``memories_vec`` vec0 table) is created. Otherwise the schema is created up to,
-    and excluding, the ``memories_vec`` statement: recovery tests do not depend on
-    the vec table, and CI has no extension installed.
+    When the extension file exists it is loaded so the full schema (including every vec0
+    table) is created. Otherwise only the vec0 statements are skipped and the rest of the
+    schema, canonical tables included, is executed: recovery tests do not depend on the
+    vec tables, and CI has no extension installed.
     """
     from db.schema_sql import build_session_schema_sql
 
@@ -156,7 +157,9 @@ def apply_session_schema(
         conn.load_extension(_VEC_SO)
         conn.enable_load_extension(False)
     else:
-        script = script.split(_MEMORIES_VEC_DDL)[0]
+        head, rest = script.split(_MEMORIES_VEC_DDL, 1)
+        canonical, _ = rest.split(_EPISODIC_EVENTS_VEC_DDL, 1)
+        script = head + canonical.replace("DIMS", str(dims))
     conn.executescript(script)
 
 

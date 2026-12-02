@@ -3,6 +3,9 @@ Acceptance tests for the session / memory responsibility boundary.
 
 Session operations change `sessions` and `messages` only; memory operations
 change `memories*` only. `memories.session_id` is provenance, not ownership.
+The canonical shape is asserted on the same rule: the Memory side is the legacy
+fixture plus the canonical tables the DDL declares, so a canonical relation write
+is a Memory-table change and a session operation must not touch either shape.
 """
 
 from __future__ import annotations
@@ -15,9 +18,10 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
+from agent.memory.enums import RelationType
 from agent.memory.store import MemoryStore
 from agent.memory.types import MemoryEntry
-from agent.memory.write_ops import add, delete
+from agent.memory.write_ops import add, delete, write_relation
 from agent.session import AgentSession
 from db.schema_sql import build_session_schema_sql
 
@@ -66,6 +70,107 @@ CREATE TABLE memory_links (
     PRIMARY KEY (src_id, dst_id)
 );
 """
+
+# Fixture dimension for the DDL text the canonical part of the fixture is built from. The plain
+# stand-in carries no vec0 dimension, so this value never reaches a compared shape.
+_EMBED_DIM = 4
+
+_VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
+    "memories_vec": (
+        "CREATE TABLE IF NOT EXISTS memories_vec "
+        "(memory_id TEXT PRIMARY KEY, embedding BLOB)"
+    ),
+    # Canonical Vector stand-in, so the fixture builds without the extension and keeps the DDL's name.
+    "episodic_events_vec": (
+        "CREATE TABLE IF NOT EXISTS episodic_events_vec "
+        "(event_id TEXT PRIMARY KEY, embedding BLOB)"
+    ),
+}
+
+_VEC0_STMT_RE = re.compile(
+    r"CREATE VIRTUAL TABLE IF NOT EXISTS (\w+) USING vec0\(.*?\n    \)",
+    re.DOTALL,
+)
+
+# The hand-written block above names the legacy shape; the canonical names come from the DDL source,
+# so this file does not invent them. The boundary's two sides are then the derived sets.
+_LEGACY_MEMORY_TABLES = {"memories", "memories_fts", "memories_vec", "memory_links"}
+_SESSION_TABLES = {"sessions", "messages", "session_diagnostics"}
+
+# sqlite_master also lists each fts5 table's shadow tables, which the DDL text does not name, and
+# its own bookkeeping table for an AUTOINCREMENT column.
+_FTS5_SHADOW_SUFFIXES = ("_config", "_content", "_data", "_docsize", "_idx")
+_SQLITE_MANAGED_TABLES = {"sqlite_sequence"}
+
+
+def _ddl_table_names(ddl: str) -> set[str]:
+    """Table names a DDL text declares, virtual tables included."""
+    return {
+        match.group(1)
+        for match in re.finditer(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)", ddl)
+    }
+
+
+def _plain_ddl(ddl: str) -> str:
+    """The DDL text with each vec0 table replaced by its plain stand-in."""
+
+    def sub(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name not in _VEC0_PLAIN_SUBSTITUTES:
+            raise AssertionError(f"no plain stand-in defined for vec0 table {name!r}")
+        return _VEC0_PLAIN_SUBSTITUTES[name]
+
+    return _VEC0_STMT_RE.sub(sub, ddl)
+
+
+def _canonical_ddl(ddl: str) -> str:
+    """The statements for the tables the hand-written legacy block does not declare."""
+    canonical = _canonical_names(ddl)
+    return ";\n".join(
+        statement.strip()
+        for statement in ddl.split(";")
+        if statement.strip() and any(name in statement for name in canonical)
+    )
+
+
+def _canonical_names(ddl: str) -> set[str]:
+    """The names the DDL declares that the hand-written legacy block does not."""
+    return _ddl_table_names(ddl) - _LEGACY_MEMORY_TABLES - _SESSION_TABLES
+
+
+def _memory_tables(ddl: str) -> set[str]:
+    """The Memory side of the boundary: the legacy fixture plus the canonical names the DDL declares."""
+    return _LEGACY_MEMORY_TABLES | _canonical_names(ddl)
+
+
+def _observed_tables(conn: sqlite3.Connection) -> set[str]:
+    """The fixture's tables, excluding fts5 shadow tables and SQLite's own bookkeeping."""
+    names = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    return {
+        name
+        for name in names
+        if name not in _SQLITE_MANAGED_TABLES
+        and not any(name.endswith(suffix) for suffix in _FTS5_SHADOW_SUFFIXES)
+    }
+
+
+def _snapshot(conn: sqlite3.Connection) -> dict[str, list[str]]:
+    """Table contents as they stand now, keyed by table name."""
+    return {
+        name: sorted(
+            str(row) for row in conn.execute(f"SELECT * FROM {name}").fetchall()
+        )
+        for name in sorted(_observed_tables(conn))
+    }
+
+
+def _changed_tables(conn: sqlite3.Connection, before: dict[str, list[str]]) -> set[str]:
+    """Tables whose contents differ from the snapshot taken before the operation."""
+    after = _snapshot(conn)
+    return {name for name, rows in after.items() if rows != before.get(name)}
 
 
 class _FakeSQLiteHelper:
@@ -132,7 +237,9 @@ def _entry(memory_id: str, session_id: int | None) -> MemoryEntry:
 def conn() -> Generator[sqlite3.Connection]:
     c = sqlite3.connect(":memory:")
     c.execute("PRAGMA foreign_keys=ON")
+    ddl = _plain_ddl(build_session_schema_sql(_EMBED_DIM))
     c.executescript(_SCHEMA_SQL)
+    c.executescript(_canonical_ddl(ddl))
     c.execute("INSERT INTO sessions (session_id) VALUES (1)")
     c.execute("INSERT INTO sessions (session_id) VALUES (2)")
     c.executemany(
@@ -234,6 +341,63 @@ class TestMemoryOperationsKeepSession:
         assert _memory_ids(conn) == ["m2"]
         assert conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 2
         assert conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0] == 3
+
+
+class TestCanonicalShapeBoundary:
+    """The boundary on the additive canonical shape, where the Memory side also names the canonical tables."""
+
+    def _seed_event(self, conn: sqlite3.Connection) -> None:
+        conn.execute(
+            "INSERT INTO episodic_events (event_id, event_type, content, session_id) "
+            "VALUES ('e1', 'failure', 'fact e1', 1)"
+        )
+        conn.execute(
+            "INSERT INTO episodic_events_fts (event_id, content, summary, entities) "
+            "VALUES ('e1', 'fact e1', '', '[]')"
+        )
+        conn.execute(
+            "INSERT INTO episodic_events_vec (event_id, embedding) VALUES ('e1', NULL)"
+        )
+        conn.commit()
+
+    def test_canonical_names_are_the_tables_the_ddl_declares(
+        self, conn: sqlite3.Connection
+    ) -> None:
+        # The legacy part of the fixture is hand-written and does not declare every session-domain
+        # table, so this asserts that the part the fixture adds is the canonical set the DDL declares.
+        assert _canonical_names(
+            build_session_schema_sql(_EMBED_DIM)
+        ) <= _observed_tables(conn)
+
+    def test_canonical_relation_write_changes_only_memory_tables(
+        self, wired: AgentSession, conn: sqlite3.Connection
+    ) -> None:
+        ddl = build_session_schema_sql(_EMBED_DIM)
+        self._seed_event(conn)
+        before = _snapshot(conn)
+        write_relation("e1", "e1", RelationType.DUPLICATE_OF, db_config=MIN_DB_CONFIG)
+        changed = _changed_tables(conn, before)
+        assert changed, "the relation write must change the canonical relation table"
+        # A canonical relation row is a Memory-table change, not a cross-domain one.
+        assert changed <= _memory_tables(ddl)
+        assert changed & _SESSION_TABLES == set()
+
+    def test_session_delete_changes_only_session_tables(
+        self, wired: AgentSession, conn: sqlite3.Connection
+    ) -> None:
+        ddl = build_session_schema_sql(_EMBED_DIM)
+        self._seed_event(conn)
+        conn.execute(
+            "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type) "
+            "VALUES ('e1', 'e1', 'duplicate_of')"
+        )
+        before = _snapshot(conn)
+        assert wired.delete_session(1) is True
+        changed = _changed_tables(conn, before)
+        assert changed, "the session delete must change the session side"
+        # The canonical Memory rows carry session provenance, not ownership, so they stay.
+        assert changed <= _SESSION_TABLES
+        assert changed & _memory_tables(ddl) == set()
 
 
 class TestSchemaProvenance:

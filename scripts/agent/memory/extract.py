@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """scripts/agent/memory/extract.py
 
-Rule-based extraction of MemoryEntry candidates from conversation history.
+Rule-based extraction of canonical episodic events from conversation history.
 
-Semantic memory triggers:
-  - assistant messages containing decision/rule/policy keywords
-  - long assistant messages (>= MIN_CONTENT_CHARS) about policies or constraints
+Event types are decided from evidence in the message text: an event is emitted only from
+text that states it, so an unknown root cause is never inferred. Every evidence group
+that matches contributes one event, so a message can support several events. The
+keyword-scored Semantic path and the generic Q&A path are gone with the classification.
 
-Episodic memory triggers:
-  - Q&A pairs where the assistant gives a substantial answer (>= MIN_CONTENT_CHARS)
-  - failure/fix patterns (keywords: error, failed, fixed, resolved)
+Role and turn structure:
+  - user and assistant messages are the only event sources; tool output is not one
+  - an assistant message is read as a turn answer only when a user message precedes it
 
 Guards:
   - Skip conversations shorter than MIN_TURNS
-  - Cap extraction at MAX_ENTRIES per session to avoid noise accumulation
-  - Assign importance based on message length and keyword density
+  - Skip content that is only a fenced code block, a log-shaped block, or tool output
+  - Cap extraction at MAX_ENTRIES per call and MAX_EVENTS_PER_SESSION per session
+  - Redact secrets and personal data through snippet_filter before building an event
 """
 
 from __future__ import annotations
@@ -24,54 +26,89 @@ import re
 import uuid
 from dataclasses import dataclass
 
-from shared.json_utils import now_iso
-
-from agent.memory.enums import MemoryType
-from agent.memory.models import HistoryMessage
-from agent.memory.types import MemoryEntry, SourceType
+from agent.memory.enums import EventType
+from agent.memory.models import CONTENT_MAX_CHARS, EpisodicEvent, HistoryMessage
+from agent.memory.snippet_filter import PII_PATTERNS, filter_pii, truncate_snippet
 
 logger = logging.getLogger(__name__)
 
 # Minimum assistant message character count to consider for extraction
 MIN_CONTENT_CHARS = 80
 
-# Minimum user message character count to consider for rule extraction
+# Minimum user message character count to consider for extraction
 MIN_USER_CONTENT_CHARS = 60
 
 # Minimum number of non-system turns for extraction to run
 MIN_TURNS = 2
 
-# Maximum entries extracted per on_session_stop call
+# Maximum events extracted per on_session_stop call
 MAX_ENTRIES = 20
 
-# Semantic classification thresholds
-SEMANTIC_HITS_REQUIRED_STRONG = 2
-SEMANTIC_CONTENT_THRESHOLD = 200
+# Maximum events extracted per session (configurable through the policy field)
+MAX_EVENTS_PER_SESSION = 20
 
 # Importance scoring divisor for length-based bonus
 IMPORTANCE_LENGTH_DIVISOR = 2000.0
 
-# Keywords indicating a design decision was made
-_DECISION_KEYWORDS = re.compile(
-    r"\b(rationale|trade.off|chose|opted|decided|decision|tradeoff)\b",
-    re.IGNORECASE,
+# Base importance for an event decided from evidence, inside the canonical 0.0-1.0 range
+IMPORTANCE_BASE = 0.4
+
+# Roles that can carry an event. Anything else is tool output and is never stored.
+EVENT_ROLES = ("assistant", "user")
+
+# Evidence groups for the canonical event types. The existing word-boundary rule is kept for
+# English terms. Japanese terms are matched in the same alternation without a boundary, because
+# Japanese has no internal word boundary and `\b` only matches at the edge of a Japanese run;
+# the entry decision is character-count based, so no language branch is added beyond this.
+_EVIDENCE_GROUPS: dict[EventType, re.Pattern[str]] = {
+    EventType.FAILURE: re.compile(
+        r"\b(error|failed|exception|traceback|bug|crash|timeout|retry|regression"
+        r"|deadlock|memory.leak)\b|(?:エラー|失敗|例外|不具合|バグ|クラッシュ|タイムアウト)",
+        re.IGNORECASE,
+    ),
+    EventType.RESOLUTION: re.compile(
+        r"\b(fixed|resolved|workaround|mitigation|root.cause|repaired|patched)\b"
+        r"|(?:修正|解決|復旧|原因)",
+        re.IGNORECASE,
+    ),
+    EventType.REVIEW_FINDING: re.compile(
+        r"\b(review|finding|nit|typo|risk|inconsistent|looks wrong|should be)\b"
+        r"|(?:レビュー|指摘|問題点|誤り|懸念)",
+        re.IGNORECASE,
+    ),
+    EventType.INVESTIGATION_RESULT: re.compile(
+        r"\b(investigated|investigation|checked|confirmed|verified|inspected|repro|evidence)\b"
+        r"|(?:調査|確認|判明|検証)",
+        re.IGNORECASE,
+    ),
+    EventType.WORK_RESULT: re.compile(
+        r"\b(implemented|added|changed|created|updated|completed|delivered|refactored)\b"
+        r"|(?:実装|追加|変更|作成|完了)",
+        re.IGNORECASE,
+    ),
+    EventType.DECISION_HISTORY: re.compile(
+        r"\b(rationale|trade.off|chose|opted|decided|decision|tradeoff)\b"
+        r"|(?:決定|選択|判断|方針|理由)",
+        re.IGNORECASE,
+    ),
+}
+
+# A content block that is only fenced code is full code, not an observation.
+_CODE_ONLY_PATTERN = re.compile(
+    r"^(?:```[^\n]*\n.*?\n```\s*$)+", re.IGNORECASE | re.DOTALL
 )
 
-# Keywords that strongly suggest semantic (rule/policy/decision) content
-_SEMANTIC_KEYWORDS = re.compile(
-    r"\b(rule|policy|always|never|should|constraint|decided|decision"
-    r"|guideline|standard|convention|principle|requirement|must not|must be"
-    r"|best practice|invariant|mandatory|enforce|prohibit|forbidden|must)\b",
-    re.IGNORECASE,
+# A line that carries a log timestamp, level marker, or traceback frame is log shape.
+_LOG_SHAPE_PATTERN = re.compile(
+    r"^\s*(?:\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[^\n]*"
+    r"|\[(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE)\][^\n]*"
+    r"|(?:INFO|WARN|WARNING|ERROR|DEBUG|TRACE):[^\n]*"
+    r"|Traceback \(most recent call last\):|File \"[^\"]+\", line \d+)"
 )
 
-# Keywords suggesting episodic (failure/fix) content
-_EPISODIC_FAILURE_KEYWORDS = re.compile(
-    r"\b(error|failed|exception|traceback|fixed|resolved|bug|workaround"
-    r"|issue|crash|timeout|retry|root.cause|mitigation|regression|deadlock"
-    r"|memory.leak)\b",
-    re.IGNORECASE,
-)
+# Roles that must not be read as turn answers when evaluating turn structure.
+_USER_ROLE = "user"
+_ASSISTANT_ROLE = "assistant"
 
 
 @dataclass
@@ -85,92 +122,43 @@ class ExtractionPolicy:
     min_user_content_chars: int = MIN_USER_CONTENT_CHARS
     min_turns: int = MIN_TURNS
     max_entries: int = MAX_ENTRIES
+    max_events_per_session: int = MAX_EVENTS_PER_SESSION
 
 
-def _classify_content(
-    content: str,
-    semantic_hits: int,
-    failure_hits: int,
-) -> tuple[MemoryType, SourceType, list[str]] | None:
-    """Return (memory_type, source_type, tags) classification, or None if not extractable."""
-    if semantic_hits >= SEMANTIC_HITS_REQUIRED_STRONG or (
-        semantic_hits >= 1 and len(content) >= SEMANTIC_CONTENT_THRESHOLD
-    ):
-        if _DECISION_KEYWORDS.search(content) and _SEMANTIC_KEYWORDS.search(content):
-            return (
-                MemoryType.SEMANTIC,
-                SourceType.DECISION,
-                ["auto-extracted", "decision"],
-            )
-        return MemoryType.SEMANTIC, SourceType.RULE, ["auto-extracted", "semantic"]
-    if failure_hits >= 1:
-        return MemoryType.EPISODIC, SourceType.FAILURE, ["auto-extracted", "failure"]
-    if len(content) >= MIN_CONTENT_CHARS * 2:
-        return MemoryType.EPISODIC, SourceType.CONVERSATION, ["auto-extracted", "qa"]
-    return None
+def _is_excluded_content(content: str) -> bool:
+    """Return True when the content is code, a log block, or another excluded class."""
+    if _CODE_ONLY_PATTERN.match(content):
+        return True
+    lines = [line for line in content.splitlines() if line.strip()]
+    log_lines = sum(1 for line in lines if _LOG_SHAPE_PATTERN.match(line))
+    return len(lines) >= 3 and log_lines >= 2
 
 
-def _make_entry_with_importance(
-    *,
-    memory_type: MemoryType,
-    source_type: SourceType,
-    tags: list[str],
-    content: str,
-    importance: float,
-    session_id: int | None,
-    turn_id: str | None,
-    project: str,
-    repo: str,
-    branch: str,
-    now: str,
-) -> MemoryEntry:
-    """Build a MemoryEntry with pre-computed importance score."""
-    return MemoryEntry(
-        memory_id=str(uuid.uuid4()),
-        memory_type=memory_type,
-        source_type=source_type,
-        session_id=session_id,
-        turn_id=turn_id,
-        project=project,
-        repo=repo,
-        branch=branch,
-        content=content,
-        summary=_make_summary(content),
-        tags=tags,
-        importance=importance,
-        pinned=False,
-        created_at=now,
-        updated_at=now,
+def _redacted_entities(content: str) -> list[str]:
+    """Return the PII pattern names that matched *content*, the record of what was redacted."""
+    return sorted(
+        name for name, pattern in PII_PATTERNS.items() if re.search(pattern, content)
     )
 
 
-def _importance_from_content(
-    content: str, is_semantic: bool, source_type: SourceType | None = None
-) -> float:
-    """Heuristic importance score based on length, keyword density, and source type."""
+def _classify_event_type(content: str) -> list[EventType]:
+    """Return the canonical event types the text states, in the order the groups are declared."""
+    return [
+        event_type
+        for event_type, group in _EVIDENCE_GROUPS.items()
+        if group.search(content)
+    ]
+
+
+def _importance_from_content(content: str, event_type: EventType) -> float:
+    """Heuristic importance score inside the canonical DTO's 0.0-1.0 range.
+
+    Base score plus the length bonus and the density of the event type's own evidence.
+    """
     length_bonus = min(len(content) / IMPORTANCE_LENGTH_DIVISOR, 0.3)
-    if is_semantic:
-        keyword_hits = len(_SEMANTIC_KEYWORDS.findall(content))
-        keyword_bonus = min(keyword_hits * 0.05, 0.2)
-        base = _semantic_base(source_type)
-        return min(base + length_bonus + keyword_bonus + 0.1, 1.0)
-    # episodic: base by source type
-    base = _episodic_base(source_type)
-    return min(base + length_bonus, 0.8)
-
-
-def _semantic_base(source_type: SourceType | None) -> float:
-    """Return base importance for semantic memory type."""
-    if source_type == SourceType.DECISION:
-        return 0.55
-    return 0.4
-
-
-def _episodic_base(source_type: SourceType | None) -> float:
-    """Return base importance for episodic memory type."""
-    if source_type == SourceType.FAILURE:
-        return 0.45
-    return 0.4
+    keyword_bonus = min(len(_EVIDENCE_GROUPS[event_type].findall(content)) * 0.05, 0.2)
+    score = IMPORTANCE_BASE + length_bonus + keyword_bonus
+    return max(0.0, min(score, 1.0))
 
 
 def _make_summary(content: str, max_chars: int = 120) -> str:
@@ -211,87 +199,85 @@ def _split_content(content: str, max_chars: int) -> list[str]:
     return chunks
 
 
-def _try_extract_from_assistant(
-    msg: HistoryMessage,
+def _make_event(
     *,
-    policy: ExtractionPolicy,
+    event_type: EventType,
+    content: str,
+    importance: float,
+    entities: list[str],
     session_id: int | None,
     turn_id: str | None,
-    project: str,
+    tool_call_id: str | None,
     repo: str,
     branch: str,
-    max_content_chars: int,
-    now: str,
-) -> list[MemoryEntry] | None:
-    """Try to extract MemoryEntry chunks from an assistant message; return None when unqualified."""
-    content = msg.content.strip()
-    if len(content) < policy.min_content_chars:
-        return None
-    semantic_hits = len(_SEMANTIC_KEYWORDS.findall(content))
-    failure_hits = len(_EPISODIC_FAILURE_KEYWORDS.findall(content))
-    classification = _classify_content(content, semantic_hits, failure_hits)
-    if classification is None:
-        return None
-    mem_type, source_type, tags = classification
-    importance = _importance_from_content(
-        content, is_semantic=(mem_type == MemoryType.SEMANTIC), source_type=source_type
+) -> EpisodicEvent:
+    """Build a canonical event with its provenance and the redacted content."""
+    return EpisodicEvent(
+        event_id=str(uuid.uuid4()),
+        event_type=event_type,
+        content=content,
+        repository=repo,
+        branch=branch,
+        session_id=session_id,
+        turn_id=turn_id,
+        tool_call_id=tool_call_id,
+        summary=_make_summary(content),
+        entities=entities,
+        importance=importance,
     )
-    return [
-        _make_entry_with_importance(
-            memory_type=mem_type,
-            source_type=source_type,
-            tags=tags,
-            content=chunk,
-            importance=importance,
-            session_id=session_id,
-            turn_id=turn_id,
-            project=project,
-            repo=repo,
-            branch=branch,
-            now=now,
-        )
-        for chunk in _split_content(content, max_content_chars)
-    ]
 
 
-def _try_extract_from_user(
+def _try_extract_from_message(
     msg: HistoryMessage,
     *,
     policy: ExtractionPolicy,
     session_id: int | None,
     turn_id: str | None,
-    project: str,
+    tool_call_id: str | None,
     repo: str,
     branch: str,
     max_content_chars: int,
-    now: str,
-) -> list[MemoryEntry] | None:
-    """Extract MemoryEntry chunks from a user message containing explicit rules or constraints.
+    has_user_turn: bool,
+) -> list[EpisodicEvent]:
+    """Extract canonical events from one message; return an empty list when unqualified.
 
-    Short messages and messages without rule/policy keywords are ignored.
+    Tool output, code-only content, log blocks, and refused snippets are not stored. The
+    assistant message is read as a turn answer only when the neighboring message is a user
+    message.
     """
     content = msg.content.strip()
-    if len(content) < policy.min_user_content_chars:
-        return None
-    if not _SEMANTIC_KEYWORDS.search(content):
-        return None
-    importance = _importance_from_content(content, is_semantic=True)
-    return [
-        _make_entry_with_importance(
-            memory_type=MemoryType.SEMANTIC,
-            source_type=SourceType.RULE,
-            tags=["auto-extracted", "user-rule"],
-            content=chunk,
-            importance=importance,
-            session_id=session_id,
-            turn_id=turn_id,
-            project=project,
-            repo=repo,
-            branch=branch,
-            now=now,
-        )
-        for chunk in _split_content(content, max_content_chars)
-    ]
+    if msg.role == _ASSISTANT_ROLE:
+        if len(content) < policy.min_content_chars or not has_user_turn:
+            return []
+    elif msg.role == _USER_ROLE:
+        if len(content) < policy.min_user_content_chars:
+            return []
+    else:
+        return []
+    if _is_excluded_content(content):
+        return []
+    filtered = filter_pii(content)
+    if filtered.text is None:
+        return []
+    entities = _redacted_entities(content)
+    events: list[EpisodicEvent] = []
+    for event_type in _classify_event_type(filtered.text):
+        importance = _importance_from_content(filtered.text, event_type)
+        for chunk in _split_content(filtered.text, max_content_chars):
+            events.append(
+                _make_event(
+                    event_type=event_type,
+                    content=truncate_snippet(chunk, max_content_chars).text,
+                    importance=importance,
+                    entities=entities,
+                    session_id=session_id,
+                    turn_id=turn_id,
+                    tool_call_id=tool_call_id,
+                    repo=repo,
+                    branch=branch,
+                )
+            )
+    return events
 
 
 def extract_memories(
@@ -301,14 +287,16 @@ def extract_memories(
     project: str = "",
     repo: str = "",
     branch: str = "",
-    max_content_chars: int = 500,
+    max_content_chars: int = CONTENT_MAX_CHARS,
     policy: ExtractionPolicy | None = None,
-) -> list[MemoryEntry]:
-    """Extract MemoryEntry candidates from a conversation history list.
+    tool_call_id: str | None = None,
+) -> list[EpisodicEvent]:
+    """Extract canonical episodic events from a conversation history list.
 
     Runs synchronously; called at Stop time before HistoryManager compression.
     Returns an empty list when the conversation is too short or has no substance.
-    Pass a custom ExtractionPolicy to override extraction thresholds.
+    Pass a custom ExtractionPolicy to override extraction thresholds, including the
+    per-session event limit.
     """
     _policy = policy or ExtractionPolicy()
     non_system = [m for m in history if m.role != "system"]
@@ -319,45 +307,33 @@ def extract_memories(
         )
         return []
 
-    candidates: list[MemoryEntry] = []
-    now = now_iso()
+    candidates: list[EpisodicEvent] = []
+    seen_user_turn = False
     for msg in history:
-        role = msg.role
-        if role == "assistant":
-            chunks = _try_extract_from_assistant(
+        if msg.role == _USER_ROLE:
+            seen_user_turn = True
+        if msg.role not in EVENT_ROLES:
+            continue
+        candidates.extend(
+            _try_extract_from_message(
                 msg,
                 policy=_policy,
                 session_id=session_id,
                 turn_id=turn_id,
-                project=project,
+                tool_call_id=tool_call_id,
                 repo=repo,
                 branch=branch,
                 max_content_chars=max_content_chars,
-                now=now,
+                has_user_turn=seen_user_turn,
             )
-        elif role == "user":
-            chunks = _try_extract_from_user(
-                msg,
-                policy=_policy,
-                session_id=session_id,
-                turn_id=turn_id,
-                project=project,
-                repo=repo,
-                branch=branch,
-                max_content_chars=max_content_chars,
-                now=now,
-            )
-        else:
-            chunks = None
-        if chunks:
-            candidates.extend(chunks)
+        )
 
     candidates.sort(key=lambda e: e.importance, reverse=True)
-    entries = candidates[: _policy.max_entries]
+    events = candidates[: min(_policy.max_events_per_session, _policy.max_entries)]
 
     logger.debug(
-        "extract_memories: extracted %s entries from %s history messages",
-        len(entries),
+        "extract_memories: extracted %s events from %s history messages",
+        len(events),
         len(history),
     )
-    return entries
+    return events
