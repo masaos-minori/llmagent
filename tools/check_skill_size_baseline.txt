@@ -8,11 +8,11 @@
 # below 20480 B (prompts/05_skills.md, prompts/08_document-sync.md, rules/ai-execution.md, rules/tool-gates.md,
 # skills/python-code-review/workflow.md, skills/python-lint-typecheck/workflow.md) were removed with their notes: they
 # would be stale (check_skill_size.py reports an entry at or under the limit). The other ceilings are unchanged.
-skills/code-implementation/workflow.md	42112
-skills/git-commit-and-sync/workflow.md	22947
-skills/issue-creator/workflow.md	22841
-skills/issue-to-plan/workflow.md	40965
-skills/plan-to-implementation-procedure/workflow.md	34853
+skills/code-implementation/workflow.md	42061
+skills/git-commit-and-sync/workflow.md	22914
+skills/issue-creator/workflow.md	22807
+skills/issue-to-plan/workflow.md	40666
+skills/plan-to-implementation-procedure/workflow.md	34834
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
 skills/python-documentation/workflow.md	25188
