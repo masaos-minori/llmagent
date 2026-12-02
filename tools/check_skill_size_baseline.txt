@@ -11,12 +11,12 @@
 skills/code-implementation/workflow.md	41471
 skills/git-commit-and-sync/workflow.md	22914
 skills/issue-creator/workflow.md	22807
-skills/issue-to-plan/workflow.md	40041
-skills/plan-to-implementation-procedure/workflow.md	33763
+skills/issue-to-plan/workflow.md	40003
+skills/plan-to-implementation-procedure/workflow.md	33732
 skills/python-debug-root-cause/workflow.md	30767
 skills/python-design/workflow.md	22436
-skills/python-documentation/workflow.md	25188
-skills/python-implementation/workflow.md	24947
+skills/python-documentation/workflow.md	25145
+skills/python-implementation/workflow.md	24926
 skills/python-refactoring/workflow.md	20895
 # Re-recorded at 27812 (2026-11-27, cliplc012 row 11): the Test structure section gains the taxonomy
 # classification obligation (REQ-002, REQ-003), which is three lines of rule text. The file was already at its
