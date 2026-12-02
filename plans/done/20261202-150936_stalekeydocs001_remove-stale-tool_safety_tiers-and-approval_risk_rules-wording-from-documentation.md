@@ -465,11 +465,11 @@ N/A: no release unit — every phase passes validation alone.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: code comment and registry note | In Progress | — | — |  |
-| 2 | Phase 2: approval-risk and safety-tier rows | In Progress | — | — |  |
-| 3 | Phase 3: tier-drift function rows | In Progress | — | — |  |
-| 4 | Phase 4: instruction and inventory rows | In Progress | — | — |  |
-| 5 | Phase 5: validation and deploy hand-off | Pending | — | — | |
+| 1 | Phase 1: code comment and registry note | Completed | — | 20261202-193459 |  |
+| 2 | Phase 2: approval-risk and safety-tier rows | Completed | — | 20261202-193459 |  |
+| 3 | Phase 3: tier-drift function rows | Completed | — | 20261202-193459 |  |
+| 4 | Phase 4: instruction and inventory rows | Completed | — | 20261202-193459 |  |
+| 5 | Phase 5: validation and deploy hand-off | Completed | — | 20261202-193459 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -479,21 +479,21 @@ N/A: no release unit — every phase passes validation alone.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-160608_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-160608_02_config_documentation_canonical_sources.toml.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261202-160608_03_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_04_docs_23_agent_agent_06_03_tool-execution-and-approval-concurrency-safety.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_05_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_07_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_08_docs_40_shared_shared_01_overview.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160608_09_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-160608_10_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-160608_11_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-160608_12_docs_22_mcp_mcp_03_05_lifecycle-and-new-server.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-160608_13_docs_22_mcp_mcp_06_11_new-tool-registration-procedure.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-160608_14_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-160608_15_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160608_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-160608_02_config_documentation_canonical_sources.toml.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261202-160608_03_docs_22_mcp_mcp_01_tool_ownership_matrix.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_04_docs_23_agent_agent_06_03_tool-execution-and-approval-concurrency-safety.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_05_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_06_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_07_docs_22_mcp_mcp_04_05_git.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_08_docs_40_shared_shared_01_overview.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160608_09_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-160608_10_docs_22_mcp_mcp_03_02_tool-registry.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-160608_11_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-160608_12_docs_22_mcp_mcp_03_05_lifecycle-and-new-server.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-160608_13_docs_22_mcp_mcp_06_11_new-tool-registration-procedure.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-160608_14_docs_22_mcp_mcp_06_12_new-mcp-server-addition-checklist.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-160608_15_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

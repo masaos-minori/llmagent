@@ -79,8 +79,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | one table row |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | agent-domain consistency gate applies |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-190938 | 20261202-190949 | one table row Files: docs/23_agent/agent_06_03_tool-execution-and-approval-concurrency-safety.md |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | 20261202-191019 | agent-domain consistency gate applies checkers pass on changed file; pre-existing baseline warnings elsewhere (mcp_04_03 content-policy, agent_14 command-reference) unchanged by edits; named test 40 passed; AC-001 rg empty agent-domain consistency gate applies checkers pass on changed file; pre-existing baseline warnings elsewhere (mcp_04_03 content-policy, agent_14 command-reference) unchanged by edits; named test 40 passed; AC-001 rg empty; end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

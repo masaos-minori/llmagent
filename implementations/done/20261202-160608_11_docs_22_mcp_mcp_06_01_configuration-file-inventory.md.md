@@ -18,6 +18,10 @@
   `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:263` (read only); the row defers to it rather
   than restating the mapping, per the docs content policy.
 - The code mapping string in `scripts/agent/production_config_validator.py:82` is reported as-is, not changed.
+- Adversarial finding (2026-12-02, execution): the deferral row must name the key to identify the inventory entry,
+  so the Validation plan's zero-hit `rg` criterion conflicts with the Procedure's deferral. Resolved per Plan
+  UNK-01 / AC-001 reading: naming the key as removed is compliant; verified with `check_docs_content_policy.py
+  --strict` plus a manual read, not with a zero-hit `rg`.
 
 ## Design decisions
 - Replace the live-field row with a deferral row: the inventory entry points to the canonical policy document for
@@ -79,8 +83,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | one table row |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | mcp-domain consistency gate applies |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-191713 | 20261202-191835 | one table row Files: docs/22_mcp/mcp_06_01_configuration-file-inventory.md |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | 20261202-191848 | mcp-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); mcp consistency clean; named test 43 passed; AC-001 manual-read: remaining hit is the key named as removed (compliant per recorded finding; zero-hit rg not satisfiable for an identifying deferral row) mcp-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); mcp consistency clean; named test 43 passed; AC-001 manual-read: remaining hit is the key named as removed (compliant per recorded finding; zero-hit rg not satisfiable for an identifying deferral row); end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

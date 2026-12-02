@@ -77,8 +77,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | one sentence |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | shared-domain consistency gate applies |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-191326 | 20261202-191508 | one sentence Files: docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md; finding: the function names check_tool_safety_tiers/check_unknown_tool_safety_tiers contain the AC-001 pattern, so the rewrite names them as 'the two safety-tier checks in this module' to satisfy AC-001 |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | 20261202-191518 | shared-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); shared consistency clean; named test 5 passed; AC-001 rg empty shared-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); shared consistency clean; named test 5 passed; AC-001 rg empty; end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

@@ -71,8 +71,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | registry note text |
-| 3 | Run the validation sequence (`rules/tool-gates.md` gates named in Validation plan) | Pending | — | — | canonical-source gates plus path-keyed gates |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-190601 | 20261202-190610 | registry note text Files: config/documentation_canonical_sources.toml |
+| 3 | Run the validation sequence (`rules/tool-gates.md` gates named in Validation plan) | Completed | 20261202-190610 | 20261202-190622 | canonical-source gates plus path-keyed gates gates pass; canonical-source checks pass; named tests 158 passed; check_config_comment_length: 0 errors, 7 grandfathered warnings (no new finding) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | the note is the documentation change |
 
 ### Blocker Log

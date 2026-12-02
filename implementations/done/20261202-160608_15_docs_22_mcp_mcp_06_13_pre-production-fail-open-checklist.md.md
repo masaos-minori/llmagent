@@ -24,6 +24,10 @@
 - Rewrite `:23` as a registration-time statement of the producer declaration; rewrite `:24` as the drift-check
   boundary (the removed key is rejected as unknown at config validation) rather than as a live-map audit.
 - Keep the fail-closed framing, which is the checklist's purpose.
+- Adversarial finding (2026-12-02, execution): the Procedure requires `:24` to state the key as rejected (naming
+  it), while the Validation plan's zero-hit `rg` criterion is then unsatisfiable. Resolved per Plan UNK-01 /
+  AC-001 reading: naming the key as removed is compliant; verified with `check_docs_content_policy.py --strict`
+  plus a manual read, not with a zero-hit `rg`.
 
 ## Alternatives considered
 N/A: wording rewrite with no design alternative; the single-risk-source contract is fixed by `REQ-002`/`REQ-003`.
@@ -79,8 +83,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | two checklist items |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | mcp-domain consistency gate applies |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-192125 | 20261202-192140 | two checklist items Files: docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | 20261202-192200 | mcp-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); mcp consistency clean; named test 11 passed; AC-001 manual-read: remaining hit names the key as removed (compliant per recorded finding; zero-hit rg not satisfiable while the item states the key's rejection) mcp-domain consistency gate applies checkers pass on changed file (only pre-existing baseline content-policy warning); mcp consistency clean; named test 11 passed; AC-001 manual-read: remaining hit names the key as removed (compliant per recorded finding; zero-hit rg not satisfiable while the item states the key's rejection); end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

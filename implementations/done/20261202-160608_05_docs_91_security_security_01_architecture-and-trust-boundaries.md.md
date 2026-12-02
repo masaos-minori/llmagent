@@ -87,8 +87,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | two table rows |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | no security domain in the consistency gate |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-191025 | 20261202-191048 | two table rows Files: docs/91_security/security_01_architecture-and-trust-boundaries.md |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | 20261202-191059 | no security domain in the consistency gate quality/structure pass; content-policy --strict clean on changed file (only pre-existing baseline mcp_04_03 warning); named test 40 passed; AC-001 rg empty no security domain in the consistency gate quality/structure pass; content-policy --strict clean on changed file (only pre-existing baseline mcp_04_03 warning); named test 40 passed; AC-001 rg empty; end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

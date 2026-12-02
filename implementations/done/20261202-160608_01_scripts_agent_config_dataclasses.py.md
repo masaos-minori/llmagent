@@ -69,9 +69,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | comment-only edit |
-| 2 | Add or update tests per Validation plan | N/A | — | — | no new test; existing tests run unchanged |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, docstrings, path-keyed gates |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-190301 | 20261202-190310 | comment-only edit Files: scripts/agent/config_dataclasses.py |
+| 2 | Add or update tests per Validation plan | Completed | — | — | N/A - no new test; existing tests run unchanged. testmon unavailable (no .testmon data); ran procedure-named targeted tests (tests/agent/test_config_dataclasses.py, tests/agent/test_tool_policy.py): 368 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-193407 | 20261202-193407 | ruff, docstrings, path-keyed gates |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | the documentation change is other rows of the Plan |
 
 ### Blocker Log

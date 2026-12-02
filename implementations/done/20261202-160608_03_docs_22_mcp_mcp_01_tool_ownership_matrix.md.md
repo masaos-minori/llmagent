@@ -103,8 +103,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | hand-authored rows and definitions only |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | includes `generate_reference_table.py --check` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-190735 | 20261202-190824 | hand-authored rows and definitions only Files: docs/22_mcp/mcp_01_tool_ownership_matrix.md |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | 20261202-190824 | 20261202-190916 | includes `generate_reference_table.py --check` all named checkers pass on the changed file; generate_reference_table --check no drift; named test 33 passed; AC-001 rg empty; check_docs_content_policy --strict: 1 warning at mcp_04_03:85 pre-existing at baseline (verified via stash), outside diff scope includes `generate_reference_table.py --check` all named checkers pass on the changed file; generate_reference_table --check no drift; named test 33 passed; AC-001 rg empty; check_docs_content_policy --strict: 1 warning at mcp_04_03:85 pre-existing at baseline (verified via stash), outside diff scope; end-of-batch full suite: 17417 passed / 4 skipped / 2 failed (test_inprocess_checks pre-existing baseline failure at fd82602b0, plans/ has no top-level .md; dlq promotion flaky, passed on isolated re-run); diff-cover pass (no coverable diff lines) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log
