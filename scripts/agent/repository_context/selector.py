@@ -4,9 +4,11 @@
 Ranks the snapshot sections and fills the per-turn token budget in rank order (REQ-003).
 The parameters are the approved FTS5 constants recorded as module-level constants, so the
 in-memory ranking matches the required persistent index without persisting anything
-(Decision D4); there is no top-k cutoff and the minimum score is 0 (owner decision of
-2026-12-01, UNK-02). Authority preference is a tie-breaker only, never a score
-multiplier, and the message role is decided by the framing module (Decision D4).
+(Decision D4), and the idf is FTS5's own form rather than the Lucene variant, so the match
+holds for a multi-term query and not only a single term. There is no top-k cutoff and the
+minimum score is 0 (owner decision of 2026-12-01, UNK-02). Authority preference is a
+tie-breaker only, never a score multiplier, and the message role is decided by the framing
+module (Decision D4).
 
 No file access, no persistence, no framing here, and no merge in the first
 implementation (UNK-03): every selected section is handed to framing individually.
@@ -28,8 +30,9 @@ from agent.repository_context.models import (
     SnapshotSection,
 )
 
-# Approved FTS5 constants (docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:422),
-# not configuration keys (docs/23_agent/agent_08_02_configuration-llm-rag.md:45).
+# Approved FTS5 constants, recorded as module-level constants by the owner decision of
+# 2026-12-01 (UNK-02); the ADR line that fixes in-memory BM25 does not name the values. Not
+# configuration keys (docs/23_agent/agent_08_02_configuration-llm-rag.md:45).
 K1 = 1.2
 B = 0.75
 
@@ -61,8 +64,10 @@ def rank_sections(
     """Rank the snapshot sections with BM25; the minimum score of 0 drops non-matching ones.
 
     Sections already carry path, heading, and authority from the loader split, so ranking
-    reads no file. Ties are ordered by authority preference, then by the snapshot order,
-    so the result is deterministic.
+    reads no file. A term carried by every section has an idf at the FTS5 zero floor and
+    contributes nothing, so a section matching only such a term scores 0 and is dropped by
+    the minimum-score rule. Ties are ordered by authority preference, then by the snapshot
+    order, so the result is deterministic.
     """
     docs = [_tokenize(section.content) for section in snapshot.sections]
     query_terms = _tokenize(query)
@@ -81,7 +86,13 @@ def rank_sections(
             if not tf:
                 continue
             df = doc_freq[term]
-            idf = math.log(1.0 + (total_docs - df + 0.5) / (df + 0.5))
+            # FTS5's idf, not the Lucene `log(1.0 + ...)` variant: the two give different
+            # relative term weights, so the ranking diverges for a multi-term query. FTS5
+            # computes idf as log((N - n + 0.5) / (n + 0.5)) and never lets it go below the
+            # zero floor, so a term present in every document contributes nothing here.
+            idf = math.log((total_docs - df + 0.5) / (df + 0.5))
+            if idf <= 0.0:
+                continue
             denominator = tf + K1 * (1.0 - B + B * doc_len / avg_dl)
             score += idf * (tf * (K1 + 1.0)) / denominator
         scores.append(score)

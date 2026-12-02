@@ -620,9 +620,9 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: rows 1 to 6 — configuration models, validators, registry entries, section builder, assembly, and `config/agent.toml` keys | Completed | — | 2026-12-01T18:14:27+09:00 | closed at batch end 2026-12-01. Rows 1-6 and amendment row 28 executed and archived. Row 29 has no procedure document; its accepted-key case for the new section landed inside row 28's procedure in tests/agent/test_production_config_validator.py. |
 | 2 | Phase 2: rows 7 to 10 — snapshot models, package API, loader, and the active snapshot in context | Completed | — | 20261201-181211 |  |
-| 3 | Phase 3: rows 11 to 12 — selection and framing | In Progress | — | — | row 26 executed and archived; rows 11 and 12 stay open at their test steps because companion rows 22 and 23 have no procedure documents, so tests/agent/repository_context/test_selector.py and test_framing.py were not created. |
+| 3 | Phase 3: rows 11 to 12 — selection and framing | Completed | — | 20261202-074459 | row 26 executed and archived; rows 11 and 12 stay open at their test steps because companion rows 22 and 23 have no procedure documents, so tests/agent/repository_context/test_selector.py and test_framing.py were not created. 2026-12-02: rows 11 and 12 closed at their test steps; companion rows 22 and 23 written as the companion test files of procedures 11 and 12, so the test gap this row recorded is closed. Selector idf form aligned to SQLite FTS5. |
 | 4 | Phase 4: rows 13 to 16 — reload integration and the three diagnostics | Completed | — | 20261201-181211 |  |
-| 5 | Phase 5: rows 17 to 25 — tests | In Progress | — | — | rows 17, 19, 20, 21, 25 executed and archived; rows 18, 24, 27 landed as the companions of rows 2, 16, 26. Rows 22 and 23 remain open (no procedure documents). Row 21's repo_scan cases are deselected by the local and full runs and were covered by running the module directly. |
+| 5 | Phase 5: rows 17 to 25 — tests | Completed | — | 20261202-074459 | rows 17, 19, 20, 21, 25 executed and archived; rows 18, 24, 27 landed as the companions of rows 2, 16, 26. Rows 22 and 23 remain open (no procedure documents). Row 21's repo_scan cases are deselected by the local and full runs and were covered by running the module directly. 2026-12-02: rows 22 and 23 written as companions of procedures 11 and 12; every file in rows 17 to 25 now has an archived procedure as target or companion. |
 | 6 | Phase 6: deployment hand-off for rows 1 to 16 and verification | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
@@ -644,8 +644,8 @@ N/A: no release unit — each phase passes validation alone; Phase 1 does not de
 | implementations/20261201-115837_08_scripts_agent_repository_context___init__.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261201-115837_09_scripts_agent_repository_context_loader.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261201-115837_10_scripts_agent_context.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261201-115837_11_scripts_agent_repository_context_selector.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-115837_12_scripts_agent_repository_context_framing.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261201-115837_11_scripts_agent_repository_context_selector.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-115837_12_scripts_agent_repository_context_framing.py.md | 3 | Procedure | Completed | — | — |
 | implementations/20261201-115837_13_scripts_agent_services_config_reload.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261201-115837_14_scripts_agent_services_context_view.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261201-115837_15_scripts_agent_commands_cmd_config_stats.py.md | 4 | Procedure | Completed | — | — |

@@ -38,6 +38,30 @@ N/A: the issue prescribes the replacement wording; no alternative wording is nee
 ### Details
 - `:103` sits inside `## Rationale` (`### 1. Primary Reason for Adoption — Data Integrity`), outside the preservation gate's ERROR/WARNING section categories; only the normative-keyword-count rule applies to it. Do not introduce MUST / MUST NOT / SHOULD / SHOULD NOT / MAY.
 
+### Verification findings (2026-12-02)
+
+- Premises confirmed at this pass: `:103` was the only occurrence of `physical` in the file before the
+  change (single `rg` match); after the replacement `rg -i "physical"` reports no match (`T-001`). The
+  recorded Evidence revision `a96879a214c6` is a commit of this repository and
+  `tools/check_evidence_freshness.py check` reports all four cited items unchanged (exit 0); this is the
+  only procedure of the five whose recorded revision resolves.
+- Citation drift: `_ERROR_SECTIONS` is at `tools/check_adr_preservation.py:86-87` and `_WARNING_SECTIONS`
+  at `88-93`, so the procedure's cited range `86-92` is one line short at the end; `## Rationale` is
+  outside both, as claimed.
+- `T-002` comparison at this pass: the replacement names controls that the Verification section records —
+  supported write paths (`chunks_fts` derived from `chunks`, no direct INSERTs, trigger-synced), static
+  checks (the lint regression test), and the startup consistency check (`check_rag_consistency()`). The
+  cited `:204-236` is the pre-change position; the section now spans lines 205-238.
+- Gate results at this pass for this file: `check_adr_structure.py`, `check_adr_invariant_matrix.py`,
+  `check_adr_reference.py`, `check_docs_structure.py`, `check_docs_quality.py` report no finding, and the
+  fast gate set passes. `check_adr_preservation.py` run over the tree reports ERROR and WARNING only for
+  `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, an uncommitted change belonging to
+  another procedure; nothing is reported for this file, so the assumption that the edit is not a flagged
+  decision-item change and adds no normative keyword holds.
+- `REQ-004` produced no additional edit: the edited section is the single sentence, and no spelling,
+  punctuation, article, or hyphenation defect was found in it. INV-01 and the one-directional
+  canonical-to-derived rule were left untouched.
+
 ## Compatibility considerations
 
 N/A: documentation wording change; no gate, invariant, test reference, or behavior is affected.
@@ -75,8 +99,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the sentence at `:103` and re-run the `physical` audit (REQ-001, REQ-002) | Pending | — | — | |
-| 2 | Run the docs/ADR checkers named in `rules/tool-gates.md` ("When to run which tool") and `T-001`, `T-002`, `T-004` (REQ-005) | Pending | — | — | |
+| 1 | Replace the sentence at `:103` and re-run the `physical` audit (REQ-001, REQ-002) | Completed | 20261202-104136 | 20261202-104136 | executed at this pass: line 103 replaced with the issue wording; the physical audit re-run reports no remaining occurrence |
+| 2 | Run the docs/ADR checkers named in `rules/tool-gates.md` ("When to run which tool") and `T-001`, `T-002`, `T-004` (REQ-005) | Completed | 20261202-104136 | 20261202-104136 | executed at this pass: T-001 no match, T-002 wording names the recorded controls, ADR and docs gates pass for this file; the preservation findings are from another procedure's uncommitted ADR-008 change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

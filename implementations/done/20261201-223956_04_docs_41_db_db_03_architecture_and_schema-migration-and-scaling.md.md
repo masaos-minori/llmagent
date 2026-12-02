@@ -40,6 +40,48 @@ N/A: docs-only single-file change; keeping ad-hoc terms is the condition the Pla
 
 - The archive-and-recreate runbook reference to `docs/41_db/db_08_active_databases.md` already exists at line 68 as "the db_08 runbook"; make it a link in the document's link form.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit section `8e` stated no responsibility
+  statement, restated the identity-stamp components at line 68 and the value `PRAGMA user_version = 2` at line 76,
+  used the ad-hoc term "disposable ledger" for `mcp_dedup.sqlite` at line 87, and stated the six-store rule without
+  naming its scope. Positions recorded at procedure generation are pre-change positions; they are replaced by this cycle.
+- Reported, not edited, per the procedure's completion criteria: line 26 states that `create_schema()` initializes
+  all four schemas (rag, session, workflow, eventbus), while `scripts/db/create_schema.py::create_schema()` creates
+  the three DB-layer schemas only (its docstring names rag, session, and workflow) and
+  `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` states that `eventbus.sqlite` is created by the
+  EventBus service. Line 26 is outside this row's line set, so the correction remains an implementation-time
+  decision that needs a target row (`rules/workflow-lifecycle.md` Plan Amendment Approval Classes); it is reported
+  here for the user's decision.
+- Identity stamp: the value now appears once, in `docs/41_db/db_08_active_databases.md`. This document reaches it by
+  link in both places. Recorded: `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` still states the value at its
+  lines 56 and 302; those are that row's own change and are not edited by this procedure.
+- Canonical role terms: `mcp_dedup.sqlite` is now called `disposable cache` (ADR-008's term, Plan decision D2) with
+  the operational-state (owner leases) and reconciliation-evidence (`call_attempt_history`) qualification. `mdq.sqlite`
+  already used the canonical term `derived store`, so its row was not changed. The four platform rows carry no
+  classification term in these tables, so no term change was needed there; the tables keep their columns and their
+  per-row recovery, data-loss, and rollback facts, which this document owns.
+- Count statement: the six-store rule now names its scope — the four platform databases as `db_08` defines them plus
+  the two stores outside that scope.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 17366 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain db`,
+  `check_canonical_document_prose.py`, `check_metadata_field_policy.py`, `check_docs_quality.py`,
+  `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`, `run_validation_gates.py`, and
+  `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports one warning in
+  `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its scope.
+  Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/db/test_schema_validation_per_database.py` passes unchanged (33 passed); no test file was added.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | identity-stamp restatement | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 68, 76 | Replaced by the link to `db_08` in both places |
+  | `disposable ledger` | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 87 | Replaced by `disposable cache` with the status and evidence qualification |
+  | `derived store` | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 62, 86 | Kept; already the canonical term |
+  | count statement | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 68 | Qualified with the scoped term `platform database` as `db_08` defines it |
+  | responsibility statement | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 68 (section 8e head) | Added at the start of section 8e, naming this document's own concern only |
+  | `create_schema()` four-schema claim | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | 26 | Out of scope; reported to the user, not edited |
+
 ## Compatibility considerations
 
 N/A: no test asserts this document's wording; the runbook behavior it describes is unchanged.
@@ -76,8 +118,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-093547 | 20261202-093547 | responsibility statement at the head of section 8e, the two identity-stamp restatements replaced by links to db_08, the ad-hoc disposable-ledger term replaced by the canonical role term with its status and evidence qualification, and the six-store count statement scoped; tables keep their columns |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-093547 | 20261202-093547 | named checkers pass at 17366 bytes within the default ceiling; the one content-policy warning is in a file outside this row's scope; line 26's four-schema contradiction is reported to the user, not edited; test_schema_validation_per_database.py passes unchanged (33 passed); coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

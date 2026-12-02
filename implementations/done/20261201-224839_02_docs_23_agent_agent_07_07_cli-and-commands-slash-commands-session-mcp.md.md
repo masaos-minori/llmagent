@@ -39,6 +39,26 @@ N/A: single-line editorial change; editing the other nine documents the Issue li
 
 - Record the searched-and-not-found defect categories in the commit message with the change (`REQ-006`).
 
+### Verification findings (2026-12-02)
+
+- Premises confirmed at source at this pass before the edit: line 53 held the plain-text mention of
+  `agent_04_03`, the only instance in the file; line 77 already linked to
+  `agent_04_03_state-and-persistence-platform-databases.md`; the front matter `related:` key at line 8
+  with entries at lines 9-19 did not contain that entry, so the plan's corrected line range is right and
+  the earlier 10-20 range was off by one.
+- Origin confirmed as the source document: `grep` finds no `AUTO-GENERATED` guard block in this file, and
+  `tools/generate_reference_table.py --check` reports no drift, so no generator is modified (`REQ-006`).
+- The suspected defect categories were re-checked at this pass: `tools/check_docs_quality.py` reports no
+  finding over `docs/`, so joined links, block spacing, and table column counts are recorded as not
+  present at the source and nothing was edited for them.
+- Gate expectation correction: `tools/check_docs_content_policy.py --strict` exits 1 on one pre-existing
+  warning at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85`, in a file this procedure does not edit
+  and unchanged at HEAD; the expectation reads "no findings for the files this procedure edits". The
+  non-strict run exits 0.
+- Post-edit line drift: after the `related:` insertion the fixed reference is at line 54 and the new
+  entry at line 20. The positions recorded in this procedure are the pre-change positions, which is why
+  `tools/detect_stale_references.py` reports no finding for an archived procedure.
+
 ## Compatibility considerations
 
 N/A: `tests/docs/test_command_docs_sync.py` and `tests/tools/test_check_command_contracts.py` read this file's content and pass unchanged.
@@ -54,7 +74,7 @@ N/A: revert the commit.
 ## Validation plan
 
 - `uv run python tools/check_docs_structure.py docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` — no findings; every inbound link to `agent_04_03` resolves.
-- `uv run python tools/check_docs_content_policy.py --strict`, `uv run python tools/check_docs_quality.py`, `uv run python tools/check_metadata_field_policy.py` — no findings.
+- `uv run python tools/check_docs_content_policy.py --strict`, `uv run python tools/check_docs_quality.py`, `uv run python tools/check_metadata_field_policy.py` — no findings for the files this procedure edits. `--strict` exits 1 on one pre-existing warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85`, outside the target rows (see Verification findings); the non-strict run exits 0.
 - `uv run python tools/generate_reference_table.py` in check mode — pass; no generated block exists in this row.
 - `uv run pytest tests/docs/test_command_docs_sync.py tests/tools/test_check_command_contracts.py` — pass unchanged.
 - `uv run python tools/run_validation_gates.py` and `uv run python tools/run_validation_gates.py drift` — pass.
@@ -74,8 +94,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the link points to a document whose canonical-responsibility wording that Plan writes, so this row runs after it. |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the gates run against the vocabulary that Plan defines. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-104500 | 20261202-103944 | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the link points to a document whose canonical-responsibility wording that Plan writes, so this row runs after it. executed at this pass: line 53 converted to the link form used at line 77 and agent_04_03 added to related:; the gate condition was satisfied by the archived dbdocs001 plan (tool reports ready), so the marker records the order the owner chose |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-104500 | 20261202-103944 | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the gates run against the vocabulary that Plan defines. executed at this pass: structure, quality, metadata field policy, reference-table check, the two chapter tests, and the fast gate set plus drift pass; the pre-existing content-policy warning is outside the target rows |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -41,6 +41,40 @@
 - Review Triggers replacement line: `- A change to the retention-participant registry shape, registration timing, decommission procedures, legal-hold semantics, or ownership boundaries, or a change to the retention rules or capacity thresholds`
 - `## Known Deviations` body: `Not applicable. No open decision, gap, or pending approval is recorded as a deviation.`
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: Decision Detail 18 ended with the
+  unapproved-registry sentence, the Review Triggers bullet was the approval-based one, `## Known Deviations`
+  was empty, the 2026-11-29 Current Decision Approval bullet covers Decision Detail 18, Decision Detail 19
+  and INV-19 already state the approved contract, and the INV-19 Verification row names participant
+  registration at first ACK and decommission. Every position recorded at procedure generation is a
+  pre-change position; the edited passages are replaced by this cycle.
+- Sentence-level mapping for the Decision WARNING (the gate requires it): table shape maps to the AAL-042
+  registry table `retention_participants` and its columns; registration at the first successful ACK maps to
+  the AAL-042 registration rule; the ADMIN decommission operation maps to the AAL-042 decommission
+  procedure; ownership maps to the AAL-042 ownership clause; the legal-hold flag maps to the AAL-042 legal
+  hold clause. Nothing in the replacement adds a claim beyond the recorded approval, and AAL-042's Scope
+  names Decision Detail 18, so the WARNING is informational and no new approval is required.
+- Gate results as expected and reported, not passed silently: check_adr_preservation.py ERRORs on the
+  `## Known Deviations` text change by design; the same run reports the Decision WARNING above.
+  check_adr_structure.py, check_known_deviation_sync.py, check_adr_invariant_matrix.py,
+  check_docs_quality.py, check_docs_content_policy.py, check_docs_japanese.py, check_adr_authority.py,
+  generate_adr_authority.py, check_needs_confirmation_inventory.py, check_workitem_structure.py,
+  check_skills_references.py, check_docstrings.py, check_metadata_field_policy.py, and the fast gate set
+  pass. Coverage gate: N/A — documentation-only cycle, no test step.
+- Assumption falsified and resolved by owner decision on 2026-12-02: check_docs_structure.py failed because
+  the target file was exactly at its recorded ceiling, 43021 bytes, and the required wording grew it to
+  43591. Per the convention documented in tools/_docs_size_exceptions.py the ceiling was re-recorded at the
+  accepted size with a dated comment naming this procedure; the gate passes. The wording was not shortened,
+  because the sentence is the approved contract.
+- Out-of-scope discrepancy recorded, not changed: the 2026-11-29 approval bullet states that individual
+  reviewer names are not recorded, while the governance AAL-042 entry records the approver name and the
+  approval date. Approval text is an ERROR category for check_adr_preservation.py and outside this
+  procedure's three edits, so the statement stays as it is; a separate decision is needed to align it.
+- Step 4 found no editorial defect in the edited passages: "retention participants" is the term defined in
+  Decision Detail 18 and "retention-participant registry" names the table, so the usage is already
+  consistent; no additional change was made.
+
 ## Compatibility considerations
 - The ADR Index summary is updated by a separate plan that reads this ADR as its source; no other document changes here.
 
@@ -75,8 +109,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report each result, including the expected preservation ERROR (docs-only row; no test step) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-090901 | 20261202-090901 | the three edits are applied - Decision Detail 18 last sentence replaced with the approved contract sentence set, the approval-based Review Trigger replaced with the future-change trigger, and the Known Deviations statement added as a prose paragraph; no editorial defect found in the edited passages |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report each result, including the expected preservation ERROR (docs-only row; no test step) | Completed | 20261202-090901 | 20261202-090901 | the three text searches return no match; ADR structure, known-deviation sync, invariant matrix, docs quality, content policy, japanese pass; check_adr_preservation.py reports the expected ERROR for the Known Deviations change plus the Decision WARNING with the sentence-level mapping to AAL-042 recorded in Verification findings; docs structure first failed at the recorded size ceiling and passes after the ceiling was re-recorded at the accepted size by owner decision; coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

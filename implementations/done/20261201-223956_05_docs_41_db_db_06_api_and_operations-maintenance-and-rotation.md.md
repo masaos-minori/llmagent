@@ -40,6 +40,38 @@ N/A: docs-only single-line change; the alternative reading (all six stores rotat
 
 - The ADR-008 citation on that line stays; only the coverage claim changes.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit line 38 attributed per-database rotation to
+  session, workflow, and eventbus and stated `rotate_all_dbs()` covers all four databases, while
+  `scripts/db/rotation.py::rotate_all_dbs()` archives rag, session, and workflow only (its docstring names those three)
+  and the module has no per-database rotate function for eventbus. Positions recorded at procedure generation are
+  pre-change positions; they are replaced by this cycle.
+- Assumptions confirmed: `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` sections 11 and 12 state the
+  same split (`rotate_all_dbs()` for rag, session, workflow; the EventBus-owned tool for `eventbus.sqlite`), so the
+  corrected wording agrees with that document rather than contradicting it. The ADR-008 citation was kept on the line.
+- The corrected sentence names the scope explicitly as three of the four platform databases in the scope `db_08`
+  defines, which satisfies `AC-005` without restating the inventory; the link to `db_08` is the internal link the
+  internal-link check resolves.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 11891 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain db`,
+  `check_canonical_document_prose.py`, `check_db_separation.py`, `check_metadata_field_policy.py`,
+  `check_docs_quality.py`, `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`,
+  `run_validation_gates.py`, and `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports
+  one warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its
+  scope. Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/db/test_db_maintenance.py` passes unchanged (123 passed); no test file was added and no rotation, archive,
+  or configuration code was changed. `DbMaintenanceConfig`, `CorruptArchiveRetentionConfig`, and the
+  archive-directory fallback sentences were not edited.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | per-database rotation coverage | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 38 | Corrected: per-database rotation covers `session.sqlite` and `workflow.sqlite`; `eventbus.sqlite` is archived by `python -m eventbus.db_tools rotate` |
+  | `all four databases` | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 38 | Replaced by the code scope (rag, session, workflow) with the count statement scoped as `db_08` defines `platform database` |
+  | responsibility statement | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 38 (section 7 head) | Added at the head of section 7, naming this document's own concern only, with the link to `db_08` |
+  | ADR-008 citation | `docs/41_db/db_06_api_and_operations-maintenance-and-rotation.md` | 38 | Kept unchanged |
+
 ## Compatibility considerations
 
 N/A: the wording describes behavior that the existing test asserts; no assertion depends on the removed wording.
@@ -75,8 +107,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-093750 | 20261202-093750 | responsibility statement at the head of section 7, line 38 corrected to rotate_all_dbs() code scope with the EventBus tool named, per-database rotation scoped to session and workflow, count statement scoped as db_08 defines platform database, ADR-008 citation kept |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-093750 | 20261202-093750 | named checkers pass at 11891 bytes within the default ceiling; the one content-policy warning is in a file outside this row's scope; test_db_maintenance.py passes unchanged (123 passed); wording agrees with db_07 section 11; coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

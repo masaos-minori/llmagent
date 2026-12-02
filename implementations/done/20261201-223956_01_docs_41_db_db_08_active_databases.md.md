@@ -49,6 +49,53 @@ N/A: this row is the canonical model itself; the alternatives (per-document inve
 - Front matter `related:` list is unchanged unless the new `Classification` section requires a link that `tools/check_docs_structure.py` reports.
 - The term-search record for this row (term, file, line, decision) is attached to the change, per `REQ-010`.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit positions read as recorded — the opening
+  paragraph stated the inventory without naming the five attributes, `eventbus.sqlite` used the `Schema source`
+  label, lines 63 and 88 cited "Derived Stores Outside the Four Domains" while ADR-008's heading is
+  "Stores Outside the Four Platform Domains", and the identity-stamp line stated `PRAGMA user_version = 2`, which
+  matches `scripts/shared/mcp_dedup_schema.py` (`_USER_VERSION = 2`) and was kept unchanged. Positions recorded at
+  procedure generation are pre-change positions; the changed passages are replaced by this cycle.
+- Role assignments use the controlled vocabulary and match ADR-008's Recovery Policy Matrix `System of record` row
+  and the `Stores Outside the Four Platform Domains` section: authoritative system of record for the four platform
+  stores, derived store for `mdq.sqlite`, disposable cache for `mcp_dedup.sqlite` (Plan decision D2), qualified on
+  its role line with the operational-state and reconciliation-evidence attributes its own section records. The ADR
+  was not edited.
+- Status assignments: active database for the five stores whose configuration key is set in the current config
+  files (`config/agent.toml`, `config/eventbus.toml`, `config/mdq_mcp_server.toml`, and the ten `[dedup]` tables in
+  `config/*_mcp_server.toml`, one shared store); optional database for `workflow.sqlite`, whose path key is an
+  optional key of `config/agent.toml` with a code-level default as its own Config source line states.
+  `configured database` and `unavailable database` define the status axis but are not applied to any store at this
+  pass; the definitions are vocabulary, not claims about a store.
+- Recovery classification: the attribute is named in the ownership statement and is carried per store by the existing
+  `Rebuild` lines for `mdq.sqlite` and `mcp_dedup.sqlite`; for the four platform stores it is reached through the
+  existing links to `db_06`, `db_07`, and ADR-008. No per-store recovery line was added, because the procedure's
+  Design decisions state that attribute text is not re-derived here, only labeled, and re-deriving it would copy the
+  normative ADR-008 matrix into a per-area document.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 9807 bytes within
+  the default ceiling, so no size exception was re-recorded; `check_canonical_document_prose.py` reports no finding
+  for the ownership wording, which resolves Plan UNK-02; `check_docs_consistency.py --domain db`,
+  `check_db_separation.py`, `check_metadata_field_policy.py`, `check_docs_quality.py`, `check_docs_japanese.py`,
+  `check_workitem_structure.py --archived-status`, `run_validation_gates.py`, and `run_validation_gates.py drift`
+  pass. `check_docs_content_policy.py --strict` reports one warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`,
+  a file this procedure does not change, outside its scope. Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/deploy/test_init_db_schema_gate.py` passes unchanged (9 passed) and the pinned inventory path string still
+  resolves; no test file was added and no code, schema, or configuration file was changed.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | `Schema source` | `docs/41_db/db_08_active_databases.md` | 53 | Unified to `Schema authority`; no occurrence remains |
+  | `Derived Stores Outside the Four Domains` | `docs/41_db/db_08_active_databases.md` | 63, 88 | Corrected to ADR-008's actual heading, "Stores Outside the Four Platform Domains"; no occurrence remains |
+  | `PRAGMA user_version` | `docs/41_db/db_08_active_databases.md` | 72 | Kept unchanged; the stated value matches `scripts/shared/mcp_dedup_schema.py` |
+  | count statement | `docs/41_db/db_08_active_databases.md` | 20, 24 | The rewritten paragraph names the scope of `platform database` and the six-store inventory; the `[dedup]` count already named its scope (ten per-server tables, one shared store) |
+  | `disposable cache` | `docs/41_db/db_08_active_databases.md` | 87 | Qualified with the operational-status and reconciliation-evidence attributes |
+
+- Structural note: the `Classification` section is placed after the three introductory paragraphs so the ownership
+  statement, the backup and recovery link paragraph, and the ownership-and-WAL statement stay together before the
+  vocabulary; the front matter `related:` list is unchanged and the structure checker reports no finding for it.
+
 ## Compatibility considerations
 
 N/A: the document is read by people and by the documentation gates only; `tests/deploy/test_init_db_schema_gate.py` asserts the path string, not the wording, and is run unchanged.
@@ -87,8 +134,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-092900 | 20261202-092900 | ownership statement, Classification section, role and status lines for the six stores, Schema authority label, and the two corrected ADR-008 heading citations; see Verification findings |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-092900 | 20261202-092900 | named checkers pass; check_canonical_document_prose.py reports no finding for the ownership wording (Plan UNK-02 resolved); the one content-policy warning is in a file outside this row's scope; coverage gate N/A; the pinned inventory path test passes unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

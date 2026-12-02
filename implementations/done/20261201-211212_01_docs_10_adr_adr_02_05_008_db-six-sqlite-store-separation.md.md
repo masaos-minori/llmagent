@@ -36,6 +36,49 @@
 4. Audit the other `transaction` occurrences listed in Scope for database-transaction versus business-operation conflation and fix only editorial conflation (`REQ-005`).
 5. Fix spelling, punctuation, capitalization, and article usage in the edited sections; use `cross-store`, `per-DB`, `Non-Blocking`, and the invariant status terms consistently (`REQ-006`).
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the Capacity monitoring row read "not yet
+  implemented" for eventbus.sqlite, the Verification row read "retention and capacity are Not verified",
+  line 215 read "composite transactions become necessary", line 246 read "Composite transactions become
+  necessary", line 319 states Transaction Boundary: per DB, and the listed transaction occurrences resolved
+  at lines 40, 57, 122, 129, 177, 191, 210, 215, 246, 269, 319. Every matrix row has 7 columns before and
+  after the edit. Positions recorded at procedure generation are pre-change positions; the two matrix cells
+  and the two lines are replaced by this cycle. The four cited test paths exist, including
+  test_recover_eventbus_target_is_unsupported and TestCapacityRetentionSignals.
+- Assumption tested by running the tool: check_adr_preservation.py reports the expected ERROR for the added
+  test citation TestCapacityRetentionSignals plus two Decision WARNINGs, one for the matrix cells and one for
+  the DD-26 citation that gained an attribution. Sentence-level mapping: the Capacity cell records the
+  already-approved ADR-006 Decision Detail 20 capacity-signal levels as implemented, which is the status
+  ADR-006 and the ADR Index already record; the Verification cell assigns each concern its own evidence and
+  states that the retention and capacity contract is owned by ADR-006, so recovery prohibition is not
+  conflated with them; the Negative Consequences line and the Alternative C condition state that atomic
+  cross-store commitment is not available and would require an approved mechanism, which agrees with line 319
+  Transaction Boundary: per DB and with the cross-store prohibition in Decision Detail 6 and INV-05. The added
+  citation is not new evidence: it already appears in the ADR-006 INV-22 Verification row and in the ADR Index
+  as Confirmed, so the ERROR is the gate reporting a citation change by design and no approval is required;
+  the gate is not asking for approval, so the procedure's stop condition did not trigger.
+- Assumption tested by running the tool and corrected: the Details form put all four citations inside one
+  backtick pair, which check_adr_invariant_matrix.py parses as a single path and reports as ERROR. Each
+  citation must be its own backtick-quoted path::node citation, so the applied cell quotes each path
+  individually and keeps the per-concern labels; the gate passes with that form. The gate does not validate a
+  path-less citation, so the two file-only citations are not checked for node existence.
+- Validation outcome read as scoped: the text search for "not yet implemented" still matches the Capacity row
+  because the phrase remains in the five non-EventBus columns, which AC-003 requires to keep their existing
+  status; the edited eventbus.sqlite cell contains no such phrase.
+- Assumption falsified and resolved by owner decision on 2026-12-02: check_docs_structure.py failed because
+  the target file was exactly at its recorded ceiling, 55820 bytes, and the required wording grew it to
+  56396. Per the convention documented in tools/_docs_size_exceptions.py the ceiling was re-recorded at the
+  accepted size with a dated comment naming this procedure; the gate passes. The wording was not shortened,
+  because the cells must carry the evidence statements.
+- Out-of-scope discrepancy recorded, not changed: the ADR Index Pipeline Mapping Summary line 262 places
+  ADR-006 INV-17 to INV-22 under Not verified, which contradicts its own matrix rows 209-213 that record
+  INV-18 to INV-22 as Confirmed. That summary line is the target of procedure 20261201-211650_01, so nothing
+  was changed here.
+- Step 5 found no editorial defect in the edited sections: the transaction audit found no database-transaction
+  versus business-operation conflation beyond lines 215 and 246, and the remaining occurrences all state the
+  prohibition or the per-DB boundary, so no additional change was made.
+
 ### Method
 - Two table-cell rewrites and two line replacements; the row column count and pipe escaping stay as they are.
 - Every evidence statement in the rewritten cells is copied from ADR-006 Decision Detail 20, INV-22, or its Verification entry, and each concern keeps its own citation.
@@ -84,8 +127,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report each result, including the expected preservation ERROR (docs-only row; no test step) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-091415 | 20261202-091415 | the two matrix cells and the two lines are replaced; each citation in the Verification cell is its own backtick-quoted path::node citation because a single backtick pair enclosing several paths parses as one citation and fails check_adr_invariant_matrix.py; 7-column form kept |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report each result, including the expected preservation ERROR (docs-only row; no test step) | Completed | 20261202-091415 | 20261202-091415 | the three text searches return no match in the edited statements; the fourth still matches the five non-EventBus columns of the Capacity row which AC-003 keeps; the four cited test paths exist; ADR structure, invariant matrix, docs quality, content policy, japanese pass; check_adr_preservation.py reports the expected ERROR for the added citation plus two Decision WARNINGs with the sentence-level mapping recorded in Verification findings; docs structure first failed at the recorded size ceiling and passes after the ceiling was re-recorded at the accepted size by owner decision; coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

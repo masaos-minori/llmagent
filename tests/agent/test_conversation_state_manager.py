@@ -6,6 +6,12 @@ the framed block is appended through the existing memory-injection shape, the pe
 are recorded on the copy the selector returns, and injected content does not accumulate in
 history. The memory path's own degraded-state cases stay in
 `tests/agent/test_memory_injection_recovery.py`, which is unchanged by this row.
+
+The fixtures keep three sections with every query term carried by one of them, so the ranking
+reaches the selection stage: a term carried by every section falls to the FTS5 idf zero floor,
+contributes nothing, and is counted at the `no-match` stage instead, which would leave nothing
+to inject. The zero-floor case itself is asserted in
+`tests/agent/repository_context/test_selector.py`.
 """
 
 from __future__ import annotations
@@ -70,6 +76,17 @@ def _manager(ctx: _StubCtx) -> ConversationStateManager:
     return ConversationStateManager(ctx, tasks=set(), on_discard=lambda task: None)
 
 
+def _write_sections(tmp_path) -> None:
+    """Write three sections: the query terms are carried by one of them, not by all three."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "note.md").write_text(
+        "# Policy\n\nreference term alpha", encoding="utf-8"
+    )
+    (tmp_path / "docs" / "other.md").write_text(
+        "# Other\n\nbeta gamma\n\n# Extra\n\ndelta epsilon", encoding="utf-8"
+    )
+
+
 class TestRepositoryReferenceInjection:
     """The caller's turn step: first-use build, the framed block, and the recorded counters."""
 
@@ -77,11 +94,8 @@ class TestRepositoryReferenceInjection:
     async def test_first_turn_builds_the_snapshot_and_appends_the_block(
         self, tmp_path
     ) -> None:
-        (tmp_path / "docs").mkdir()
-        (tmp_path / "docs" / "note.md").write_text(
-            "# Policy\n\nreference term alpha", encoding="utf-8"
-        )
-        ctx = _StubCtx(_config("docs/note.md"))
+        _write_sections(tmp_path)
+        ctx = _StubCtx(_config("docs/note.md", "docs/other.md"))
         with patch(
             "agent.conversation_state_manager.resolve_repo_root", return_value=tmp_path
         ):
@@ -107,6 +121,24 @@ class TestRepositoryReferenceInjection:
             content="reference term alpha",
             content_hash="hash",
         )
+        # Two sections that carry none of the query terms, so the matching one is a
+        # candidate rather than a zero-floor section dropped at the `no-match` stage.
+        others = (
+            SnapshotSection(
+                path="docs/other.md",
+                heading="Other",
+                authority="observed",
+                content="beta gamma",
+                content_hash="hash",
+            ),
+            SnapshotSection(
+                path="docs/other.md",
+                heading="Extra",
+                authority="observed",
+                content="delta epsilon",
+                content_hash="hash",
+            ),
+        )
         held = RepositoryContextSnapshot(
             sources=(
                 SnapshotSourceEntry(
@@ -115,12 +147,18 @@ class TestRepositoryReferenceInjection:
                     content="reference term alpha",
                     content_hash="hash",
                 ),
+                SnapshotSourceEntry(
+                    path="docs/other.md",
+                    authority="observed",
+                    content="beta gamma",
+                    content_hash="hash",
+                ),
             ),
-            sections=(section,),
-            source_count=1,
-            aggregate_size=19,
+            sections=(section, *others),
+            source_count=2,
+            aggregate_size=42,
         )
-        ctx = _StubCtx(_config("docs/note.md"))
+        ctx = _StubCtx(_config("docs/note.md", "docs/other.md"))
         ctx.services.repository_context = held
         await _manager(ctx).handle_memory_injection("reference term alpha")
 
@@ -136,11 +174,8 @@ class TestRepositoryReferenceInjection:
     async def test_injected_content_does_not_accumulate_across_turns(
         self, tmp_path
     ) -> None:
-        (tmp_path / "docs").mkdir()
-        (tmp_path / "docs" / "note.md").write_text(
-            "# Policy\n\nreference term alpha", encoding="utf-8"
-        )
-        ctx = _StubCtx(_config("docs/note.md"))
+        _write_sections(tmp_path)
+        ctx = _StubCtx(_config("docs/note.md", "docs/other.md"))
         manager = _manager(ctx)
         with patch(
             "agent.conversation_state_manager.resolve_repo_root", return_value=tmp_path

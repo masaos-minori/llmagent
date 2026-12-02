@@ -40,6 +40,44 @@ N/A: docs-only single-file change; the alternative of reclassifying the role con
 
 - The link form used elsewhere in this document (`[agent_04_03](../23_agent/...)`) is the pattern to follow for the new inventory link.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit line 35 stated the store as "one of the six
+  SQLite stores: a store outside the four platform domains" without naming the scope of `platform database`; lines 56
+  and 302 restated the identity stamp with the value `PRAGMA user_version = 2`, which matches
+  the source constant _USER_VERSION = 2 in the shared dedup schema module; line 192 used the ad-hoc variant "disposable dedup-log
+  cache", and line 308 used the canonical term without the operational-status qualification. Positions recorded at
+  procedure generation are pre-change positions; they are replaced by this cycle.
+- `AC-006` is met for the value: `PRAGMA user_version = 2` now occurs once in `docs/`, in
+  `docs/41_db/db_08_active_databases.md`. This document reaches it by link at both places, keeping the three-part
+  handshake components it lists (identity row, `user_version`, installation marker), which are its own bootstrap facts.
+- Role term: the canonical `disposable cache` is kept at both statements (Plan decision D2, ADR-008 line 148); the
+  qualification is added on the status axis — operational state (owner leases) and reconciliation evidence
+  (`call_attempt_history`), stated as archive-only because the store is never rebuilt from a source. The facts this
+  document owns (lease and attempt-history behavior, refusal classes, `resolve_store` operator resolution) are not
+  reworded, so no dispatcher behavior contradicts the tests.
+- The responsibility statement is placed at the head of the `The Standalone mcp_dedup.sqlite Store` section, before
+  the store-count statement, and names only this document's own concern. The refusal classes and operator resolution
+  were kept, per the procedure's Design decisions.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 24876 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain db`,
+  `check_canonical_document_prose.py`, `check_db_separation.py`, `check_metadata_field_policy.py`,
+  `check_docs_quality.py`, `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`,
+  `run_validation_gates.py`, and `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports
+  one warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its
+  scope. Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/shared/test_mcp_dedup.py` and `tests/shared/test_mcp_dedup_identity.py` pass unchanged (115 passed); no test
+  file was added and no dispatcher, lease, or terminal-evidence behavior was reworded.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | `PRAGMA user_version = 2` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 56, 302 | Replaced by the link to `db_08`; the value remains stated once, in `db_08` |
+  | `disposable dedup-log cache` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 192 | Replaced by the canonical term `disposable cache` with the status and evidence qualification |
+  | `disposable cache` | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 308 | Qualified with the operational-status and reconciliation-evidence attributes |
+  | count statement | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 35 | Qualified with the scoped term `platform database` as `db_08` defines it |
+  | responsibility statement | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 35 (section head) | Added at the head of the standalone-store section, naming this document's own concern only |
+
 ## Compatibility considerations
 
 N/A: no test asserts this document's wording; the dispatcher behavior is unchanged.
@@ -75,8 +113,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-094203 | 20261202-094203 | responsibility statement at the head of the standalone-store section, the store-count statement scoped with platform database, the two identity-stamp restatements replaced by links to db_08, and both disposable-cache statements qualified on the status axis; refusal classes and operator resolution kept |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-094203 | 20261202-094203 | named checkers pass at 24876 bytes within the default ceiling; user_version = 2 now occurs once in docs (db_08); the one content-policy warning is in a file outside this row's scope; test_mcp_dedup.py and test_mcp_dedup_identity.py pass unchanged (115 passed); coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

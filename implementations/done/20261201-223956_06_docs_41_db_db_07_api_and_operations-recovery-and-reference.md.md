@@ -41,6 +41,42 @@ N/A: docs-only single-file change; the alternative of restating the inventory he
 
 - The DB Recreation Procedure section (section 11) keeps its per-store steps; only the inventory facts are delegated.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit section 9.7 stated the recovery policy across
+  "all four DB domains" without naming the scope of `platform database` and reached the inventory through no link;
+  section 12 stated drill coverage as "each persistence domain" and then named only `eventbus.sqlite` as not drilled,
+  which reads as implying the two stores outside the four domains are covered by the drill. Positions recorded at
+  procedure generation are pre-change positions; they are replaced by this cycle.
+- Assumptions confirmed: section 12 covers the three Agent-side domain targets and `eventbus.sqlite` is verified by
+  `python -m eventbus.db_tools verify`; `mdq.sqlite` is not covered by `rotate_all_dbs()` and its recovery is the
+  operator archive plus re-index (this document's own section 11), and `mcp_dedup.sqlite` is resolved by the shared MCP
+  dispatcher. The added coverage sentence names both stores outside the four domains, per Plan decision D5, and does
+  not change the drill command or the domain names, so the drill test is unaffected.
+- The ADR-008 citation at line 83 stays as a link; only the count statement was scoped and the inventory restatement
+  delegated. No five-attribute detail is restated here (`AC-004`): the document keeps its per-store recovery facts in
+  sections 9.7 and 11, which are this document's own concern, not inventory attributes.
+- Fence-spacing claim: confirmed absent at source. Lines 150 and 170 are closing fences preceded by content lines;
+  `check_docs_quality.py` reports no finding, so no formatting edit was made, as the procedure recorded.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 30263 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain db`,
+  `check_canonical_document_prose.py`, `check_db_separation.py`, `check_metadata_field_policy.py`,
+  `check_docs_quality.py`, `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`,
+  `run_validation_gates.py`, and `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports
+  one warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its
+  scope. Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/db/test_recovery_drill.py` passes unchanged (18 passed), including
+  `test_all_domains_drill_passes_and_live_dbs_untouched`; no test file was added.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | `all four DB domains` | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 83 | Scoped with the term `platform database` as `db_08` defines it; no unscoped occurrence remains |
+  | inventory restatement | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 83 | Replaced by the link to `db_08` |
+  | drill coverage | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 164 | Names the three drilled Agent-side domain targets and the stores outside the four domains (`mdq.sqlite`, `mcp_dedup.sqlite`), handled by their owning service; the drill command and domain names are unchanged |
+  | responsibility statement | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 83 (section 9.7 head) | Added at the head of section 9.7, naming this document's own concern only |
+  | code-fence spacing defect | `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` | 150, 170 | Confirmed absent at source; no edit |
+
 ## Compatibility considerations
 
 N/A: no test asserts this document's wording beyond the drill behavior it describes.
@@ -76,8 +112,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-093928 | 20261202-093928 | responsibility statement at the head of section 9.7, the inventory restatement replaced by the link to db_08, the four-domain count statement scoped, and section 12 drill coverage names the three drilled targets plus the stores outside the four domains; drill command and domain names unchanged |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-093928 | 20261202-093928 | named checkers pass at 30263 bytes within the default ceiling; the one content-policy warning is in a file outside this row's scope; test_recovery_drill.py passes unchanged (18 passed); fence-spacing claim confirmed absent at source; coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

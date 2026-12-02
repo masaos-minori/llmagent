@@ -1,17 +1,19 @@
 """Effective-configuration snapshot of the real ``config/agent.toml`` (agentcfg005 row 13).
 
 Pins the deployment contract for the registered configuration fields: the
-inventory measured at execution time is 18 explicit values equal to their code
+inventory measured at execution time is 23 explicit values equal to their code
 defaults, 12 differing, and 3 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
-``approval.approval_medium_preview_fallback``). An explicit value that equals its
+``approval.approval_medium_preview_fallback``). The five ``repository_context``
+values are among the equal ones. An explicit value that equals its
 code default must stay in the file (REQ-005), so the test fails if such a value is
 dropped. The precedence case proves an explicit value wins over the code default.
 
 Inventory scope: the values registered in ``scripts/agent/services/config_field_registry.py``
-(33 entries after cliplc001 registered ``approval_medium_preview_fallback`` and
-after the two prompt entries were removed by row 07). Counts were re-measured
-against the current source on 2026-11-25 and match the recorded contract.
+(38 entries after cliplc001 registered ``approval_medium_preview_fallback``, after the two
+prompt entries were removed by row 07, and after amem002 registered the five
+``repository_context`` fields). Counts were re-measured against the current source on
+2026-12-02 and match the recorded contract.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ from agent.services.config_field_registry import _CONFIG_ENTRIES
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 18
+RECORDED_EQUAL_COUNT = 23
 RECORDED_DIFFERING_COUNT = 12
 RECORDED_DIFFERING_FIELDS = frozenset(
     {
@@ -57,6 +59,7 @@ _SECTION_CLASS = {
     "llm": "LLMConfig",
     "memory": "MemoryConfig",
     "tool": "ToolConfig",
+    "repository_context": "RepositoryContextConfig",
 }
 
 # MCP server entries reference environment variables; set them so the builders

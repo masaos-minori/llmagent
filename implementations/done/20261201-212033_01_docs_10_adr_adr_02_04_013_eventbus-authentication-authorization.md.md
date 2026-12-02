@@ -34,6 +34,34 @@
 3. Apply the terminology and editorial fixes in the two edited passages; keep configuration keys and code identifiers exactly (`REQ-003`).
 4. Run the text searches, the `Restart semantics` consistency check, and the named checkers; report each result with the sentence-level mapping; stop and report if `Restart semantics` contradicts the new summary (`REQ-004`, `REQ-005`).
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the Data Ownership and Persistence paragraph read
+  "Not applicable in the DB sense", the Ongoing Risks bullet read "assumes the token encodes the consumer
+  identity", and the Decision Details read as recorded (9 one-generation snapshot and the token→principal map,
+  10 runtime-only default with no config file write, 13 TTL semantics and carried-over expiry, 14 expiry sweep
+  removing expired grants, 15 restart baseline reconstructed from config/eventbus.toml, 16 ownership of runtime
+  authorization state in process memory, 17 audit records as evidence not state). Positions recorded at
+  procedure generation are pre-change positions; the two passages are replaced by this cycle.
+- Cross-section consistency check: the new summary agrees with Authorization generation, Persistence semantics,
+  and Restart semantics, so no contradiction was reported and Restart semantics was not edited. The clause
+  "discarded on expiry" rests on Decision Detail 14; the other clauses restate Decision Details 10, 15, 16,
+  and 17. The sentence-level mapping is recorded here.
+- Gate results as expected and reported, not passed silently: check_adr_preservation.py reports one WARNING for
+  the Data Ownership and Persistence change with this mapping and no ERROR for this file; the Ongoing Risks
+  bullet sits under Consequences, outside the ERROR and WARNING categories, so its replacement is not flagged.
+  check_adr_structure.py, check_docs_quality.py, check_docs_content_policy.py, check_docs_japanese.py,
+  check_workitem_structure.py (archived-status), and the fast gate set pass. Coverage gate: N/A —
+  documentation-only cycle, no test step.
+- Assumption falsified and resolved by owner decision on 2026-12-02: check_docs_structure.py failed because
+  the target file was exactly at its recorded ceiling, 35654 bytes, and the required wording grew it to
+  36193. Per the convention documented in tools/_docs_size_exceptions.py the ceiling was re-recorded at the
+  accepted size with a dated comment naming this procedure; the gate passes. The wording was not shortened,
+  because the paragraph must state the ownership point.
+- Terminology note: the replacement bullet uses the issue's given wording, "token-to-principal mapping", while
+  Decision Detail 9 uses "token→principal map". The bullet is kept as the issue's wording; the two forms name
+  the same construct and the ADR body is not edited outside the two passages, so no editorial change was made.
+
 ### Method
 - Two passage replacements in the hand-written ADR body; no Decision Detail, invariant, front matter, or generated guard block is changed (`REQ-004`).
 - Term choices: `token-to-principal`, `runtime-only`, `process-local` used consistently (`REQ-003`).
@@ -77,10 +105,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `Data Ownership and Persistence` paragraph (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 2 | Replace the `Ongoing Risks` bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 3 | Terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
-| 4 | Verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Pending | — | — | |
+| 1 | Rewrite the `Data Ownership and Persistence` paragraph (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | 20261202-092014 | 20261202-092014 | the paragraph is replaced with the one-point-per-sentence summary; the DB limitation and the audit-record evidence point are kept and the full lifecycle is left to Restart semantics |
+| 2 | Replace the `Ongoing Risks` bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | 20261202-092014 | 20261202-092014 | the risk bullet is replaced with the issue's given wording; both text searches return no match |
+| 3 | Terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | 20261202-092014 | 20261202-092014 | no editorial defect found in the two edited passages; configuration keys and code identifiers kept exactly; the token-to-principal versus token-principal map forms both name the Decision Detail 9 construct and the bullet keeps the issue wording |
+| 4 | Verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | 20261202-092014 | 20261202-092014 | cross-section consistency check found no contradiction so Restart semantics was not edited; check_adr_preservation.py reports the expected WARNING for Data Ownership and Persistence with the sentence-level mapping and no ERROR for this file; ADR structure, docs quality, content policy, japanese pass; docs structure first failed at the recorded size ceiling and passes after the ceiling was re-recorded at the accepted size by owner decision; coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

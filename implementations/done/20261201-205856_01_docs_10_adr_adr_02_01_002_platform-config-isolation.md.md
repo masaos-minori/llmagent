@@ -38,6 +38,27 @@
 - Line 351 becomes: `- [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial: automated evidence covers the three boundary tests named in the Verification section; the remaining Agent-side MCP transport paths that could carry server-owned settings are not covered)`
 - Keep the `- [ ]` box form and the existing line order within the checklist.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the two checklist lines read "(INV-04 is not
+  verified)", rg -F finds exactly those two occurrences and no other, the INV-04 Verification row is
+  Blocking / Partial with the three boundary tests named in that row, the latest Current Decision Approval
+  bullet records Blocking and Partial, and the ADR Index lists ADR-002 INV-04 under
+  CI (pull request), Partial. Every cited position is the pre-change position recorded at procedure
+  generation; the two checklist lines themselves are replaced by this cycle, so those positions do not
+  resolve after the change and archived procedures are not checked by tools/detect_stale_references.py.
+- Step 3 found no editorial defect in the Completion Checklist section at this pass, so no editorial change
+  was applied; the step is a permission limited to that section, not a required edit. The two replacement
+  lines themselves are the whole diff.
+- Assumption tested by running the tool: check_adr_preservation.py reports no ERROR and no WARNING on this
+  change, so the checklist line is outside the categories it ERRORs on and the replacement adds no normative
+  keyword. check_docs_structure.py passes on the changed file; check_docs_quality.py,
+  check_docs_content_policy.py, check_docs_japanese.py, check_adr_structure.py,
+  check_adr_invariant_matrix.py, check_adr_reference.py, check_adr_authority.py,
+  generate_adr_authority.py --check, check_known_deviation_sync.py,
+  check_needs_confirmation_inventory.py, check_workitem_structure.py --archived-status, and
+  run_validation_gates.py (fast) pass. Coverage gate: N/A — documentation-only cycle, no test step.
+
 ## Compatibility considerations
 - No code, test, configuration, or ADR index change; the ADR Index is updated by a separate plan, not here (`REQ-003`).
 
@@ -69,8 +90,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs-only row; no test step) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-074302 | 20261202-074302 | the two Completion Checklist items were replaced with the Partial wording; boxes left unchecked, no normative keyword, no test path; no editorial defect found in that section so nothing else changed |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs-only row; no test step) | Completed | 20261202-074302 | 20261202-074302 | rg finds no remaining occurrence; docs quality, structure, content policy, japanese, ADR structure/preservation/invariant-matrix/reference/authority, known-deviation sync, needs-confirmation inventory, workitem structure, and the fast gate set pass; coverage gate N/A (docs-only cycle) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

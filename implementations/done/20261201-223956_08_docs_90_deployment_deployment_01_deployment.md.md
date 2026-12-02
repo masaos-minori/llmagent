@@ -40,6 +40,42 @@ N/A: docs-only single-paragraph change; the alternative of restating the invento
 
 - No config key, port, or DB path reference is removed, so `tools/check_docs_consistency.py --domain deployment` continues to cross-check the same claims.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit line 294 cited "Derived Stores Outside the Four
+  Domains", which is not a heading in ADR-008; the actual heading is "Stores Outside the Four Platform Domains", and
+  the citation was corrected to it. The count statement was scoped with the term platform database as
+  the canonical inventory defines it, and the existing link to that inventory was kept. Positions
+  recorded at procedure generation are pre-change positions; they are replaced by this cycle.
+- Citation accuracy for this chapter: ADR-008 is cited once in `docs/90_deployment/deployment_01_deployment.md`, at
+  the edited paragraph, so no other occurrence needed correction; the whole docs tree was searched and no other
+  occurrence of the wrong heading name remains.
+- Guard block: the paragraph is outside the `AUTO-GENERATED` block (guard comments at lines 357 and 365), and the
+  diff for this file is one line, so no hand edit exists inside generated content. The explanation for why `mdq.sqlite`
+  is absent from the generated table (the table covers only the three paths from the DB config module) was not edited.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 29216 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain deployment` and
+  `--domain db`, `check_canonical_document_prose.py`, `check_adr_structure.py`, `check_adr_invariant_matrix.py`,
+  `check_adr_reference.py`, `check_adr_authority.py`, `check_metadata_field_policy.py`, `check_docs_quality.py`,
+  `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`, `run_validation_gates.py`, and
+  `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports one warning in
+  `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its scope.
+  `check_adr_preservation.py` reports findings carried from the earlier ADR cycle, not from this row: ADR-008 is not
+  changed by this procedure, and the recorded sentence-level mappings for its `Decision` change, the added test
+  citation, and the DD-26 attribution are in the ADR-008 procedure's Verification findings. Coverage gate: N/A —
+  documentation-only cycle, no test step.
+  `tests/deploy/test_init_db_schema_gate.py` passes unchanged (9 passed); the inventory path string in
+  `deploy/init_db.sh` that it asserts is not changed by this row, and `deploy/init_db.sh` and `deploy.sh` were not
+  edited. No test file was added.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | ADR-008 heading citation | `docs/90_deployment/deployment_01_deployment.md` | 294 | Corrected to "Stores Outside the Four Platform Domains"; no occurrence of the wrong name remains in `docs/` |
+  | count statement | `docs/90_deployment/deployment_01_deployment.md` | 294 | Qualified with the scoped term `platform database` as `db_08` defines it |
+  | responsibility statement | `docs/90_deployment/deployment_01_deployment.md` | 294 (edited paragraph) | Added at the start of the paragraph, naming this chapter's own concern (deployment and provisioning facts) only |
+  | `AUTO-GENERATED` guard block | `docs/90_deployment/deployment_01_deployment.md` | 357-365 | Confirmed unchanged; the edit is outside the block |
+
 ## Compatibility considerations
 
 N/A: the generated block is unchanged, so no generator output drift is introduced.
@@ -76,8 +112,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-094417 | 20261202-094417 | responsibility statement at the head of the edited paragraph, the ADR-008 heading citation corrected to Stores Outside the Four Platform Domains, and the count statement scoped as the canonical inventory defines platform database; the existing inventory link kept and the generated guard block untouched |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-094417 | 20261202-094417 | named checkers pass at 29216 bytes within the default ceiling; check_adr_preservation findings are carried from the ADR-008 cycle and not from this row; the one content-policy warning is in a file outside this row's scope; test_init_db_schema_gate.py passes unchanged (9 passed); coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

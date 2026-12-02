@@ -54,6 +54,37 @@ Refocus this document on the Agent-facing persistence access boundaries, delegat
 - `tool_call_state`'s column contract, migration path, and replay decision table stay as a link, not restated.
 - The retired `execution_snapshots` paragraph (line 80) is this document's own operational record and stays.
 
+### Verification findings (2026-12-02)
+
+- The recorded Evidence revision `3bc6da9a65e44cea72458617c97930c74a4b7029` is not a commit of this
+  repository (`tools/check_evidence_freshness.py check` exits 2 on this file), so the procedure's claims
+  were re-verified against the working tree at this pass instead of against that revision.
+- Premises re-confirmed at source before the edit: the inventory table at lines 37-42; the count
+  statements at lines 29 and 35; no `PRAGMA` occurrence anywhere in the file; no Workflow lease-column
+  detail, so the Issue's PRAGMA and lease-column removal items were not applicable and nothing was
+  removed for them; the table at lines 76-78 has a consistent column count.
+- Each delegated topic was confirmed to exist in its canonical document before linking, so no delegation
+  left a topic without a canonical home: `db_08` line 28 defines the scoped term `platform database`;
+  `db_02` sections 5, 6, 7 hold the schema detail the inventory pointed to; `db_07` section 9.7
+  "Persistence-domain policy" holds the stale-attempt narrative the line-102 citation named;
+  `agent_03_03` lines 163-167 hold the lease, retry, and stale-attempt recovery rules; `db_06` documents
+  neither `DbMaintenanceService` nor `RagMaintenanceService`, so plan decision D1 holds and the
+  maintenance service split stayed in this document.
+- Referrer enumeration refinement: the file-level referrers at this pass are `agent_04_01` (13),
+  `agent_04_02` (11), `agent_07_10` (53), `agent_07_07` (53, a plain-text mention, and 77), `db_04` (56),
+  and `db_09` (21, 31, 210). The procedure's decision D4 list omitted `agent_07_07`; that instance is the
+  confirmed defect fixed by procedure 3's own target row, so this procedure rewrote no referrer. The
+  Plan's `db_09` citation at line 205 is now line 210; the link is file-level, so no impact.
+- Gate expectation correction: `tools/check_docs_content_policy.py --strict` exits 1 on one pre-existing
+  warning at `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85`, and `tools/check_docs_consistency.py
+  --domain agent` reports one pre-existing warning in
+  `docs/23_agent/agent_14_reference-api-subpackages-generated.md:49`. Both findings are in files this
+  procedure does not edit and are present at HEAD, so the expected outcome reads "no findings for the
+  files this procedure edits". The non-strict content-policy run exits 0.
+- UNK-02 resolved by the edit: the front matter `related:` list now holds exactly the documents the
+  refocused body links to, plus `agent_00_document-guide.md`. The canonical-reference section is written
+  as a link list rather than a table so the document keeps no inventory-shaped table (`AC-001`).
+
 ## Compatibility considerations
 
 - No test asserts this document's wording (`grep -rn "agent_04_03" tests/` finds no test reading its content); `tests/docs/test_command_docs_sync.py` scans the chapter set and must pass unchanged.
@@ -92,8 +123,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - applies that Plan's vocabulary and scoped counts; its rows must be implemented first so this document links instead of restating. |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the gates compare this document's wording against the vocabulary that Plan writes. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-103614 | 20261202-103752 | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - applies that Plan's vocabulary and scoped counts; its rows must be implemented first so this document links instead of restating. executed at this pass: inventory table replaced by a link to db_08, count wording scoped to the four Agent-facing persistence domains with the platform database term, delegated topics turned into links, retained Agent content kept in its own sections, audit.sqlite access-boundary sentence added, related: list matched to the body links; the gate condition was satisfied by the archived dbdocs001 plan (tool reports ready), so the marker records the order the owner chose |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-103614 | 20261202-103752 | Gated: plans/done/20261201-192410_dbdocs001_db-canonical-responsibility-model.md phase all - the gates compare this document's wording against the vocabulary that Plan writes. executed at this pass: structure, quality, content policy, metadata field policy, ADR reference, and the fast gate set plus drift pass for the edited file; the two tests that read the chapter set pass unchanged; the two pre-existing warnings outside the target rows are recorded in Verification findings |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

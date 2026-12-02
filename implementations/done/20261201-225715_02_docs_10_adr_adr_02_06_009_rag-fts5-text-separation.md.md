@@ -38,6 +38,33 @@ N/A: the issue prescribes the partial-coverage wording; no alternative is needed
 ### Details
 - `:254-257` sit under `### Manual Review` inside `## Verification`, outside the preservation gate's ERROR/WARNING section categories; only the normative-keyword-count rule applies. Do not introduce MUST / MUST NOT / SHOULD / SHOULD NOT / MAY.
 
+### Verification findings (2026-12-02)
+
+- Premises confirmed at this pass before the edit: the bullets at `:254-257` read as quoted ("are covered
+  by the automated rows above for the ingestion, rebuild, and storage paths"); the two preceding bullets
+  at `:252-253` were left unchanged; the Automated Tests table rows for INV-05, INV-06, INV-08, and INV-11
+  were not touched and keep their `Blocking` values (`No`), so `T-003` holds.
+- `T-003` index re-read at execution time: rows 227-230 of `docs/10_adr/adr_01_index.md` record the four
+  invariants as Non-Blocking `Partial` with unverified scopes — a real Sudachi dictionary failure, a
+  SplitMode or dictionary change, and the `scripts/db/store_impl.py` insert path — and summary line 258
+  lists them under `CI (pull request), Partial`. The rewrite matches that status. The index carries
+  uncommitted changes from the sibling `adrdocs004` plan, so
+  `tools/check_evidence_freshness.py check` reports that file as uncommitted; the cited rows still read as
+  claimed.
+- The `store_impl.py` statement was kept as the ADR stated it: the module is imported at
+  `scripts/agent/memory/store.py:32` and `scripts/db/maintenance.py:37`, so the claim is about the insert
+  path no production call site reaches, not about the module being unreferenced.
+- Citation drift, same as the sibling procedure: `_ERROR_SECTIONS` is at
+  `tools/check_adr_preservation.py:86-87` and `_WARNING_SECTIONS` at `88-93`, so the cited range `86-92`
+  is one line short at the end; `## Verification` is outside both, as claimed.
+- Gate results at this pass for this file: `check_adr_structure.py`, `check_adr_invariant_matrix.py`,
+  `check_adr_reference.py`, `check_docs_structure.py`, `check_docs_quality.py` report no finding, and the
+  fast gate set passes. `check_adr_preservation.py` run against `HEAD` reports ERROR and WARNING only for
+  `adr_02_04_006`, `adr_02_04_013`, and `adr_02_05_008`, uncommitted changes of earlier cycles; nothing is
+  reported for this file, so no decision-item change and no normative-keyword-count change here.
+- `REQ-004` produced no additional edit beyond the rewrite itself: no other spelling, punctuation,
+  article, or hyphenation defect was found in the edited section.
+
 ## Compatibility considerations
 
 N/A: documentation wording change; the Plan does not modify `docs/10_adr/adr_01_index.md` (its summary lines are updated by the sibling `adrdocs004` plan, which does not touch rows 227-230).
@@ -74,8 +101,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Manual Review bullets at `:254-257` (REQ-003) | Pending | — | — | |
-| 2 | Run the docs/ADR checkers named in `rules/tool-gates.md` ("When to run which tool") and `T-003`, `T-004` (REQ-005) | Pending | — | — | |
+| 1 | Rewrite the Manual Review bullets at `:254-257` (REQ-003) | Completed | 20261202-104338 | 20261202-104338 | executed at this pass: bullets rewritten to partial-coverage wording; the two preceding bullets kept unchanged |
+| 2 | Run the docs/ADR checkers named in `rules/tool-gates.md` ("When to run which tool") and `T-003`, `T-004` (REQ-005) | Completed | 20261202-104338 | 20261202-104338 | executed at this pass: T-003 index rows 227-230 and summary line 258 re-read and match; Automated Tests table unchanged; ADR and docs gates pass for this file; the preservation findings are from other procedures' uncommitted ADR changes |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

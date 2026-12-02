@@ -42,6 +42,45 @@ N/A: docs-only single-file change; keeping the duplicated inventory would reprod
 
 - Config-key names (`rag_db_path`, `session_db_path`, `workflow_db_path`, `db_path`) remain in place where this document states them; only the inventory purposes are delegated.
 
+### Verification findings (2026-12-02)
+
+- Premise confirmed against the target file at this pass: the pre-edit line 36 stated the identity stamp as
+  `PRAGMA user_version = 1`, which contradicts `scripts/shared/mcp_dedup_schema.py` (`_USER_VERSION = 2`) and
+  contradicted `docs/41_db/db_08_active_databases.md`; the restatement was removed and the value is now stated only
+  in `db_08`, so the completion criterion for the stale claim is met for documentation. Assumption confirmed:
+  `scripts/db/create_schema.py` contains no `user_version` reference (it validates by the shared fingerprint), so no
+  code change is implied.
+- Recorded, not a finding of this cycle: `PRAGMA user_version = 1` still occurs at
+  `tests/shared/test_mcp_dedup_identity.py:227` and `:248`, where the test sets a legacy stamp to drive the
+  `schema_mismatch` refusal. Those are fixture statements, not documentation claims, and are outside this row's scope.
+- Role term: `mcp_dedup.sqlite` keeps ADR-008's term `disposable cache` (Plan decision D2) and is qualified with the
+  operational-state (owner leases) and reconciliation-evidence (`call_attempt_history`) attributes that `db_08` and
+  `db_09` record, with its archive-only nature stated so the term is not read as rebuildable data.
+- Count statements in this document now name their scope: the four-platform-database statement is qualified by the
+  term `platform database` as `db_08` defines it, and the two-store statement names its scope as the stores outside
+  those platform databases. The store list with purposes was replaced by the link to `db_08`; the separation
+  rationale (access patterns and WAL contention), the path-key facts, and the import-boundary and schema-validation
+  paragraphs were not edited.
+- Gate results as expected and reported, not passed silently: `check_docs_structure.py` passes at 9906 bytes within
+  the default ceiling (no size exception recorded for this file), `check_docs_consistency.py --domain db`,
+  `check_canonical_document_prose.py`, `check_db_separation.py`, `check_metadata_field_policy.py`,
+  `check_docs_quality.py`, `check_docs_japanese.py`, `check_workitem_structure.py --archived-status`,
+  `run_validation_gates.py`, and `run_validation_gates.py drift` pass. `check_docs_content_policy.py --strict` reports
+  one warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, a file this procedure does not change, outside its
+  scope. Coverage gate: N/A — documentation-only cycle, no test step.
+  `tests/db/test_schema_validation_per_database.py` passes unchanged (33 passed); no test file was added.
+- Front matter `related:` is unchanged: it does not list `db_08` and the structure checker reports no finding for the
+  links added by this cycle, which resolve.
+- Term-search record for this row (`REQ-010`; line numbers are pre-edit positions):
+
+  | Term | File | Line | Decision |
+  |---|---|---|---|
+  | `PRAGMA user_version = 1` | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 36 | Removed; the value is stated once in `db_08` |
+  | per-store inventory detail (store list with purposes) | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 34 | Replaced with the link to `db_08` |
+  | count statement | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 34, 36 | Qualified with the scoped term `platform database` |
+  | `disposable cache` | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 36 | Qualified with the operational-status and reconciliation-evidence attributes |
+  | responsibility statement | `docs/41_db/db_01_architecture_and_schema-overview-and-config.md` | 24 | Added in `## 1. Purpose`, naming this document's own concern only |
+
 ## Compatibility considerations
 
 N/A: no test asserts this document's wording; `tests/db/test_schema_validation_per_database.py` is run unchanged.
@@ -78,8 +117,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-093135 | 20261202-093135 | responsibility statement added in Purpose, the store list with purposes replaced by the link to db_08, the stale identity-stamp value removed, the count statement scoped, and the disposable-cache description qualified; the separation rationale and import-boundary paragraphs are unchanged |
+| 2 | Run the documentation checkers named in the Validation plan (`rules/tool-gates.md`) | Completed | 20261202-093135 | 20261202-093135 | named checkers pass at 9906 bytes within the default ceiling; the two remaining user_version = 1 occurrences are fixture statements in tests/shared/test_mcp_dedup_identity.py, not documentation claims; test_schema_validation_per_database.py passes unchanged (33 passed); coverage gate N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
