@@ -88,8 +88,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the populated-snapshot assertion for `latest_available_seq` | Pending | — | — | Plan Phase 2; REQ-003; runs after procedures 01 and 02 |
-| 2 | Run the targeted pytest, the test-taxonomy gate, and the diff-cover gate | Pending | — | — | `rules/toolchain.md` sections 6, 7 and 8 |
+| 1 | Add the populated-snapshot assertion for `latest_available_seq` | Completed | 20261203-003400 | 20261203-003600 | Plan Phase 2; REQ-003; runs after procedures 01 and 02; Files: tests/eventbus/test_eventbus_health.py; assertion added to the populated-snapshot case test_retention_blocked_warning_keeps_readiness; the disabled and read-failure assertions, including :823, are unchanged |
+| 2 | Run the targeted pytest, the test-taxonomy gate, and the diff-cover gate | Completed | 20261203-003400 | 20261203-003755 | rules/toolchain.md sections 6, 7 and 8; targeted pytest 67 passed; test-taxonomy gate no findings; diff-cover 100% from the end-of-batch coverage run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

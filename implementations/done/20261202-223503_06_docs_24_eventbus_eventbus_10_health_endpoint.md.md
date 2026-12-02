@@ -58,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `latest_available_seq` to the pinned key list at line 102 | Pending | — | — | Plan Phase 3; REQ-002, REQ-005; run after procedures 01 and 02 |
-| 2 | Run the documentation checkers (`check_docs_structure.py`, `check_docs_consistency.py --domain eventbus`) | Pending | — | — | `rules/tool-gates.md` rows for docs and domain checks |
+| 1 | Add `latest_available_seq` to the pinned key list at line 102 | Completed | 20261203-003600 | 20261203-003700 | Plan Phase 3; REQ-002, REQ-005; run after procedures 01 and 02; Files: docs/24_eventbus/eventbus_10_health_endpoint.md; key list gains latest_available_seq next to the floor; the reported-snapshot sentence, signals table, and stated gap unchanged |
+| 2 | Run the documentation checkers (`check_docs_structure.py`, `check_docs_consistency.py --domain eventbus`) | Completed | 20261203-003600 | 20261203-003755 | rules/tool-gates.md rows for docs and domain checks; check_docs_structure.py all checks passed; check_docs_consistency.py --domain eventbus reports no issues |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

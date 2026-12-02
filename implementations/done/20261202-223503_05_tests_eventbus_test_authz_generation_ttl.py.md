@@ -66,9 +66,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestTTLExpiryIsNotDecommission` (new) with the participant-stability assertion | Pending | — | — | Plan Phase 2; REQ-004 |
-| 2 | Run the targeted pytest and the test-taxonomy gate | Pending | — | — | `rules/toolchain.md` sections 6 and 8 |
-| 3 | Record the new node id in the `ADR-006 INV-19` citation through procedure 11 | Pending | — | — | REQ-006; the citation edit is procedure 11's target, not this file |
+| 1 | Add `TestTTLExpiryIsNotDecommission` (new) with the participant-stability assertion | Completed | 20261203-003500 | 20261203-003600 | Plan Phase 2; REQ-004; Files: tests/eventbus/test_authz_generation_ttl.py; TestTTLExpiryIsNotDecommission (1 test) asserting the participant row is unchanged after the injected-clock expiry sweep |
+| 2 | Run the targeted pytest and the test-taxonomy gate | Completed | 20261203-003500 | 20261203-003755 | rules/toolchain.md sections 6 and 8; targeted pytest 22 passed; test-taxonomy gate no findings; end-of-batch full suite 2383 passed |
+| 3 | Record the new node id in the `ADR-006 INV-19` citation through procedure 11 | Completed | 20261203-003600 | 20261203-003700 | REQ-006; the citation edit is procedure 11's target, not this file; the node id is recorded in the ADR-006 INV-19 row by procedure 11 and in the manifest by procedure 10 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

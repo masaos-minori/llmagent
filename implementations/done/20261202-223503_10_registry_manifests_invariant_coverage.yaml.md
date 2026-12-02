@@ -14,7 +14,10 @@
   `invariant_coverage` to `docs/10_adr/adr_01_index.md`, so the manifest is generated from the index matrix
   rows, not hand-written, and fact manifests such as `invariant_coverage` have no guard block of their own
   (`tools/generate_reference_table.py`, lines 497-500, 525, 549). The citation text is therefore written in
-  the index rows by procedure 11, and this file changes only through `--manifests`.
+  the index rows by procedure 11, and this file changes only through `--manifests`. Step 3a correction
+  (2026-12-03): the plan's entry line numbers (258-268 for INV-19, 269-274 for INV-20) are stale at current
+  source, where the INV-19 entry is at lines 256-266 and the INV-20 entry at 267-274; the line numbers do not
+  affect the procedure, which regenerates the whole file.
 - The manifest's `cited:` lists are sorted by the generator, so the order written in the index row is a
   human choice; the regenerated file shows the sorted order.
 - Every entry in the manifest carries an `invariant` field, so a claim with no existing row would need a new
@@ -97,8 +100,8 @@ N/A: revert the commit; re-running the generator after a revert reproduces the p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest from the extended index rows written by procedure 11 | Pending | — | — | Plan Phase 3; REQ-006; runs after procedures 03, 05 and 11 |
-| 2 | Run the matrix checker and the generator drift check | Pending | — | — | `rules/tool-gates.md` rows for the ADR matrix and generated outputs |
+| 1 | Regenerate the manifest from the extended index rows written by procedure 11 | Completed | 20261203-003700 | 20261203-003755 | Plan Phase 3; REQ-006; runs after procedures 03, 05 and 11; Files: registry/manifests/invariant_coverage.yaml; regenerated from the index matrix, the ADR-006 INV-19 entry gains the three node ids in the generator's sorted order; status, gate and check_type unchanged; UNK-06 and UNK-07 left for the owner |
+| 2 | Run the matrix checker and the generator drift check | Completed | 20261203-003700 | 20261203-003755 | rules/tool-gates.md rows for the ADR matrix and generated outputs; check_adr_invariant_matrix.py no findings; generate_reference_table.py --check passes; companion tests 105 passed; run_cited_adr_tests.py passes |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

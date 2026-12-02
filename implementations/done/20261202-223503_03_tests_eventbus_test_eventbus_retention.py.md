@@ -98,9 +98,9 @@ N/A: revert the commit. A test file cannot change production behavior.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestRetainedHistoryBounds` (new) | Pending | — | — | Plan Phase 2; REQ-003; runs after procedure 01 |
-| 2 | Add `TestParticipantStabilityAcrossLifecycleEvents` (new) | Pending | — | — | Plan Phase 2; REQ-004 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes the test-taxonomy gate and the 90% diff-cover gate |
+| 1 | Add `TestRetainedHistoryBounds` (new) | Completed | 20261203-002300 | 20261203-003100 | Plan Phase 2; REQ-003; runs after procedure 01; Files: tests/eventbus/test_eventbus_retention.py; TestRetainedHistoryBounds (3 tests) plus the _registry_row helper |
+| 2 | Add `TestParticipantStabilityAcrossLifecycleEvents` (new) | Completed | 20261203-002300 | 20261203-003100 | Plan Phase 2; REQ-004; Files: tests/eventbus/test_eventbus_retention.py; TestParticipantStabilityAcrossLifecycleEvents (2 tests): disconnect by closing the streamed response with sse_idle_timeout=1.0, restart by re-entering the TestClient lifespan on the same DB |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-002300 | 20261203-003755 | includes the test-taxonomy gate and the 90% diff-cover gate; end-of-batch run: full suite 2383 passed, diff-cover 100%; test-taxonomy gate reports no findings; 5 new tests pass in 2 s |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | test-only row; the citation edit is procedure 11's target |
 
 ### Blocker Log

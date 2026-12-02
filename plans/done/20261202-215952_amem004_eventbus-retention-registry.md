@@ -285,10 +285,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read-path implementation: getter in `scripts/eventbus/retention.py`, snapshot key in `scripts/eventbus/health_route.py` | In Progress | — | — | Phase 1; rows 1 and 2; release unit with Phase 3 |
-| 2 | Automated evidence: bounds, snapshot key, and non-decommission tests | In Progress | — | — | Phase 2; rows 3, 4, 5 |
-| 3 | Pins, generated outputs, and evidence citation | In Progress | — | — | Phase 3; rows 6-12; runs after Phase 1 and Phase 2 |
-| 4 | Deployment and verification hand-off | Pending | — | — | Phase 4; approval gate, user decision |
+| 1 | Read-path implementation: getter in `scripts/eventbus/retention.py`, snapshot key in `scripts/eventbus/health_route.py` | Completed | — | 20261203-004042 | Phase 1; rows 1 and 2; release unit with Phase 3 |
+| 2 | Automated evidence: bounds, snapshot key, and non-decommission tests | Completed | — | 20261203-004042 | Phase 2; rows 3, 4, 5 |
+| 3 | Pins, generated outputs, and evidence citation | Completed | — | 20261203-004042 | Phase 3; rows 6-12; runs after Phase 1 and Phase 2 |
+| 4 | Deployment and verification hand-off | Pending | — | — | Phase 4; approval gate, user decision; hand-off not executed: deploy and service restart are the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -298,18 +298,18 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-223503_01_scripts_eventbus_retention.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261202-223503_02_scripts_eventbus_health_route.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261202-223503_03_tests_eventbus_test_eventbus_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-223503_04_tests_eventbus_test_eventbus_health.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-223503_05_tests_eventbus_test_authz_generation_ttl.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-223503_06_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_07_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_08_registry_manifests_eventbus_api.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_09_docs_24_eventbus_eventbus_08_reference_api.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_10_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_11_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-223503_12_tools__docs_size_exceptions.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-223503_01_scripts_eventbus_retention.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261202-223503_02_scripts_eventbus_health_route.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261202-223503_03_tests_eventbus_test_eventbus_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-223503_04_tests_eventbus_test_eventbus_health.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-223503_05_tests_eventbus_test_authz_generation_ttl.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-223503_06_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_07_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_08_registry_manifests_eventbus_api.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_09_docs_24_eventbus_eventbus_08_reference_api.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_10_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_11_docs_10_adr_adr_01_index.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-223503_12_tools__docs_size_exceptions.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

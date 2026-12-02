@@ -70,10 +70,10 @@ here, and it is also named by row 6, which makes it ineligible as a companion. P
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the upper-bound read to the existing lock acquisition and the snapshot key | Pending | — | — | Plan Phase 1; REQ-002; runs after procedure 01 |
-| 2 | Add the populated-snapshot assertion in the companion `tests/eventbus/test_eventbus_health.py` | Pending | — | — | Plan Phase 2; REQ-003; companion row 4 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes the test-taxonomy gate and the 90% diff-cover gate |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | the pinned key list is row 6; run with rows 8-9 after rows 1-2 |
+| 1 | Add the upper-bound read to the existing lock acquisition and the snapshot key | Completed | 20261203-003200 | 20261203-003400 | Plan Phase 1; REQ-002; runs after procedure 01; Files: scripts/eventbus/health_route.py; one key added to the existing single run_with_db_lock acquisition and latest_available_seq added to retention_info next to the floor; import extended in isort order |
+| 2 | Add the populated-snapshot assertion in the companion `tests/eventbus/test_eventbus_health.py` | Completed | 20261203-003400 | 20261203-003600 | Plan Phase 2; REQ-003; companion row 4; Executed through procedure 04 in the same batch; the populated-snapshot assertion passes |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-003400 | 20261203-003755 | includes the test-taxonomy gate and the 90% diff-cover gate; end-of-batch run: full suite 2383 passed, diff-cover 100%; radon cc stays E (39); lint-imports keeps 9 contracts |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261203-003600 | 20261203-003755 | the pinned key list is row 6; run with rows 8-9 after rows 1-2; the pinned key list names the same key; procedure 06 updated it in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

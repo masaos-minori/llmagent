@@ -10,14 +10,16 @@
 ## Assumptions
 - Evidence taken from the Plan's recorded revision `f7f7fcce38266111dfb769029b691db3ca98057f`;
   `check_evidence_freshness.py` reports this file unchanged since that revision.
-- `SIZE_EXCEPTIONS["adr_01_index.md"]` is 51470 at `tools/_docs_size_exceptions.py:185` and equals the file's
-  accepted size, so any further growth fails `tools/check_docs_structure.py`. The citation edit in procedure 11
-  lengthens the ADR-006 INV-19 row, so growth is certain, not conditional.
+- Step 3a correction (2026-12-03): `SIZE_EXCEPTIONS["adr_01_index.md"]` is 51608 at
+  `tools/_docs_size_exceptions.py:192` (the plan recorded 51470 at line 185, before auditsql001 grew the index)
+  and equals the file's accepted size, so any further growth fails `tools/check_docs_structure.py`. The citation
+  edit in procedure 11 lengthens the ADR-006 INV-19 row, so growth is certain, not conditional.
 - The file header states that each ceiling equals the file's accepted size and that a new ceiling is recorded
-  with a dated comment naming the procedure that accepted it; the existing comment at lines 180-184 is the
+  with a dated comment naming the procedure that accepted it; the existing comment at lines 189-191 is the
   style to follow.
-- This file is 20342 B, under the 24576 B `tools/` module-size gate (`rules/tool-gates.md` row 22), and has no
-  entry in `tools/check_module_size_tools_baseline.txt`, so adding the comment does not fail that gate.
+- Step 3a correction (2026-12-03): this file is 20882 B (the plan recorded 20342 B), under the 24576 B `tools/`
+  module-size gate (`rules/tool-gates.md` row 22), and has no entry in
+  `tools/check_module_size_tools_baseline.txt`, so adding the comment does not fail that gate.
 - The overlap with the plan `auditsql001` (`plans/done/20261202-210050_auditsql001_audit-domain-writer-boundary.md`)
   on `docs/10_adr/adr_01_index.md` is judged compatible per Step 8b: that plan adds rows for a new ADR and its
   invariants, this Plan extends the citations of an existing row. If both are implemented, the ceiling is
@@ -39,7 +41,7 @@
 `tools/_docs_size_exceptions.py`
 
 ### Procedure
-- Replace `SIZE_EXCEPTIONS["adr_01_index.md"] = 51470` with the measured size after procedure 11's edit, and
+- Replace `SIZE_EXCEPTIONS["adr_01_index.md"] = 51608` with the measured size after procedure 11's edit, and
   add the dated comment above it naming this procedure (`amem004`, procedure `20261202-223503_12`).
 
 ### Method
@@ -82,8 +84,8 @@ N/A: revert the commit together with procedure 11, which restores the file to 51
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-record the `adr_01_index.md` ceiling with a dated comment naming this procedure | Pending | — | — | Plan Phase 3; REQ-006; same commit as procedure 11 |
-| 2 | Run the docs structure checker and its tests | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Re-record the `adr_01_index.md` ceiling with a dated comment naming this procedure | Completed | 20261203-003700 | 20261203-003755 | Plan Phase 3; REQ-006; same commit as procedure 11; Files: tools/_docs_size_exceptions.py; adr_01_index.md ceiling re-recorded 51608 -> 51851, the size measured by check_docs_structure.py after procedure 11's edit, with a dated comment naming amem004 procedure 20261202-223503_12 in the existing comment style |
+| 2 | Run the docs structure checker and its tests | Completed | 20261203-003700 | 20261203-003755 | rules/tool-gates.md docs rows; check_docs_structure.py all checks passed at the new ceiling; tests/tools/test_check_docs_structure.py 59 passed; module-size tools gate passes (file stays under 24576 B) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -8,7 +8,7 @@
 
 ## Assumptions
 - Evidence taken from the Plan's recorded revision `f7f7fcce38266111dfb769029b691db3ca98057f`; `check_evidence_freshness.py` reports this file unchanged since that revision.
-- The document states the signature table is generated, and `tools/generate_reference_table.py` maps `eventbus_api` to it (`tools/generate_reference_table.py:525`); the block boundaries are the `AUTO-GENERATED` markers at `docs/24_eventbus/eventbus_08_reference_api.md:45` and `:150`.
+- The document states the signature table is generated, and `tools/generate_reference_table.py` maps `eventbus_api` to it (`tools/generate_reference_table.py:525`); Step 3a correction (2026-12-03): at current source the `eventbus` doc mapping resolves to line 115 (`docs/24_eventbus/eventbus_08_reference_api.md`), while line 525 is the `invariant_coverage` mapping. The block boundaries are the `AUTO-GENERATED` markers at `docs/24_eventbus/eventbus_08_reference_api.md:45` and `:150`.
 - The file is 18112 B, under `MAX_SIZE` 32768 B, so the added row does not need a size exception.
 
 ## Design decisions
@@ -55,8 +55,8 @@ N/A: revert the commit; re-running the generator after a revert reproduces the p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the guarded block from the manifest in the same run as procedure 08 | Pending | — | — | Plan Phase 3; REQ-005 |
-| 2 | Run the generator drift check and the docs structure checker | Pending | — | — | `rules/tool-gates.md` rows 45 and 19 |
+| 1 | Regenerate the guarded block from the manifest in the same run as procedure 08 | Completed | 20261203-003600 | 20261203-003700 | Plan Phase 3; REQ-005; Files: docs/24_eventbus/eventbus_08_reference_api.md; guarded block re-rendered by the generator in the same run as procedure 08 (one new row); no hand edit |
+| 2 | Run the generator drift check and the docs structure checker | Completed | 20261203-003600 | 20261203-003755 | rules/tool-gates.md rows 45 and 19; drift check passes; check_docs_structure.py all checks passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

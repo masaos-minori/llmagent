@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the implementation reference for the upper bound in the bounds sentence at line 68 | Pending | — | — | Plan Phase 3; REQ-005; run after procedure 01 |
-| 2 | Run the documentation checkers (`check_docs_structure.py`, `check_docs_consistency.py --domain eventbus`) | Pending | — | — | `rules/tool-gates.md` rows for docs and domain checks |
+| 1 | Add the implementation reference for the upper bound in the bounds sentence at line 68 | Completed | 20261203-003600 | 20261203-003700 | Plan Phase 3; REQ-005; run after procedure 01; Files: docs/24_eventbus/eventbus_11_replay_endpoint.md; bounds sentence gains the get_latest_available_seq implementation reference in the same reference style as line 70, and states that the value is reported through the /health retention snapshot |
+| 2 | Run the documentation checkers (`check_docs_structure.py`, `check_docs_consistency.py --domain eventbus`) | Completed | 20261203-003600 | 20261203-003755 | rules/tool-gates.md rows for docs and domain checks; check_docs_structure.py all checks passed; check_docs_consistency.py --domain eventbus reports no issues; the HTTP 410 and offset sentences unchanged |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

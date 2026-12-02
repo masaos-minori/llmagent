@@ -57,8 +57,8 @@ N/A: revert the commit; re-running the generator after a revert reproduces the p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest from live sources after procedures 01 and 02 | Pending | — | — | Plan Phase 3; REQ-005 |
-| 2 | Run `generate_reference_table.py --check --type eventbus` and the generator's tests | Pending | — | — | `rules/tool-gates.md` row 45 (generated-reference gate) |
+| 1 | Regenerate the manifest from live sources after procedures 01 and 02 | Completed | 20261203-003600 | 20261203-003700 | Plan Phase 3; REQ-005; Files: registry/manifests/eventbus_api.yaml; regenerated from live sources, the retention.py block gains the get_latest_available_seq row; no hand edit |
+| 2 | Run `generate_reference_table.py --check --type eventbus` and the generator's tests | Completed | 20261203-003600 | 20261203-003755 | rules/tool-gates.md row 45 (generated-reference gate); generate_reference_table.py --check passes for the domain; generator tests 33 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

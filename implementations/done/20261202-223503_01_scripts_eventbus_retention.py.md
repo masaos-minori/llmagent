@@ -32,7 +32,7 @@
 
 ### Details
 - Empty-store return value: `0`, matching the documented no-purge state used by `get_earliest_available_seq` (`scripts/eventbus/retention.py:135`), so an empty store and a never-purged store report the same value.
-- Module docstring: add the upper bound to the bullet that already states the retained-history bounds, in the same one-clause style, and keep the existing `ADR-006` marker in place (row 1 of the Plan does not change the invariant mapping; `tools/check_adr_reference.py` requires the `# ADR-NNN` comment only when the ADR matrix cites the file directly, and ADR-006's row cites tests, not this file).
+- Module docstring: Step 3a correction (2026-12-03): the module docstring has no bullet that states the retained-history bounds; its four bullets cover participants, eligibility, the purge unit, and the task. Add a new bounds bullet stating both bounds, in the same one-clause style, and keep the existing `ADR-006` marker in place (row 1 of the Plan does not change the invariant mapping; `tools/check_adr_reference.py` requires the `# ADR-NNN` comment only when the ADR matrix cites the file directly, and ADR-006's row cites tests, not this file).
 - English docstring, line length at most 88 characters (`rules/coding.md`).
 
 ### Companion test files
@@ -70,10 +70,10 @@ gate.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `get_latest_available_seq` (new) as the read-path `MAX(seq)` getter | Pending | — | — | Plan Phase 1; REQ-001 |
-| 2 | Add the bounds tests in the companion `tests/eventbus/test_eventbus_retention.py` | Pending | — | — | Plan Phase 2; REQ-003; companion row 3 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes the test-taxonomy gate and the 90% diff-cover gate |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | module docstring only; the pins and generated blocks are rows 6-9, run after rows 1-2 |
+| 1 | Add `get_latest_available_seq` (new) as the read-path `MAX(seq)` getter | Completed | 20261203-001000 | 20261203-002200 | Plan Phase 1; REQ-001; Files: scripts/eventbus/retention.py; getter added after get_earliest_available_seq plus the new bounds docstring bullet (Step 3a correction) |
+| 2 | Add the bounds tests in the companion `tests/eventbus/test_eventbus_retention.py` | Completed | 20261203-002300 | 20261203-003100 | Plan Phase 2; REQ-003; companion row 3; Executed through procedure 03 in the same batch; the bounds tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-002300 | 20261203-003755 | includes the test-taxonomy gate and the 90% diff-cover gate; end-of-batch run: full suite 2383 passed (16 skipped, missing optional deps), diff-cover 100%; ruff, mypy, lint-imports, bandit, module-size, taxonomy gates pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261203-002200 | 20261203-002200 | module docstring only; the pins and generated blocks are rows 6-9, run after rows 1-2; bounds bullet added in the same change; the pins are procedures 06/08/09 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
