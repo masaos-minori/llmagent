@@ -428,9 +428,13 @@ _FILLED_ISSUE_SECTIONS: dict[str, str] = {
 }
 
 
-def _filled_issue() -> str:
-    return "\n".join(
+def _filled_issue(timestamp: str = "20261117-000000") -> str:
+    """A filled issue: a title line first and a Generated at equal to *timestamp*."""
+    sections = "\n".join(
         f"## {heading}\n{body}\n" for heading, body in _FILLED_ISSUE_SECTIONS.items()
+    )
+    return "# Filled issue\n\n" + sections.replace(
+        "- **Generated at**: 20261117-000000", f"- **Generated at**: {timestamp}"
     )
 
 
@@ -469,7 +473,9 @@ def test_filled_issue_has_no_leftover_and_exits_zero(issue_root: Path) -> None:
     assert {h.lower() for h in spec.required_headings} == {
         h.lower() for h in _FILLED_ISSUE_SECTIONS
     }
-    doc = _write(issue_root, "20260104-000002_issue.md", _filled_issue())
+    doc = _write(
+        issue_root, "20260104-000002_issue.md", _filled_issue("20260104-000002")
+    )
     assert cwis.collect_single_file_findings(doc) == []
     assert cwis.main(["--file", str(doc)]) == 0
 
@@ -477,7 +483,10 @@ def test_filled_issue_has_no_leftover_and_exits_zero(issue_root: Path) -> None:
 def test_braces_in_the_documents_own_content_are_not_reported(
     issue_root: Path,
 ) -> None:
-    body = _filled_issue() + "\nOwn analysis with {custom} braces and {another} one.\n"
+    body = (
+        _filled_issue("20260104-000003")
+        + "\nOwn analysis with {custom} braces and {another} one.\n"
+    )
     doc = _write(issue_root, "20260104-000003_issue.md", body)
     assert cwis.collect_single_file_findings(doc) == []
 

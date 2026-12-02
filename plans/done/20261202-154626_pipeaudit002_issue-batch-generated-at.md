@@ -39,6 +39,7 @@ The batch path is the default way to file several issues and feeds `issue-to-pla
 
 ## Implementation Target Files
 **Freeze status**: Frozen (Step 8 checks passed on 2026-12-02: `tools/check_workitem_structure.py`, `tools/audit_plan_target_paths.py`; every row is `Verified`).
+Amended 2026-12-02 (fallout): added tests/tools/test_check_workitem_structure.py — The new issue header findings fail two existing tests whose fixture has no title line and a Generated at that differs from the filename
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -50,10 +51,11 @@ table — no other file may be treated as a modification target.
 | `tools/generate_issue_batch.py` | Modify: new `set_generated_at` contract and module docstring | The field the template defines is not set and the token is undocumented | REQ-001 / AC-1, AC-2 | `set_generated_at` has the prepend branch; no caller outside the module and its tests; 9271 B (checked in Step 3) | `tests/tools/test_generate_issue_batch.py` | Verified |
 | `tests/tools/test_generate_issue_batch.py` | Modify: replace the prepend test and add the new cases | Existing tests assert the prepend behavior | REQ-002 / AC-1, AC-2 | Tests at the "line absent is added" case and the replacement case assert the old behavior; fixture `_BODY` starts with a leading `Generated at:` line (checked in Step 3) | N/A: companion test of the generator row; exercised by that row's validation | Verified |
 | `tools/_workitem_leftover_rules.py` | Modify: add `find_issue_header_findings` | Issue header rules belong with the scaffold and leftover finders shared by the checker | REQ-003 / AC-3, AC-4 | Holds `find_issue_leftover_findings` and the plan and procedure finders; 6042 B (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
-| `tools/check_workitem_structure.py` | Modify: call the finder for non-archived issues in both collection paths | The checker must report the findings | REQ-004 / AC-3, AC-4 | `collect_single_file_findings` and `collect_findings` have an issue branch and `_is_archived`; 17668 B (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
+| `tools/check_workitem_structure.py` | Modify: call the finder for non-archived issues in both collection paths | The checker must report the findings | REQ-004 / AC-3, AC-4 | `collect_single_file_findings` and `collect_findings` have an issue branch and `_is_archived`; 17668 B (checked in Step 3) | `tests/tools/test_workitem_issue_header.py`, `tests/tools/test_check_workitem_structure.py` | Verified |
 | `tests/tools/test_workitem_issue_header.py` | Create: tests for both findings and the wiring | No test covers the new rule | REQ-003, REQ-004 / AC-3, AC-4, AC-5 | `ls tests/tools` shows no such file; the directory exists; fixtures can build issue documents in a temporary directory (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
 | `skills/issue-creator/workflow.md` | Modify: state the `Generated at` contract in the Batch path paragraph; net size zero or less | The paragraph does not say what the tool sets | REQ-005 / AC-6, AC-7 | Batch path paragraph lists what the tool does and omits `Generated at`; ceiling 22807 B, headroom 0 B (checked in Step 3) | N/A: instruction text; checked by `tools/check_skill_size.py` | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: update the rows of the generator (two) and the checker (two) and the leftover-rules row if its text changes | Rows describe the old behavior | REQ-005 / AC-6 | Rows for `generate_issue_batch.py` and `check_workitem_structure.py` exist in the inventory and reference tables (checked in Step 3) | N/A: tool inventory; checked by `tools/check_tool_descriptions_sync.py` | Verified |
+| `tests/tools/test_check_workitem_structure.py` | Modify: make the _filled_issue fixture a realistic issue (a "# " title first line and a Generated at equal to the filename timestamp) | The new issue header findings fail two existing tests whose fixture has no title line and a Generated at that differs from the filename | REQ-004 / AC-3, AC-4, AC-5 | test_filled_issue_has_no_leftover_and_exits_zero and test_braces_in_the_documents_own_content_are_not_reported fail with first-line-not-heading and generated-at-invalid findings (found while implementing the checker document) | N/A: companion test of the checker row; exercised by that row's validation | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -84,7 +86,6 @@ glob patterns, components, file groups, or vague phrases.
 |---|---|---|
 | `tools/generate_workitem.py` | Provides `GenerationError`, `check_collision`, and `issue_output_path` used by the generator | REQ-001 |
 | `templates/issue.md` | Defines the Traceability `Generated at` field and its placeholder | REQ-001 |
-| `tests/tools/test_check_workitem_structure.py` | Existing issue fixtures (a `Generated at` line without a timestamped filename) must keep passing | REQ-003 |
 | `tools/view_workitem.py` | Confirms the title is read from the first `# ` line | REQ-003 |
 | `tools/check_skill_size_baseline.txt` | Ceiling of `skills/issue-creator/workflow.md` | REQ-005 |
 
@@ -132,6 +133,7 @@ separate scope-of-record.
 | `tests/tools/test_workitem_issue_header.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `skills/issue-creator/workflow.md` | Modify | Low | 4 | High (95% single author) | not applicable (not rsynced) |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify | Low | 115 | High (100% single author) | not applicable (not rsynced) |
+| `tests/tools/test_check_workitem_structure.py` | Modify | Not assessed (amendment 2026-12-02) | N/A | N/A | Not assessed (amendment 2026-12-02) |
 
 ## Design
 Path B (more than three files). Analysis recorded in this cycle:
@@ -164,6 +166,7 @@ match the table's row order.
 3. **Phase 3: Document the contract**
    - [ ] In `skills/issue-creator/workflow.md`, state the `Generated at` contract in the Batch path paragraph with a net size of zero or less (REQ-005)
    - [ ] In `tools/TOOL_DESCRIPTIONS.md`, update the generator and checker rows (REQ-005)
+   - [ ] Modify: make the _filled_issue fixture a realistic issue (a "# " title first line and a Generated at equal to the filename timestamp) (REQ-004; `tests/tools/test_check_workitem_structure.py`) — amendment 2026-12-02
 4. **Phase 4: Verification** (no deployment: no `scripts/` or `config/` file changes; hand-off to `git-commit-and-sync`)
    - [ ] Run the targeted tests, `tests/tools/test_check_workitem_structure.py`, ruff, mypy, bandit on the three modules, `uv run python tools/check_workitem_structure.py`, `uv run python tools/check_skill_size.py`, `uv run python tools/check_tool_descriptions_sync.py`, a smoke batch in a scratch directory, and `uv run python tools/run_validation_gates.py` (REQ-001 to REQ-005)
 
@@ -197,9 +200,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the generator contract | In Progress | — | — |  |
-| 2 | Add the header findings to the checker | In Progress | — | — |  |
-| 3 | Document the contract | In Progress | — | — |  |
+| 1 | Change the generator contract | Completed | — | 20261202-165447 |  |
+| 2 | Add the header findings to the checker | Completed | — | 20261202-165447 |  |
+| 3 | Document the contract | Completed | — | 20261202-165447 |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -210,12 +213,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-161351_01_tools_generate_issue_batch.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-161351_03_tools__workitem_leftover_rules.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161351_04_tools_check_workitem_structure.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161351_05_tests_tools_test_workitem_issue_header.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161351_06_skills_issue-creator_workflow.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-161351_07_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-161351_01_tools_generate_issue_batch.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-161351_03_tools__workitem_leftover_rules.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161351_04_tools_check_workitem_structure.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161351_05_tests_tools_test_workitem_issue_header.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161351_06_skills_issue-creator_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-161351_07_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -225,7 +228,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261202-154626
 - **Evidence revision**: e611c12eb5826cef9b701f29ad33a339dea1fc3b
-- **Related target files**: `tools/generate_issue_batch.py`, `tests/tools/test_generate_issue_batch.py`, `tools/_workitem_leftover_rules.py`, `tools/check_workitem_structure.py`, `tests/tools/test_workitem_issue_header.py`, `skills/issue-creator/workflow.md`, `tools/TOOL_DESCRIPTIONS.md`
+- **Related target files**: `tools/generate_issue_batch.py`, `tests/tools/test_generate_issue_batch.py`, `tools/_workitem_leftover_rules.py`, `tools/check_workitem_structure.py`, `tests/tools/test_workitem_issue_header.py`, `skills/issue-creator/workflow.md`, `tools/TOOL_DESCRIPTIONS.md`, `tests/tools/test_check_workitem_structure.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -240,5 +243,6 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes and Constraints (archived files untouched) | `tests/tools/test_workitem_issue_header.py` | 2 | AC-3, AC-4, AC-5 | `tests/tools/test_workitem_issue_header.py` | Derived from confirmed evidence |
 | REQ-005 | Issue Documentation Impact and Required Changes (documentation places) | `skills/issue-creator/workflow.md` | 3 | AC-6, AC-7 | Validation plan: size and inventory rows | Explicit in issue |
 | REQ-005 | Issue Documentation Impact and Required Changes (documentation places) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-6 | Validation plan: size and inventory rows | Explicit in issue |
+| REQ-004 | Amendment 2026-12-02: The new issue header findings fail two existing tests whose fixture has no title line and a Generated at that differs from the filename | tests/tools/test_check_workitem_structure.py | Phase 3 | AC-3, AC-4, AC-5 | tests/tools/test_check_workitem_structure.py | Confirmed by repository evidence |
 
 <!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-161351 -->

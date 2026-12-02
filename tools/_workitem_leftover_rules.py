@@ -7,6 +7,10 @@ for plans and procedures — a Traceability field whose whole value is a
 `{...}` placeholder, a table data row whose cells are all empty, and, for a
 plan only, a line equal to a bracket-wrapped placeholder line of the
 `templates/plan.md` fence (the set derived at run time; no recorded list).
+For an issue it also checks the header: the first line is a `# ` heading, and the
+Traceability `Generated at` value is a `YYYYMMDD-HHmmss` timestamp equal to the
+filename timestamp (the caller applies it to active issues only; archived files
+predate the format).
 Not a CLI; each finder takes the document and the repository root in from
 the checker and returns finding dicts shaped like the checker's own rules.
 The rules never compare the Freeze paragraph or any other prose.
@@ -21,6 +25,9 @@ _FENCE_RE = re.compile(r"```markdown\n(.*?)\n```", re.DOTALL)
 _PLACEHOLDER_BRACE_RE = re.compile(r"\{[^{}]*\}")
 _WHOLE_VALUE_RE = re.compile(r"^- \*\*[^*]+\*\*: \{[^{}]+\}$")
 _BRACKET_LINE_RE = re.compile(r"^\[[^\]]*\]$")
+_TIMESTAMP_RE = re.compile(r"\d{8}-\d{6}")
+_GENERATED_AT_BULLET_RE = re.compile(r"^- \*\*Generated at\*\*: (.*)$", re.MULTILINE)
+_FILENAME_TIMESTAMP_RE = re.compile(r"^(\d{8}-\d{6})_")
 
 
 def issue_template_leftover_lines(template_path: Path) -> frozenset[str]:
@@ -70,6 +77,48 @@ def find_issue_leftover_findings(
                     "detail": f"verbatim issue-template leftover: {stripped}",
                 }
             )
+    return findings
+
+
+def find_issue_header_findings(doc_path: Path, root: Path) -> list[dict[str, str]]:
+    """Report an issue whose first line is no heading or whose `Generated at` is wrong.
+
+    `first-line-not-heading`: the first line does not start with `# `.
+    `generated-at-invalid`: the Traceability bullet `- **Generated at**:` holds a
+    value that is not a `YYYYMMDD-HHmmss` timestamp, or that differs from the
+    timestamp the filename starts with. A document without the bold bullet (the
+    narrower unknown and risk follow-up templates) is not reported for it, and a
+    filename without a timestamp prefix is checked for the value format only.
+    """
+    rel_path = doc_path.relative_to(root).as_posix()
+    text = doc_path.read_text(encoding="utf-8")
+    findings: list[dict[str, str]] = []
+    first_line = text.split("\n", 1)[0]
+    if not first_line.startswith("# "):
+        findings.append(
+            {
+                "category": "first-line-not-heading",
+                "file": rel_path,
+                "detail": f"first line is not a heading: {first_line[:80]}",
+            }
+        )
+    bullet = _GENERATED_AT_BULLET_RE.search(text)
+    if bullet is None:
+        return findings
+    value = bullet.group(1).strip()
+    prefix = _FILENAME_TIMESTAMP_RE.match(doc_path.name)
+    if _TIMESTAMP_RE.fullmatch(value) is None:
+        detail = f"Traceability Generated at is not a timestamp: {value}"
+    elif prefix is not None and value != prefix.group(1):
+        detail = (
+            f"Traceability Generated at {value} differs from the filename "
+            f"timestamp {prefix.group(1)}"
+        )
+    else:
+        return findings
+    findings.append(
+        {"category": "generated-at-invalid", "file": rel_path, "detail": detail}
+    )
     return findings
 
 

@@ -493,8 +493,8 @@ members after the end-of-batch or end-of-unit run passes (Batch mode (plan batch
 (release unit)).
 
 The move to `implementations/done/` needs no human approval — proceed once Step 2 (stale detection) and Steps 3, 4, 5, and 6 pass, without asking.
-`rules/workflow-lifecycle.md` is scoped to `issue-to-plan`/`plan-to-impl-procedure`: its Archival Move and Plan Freeze rules do not apply here; only Target Validation (Step 1) and the
-Correction-and-Recheck Cycle Bound (Step 3b) do.
+`rules/workflow-lifecycle.md` applies here only through Target Validation (Step 1), Plan Amendment Approval Classes and the
+Correction-and-Recheck Cycle Bound (Step 3b); its Archival Move and Plan Freeze rules do not apply.
 
 Moving a procedure to `implementations/done/` before its Execution Status rows are `Completed` is the mistake this rule prevents.
 

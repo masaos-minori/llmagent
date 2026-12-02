@@ -13,9 +13,10 @@ the `templates/issue.md` shape:
 
 `{id}` matches `[a-z0-9]+` with at least one letter; `{slug}` matches `[a-z0-9_-]+`
 with at most four words; ids are unique in the spec. A `{{issue:<id>}}` token in a
-block is replaced by the repository-relative path of that id's issue; the
-`Generated at` field is set to the block's allocated timestamp; no other content
-changes.
+block is replaced by the repository-relative path of that id's issue; the value of
+the Traceability bullet `- **Generated at**:` and of a leading `Generated at:` line,
+when the block has one, is overwritten with the block's allocated timestamp whatever
+text it held; a block with neither is rejected; no other content changes.
 
 Timestamps come from one clock read and advance in strictly increasing one-second
 steps in spec order. Every allocated path is checked in `issues/` and
@@ -56,7 +57,7 @@ _ISSUE_ID_RE = re.compile(r"[a-z0-9]*[a-z][a-z0-9]*")
 _SLUG_RE = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+){0,3}")
 _REF_TOKEN_RE = re.compile(r"\{\{issue:([^\s{}]+)\}\}")
 _GENERATED_AT_PREFIX = "Generated at:"
-_GENERATED_AT_PLACEHOLDER = "{{Generated at}}"
+_GENERATED_AT_FIELD_RE = re.compile(r"^(\s*- \*\*Generated at\*\*:).*$")
 
 
 @dataclass(frozen=True)
@@ -171,20 +172,34 @@ def resolve_references(body: str, mapping: dict[str, str], issue_id: str) -> str
     return _REF_TOKEN_RE.sub(replace, body)
 
 
-def set_generated_at(body: str, timestamp: str) -> str:
+def set_generated_at(body: str, timestamp: str, issue_id: str) -> str:
+    """Overwrite the `Generated at` value of the Traceability bullet and of a leading line.
+
+    Only those two line forms are rewritten, so text elsewhere that quotes the old
+    token stays unchanged. A block with neither form is rejected instead of getting
+    a line the template does not define.
+    """
     lines = body.splitlines()
+    replaced = 0
     for index, line in enumerate(lines):
+        field = _GENERATED_AT_FIELD_RE.match(line)
         if line.startswith(_GENERATED_AT_PREFIX):
             lines[index] = f"Generated at: {timestamp}"
-            return "\n".join(lines)
-    if _GENERATED_AT_PLACEHOLDER in body:
-        return body.replace(_GENERATED_AT_PLACEHOLDER, timestamp)
-    return f"Generated at: {timestamp}\n\n{body}"
+            replaced += 1
+        elif field is not None:
+            lines[index] = f"{field.group(1)} {timestamp}"
+            replaced += 1
+    if replaced == 0:
+        raise GenerationError(
+            f"issue {issue_id!r} has no Generated at field: add the Traceability "
+            "'- **Generated at**:' line or a leading 'Generated at:' line"
+        )
+    return "\n".join(lines)
 
 
 def render_document(block: IssueBlock, timestamp: str, mapping: dict[str, str]) -> str:
     body = resolve_references(block.body, mapping, block.issue_id)
-    return set_generated_at(body, timestamp)
+    return set_generated_at(body, timestamp, block.issue_id)
 
 
 def _run_checker(paths: list[Path]) -> tuple[int, str]:

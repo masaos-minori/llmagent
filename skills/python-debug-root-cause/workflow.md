@@ -49,8 +49,8 @@ Checking the wrong way gives a false "missing":
 - **System tools** (`strace`, `lnav`, `multitail`, `jq`, `sqlite3`, `rg`) are checked with
   `command -v <tool>`; they may be absent.
 
-Re-check on each host. If the correct check fails, apply `skills/DESIGN.md` Tool availability
-guard and use the fallback, recording the check as `Needs confirmation` when the fallback
+Re-check on each host. If the correct check fails, apply `rules/skill-runtime.md` Tool availability
+guard, recording the check as `Needs confirmation` when the fallback
 gives weaker evidence:
 
 | Missing tool | Fallback |

@@ -33,7 +33,10 @@ instruction lines); plans report whole-value `{...}` Traceability fields,
 all-empty table rows, and verbatim bracket-wrapped lines of
 `templates/plan.md`; procedures report the first two. The rules live in
 `tools/_workitem_leftover_rules.py` and read the templates at run time;
-braces in the document's own content are not reported.
+braces in the document's own content are not reported. A non-archived issue
+is also checked for `first-line-not-heading` and `generated-at-invalid` (its
+Traceability `Generated at` is a timestamp equal to the filename timestamp);
+issues under `done/` predate the format and are not checked for them.
 
 Never writes, renames, moves, or deletes anything under `issues/`, `plans/`,
 or `implementations/`.
@@ -90,6 +93,7 @@ from tools._workitem_archived_check import (
 from tools._workitem_citation_check import find_plan_citation_findings
 from tools._workitem_companion_kinds import COMPANION_TEMPLATES, companion_kind
 from tools._workitem_leftover_rules import (
+    find_issue_header_findings,
     find_issue_leftover_findings,
     find_plan_leftover_findings,
     find_procedure_leftover_findings,
@@ -275,6 +279,8 @@ def collect_single_file_findings(doc_path: Path) -> list[dict[str, str]]:
         findings.extend(find_release_unit_findings(doc_path))
     if kind == "issue":
         findings.extend(find_issue_leftover_findings(doc_path, ROOT_DIR))
+        if not _is_archived(doc_path):
+            findings.extend(find_issue_header_findings(doc_path, ROOT_DIR))
     if kind in ("plan", "implementation") and not _is_archived(doc_path):
         findings.extend(_status_value_findings(doc_path))
         if kind == "plan":
@@ -301,6 +307,8 @@ def collect_findings(kinds: set[str], include_done: bool) -> list[dict[str, str]
             findings.extend(
                 find_issue_leftover_findings(doc_path, ROOT_DIR, issue_rule)
             )
+            if not _is_archived(doc_path):
+                findings.extend(find_issue_header_findings(doc_path, ROOT_DIR))
         if kind in ("plan", "implementation") and not _is_archived(doc_path):
             findings.extend(_status_value_findings(doc_path))
             if kind == "plan":

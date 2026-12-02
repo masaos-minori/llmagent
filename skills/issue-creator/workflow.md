@@ -400,11 +400,10 @@ call. It validates the whole spec against the documented spec grammar (the
 `tools/TOOL_DESCRIPTIONS.md` row) before writing anything, allocates all timestamps of the
 batch from one clock read in strictly increasing one-second steps in spec order, refuses the
 whole run (non-zero exit, no write) when any allocated path collides in `issues/` or
-`issues/done/`, honors `--dry-run`, replaces each `{{issue:<id>}}` token with the referenced
-issue's allocated path, and runs the structure and leftover checker once over all created
-paths. Step 10.2a collision handling and Step 10.4 verification apply to every created file.
-The tool's exit codes are `0` success, `1` checker findings, and `2` usage, validation,
-collision, write, or checker error.
+`issues/done/`, honors `--dry-run`, sets each file's Traceability `Generated at` value to its
+timestamp, replaces each `{{issue:<id>}}` token with the referenced issue's allocated path, and
+runs the structure and leftover checker once over all created paths. Step 10.2a collision
+handling and Step 10.4 verification apply to every created file.
 
 ### Step 10.2a: On a collision
 

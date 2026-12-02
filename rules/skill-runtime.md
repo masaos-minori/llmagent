@@ -1,7 +1,6 @@
 # Skill Runtime Rules
 
-Runtime sections that the pipeline skills load at Step 0 (`issue-to-plan`,
-`plan-to-implementation-procedure`).
+Shared runtime sections that skills cite: output language, the analysis-only phase constraint, the change-impact table, the tool availability guard, and out-of-scope paths.
 
 ### Output language
 

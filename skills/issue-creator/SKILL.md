@@ -25,9 +25,9 @@ a separate step the user must request. Markdown-safety rules: `workflow.md` Step
 
 - `templates/issue.md` — the canonical issue structure
 - `rules/skill-runtime.md` — Analysis-only phase constraint, Output language
-- `skills/DESIGN.md` — Evidence labels, Confidence levels, No secrets in output,
-  Avoid implementation-reference duplication, Docs content policy — remove
-- `rules/ai-execution.md` — Sequential Target Processing (Base), Repository Tool Usage
+- Sections only, one call per file (exit 1 means a heading is missing: read the whole file):
+  - `uv run python tools/view_md_sections.py skills/DESIGN.md --section "### Evidence labels" --section "### Confidence levels" --section "### No secrets in output" --section "### Avoid implementation-reference duplication" --section "### Docs content policy — remove"`
+  - `uv run python tools/view_md_sections.py rules/ai-execution.md --section "## Sequential Target Processing (Base)" --section "## Repository Tool Usage"`
 - `rules/filename-collision.md` — Collision Retry Bound
 
 ## When to use

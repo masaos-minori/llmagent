@@ -45,6 +45,7 @@ Rejected: reviving the general heading match (the module docstring records about
 ### Details
 - Run `uv run python tools/check_skills_references.py` on the tree after the earlier documents of this Plan are implemented: it must print `No issues found.`; any hit is triaged: a genuine wrong-file citation is fixed in its file (and is a Plan fallout amendment if the file is not a target), a false positive gets a negative test and a narrower rule (Plan risk UNK-02).
 - Radon baseline before the change: highest complexity A (4); the module must stay at A or B.
+- Step 3b correction (tree-run triage while implementing): the first version reported 9 findings on the tree, all false positives, in four classes that the rule now excludes and the tests cover: (1) a heading's own `Step N:` / `Phase N.` prefix is not part of its name (the 12-character minimum applies to the stripped name); (2) the text naming a section ends at a table cell (`|`), a blank line, or a new list item; (3) a phrase that is a heading of the source file itself ("see \"X\" below") is not a citation of the cited file; (4) a phrase that is a heading of the reference that follows it (`Its "X" (` + "`path`" + `)`) belongs to that reference. After these refinements the tree run reports no issue.
 
 ### Companion test files
 - `tests/tools/test_check_skills_references.py` (new)
@@ -77,10 +78,10 @@ N/A: revert the commit; the rule and its tests are self-contained.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-163750 | 20261202-163750 | Files: tools/check_skills_references.py, tests/tools/test_check_skills_references.py (new). Earlier Blocked (out-of-scope file) was a false positive of the first rule version, fixed by the Step 3b refinements; no file outside scope was changed; the Plan reopen and amendment started for it were reverted |
+| 2 | Add or update tests per Validation plan | Completed | 20261202-163750 | 20261202-163750 | tests/tools/test_check_skills_references.py (new): 16 tests pass with test_check_skills_heading_cycles (33 passed); written after the tree-run triage |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-163750 | 20261202-163750 | ruff format/check, mypy tools, bandit, vulture clean; radon highest B(6) (was A(4)); run_validation_gates Pass except detect_stale_references new_target_exists (expected: the (new) companion test now exists); end-of-batch suite 17393 passed, 4 skipped |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

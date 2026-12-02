@@ -177,9 +177,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Wire the citation tool into Step 3a | In Progress | — | — |  |
-| 2 | Name the batch-close tools | In Progress | — | — |  |
-| 3 | Record the wave tools' status | In Progress | — | — |  |
+| 1 | Wire the citation tool into Step 3a | Completed | — | 20261202-165453 |  |
+| 2 | Name the batch-close tools | Completed | — | 20261202-165453 |  |
+| 3 | Record the wave tools' status | Completed | — | 20261202-165453 |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -190,9 +190,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-161627_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-161627_02_skills_code-implementation_workflow-edge.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161627_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-161627_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-161627_02_skills_code-implementation_workflow-edge.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161627_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

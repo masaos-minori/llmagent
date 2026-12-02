@@ -38,8 +38,11 @@ members. On failure the Attempt Limit applies, and Rollback on Failure covers th
 in the members' Notes; a path changed by more than one member is reported, not reverted. When a
 member ended `Blocked` and the failure is attributed to a symbol that member would have created,
 report `Blocked` for the batch without a rollback and ask (Question policy). Once the run
-passes, run Step 7 for every completed member with `--stage-only`, then the Plan Execution
-Status update.
+passes, complete the members' rows with `uv run python tools/build_batch_close_records.py --out
+{records.json} --suite "{full-suite and coverage result}" {procedure paths}` followed by `uv run
+python tools/set_step_status_batch.py {records.json}`, then run Step 7 for every completed member
+with `--stage-only` (`tools/close_procedures_batch.py` archives only members whose rows are
+`Completed`), then the Plan Execution Status update.
 
 **Resume.** A member of a plan batch (or of a release unit) that finished Steps 1-6 keeps row 3
 `In Progress` with every other row `Completed`, and its changed files stay uncommitted in the

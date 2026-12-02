@@ -180,8 +180,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the routing citation | In Progress | — | — |  |
-| 2 | Rewrite the three entry prompts | In Progress | — | — |  |
+| 1 | Retarget the routing citation | Completed | — | 20261202-165510 |  |
+| 2 | Rewrite the three entry prompts | Completed | — | 20261202-165500 |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -192,10 +192,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-161849_01_routing.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-161849_02_prompts_01_issue-to-plan.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161849_03_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161849_04_prompts_03_implementation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161849_01_routing.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-161849_02_prompts_01_issue-to-plan.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161849_03_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161849_04_prompts_03_implementation.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

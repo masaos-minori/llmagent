@@ -11,19 +11,27 @@ each `prompts/05_skills.md` run has done this by hand (fork-agent inventory)
 instead. This script automates the mechanical, exact half of that check: does
 the referenced file still exist.
 
-A companion heuristic — matching the free-text phrase after a file reference
+A general heuristic — matching the free-text phrase after a file reference
 against the target file's actual headings — was prototyped and dropped: on
 this repository's current prose style it flagged ~290 references, essentially
 all false positives (most references name a Step/Rule number or a file
 itself, not a heading a human would quote verbatim), which would make the
-tool noise rather than signal. Heading-level drift is still the
-`prompts/05_skills.md` workflow's own job to catch by reading the target
-section (see that file's "Circular reference check").
+tool noise rather than signal. The narrow rule below stays: it reports a
+phrase only when another scanned file owns a heading by that name. Other
+heading-level drift is still the `prompts/05_skills.md` workflow's own job
+to catch by reading the target section (see that file's "Circular reference
+check").
 
 Check:
 - `dangling-reference` (ERROR): a backtick-quoted `.md` path under `rules/`,
   `skills/`, or `templates/` (or the bare `AGENTS.md`/`routing.md` files) that
   does not exist in the repository.
+- `wrong-file-citation` (ERROR): the text after a reference (quoted or unquoted
+  heading form, wrapped lines collapsed) names no heading of the cited file but
+  names a heading of at least 12 characters of another scanned file (templates
+  included), and that phrase is absent from the cited file. `Step N` and
+  `Phase N` forms, same-file references, and dangling targets are not checked
+  by this rule.
 
 Scope mirrors `prompts/05_skills.md`'s "Scope" section: `AGENTS.md`,
 `routing.md`, `skills/DESIGN.md`, `rules/*.md`, `skills/**/*.md`,
@@ -41,6 +49,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 import orjson
@@ -49,6 +58,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools._docs_consistency_lib import Issue, report_and_exit
+from tools.check_skills_heading_cycles import resolve_heading, split_sections
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,6 +79,18 @@ _SOURCE_GLOBS = [
 _REF_PATH_RE = re.compile(
     r"`((?:rules|skills|templates)/[A-Za-z0-9_./-]+\.md|AGENTS\.md|routing\.md)`"
 )
+
+# `wrong-file-citation`: a shorter heading is too generic to prove a wrong target.
+_MIN_HEADING_CHARS = 12
+# Characters of text after a reference that name its section.
+_TAIL_CHARS = 140
+# `Step N` / `Phase N` forms name many files' headings, so they are not checked.
+_STEP_TAIL_RE = re.compile(r"[\s,.:;\-—(]*(?:Step|Phase)\s+\d")
+# A heading's own `Step N:` / `Phase N.` prefix is not part of its name.
+_STEP_PREFIX_RE = re.compile(r"^(?:Step|Phase)\s+\d+[a-z]?[:.]?\s*", re.IGNORECASE)
+# The text naming a section ends at a table cell, a blank line, or a new list item.
+_TAIL_END_RE = re.compile(r"\||\n\s*\n|\n\s*(?:[-*]|\d+\.)\s")
+_TEMPLATE_GLOB = "templates/*.md"
 
 
 def _repo_glob(patterns: list[str]) -> list[Path]:
@@ -108,13 +130,105 @@ def check_references(source_files: list[tuple[str, list[str]]]) -> list[Issue]:
     return issues
 
 
+def _normalize(text: str) -> str:
+    """Lowercase *text*, collapse whitespace, and keep letters, digits, and spaces."""
+    collapsed = re.sub(r"\s+", " ", text.lower())
+    return re.sub(r"[^a-z0-9 ]", "", collapsed).strip()
+
+
+def _owning_heading(
+    tail: str,
+    target: str,
+    headings: Mapping[str, list[str]],
+    target_text: str,
+) -> tuple[str, str] | None:
+    """The (heading, path) of another file whose heading *tail* names, if any.
+
+    The heading must be long enough to be specific and absent from the cited
+    file's normalized text, so a phrase the cited file really contains is kept.
+    """
+    for path in sorted(headings):
+        if path == target:
+            continue
+        heading = resolve_heading(headings[path], tail)
+        if heading is None:
+            continue
+        name = _normalize(_STEP_PREFIX_RE.sub("", heading))
+        if len(name) >= _MIN_HEADING_CHARS and name not in target_text:
+            return heading, path
+    return None
+
+
+def find_wrong_file_citations(
+    files: Mapping[str, str], scan: Collection[str]
+) -> list[Issue]:
+    """Report sections cited against a file that does not own them.
+
+    *files* maps a repository-relative path to its text for every scanned
+    source and every template; *scan* names the paths read as sources
+    (templates are heading owners only).
+    """
+    headings = {
+        path: [s.heading for s in split_sections(text) if s.heading != "(preamble)"]
+        for path, text in files.items()
+    }
+    normalized = {path: _normalize(text) for path, text in files.items()}
+    issues: list[Issue] = []
+    for source in sorted(scan):
+        for section in split_sections(files[source]):
+            body = section.body
+            base = section.line_no + (0 if section.heading == "(preamble)" else 1)
+            matches = list(_REF_PATH_RE.finditer(body))
+            for index, match in enumerate(matches):
+                target = match.group(1)
+                if target == source or target not in files:
+                    continue
+                following = matches[index + 1] if index + 1 < len(matches) else None
+                end = following.start() if following is not None else len(body)
+                raw_tail = _TAIL_END_RE.split(body[match.end() : end], maxsplit=1)[0]
+                tail = re.sub(r"\s+", " ", raw_tail)[:_TAIL_CHARS]
+                if _STEP_TAIL_RE.match(tail):
+                    continue
+                # The phrase may name a heading of the cited file, of this file
+                # itself, or of the reference that follows it ("Its "X" (`path`)").
+                owners = [source, target]
+                if following is not None:
+                    owners.append(following.group(1))
+                if any(
+                    resolve_heading(headings.get(path, []), tail) is not None
+                    for path in owners
+                ):
+                    continue
+                owner = _owning_heading(tail, target, headings, normalized[target])
+                if owner is None:
+                    continue
+                heading, owner_path = owner
+                issues.append(
+                    Issue(
+                        file=source,
+                        line_no=base + body[: match.start()].count("\n"),
+                        severity="ERROR",
+                        message=(
+                            f"wrong-file-citation: '{heading}' is a heading of "
+                            f"'{owner_path}', not of '{target}'"
+                        ),
+                    )
+                )
+    return issues
+
+
 def collect_issues() -> list[Issue]:
     source_files: list[tuple[str, list[str]]] = []
+    texts: dict[str, str] = {}
     for path in _repo_glob(_SOURCE_GLOBS):
         rel = _rel(path)
-        lines = path.read_text(encoding="utf-8").splitlines()
-        source_files.append((rel, lines))
-    return check_references(source_files)
+        text = path.read_text(encoding="utf-8")
+        texts[rel] = text
+        source_files.append((rel, text.splitlines()))
+    scan = set(texts)
+    for path in _repo_glob([_TEMPLATE_GLOB]):
+        texts.setdefault(_rel(path), path.read_text(encoding="utf-8"))
+    return check_references(source_files) + find_wrong_file_citations(texts, scan)
 
 
 def render_json(issues: list[Issue]) -> str:

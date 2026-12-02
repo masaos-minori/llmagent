@@ -37,6 +37,11 @@ Rejected: applying the rule to archived issues with a baseline (the legacy excep
 - After the change run `uv run python tools/check_workitem_structure.py` over the tree: it must print `No findings.` (all open issues pass); `--include-done` is not expected to be clean for other reasons and is not a gate here.
 - Run `tests/tools/test_check_workitem_structure.py` and fix a fixture only as a Fallout amendment if it fails because of the new findings.
 
+### Companion test files
+- `tests/tools/test_check_workitem_structure.py`
+  - Procedure: make the `_filled_issue` fixture a realistic issue: a `# ` title line first and a Traceability `Generated at` that equals the timestamp of the file name each test uses (the two failing tests, `test_filled_issue_has_no_leftover_and_exits_zero` and `test_braces_in_the_documents_own_content_are_not_reported`, write `issues/20260104-00000N_issue.md`); keep every other test unchanged. Added by a fallout amendment of the Plan (2026-12-02).
+  - Validation: `uv run pytest tests/tools/test_check_workitem_structure.py -v` passes.
+
 ## Compatibility considerations
 Stricter for active issues: a malformed header is now a finding; archived files are unaffected.
 
@@ -62,10 +67,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-165447 | 20261202-165447 | Files: `tools/check_workitem_structure.py`; stale check clean |
+| 2 | Add or update tests per Validation plan | Completed | 20261202-165447 | 20261202-165447 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-165447 | 20261202-165447 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -85,4 +90,4 @@ N/A: revert the commit.
 - **Source plan**: plans/20261202-154626_pipeaudit002_issue-batch-generated-at.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261202-161351
-- **Related target files**: `tools/check_workitem_structure.py`
+- **Related target files**: `tools/check_workitem_structure.py`, `tests/tools/test_check_workitem_structure.py`

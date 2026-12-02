@@ -1,6 +1,7 @@
-# Workflow Lifecycle Rules (Shared: issue-to-plan, plan-to-impl-procedure)
+# Workflow Lifecycle Rules (Shared: issue-to-plan, plan-to-impl-procedure; in part code-implementation)
 
 Applies to document-generation workflows: issue-to-plan, plan-to-impl-procedure.
+code-implementation also uses Target Validation, Plan Amendment Approval Classes, and the Correction-and-Recheck Cycle Bound.
 
 ## Global Safety Restrictions
 

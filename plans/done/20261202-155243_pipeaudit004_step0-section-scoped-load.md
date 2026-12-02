@@ -187,9 +187,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the tool and its tests | In Progress | — | — |  |
-| 2 | Register the tool | In Progress | — | — |  |
-| 3 | Switch the Required reading | In Progress | — | — |  |
+| 1 | Create the tool and its tests | Completed | — | 20261202-165457 |  |
+| 2 | Register the tool | Completed | — | 20261202-165457 |  |
+| 3 | Switch the Required reading | Completed | — | 20261202-165457 |  |
 | 4 | Verification and measurement | Pending | — | — | |
 
 ### Blocker Log
@@ -200,9 +200,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-161730_01_tools_view_md_sections.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-161730_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-161730_04_skills_issue-creator_SKILL.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-161730_01_tools_view_md_sections.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-161730_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-161730_04_skills_issue-creator_SKILL.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

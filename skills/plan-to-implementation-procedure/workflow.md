@@ -188,8 +188,7 @@ writing Procedure/Method/Details for a row: look for reasons the Plan's claims a
 target file, symbol, call path, or test might be wrong — shifted line numbers, an
 already renamed/removed symbol, a dependency the Plan did not account for, a
 Requirement duplicating/contradicting another Plan, or a code path the Plan's
-Background never checked — verifying each via `rg`/Read. See `rules/ai-execution.md`,
-section "Tool Usage". Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims.
+Background never checked — verifying each via `rg`/Read. Apply its unchanged-since skip: run `uv run python tools/check_evidence_freshness.py check {plan_path}`. Exit 0: nothing cited changed since the recorded `Evidence revision`; MUST NOT re-verify. Exit 1 (a re-verify signal, not a defect): re-verify only the files on its `changed:`, `uncommitted:`, `unrecorded:` lines. Exit 2 or a tool failure: verify all claims. For claims cited as `path:LINE`, run `uv run python tools/check_plan_citations.py {plan_path}` first; it prints each cited line (without it, read the lines).
 
 If adversarial verification finds an unconfirmed item or an inconsistency (a stale
 claim, a missing Requirement, a newly discovered dead-code reference, a duplicate or
@@ -207,9 +206,7 @@ Apply `rules/workflow-lifecycle.md` Correction-and-Recheck Cycle Bound (re-runni
 Step 3a against the corrected Plan); the `{artifact}` in that bound's `Blocked`
 message is "Plan ... for {row}".
 
-To revert a prior edit to `plans/{filename}.md`, see `rules/workflow-lifecycle.md`
-Plan-Document Correction Handling (`AGENTS.md` Rollback Directive does not apply) and, if a
-revert is performed, the timestamp-marker preservation requirement in Step 3b.
+To revert an edit to `plans/{filename}.md`, see `rules/workflow-lifecycle.md` Plan-Document Correction Handling and Step 3b (timestamp marker).
 
 If this correction is made while processing row K (K > 1), check whether any document
 already generated for rows 1..K-1 relied on the corrected claim. If one did: amend it in

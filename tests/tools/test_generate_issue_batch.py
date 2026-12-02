@@ -341,18 +341,75 @@ def test_generated_at_replaced_and_rest_preserved(
         )
 
 
-# AC-4: a block without a Generated at field gets it added with the allocated timestamp.
-def test_generated_at_line_absent_is_added(
+_FIELD_BODY = (
+    "# Title\n\n"
+    "## Traceability\n"
+    "- **Workflow phase**: `issue-creator`\n"
+    "- **Generated at**: {value}\n"
+    "- **Related target files**: tools/x.py\n\n"
+    "Documentation may quote the token {{{{Generated at}}}} in prose.\n"
+)
+
+
+# A Traceability bullet is overwritten whatever text it held; no line is added.
+@pytest.mark.parametrize(
+    "value",
+    ["PLACEHOLDER", "{timestamp from date +%Y%m%d-%H%M%S}", "{{Generated at}}", ""],
+)
+def test_traceability_field_is_overwritten_whatever_text_it_held(
+    value: str,
     tmp_path: Path,
     issues_dir: Path,
     fixed_clock: None,
     checker_ok: list[list[Path]],
 ) -> None:
-    body = _BODY.replace("Generated at: {{Generated at}}\n\n", "").strip()
+    body = _FIELD_BODY.format(value=value)
     spec = _write_spec(tmp_path, _spec([("alpha", "first", body)]))
     assert gib.main([str(spec)]) == 0
     text = (issues_dir / f"{TS_0}_alpha_first.md").read_text(encoding="utf-8")
-    assert text == f"Generated at: {TS_0}\n\n" + body + "\n"
+    assert text.splitlines()[0] == "# Title"
+    assert f"- **Generated at**: {TS_0}\n" in text
+    assert "Generated at:" not in text.replace("- **Generated at**:", "")
+    # The token quoted in prose is not a field and stays as written.
+    assert "quote the token {{Generated at}} in prose." in text
+    expected = body.replace(
+        f"- **Generated at**: {value}\n", f"- **Generated at**: {TS_0}\n"
+    )
+    assert text == expected.strip() + "\n"
+
+
+# Both forms are rewritten when a block has a leading line and the bullet.
+def test_leading_line_and_bullet_are_both_rewritten(
+    tmp_path: Path,
+    issues_dir: Path,
+    fixed_clock: None,
+    checker_ok: list[list[Path]],
+) -> None:
+    body = "Generated at: old\n\n" + _FIELD_BODY.format(value="old")
+    spec = _write_spec(tmp_path, _spec([("alpha", "first", body)]))
+    assert gib.main([str(spec)]) == 0
+    text = (issues_dir / f"{TS_0}_alpha_first.md").read_text(encoding="utf-8")
+    assert text.startswith(f"Generated at: {TS_0}\n")
+    assert f"- **Generated at**: {TS_0}\n" in text
+    assert "old" not in text
+
+
+# A block with neither form is rejected before any file is written.
+def test_block_without_generated_at_field_exits_2_writing_nothing(
+    tmp_path: Path,
+    issues_dir: Path,
+    fixed_clock: None,
+    checker_ok: list[list[Path]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = _BODY.replace("Generated at: {{Generated at}}\n\n", "").strip()
+    spec = _write_spec(
+        tmp_path, _spec([("alpha", "first", _BODY), ("beta", "second", body)])
+    )
+    assert gib.main([str(spec)]) == 2
+    assert list(issues_dir.iterdir()) == []
+    assert "beta" in capsys.readouterr().err
+    assert checker_ok == []
 
 
 # AC-5: --dry-run leaves the directory unchanged and prints every planned path.

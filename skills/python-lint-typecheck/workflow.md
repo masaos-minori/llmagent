@@ -16,8 +16,8 @@
 | `pre-commit` | CI consistency validation | Aggregated hook runner; final gate |
 
 Run every Python tool through `uv run`, and check availability per `rules/skill-runtime.md`, section "Tool availability guard". The
-commands below carry the prefix. If a tool fails to start under `uv run`, apply `skills/DESIGN.md`
-Tool availability guard and record the check as `Needs confirmation`.
+commands below carry the prefix. If a tool fails to start under `uv run`, apply that guard
+and record the check as `Needs confirmation`.
 
 ## Step failure handling
 

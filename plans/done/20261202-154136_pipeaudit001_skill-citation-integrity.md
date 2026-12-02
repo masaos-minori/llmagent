@@ -214,10 +214,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct wrong-file citations in the skills | In Progress | — | — |  |
-| 2 | Retarget the entry-prompt scope pointers | In Progress | — | — |  |
-| 3 | Reconcile scope statements | In Progress | — | — |  |
-| 4 | Add the check, tests, and tool description | In Progress | — | — |  |
+| 1 | Correct wrong-file citations in the skills | Completed | — | 20261202-163810 |  |
+| 2 | Retarget the entry-prompt scope pointers | Completed | — | 20261202-163810 |  |
+| 3 | Reconcile scope statements | Completed | — | 20261202-163810 |  |
+| 4 | Add the check, tests, and tool description | Completed | — | 20261202-163810 |  |
 | 5 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -228,17 +228,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-160933_01_skills_issue-to-plan_SKILL.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-160933_02_skills_python-debug-root-cause_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-160933_03_skills_python-lint-typecheck_workflow.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-160933_04_prompts_01_issue-to-plan.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160933_05_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160933_06_prompts_03_implementation.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-160933_07_skills_code-implementation_workflow.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-160933_08_rules_workflow-lifecycle.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-160933_09_rules_skill-runtime.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-160933_10_tools_check_skills_references.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-160933_12_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160933_01_skills_issue-to-plan_SKILL.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-160933_02_skills_python-debug-root-cause_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-160933_03_skills_python-lint-typecheck_workflow.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-160933_04_prompts_01_issue-to-plan.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160933_05_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160933_06_prompts_03_implementation.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-160933_07_skills_code-implementation_workflow.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-160933_08_rules_workflow-lifecycle.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-160933_09_rules_skill-runtime.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-160933_10_tools_check_skills_references.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-160933_12_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

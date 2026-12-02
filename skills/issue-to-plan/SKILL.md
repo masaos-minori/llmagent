@@ -21,7 +21,7 @@ description: |
 Turn a raw issue directly into a concrete, reviewable implementation plan: verify the
 issue's claims against current source, then ground the plan in architecture analysis and
 historical data. No standalone requirement document is produced; evidence verification
-and planning happen in one continuous cycle. Document-only — see `skills/DESIGN.md`
+and planning happen in one continuous cycle. Document-only — see `rules/skill-runtime.md`
 Analysis-only phase constraint; this skill's only writes are the plan document in
 `plans/`, optional `issues/{timestamp}_unknowns.md` / `issues/{timestamp}_risks.md`
 files, and moving the processed issue file to `issues/done/`. It MUST NOT modify source
@@ -98,7 +98,7 @@ analysis, operational dependency inspection), then `workflow.md` Step 5's valida
 quality analysis. MUST NOT skip any analysis.
 
 > Tool Availability Guard: applies to `pydeps`, `radon`, and any other tool
-> used in `workflow.md` / `workflow-path-b.md` — see `skills/DESIGN.md` Tool availability
+> used in `workflow.md` / `workflow-path-b.md` — see `rules/skill-runtime.md` Tool availability
 > guard.
 
 ---
