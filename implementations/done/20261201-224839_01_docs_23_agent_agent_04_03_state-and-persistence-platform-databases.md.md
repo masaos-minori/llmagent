@@ -101,7 +101,7 @@ N/A: revert the commit.
 
 - `uv run python tools/check_docs_structure.py docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md docs/23_agent/agent_07_07_cli-and-commands-slash-commands-session-mcp.md` — no findings; every inbound link to `agent_04_03` resolves.
 - `uv run python tools/check_docs_consistency.py --domain agent` and `--domain db` — pass.
-- `uv run python tools/check_docs_content_policy.py --strict`, `uv run python tools/check_docs_quality.py`, `uv run python tools/check_metadata_field_policy.py` — no findings.
+- `uv run python tools/check_docs_content_policy.py --strict`, `uv run python tools/check_docs_quality.py`, `uv run python tools/check_metadata_field_policy.py` — no findings for the files this procedure edits. `--strict` exits 1 on one pre-existing warning in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md:85`, outside the target rows (see Verification findings); the non-strict run exits 0.
 - `uv run python tools/check_adr_reference.py` — pass (no ADR change).
 - `uv run pytest tests/docs/test_command_docs_sync.py tests/tools/test_check_command_contracts.py` — pass unchanged.
 - `uv run python tools/run_validation_gates.py` and `uv run python tools/run_validation_gates.py drift` — pass.

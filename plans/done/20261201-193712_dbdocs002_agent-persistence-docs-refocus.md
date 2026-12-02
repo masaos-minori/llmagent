@@ -186,8 +186,8 @@ N/A: no release unit — each phase changes one document and can be validated al
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-224839_01_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261201-224839_02_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261201-224839_01_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261201-224839_02_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

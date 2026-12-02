@@ -16,6 +16,7 @@ related:
   - agent_07_08_cli-and-commands-slash-commands-context-plan.md
   - agent_07_09_cli-and-commands-slash-commands-workflow-debug.md
   - agent_07_10_cli-and-commands-slash-commands-memory-other.md
+  - agent_04_03_state-and-persistence-platform-databases.md
   - agent_01_system-overview.md
 ---
 
@@ -50,7 +51,7 @@ A group of commands for session management and history operations.
 
 #### Session DB operation subcommands
 
-`/session` without a subcommand runs `list`. The data subcommands manage session rows directly; the maintenance subcommands operate on the session and RAG databases (see agent_04_03 for the services they call).
+`/session` without a subcommand runs `list`. The data subcommands manage session rows directly; the maintenance subcommands operate on the session and RAG databases (see [agent_04_03](agent_04_03_state-and-persistence-platform-databases.md) for the services they call).
 
 | Form | Effect |
 |---|---|
