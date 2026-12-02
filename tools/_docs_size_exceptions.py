@@ -41,6 +41,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # ADR-008 file name in the Known Deviations citation grew the ADR 36986 -> 36992; the
     # ceiling equals the accepted size.
     "adr_02_01_004_platform-environment-failure-handling-policy.md": 36992,
+    # Accepted at 33418 (2026-12-02, routedocs001 procedure 20261202-153418_03): the
+    # rewritten Summary, the reworded Decision Detail #18, and the new
+    # `### State and Effect` subsection grew the ADR 31804 -> 33418, past the default
+    # limit; the ceiling equals the accepted size.
+    "adr_02_02_003_agent-runtime-tool-registry-routing-authority.md": 33418,
     # Re-accepted 2026-11-12, closing a second pre-existing gap: the file had grown 32586
     # -> 33944 by 83879685e (adrrev008) without the ceiling being re-recorded. Recorded
     # only to keep check_docs_structure.py green.
