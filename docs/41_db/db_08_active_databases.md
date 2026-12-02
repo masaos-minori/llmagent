@@ -17,11 +17,17 @@ related:
 
 # Active Databases
 
-Inventory of the SQLite databases in use, their configuration sources, schema authorities, and lifecycle. Default file locations are defined by the configuration keys listed below, not by this document.
+This document maintains the SQLite-store inventory and its five per-store attributes: Owner, Config source, Schema authority, Lifecycle, and recovery classification. Default file locations are defined by the configuration keys listed below, not by this document. Other documents reach the inventory through a link to this document and state only their own concern.
 
 Backup and recovery operations are described in [db_06](db_06_api_and_operations-maintenance-and-rotation.md) and [db_07](db_07_api_and_operations-recovery-and-reference.md). No backup schedule is defined by the code in this repository.
 
 Each database is owned by a single component (see the **Owner** line of each section) and uses WAL journal mode.
+
+## Classification
+
+Two axes classify every store section. The persistence role axis answers what the store holds: authoritative system of record for the data it owns, derived store for data rebuilt from an authoritative source, and disposable cache for a store recreated empty on loss. The operational status axis answers how it is reached at runtime: active database, optional database, configured database, and unavailable database. `platform database` names the four databases that have path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`); it is narrower than the inventory of the six stores in this document.
+
+The axes are defined once here; each store section carries its own role and status line. Future approved store: one new section in this document, with its role and status lines, and no new inventory statement elsewhere in `docs/`.
 
 ## rag.sqlite
 
@@ -30,6 +36,8 @@ Each database is owned by a single component (see the **Owner** line of each sec
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_rag_schema_sql(dims)`)
 - **Lifecycle**: Created on first RAG pipeline use; persists until deleted
 - **Vector schema**: `chunks_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`
+- **Role**: authoritative system of record for `documents` and `chunks`; its FTS5 and vector indexes are derived data
+- **Status**: active database
 
 ## session.sqlite
 
@@ -38,6 +46,8 @@ Each database is owned by a single component (see the **Owner** line of each sec
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_session_schema_sql(dims)`)
 - **Lifecycle**: Created on first agent use; persists until deleted
 - **Vector schema**: `memories_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`
+- **Role**: authoritative system of record for sessions, messages, and conversation state; its Episodic FTS and vector indexes are derived data
+- **Status**: active database
 
 ## workflow.sqlite
 
@@ -45,13 +55,17 @@ Each database is owned by a single component (see the **Owner** line of each sec
 - **Config source**: `workflow_db_path` (read by `scripts/db/config.py`; optional key of the `agent.toml` configuration, with a code-level default)
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_workflow_schema_sql()`)
 - **Lifecycle**: Created on first workflow use; persists until deleted
+- **Role**: authoritative system of record for tasks, attempts, artifacts, and processed events
+- **Status**: optional database (its path key is optional in `config/agent.toml` with a code-level default); active when configured
 
 ## eventbus.sqlite
 
 - **Owner**: the EventBus service (`scripts/eventbus/`)
 - **Config source**: `db_path` in `config/eventbus.toml` only; `agent.toml` carries no eventbus path
-- **Schema source**: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it
+- **Schema authority**: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it
 - **Lifecycle**: Created on first event bus use; persists until deleted
+- **Role**: authoritative system of record for the EventBus state defined by ADR-006 (events, delivery state, offsets, DLQ state, retention state)
+- **Status**: active database
 
 ## mdq.sqlite
 
@@ -60,7 +74,9 @@ Each database is owned by a single component (see the **Owner** line of each sec
 - **Schema authority**: `scripts/mcp_servers/mdq/db_schema.py`
 - **Busy timeout**: `sqlite_busy_timeout` in the MDQ server configuration
 - **Lifecycle**: Created on first MDQ use; persists until deleted
-- **Rebuild**: derived store, rebuildable from the Markdown sources; backup and rotation helpers do not cover it. To rebuild, stop the `mdq-mcp` server, delete the `db_path` file if a clean index is required, start the server (it recreates the file and tables), re-run `index_paths` over the `allowed_dirs` roots, then confirm with `stats`. See [MDQ tools](../22_mcp/mcp_04_04_mdq.md) and [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) (Derived Stores Outside the Four Domains)
+- **Role**: derived store, rebuilt from the Markdown files under `allowed_dirs`
+- **Status**: active database
+- **Rebuild**: derived store, rebuildable from the Markdown sources; backup and rotation helpers do not cover it. To rebuild, stop the `mdq-mcp` server, delete the `db_path` file if a clean index is required, start the server (it recreates the file and tables), re-run `index_paths` over the `allowed_dirs` roots, then confirm with `stats`. See [MDQ tools](../22_mcp/mcp_04_04_mdq.md) and [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
 
 ## mcp_dedup.sqlite
 
@@ -74,6 +90,8 @@ Each database is owned by a single component (see the **Owner** line of each sec
 - **Lifecycle**: Created by `deploy/init_db.sh` at deploy time (which verifies the identity stamp
   and aborts on a refused open); reopened by every dispatcher process via `open_dedup_store`;
   persists until archived by the operator
+- **Role**: disposable cache per ADR-008, not a system of record; it holds operational state (owner leases) and reconciliation evidence (`call_attempt_history`)
+- **Status**: active database
 - **Row semantics**: `dedup_call_state` rows carry lease columns (`owner_id`,
   `lease_expires_epoch`, `attempt_number`); `pending` rows hold a lease, terminal rows
   (`completed`/`failed`/`interrupted`) are immutable. Rows also carry the result-metadata columns
@@ -83,9 +101,9 @@ Each database is owned by a single component (see the **Owner** line of each sec
   `result_code` set to the error class. `result_class` is one of `complete`,
   `secure_reference`, `redacted_preview`, `replay_unavailable`. `call_attempt_history` records each
   attempt/finalization/reconciliation decision. See [db_09](db_09_mcp_dedup_and_execution_snapshot.md).
-- **Rebuild**: disposable dedup-log cache; backup and rotation helpers do not cover it. Unlike
-  derived stores such as mdq, its evidence is archive-only: it is never auto-rebuilt from any
-  source. Recovery is the operator runbook below. See [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) (Derived Stores Outside the Four Domains)
+- **Rebuild**: disposable cache role; backup and rotation helpers do not cover it. Unlike
+  derived stores such as mdq, its operational state and reconciliation evidence are archive-only:
+  it is never auto-rebuilt from any source. Recovery is the operator runbook below. See [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) (Stores Outside the Four Platform Domains)
 
 ### Operator resolution runbook (mcp_dedup)
 

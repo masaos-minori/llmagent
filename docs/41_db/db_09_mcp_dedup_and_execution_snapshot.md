@@ -32,7 +32,9 @@ Agent-facing semantics: [agent_04_03](../23_agent/agent_04_03_state-and-persiste
 
 ## The Standalone `mcp_dedup.sqlite` Store
 
-`mcp_dedup.sqlite` is one of the six SQLite stores: a store outside the four platform domains.
+This document owns the dedup store's own contract: bootstrap, the identity start states and refusal classes, and the operator resolution; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
+
+`mcp_dedup.sqlite` is one of the six SQLite stores: a store outside the four platform databases in the scope [db_08](db_08_active_databases.md) defines.
 [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) separates stores by owner:
 this file is owned by the shared MCP dispatcher layer (`scripts/shared/mcp_dedup.py`,
 `DedupStore`) and is never opened by the agent, the RAG pipeline, or the MDQ index.
@@ -53,7 +55,7 @@ is the public facade):
   use. The contract pins the filename too: the installation marker is directory-scoped.
 - Bootstrap and identity stamp: the store creates its canonical tables and indexes on open
   (`scripts/shared/mcp_dedup_schema.py`) and stamps its identity as a three-part handshake:
-  a `store_meta` identity row (random `store_uuid` + generation), `PRAGMA user_version = 2`,
+  a `store_meta` identity row (random `store_uuid` + generation), `PRAGMA user_version` as [db_08](db_08_active_databases.md) records it,
   and an external installation marker file (`.mcp_dedup_installed`) next to the database. Automatic
   migration is not supported: a future schema change lands as a new canonical DDL and the file is
   archived and recreated (see Adoption Path below).
@@ -190,8 +192,11 @@ Operational notes:
 - Ownership: the agent executor path writes these rows through the `StateStore` facade
   (`scripts/agent/workflow/tool_call_state_ops.py`). `workflow.sqlite` `tool_call_state`
   is the system of record. The dispatcher's `mcp_dedup.sqlite` store is a disposable
-  dedup-log cache behind the dispatcher boundary, not a system of record (adrrev008 settled
-  the producer-ownership question the archived issue tracked).
+  cache behind the dispatcher boundary, not a system of record (adrrev008 settled
+  the producer-ownership question the archived issue tracked). As [db_08](db_08_active_databases.md)
+  classifies it, that role is qualified on the operational status axis: the store carries
+  operational state (owner leases) and reconciliation evidence (`call_attempt_history`), and that
+  evidence is archive-only because the store is never rebuilt from a source.
 - Timestamps: `created_at`/`updated_at` are REAL epoch seconds (wall-clock),
   unlike the ISO-8601 TEXT columns of the older workflow tables.
   Consumers must not assume a single timestamp format across workflow tables
@@ -298,14 +303,16 @@ the key inventory is in [mcp_06_01](../22_mcp/mcp_06_01_configuration-file-inven
 
 ## Adoption Path (Current-Only Policy)
 
-`mcp_dedup.sqlite` bootstraps with its canonical DDL plus the identity stamp (`store_meta`
-row, `PRAGMA user_version = 2`, external installation marker) and carries no version ledger or
+`mcp_dedup.sqlite` bootstraps with its canonical DDL plus the identity stamp ([db_08](db_08_active_databases.md): `store_meta`
+row, `PRAGMA user_version`, external installation marker) and carries no version ledger or
 migration step. A schema change lands as a new canonical DDL in
 `scripts/shared/mcp_dedup_schema.py`, and an existing file matching the previous shape is
 archived and recreated: the version 2 result-metadata columns were added this way, so a store
 created under version 1 is refused as `schema_mismatch` and resolved by the operator runbook.
-Recovery for this file is recreating it: the store
-is a disposable cache, and a fresh empty store only means the next call of each key runs for
+Recovery for this file is recreating it: the store is a disposable cache in the scope
+[db_08](db_08_active_databases.md) classifies it — its operational state (owner leases) and
+reconciliation evidence (`call_attempt_history`) are archive-only, so it is never rebuilt from a
+source — and a fresh empty store only means the next call of each key runs for
 real. Identity refusals (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`) follow
 the same operator resolution: `resolve_store` archives the file as `<path>.corrupt-<ts>`, rolls the
 generation, and refreshes the marker; a healthy store refuses resolution

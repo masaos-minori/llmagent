@@ -212,14 +212,14 @@ N/A: no release unit — each phase changes one document and can be validated al
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: canonical model and vocabulary in the inventory document | In Progress | — | — |  |
-| 2 | Phase 2: remove the duplicated inventory in the overview document | In Progress | — | — |  |
-| 3 | Phase 3: align the schema-reference document | In Progress | — | — |  |
-| 4 | Phase 4: align the migration document | In Progress | — | — |  |
-| 5 | Phase 5: correct the maintenance document | In Progress | — | — |  |
-| 6 | Phase 6: correct the recovery document | In Progress | — | — |  |
-| 7 | Phase 7: qualify the dedup document | In Progress | — | — |  |
-| 8 | Phase 8: correct the Deployment chapter citation | In Progress | — | — |  |
+| 1 | Phase 1: canonical model and vocabulary in the inventory document | Completed | — | 20261202-092911 |  |
+| 2 | Phase 2: remove the duplicated inventory in the overview document | Completed | — | 20261202-093139 |  |
+| 3 | Phase 3: align the schema-reference document | Completed | — | 20261202-093308 |  |
+| 4 | Phase 4: align the migration document | Completed | — | 20261202-093551 |  |
+| 5 | Phase 5: correct the maintenance document | Completed | — | 20261202-093750 |  |
+| 6 | Phase 6: correct the recovery document | Completed | — | 20261202-093928 |  |
+| 7 | Phase 7: qualify the dedup document | Completed | — | 20261202-094204 |  |
+| 8 | Phase 8: correct the Deployment chapter citation | Completed | — | 20261202-094417 |  |
 | 9 | Phase 9: gate verification and term-search record | Pending | — | — | |
 
 ### Blocker Log
@@ -230,14 +230,14 @@ N/A: no release unit — each phase changes one document and can be validated al
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-223956_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-223956_02_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-223956_03_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-223956_04_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-223956_05_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-223956_06_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261201-223956_07_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261201-223956_08_docs_90_deployment_deployment_01_deployment.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261201-223956_01_docs_41_db_db_08_active_databases.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-223956_02_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-223956_03_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-223956_04_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-223956_05_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-223956_06_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261201-223956_07_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261201-223956_08_docs_90_deployment_deployment_01_deployment.md.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

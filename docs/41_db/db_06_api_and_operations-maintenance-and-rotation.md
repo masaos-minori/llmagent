@@ -35,7 +35,9 @@ Each of `vacuum_db` and `purge_old_sessions` takes a `MaintenanceMode` and retur
 
 ## 7. DB Rotation (`db/rotation.py`)
 
-`db/rotation.py` archives databases with a timestamp suffix using the SQLite online backup API: per-database rotation for session, workflow and eventbus, `rotate_all_dbs()` for all four databases (ADR-008), and `rotate_db()` for rag and session only.
+This document owns maintenance and rotation operations; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
+
+`db/rotation.py` archives databases with a timestamp suffix using the SQLite online backup API: per-database rotation for `session.sqlite` and `workflow.sqlite`, `rotate_all_dbs()` for the three platform databases it owns (rag, session, and workflow, three of the four platform databases in the scope [db_08](db_08_active_databases.md) defines; ADR-008), and `rotate_db()` for rag and session only. The fourth platform database, `eventbus.sqlite`, is archived by the EventBus-owned tool `python -m eventbus.db_tools rotate`, not by `rotation.py`.
 
 The archive directory comes from `DbMaintenanceConfig.archive_dir`, which the process that owns `config/agent.toml` builds from that file's `sqlite_archive_dir` key; `rotation._resolve_archive_dir()` applies the documented code-level fallback when the key is absent. The rotation format is `{stem}_{YYYYMMDD_HHMMSS}{suffix}` in the `archive_dir`. It uses the SQLite online backup API to ensure WAL integrity is preserved during rotation.
 

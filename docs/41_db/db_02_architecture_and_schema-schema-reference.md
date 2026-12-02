@@ -55,7 +55,7 @@ Each `tasks` row carries a `task_nonce`: a globally unique opaque identifier (UU
 
 ## 7a. eventbus.sqlite Schema
 
-Independent persistence domain per [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) INV-04: `eventbus.sqlite` is the system of record for Event, Offset, Delivery, and DLQ state. Schema source: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service, and the EventBus-owned tool `python -m eventbus.db_tools ensure` that `deploy/init_db.sh` runs, create the schema from that file when the `events` table is missing (Decision Target `eventbus.persistence-schema.bootstrap-ddl`). Table/column detail: [eventbus_06_persistence_schema_and_replay.md](../24_eventbus/eventbus_06_persistence_schema_and_replay.md).
+Independent persistence domain per [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) INV-04: `eventbus.sqlite` is an authoritative system of record for Event, Offset, Delivery, and DLQ state. Schema authority: `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service, and the EventBus-owned tool `python -m eventbus.db_tools ensure` that `deploy/init_db.sh` runs, create the schema from that file when the `events` table is missing (Decision Target `eventbus.persistence-schema.bootstrap-ddl`). Table/column detail: [eventbus_06_persistence_schema_and_replay.md](../24_eventbus/eventbus_06_persistence_schema_and_replay.md). This document owns the schema and table reference; the store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
 
 ---
 
