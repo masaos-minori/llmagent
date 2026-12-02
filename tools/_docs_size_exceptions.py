@@ -253,5 +253,9 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # RepositoryContextSnapshot, SelectionResult), and selector.py (rank_sections, fill_budget,
     # select), plus the row 2 validators and context_view.format_repository_context_status, so the
     # regenerated index grew 37795 -> 40691. The ceiling equals the accepted size.
-    "agent_14_reference-api-subpackages-generated.md": 40691,
+    # Re-accepted at 40860 (2026-12-02, amem003 procedure 20261201-222749_07): the validator
+    # `validate_memory_max_events_per_session` added to
+    # scripts/agent/services/config_validators.py for the new memory key is a public function, so
+    # the regenerated index grew 40691 -> 40860. The ceiling equals the accepted size.
+    "agent_14_reference-api-subpackages-generated.md": 40860,
 }
