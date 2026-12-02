@@ -82,7 +82,7 @@ Record each discrepancy as a Drift Finding with exactly six fields (none may be 
 - **Drift description**: what the document says versus what the implementation
   actually does
 - **Confidence**: `Unverified`, `Ambiguous Source of Truth`, or one of
-  `rules/coding.md`'s five "Current behavior" categories (see below)
+  the five "Current behavior" categories of `skills/python-documentation/current-behavior-classification.md` (see below)
 - **Possible source of truth**: which of the document or the implementation is likely
   authoritative, once confidence supports a choice
 - **Suggested follow-up**: what a future Approved Change or documentation update could
@@ -92,7 +92,7 @@ Confidence and classification:
 
 | Evidence state | Confidence value |
 |---|---|
-| Sufficient to decide | one of `rules/coding.md`'s five "Current behavior" categories (Accepted current specification / Implementation fix required / Documentation fix required / Issue already tracked / Obsolete and removable); populate "possible source of truth" and "suggested follow-up" from it |
+| Sufficient to decide | one of the five "Current behavior" categories of `skills/python-documentation/current-behavior-classification.md` (Accepted current specification / Implementation fix required / Documentation fix required / Issue already tracked / Obsolete and removable); populate "possible source of truth" and "suggested follow-up" from it |
 | Drift claim cannot yet be confirmed | `Unverified` |
 | Discrepancy confirmed, authoritative side unclear | `Ambiguous Source of Truth` |
 

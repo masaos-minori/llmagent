@@ -102,7 +102,7 @@ requires updating.]
 | UNK-01 | | | | |
 
 ## Affected areas
-`skills/DESIGN.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
+`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
 columns. The `File` column here MUST be a subset of `Implementation Target Files`'
 rows — this table analyzes change-impact risk for those same files; it is not a
 separate scope-of-record.
@@ -205,7 +205,7 @@ generated blocks) the same way.
 
 Populate Churn/Bus Factor from the workflow's Step 5 historical analysis and Blast
 Radius from Step 5's dependency graphing — mark `N/A` if Path A skipped that analysis.
-Fill `deploy.sh Impact` per `skills/DESIGN.md` Change-impact table — always state it
+Fill `deploy.sh Impact` per `rules/skill-runtime.md` Change-impact table — always state it
 explicitly. Naming the target doc for a required documentation update belongs in the
 "Documentation Impact" section above, not here.
 

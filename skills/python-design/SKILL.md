@@ -12,7 +12,7 @@ description: |
 ## Purpose
 
 Design first: produce design output only; implement only when the user explicitly
-requests it (see `skills/DESIGN.md` Analysis-only phase constraint).
+requests it (see `rules/skill-runtime.md` Analysis-only phase constraint).
 
 Produce output that is clear, structured, minimal (YAGNI), type-safe, and testable, focused on design decisions, responsibility boundaries, constraints, and operational risks — not exhaustive implementation-reference detail.
 
@@ -20,12 +20,12 @@ Produce output that is clear, structured, minimal (YAGNI), type-safe, and testab
 
 ## Documentation Language
 
-See `skills/DESIGN.md` Output language.
+See `rules/skill-runtime.md` Output language.
 
 ## Deliverable
 
 The deliverable is the design written to the `workflow.md` Final Output template, as an English
-design document (`skills/DESIGN.md` Output language). Default delivery: present it in the chat
+design document (`rules/skill-runtime.md` Output language). Default delivery: present it in the chat
 response as a Markdown document, with a short Japanese summary and the open questions in the
 conversation language (`AGENTS.md` Role). Write it to a file only when the user asks; if they ask
 for a file without a location, ask where. A change under `docs/` is a documentation update:

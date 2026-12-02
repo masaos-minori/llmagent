@@ -25,7 +25,7 @@ Tools used by both paths (`rg`, `fd`, `ast-grep`, `radon`, `vulture`,
 Step 3 and Step 5's Validation quality analysis baseline.
 
 Lightweight alternatives are always available; heavy tools only if installed — see
-`skills/DESIGN.md` Tool availability guard.
+`rules/skill-runtime.md` Tool availability guard.
 
 Per `rules/ai-execution.md` Repository Tool Usage #8: for every command below, an
 empty output is evidence of "nothing found" only after confirming the command targeted

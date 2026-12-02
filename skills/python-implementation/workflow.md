@@ -262,7 +262,7 @@ can execute tools against production state. Run it only against an isolated inst
 - if no isolated instance can be started (the isolation check in `python-test-and-fix` Core
   rules finds no mechanism for a production path the instance reaches, or `schemathesis`
   unavailable), record the check as `Needs confirmation` per
-  `skills/DESIGN.md` Tool availability guard and continue.
+  `rules/skill-runtime.md` Tool availability guard and continue.
 
 Run this check before each MCP server change is considered complete.
 
@@ -324,8 +324,7 @@ with an unresolved, unjustified high/medium finding.
 
 ## Phase 9: Validation Orchestration
 
-See `rules/toolchain.md` for the full sequence and `rules/coding.md` Constraint checks for
-the `ast-grep` commands.
+See `rules/toolchain.md` for the full sequence and its section 4 for the `ast-grep` commands.
 
 Before the first test run, apply `python-test-and-fix` Core rule "Verify Production Isolation
 Before Running Tests": record what the guard in `tests/conftest.py` covers and does not (it fails
@@ -409,7 +408,7 @@ Checklist (in addition to `rules/toolchain.md`):
 - If a new MCP server was added, its `config/<key>_mcp_server.toml` setup follows `skills/mcp-server-add/workflow.md` — MUST NOT re-derive it here.
 - Docstrings: update only for non-obvious or public-facing APIs the task changed (PEP 257).
   Run `python tools/check_docstrings.py` (read-only format check) when `scripts/` was touched.
-- No placeholders or debug artifacts remain (`rules/coding.md` Constraint checks), per
+- No placeholders or debug artifacts remain (`rules/toolchain.md` section 4), per
   `skills/DESIGN.md` Pythonic safety constraints.
 
 **Completed when**: the `rg` search for the old module/symbol name (when renaming/removing)

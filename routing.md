@@ -25,14 +25,7 @@ Skills can be invoked as slash commands (e.g. `/python-implementation`) or via `
 | Documentation / docs — also matches whenever a file under `docs/` or `skills/` will be created or edited, even with no documentation keyword in the request | document, doc, write docs, readme, changelog, editing `docs/*` or `skills/*` | `skills/python-documentation/SKILL.md` + `skills/python-documentation/workflow.md` |
 | Issue creation / GitHub issue | issue, github issue, create issue, convert findings to issue | `skills/issue-creator/SKILL.md` + `skills/issue-creator/workflow.md` |
 | Git commit / sync (also for committing/pushing a `tools/` script) | commit, stage, push, pull, fetch, rebase, git sync, conflict, git workflow, commit tool, push tool | `skills/git-commit-and-sync/SKILL.md` + `skills/git-commit-and-sync/workflow.md` |
-| Tool addition / modification (structure, format, checks) | new tool, add script, tools/, one-off script | See "Tools" → "Adding a new tool" below — lighter validation than a `scripts/` change, not `python-implementation` |
-| Tool logic / behavior change | change tool behavior, tool refactor logic | `skills/python-implementation/SKILL.md` + `skills/python-implementation/workflow.md` — only when the tool's runtime behavior changes materially; otherwise stay on the lighter validation above |
-| Debug a failing tool | tool error, tool crash, tool slow, wrong tool output | `skills/python-debug-root-cause/SKILL.md` + `skills/python-debug-root-cause/workflow.md` |
-| Fix lint / type / bandit findings in a tool | ruff, mypy, bandit, noqa, tool lint | `skills/python-lint-typecheck/SKILL.md` + `skills/python-lint-typecheck/workflow.md` |
-| Refactor a tool (no behavior change) | refactor tool, rename tool, restructure tool | `skills/python-refactoring/SKILL.md` + `skills/python-refactoring/workflow.md` |
-| Add / fix tests for a tool | tool test, tool pytest, flaky tool | `skills/python-test-and-fix/SKILL.md` + `skills/python-test-and-fix/workflow.md` |
-| Review a tool | tool PR review, review tool | `skills/python-code-review/SKILL.md` + `skills/python-code-review/workflow.md` |
-| Document a tool (incl. `tools/TOOL_DESCRIPTIONS.md`) | document tool, TOOL_DESCRIPTIONS | `skills/python-documentation/SKILL.md` + `skills/python-documentation/workflow.md` |
+| Any task on a `tools/*.py` script | new tool, add script, tools/, one-off script, change tool behavior, tool error, tool crash, wrong tool output, tool lint, refactor tool, rename tool, tool test, review tool, document tool, TOOL_DESCRIPTIONS | The skill of the matching row above (debug, lint, refactor, test, review, documentation) applied to the tool. A new or modified script follows "Adding a new tool" below (lighter validation, not `python-implementation`); `python-implementation` applies only when a tool's runtime behavior changes materially. |
 
 **Documentation row exception**: a `skills/*.md` edit that revises the *procedure
 itself* (per that skill's own `## Improvement feedback` section — e.g. correcting a
@@ -99,14 +92,11 @@ Invoke directly by filename. Not triggered by routing.
 | Test suite audit (run tests, find coverage/validation gaps, produce improvement plan) | `prompts/07_test-audit.md` |
 | Design docs refactor (add implementation intent to design docs, supported by code) | `prompts/08_document-sync.md` |
 
-The full pipeline: issue file → work plan document → file-level implementation
-procedure document → implementation, tests, and documentation updates. There is no
-standalone requirement-document stage, and no separate "design" phase —
-`prompts/02_plan-to-implementation-procedure.md` produces the implementation
-procedure, not an architecture design document.
-`prompts/04`–`08` are auxiliary maintenance workflows outside this pipeline — invoked directly
-by filename when the situation applies (ad-hoc refactor, skill/doc reorganization, test audit),
-not staged through `issues/` -> `plans/` -> `implementations/`.
+There is no standalone requirement-document stage and no separate "design" phase:
+`prompts/02_plan-to-implementation-procedure.md` produces the implementation procedure, not an
+architecture design document. `prompts/04`–`08` are auxiliary maintenance workflows outside
+the pipeline, invoked by filename when the situation applies (ad-hoc refactor, skill/doc
+reorganization, test audit).
 
 ## Document workflow directories
 

@@ -48,7 +48,7 @@ phases; where the two differ on such a document-level rule, the skill governs.
 ## Shared Rules
 
 - Execution rules: see `rules/ai-execution.md` (context reading, tool usage, reasoning, output, progress reporting, sequential target processing).
-- Global safety restrictions: apply `AGENTS.md` Global Rule 5; `rules/ai-execution.md` Global Safety Restrictions (Base); `skills/DESIGN.md` Out-of-scope paths.
+- Global safety restrictions: apply `AGENTS.md` Global Rule 5; `rules/ai-execution.md` Global Safety Restrictions (Base); `rules/skill-runtime.md` Out-of-scope paths.
 
 Apply `rules/ai-execution.md` Instruction Precedence when instructions conflict across
 referenced files.
@@ -111,7 +111,7 @@ If not already loaded, read the following before starting:
 - `routing.md`
 - `skills/python-documentation/SKILL.md`
 - `skills/python-documentation/workflow.md`
-- `skills/DESIGN.md` (Output language, Evidence labels, Docs content policy)
+- `skills/DESIGN.md` (Evidence labels, Docs content policy) and `rules/skill-runtime.md` (Output language)
 - `rules/ai-execution.md`
 - `docs/00_governance/governance_03_issue-and-uncertainty-management.md` — where the centralized
   Needs confirmation and Known Issues inventories live (Step 4 registers items there)
@@ -243,7 +243,7 @@ Separate document content from synchronization history:
 - The run's history — changes made, mismatches, removed or moved content, evidence classifications, and human review items — goes in the final report (Step 7), not in a file under `docs/`. The former `docs/99_documentation_sync_report.md` was deliberately removed from the repository; do not recreate it (a file under `docs/` would also be subject to the docs checkers' Front Matter, structure, and content-policy rules).
 
 Style:
-- Output language: see `skills/DESIGN.md` §Output language.
+- Output language: see `rules/skill-runtime.md` §Output language.
 - Use concise, professional Markdown. Do not bloat the documents — content already
   covered by a source-code/config reference, or that is synchronization history (reported in
   Step 7), does not belong in the target document; keep the target document to design intent,

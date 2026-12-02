@@ -12,8 +12,8 @@ A workflow that applies this section references it and adds only its own bullets
 
 ## Context Reading
 
-- Read shared files once per session in Step 0; do not re-read them for later cycles.
-- A file already read in the current session MUST NOT be re-read unless it changed since the read.
+- Read each shared file once per session, at the step that first needs it (Step 0 loads the
+  always-needed ones); MUST NOT re-read it for a later cycle unless it changed since the read.
 - Read the current target file in full when its complete meaning or structure is needed.
 - Read other files only in relevant sections, unless a full read is needed to understand behavior, dependencies, ownership, side effects, error handling, configuration, tests, or document consistency.
 - Do not omit necessary evidence to save context.
@@ -102,7 +102,7 @@ document from them.
 Applies to any workflow step that runs a tool or check as part of a larger sequence
 (lint, type-check, test, validation) and must decide whether to continue.
 
-- If the tool is not installed or otherwise unavailable, apply `skills/DESIGN.md` Tool
+- If the tool is not installed or otherwise unavailable, apply `rules/skill-runtime.md` Tool
   availability guard and continue with the remaining steps — do not stop the whole
   task for a missing optional tool.
 - If the check fails for a reason the current task's change caused, fix it before the
@@ -120,18 +120,15 @@ record-and-continue) has been taken.
 - Batch independent tool calls into one request instead of issuing them one at a time.
   Independent Read, Grep, Glob, and read-only state-check calls MUST be issued as one parallel batch.
 - Use verbose, debug, or trace output only when diagnosing a problem.
-- Do not repeat a command when neither its input nor the environment has changed.
-  This applies across separate target-file cycles in a Multi-file-processing workflow,
-  not only within one cycle — a side-effect-free, read-only command against a file
-  confirmed unchanged (same path, same content by git blob hash or byte match, same
-  command string) MAY be skipped rather than re-run. A Read call, or a
-  read-only `git status`/`git diff`/`git log`/`git show` command, whose underlying state
-  cannot have changed since the last call MUST NOT be re-issued; a re-run needed as
-  independent evidence per Repository Tool Usage item 8 stays allowed. This does not permit
-  reusing the *conclusion* of a prior cycle where a workflow's own cycle-isolation rule
-  forbids it (e.g. `skills/issue-to-plan/workflow.md` Multi-file processing) — only the
-  command execution may be skipped; its output MUST still be re-verified as evidence per
-  Repository Tool Usage item 8, not trusted from a stale cache.
+- Do not repeat a command when neither its input nor the environment has changed, across
+  target-file cycles too: a side-effect-free command against a file confirmed unchanged (same
+  path, same git blob hash or bytes, same command string) MAY be skipped, and a Read, or a
+  read-only `git status`/`git diff`/`git log`/`git show`, whose underlying state cannot have
+  changed MUST NOT be re-issued (a re-run needed as independent evidence per Repository Tool
+  Usage item 8 stays allowed). Only the command execution may be skipped: a workflow's
+  cycle-isolation rule (e.g. `skills/issue-to-plan/workflow.md` Multi-file processing) still
+  forbids reusing a prior cycle's conclusion, and the output must still be re-verified as
+  evidence per item 8, not trusted from a stale cache.
 
 **Completed when**: no available information already answers the question, calls
 have been batched where independent, and no unchanged command was re-run against the
@@ -157,25 +154,15 @@ limit is `16000` tokens.
 - Prefer many small per-file documents over one large document so each turn
   stays within the limit.
 
-## Reasoning and Planning
+## Reasoning and Output
 
-- Act directly on simple tasks instead of producing a long plan.
-- Do not repeat interim summaries or over-explain intermediate results — state the
-  conclusion once and stop, per Output below.
-- Do not list alternatives the user did not ask for — give one recommendation with
-  its main trade-off instead, per Output below.
-- Investigate further only when new evidence would change the current conclusion —
-  not merely to double-confirm an already-supported one.
-- Judge at the granularity needed to finish the task — stop once the task's stated
-  acceptance criteria (or, absent stated criteria, the user's literal request) are
-  met; avoid excessive optimization or verification beyond that point.
-
-## Output
-
-- State the conclusion first; keep the answer scoped to what was requested.
-- Explain only the changes made, not surrounding unchanged code.
-- Omit long background explanation unless the user asks for detail.
-- Do not repeat the same content as a "summary", "detail", and "conclusion".
+- Act directly on simple tasks instead of producing a long plan; investigate further only when
+  new evidence would change the current conclusion; stop once the task's stated acceptance
+  criteria (or, absent them, the user's literal request) are met.
+- State the conclusion first, once: no interim summaries and no repeated "summary / detail /
+  conclusion". Keep the answer scoped to what was requested, explain only the changes made,
+  and omit long background unless asked.
+- Give one recommendation with its main trade-off instead of alternatives nobody asked for.
 - Report only the necessary part of execution results; do not restate them verbatim.
 
 ## Command Results
@@ -292,7 +279,7 @@ verified`.
 
 Scope discipline (no unrelated refactoring/cleanup/reformatting) is universal — see
 `AGENTS.md` Global Rules. `__pycache__/` and other always-out-of-scope paths: see
-`skills/DESIGN.md` Out-of-scope paths. In addition, specific to target-file-cycle
+`rules/skill-runtime.md` Out-of-scope paths. In addition, specific to target-file-cycle
 workflows:
 - Do not modify files outside the scope allowed by the active workflow.
 - Do not process target-file cycles in parallel.

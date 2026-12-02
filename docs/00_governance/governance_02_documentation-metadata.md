@@ -114,7 +114,7 @@ The glossary holds project-specific terms only (see the Compatibility and Lifecy
 
 1. **Proper nouns**: Always capitalize CamelCase terms (EventBus, ToolRegistry, WorkflowEngine).
 2. **Abbreviations**: Always use uppercase form (MQ, NC, DLQ, ACK, DTO, etc.).
-3. **Bilingual text**: Do not add non-English alternatives; all `docs/` text is English per `skills/DESIGN.md` Output language.
+3. **Bilingual text**: Do not add non-English alternatives; all `docs/` text is English per `rules/skill-runtime.md` Output language.
 4. **Hyphenation**: Use hyphens for compound adjectives (at-least-once delivery, fail-closed mode).
 5. **Plurals**: Plural forms are acceptable when referring to multiple items (Known Issues, Needs Confirmations).
 

@@ -19,7 +19,7 @@ description: |
 Turn an approved work plan into file-level implementation procedure documents, one per
 target file in the plan's `Implementation Target Files` section (`templates/plan.md`),
 the canonical, frozen source of implementation scope.
-Document-only — see `skills/DESIGN.md` Analysis-only phase constraint. The only writes
+Document-only — see `rules/skill-runtime.md` Analysis-only phase constraint. The only writes
 are implementation procedure documents in `implementations/` and the move of the
 processed plan file to `plans/done/`. This skill MUST NOT modify source code files or
 `docs/*.md`.
@@ -57,8 +57,8 @@ See `workflow.md` for the detailed per-step procedure and multi-file processing 
   A companion MUST NOT also be the target or a companion of another document. The rule is
   unchanged for source files, docs, config, and any test file that fails a condition.
 - Every other rule (duplicate-work check, naming, frozen-inventory revalidation, new target discovery, the move) lives in `workflow.md` only.
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
-- Output language: see `skills/DESIGN.md` §Output language.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
+- Output language: see `rules/skill-runtime.md` §Output language.
 
 ---
 

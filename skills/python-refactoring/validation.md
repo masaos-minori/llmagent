@@ -114,7 +114,7 @@ Run these tools only when the repository configures and supports them:
 - `pre-commit`
 - `libcst`
 
-If a conditional tool is unavailable, apply `skills/DESIGN.md` "Tool availability guard":
+If a conditional tool is unavailable, apply `rules/skill-runtime.md` "Tool availability guard":
 `Blocked` only if the missing check is required to prove behavior preservation, otherwise
 continue and record `Not run`.
 

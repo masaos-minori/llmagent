@@ -107,7 +107,7 @@ Task List MUST show both fields separately; neither MAY stand in for the other.
 - Production code: see Phase Boundaries above.
 - MUST NOT stop at high-level commentary — run the tests and produce a concrete,
   execution-ready plan.
-- No unrelated changes: `AGENTS.md` Global Rule 5. Out-of-scope paths: `skills/DESIGN.md` Out-of-scope paths.
+- No unrelated changes: `AGENTS.md` Global Rule 5. Out-of-scope paths: `rules/skill-runtime.md` Out-of-scope paths.
 
 ---
 
@@ -115,7 +115,7 @@ Task List MUST show both fields separately; neither MAY stand in for the other.
 
 The output is a Markdown report. See `report-template.md` for the exact structure and
 the Optional Extra Output (GitHub Issue Drafts). Write the report in English, per
-`skills/DESIGN.md` Output language (a Japanese-language conversation does not change
+`rules/skill-runtime.md` Output language (a Japanese-language conversation does not change
 this); keep identifiers, commands, and evidence labels untranslated. The chat summary
 that accompanies it follows the chat language.
 

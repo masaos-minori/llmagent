@@ -11,7 +11,7 @@ A document under `docs/` follows `docs/00_governance/governance_00_document-guid
 routes to the policy (`governance_01`), metadata conventions (`governance_02`), issue and
 uncertainty management (`governance_03`), and the documentation checks (`governance_04`).
 Read only the governance documents for the area being edited (`AGENTS.md` Global Rule 1).
-In short: English only (`skills/DESIGN.md` Output language), YAML Front Matter and a Keywords
+In short: English only (`rules/skill-runtime.md` Output language), YAML Front Matter and a Keywords
 section, and the heading, table, and code-fence rules the docs checkers enforce. A rename or
 move uses `tools/rename_doc.py` (dry-run first), not manual edits.
 
@@ -95,7 +95,7 @@ Fix the target scope before analysis starts.
 
 ### Do
 - identify repository root, target paths, and expected deliverables
-- identify exclusions per `skills/DESIGN.md` Out-of-scope paths (plus repo-specific generated/vendor files)
+- identify exclusions per `rules/skill-runtime.md` Out-of-scope paths (plus repo-specific generated/vendor files)
 - note whether existing docs should be updated or created
 - choose and record the mode (scoped or full; see Mode above)
 
@@ -276,7 +276,6 @@ uncertainty (8c).
   for what to drop); avoid duplication
 - MUST NOT hide uncertainty; keep changes minimal if docs already exist
 - preserve useful existing context
-- Output language: see `skills/DESIGN.md` §Output language.
 - keep changes small and reviewable
 
 **Completed when**: the draft follows the rules above, in whatever order is natural for
@@ -519,7 +518,7 @@ See `SKILL.md` "Respect boundaries" (scope, secrets, long code blocks, `requirem
   evidence categories, not on lockfile membership alone.
 - Change dependency declarations only when the task's scope explicitly includes dependency
   maintenance — never merely to simplify documentation.
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
 
 ---
 

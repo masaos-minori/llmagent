@@ -75,7 +75,7 @@ Even in Fast path, passing `ruff`, `mypy/pyright`, and the tests in Phase 9 is m
   allows changing it, but do not add compatibility shims, aliases, or dead re-exports to do
   so — when an interface changes, update every caller in the same change
   (`tools/check_compat_shims.py` fails on leftovers)
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
 
 ### Type Annotations
 Annotate as completely as practical in code this task writes or modifies (untouched code keeps

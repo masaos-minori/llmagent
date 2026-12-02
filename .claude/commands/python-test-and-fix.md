@@ -5,7 +5,7 @@ description: Add or fix pytest tests, detect flaky tests, or investigate test fa
 Read the following files before starting:
 - `skills/python-test-and-fix/SKILL.md` — full skill guide
 - `skills/python-test-and-fix/workflow.md` — detailed step content, commands, and the completion checklist
-- `skills/DESIGN.md` — Tool availability guard and shared definitions
+- `skills/DESIGN.md` — shared definitions; `rules/skill-runtime.md` — Tool availability guard
 - `rules/coding.md` — coding conventions
 - `rules/toolchain.md` — validation sequence
 - `rules/env.md` — production paths (needed for the isolation check before running tests)

@@ -109,8 +109,8 @@ quality analysis. MUST NOT skip any analysis.
   this skill's Path A ≤3-file threshold (see Routing above) as the size bound per step,
   where applicable. Each step MUST leave the codebase in a testable state.
 - The rules of each Step (claim verification, unknowns, the frozen scope, the move) live in `workflow.md` only.
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
-- Output language: see `skills/DESIGN.md` §Output language.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
+- Output language: see `rules/skill-runtime.md` §Output language.
 
 ---
 

@@ -1,9 +1,7 @@
 # Skill Runtime Rules
 
 Runtime sections that the pipeline skills load at Step 0 (`issue-to-plan`,
-`plan-to-implementation-procedure`). They are moved verbatim from `skills/DESIGN.md`, which
-keeps each heading as a pointer and holds the rest of the design rationale. The
-text of each section is unchanged.
+`plan-to-implementation-procedure`).
 
 ### Output language
 

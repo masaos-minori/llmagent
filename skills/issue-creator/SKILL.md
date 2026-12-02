@@ -10,10 +10,10 @@ description: |
 
 ## Purpose
 
-Create issues only — see `skills/DESIGN.md` Analysis-only phase constraint. Proceed to
+Create issues only — see `rules/skill-runtime.md` Analysis-only phase constraint. Proceed to
 implementation only when the user explicitly asks for it.
 
-Exception to `skills/DESIGN.md` Output language: write issue bodies in English, unless the user requests another language. If the target design or documentation must be Japanese, state that inside the issue.
+Exception to `rules/skill-runtime.md` Output language: write issue bodies in English, unless the user requests another language. If the target design or documentation must be Japanese, state that inside the issue.
 
 Output: one Markdown file per issue under `issues/` (see `routing.md` Document workflow
 directories). This skill does not post to GitHub or run `gh issue create`; filing on GitHub is
@@ -24,9 +24,9 @@ a separate step the user must request. Markdown-safety rules: `workflow.md` Step
 `routing.md` loads only this file and `workflow.md` for issue creation. Also read before drafting:
 
 - `templates/issue.md` — the canonical issue structure
-- `skills/DESIGN.md` — Analysis-only phase constraint, Output language, Evidence labels,
-  Confidence levels, No secrets in output, Avoid implementation-reference duplication,
-  Docs content policy — remove
+- `rules/skill-runtime.md` — Analysis-only phase constraint, Output language
+- `skills/DESIGN.md` — Evidence labels, Confidence levels, No secrets in output,
+  Avoid implementation-reference duplication, Docs content policy — remove
 - `rules/ai-execution.md` — Sequential Target Processing (Base), Repository Tool Usage
 - `rules/filename-collision.md` — Collision Retry Bound
 

@@ -139,7 +139,7 @@ Requirements).
   groups are the one exception, per `path-c.md`).
 - **Reporting is required**: see `report-template.md`. A cycle MUST NOT be reported
   complete while its Completion Gate has an unsatisfied item.
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
 
 ---
 

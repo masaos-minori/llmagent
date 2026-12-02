@@ -443,8 +443,7 @@ the pass and writes the rows; on a refusal or absence, edit directly (`workflow-
 "Step 4: append_plan_work_items.py"). Updating their Status after execution is done by `uv run python
 tools/close_procedures_batch.py` (see `skills/code-implementation/workflow.md` Step 7).
 
-Apply `rules/workflow-lifecycle.md` Archival Move (`plan-to-impl-procedure` row) and
-Completion Criteria in full. This workflow's move: `plans/{filename}.md` to
+Apply `rules/workflow-lifecycle.md` Archival Move and Completion Criteria in full. This workflow's move: `plans/{filename}.md` to
 `plans/done/{filename}.md`, using `git mv` only.
 
 **This cycle is complete when, and only when**: the move above has succeeded and been

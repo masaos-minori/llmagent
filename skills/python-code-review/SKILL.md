@@ -10,9 +10,9 @@ description: |
 
 ## Purpose
 
-Review first; MUST NOT change code unless the user explicitly asks for implementation (see `skills/DESIGN.md` Analysis-only phase constraint).
+Review first; MUST NOT change code unless the user explicitly asks for implementation (see `rules/skill-runtime.md` Analysis-only phase constraint).
 
-Output language: see `skills/DESIGN.md` Output language. The review report is written in
+Output language: see `rules/skill-runtime.md` Output language. The review report is written in
 English; when shown in the chat, the surrounding conversation stays in the chat language
 (`AGENTS.md` Role). Phase 10 files (`issues/*.md`) are English. Identifiers, commands, and
 evidence labels are never translated.

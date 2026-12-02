@@ -56,7 +56,7 @@ Do:
   2. only when a tool result is essential, create a temporary detached worktree outside the repository (`git worktree add --detach <scratchpad dir>/review-<sha> <head>`; this writes metadata under the repository's `.git/worktrees/`, which is the one allowed exception to the read-only rule and needs the user's confirmation). The worktree has no `.venv` (it is git-ignored), so `uv run` there builds a new environment from the lockfile (slow, needs the package cache or network): run `uv sync --dev` inside it once, run the tools, then remove it with `git worktree remove <path>` — only that worktree, never `rm -rf`;
   3. otherwise record that the tool results describe a different version and carry them as `Needs confirmation`
 - identify the change's stated intent (PR description, commit message, or user request)
-- identify out-of-scope files per `skills/DESIGN.md` Out-of-scope paths (generated code, vendored code, build outputs)
+- identify out-of-scope files per `rules/skill-runtime.md` Out-of-scope paths (generated code, vendored code, build outputs)
 - when the target is a file list with no diff (a review of existing code), treat every function in those files as changed for the Phases below
 - for a large diff (threshold above), review in risk order — public contracts, persistence, async/resource handling, error handling first — and record any file left unreviewed so the report can state it
 - `gh` is for reading a PR only (`gh pr view`, `gh pr diff`); posting to GitHub follows `SKILL.md` Core Review Rules (read-only by default)

@@ -22,7 +22,7 @@ edit ordering).
   precedence, tool usage, reasoning, output, progress reporting, command results,
   sequential target processing).
 - Global safety restrictions: apply `AGENTS.md` Global Rule 5; `rules/ai-execution.md`
-  Global Safety Restrictions (Base); `skills/DESIGN.md` Out-of-scope paths.
+  Global Safety Restrictions (Base); `rules/skill-runtime.md` Out-of-scope paths.
 - Procedure (Steps 0-7, toolchain, multi-file processing): see
   `skills/code-implementation/SKILL.md` + `skills/code-implementation/workflow.md`.
 

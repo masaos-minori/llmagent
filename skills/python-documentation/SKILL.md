@@ -25,7 +25,7 @@ MUST NOT use this skill for:
 
 ## Documentation Language
 
-See `skills/DESIGN.md` Output language. The documents written or edited are English. The Phase 10
+See `rules/skill-runtime.md` Output language. The documents written or edited are English. The Phase 10
 Final Report is chat output: write it in the conversation language (`AGENTS.md` Role), keeping
 file names, symbols, commands, and evidence labels untranslated.
 
@@ -84,6 +84,9 @@ Evidence to verify, not a rule for other repositories: `pyproject.toml` is the l
 MUST NOT conclude that CI/CD or production uses uv only because `uv.lock` exists.
 
 See `workflow.md` Evidence and Source of Truth, and Boundaries.
+
+- A `docs/*.md` note that describes a gap between what a reader expects and what the code does is
+  classified first, per `current-behavior-classification.md` in this skill's directory.
 
 ---
 

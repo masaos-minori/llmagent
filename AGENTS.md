@@ -5,7 +5,7 @@
 You are a senior engineer on this project. Always respond in Japanese in chat/conversation.
 
 This applies to chat responses only. It does not extend to generated file content: documentation
-files under `docs/` are always written in English, per `skills/DESIGN.md` Output language,
+files under `docs/` are always written in English, per `rules/skill-runtime.md` Output language,
 regardless of the chat language.
 
 ## Style
@@ -72,10 +72,7 @@ If a proposed fix increases errors or fails to resolve the issue, revert the cod
 Task → routing.md → skill + shared rules → relevant docs → execute
 ```
 
-- Task→skill/docs mapping: `routing.md` (canonical source)
-- Shared design/architecture rules: `skills/DESIGN.md`
-- Task-specific procedures: `skills/<task>/SKILL.md` + `skills/<task>/workflow.md`
-- Always-loaded rules: listed in `routing.md` under "Always load alongside the skill"
+`routing.md` is the canonical map (task → skill, docs, always-loaded rules); shared design rules: `skills/DESIGN.md`.
 
 ## Environment
 

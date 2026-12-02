@@ -17,7 +17,7 @@ workflow's allowed and forbidden file operations.
   reasoning, output, progress reporting, command results, sequential target
   processing).
 - Global safety restrictions: apply `AGENTS.md` Global Rule 5; `rules/ai-execution.md`
-  Global Safety Restrictions (Base); `skills/DESIGN.md` Out-of-scope paths.
+  Global Safety Restrictions (Base); `rules/skill-runtime.md` Out-of-scope paths.
 - Core principles, applicability conditions (Path A/B/C routing), and the Step 0-10
   phase overview: see `skills/python-refactoring/SKILL.md`.
 - Detailed step-by-step procedure, multi-file processing, and the toolchain reference:

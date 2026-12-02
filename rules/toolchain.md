@@ -85,9 +85,17 @@ rule:
     except:
         $$$B
 ' scripts/
+
+# no print() in library modules
+ast-grep --pattern 'print($$$)' --lang python scripts/
+
+# no json.load() outside config_loader.py (use orjson, see `rules/coding.md` Key library choices)
+ast-grep --pattern 'json.load($$$)' --lang python scripts/ | grep -v config_loader.py
 ```
 
-Exits non-zero on a bare `except:`. A bare `--pattern 'except: $$$'` is rejected by ast-grep as an invalid pattern.
+The bare-except rule exits non-zero on a hit; a bare `--pattern 'except: $$$'` is rejected by
+ast-grep as an invalid pattern. The `print()` and `json.load()` commands print their hits, so
+review the output. The `import git.exc` guard runs as the `git.exc import guard` pre-commit hook.
 
 ### 5. Security scan (bandit)
 
@@ -161,15 +169,8 @@ continuing to patch beyond that bound.
 
 ## Completion checklist (common to all tasks)
 
-- `uv run ruff check scripts/` passes with no errors
-- `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` passes (no new regressions vs pre-existing errors; `tests/eventbus` and `tools` have none)
-- `uv run bandit -r scripts/ -c pyproject.toml -ll` passes (no high/medium unaddressed)
-- `PYTHONPATH=scripts uv run lint-imports` passes (no architecture boundary violations)
-- `uv run pytest` passes with no new failures
-- `uv run pytest tests/mcp_servers/mdq/test_mdq_rag_boundary.py` passes (MDQ/RAG boundary clean)
-- `uv run diff-cover coverage.xml --compare-branch=master` ≥ 90% on changed lines
-- `uv run pre-commit run --all-files` passes
-- diff staged per `skills/git-commit-and-sync/SKILL.md`, section "Core rules"
+- every step of the Standard validation sequence above passes (sections 1-9; the diff-cover
+  threshold is 90% on changed lines, section 7)
 - `deploy/deploy.sh` updated per `rules/env.md`, section "Architecture", if a new `config/*.toml` file was introduced
 - `config/agent.toml mcp_servers` updated if a new MCP server was added
 
@@ -181,74 +182,15 @@ continuing to patch beyond that bound.
 uv sync --dev --system-certs   # create .venv/ and install all deps (first time)
 ```
 
-## Additional static analysis
+## Additional checks
 
-```bash
-uv run radon cc scripts/ -s -n C                   # cyclomatic complexity — grade C or worse
-uv run python tools/check_module_size.py --top 5   # scripts/ module byte-size gate (24576 B, baseline-gated, also pre-commit + CI)
-uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt   # tools/ scope, separate baseline
-uv run vulture scripts/ --min-confidence 80        # dead code detection
-uv run semgrep --config=p/python scripts/          # semantic pattern enforcement
-uv run pip-audit                                   # dependency vulnerability scan
-```
-
-## Syntax check
-
-```bash
-uv run python -m compileall -q scripts/
-```
+Static analysis extras (radon, module size, vulture, semgrep, pip-audit, `compileall`) and the
+scheduled CI result check: `rules/toolchain-extras.md`.
 
 ## Documentation consistency (per domain)
 
-See `rules/tool-gates.md` "When to run which tool" for the full list of documentation checkers
-and when to run each one. The domain-specific check:
-
-```bash
-uv run python tools/check_docs_consistency.py --domain mcp
-
-# Skip specific checks
-uv run python tools/check_docs_consistency.py --domain mcp --skip portdrift --skip tooldrift
-```
-
-`uv run python -m tools.check_docs_consistency --domain mcp` and `uv run python -m tools.check_docs_consistency --domain agent` are the runnable forms
-(additional args like `--skip` still work — see `tools/check_docs_consistency.py`'s `main_mcp()`/`main_agent()` wrappers).
-
-Also available for `--domain agent|rag|deployment|overview|eventbus|shared|db`. It verifies, among other checks
-(`--help` lists all available `--skip` values):
-- `portdrift` — doc-mentioned port next to a `<name>-mcp` token vs. the port assigned in
-  `config/agent.toml`'s `[mcp_servers.*]` sections
-- `tooldrift` — backtick-quoted tool name on a "Tools:"/"ツール:" line vs. live
-  `"name": "..."` entries in `scripts/mcp_servers/**/*.py` `TOOL_LIST` definitions
-- Generic checks provided via `tools/_docs_consistency_lib.py`: broken internal Markdown
-  links, removed-legacy-doc-file references, slash-command drift vs. `command_defs_list.py`,
-  `scripts/`-path reference existence, and backtick-quoted function-reference existence
-
-Identifier and config-key matching has an accepted limit: `check_docs_consistency.py` verifies
-backtick-quoted `name()` function references and `*_db_path` config keys (extracted from
-`scripts/db/config.py`). Bare snake_case variable references and non-`*_db_path` config-key
-names are not mechanically verified against `scripts/` or `config/`. This gap is accepted
-(owner: OWNER-PENDING) because exact identifier matching against prose yields high false
-positives and would require an allowlist. See governance_04 §Accepted Limits.
-
-## Scheduled CI Result Check — Operational Notes
-
-Status as of 2026-11-21: `gh` is authenticated on this machine (`gh auth status`). Activation
-of the recurring task was pending owner approval on 2026-10-25 (issue 20261023-173506 plan
-phase 3) and has not been re-verified since.
-
-- Command: `uv run python tools/check_ci_results.py` (defaults: `--limit 10`, `--workflow`,
-  `--branch`, and `--before` unset). Exit `0` = all examined runs green and no repeated
-  failure; `1` = a failed run or a test failing in two or more examined runs; `2` = any `gh`
-  read failure (missing binary, unauthenticated, query error, timeout). The tool is read-only:
-  every `gh` call goes through a fixed read-only allowlist. See the `check_ci_results.py` entry
-  in `tools/TOOL_DESCRIPTIONS.md`.
-- Proposed schedule: a daily 09:00 JST run as a user-approved session recurring task.
-  Activation is an owner action, not a tool behavior.
-- Owner: the repository owner. Scheduling activation, `gh` re-authentication, and any future
-  delivery-channel choice are owner actions.
-- Delivery channel: stdout in the session only. No notification or push channel exists.
-- Manual follow-up: on exit `1` with reported failures, the operator invokes the
-  `python-test-and-fix` workflow (`skills/python-test-and-fix/SKILL.md`) against the reported
-  test identifiers. The tool never performs the follow-up itself.
-- Disable method: remove the session recurring task. If a schedule is ever added as a GitHub
-  Actions workflow instead, disable that workflow.
+`rules/tool-gates.md` "When to run which tool" lists the documentation checkers and when to run
+each one. The domain check is `uv run python tools/check_docs_consistency.py --domain <mcp|agent|rag|deployment|overview|eventbus|shared|db>`
+(`--help` lists the `--skip` values, e.g. `portdrift`, `tooldrift`). It also runs the generic checks of
+`tools/_docs_consistency_lib.py` (broken links, `scripts/` path and function references, slash-command drift).
+Identifier and config-key matching has an accepted limit: see `governance_04` §Accepted Limits.

@@ -110,28 +110,12 @@ where the skill's deliverable requires a concrete, evidence-backed result.
 Use `Bash`/`grep`/`Read` for a targeted lookup; spawn `Agent (Explore)` once a search
 needs 3 or more queries, or spans more than one directory/package.
 
-### Tool availability guard
-
-Moved to rules/skill-runtime.md (same heading).
-
-### Analysis-only phase constraint
-
-Moved to rules/skill-runtime.md (same heading).
-
 ### Import layer contract (enforced by `.importlinter`)
 
 Layers may only import from themselves and layers below. The canonical layer diagram lives in
 `rules/env.md` Architecture (includes the current `eventbus` isolation rule and `agent`'s actual
 scope) — MUST NOT restate or re-derive the diagram here. Violations fail `lint-imports`. Never
 import a lower layer from a higher one.
-
-### Output language
-
-Moved to rules/skill-runtime.md (same heading).
-
-### Change-impact table
-
-Moved to rules/skill-runtime.md (same heading).
 
 ### Avoid implementation-reference duplication
 
@@ -213,10 +197,6 @@ code alone:
 
 For the concrete allowed dependency directions and layer structure themselves,
 see `rules/env.md` Architecture — MUST NOT restate that content here.
-
-### Out-of-scope paths
-
-Moved to rules/skill-runtime.md (same heading).
 
 ### No secrets in output
 

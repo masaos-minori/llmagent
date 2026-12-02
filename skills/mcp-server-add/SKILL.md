@@ -89,8 +89,8 @@ execution stopped in a `Blocked` state per a `workflow.md` step's own bound, or 
 - Use the port computed in Prerequisites; re-run its command immediately before assigning
   it, because another change may have taken it.
 - Use `ConfigLoader().load(...)` to read the new server's config module (an instance of
-  `rules/coding.md`'s `config_loader.py`-only `json.load()` rule — See `rules/coding.md`,
-  section "Constraint checks (run before every commit)").
+  `rules/coding.md`'s `config_loader.py`-only `json.load()` rule — see `rules/toolchain.md`,
+  section 4).
 - MUST NOT deploy to `/opt/llm` or start or restart services without the user's explicit
   approval: this changes shared infrastructure (`AGENTS.md` Execution policy). The approval
   gate is the `deploy` skill's (`skills/deploy/workflow.md` Phase 2); this skill does not

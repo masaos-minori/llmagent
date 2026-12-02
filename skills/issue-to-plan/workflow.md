@@ -325,7 +325,7 @@ Per `rules/ai-execution.md` Repository Tool Usage #8, a zero-finding exit-0 run 
 
 See `rules/toolchain.md` section 7 for the diff-cover baseline command sequence (run
 without `--fail-under` here, just to record the current number). The Plan MUST include
-raising it to the threshold defined in `rules/toolchain.md` Completion checklist.
+raising it to the threshold defined in `rules/toolchain.md` section 7.
 
 #### Generate the Plan
 
@@ -601,8 +601,8 @@ named in Step 8c's re-entry table, then re-run Step 8; for `Blocked`, stop and r
 ## Step 10: Move the Issue
 
 This step MUST NOT be skipped, and needs no human approval (`rules/workflow-lifecycle.md`
-Validation Reporting). Apply `rules/workflow-lifecycle.md` Archival Move (issue-to-plan
-section) — same before/after verification checklist and `Blocked`-on-failure rule.
+Validation Reporting). Apply `rules/workflow-lifecycle.md` Archival Move (its before/after
+verification checklist and `Blocked`-on-failure rule).
 
 - Gate, by case:
   - Plan generated this cycle: move once Step 9 confirms information completeness is

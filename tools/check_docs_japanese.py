@@ -1,6 +1,6 @@
 """check_docs_japanese.py — List docs/*.md files that contain Japanese characters.
 
-`skills/DESIGN.md` Output language requires every file under `docs/` to be written in
+`rules/skill-runtime.md` Output language requires every file under `docs/` to be written in
 English. Exits 1 when any file contains Hiragana, Katakana, or CJK ideographs, so the
 check can gate a hook or CI job; exits 0 when none is found.
 

@@ -30,20 +30,12 @@ comment on the original issue, or a short-lived approval note in `issues/` refer
 the issue and the plan. The record must be a maintainer statement that the risk assessment
 for the gated sub-task is acceptable.
 
-## Tool configuration (pyproject.toml)
+## Tool configuration
 
-**ruff:** `line-length = 88`, `select = ["E", "W", "F", "I", "UP"]`, `target-version = "py313"`
-- `ignore = ["E501"]` — E501 not auto-fixable in string literals; `ruff format` enforces length in code
-- `RUF100` (unused-noqa) intentionally deferred — 224 findings measured (see
-  `plans/done/20260806-134805_plan.md`); spans rule codes beyond `BLE001`/`PLC0415`,
-  out of scope for this increment.
-
-**mypy:** `python_version = "3.13"`, `files = ["scripts/", "tests/eventbus", "tools"]`, `ignore_missing_imports = true`
-- Pre-existing errors exist. Fix incrementally (see Suppression governance below).
-
-**bandit:** `[tool.bandit]` — `skips = []`; do not add skips without justification
-
-**tox:** defines four environments: `lint`, `typecheck`, `security`, `tests`
+ruff, mypy, bandit, and tox settings live in `pyproject.toml` and `tox.ini`; read them there.
+Do not add bandit skips or global ruff ignores without justification. `RUF100` is
+intentionally deferred (`plans/done/20260806-134805_plan.md`) and `PLC0415` is intentionally
+excluded (inline comment in `pyproject.toml`, `plans/done/20260806-133908_plan.md`).
 
 ## Suppression governance
 
@@ -58,37 +50,6 @@ file — not the sole enforcement mechanism.
 rg '# noqa' scripts/ | grep -v '# noqa:.*—'      # noqa without rule code or justification
 rg '# type: ignore' scripts/ | grep -v '\[.*—'    # ignore without error code or justification
 rg '# nosec' scripts/ | grep -v ' — '             # nosec without comment
-```
-
-`pyproject.toml`'s `[tool.ruff.lint] select` currently includes `BLE001` (active).
-`PLC0415` (import-outside-top-level) is an intentionally-excluded exception — see the
-inline comment above `ignore = ["E501"]` in `pyproject.toml` and
-`plans/done/20260806-133908_plan.md` for the measured evidence (~1193 net-new findings).
-
-## Constraint checks (run before every commit)
-
-```bash
-# no bare except (non-zero exit on a hit; see rules/toolchain.md section 4)
-ast-grep scan --inline-rules 'id: no-bare-except
-language: python
-severity: error
-message: bare except is prohibited
-rule:
-  pattern: |
-    try:
-        $$$A
-    except:
-        $$$B
-' scripts/
-
-# no print() in library modules
-ast-grep --pattern 'print($$$)' --lang python scripts/
-
-# no json.load() outside config_loader.py (see Key library choices — use orjson)
-ast-grep --pattern 'json.load($$$)' --lang python scripts/ | grep -v config_loader.py
-
-# git.exc import guard — requires explicit `import git.exc` alongside `import git`
-rg -l "git\.exc\." scripts/ | while read f; do ! grep -q "import git\.exc" "$f" && echo "$f"; done
 ```
 
 ## Bandit priority findings
@@ -147,23 +108,7 @@ The default parameter is mandatory — omitting it means "reject missing keys".
 
 ## Documentation notes — "Current behavior" classification
 
-When a `docs/*.md` note describes a gap between what a reader might expect
-and what the code actually does, classify it into exactly one of these five
-categories before writing it (do not use unlabeled "Current behavior" /
-"現在の動作" framing as a catch-all):
-
-| Classification | Action |
-|---|---|
-| Accepted current specification | The described behavior is correct and intentional. Write it as plain prose in the normal section — no special heading/framing, no "Current behavior" label. |
-| Implementation fix required | The code has a real bug. File a Markdown issue under `issues/` (see existing files for the format), cross-reference it from the doc, and do not silently patch the doc to match the bug. |
-| Documentation fix required | The doc itself is wrong (stale example, wrong command name, wrong file reference). Fix the doc directly; remove the note once the surrounding text is accurate. |
-| Issue already tracked | The discrepancy is already filed. Cross-reference the existing entry; remove the redundant inline note. |
-| Obsolete and removable | The discrepancy no longer exists (verify against current code first). Delete the note. |
-
-Ambiguous cases default to "Implementation fix required" (file an issue) —
-an unnecessary issue is cheaper to undo than silently accepting a real
-discrepancy. Never delete a note without first verifying against current
-code that the discrepancy it describes no longer applies.
+Moved to `skills/python-documentation/current-behavior-classification.md`.
 
 ## Prohibited behavior (all tasks)
 

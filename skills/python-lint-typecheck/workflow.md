@@ -15,7 +15,7 @@
 | `libcst` | semantic refactor safety | CST-based transforms preserving comments |
 | `pre-commit` | CI consistency validation | Aggregated hook runner; final gate |
 
-Run every Python tool through `uv run`, and check availability per `skills/DESIGN.md`, section "Tool availability guard". The
+Run every Python tool through `uv run`, and check availability per `rules/skill-runtime.md`, section "Tool availability guard". The
 commands below carry the prefix. If a tool fails to start under `uv run`, apply `skills/DESIGN.md`
 Tool availability guard and record the check as `Needs confirmation`.
 
@@ -94,7 +94,7 @@ available here; `git stash`/reset would touch other sessions' edits); then confi
 
 #### ast-grep — structural pattern enforcement
 
-See `rules/coding.md` Constraint checks for the bare-except / print() / json.load checks.
+See `rules/toolchain.md` section 4 for the bare-except / print() / json.load checks.
 Additional pattern specific to this skill:
 
 ```bash
@@ -199,7 +199,7 @@ Typical fixes: `x: int = None` becomes `x: int | None = None`; a missing return 
 
 #### pyright — cross-validation
 
-Check availability first (per `skills/DESIGN.md` Tool availability guard): `uv run pyright --version`; if unavailable, skip this sub-step (mypy's result stands alone). If available:
+Check availability first (per `rules/skill-runtime.md` Tool availability guard): `uv run pyright --version`; if unavailable, skip this sub-step (mypy's result stands alone). If available:
 
 ```bash
 uv run pyright scripts/<file>.py     # or scripts/

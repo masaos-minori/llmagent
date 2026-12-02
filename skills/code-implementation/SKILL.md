@@ -43,7 +43,7 @@ structure.
   operations gives the boundary). The rules of each Step live in `workflow.md` only.
 - The procedure's `Validation plan`, `Completion criteria`, `Rollback considerations`, and
   `Out of Scope` sections are binding inputs to Steps 3-7, not background.
-- Out-of-scope paths: see `skills/DESIGN.md` Out-of-scope paths.
+- Out-of-scope paths: see `rules/skill-runtime.md` Out-of-scope paths.
 
 ## Output format
 

@@ -5,14 +5,10 @@ Applies to document-generation workflows: issue-to-plan, plan-to-impl-procedure.
 ## Global Safety Restrictions
 
 Apply `rules/ai-execution.md` Global Safety Restrictions (Base) and Sequential Target
-Processing (Base) (interleave-steps prohibition) — Global Safety Restrictions (Base)
-already covers not moving existing documentation files (its own archival-move
-exception already includes `issues/` → `issues/done/` and `plans/` → `plans/done/`)
-and not changing the workflow directory structure. Additionally, for
-document-generation workflows, do not perform the following:
-- change implementation behavior during document-only phases — instead, record the
-  needed behavior change as a Requirement in the generated Plan/implementation
-  procedure document for a later, dedicated implementation phase to apply.
+Processing (Base). Additionally, for document-generation workflows: do not change
+implementation behavior during document-only phases — record the needed behavior change as a
+Requirement in the generated Plan/implementation procedure document for a later, dedicated
+implementation phase to apply.
 
 ## Workflow Phase Definition
 
@@ -35,11 +31,6 @@ named in this file's title.
 - If any specified file does not exist, stop immediately and report which file(s) are missing.
 - Do not start processing any file until all specified paths are confirmed to exist.
 - Do not read files under the archive directory (e.g., `issues/done/`, `plans/done/`, `implementations/done/`).
-
-## Sequential Processing
-
-Apply the base rules from `rules/ai-execution.md` (Sequential Target Processing). In
-addition, do not read files under the archive directory (see Target Validation above).
 
 ## Plan-Document Correction Handling
 
@@ -176,14 +167,9 @@ verification dependency.
 
 ## Archival Move
 
-- `issue-to-plan`: once required validations report `Pass`, move the source file to
-  the archive directory using `git mv` only. Do not use `mv`, `cp` + `rm`, file-copy
-  APIs, or any other fallback. If `git mv` fails, report `Blocked` — do not fall back
-  to another method.
-- `plan-to-impl-procedure`: once required validations report `Pass`, move the source
-  file to the archive directory using `git mv` only. Do not use `mv`, `cp` + `rm`,
-  file-copy APIs, or any other fallback. If `git mv` fails, report `Blocked` — do not
-  fall back to another method.
+- Once required validations report `Pass`, move the source file to the archive directory
+  (`issues/` → `issues/done/`, `plans/` → `plans/done/`) using `git mv` only. Do not use `mv`,
+  `cp` + `rm`, file-copy APIs, or any other fallback. If `git mv` fails, report `Blocked`.
 
 Before running the move, verify all of the following:
 - information completeness is `Pass`
@@ -198,16 +184,11 @@ After running the move, verify all of the following:
 - source no longer exists
 - the move is recorded as a Git rename or staged move
 
-- **If you cannot move the file, report `Blocked` for that specific file — this is
-  immediately terminal for that file, with no automatic retry (see `Archival Move`'s
-  per-skill `Blocked` bullets above). Do not proceed without completing this step for
-  *that file*.** In a Multi-file-processing batch, this halts only the blocked file's
-  own cycle — its output document remains generated but unarchived — and the batch
-  continues to the next target file, since Completion Criteria (below) already tracks
-  completion per file, not as an all-or-nothing batch property. This continuation is
-  strictly sequential (the next file's cycle starts only after the blocked file's cycle
-  has fully stopped), not parallel recovery, per `rules/ai-execution.md` Global Safety
-  Restrictions (Base).
+- **If the file cannot be moved, report `Blocked` for that file: terminal for that file, no
+  automatic retry.** In a Multi-file-processing batch only that file's cycle halts (its output
+  document stays generated but unarchived) and the batch continues strictly sequentially, not in
+  parallel (`rules/ai-execution.md` Global Safety Restrictions (Base)); Completion Criteria
+  (below) tracks completion per file.
 - Only after confirming the move succeeded, consider the cycle complete.
 
 ## Completion Criteria
