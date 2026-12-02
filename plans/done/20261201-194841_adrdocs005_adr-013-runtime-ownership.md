@@ -116,10 +116,10 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite Data Ownership and Persistence (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
-| 2 | Phase 2: replace the risk bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
-| 3 | Phase 3: terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
-| 4 | Phase 4: verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | In Progress | — | — |  |
+| 1 | Phase 1: rewrite Data Ownership and Persistence (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | — | 20261202-092030 |  |
+| 2 | Phase 2: replace the risk bullet (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | — | 20261202-092030 |  |
+| 3 | Phase 3: terminology and editorial pass (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | — | 20261202-092030 |  |
+| 4 | Phase 4: verification and gate report (`docs/10_adr/adr_02_04_013_eventbus-authentication-authorization.md`) | Completed | — | 20261202-092030 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +129,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-212033_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1,2,3,4 | Procedure | Pending | — | — |
+| implementations/20261201-212033_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1,2,3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

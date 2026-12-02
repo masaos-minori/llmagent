@@ -188,7 +188,7 @@ The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py
 ### Ongoing Risks
 
 - Token storage in TOML config requires careful handling (never commit to version control).
-- Consumer identity binding assumes the token encodes the consumer identity.
+- Consumer identity binding depends on the configured token-to-principal mapping and the explicit `consumer_authorization` mapping. The bearer token itself does not encode the consumer identity.
 - Audit log format evolution must remain compatible with log aggregation tools.
 
 ### Operational Consequences
@@ -237,7 +237,7 @@ Not applicable — a rejected request MUST be reported as rejected, not silently
 
 ## Data Ownership and Persistence
 
-Not applicable in the DB sense — this ADR governs a control-flow/validation boundary, not persisted state. The audit record (JSON lines, per-call) is the relevant persisted artifact and is covered by INV-05's requirement for no secret logging.
+There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. The audit record (JSON lines, per-call) remains the relevant persisted artifact and is covered by INV-05's requirement for no secret logging.
 
 ## Verification
 
