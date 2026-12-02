@@ -347,8 +347,8 @@ Acceptance conditions and their current state.
 - [x] The impact on Operations, Monitoring, and Recovery has been evaluated
 - [x] Verifiable Invariants are defined
 - [x] Exceptions or out-of-scope cases are clear
-- [ ] Each Invariant has a corresponding Verification (INV-04 is not verified)
-- [ ] Automatable verification does not rely only on Manual Review (INV-04 is not verified)
+- [ ] Each Invariant has a corresponding Verification (INV-04 is Partial; see the Verification section for the covered configuration-key boundary, empty-token startup failure, and control-path closure, and for the remaining Agent-side MCP transport gap)
+- [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial: automated evidence covers the three boundary tests named in the Verification section; the remaining Agent-side MCP transport paths that could carry server-owned settings are not covered)
 - [x] The relationship with existing ADRs is recorded
 - [x] The ADR does not contradict related Specifications
 - [x] Discrepancies with the current implementation are registered as Known Issues (the `config/tool_catalog.toml` read is registered as SHARED-008 in Known Deviations; no other open discrepancy remains)
