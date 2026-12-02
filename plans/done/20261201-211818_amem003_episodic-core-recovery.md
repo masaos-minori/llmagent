@@ -377,16 +377,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Canonical schema and archive-and-recreate path | In Progress | — | — | Rows 1, 2, 26 Procedure generated this cycle (pass 20261201-222749) |
-| 2 | Inventory and configuration alignment | In Progress | — | — | Rows 3, 4, 5, 6, 7, 8, 9, 36 Procedure generated this cycle (pass 20261201-222749) |
-| 3 | Canonical event model | In Progress | — | — | Rows 10, 11, 12 Procedure generated this cycle (pass 20261201-222749) |
+| 1 | Canonical schema and archive-and-recreate path | Completed | — | 20261202-172557 | Rows 1, 2, 26 Procedure generated this cycle (pass 20261201-222749) |
+| 2 | Inventory and configuration alignment | Completed | — | 20261202-172557 | Rows 3, 4, 5, 6, 7, 8, 9, 36 Procedure generated this cycle (pass 20261201-222749) |
+| 3 | Canonical event model | Completed | — | 20261202-144124 | Rows 10, 11, 12 Procedure generated this cycle (pass 20261201-222749) |
 | 4 | Extraction | In Progress | — | — | Rows 13, 22 Procedure generated this cycle (pass 20261201-222749) |
-| 5 | Save, FTS, and optional Vector | In Progress | — | — | Rows 11, 14, 15, 16 Procedure generated this cycle (pass 20261201-222749) |
-| 6 | Dedup, relations, and recurrence | In Progress | — | — | Rows 15, 17 Procedure generated this cycle (pass 20261201-222749) |
-| 7 | Retrieval | In Progress | — | — | Rows 18, 19, 20, 21 Procedure generated this cycle (pass 20261201-222749) |
-| 8 | Injection | In Progress | — | — | Rows 22, 23 Procedure generated this cycle (pass 20261201-222749) |
-| 9 | Consistency, backup, recovery, and rebuild | In Progress | — | — | Rows 24, 25, 26, 27 Procedure generated this cycle (pass 20261201-222749) |
-| 10 | Test coverage | In Progress | — | — | Rows 28–49 Procedure generated this cycle (pass 20261201-222749) |
+| 5 | Save, FTS, and optional Vector | Completed | — | 20261202-144124 | Rows 11, 14, 15, 16 Procedure generated this cycle (pass 20261201-222749) |
+| 6 | Dedup, relations, and recurrence | Completed | — | 20261202-144124 | Rows 15, 17 Procedure generated this cycle (pass 20261201-222749) |
+| 7 | Retrieval | Completed | — | 20261202-144124 | Rows 18, 19, 20, 21 Procedure generated this cycle (pass 20261201-222749) |
+| 8 | Injection | Completed | — | 20261202-152529 | Rows 22, 23 Procedure generated this cycle (pass 20261201-222749) |
+| 9 | Consistency, backup, recovery, and rebuild | Completed | — | 20261202-162139 | Rows 24, 25, 26, 27 Procedure generated this cycle (pass 20261201-222749) |
+| 10 | Test coverage | Completed | — | 20261202-182148 | Rows 28–49 Procedure generated this cycle (pass 20261201-222749) |
 | 11 | Deployment & Verification | Pending | — | — | Hand-off to `skills/deploy/SKILL.md` after commit and push |
 
 ### Blocker Log
@@ -397,42 +397,42 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-222749_01_scripts_db_schema_sql.py.md | 1,11 | Procedure | Pending | — | — |
-| implementations/20261201-222749_02_scripts_db_create_schema.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261201-222749_03_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_04_config_agent.toml.md | 2,4,11 | Procedure | Pending | — | — |
-| implementations/20261201-222749_05_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_06_scripts_agent_config_section_builders.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_07_scripts_agent_services_config_validators.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_08_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_09_scripts_agent_factory.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_10_scripts_agent_memory_enums.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-222749_11_scripts_agent_memory_models.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261201-222749_12_scripts_agent_memory_mapper.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261201-222749_13_scripts_agent_memory_extract.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261201-222749_14_scripts_agent_memory_sql_constants.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-222749_15_scripts_agent_memory_write_ops.py.md | 5,6 | Procedure | Pending | — | — |
-| implementations/20261201-222749_16_scripts_agent_memory_store.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261201-222749_17_scripts_agent_memory_ingestion.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261201-222749_18_scripts_agent_memory_fts_query.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261201-222749_19_scripts_agent_memory_rrf.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261201-222749_20_scripts_agent_memory_scoring.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261201-222749_21_scripts_agent_memory_retriever.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261201-222749_22_scripts_agent_memory_snippet_filter.py.md | 4,8 | Procedure | Pending | — | — |
-| implementations/20261201-222749_23_scripts_agent_memory_injection.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261201-222749_24_scripts_db_session_consistency.py.md | 9 | Procedure | Pending | — | — |
-| implementations/20261201-222749_25_scripts_db_recovery.py.md | 9 | Procedure | Pending | — | — |
-| implementations/20261201-222749_26_scripts_db_rotation.py.md | 1,9 | Procedure | Pending | — | — |
-| implementations/20261201-222749_27_scripts_db_recovery_verification.py.md | 9 | Procedure | Pending | — | — |
-| implementations/20261201-222749_28_tests_db_test_create_schema.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_30_tests_db_test_db_store_impl.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_32_tests_db_test_recovery_drill.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_36_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
-| implementations/20261201-222749_37_tests_agent_test_config_dataclasses.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_39_tests_agent_services_test_config_reload_parity.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_41_tests_agent_test_session_memory_boundary.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_44_tests_agent_memory_test_memory_extract.py.md | 10 | Procedure | Pending | — | — |
-| implementations/20261201-222749_47_tests_agent_memory_test_memory_retriever.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261201-222749_01_scripts_db_schema_sql.py.md | 1,11 | Procedure | Completed | — | — |
+| implementations/20261201-222749_02_scripts_db_create_schema.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261201-222749_03_tools_check_db_separation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_04_config_agent.toml.md | 2,4,11 | Procedure | Completed | — | — |
+| implementations/20261201-222749_05_scripts_agent_config_dataclasses.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_06_scripts_agent_config_section_builders.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_07_scripts_agent_services_config_validators.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_08_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_09_scripts_agent_factory.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_10_scripts_agent_memory_enums.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-222749_11_scripts_agent_memory_models.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261201-222749_12_scripts_agent_memory_mapper.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261201-222749_13_scripts_agent_memory_extract.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261201-222749_14_scripts_agent_memory_sql_constants.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-222749_15_scripts_agent_memory_write_ops.py.md | 5,6 | Procedure | Completed | — | — |
+| implementations/20261201-222749_16_scripts_agent_memory_store.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261201-222749_17_scripts_agent_memory_ingestion.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261201-222749_18_scripts_agent_memory_fts_query.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261201-222749_19_scripts_agent_memory_rrf.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261201-222749_20_scripts_agent_memory_scoring.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261201-222749_21_scripts_agent_memory_retriever.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261201-222749_22_scripts_agent_memory_snippet_filter.py.md | 4,8 | Procedure | Completed | — | — |
+| implementations/20261201-222749_23_scripts_agent_memory_injection.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261201-222749_24_scripts_db_session_consistency.py.md | 9 | Procedure | Completed | — | — |
+| implementations/20261201-222749_25_scripts_db_recovery.py.md | 9 | Procedure | Completed | — | — |
+| implementations/20261201-222749_26_scripts_db_rotation.py.md | 1,9 | Procedure | Completed | — | — |
+| implementations/20261201-222749_27_scripts_db_recovery_verification.py.md | 9 | Procedure | Completed | — | — |
+| implementations/20261201-222749_28_tests_db_test_create_schema.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_30_tests_db_test_db_store_impl.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_32_tests_db_test_recovery_drill.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_36_deploy_init_db.sh.md | 2 | Procedure | Completed | — | — |
+| implementations/20261201-222749_37_tests_agent_test_config_dataclasses.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_39_tests_agent_services_test_config_reload_parity.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_41_tests_agent_test_session_memory_boundary.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_44_tests_agent_memory_test_memory_extract.py.md | 10 | Procedure | Completed | — | — |
+| implementations/20261201-222749_47_tests_agent_memory_test_memory_retriever.py.md | 10 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
