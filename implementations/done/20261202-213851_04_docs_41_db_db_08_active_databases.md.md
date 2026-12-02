@@ -69,8 +69,8 @@ The inventory has exactly one `audit.sqlite` section with all five attributes pl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Run after row 3's ADR exists so the links resolve |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Pending | — | — | `check_docs_consistency.py --domain db` and the structure/quality gates |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261202-233900 | Files: docs/41_db/db_08_active_databases.md. New audit.sqlite section placed after eventbus.sqlite (platform-domain order) with the five attributes plus Role, Status, and the UNK-01 option-b permission sentence; the scoped inventory count in Classification now reads seven stores. Status uses the inventory vocabulary value "unavailable database" because no implementation exists yet. Also updated the front matter related entries and the Related ADRs display title for ADR-008 (six -> seven, as decided in row 1), and the Keywords list. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Completed | 20261202-233910 | 20261202-234020 | All validation-plan checks pass: check_docs_consistency --domain db, check_docs_structure (docs/41_db glob), check_docs_quality, check_docs_japanese, check_canonical_source_registry, and tests/deploy/test_init_db_schema_gate.py (10 passed). run_validation_gates.py passes. Coverage gate N/A: documentation-only change; replaced by run_validation_gates.py (no Step 4 row in this procedure). Order deviation: executed after rows 3, 5, and 1 so the links to ADR-018, db_10, and ADR-008 resolve at validation time. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

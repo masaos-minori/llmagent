@@ -12,7 +12,9 @@ related:
   - db_02_architecture_and_schema-schema-reference.md
   - db_06_api_and_operations-maintenance-and-rotation.md
   - db_07_api_and_operations-recovery-and-reference.md
+  - db_10_audit_store.md
   - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
 ---
 
 # Active Databases
@@ -25,7 +27,7 @@ Each database is owned by a single component (see the **Owner** line of each sec
 
 ## Classification
 
-Two axes classify every store section. The persistence role axis answers what the store holds: authoritative system of record for the data it owns, derived store for data rebuilt from an authoritative source, and disposable cache for a store recreated empty on loss. The operational status axis answers how it is reached at runtime: active database, optional database, configured database, and unavailable database. `platform database` names the four databases that have path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`); it is narrower than the inventory of the six stores in this document.
+Two axes classify every store section. The persistence role axis answers what the store holds: authoritative system of record for the data it owns, derived store for data rebuilt from an authoritative source, and disposable cache for a store recreated empty on loss. The operational status axis answers how it is reached at runtime: active database, optional database, configured database, and unavailable database. `platform database` names the four databases that have path keys in the DB-layer configuration (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`); it is narrower than the inventory of the seven stores in this document.
 
 The axes are defined once here; each store section carries its own role and status line. Future approved store: one new section in this document, with its role and status lines, and no new inventory statement elsewhere in `docs/`.
 
@@ -66,6 +68,17 @@ The axes are defined once here; each store section carries its own role and stat
 - **Lifecycle**: Created on first event bus use; persists until deleted
 - **Role**: authoritative system of record for the EventBus state defined by ADR-006 (events, delivery state, offsets, DLQ state, retention state)
 - **Status**: active database
+
+## audit.sqlite
+
+- **Owner**: the single Audit Writer process, which is the only write owner of this store; Agent and MCP processes reach it only as IPC clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md))
+- **Config source**: the Audit Writer's own configuration file; `audit.sqlite` has no `DbConfig` path key, so the `platform database` scope above covers only the four path-key stores (see [db_01](db_01_architecture_and_schema-overview-and-config.md))
+- **Schema authority**: the audit DDL authority owned by [db_10](db_10_audit_store.md); no DB-layer schema module defines this store
+- **Lifecycle**: created by the Audit Writer when the store is first opened; persists until the operator archives it by the runbook in [db_10](db_10_audit_store.md); no in-place migration and no automatic empty recreation
+- **Recovery classification**: the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md)'s Recovery Policy Matrix: no backup source, no automated restore, and the archived generation is kept as the evidence copy
+- **Role**: authoritative system of record for audit evidence
+- **Status**: unavailable database. No implementation exists for the decision set awaiting approval (`AAL-043`), so no process opens this store; the status becomes active database when the Audit Writer is implemented, and an unavailable Writer denies the audit-required operation (fail-closed, ADR-018)
+- **Permissions**: file-permission separation is a convention plus the enforced no-SQL API; no OS-level prevention is claimed (recorded by task-level owner instruction on 2026-12-02, tracked as `NC-004`)
 
 ## mdq.sqlite
 
@@ -133,7 +146,8 @@ next call of each key runs for real.
 
 ## Related ADRs
 
-- [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) — Separation and Lifecycle Policy for Six SQLite Stores
+- [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) — Separation and Lifecycle Policy for Seven SQLite Stores
+- [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) — Audit Writer process boundary (Proposed)
 
 ## Keywords
 
@@ -142,6 +156,7 @@ next call of each key runs for real.
 - session.sqlite
 - workflow.sqlite
 - eventbus.sqlite
+- audit.sqlite
 - mdq.sqlite
 - mcp_dedup.sqlite
 - WAL

@@ -84,7 +84,11 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # Policy Matrix Capacity and Verification cells for `eventbus.sqlite`, the Negative
     # Consequences line, and the Alternative C reconsideration condition grew the ADR
     # 55820 -> 56396; the ceiling equals the accepted size.
-    "adr_02_05_008_db-six-sqlite-store-separation.md": 56396,
+    # Re-accepted at 59859 (2026-12-02, auditsql001 procedure 20261202-213851_01): the
+    # seven-store title, Summary, and taxonomy wording, the `audit.sqlite` Recovery Policy
+    # Matrix column, and ADR-008 DD-28 grew the ADR 56396 -> 59859; the ceiling equals the
+    # accepted size.
+    "adr_02_05_008_db-six-sqlite-store-separation.md": 59859,
     # Accepted at 39575 (2026-11-24, adrdoc001 procedure 20261124-094801_01): the
     # single-source-of-truth, state-aware retention, replay-floor, and capacity decisions
     # (Decision Details 15 to 20), INV-17 to INV-22, the Known Deviations, and the two
@@ -182,7 +186,10 @@ SIZE_EXCEPTIONS: dict[str, int] = {
     # matrix rows record, which expanded the ADR-006 confirmed group to individual IDs and moved
     # ADR-008 INV-22 to the Partial line, growing the index 51420 -> 51470; the ceiling equals the
     # accepted size.
-    "adr_01_index.md": 51470,
+    # Re-accepted at 51608 (2026-12-02, auditsql001 procedure 20261202-213851_02): the ADR-018
+    # ADR List row and the ADR-008 Title cell that follows row 1's title change grew the index
+    # 51470 -> 51608; the ceiling equals the accepted size.
+    "adr_01_index.md": 51608,
     # Re-accepted at 33915 (2026-11-20, adrchk021 procedure 20261120-174933_01): the
     # MCP-005 Known Issue entry (git_add/git_commit protected-branch gap registration)
     # grew the ledger 31908 -> 33915; the ceiling equals the accepted size.

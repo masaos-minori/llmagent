@@ -82,8 +82,8 @@ Every decision area in REQ-002, REQ-003, REQ-004, and REQ-009 has exactly one ca
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Pending-form wording; rows 2 and 9 depend on this file's front matter and the ledger citation |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the ADR and docs gates | Pending | — | — | Run after row 2's regeneration and row 9's `AAL-043` entry exist |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-230000 | 20261202-231600 | Files: docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md (new). Executed as one change set with row 5 ahead of the recorded order (owner decision 2026-12-02) so the mutual links resolve at validation time. Pending-form wording; no front matter ADR edge because this ADR has no row in config/adr_authority.toml. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the ADR and docs gates | Completed | 20261202-230600 | 20261202-231600 | check_adr_structure, check_adr_authority, check_adr_reference, check_docs_structure, check_metadata_field_policy pass. Coverage gate N/A: documentation-only change; replaced by run_validation_gates.py. Order deviation: row 2 runs last, so the pending bullet cites AAL-043 (already created by row 9) and no invariant-matrix row is claimed here; the deferred index row does not affect this row's checks. Follow-up during the full-suite run: the real-repository file-count assertions in tests/tools/test_check_docs_structure.py (16 -> 17) and tests/tools/test_check_adr_structure.py (16 -> 17 adr files, 18 -> 19 docs) were updated because this row created the 17th adr_02_*.md file; tests/agent/test_config_effective_snapshot.py::test_effective_config_snapshot_inventory fails at HEAD independently of this batch (24 equal fields against the recorded 23) and was left unfixed as out of scope. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

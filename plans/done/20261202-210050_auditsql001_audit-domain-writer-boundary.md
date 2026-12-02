@@ -199,9 +199,9 @@ Design decisions (Path B).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | ADR decision text: `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/10_adr/adr_01_index.md` | In Progress | 20261202-210050 | — | Blockers resolved 2026-12-02 by owner instruction adopting the recommendations: decision text is written through the Pending Amendment Form citing `AAL-043` with Approver/Date `Not recorded`, and the permission sentence uses the convention-plus-no-SQL-API form (UNK-01 option b); the named approval itself still awaits the maintainer, so no approved-decision wording is written |
-| 2 | Canonical inventory and architecture documents: `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`, `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | In Progress | — | — | Cannot start before step 1, because the permission sentence in the inventory section depends on UNK-01 |
-| 3 | Governance registration and verification: `docs/00_governance/governance_03_issue-and-uncertainty-management.md` plus the validation plan commands | In Progress | — | — | The Needs-Confirmation registration is the deliverable this Plan can complete without an owner decision |
+| 1 | ADR decision text: `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/10_adr/adr_01_index.md` | Completed | 20261202-210050 | 20261202-234500 | Procedures 01, 02, 03 and 09 completed. Executed in the owner's reorder (09, then 03 and 05 together, then 01, then 04, 06, 07, 08, then 02) instead of the plan's listed order 01 -> 03 -> 02 -> 04 -> 05 -> 06 -> 07 -> 08, so that the index and the cross-document links resolved at validation time. |
+| 2 | Canonical inventory and architecture documents: `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`, `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | Completed | — | 20261202-234300 | Procedures 04, 05, 06, 07 and 08 completed; every docs-only validation-plan command passes. Real-repository file-count assertions outside the frozen table were updated as a consequence of the new ADR file: tests/tools/test_check_docs_structure.py 16 -> 17, tests/tools/test_check_adr_structure.py 16 -> 17 and 18 -> 19. |
+| 3 | Governance registration and verification: `docs/00_governance/governance_03_issue-and-uncertainty-management.md` plus the validation plan commands | Completed | — | 20261202-234500 | Procedure 09 completed and every gate in the validation plan passes, including run_validation_gates.py and the affected test files. One pre-existing failure is reported separately: tests/agent/test_config_effective_snapshot.py::test_effective_config_snapshot_inventory fails at HEAD before this change set (24 equal fields against the recorded 23); neither the test nor config/agent.toml is changed by this batch, so it was left unfixed and is out of this plan's scope. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -212,15 +212,15 @@ Design decisions (Path B).
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261202-213851_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-213851_02_docs_10_adr_adr_01_index.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-213851_03_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261202-213851_04_docs_41_db_db_08_active_databases.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-213851_05_docs_41_db_db_10_audit_store.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-213851_06_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-213851_07_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-213851_08_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-213851_09_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-213851_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-213851_02_docs_10_adr_adr_01_index.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-213851_03_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261202-213851_04_docs_41_db_db_08_active_databases.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-213851_05_docs_41_db_db_10_audit_store.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-213851_06_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-213851_07_docs_41_db_db_01_architecture_and_schema-overview-and-config.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-213851_08_docs_41_db_db_03_architecture_and_schema-migration-and-scaling.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-213851_09_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -229,8 +229,8 @@ Design decisions (Path B).
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261202-210050
-- **Evidence revision**: `9940ee2557eb40c359b03f7aabf8d547fb25be6e`
-- **Evidence revision note**: full Step 3a adversarial verification of every claim was completed at this HEAD on 2026-12-02; the previous revision `822d83ff55f85ffdc0cb584f78d4877c26ac9b06` was not parseable by `tools/check_evidence_freshness.py` because trailing text followed the hex on its line, so all claims were verified in full per `skills/plan-to-implementation-procedure/workflow.md` Step 3.
+- **Evidence revision**: `6d93dd0d3cd89281cb9ab5d7a8b6ea1e99b062a5`
+- **Evidence revision note**: re-recorded on 2026-12-02 after the nine procedure documents were committed, because the previous revision `9940ee2557eb40c359b03f7aabf8d547fb25be6e` was recorded before those files reached HEAD. Every claim was re-read at this HEAD: ADR-008 DD-27 at line 143, the ADR List highest number `ADR-017`, the ledger highest entry `AAL-042`, `db_10` as the next free number in `docs/41_db/`, the six-store count sentence in `db_08`, the delegation sentence in `db_07` section 9, the scoped rule sentence in `db_03`, the absence of an audit key in `config/agent.toml`, and the absence of a Unix domain socket in `scripts/`. `tests/tools/test_check_db_separation.py` was re-read and does not pin a store count, so the procedure for `db_03` was reworded to say the test asserts membership in the six-store ownership inventory. Two further owner decisions were recorded on 2026-12-02: the new ADR's `## Status` is `Proposed` with the pending bullet citing `AAL-043`, and the new ADR is not added to `config/adr_authority.toml` in this change set.
 - **Related target files**: `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`, `docs/10_adr/adr_01_index.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/41_db/db_08_active_databases.md`, `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_07_api_and_operations-recovery-and-reference.md`, `docs/41_db/db_01_architecture_and_schema-overview-and-config.md`, `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability

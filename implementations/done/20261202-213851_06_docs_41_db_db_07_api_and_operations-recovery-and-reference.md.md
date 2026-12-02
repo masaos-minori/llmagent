@@ -65,8 +65,8 @@ The section 9 reference sentence names `audit.sqlite` by link to the ADR-008 mat
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Run after rows 1 and 5 exist so the links resolve |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Pending | — | — | `check_docs_consistency.py --domain db` and the structure/quality gates |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261202-234030 | Files: docs/41_db/db_07_api_and_operations-recovery-and-reference.md. Section 9.7 reference sentence extended to name audit.sqlite as covered by ADR-008 Recovery Policy Matrix, with the runbook reached by link to db_10; no recovery step, state vocabulary, or permission wording written here. audit.sqlite added to front matter related. No recovery step for the audit store is stated as current recover_corruption() behavior. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Completed | 20261202-234040 | 20261202-234120 | Validation plan passes: check_docs_consistency --domain db, check_docs_structure (docs/41_db glob), check_docs_quality, check_docs_japanese, check_canonical_source_registry, and run_validation_gates.py. Coverage gate N/A: documentation-only change; replaced by run_validation_gates.py (no Step 4 row in this procedure). Order deviation: executed after rows 1, 3, 5 and 4 so the links to ADR-008, ADR-018, db_10, and db_08 resolve at validation time. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

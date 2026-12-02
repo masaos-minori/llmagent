@@ -185,7 +185,7 @@ class TestAdrFileNamePattern:
     def test_every_real_adr_file_matches(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         names = sorted(p.name for p in adr_dir.glob("adr_02_*.md"))
-        assert len(names) == 16
+        assert len(names) == 17
         assert [n for n in names if not _ADR_FILE_RE.match(n)] == []
 
     def test_old_shape_does_not_match(self) -> None:
@@ -527,5 +527,5 @@ class TestCheckDecisionIdentifiers:
     def test_current_repository_has_no_identifier_and_no_finding(self) -> None:
         adr_dir = Path(__file__).resolve().parents[2] / "docs" / "10_adr"
         docs = discover_md_files(adr_dir, prefix="")
-        assert len(docs) == 18
+        assert len(docs) == 19
         assert check_decision_identifiers(docs) == []

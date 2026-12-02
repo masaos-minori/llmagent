@@ -67,8 +67,8 @@ The count sentence qualifies the audit store as a platform-domain store without 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Run after row 3's ADR exists so the ownership statement matches the recorded boundary |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Pending | — | — | `check_docs_consistency.py --domain db`, canonical-source registry, and the structure gates |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-234130 | 20261202-234140 | Files: docs/41_db/db_01_architecture_and_schema-overview-and-config.md (section 2, the path-key paragraph). The count sentence is qualified as the four path-key stores, audit.sqlite is named as a platform-domain store without a DbConfig path key, and the system-wide count of seven is attributed to db_08. The configuration-ownership sentence names the Audit Writer's own configuration file, which does not exist yet, and defers the config_ownership.yaml row to the later implementation issue. No key name was invented. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Completed | 20261202-234145 | 20261202-234155 | Validation plan passes: check_docs_consistency --domain db, check_canonical_source_registry, check_docs_structure (docs/41_db glob), check_docs_quality, check_docs_japanese, and tests/tools/test_check_db_separation.py (22 passed). run_validation_gates.py passes. Coverage gate N/A: documentation-only change; replaced by run_validation_gates.py (no Step 4 row in this procedure). Order deviation: executed after rows 1, 3, 4, and 6 so the ownership statement matches the recorded boundary and the links resolve. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

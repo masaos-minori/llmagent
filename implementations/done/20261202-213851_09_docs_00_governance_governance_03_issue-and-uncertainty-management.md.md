@@ -69,8 +69,8 @@ NC-004 records the two decisions with the task-level instruction source and date
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | `AAL-043` must exist before or in the same change set as the pending bullets that cite it |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the governance gates | Pending | — | — | Needs-confirmation inventory test, known-deviation sync, ADR structure check |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-223000 | 20261202-223900 | `AAL-043` must exist before or in the same change set as the pending bullets that cite it |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the governance gates | Completed | 20261202-223900 | 20261202-224100 | Needs-confirmation inventory test, known-deviation sync, ADR structure check, inventory conformance, and the docs gates all pass; the entry wording was compacted because the file hit the 42172-byte docs size limit (42153 bytes as written) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

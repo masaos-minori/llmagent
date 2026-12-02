@@ -14,6 +14,7 @@ related:
   - db_05_api_and_operations-protocol-and-backend.md
   - db_06_api_and_operations-maintenance-and-rotation.md
   - db_01_architecture_and_schema-overview-and-config.md
+  - db_10_audit_store.md
   - adr_02_05_008_db-six-sqlite-store-separation.md
 ---
 
@@ -80,7 +81,7 @@ Target sequence: detect and classify → preserve the damaged database → locat
 
 ### 9.7 Persistence-domain policy
 
-This document owns recovery procedures, failure classification, and runbooks; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link. Recovery policy differs by data ownership; `recover_corruption()` supports multiple targets via the `target` parameter. See [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) Decision Details #20 for the canonical physical-recovery policy across the four platform databases in the scope [db_08](db_08_active_databases.md) defines. See ADR-008's Recovery Policy Matrix for the full per-domain policy comparison.
+This document owns recovery procedures, failure classification, and runbooks; the SQLite-store inventory and its five per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link. Recovery policy differs by data ownership; `recover_corruption()` supports multiple targets via the `target` parameter. See [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) Decision Details #20 for the canonical physical-recovery policy across the four platform databases in the scope [db_08](db_08_active_databases.md) defines. See ADR-008's Recovery Policy Matrix for the full per-domain policy comparison, including its `audit.sqlite` column for the seventh store. The audit store is named there as part of the decision set awaiting approval (`AAL-043`); its operator resolution runbook is owned by [db_10](db_10_audit_store.md), and no recovery step for it is stated in this document.
 
 - **Reconstructable derived data** (RAG full-text/vector indexes): authoritative source is the `chunks` table. `RagMaintenanceService`'s consistency check and rebuild operations reconstruct these indexes independently of `recover_corruption()`. Post-restoration logical verification (`check_rag_consistency()`) runs automatically after recovery and reports FTS/index inconsistencies as operator-only recommendations (see §9.5).
 - **Session data**: covered by `recover_corruption(target='session')`. Backup restoration is performed for this domain only inside an operator-initiated `recover_corruption()` call (ADR-008); it is never triggered automatically. Post-restoration logical verification (`check_session_consistency()`) runs automatically after recovery and reports orphaned records as operator-only recommendations (see §9.5).

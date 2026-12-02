@@ -66,8 +66,8 @@ The scoped rule sentence excludes the audit store from the fingerprint rule by s
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Run after rows 3 and 5 exist so the links resolve |
-| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Pending | — | — | `test_check_db_separation.py` and `check_docs_consistency.py --domain db` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-234230 | 20261202-234245 | Files: docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md (section 8e). The scoped rule sentence keeps the six-store scope as the checker verifies it, and adds that audit.sqlite is outside that scope for the shared-fingerprint rule, with its schema-mismatch and identity behavior stated by ADR-018 and db_10 by link. No per-store table row was added. audit.sqlite and ADR-018 added to front matter related. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) plus the db-domain checkers | Completed | 20261202-234250 | 20261202-234300 | Validation plan passes: tests/tools/test_check_db_separation.py (22 passed), check_docs_consistency --domain db, check_docs_structure (docs/41_db glob), check_docs_quality, check_docs_japanese. Coverage gate N/A: documentation-only change; replaced by run_validation_gates.py (no Step 4 row in this procedure). Order deviation: executed after rows 1, 3, 4, 6, and 7 so the links to ADR-018 and db_10 resolve at validation time. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -14,6 +14,8 @@ related:
   - db_02_architecture_and_schema-schema-reference.md
   - db_04_api_and_operations-module-boundaries-and-helper.md
   - db_07_api_and_operations-recovery-and-reference.md
+  - db_10_audit_store.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
 ---
 
 # DB Architecture and Schema
@@ -67,7 +69,7 @@ The `chunks_vec` (`rag.sqlite`) and `memories_vec` (`session.sqlite`) tables def
 
 This document owns the schema baseline, the change policy, archive-and-recreate, data loss, and rollback; the store inventory and its per-store attributes are maintained by [db_08](db_08_active_databases.md), which this section reaches by link.
 
-The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused; `mcp_dedup` classifies its file at open (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) and refuses a store whose identity stamp, as [db_08](db_08_active_databases.md) records it, is missing or drifted, or whose reopened config fingerprint no longer matches the installed store (`identity_mismatch`) — it is never silently recreated empty. The operator archives such a file and the next creation issues a new store generation (see the [db_08](db_08_active_databases.md) runbook). The rule for the six stores, scoped as [db_08](db_08_active_databases.md) defines it — the four platform databases plus the two stores outside that scope — is ADR-008 Decision Detail #22.
+The only supported source schema of each database is the schema of the current release. Nothing migrates: `rag`, `session`, `workflow`, `eventbus`, and `mdq` all accept the current shape only, validated at startup by the shared fingerprint, and an older or drifted database is refused; `mcp_dedup` classifies its file at open (`lost`, `replaced`, `legacy_or_unverified`, `schema_mismatch`, `identity_mismatch`) and refuses a store whose identity stamp, as [db_08](db_08_active_databases.md) records it, is missing or drifted, or whose reopened config fingerprint no longer matches the installed store (`identity_mismatch`) — it is never silently recreated empty. The operator archives such a file and the next creation issues a new store generation (see the [db_08](db_08_active_databases.md) runbook). The rule for the six stores, scoped as [db_08](db_08_active_databases.md) defines it — the four platform databases plus the two stores outside that scope — is ADR-008 Decision Detail #22. The audit store is outside this six-store scope for the shared-fingerprint rule: its schema-mismatch and identity behavior is stated by [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and by [db_10](db_10_audit_store.md), which are reached by link here, and no migration rule for it is stated in this document.
 
 | Database | Accepted schema | Recovery when not accepted | Owner |
 |---|---|---|---|

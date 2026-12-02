@@ -390,15 +390,15 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Section:** Audit Boundary And Query Delegation
 - **Line Number:** 231
 - **Question:** Whether the audit destination moves from the configured JSON-lines audit log to an `audit.sqlite` store, and which source then becomes the canonical audit query interface.
-- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved.
+- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved. Two decisions were recorded by task-level owner instruction on 2026-12-02: permission separation as convention plus the enforced no-SQL API, no OS-level prevention claim (option b); and fail-closed availability, so `READ` calls are rejected when the Writer is unavailable.
 - **Impact:** Until resolved, the health document delegates audit query guidance to `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface; a reader could otherwise treat an unapproved store as current behavior.
-- **Required Action:** The maintainer decides the audit destination; the implementer writes no query command for an unapproved interface. Re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
+- **Required Action:** The maintainer records the approval of the recorded decision set, tracked as `AAL-043`; the implementer writes no approval text. Re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
 - **Status:** open
 - **Assigned To:** maintainer
 - **Last Reviewed:** 2026-12-02
 - **Priority:** Medium
 - **Related NC:** None
-- **Resolution Target:** the approved audit-storage decision recorded by the open audit issues
+- **Resolution Target:** the maintainer's approval recorded against `AAL-043` (Part 5)
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict
@@ -667,6 +667,15 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** masaos-minori (repository owner)
 - **Date:** 2026-11-29
 - **Scope:** Decision Detail 18, the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22
+
+#### AAL-043
+
+- **ID:** AAL-043
+- **ADR:** ADR-008 and ADR-018
+- **Decision:** The audit-boundary decision set: ADR-008's seven-store wording and the `audit.sqlite` Recovery Policy Matrix column, and ADR-018's process-boundary decisions (single write owner, IPC contract, caller authentication, permission convention plus no-SQL API, fail-closed `READ`, logging separation)
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** ADR-008's changed title, Summary, taxonomy, scoped count, new Decision Detail, and matrix column; ADR-018's decision sections; both pending bullets cite this entry
 
 ## Resolution Rules
 
