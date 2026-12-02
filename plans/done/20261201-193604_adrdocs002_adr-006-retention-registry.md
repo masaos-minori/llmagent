@@ -115,11 +115,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: rewrite Decision Detail 18 (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
-| 2 | Phase 2: replace the Review Trigger (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
-| 3 | Phase 3: fill Known Deviations (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
-| 4 | Phase 4: editorial pass (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | In Progress | — | — |  |
-| 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Pending | — | — | |
+| 1 | Phase 1: rewrite Decision Detail 18 (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Completed | — | 20261202-090956 | executed by procedure 20261201-210404_01 on 2026-12-02 |
+| 2 | Phase 2: replace the Review Trigger (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Completed | — | 20261202-090956 | executed by procedure 20261201-210404_01 on 2026-12-02 |
+| 3 | Phase 3: fill Known Deviations (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Completed | — | 20261202-090956 | executed by procedure 20261201-210404_01 on 2026-12-02 |
+| 4 | Phase 4: editorial pass (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Completed | — | 20261202-090956 | executed by procedure 20261201-210404_01 on 2026-12-02 |
+| 5 | Phase 5: verification and gate report (`docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`) | Completed | — | 20261202-090956 | executed by procedure 20261201-210404_01 on 2026-12-02 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -129,7 +129,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261201-210404_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1,2,3,4 | Procedure | Pending | — | — |
+| implementations/20261201-210404_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1,2,3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
