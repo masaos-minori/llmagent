@@ -47,7 +47,7 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `tools/view_md_sections.py` | Create: thin CLI over `section_bounds` that prints named sections and fails closed | No tool prints named sections of an instruction file in one call | REQ-001 / AC-1, AC-2, AC-3 | `tools/view_workitem.py show` rejects non-work-item paths; `tools/_workitem_markdown.py` has the parser; new file, `tools/` exists (checked in Step 3) | `tests/tools/test_view_md_sections.py` | Verified |
-| `tests/tools/test_view_md_sections.py` | Create: tests for the tool and the drift guard over the real files | New tool needs tests; a heading rename must fail a test | REQ-002 / AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_find_tool.py` shows the pattern for a small tool's tests; seven headings verified in the real files (checked in Step 3) | `tests/tools/test_view_md_sections.py` | Verified |
+| `tests/tools/test_view_md_sections.py` | Create: tests for the tool and the drift guard over the real files | New tool needs tests; a heading rename must fail a test | REQ-002 / AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_find_tool.py` shows the pattern for a small tool's tests; seven headings verified in the real files (checked in Step 3) | N/A: companion test of the tool row; exercised by that row's validation | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: add the inventory row and the reference row of the new tool | `check_tool_descriptions_sync.py` requires every public tool to be listed | REQ-003 / AC-5 | The sync checker compares the file with `tools/*.py`; rows for similar tools exist (checked in Step 3) | N/A: tool inventory; checked by `tools/check_tool_descriptions_sync.py` | Verified |
 | `skills/issue-creator/SKILL.md` | Modify: Required reading loads two shared files by section | Whole-file loads read about 24 KB of unused sections | REQ-004 / AC-6, AC-7 | Required reading block lists the two files with their section names; headroom 11049 B (checked in Step 3) | N/A: instruction text; checked by `tools/check_skills_references.py` | Verified |
 
@@ -187,9 +187,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the tool and its tests | Pending | — | — | |
-| 2 | Register the tool | Pending | — | — | |
-| 3 | Switch the Required reading | Pending | — | — | |
+| 1 | Create the tool and its tests | In Progress | — | — |  |
+| 2 | Register the tool | In Progress | — | — |  |
+| 3 | Switch the Required reading | In Progress | — | — |  |
 | 4 | Verification and measurement | Pending | — | — | |
 
 ### Blocker Log
@@ -200,7 +200,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-161730_01_tools_view_md_sections.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-161730_03_tools_TOOL_DESCRIPTIONS.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161730_04_skills_issue-creator_SKILL.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -221,3 +223,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Testing Expectations and Acceptance Criteria | `tests/tools/test_view_md_sections.py` | 1 | AC-1, AC-2, AC-3, AC-4 | `tests/tools/test_view_md_sections.py` | Derived from confirmed evidence |
 | REQ-003 | Issue Required Changes (tool inventory) and routing Adding a new tool | `tools/TOOL_DESCRIPTIONS.md` | 2 | AC-5 | Validation plan: inventory row | Confirmed by repository evidence |
 | REQ-004 | Issue Required Changes (Step 0 lists) and Background (measurement) | `skills/issue-creator/SKILL.md` | 3 | AC-6, AC-7 | Validation plan: real-file run and consistency row | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-161730 -->

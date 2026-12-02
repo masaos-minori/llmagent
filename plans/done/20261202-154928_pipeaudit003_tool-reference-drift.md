@@ -177,9 +177,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Wire the citation tool into Step 3a | Pending | — | — | |
-| 2 | Name the batch-close tools | Pending | — | — | |
-| 3 | Record the wave tools' status | Pending | — | — | |
+| 1 | Wire the citation tool into Step 3a | In Progress | — | — |  |
+| 2 | Name the batch-close tools | In Progress | — | — |  |
+| 3 | Record the wave tools' status | In Progress | — | — |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -190,7 +190,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-161627_01_skills_plan-to-implementation-procedure_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-161627_02_skills_code-implementation_workflow-edge.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161627_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -213,3 +215,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Constraints (ceilings, tool sync) and Acceptance Criteria | `skills/code-implementation/workflow-edge.md` | 2 | AC-2, AC-4 | Validation plan: size, consistency, inventory rows | Explicit in issue |
 | REQ-003 | Issue Required Changes (wave tools) and owner decision on their status | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-3, AC-4 | Validation plan: inventory row | Derived from confirmed evidence |
 | REQ-004 | Issue Constraints (ceilings, tool sync) and Acceptance Criteria | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-3, AC-4 | Validation plan: size, consistency, inventory rows | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-161627 -->

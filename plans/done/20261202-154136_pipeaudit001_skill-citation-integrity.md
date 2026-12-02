@@ -61,7 +61,7 @@ table — no other file may be treated as a modification target.
 | `rules/workflow-lifecycle.md` | Modify: state that Target Validation, Plan Amendment Approval Classes, and the Correction-and-Recheck Cycle Bound also serve `code-implementation` | Title and intro name two workflows only | REQ-003 / AC-3 | Title "(Shared: issue-to-plan, plan-to-impl-procedure)"; Target Validation states it also applies to `code-implementation`; headroom 9167 B (checked in Step 3) | N/A: instruction text; checked by `tools/check_skills_references.py` | Verified |
 | `rules/skill-runtime.md` | Modify: replace the two-skill user list in the intro with a neutral scope statement | Intro lists two skills though more cite its sections | REQ-003 / AC-3 | Intro names `issue-to-plan` and `plan-to-implementation-procedure`; other skills cite its sections (checked in Step 3) | N/A: instruction text; checked by `tools/check_skills_references.py` | Verified |
 | `tools/check_skills_references.py` | Modify: add the wrong-file-citation rule and update the docstring | The gate checks only that a referenced file exists | REQ-004 / AC-4, AC-5 | Source read in full: `_REF_PATH_RE`, `check_references`, `collect_issues`; size 5612 B, gate 24576 B; imports `tools._docs_consistency_lib` (checked in Step 3) | `tests/tools/test_check_skills_references.py` | Verified |
-| `tests/tools/test_check_skills_references.py` | Create: tests for the new rule and the existing dangling-reference rule | The tool has no dedicated test module | REQ-005 / AC-4, AC-5 | `ls tests/tools` shows no such file; pattern file `tests/tools/test_check_skills_heading_cycles.py` (checked in Step 3). New file; directory exists | `tests/tools/test_check_skills_references.py` | Verified |
+| `tests/tools/test_check_skills_references.py` | Create: tests for the new rule and the existing dangling-reference rule | The tool has no dedicated test module | REQ-005 / AC-4, AC-5 | `ls tests/tools` shows no such file; pattern file `tests/tools/test_check_skills_heading_cycles.py` (checked in Step 3). New file; directory exists | N/A: companion test of the tool row; exercised by that row's validation | Verified |
 | `tools/TOOL_DESCRIPTIONS.md` | Modify: update the row of `check_skills_references.py` | The row states only the file-existence check | REQ-006 / AC-7 | One row names the tool; it describes only existing-file resolution (checked in Step 3) | N/A: tool inventory; checked by `tools/check_tool_descriptions_sync.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
@@ -214,10 +214,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct wrong-file citations in the skills | Pending | — | — | |
-| 2 | Retarget the entry-prompt scope pointers | Pending | — | — | |
-| 3 | Reconcile scope statements | Pending | — | — | |
-| 4 | Add the check, tests, and tool description | Pending | — | — | |
+| 1 | Correct wrong-file citations in the skills | In Progress | — | — |  |
+| 2 | Retarget the entry-prompt scope pointers | In Progress | — | — |  |
+| 3 | Reconcile scope statements | In Progress | — | — |  |
+| 4 | Add the check, tests, and tool description | In Progress | — | — |  |
 | 5 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -228,7 +228,17 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-160933_01_skills_issue-to-plan_SKILL.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-160933_02_skills_python-debug-root-cause_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-160933_03_skills_python-lint-typecheck_workflow.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-160933_04_prompts_01_issue-to-plan.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160933_05_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160933_06_prompts_03_implementation.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-160933_07_skills_code-implementation_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-160933_08_rules_workflow-lifecycle.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-160933_09_rules_skill-runtime.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-160933_10_tools_check_skills_references.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-160933_12_tools_TOOL_DESCRIPTIONS.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -259,3 +269,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes (wrong-file rule) and Background (prototype) | `tools/check_skills_references.py` | 4 | AC-4, AC-5 | `tests/tools/test_check_skills_references.py` | Explicit in issue |
 | REQ-005 | Issue Required Changes and Testing Expectations | `tests/tools/test_check_skills_references.py` | 4 | AC-4, AC-5 | `tests/tools/test_check_skills_references.py` | Explicit in issue |
 | REQ-006 | Issue Documentation Impact (tool row) | `tools/TOOL_DESCRIPTIONS.md` | 4 | AC-7 | Validation plan: inventory row | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-160933 -->

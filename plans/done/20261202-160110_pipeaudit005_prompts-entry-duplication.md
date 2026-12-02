@@ -180,8 +180,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Retarget the routing citation | Pending | — | — | |
-| 2 | Rewrite the three entry prompts | Pending | — | — | |
+| 1 | Retarget the routing citation | In Progress | — | — |  |
+| 2 | Rewrite the three entry prompts | In Progress | — | — |  |
 | 3 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -192,7 +192,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-161849_01_routing.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-161849_02_prompts_01_issue-to-plan.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161849_03_prompts_02_plan-to-implementation-procedure.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161849_04_prompts_03_implementation.md.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -213,3 +216,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-002 | Issue Background (contradiction) and Required Changes (shrink, no prompt-only rule lost) | `prompts/01_issue-to-plan.md` | 2 | AC-2, AC-5 | Validation plan: consistency and size rows | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes (shrink) | `prompts/02_plan-to-implementation-procedure.md` | 2 | AC-3 | Validation plan: consistency and size rows | Explicit in issue |
 | REQ-004 | Issue Required Changes (shrink) | `prompts/03_implementation.md` | 2 | AC-4 | Validation plan: consistency and size rows | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-161849 -->

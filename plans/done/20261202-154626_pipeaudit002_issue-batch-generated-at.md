@@ -48,7 +48,7 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `tools/generate_issue_batch.py` | Modify: new `set_generated_at` contract and module docstring | The field the template defines is not set and the token is undocumented | REQ-001 / AC-1, AC-2 | `set_generated_at` has the prepend branch; no caller outside the module and its tests; 9271 B (checked in Step 3) | `tests/tools/test_generate_issue_batch.py` | Verified |
-| `tests/tools/test_generate_issue_batch.py` | Modify: replace the prepend test and add the new cases | Existing tests assert the prepend behavior | REQ-002 / AC-1, AC-2 | Tests at the "line absent is added" case and the replacement case assert the old behavior; fixture `_BODY` starts with a leading `Generated at:` line (checked in Step 3) | `tests/tools/test_generate_issue_batch.py` | Verified |
+| `tests/tools/test_generate_issue_batch.py` | Modify: replace the prepend test and add the new cases | Existing tests assert the prepend behavior | REQ-002 / AC-1, AC-2 | Tests at the "line absent is added" case and the replacement case assert the old behavior; fixture `_BODY` starts with a leading `Generated at:` line (checked in Step 3) | N/A: companion test of the generator row; exercised by that row's validation | Verified |
 | `tools/_workitem_leftover_rules.py` | Modify: add `find_issue_header_findings` | Issue header rules belong with the scaffold and leftover finders shared by the checker | REQ-003 / AC-3, AC-4 | Holds `find_issue_leftover_findings` and the plan and procedure finders; 6042 B (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
 | `tools/check_workitem_structure.py` | Modify: call the finder for non-archived issues in both collection paths | The checker must report the findings | REQ-004 / AC-3, AC-4 | `collect_single_file_findings` and `collect_findings` have an issue branch and `_is_archived`; 17668 B (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
 | `tests/tools/test_workitem_issue_header.py` | Create: tests for both findings and the wiring | No test covers the new rule | REQ-003, REQ-004 / AC-3, AC-4, AC-5 | `ls tests/tools` shows no such file; the directory exists; fixtures can build issue documents in a temporary directory (checked in Step 3) | `tests/tools/test_workitem_issue_header.py` | Verified |
@@ -197,9 +197,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the generator contract | Pending | — | — | |
-| 2 | Add the header findings to the checker | Pending | — | — | |
-| 3 | Document the contract | Pending | — | — | |
+| 1 | Change the generator contract | In Progress | — | — |  |
+| 2 | Add the header findings to the checker | In Progress | — | — |  |
+| 3 | Document the contract | In Progress | — | — |  |
 | 4 | Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -210,7 +210,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261202-161351_01_tools_generate_issue_batch.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261202-161351_03_tools__workitem_leftover_rules.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161351_04_tools_check_workitem_structure.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161351_05_tests_tools_test_workitem_issue_header.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261202-161351_06_skills_issue-creator_workflow.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261202-161351_07_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -235,3 +240,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes and Constraints (archived files untouched) | `tests/tools/test_workitem_issue_header.py` | 2 | AC-3, AC-4, AC-5 | `tests/tools/test_workitem_issue_header.py` | Derived from confirmed evidence |
 | REQ-005 | Issue Documentation Impact and Required Changes (documentation places) | `skills/issue-creator/workflow.md` | 3 | AC-6, AC-7 | Validation plan: size and inventory rows | Explicit in issue |
 | REQ-005 | Issue Documentation Impact and Required Changes (documentation places) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-6 | Validation plan: size and inventory rows | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261202-161351 -->
