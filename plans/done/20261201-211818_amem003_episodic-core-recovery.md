@@ -387,12 +387,14 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 8 | Injection | Completed | — | 20261202-152529 | Rows 22, 23 Procedure generated this cycle (pass 20261201-222749) |
 | 9 | Consistency, backup, recovery, and rebuild | Completed | — | 20261202-162139 | Rows 24, 25, 26, 27 Procedure generated this cycle (pass 20261201-222749) |
 | 10 | Test coverage | Completed | — | 20261202-182148 | Rows 28–49 Procedure generated this cycle (pass 20261201-222749) |
-| 11 | Deployment & Verification | Pending | — | — | Hand-off to `skills/deploy/SKILL.md` after commit and push |
+| 11 | Deployment & Verification | Completed | 20261202-195131 | 20261202-210936 | Deploy skill run: Phase 1 read-only checks clean, Phase 1b rebuilt the 11 stale binaries, Phase 2 synced and recorded DEPLOYED_REV 869382f0f4434b04690bf4f66262c454b67b8116, Phase 3 started the Event Bus only (agent REPL not started, no service was running), Phase 4 verified health and logs. Persisted stores archived and recreated from the canonical DDL; mdq re-indexed 176 documents / 2687 chunks. The agent binary is left stale against HEAD for a comment-only change (decision: keep as is) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 11 | The persisted production stores did not match the canonical fingerprint (session missing `episodic_events`, workflow `tool_call_state` columns, eventbus missing `dlq_outbox`, dedup `legacy_or_unverified`, mdq `chunks` columns); no in-place migration exists | Yes — archive-and-recreate per the runbook (`db_03` section 8e); mdq sidecars quarantined and the store re-indexed | 20261202 |
+| 11 | `deploy/setup_services.sh` reads the removed top-level `embed_url` key, so the LLM health gate aborted before the Event Bus start; the sandbox fixture was pinned to the same stale key and kept CI green | Yes — the gate reads the canonical `memory_embed_url` key and the fixture writes it (commit `e347f2b4b`) | 20261202 |
+| 11 | The Event Bus readiness gate requires `EVENTBUS_AUTH_TOKEN`, which was absent from `/opt/llm/.env` | Yes — generated and appended with operator approval | 20261202 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
