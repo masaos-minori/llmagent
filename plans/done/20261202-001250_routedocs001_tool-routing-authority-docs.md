@@ -230,11 +230,11 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: source docstrings (`scripts/shared/tool_registry.py`, `scripts/shared/tool_spec.py`) | In Progress | — | — |  |
-| 2 | Phase 2: ADR-003 rewrite | In Progress | — | — |  |
-| 3 | Phase 3: shared-layer documentation | In Progress | — | — |  |
-| 4 | Phase 4: MCP documentation | In Progress | — | — |  |
-| 5 | Phase 5: verification and deployment check | Pending | — | — | |
+| 1 | Phase 1: source docstrings (`scripts/shared/tool_registry.py`, `scripts/shared/tool_spec.py`) | Completed | — | 20261202-172426 | Procedures 20261202-153418_01/_02 executed; Files: scripts/shared/tool_registry.py, scripts/shared/tool_spec.py (docstring text only). Field comments at :65/:68 were added to row 1 scope by the Step 3a finding; the em-dash separator required by tools/check_docstrings.py made one grandfathered baseline entry stale and it was removed. Word search clean; mypy/ruff clean. |
+| 2 | Phase 2: ADR-003 rewrite | Completed | — | 20261202-172426 | Procedure 20261202-153418_03 executed. Files: docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md (Summary paragraph 2, Decision Detail #18, new ### State and Effect subsection); Approval Record byte-identical to HEAD; docs/10_adr/adr_01_index.md not hand-edited (generate_adr_authority --check: no drift). Size finding: 31804 B at HEAD against the 32768 B limit, so the table could not fit; compacted to 33418 B and the per-file ceiling recorded in tools/_docs_size_exceptions.py with owner approval. |
+| 3 | Phase 3: shared-layer documentation | Completed | — | 20261202-172426 | Procedures _04/_05 executed. Files: docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md (sections 7a, 7e), docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md (section 4a :35, :37). Step 3a finding: the per-call ToolSpec build is in agent/tool_preparation.py via RuntimeToolRegistry.tool_spec_for_call(), not agent/tool_runner.py; the Plan citation :40 for row 5 resolves to a blank line, the field sentence is at :37. Four-concept owners sentence added to satisfy AC-006. |
+| 4 | Phase 4: MCP documentation | Completed | — | 20261202-172426 | Procedures _06/_07/_08 executed. Files: docs/22_mcp/mcp_01_system_overview.md (:118), docs/22_mcp/mcp_03_01_dispatch-and-routing.md (:106), docs/22_mcp/mcp_03_02_tool-registry.md (:21). Out-of-scope rows left untouched: the stale deleted-key wording at mcp_03_01:158 and mcp_03_02:59-61 (stalekeydocs001), and the generated mcp_01_tool_ownership_matrix.md. Observation: mcp_03_01:162 states classify_operation_type() checks the reference sets first, which contradicts scripts/agent/tool_policy.py:86-104; not in this Plan scope, reported to the user. |
+| 5 | Phase 5: verification and deployment check | Completed | — | 20261202-172426 | End-of-batch run once for the batch: full suite 17375 passed, 4 skipped, 1 failed (pre-existing, environment-caused: tests/tools/test_inprocess_checks.py globs plans/*.md and plans/ has only plans/done at HEAD), coverage TOTAL 96%, diff-cover 100% against threshold 90; ruff and mypy clean on the two Python targets; the AC-010 documentation checks pass; word search returns no occurrence in the changed rows; targeted runs: 16 + 4 + 47 + 280 passed. Deployment check: the eight changed files differ from their /opt/llm copies because the change is not deployed yet; deploy was not performed (runs only on user request after push; no scripts/ file added, removed, or renamed). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -246,14 +246,14 @@ N/A: no release unit
 |---------|--------------|------|--------|-------|----------|
 | `tooldef001` | 1 | Issue (code cleanup, out of this Plan's scope) | Open | N/A | N/A |
 | `stalekeydocs001` | 3 | Issue (documentation, out of this Plan's scope) | Open | N/A | N/A |
-| implementations/20261202-153418_01_scripts_shared_tool_registry.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261202-153418_02_scripts_shared_tool_spec.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261202-153418_03_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261202-153418_04_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-153418_05_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261202-153418_06_docs_22_mcp_mcp_01_system_overview.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-153418_07_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261202-153418_08_docs_22_mcp_mcp_03_02_tool-registry.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261202-153418_01_scripts_shared_tool_registry.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261202-153418_02_scripts_shared_tool_spec.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261202-153418_03_docs_10_adr_adr_02_02_003_agent-runtime-tool-registry-routing-authority.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261202-153418_04_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-153418_05_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261202-153418_06_docs_22_mcp_mcp_01_system_overview.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-153418_07_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261202-153418_08_docs_22_mcp_mcp_03_02_tool-registry.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

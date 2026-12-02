@@ -8,7 +8,7 @@
 
 ## Assumptions
 - Plan cross-plan overlap with `plans/20261202-143154_editdocs004_docs-editorial-cleanup.md` on this file: compatible, sequencing dependency — the editorial pass runs after this Plan and may not reverse the wording recorded here.
-- A new `### State and Effect` subsection inside `## Decision` is allowed: `tools/check_adr_structure.py` validates only the level-2 heading sequence (Plan Assumption, confirmed against the tool).
+- A new `### State and Effect` subsection inside `## Decision` is allowed: `tools/check_adr_structure.py` validates the level-2 heading sequence plus the `### Approval Record` heading and `#### AAL-NNN` entry structure, so a level-3 subsection elsewhere in `## Decision` is not validated (Plan Assumption, narrowed on re-check against the tool 2026-12-02; conclusion unchanged).
 - The Approval Record content is preserved verbatim; only the normative Summary and Decision Detail #18 wording change (Plan Assumption).
 - `docs/10_adr/adr_01_index.md` is regenerated only by `tools/generate_adr_authority.py`; do not hand-edit it (`UNK-05`: regenerate only if drift is reported).
 
@@ -67,8 +67,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Files: docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md (Summary paragraph 2, Decision Detail #18, new `### State and Effect` subsection). Sentence-level mapping for the two check_adr_preservation WARNINGs: (a) Decision section - Detail #18 history parenthetical "(The former config/mcp_dedup.toml [retry_class] dispatcher mirror is removed.)" replaced by the current prohibition "No configuration key supplies the retry class."; the added `### State and Effect` subsection is new text, no decision item removed or reworded; (b) `config/mcp_dedup.toml [retry_class]` no longer appears in the ADR - intended per REQ-004. Approval Record byte-identical to HEAD. Size finding: the file was 31804 B at HEAD against the 32768 B docs limit; the Summary and table were compacted to 33418 B and the per-file exception recorded in tools/_docs_size_exceptions.py at the accepted size with owner approval (2026-12-02). |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | — | End-of-batch full-suite run (single run for the batch): 17375 passed, 4 skipped, 1 failed, coverage TOTAL 96%; diff-cover coverage.xml --compare-branch=master --fail-under=90 = 100% (1 measurable changed diff line). The failure is pre-existing and environment-caused, not produced by this batch: tests/tools/test_inprocess_checks.py globs plans/*.md and plans/ contains only plans/done at HEAD (git ls-tree HEAD plans/ shows plans/done only). One earlier impact-based-run failure, tests/agent/test_repl_input_controller.py::TestMultiline::test_empty_line_and_eof_end_the_continuation, is classified flaky: it failed in the testmon run and passed on re-run and in the full suite. Validation results for this row: check_adr_structure pass; check_adr_preservation 2 WARNINGs mapped in Step 1 Notes; check_adr_authority pass; generate_adr_authority --check no drift; check_docs_quality pass; check_docs_structure pass after the size-exception entry; check_docs_content_policy --strict: no finding in this file; word search clean on the changed sections. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

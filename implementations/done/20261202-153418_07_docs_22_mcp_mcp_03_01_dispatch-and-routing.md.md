@@ -8,7 +8,7 @@
 
 ## Assumptions
 - Plan cross-plan overlap with `plans/20261202-150936_stalekeydocs001_remove-stale-tool_safety_tiers-and-approval_risk_rules-wording-from-documentation.md` on this file: compatible, sequencing dependency — that plan's row on this file (`:158`, stale configuration-key wording) is a different row; this document changes only the fallback claim at `:106`.
-- The code-verified fact: `scripts/agent/llm_turn_runner.py` raises `RuntimeError` and names no config-driven fallback (re-verified 2026-12-02 at `:113`, `:364-366`).
+- The code-verified fact: `scripts/agent/llm_turn_runner.py` raises `RuntimeError` and names no config-driven fallback (re-verified 2026-12-02 at `:364-366`; the Plan's `:113` citation is a different `RuntimeError` for the workflow-context check, not the no-fallback raise — adversarial-verification finding 2026-12-02).
 
 ## Design decisions
 - Replace only the fallback sentence with the current no-fallback contract; keep the rest of the paragraph (Stage 1 filtering statement) unchanged.
@@ -57,8 +57,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-171422 | 20261202-171422 | Files: docs/22_mcp/mcp_03_01_dispatch-and-routing.md (paragraph at :106). The parenthetical config fallback was replaced by the code-verified contract (scripts/agent/llm_turn_runner.py:363-366 raises RuntimeError when no runtime registry is available and names no configuration source). The rest of the paragraph (Stage 1 statement) unchanged. |
+| 3 | Run the validation sequence (`rules/tool-gates.md` documentation checkers named in Validation plan) | Completed | — | — | End-of-batch full-suite run (single run for the batch): 17375 passed, 4 skipped, 1 failed, coverage TOTAL 96%; diff-cover coverage.xml --compare-branch=master --fail-under=90 = 100% (1 measurable changed diff line). The failure is pre-existing and environment-caused, not produced by this batch: tests/tools/test_inprocess_checks.py globs plans/*.md and plans/ contains only plans/done at HEAD (git ls-tree HEAD plans/ shows plans/done only). One earlier impact-based-run failure, tests/agent/test_repl_input_controller.py::TestMultiline::test_empty_line_and_eof_end_the_continuation, is classified flaky: it failed in the testmon run and passed on re-run and in the full suite. Validation results for this row: check_docs_consistency --domain mcp clean; check_docs_structure pass; check_docs_content_policy --strict: no finding in this file; check_docs_quality clean; word search: the changed sentence contains no `fallback`; the only remaining occurrence is :162, a no-fallback statement in the Layers 3-5 section (out of this row scope). tests/agent/test_llm_turn_runner.py 47 passed. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | this document is the documentation change |
 
 ### Blocker Log

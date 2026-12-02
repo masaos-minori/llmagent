@@ -26,7 +26,7 @@ N/A: wording-only change; no design alternative.
 - State that `RuntimeTool` is the metadata authority for retry policy, reconciliation policy, tier, and the full definition.
 
 ### Method
-- Evidence locations in the current file: `scripts/shared/tool_spec.py:14-26` (the docstring); the build path `scripts/shared/runtime_tool_registry.py:225-240`; the non-filesystem example `scripts/mcp_servers/shell/shell_tools.py:59-60` (re-verified 2026-12-02).
+- Evidence locations in the current file: `scripts/shared/tool_spec.py:14-26` (the docstring); the build path `scripts/shared/runtime_tool_registry.py:225-240`; the non-filesystem example `scripts/mcp_servers/shell/shell_tools.py:58` (`is_write: True`) and `:60` (`side_effect_class: "local_write"`) — the Plan's `:59-60` range omits the `is_write` line, `:59` is `agent_safety_tier` (adversarial-verification finding 2026-12-02).
 - Reference the reference files `scripts/shared/runtime_tool.py` and `scripts/shared/resource_scope.py` for the authority and per-call resolution facts; do not modify them.
 
 ### Details
@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261202-170126 | 20261202-170126 | Step 3a verified against source (build path copies is_write unchanged; shell_tools.py :58/:60, Plan :59-60 corrected in Method per Step 3b; no test asserts docstring text). Files: scripts/shared/tool_spec.py |
 | 2 | Add or update tests per Validation plan | N/A | — | — | no new test required; impact-based run of existing tests only |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261202-170126 | 20261202-170126 | End-of-batch full-suite run (single run for the batch): 17375 passed, 4 skipped, 1 failed, coverage TOTAL 96%; diff-cover coverage.xml --compare-branch=master --fail-under=90 = 100% (1 measurable changed diff line). The failure is pre-existing and environment-caused, not produced by this batch: tests/tools/test_inprocess_checks.py globs plans/*.md and plans/ contains only plans/done at HEAD (git ls-tree HEAD plans/ shows plans/done only). One earlier impact-based-run failure, tests/agent/test_repl_input_controller.py::TestMultiline::test_empty_line_and_eof_end_the_continuation, is classified flaky: it failed in the testmon run and passed on re-run and in the full suite. Validation results for this row: ruff + ruff format clean; mypy clean; tests/shared/test_tool_spec.py 4 passed; word search: no filesystem-only is_write wording. |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | the documentation change is other rows of the Plan |
 
 ### Blocker Log
