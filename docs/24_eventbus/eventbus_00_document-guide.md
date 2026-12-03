@@ -48,10 +48,11 @@ These documents describe the implementation of `scripts/eventbus/`. Use them whe
 | Question | Rule |
 |---|---|
 | Event Bus design intent & architecture | `eventbus_01` |
-| Publishing / subscribing, DLQ promotion | `eventbus_03` |
+| Publishing / subscribing, subscribe start position, DLQ promotion | `eventbus_03` |
 | Publish durability | `eventbus_09` |
-| Retention, purge, DLQ artifact and archive lifecycle | `eventbus_05`, `eventbus_07` |
-| Replay floor and HTTP 410 for expired positions | `eventbus_11`, `eventbus_05` |
+| Retention, purge blockers, DLQ artifact and archive lifecycle | `eventbus_05` (canonical), `eventbus_07` (operator view) |
+| Replay floor and HTTP 410 for expired positions | `eventbus_11` (canonical) |
+| Consumer authorization (allowlist, generations, TTL, restart baseline) | `eventbus_07` (canonical), `eventbus_12`, `eventbus_02` |
 | Capacity and readiness signals | `eventbus_10`, `eventbus_07` |
 | Replay endpoint | `eventbus_11` |
 | ACK / NACK endpoints and state transitions | `eventbus_12` |

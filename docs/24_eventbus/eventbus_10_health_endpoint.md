@@ -47,6 +47,16 @@ Same as success response, but with `status: "degraded"` and non-empty `degraded_
 
 HTTP 503 is returned for any degraded reason, including the capacity-only reasons (`subscribers_at_capacity`, `lock_wait_high`, `query_duration_high`, `slow_consumers_detected`, `broker_queue_backlog_high`) and the warning-level capacity/retention signals listed under "Retention and Capacity Signals". A 503 whose reasons are all capacity-only or warning-level signals still has `liveness` and `readiness` true, so it satisfies the deployment readiness gate; `db_unavailable`, `dlq_task_stopped`, and `authz_sweep_task_stopped` do not.
 
+### DLQ cycle signals
+
+The background DLQ task runs one cycle per interval: the orphan sweep, the outbox generation pass, and the reconciliation pass (`_dlq_loop` in `scripts/eventbus/app.py`). `/health` reports only the following, and everything else is written to the log:
+
+| Item | Where | Meaning |
+|---|---|---|
+| `last_dlq_sweep.result` / `time` | `/health` | Outcome of the whole cycle: `failed` only when the cycle raised a database or file-system error, `ok` otherwise; `not_run` until the first cycle after a start. A failure of one event's artifact generation is isolated, recorded on its outbox row, and does not make the cycle `failed`. |
+| `terminal_failed_outbox` | `/health` | Count of `dlq_outbox` rows in terminal `failed` status. |
+| orphans swept, outbox processed/generated/failed, reconciliation counts (`rebuilt`, `failed`, `orphans`, `interrupted_tmp`, `mismatch`) | log only (WARNING when non-zero) | Not exposed by `/health` or any endpoint. |
+
 ### Possible Degraded Reasons
 
 | Reason | Description |
@@ -77,7 +87,7 @@ The response includes two boolean health-tier fields:
 
 | Field | Meaning |
 |-------|---------|
-| `liveness` | The DLQ sweep task and the authorization sweep task are both running (EventBus-specific; not the MCP server process-state flag described in [mcp_02_02](mcp_02_02_startup-modes-and-health.md)). The retention task state is reported separately by `retention_task` and never flips liveness |
+| `liveness` | The DLQ sweep task and the authorization sweep task are both running (EventBus-specific; not the MCP server process-state flag described in [mcp_02_02](../22_mcp/mcp_02_02_startup-modes-and-health.md)). The retention task state is reported separately by `retention_task` and never flips liveness |
 | `readiness` | The database is connectable (`check_db`) and no capacity/retention signal is at critical level |
 
 `dlq_outbox_failed`, `dlq_sweep_failing`, and `authz_sweep_failing` are real failures: each returns HTTP 503 like every other degraded reason, but none changes `liveness` or `readiness`, so the readiness gate below still holds. They are not capacity-only reasons; they indicate stuck failed DLQ artifacts or a repeatedly failing sweep. A `null` `terminal_failed_outbox` adds no outbox reason; database connectivity is reported separately by `db_unavailable`.

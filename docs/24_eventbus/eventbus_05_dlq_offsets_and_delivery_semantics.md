@@ -90,7 +90,7 @@ The `seq` field is globally monotonic across all topics. Each event is assigned 
 
 ### Duplicate NACK Behavior
 
-`nack_event` is idempotent per delivery attempt: a NACK that repeats that consumer's stored `consumer_delivery.consumer_last_nack_attempt` (the same delivery attempt) is a no-op and does not increment the consumer's failure count. Only a NACK for a new delivery attempt increments it.
+`nack_event` is idempotent per delivery attempt: a NACK that repeats that consumer's stored `consumer_delivery.consumer_last_nack_attempt` (the same delivery attempt) is a no-op and does not increment the consumer's failure count. Only the most recent key per `(consumer_id, event_id)` is stored, so a NACK carrying any other key counts as a new attempt (see `eventbus_12_ack_nack_endpoints.md`).
 
 ### NACK followed by ACK
 
@@ -116,23 +116,11 @@ Offsets advance ONLY when a consumer explicitly calls `POST /events/{event_id}/a
 
 ### Resume Behavior
 
-Reconnecting with a `consumer_id` resumes from the computed resume position described in Monotonicity Guarantee (`lowest_unacked_seq` when an unacked event exists at or below the stored offset, otherwise `stored_offset + 1`). The first event delivered on reconnect is exactly that position. If no offsets have been acknowledged, it starts from `seq=0`. It is also possible to start from a specific position using `since_seq=N`.
+Reconnecting with a `consumer_id` resumes from the computed resume position described in Monotonicity Guarantee (`lowest_unacked_seq` when an unacked event exists at or below the stored offset, otherwise `stored_offset + 1`). The first event delivered on reconnect is exactly that position. If the consumer has no stored offset, the resume position does not apply and the start position falls through to `Last-Event-ID` or the beginning of the retained history. A start from a specific position uses `since_seq=N` with `N > 0`. The complete start-position rule, including how `since_seq=0` is treated, is defined in [Subscribe Start Position](eventbus_03_dlq_operations.md#subscribe-start-position).
 
 ## Replay Semantics
 
-### since_seq Precedence
-
-When `since_seq=N` is provided, the replay operation returns events where `seq > N` in ascending order of `seq`. This takes precedence over any consumer offset.
-
-On `/replay`, `since_seq=0` means the earliest retained event. A start position before `earliest_available_seq` fails with HTTP 410 `replay_position_expired` and no consumer offset is advanced; this also applies to a `/subscribe` resume, enforced by `scripts/eventbus/replay_route.py` and `scripts/eventbus/subscribe_route.py`. The `/subscribe` start-position order above is unchanged.
-
-### Consumer Offset Precedence
-
-When no `since_seq` is provided but a `consumer_id` is provided, the replay operation resumes from the computed resume position (see Resume Behavior), which is the first event delivered.
-
-### Last-Event-ID Precedence
-
-When a `Last-Event-ID` header is provided, the replay operation uses it as a fallback for `EventSource`-based clients. The precedence order is: `since_seq` > consumer offset > `Last-Event-ID`. A `Last-Event-ID` of `L` resumes with event `L+1`.
+`since_seq` is an exclusive cursor: `since_seq=N` returns events with `seq > N` in ascending order of `seq`. On `/subscribe` a non-zero `since_seq` takes precedence over the consumer offset and `Last-Event-ID`; the full precedence and the `since_seq=0` rule are defined in [Subscribe Start Position](eventbus_03_dlq_operations.md#subscribe-start-position), and the replay floor with its boundary examples is defined in `eventbus_11_replay_endpoint.md`. This document does not restate them.
 
 ## Backpressure
 
@@ -174,9 +162,9 @@ See [Requeue (Redelivery)](#requeue-redelivery) for what a requeue does.
 
 ### Retention Model
 
-Retention is state-aware and bounded: no event is deleted because of its age alone (ADR-006 Decision Details 18 to 20). A dedicated maintenance task (`retention_loop` in `scripts/eventbus/retention.py`) runs on a schedule, and each cycle purges at most one Event: eligibility is the blocker set only — an unacknowledged active participant, a `pending` or `failed` `dlq_outbox` row, or a legal hold — and the Event leaves with its `consumer_delivery` and `dlq_outbox` rows in one transaction. No manual deletion procedure is supported.
+Retention is state-aware and bounded: no event is deleted because of its age alone (ADR-006 Decision Details 18 to 20). A dedicated maintenance task (`retention_loop` in `scripts/eventbus/retention.py`) runs on a schedule, and each cycle purges at most one Event: eligibility is the blocker set only, listed once in Purge Eligibility and Blockers below, and the Event leaves with its `consumer_delivery` and `dlq_outbox` rows in one transaction. No manual deletion procedure is supported.
 
-Retention participants are the consumers that take part in retention safety. Their persistent source of truth is the `retention_participants` table in `eventbus.sqlite` (a Consumer gains its row at its first successful ACK; the registry model was approved through AAL-042; see `eventbus_06_persistence_schema_and_replay.md`). Four sources are each insufficient alone to identify the complete participant set:
+Retention participants are the consumers that take part in retention safety. Their persistent source of truth is the `retention_participants` table in `eventbus.sqlite` (a Consumer gains its row at its first successful ACK; see `eventbus_06_persistence_schema_and_replay.md`). Four sources are each insufficient alone to identify the complete participant set:
 
 - Authorization TTL expiry removes a consumer's grant while the consumer may still exist.
 - Connected subscribers omit every consumer that is offline.
@@ -189,7 +177,11 @@ A consumer leaves the participant set only through explicit decommission.
 
 - An event is purge-eligible only when every active retention participant has acknowledged it or has been explicitly decommissioned.
 - Any age condition uses a timestamp generated by the EventBus, never the publisher-supplied `published_at`. The `events` table stores no EventBus-generated receive time, so no age criterion exists at all: eligibility is the blocker set only and candidates are ordered by `seq` ascending.
-- Purge is blocked by incomplete DLQ processing, a `dlq_outbox` row in `pending` or `failed` status, a legal hold, and requeue lineage that must be retained.
+- Purge blockers (this list is the canonical blocker set; `eventbus_06` and `eventbus_07` refer to it):
+  1. an `active` retention participant has not acknowledged the Event (`consumer_delivery.acked = 1` for that participant);
+  2. a `dlq_outbox` row for the Event is `pending` or `failed`;
+  3. the legal hold (`retention_state.legal_hold`) is set, which blocks every Event.
+- Requeue lineage and incomplete DLQ processing are approved blockers (ADR-006 Decision Detail 19). The implementation evaluates them only through blocker 2: an in-flight DLQ generation request is the only DLQ state that holds an Event. A `dlq_at` stamp alone is not a blocker, and no condition reads `redelivered_from`, so an original Event and its requeued descendant are each judged by the three conditions independently; the descendant's `redelivered_from` value may refer to an Event that has since been purged. The Eligibility SQL is `_ELIGIBLE_EVENT_SQL` in `scripts/eventbus/retention.py`.
 
 ### Purge Unit and Execution
 
@@ -200,10 +192,17 @@ A consumer leaves the participant set only through explicit decommission.
 
 ### DLQ Artifact and Archive Lifecycle
 
-- Active DLQ files in `{deadletter_dir}` and files under `{deadletter_dir}/requeued/` (written by a requeue, with a timestamp suffix) are derived artifacts that can be reconstructed from SQLite. Orphan, mismatched, and temporary files are reported by reconciliation and never deleted automatically (see `eventbus_03_dlq_operations.md`). Their bounded-growth rule is not yet defined.
+Implemented:
+
+- Active DLQ files in `{deadletter_dir}` are derived artifacts that can be reconstructed from SQLite. A requeue does not move or archive them. Orphan, mismatched, and temporary files are reported by reconciliation and never deleted automatically (see `eventbus_03_dlq_operations.md`).
 - `events.dlq_at` and `dlq_outbox` are the authoritative DLQ state. A `done` outbox row is the generation record and leaves with its event's purge unit; `pending` and `failed` rows are never deleted automatically.
-- `python -m eventbus.db_tools rotate` writes a verified archive of `eventbus.sqlite` through the SQLite backup API. Bounded growth of verified archives is required by generation, age, and total size, with a minimum number of verified recovery generations and protection of the latest verified recovery candidate. No retention logic and no values exist in `scripts/eventbus/` or `scripts/db/rotation.py`.
+- `python -m eventbus.db_tools rotate` writes a verified archive of `eventbus.sqlite` through the SQLite backup API.
 - Archive and deletion outcomes of the retention task are reported as the last retention result in the health endpoint (`eventbus_10_health_endpoint.md`); reconciliation outcomes are reported as its counts.
+
+Required but not implemented:
+
+- A bounded-growth rule for the dead-letter directory is not defined.
+- Bounded growth of verified archives is required by generation, age, and total size, with a minimum number of verified recovery generations and protection of the latest verified recovery candidate. No such logic and no values exist in `scripts/eventbus/` or `scripts/db/rotation.py`.
 
 ## Dead Letter Queue (DLQ)
 
@@ -213,8 +212,7 @@ See [Inline Promotion Path](#inline-promotion-path) and [Background Loop Promoti
 
 ### Promotion Process
 
-1. Atomic write of a JSON file to `{deadletter_dir}/{event_id}.json`.
-2. Setting the `dlq_at` timestamp in SQLite.
+Promotion is one SQLite transaction that sets `events.dlq_at` and inserts the `dlq_outbox` generation request; it writes no file. The JSON artifact is generated afterwards by the outbox worker. The success condition and the failure handling are defined in [DLQ Promotion Paths](eventbus_03_dlq_operations.md#dlq-promotion-paths).
 
 ### Failure Count Split
 
@@ -232,7 +230,7 @@ DLQ promotion is gated on the per-consumer `consumer_delivery_failure_count`. Pr
    - A fresh UUID v4 `event_id`
    - `redelivered_from` set to the original `event_id`
 
-The original row keeps its `dlq_at`, so only one requeue succeeds per original event; a second requeue returns HTTP 409. The requeue handler does not archive the DLQ JSON file and does not publish to `EventBroker`. Subscribers receive the new row through the existing `seq > since_seq` replay path in the subscribe endpoint. A successful requeue response carries `"delivery": "replay"`, which states that the requeued row reaches consumers through the replay path and is not pushed through `EventBroker`; see `eventbus_09_publish_durability.md`, section "Requeue Delivery Semantics".
+The original row keeps its `dlq_at`, so only one requeue succeeds per original event; a second requeue returns HTTP 409. The requeue handler changes only the database (one new `events` row): it leaves the DLQ JSON file in place, does not archive or move it, and does not publish to `EventBroker`. Subscribers receive the new row through the existing `seq > since_seq` replay path in the subscribe endpoint. A successful requeue response carries `"delivery": "replay"`, which states that the requeued row reaches consumers through the replay path and is not pushed through `EventBroker`; see `eventbus_09_publish_durability.md`, section "Requeue Delivery Semantics".
 
 ## Consumer Offset
 

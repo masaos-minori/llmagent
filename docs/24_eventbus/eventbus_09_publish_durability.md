@@ -67,8 +67,6 @@ No event replica exists, so recovery of event data means reading from SQLite (vi
 
 Requeue (`POST /dlq/{event_id}/requeue`) delivers events through **consumer replay** via the lineage model (`redeliver_event`). It does NOT call `broker.publish()` — the requeued event is inserted into SQLite and becomes available for consumers to pick up via `/subscribe` with `since_seq`. The response includes `"delivery": "replay"` to make this unambiguous to operators.
 
-If immediate broker notification on requeue is required, this would be a separate change (UNK-01 owner decision).
-
 ## Metrics
 
 The failure counters (`eventbus_broker_notify_failure_total`, `eventbus_broker_publish_failure_total`, `eventbus_dlq_file_write_failure_total`) and `eventbus_slow_consumer_current` are registered in-process only; the service exposes no scrape endpoint and `/health` does not report them.

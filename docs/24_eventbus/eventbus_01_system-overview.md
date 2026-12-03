@@ -26,7 +26,7 @@ The Event Bus provides an internal publish/subscribe infrastructure for LLM agen
 
 > **Note:** The Event Bus HTTP API is fully implemented as a standalone service and is operational.
 > The Agent runtime does not publish to or subscribe from the Event Bus. This documentation describes the Event Bus as an independent component.
-> The Event Bus is intentionally kept for a planned future integration; its producers and consumers are not yet defined (ADR-006, keep decision recorded 2026-11-09), and future clients use the Publisher/Consumer role model (`eventbus_02_api-reference-index.md`, ADR-013).
+> The Event Bus is intentionally kept for a planned future integration; its producers and consumers are not yet defined (ADR-006), and future clients use the Publisher/Consumer role model (`eventbus_02_api-reference-index.md`, ADR-013).
 
 ## Architecture
 

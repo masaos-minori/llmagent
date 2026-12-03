@@ -29,7 +29,7 @@ Requires `Bearer ${OPERATOR_TOKEN}` in the Authorization header.
 
 | Parameter | Required | Default | Constraints | Description |
 |-----------|----------|---------|-------------|-------------|
-| `since_seq` | No | `0` | `>= 0` | Replay events with `seq` greater than this value (exclusive); `0` replays from the earliest retained event |
+| `since_seq` | No | `0` | `>= 0` | Replay events with `seq` greater than this value (exclusive). `0` starts from the beginning only while no purge has advanced the replay floor; otherwise it is an expired position (HTTP 410, see Retained History and Expired Positions) |
 | `format` | No | `sse` | `sse`, `json` | Response format: SSE stream or JSON |
 | `limit` | No | route default | bounded (see route definition) | Maximum number of events to return |
 | `offset` | No | `0` | `>= 0` | Offset into the event set for pagination |
@@ -65,9 +65,33 @@ When no events exist after `since_seq`, the JSON response has `total: 0` and an 
 
 ## Retained History and Expired Positions
 
-`earliest_available_seq` is the lowest `seq` still retained and `latest_available_seq` is the highest (`get_latest_available_seq` in `scripts/eventbus/retention.py`, reported through the `/health` `retention` snapshot); the event store keeps only the retained history (ADR-006). A `since_seq` before `earliest_available_seq` fails with HTTP 410 and the error code `replay_position_expired`. It is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. `/replay` advances no consumer offset, so nothing is advanced to the retention floor. The same rule applies to a `/subscribe` resume (see `eventbus_03_dlq_operations.md`).
+This section is the canonical definition of the replay floor; other EventBus documents refer to it.
 
-The floor is enforced by both routes (`get_earliest_available_seq` in `scripts/eventbus/retention.py`, read in `replay_route.py` and `subscribe_route.py`): `/replay` compares the request `since_seq` with the floor, and `/subscribe` compares the resolved start position (`since_seq + 1`, the stored resume position itself, or `Last-Event-ID + 1`). The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole 410 response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. A Consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`: positions at or above it behave exactly as before, and the oldest retained Event is reachable through a `/subscribe` start position equal to the floor.
+`earliest_available_seq` is the persisted replay floor (`retention_state.earliest_available_seq`, default `0` when no purge has ever run). Every `seq` below the floor has been purged; the floor is the lowest `seq` that can still be retained, and an event with `seq` equal to the floor exists only if it was never purged. A purge advances the floor to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a retained event is gone. `latest_available_seq` is the highest `seq` in `events` (`get_latest_available_seq` in `scripts/eventbus/retention.py`); both values are reported through the `/health` `retention` snapshot.
+
+The floor is enforced by both routes (`get_earliest_available_seq`, read in `replay_route.py` and `subscribe_route.py`). The two routes compare different values, because `since_seq` is an exclusive cursor:
+
+| Route | Compared value | HTTP 410 `replay_position_expired` when |
+|---|---|---|
+| `GET /replay` | the request cursor `since_seq` | `since_seq < earliest_available_seq` |
+| `GET /subscribe` | the resolved start position, the first event the subscription would deliver (`since_seq + 1`, the stored resume position itself, or `Last-Event-ID + 1`) | `start position < earliest_available_seq` |
+
+Boundary examples with `earliest_available_seq = 100`:
+
+| Request | Result |
+|---|---|
+| `/replay?since_seq=0` | 410 (`requested_seq` 0) |
+| `/replay?since_seq=99` | 410, although `seq` 100 may be retained |
+| `/replay?since_seq=100` | 200, events with `seq > 100`; the event with `seq` 100 is not returned |
+| `/subscribe?since_seq=98` | 410 (start position 99) |
+| `/subscribe?since_seq=99` | delivers from `seq` 100 (start position 100 equals the floor) |
+| `/subscribe` with a stored resume position of 100 | delivers from `seq` 100 |
+| `/subscribe?since_seq=0`, no `consumer_id` offset, floor 100 | 410 (start position 1) |
+| any request while the floor is `0` | no position is expired |
+
+Consequently the event at exactly the floor can be reached through `/subscribe` but not through `/replay`, whose smallest accepted cursor is the floor itself. A literal `since_seq=0` is accepted on `/replay` only while the floor is `0`; on `/subscribe` it starts at `seq` 1 (unless a resume position or `Last-Event-ID` applies) and is accepted only while the floor is at most 1.
+
+A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
 
 ## Ordering and Consistency
 

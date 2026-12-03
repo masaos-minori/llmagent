@@ -83,7 +83,17 @@ Before deploying a publisher or consumer process, confirm that the token it is c
 
 Startup fails if the configuration file contains any key not defined in `EventBusConfig`.
 
-### Authorization TTL Expiry Sweep
+### Consumer Authorization
+
+This section is the canonical definition of consumer authorization; other EventBus documents refer to it.
+
+- **Subjects and allowlist.** `/subscribe`, `/events/{event_id}/ack`, and `/nack` admit only a CONSUMER-role token (`consumer_token`) whose authorizations cover the presented `consumer_id` and each requested topic; any other caller is rejected with HTTP 403. The allowlist is `consumer_authorization` (`consumer_id` -> topics) in `config/eventbus.toml` and applies to the CONSUMER-role token only. Startup rejects a `consumer_token` when `consumer_authorization` is absent (fail-closed); an empty mapping resolves to deny-all. `auth_token` and `admin_token` hold no CONSUMER role and are rejected on these routes; there is no bypass.
+- **ACK and NACK.** The pair (`consumer_id`, topic of the event) is authorized before any delivery write (`authorize_event_pair` in `scripts/eventbus/ack_route.py`). For an event that does not exist the check uses `consumer_id` alone, so an ungranted consumer receives 403 and a granted one receives 404. The status table is in `eventbus_12_ack_nack_endpoints.md`. A `/subscribe` request without `topic` is narrowed to the granted topics.
+- **Generations.** One immutable authorization generation is in force at a time. Every effective update publishes the next generation; a failed build publishes nothing and the previous generation stays in force.
+- **Updates.** `POST /admin/topics/authorization` (ADMIN role) requires `consumer_authorization` and `expected_generation`; the optional `ttl_seconds` (0 < value <= `authz_max_ttl_seconds`) is validated before `expected_generation` is compared, so an invalid TTL is HTTP 422 even when the generation is stale. A stale `expected_generation`, or an update that loses a publish race, returns HTTP 409 `generation_conflict` and changes nothing. Updates are runtime-only and never persisted.
+- **Expiry and restart.** TTL expiry and the restart baseline are defined below.
+
+#### Authorization TTL Expiry Sweep
 
 Temporary authorization grants expire on their own; no operator action is required.
 
@@ -93,7 +103,7 @@ Temporary authorization grants expire on their own; no operator action is requir
 - A concurrent admin update that bumps the generation while a sweep cycle is building makes that cycle abort; the sweep retries on the next interval. No authorization state is lost and nothing is published twice.
 - `ttl_sweep` and `startup` are non-route internal identifiers for the sweep loop and the startup baseline; every other audit record carries one of the registered path templates as its `route` value (`/health`, `/publish`, `/subscribe`, `/replay`, `/dlq`, `/dlq/{event_id}/requeue`, `/events/{event_id}/ack`, `/nack`, `/admin/topics/authorization`).
 
-### Restart and Authorization Baseline
+#### Restart and Authorization Baseline
 
 - Runtime authorization overrides (admin updates and their TTL grants) are never persisted. After a restart the authorization map is exactly the configured baseline from `config/eventbus.toml`.
 - Each startup publishes the baseline generation (generation 0; generation numbering restarts from the baseline after a restart — numbers are not carried over) and emits one `log_privileged_action` audit record with `consumer_id="system"`, `route="startup"`, `target="authz_baseline"`, whose `detail` carries the loaded baseline hash. This record is a startup baseline marker, not a security event.
@@ -136,11 +146,14 @@ The shipped `config/eventbus.toml` stores the shared control-plane credential as
 
 ## Health Endpoint Semantics
 
-HTTP 200 = `ok`, otherwise = HTTP 503 + `status: "degraded"` + component details. An `unhealthy` state does not exist.
+HTTP 200 = `ok`, otherwise = HTTP 503 + `status: "degraded"` + component details. An `unhealthy` state does not exist. A 503 indicates a degraded state, not a process shutdown.
 
-**A 503 status indicates a degraded state, not a process shutdown.**
+The two consumers of `/health` use different signals:
 
-**Monitoring should be based on HTTP status codes.** When degraded, check the `degraded_reasons` field (e.g., DB connection failure, DLQ task stopped, queue backlog, slow consumers, etc.). See Delivery Operations below for the specific field thresholds that drive a `degraded` slow-consumer state.
+- **Monitoring and alerting** use the HTTP status as the degraded indicator and `degraded_reasons` to find the cause. A 503 whose reasons are only capacity-level or warning-level signals is an alert, not a stop condition: the service still serves requests.
+- **The deployment gate** (`deploy/setup_services.sh`) does not use the HTTP status. It requires the body fields `liveness` and `readiness` both to be true. A 503 with both true passes the gate; `db_unavailable`, `dlq_task_stopped`, `authz_sweep_task_stopped`, and the critical capacity and retention levels set one of them to false.
+
+The definition of each reason, tier, and signal level is in `eventbus_10_health_endpoint.md`; do not treat a 503 alone as a failed start.
 
 ---
 
@@ -203,11 +216,11 @@ Promotion is DB-only: neither inline `/nack` processing nor the background sweep
 
 ### Requeue
 
-`POST /dlq/{event_id}/requeue` uses the lineage model: it inserts a new event row (`redelivered_from` set to the original); the original row's `dlq_at` is preserved. See `eventbus_05_dlq_offsets_and_delivery_semantics.md` (Requeue (Redelivery)).
+`POST /dlq/{event_id}/requeue` uses the lineage model: it inserts a new event row (`redelivered_from` set to the original); the original row's `dlq_at` is preserved, and the original DLQ JSON file stays in place. See `eventbus_04_dlq_endpoint.md` (Requeue effects).
 
 ### Monitoring
 
-Sweep results are recorded in the logs but are not exposed via the health endpoint. The size of the dead-letter directory is one of the capacity measurements listed under Retention and Capacity Operations.
+Sweep and outbox state is reported by `/health`: `last_dlq_sweep` (`ok`, `failed`, or `not_run`, with its time), `terminal_failed_outbox`, and the degraded reasons `dlq_task_stopped`, `dlq_sweep_failing`, and `dlq_outbox_failed` (see `eventbus_10_health_endpoint.md`). The orphan count of a sweep is written to the log only. The size of the dead-letter directory is one of the capacity measurements listed under Retention and Capacity Operations.
 
 ## Retention and Capacity Operations
 
@@ -219,7 +232,7 @@ Retention runs as a dedicated maintenance task (`retention_loop` in `scripts/eve
 
 ### Enabling retention on an existing deployment
 
-The current `schema.sql` includes the retention tables, which changes the canonical shape checked by the shared fingerprint. `open_db()` at service startup refuses an existing `eventbus.sqlite` created without them, leaving the file untouched. The operator archives the refused database, removes or renames it, and recreates it from the current schema (`deploy/init_db.sh`; Recreate procedure in `eventbus_06_persistence_schema_and_replay.md`; the archive-and-recreate runbook in `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` section 8e), keeping `retention_enabled` false until the maintenance window is planned. Reverting the code while keeping a recreated database leaves the old fingerprint, so the archived pre-change database is the restore point.
+The current `schema.sql` includes the retention tables, which changes the canonical shape checked by the shared fingerprint. `open_db()` at service startup refuses an existing `eventbus.sqlite` created without them, leaving the file untouched. The operator archives the refused database, removes or renames it, and recreates it from the current schema (`python -m eventbus.db_tools ensure`; Recreate procedure in `eventbus_06_persistence_schema_and_replay.md`), keeping `retention_enabled` false until the maintenance window is planned. The archived original database is the restore point.
 
 ### Capacity Measurements
 
@@ -227,39 +240,25 @@ The measurements are the size of `eventbus.sqlite`, the size of its WAL file, th
 
 ### Backup and Archive Retention
 
-`python -m eventbus.db_tools rotate` writes a verified archive of `eventbus.sqlite` through the SQLite backup API, which is the supported way to take a consistent copy while the database is in use. Verified archives need a bounded-growth rule by generation, age, and total size, with a minimum number of verified recovery generations kept and the latest verified recovery candidate protected from cleanup. No such rule or values exist yet, and no retention logic exists in `scripts/eventbus/` or `scripts/db/rotation.py`.
+Implemented: `python -m eventbus.db_tools rotate` writes a verified archive of `eventbus.sqlite` through the SQLite backup API, which is the supported way to take a consistent copy while the database is in use; `verify` checks integrity and the canonical shape.
+
+Required but not implemented: a bounded-growth rule for verified archives by generation, age, and total size, with a minimum number of verified recovery generations kept and the latest verified recovery candidate protected from cleanup (see `eventbus_05_dlq_offsets_and_delivery_semantics.md`, DLQ Artifact and Archive Lifecycle). No such rule or values exist, and no retention logic exists in `scripts/eventbus/` or `scripts/db/rotation.py`.
 
 ### WAL Checkpoint
 
-A WAL checkpoint is specified to run around retention work and at shutdown so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). This is not implemented: no checkpoint code ships with the retention task, and no checkpoint runs around a purge cycle.
+Required but not implemented: a WAL checkpoint around retention work and at shutdown, so that the WAL file does not hold purged data and the database size reflects the retained history (ADR-008 WAL requirement). No checkpoint code ships with the retention task or the shutdown sequence. The only checkpoint in the documented procedures is the manual `PRAGMA wal_checkpoint(TRUNCATE)` of the controlled restart in `eventbus_06_persistence_schema_and_replay.md`.
 
 ## Shutdown
 
-`lifespan()` delegates the shared-connection shutdown to one helper shared with the
-test suite, so production and tests run the same sequence:
+`lifespan()` delegates shutdown to `_shutdown_lifespan()` in `scripts/eventbus/app.py`, which the test suite also calls, so production and tests run the same sequence:
 
-1. Stop scheduling new DLQ sweep cycles once shutdown begins.
-2. Await the in-flight `_dlq_loop` sweep (its worker thread keeps running after
-   task cancellation, so the close is serialized behind it).
-3. Serialize behind any worker holding the lock by acquiring `get_db_lock()`
-   (`_db_lock`) before the connection is touched.
-4. Close the connection, then clear the shared connection reference so a later
-   lookup raises its explicit not-initialized error.
+1. Set the shutdown flag. From this point `run_with_db_lock()` refuses new database work, including from a worker that was admitted earlier but acquires the lock afterwards (it exits with the shutdown error and runs no SQL).
+2. Cancel and await the DLQ sweep task, the authorization sweep task, and the retention task. A sweep already running on its worker thread is not interrupted by the cancellation. The retention task stops between cycles, and a purge unit commits in one transaction, so a purge is never left half deleted.
+3. Shut down the broker.
+4. Acquire the database lock (`get_db_lock()`) within `_SHUTDOWN_DB_LOCK_TIMEOUT_SECONDS` (5.0 s). The lock is held by any worker still running SQL, so acquiring it proves that none remains.
+5. Close the shared connection, clear the shared connection reference so a later lookup raises its not-initialized error, and release the lock.
 
-A worker that was admitted before shutdown but acquires the lock after the shutdown
-flag is set exits with the shutdown error and runs no SQL.
-
-The retention task stops between cycles when shutdown begins (`_stop_task` on `app.state.retention_task` in `lifespan()`), and a purge unit commits in a single transaction, so a purge is never left half deleted.
-
-**Connection-ownership rule:** the shared SQLite connection is never closed while any
-worker — the DLQ sweep thread, a route-handler worker thread, or an SSE task — may
-still execute SQL against it. This is the invariant recorded in
-`adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`.
-
-**Bounded shutdown:** step 3 is bounded by `_SHUTDOWN_DB_LOCK_TIMEOUT_SECONDS`
-(currently 5.0 s). If exclusive ownership cannot be proven within the bound, shutdown
-raises instead of closing (refuse-to-close); there is no close-on-timeout fallback.
-The bound must stay compatible with the process-manager stop timeout.
+**Connection-ownership rule:** the shared SQLite connection (`app.state.db`, opened by `open_db()`) is never closed while any worker — a sweep thread, a route-handler worker thread, or an SSE task — may still execute SQL against it. If the lock cannot be acquired within the bound, shutdown raises and does not close the connection (refuse-to-close); there is no close-on-timeout fallback. The bound must stay compatible with the process-manager stop timeout. The rule is recorded in `adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md`. The operator tools (`eventbus.db_tools`) open their own connections and are not part of this sequence.
 
 ## Validation
 

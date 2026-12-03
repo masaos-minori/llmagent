@@ -68,14 +68,11 @@ A hybrid model combining replay and push, streaming events to the caller.
 
 **SSE Event IDs:** Each event frame includes `id:<seq>` where `seq` is the monotonic sequence number. This enables `EventSource`-based clients to auto-reconnect by sending the `Last-Event-ID` header.
 
-**Reconnection with `Last-Event-ID`:** Clients can send the `HTTP Last-Event-ID` header with a sequence number to resume from that point. Precedence for determining where replay starts:
-1. `since_seq` query parameter (highest priority): replay starts with the first event whose `seq` is greater than the value
-2. Resume position computed from the persisted consumer offset and the consumer's unacked events (from `consumer_id`; see the resume rules in `eventbus_05_dlq_offsets_and_delivery_semantics.md`): the first event delivered is exactly the resume position
-3. `Last-Event-ID` header value + 1 (lowest — fallback for `EventSource` clients): a header value of `L` resumes with event `L+1`
+**Reconnection with `Last-Event-ID`:** `EventSource` clients resume by sending the `Last-Event-ID` header. The start position of a subscription is resolved by one rule, defined in [Subscribe Start Position](#subscribe-start-position): a non-zero `since_seq` first, then the resume position of the `consumer_id`, then `Last-Event-ID`, then the beginning of the retained history.
 
 If `Last-Event-ID` exceeds the current max seq in SQLite, the server returns HTTP 412 Precondition Failed with the current max seq in the response body.
 
-If the resolved start position is before `earliest_available_seq`, the server returns HTTP 410 with the error code `replay_position_expired` and advances no consumer offset (ADR-006 INV-20); see `eventbus_05_dlq_offsets_and_delivery_semantics.md` and `eventbus_11_replay_endpoint.md`.
+If the resolved start position (the first event the subscription would deliver) is before `earliest_available_seq`, the server returns HTTP 410 with the error code `replay_position_expired` and advances no consumer offset (ADR-006 INV-20). The floor rules and boundary examples are in `eventbus_11_replay_endpoint.md`.
 
 **Phase 1 — Replay**: Upon connection, events matching the topic filter that follow the starting position are retrieved from SQLite in batches (`replay_batch_size`), each batch continuing after the last event sent until a batch shorter than `replay_batch_size` ends the phase, and output as `id:<seq>\ndata: {...}\n\n` SSE frames.
 
@@ -91,23 +88,33 @@ If the resolved start position is before `earliest_available_seq`, the server re
 
 **Idle Timeout:** A connection that receives no events within `sse_idle_timeout` is closed by the server.
 
-### `since_seq`/Offset Precedence Rules
+### Subscribe Start Position
 
-The exact logic in the `subscribe()` function in `scripts/eventbus/subscribe_route.py` is as follows:
+This section is the canonical definition of where a subscription starts. The logic is the `subscribe()` function in `scripts/eventbus/subscribe_route.py`:
 
 ```
-after_seq = since_seq            # replay delivers events with seq > after_seq
+after_seq = since_seq                       # replay delivers events with seq > after_seq
 if consumer_id and after_seq == 0:
-    after_seq = get_resume_position(db, consumer_id) - 1   # when a resume position exists
+    resume = get_resume_position(db, consumer_id)
+    if resume > 0:
+        after_seq = resume - 1              # the first event delivered is exactly `resume`
+if after_seq == 0 and last_event_id is not None:
+    after_seq = last_event_id               # Last-Event-ID L resumes with event L + 1
+start_position = after_seq + 1              # compared with the replay floor
 ```
 
-Rule: An explicit `since_seq=0` and an omitted `since_seq` (defaults to 0 via `Query(default=0)` declaration) are indistinguishable when a `consumer_id` is provided. Both resolve to "read from the computed resume position" (the lowest unacked `seq` at or below the stored offset, otherwise the stored offset plus one). Clients wanting to perform a full replay while providing a `consumer_id` cannot currently express this intent.
+| Input | Start position (first event delivered) |
+|---|---|
+| `since_seq = N`, `N > 0` | `N + 1`; the consumer offset and `Last-Event-ID` are ignored |
+| `since_seq` omitted or `0`, `consumer_id` with a stored offset | the resume position (see Offset Semantics in `eventbus_05_dlq_offsets_and_delivery_semantics.md`) |
+| `since_seq` omitted or `0`, no stored offset, `Last-Event-ID = L` | `L + 1` |
+| `since_seq` omitted or `0`, no stored offset, no header | `1` (the beginning of the retained history) |
+
+An explicit `since_seq=0` and an omitted `since_seq` (default `0` through `Query(default=0)`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
 
 ### Consumer Identity Authorization
 
-`consumer_id` is validated against the caller's token before `/subscribe`, `/events/{event_id}/ack`, and `/nack` accept it: a request is rejected (HTTP 403) unless the token is a CONSUMER-role token with explicit authorizations covering the presented `consumer_id` and topics.
-
-The allowlist comes from `consumer_authorization` in `config/eventbus.toml`, and applies to the CONSUMER-role token only. Startup rejects a `consumer_token` when `consumer_authorization` is absent (fail-closed). An empty `consumer_authorization` mapping resolves to deny-all, so a `consumer_token` with an empty mapping rejects every `consumer_id`. The shared `auth_token` and the `admin_token` hold no CONSUMER role, so they are rejected (HTTP 403) on these routes; there is no bypass.
+`/subscribe`, `/events/{event_id}/ack`, and `/nack` accept a `consumer_id` only from a CONSUMER-role token whose authorizations cover that `consumer_id` and the requested topics; otherwise the request is rejected with HTTP 403. The authorization contract (allowlist source, generations, TTL, sweep, restart baseline) is defined once in [Consumer Authorization](eventbus_07_configuration-and-operations.md#consumer-authorization) of `eventbus_07_configuration-and-operations.md`.
 
 ---
 
@@ -121,6 +128,8 @@ DLQ promotion occurs via two independent paths that share one underlying promoti
 Both paths call the same shared promotion routine: it sets `dlq_at` in SQLite and records a durable DLQ artifact generation request in the DLQ outbox in the same committed transaction, so a promoted event's DLQ state does not differ by path. The JSON artifact itself is generated afterwards by the background outbox worker.
 
 **Authority model**: SQLite `events.dlq_at` is the authoritative DLQ state. A committed DLQ state always implies a durable generation request committed with it in the same transaction. The JSON file in the dead-letter directory is a derived artifact: it is generated by the background outbox worker after the commit, and the commit never depends on the file write succeeding.
+
+**Promotion success condition**: promotion succeeds when the single SQLite transaction that stamps `dlq_at` and inserts the `dlq_outbox` row commits (`promote_single()` and the sweep in `scripts/eventbus/dlq.py`); no JSON file is written before, during, or as a condition of that commit. This is the canonical definition of the promotion order.
 
 **Failed inline promotion**: `POST /nack` commits the NACK before attempting promotion. Promotion performs no file I/O, so there is no file-write failure to defer. A promotion interrupted between the NACK commit and the promotion transaction is repaired by the background sweep. A DLQ artifact generation failure is recorded durably on the outbox row (attempt count, last error, next scheduled attempt) and metered; the fail-closed guarantee is the persisted failure record, not file-write ordering (see [Outbox generation and retry](#outbox-generation-and-retry)).
 
@@ -144,27 +153,27 @@ Alongside the sweep, the background loop runs a scheduled reconciliation pass th
 
 ### Orphan Files (file exists, `dlq_at IS NULL`)
 
-Normally self-healed by the sweep. Reconciliation counts DLQ files that have no promoted SQLite row as `orphans` in its report. If the sweep cannot promote (e.g. the file is corrupt), list remaining orphans and promote-or-delete them per policy.
+Normally self-healed by the sweep. Reconciliation counts DLQ files that have no promoted SQLite row as `orphans` in its log line. If the sweep cannot promote (e.g. the file is corrupt), list remaining orphans and promote-or-delete them per policy.
 
 ### Missing Files (row has `dlq_at IS NOT NULL`, `{event_id}.json` absent)
 
-The background reconciliation rebuilds the lost file from the SQLite row, which is the authoritative DLQ source (see Authority model above). Rebuild reads the event row (`event_id`, `topic`, `payload`, `producer`, `published_at`) and writes the record as a derived artifact; it does not change the DLQ state, which is already committed. SQLite is the only rebuild source; if the SQLite row is itself absent, quarantine the event per policy. Reconciliation runs on a schedule and retries a transient write failure on the next pass. {defer operator-command sentence until UNK-01}
+The background reconciliation rebuilds the lost file from the SQLite row, which is the authoritative DLQ source (see Authority model above). Rebuild reads the event row (`event_id`, `topic`, `payload`, `producer`, `published_at`) and writes the record as a derived artifact; it does not change the DLQ state, which is already committed. SQLite is the only rebuild source; if the SQLite row is itself absent, quarantine the event per policy. Reconciliation runs on a schedule and retries a transient write failure on the next pass.
 
 ### Interrupted Temp Files (leftover `.dlq_tmp_*`)
 
-An interrupted artifact write can leave a hidden `.dlq_tmp_*` file next to the target. Reconciliation counts these as `interrupted_tmp` in its report and does not delete or trust them; the missing final artifact is rebuilt from the SQLite row, and the outbox row for the event retries generation on its next scheduled attempt.
+An interrupted artifact write can leave a hidden `.dlq_tmp_*` file next to the target. Reconciliation counts these as `interrupted_tmp` in its log line and does not delete or trust them; the missing final artifact is rebuilt from the SQLite row, and the outbox row for the event retries generation on its next scheduled attempt.
 
 ### Content Mismatch (file exists but differs from the SQLite row)
 
-Reconciliation compares each DLQ file's fields against its authoritative SQLite row and counts differences as `mismatch` in its report. A mismatching file is never silently overwritten; review it per policy.
+Reconciliation compares each DLQ file's fields against its authoritative SQLite row and counts differences as `mismatch` in its log line. A mismatching file is never silently overwritten; review it per policy.
 
 ### Corrupt Files (`{event_id}.json` present but unparseable JSON)
 
 Quarantine the file (rename to `*.corrupt`) and flag for manual review. Do not silently rewrite it.
 
-**Artifact lifecycle and recorded outcomes**: DLQ JSON files, including the files moved to `{deadletter_dir}/requeued/` by a requeue, are derived artifacts that can be reconstructed from SQLite; `events.dlq_at` and the `dlq_outbox` table are the authoritative DLQ state. A `dlq_outbox` row in `pending` or `failed` status is never deleted automatically. Reconciliation records its outcomes as the counts `orphans`, `mismatch`, and `interrupted_tmp` in its report and by quarantining a corrupt file as `*.corrupt`; it deletes no derived artifact automatically.
+**Artifact lifecycle and recorded outcomes**: DLQ JSON files are derived artifacts that can be reconstructed from SQLite, and a requeue leaves the original file in place (see `eventbus_04_dlq_endpoint.md`); `events.dlq_at` and the `dlq_outbox` table are the authoritative DLQ state. A `dlq_outbox` row in `pending` or `failed` status is never deleted automatically. Reconciliation records its outcomes as the counts `orphans`, `mismatch`, and `interrupted_tmp` in the log line of its pass (not in `/health`) and by quarantining a corrupt file as `*.corrupt`; it deletes no derived artifact automatically.
 
-**Scope boundary**: Reconciliation preserves the committed-first durability order (SQLite DLQ state plus its durable generation request) and does not alter the requeue transaction (H-01) or the readiness/integrity definition (H-03).
+**Scope boundary**: Reconciliation preserves the committed-first durability order (SQLite DLQ state plus its durable generation request) and does not alter the requeue transaction or the readiness definition.
 
 ---
 

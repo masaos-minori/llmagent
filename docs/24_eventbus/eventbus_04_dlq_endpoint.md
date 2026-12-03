@@ -45,7 +45,13 @@ This operation creates a new event row with `redelivered_from` pointing to the o
 
 ### Success Response
 
-HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `new_seq` of the newly inserted row.
+HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `new_seq` of the newly inserted row, and `"delivery": "replay"`.
+
+### Requeue effects
+
+- Database: one new `events` row is inserted (fresh `event_id`, copied `topic`, `payload`, and `producer`, a new `published_at`, `redelivered_from` set to the original `event_id`); the original row, including its `dlq_at`, is unchanged.
+- Broker: no notification. The requeued row reaches consumers through the replay path of `/subscribe`; see `eventbus_09_publish_durability.md`.
+- Files: the original DLQ JSON file is left in place. No requeue code path moves or archives it (`archive_dlq_record()` in `scripts/eventbus/dlq.py` has no caller outside tests), so `{deadletter_dir}/requeued/` is never written by the service.
 
 ### Error Responses
 
