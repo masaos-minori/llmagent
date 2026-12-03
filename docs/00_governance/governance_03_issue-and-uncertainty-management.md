@@ -291,6 +291,26 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** Maintainer decides whether Decision 1 and Decision 10 are amended to name the catalog exception or the reader is brought under `ConfigLoader`; then this entry is removed.
 - **Resolution Target:** the exception is approved and documented, and the single-reader contract is either tested or this entry is closed
 
+#### SHARED-009
+
+- **ID:** SHARED-009
+- **Title:** The Audit Writer and `audit.sqlite` are not implemented
+- **Status**: open
+- **Severity:** Medium
+- **Area:** Shared/DB
+- **Type:** document-code-mismatch
+- **Source:** `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`
+- **Owner:** Repository owner
+- **First Found:** ADR-018 approval
+- **Target:** `docs/41_db/db_10_audit_store.md`
+- **Related:** None
+- **Summary:** ADR-018 requires one Audit Writer as the only writer of `audit.sqlite`.
+- **Current Description:** The approved decision set is design only.
+- **Observed Implementation:** Audit records are still JSON lines; no Writer or store exists.
+- **Impact:** Audit evidence stays in JSON lines.
+- **Recommended Action:** Implement it, then remove this entry.
+- **Resolution Target:** the Writer and store exist per ADR-018
+
 ## Part 2: Needs Confirmation Inventory
 
 ### Purpose
@@ -389,16 +409,16 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Source File:** `mcp_06_10_health-reasons-and-error-kinds.md`
 - **Section:** Audit Boundary And Query Delegation
 - **Line Number:** 231
-- **Question:** Whether the audit destination moves from the configured JSON-lines audit log to an `audit.sqlite` store, and which source then becomes the canonical audit query interface.
-- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved. Two decisions were recorded by task-level owner instruction on 2026-12-02: permission separation as convention plus the enforced no-SQL API, no OS-level prevention claim (option b); and fail-closed availability, so `READ` calls are rejected when the Writer is unavailable.
-- **Impact:** Until resolved, the health document delegates audit query guidance to `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface; a reader could otherwise treat an unapproved store as current behavior.
-- **Required Action:** The maintainer records the approval of the recorded decision set, tracked as `AAL-043`; the implementer writes no approval text. Re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
+- **Question:** Which source becomes the canonical audit query interface once audit data moves from the JSON-lines audit log to `audit.sqlite` (approved 2026-12-03).
+- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved. The permission convention and fail-closed availability decisions are recorded in ADR-018.
+- **Impact:** Until resolved, the health document delegates audit query guidance to `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface; a reader could otherwise treat a not-yet-implemented store as current behavior.
+- **Required Action:** Decide the audit query interface, then re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
 - **Status:** open
 - **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-02
+- **Last Reviewed:** 2026-12-03
 - **Priority:** Medium
 - **Related NC:** None
-- **Resolution Target:** the maintainer's approval recorded against `AAL-043` (Part 5)
+- **Resolution Target:** the audit query interface is decided and the delegated reference points at the approved schema
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict
@@ -667,15 +687,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** masaos-minori (repository owner)
 - **Date:** 2026-11-29
 - **Scope:** Decision Detail 18, the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22
-
-#### AAL-043
-
-- **ID:** AAL-043
-- **ADR:** ADR-008 and ADR-018
-- **Decision:** The audit-boundary decision set: ADR-008's seven-store wording and the `audit.sqlite` Recovery Policy Matrix column, and ADR-018's process-boundary decisions (single write owner, IPC contract, caller authentication, permission convention plus no-SQL API, fail-closed `READ`, logging separation)
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** ADR-008's changed title, Summary, taxonomy, scoped count, new Decision Detail, and matrix column; ADR-018's decision sections; both pending bullets cite this entry
 
 ## Resolution Rules
 

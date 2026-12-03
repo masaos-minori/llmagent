@@ -60,7 +60,7 @@ This index records no deviations of its own. Open deviations are recorded in the
 | ADR-015 | Reference Document Class Disposition | Accepted | 07 docs | `10_adr/adr_02_07_015_docs-reference-document-class-disposition.md` |
 | ADR-016 | ADR Authority Model | Accepted | 07 docs | `10_adr/adr_02_07_016_adr-authority-model.md` |
 | ADR-017 | MCP Bearer Authentication | Accepted | 03 mcp | `10_adr/adr_02_03_017_mcp-authentication.md` |
-| ADR-018 | Audit Writer Process Boundary | Proposed | 01 platform | `10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` |
+| ADR-018 | Audit Writer Process Boundary | Accepted | 01 platform | `10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` |
 
 The number ADR-011 is unassigned: no ADR file carries it, and it is not referenced as a dependency by any ADR in this list.
 

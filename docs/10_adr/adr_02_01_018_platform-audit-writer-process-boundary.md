@@ -28,7 +28,7 @@ related:
 
 ## Status
 
-Proposed
+Accepted
 
 ## Summary
 
@@ -40,8 +40,8 @@ a recorded convention while the no-SQL API is the enforced boundary, availabilit
 fail-closed rule, and application logging carries no audit evidence. Store-level facts (DDL
 authority, store identity, lifecycle, operator runbook) are owned by
 [db_10](../41_db/db_10_audit_store.md); store separation and the recovery policy are owned by
-ADR-008. This ADR states decisions that await maintainer approval, so `## Status` is `Proposed` and
-nothing here is current implemented behavior.
+ADR-008. The maintainer approved these decisions on 2026-12-03; none of them is implemented yet
+(SHARED-009), so nothing here describes current behavior.
 
 ## Context
 
@@ -69,11 +69,10 @@ invent them.
 ## Assumptions
 
 - Single-operator deployment on one host; a cross-host client is out of scope (see Review Triggers).
-- The decisions here are pending approval and are tracked by `AAL-043`; the Needs Confirmation entry
-  `NC-004` stays open until the maintainer records the approval, so this ADR does not read as an
-  approved current specification.
-- The audit store does not exist in code yet, so every statement below is decision text for the later
-  implementation issues, not a description of current behavior.
+- The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record); the Needs
+  Confirmation entry `NC-004` stays open for the audit query interface and the delegated references.
+- The audit store does not exist in code yet (SHARED-009), so every statement below is decision text for
+  the later implementation issues, not a description of current behavior.
 
 ## Decision
 
@@ -180,8 +179,7 @@ consistent: an audit-required operation is denied when its evidence cannot be wr
 ### Alternative D: Adding ADR-018 to the ADR authority model
 
 - **Advantages:** The relationship to ADR-008 would be machine-checkable.
-- **Disadvantages:** A `Proposed` ADR cannot claim primary authority, and the model file is not part
-  of this change set.
+- **Disadvantages:** The model file is not part of this change set.
 - **Reason for Rejection:** Deferred by the owner (2026-12-02) as later work; the front matter names
   no other ADR body until the model row is added.
 
@@ -278,7 +276,7 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-Not applicable
+- **Known Issue:** SHARED-009 — the Audit Writer, its IPC contract, and `audit.sqlite` are not implemented.
 
 ## Review Triggers
 
@@ -298,10 +296,10 @@ Not applicable
 
 ### Approval Record
 
-- **Approved By**: pending
-- **Approval Date**: pending
-- **Approval Reference**: pending
-- **Current Decision Approval (pending)**: The decision set recorded above (single write owner, IPC contract, kernel-supplied caller identity, permission convention plus the enforced no-SQL API, fail-closed availability, and logging separation) is decision text awaiting maintainer approval, and it is tracked by `AAL-043`. No approval is recorded here.
+- **Approved By**: Task-level approval decision (maintainer; individual reviewer names are not recorded)
+- **Approval Date**: 2026-12-03 (date the maintainer statement was given)
+- **Approval Reference**: Maintainer statement, session of 2026-12-03 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard)
+- **Current Decision Approval (2026-12-03)**: The decision set recorded above (single write owner, IPC contract, kernel-supplied caller identity, permission convention plus the enforced no-SQL API, fail-closed availability, and logging separation). Same approver and reference. Was AAL-043.
 
 ## Related ADRs
 
@@ -330,8 +328,8 @@ Acceptance conditions and their current state.
 - [x] Verifiable Invariants are defined
 - [x] Exceptions or out-of-scope cases are clear
 - [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [ ] Automatable verification does not rely only on Manual Review — no automated test exists for the decision set awaiting approval; expected evidence is recorded under Verification > Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (no implementation exists yet; the decision set awaiting approval is tracked by `NC-004`)
+- [ ] Automatable verification does not rely only on Manual Review — no automated test exists for the decision set yet; expected evidence is recorded under Verification > Manual Review
+- [x] Discrepancies with the current implementation are registered as Known Issues (no implementation exists yet; registered as SHARED-009)
 - [x] The Owner and required Reviewers are defined
 - [x] Review Triggers are recorded
-- [ ] The ADR is registered in the ADR index and the Document Guides of related areas (the index entry is recorded by the same change set's index row)
+- [x] The ADR is registered in the ADR index and the Document Guides of related areas

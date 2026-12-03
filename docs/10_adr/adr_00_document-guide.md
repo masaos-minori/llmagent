@@ -34,7 +34,7 @@ Confirmed deviations are tracked in `docs/00_governance/governance_03_issue-and-
 | RAG Source-Derived Index | `adr_02_06_005_rag-source-derived-index-relationships.md` |
 | EventBus Persistence & SSE | `adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` |
 | HTTP MCP Adoption | `adr_02_03_007_mcp-http-adoption-and-stdio-non-support.md` |
-| Six SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-six-sqlite-store-separation.md` |
+| Seven SQLite Stores: Separation and Lifecycle | `adr_02_05_008_db-six-sqlite-store-separation.md` |
 | RAG FTS5 Text Separation | `adr_02_06_009_rag-fts5-text-separation.md` |
 | RAG Fallback (Withdrawn) | `adr_02_06_010_rag-fallback.md` |
 | Git MCP Server-Side Write | `adr_02_03_012_mcp-git-server-side-write-enforcement.md` |
@@ -43,6 +43,7 @@ Confirmed deviations are tracked in `docs/00_governance/governance_03_issue-and-
 | Reference Document Class Disposition | `adr_02_07_015_docs-reference-document-class-disposition.md` |
 | ADR Authority Model | `adr_02_07_016_adr-authority-model.md` |
 | MCP Authentication | `adr_02_03_017_mcp-authentication.md` |
+| Audit Writer Process Boundary | `adr_02_01_018_platform-audit-writer-process-boundary.md` |
 
 ## File Naming
 
@@ -55,7 +56,7 @@ Files in this directory follow `adr_NN_<name>.md`: `adr_00_` is this guide, `adr
 
 | Group | Word | ADRs |
 |---|---|---|
-| 01 | platform | 002, 004 |
+| 01 | platform | 002, 004, 018 |
 | 02 | agent | 001, 003, 014 |
 | 03 | mcp | 007, 012, 017 |
 | 04 | eventbus | 006, 013 |

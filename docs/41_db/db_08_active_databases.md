@@ -77,7 +77,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Lifecycle**: created by the Audit Writer when the store is first opened; persists until the operator archives it by the runbook in [db_10](db_10_audit_store.md); no in-place migration and no automatic empty recreation
 - **Recovery classification**: the `audit.sqlite` column of [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md)'s Recovery Policy Matrix: no backup source, no automated restore, and the archived generation is kept as the evidence copy
 - **Role**: authoritative system of record for audit evidence
-- **Status**: unavailable database. No implementation exists for the decision set awaiting approval (`AAL-043`), so no process opens this store; the status becomes active database when the Audit Writer is implemented, and an unavailable Writer denies the audit-required operation (fail-closed, ADR-018)
+- **Status**: unavailable database. No implementation exists for the approved decision set (ADR-018; SHARED-009), so no process opens this store; the status becomes active database when the Audit Writer is implemented, and an unavailable Writer denies the audit-required operation (fail-closed, ADR-018)
 - **Permissions**: file-permission separation is a convention plus the enforced no-SQL API; no OS-level prevention is claimed (recorded by task-level owner instruction on 2026-12-02, tracked as `NC-004`)
 
 ## mdq.sqlite
@@ -147,7 +147,7 @@ next call of each key runs for real.
 ## Related ADRs
 
 - [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) — Separation and Lifecycle Policy for Seven SQLite Stores
-- [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) — Audit Writer process boundary (Proposed)
+- [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) — Audit Writer process boundary (Accepted)
 
 ## Keywords
 

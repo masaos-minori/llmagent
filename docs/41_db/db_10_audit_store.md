@@ -22,12 +22,12 @@ related:
 
 # Audit Store
 
-The decision set for `audit.sqlite` is pending approval: it is recorded in
-[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md) and tracked by `AAL-043`,
-and `NC-004` stays open in
-[Issue and Uncertainty Management](../00_governance/governance_03_issue-and-uncertainty-management.md)
-Part 2. Nothing below is current behavior: the store does not exist in code, and the wording states
-the design the later implementation issue realizes once the approval is recorded.
+The decision set for `audit.sqlite` is approved and recorded in
+[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md); its implementation is tracked
+as `SHARED-009`, and `NC-004` stays open for the audit query interface in
+[Issue and Uncertainty Management](../00_governance/governance_03_issue-and-uncertainty-management.md).
+Nothing below is current behavior: the store does not exist in code, and the wording states
+the design the later implementation issues realize.
 
 This document owns the store-level architecture facts for `audit.sqlite`: DDL authority, store
 identity handling, lifecycle, and the operator resolution runbook. The process-boundary decisions
@@ -105,7 +105,7 @@ this store; the integrity-check and restoration sequence stays in
 ## Verification references
 
 No automated test covers `audit.sqlite`: the store, its DDL, and its identity handling exist only as
-the decision set awaiting approval. Expected evidence, once the implementation lands: a test that a non-`healthy`
+the approved decision set. Expected evidence, once the implementation lands: a test that a non-`healthy`
 classification refuses without changing the file, and a test that the archived copy is retained. The
 invariant-matrix rows for that evidence are added when the tests exist; the ADR index carries no row
 for this store today.
