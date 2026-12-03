@@ -12,7 +12,8 @@ Medium
 
 ## Background
 Filed from the local note `memo-issue.md` (Issue 4). Re-verified against current source on 2026-12-03:
-- Confirmed: the three File servers build a startup posture (`_build_security_posture` in `scripts/mcp_servers/file/delete_server.py:85`, and the read and write servers with the same failure log lines at `read_server.py:237`, `write_server.py:288`, `delete_server.py:309`). The shared base checks are `server.allowed_dirs_configured` and `server.allowed_dirs_exist` (`scripts/mcp_servers/file/common.py:137`); only the write server adds its own checks, `server.max_write_bytes` and `server.write_dirs_writable` (`scripts/mcp_servers/file/write_security_validation.py:32-87`). Read and delete run the base only (`read_security.py:95`, `delete_service.py:352`).
+- Confirmed: the three File servers build a startup posture (`_build_security_posture` in `scripts/mcp_servers/file/delete_server.py:85`, and the read and write servers with the same failure log lines at `read_server.py:237`, `write_server.py:288`, `delete_server.py:309`). The shared base checks are `server.allowed_dirs_configured` and `server.allowed_dirs_exist` (`scripts/mcp_servers/file/common.py:137`); the write server adds its own checks, `server.max_write_bytes` and `server.write_dirs_writable` (`scripts/mcp_servers/file/write_security_validation.py:32-87`).
+- Corrected by adversarial verification (2026-12-03): the note's claim that read and delete run the base checks only is disconfirmed. The read server adds `server.max_read_bytes` (`scripts/mcp_servers/file/read_security.py:95`, check appended at `:106`); the delete server adds `server.allowed_root_protected` (`scripts/mcp_servers/file/delete_service.py:352`, check at `:387`) and `server.audit_log_writable` (`:418`). Each server runs the shared base checks plus its own checks, and the documents must name each server's real set.
 - Confirmed: `docs/22_mcp/mcp_02_02_startup-modes-and-health.md:108,126` already describes the `security` block and includes posture in the 503 causes.
 - Confirmed: `docs/22_mcp/mcp_06_04_verification-methods.md:31` attributes 503 only to dependency failures, and its `/v1/tools` example at line 42 sends no Bearer header although every route is authenticated (line 26).
 - Confirmed: `mcp_04_01` and `mcp_04_02` do not describe the File servers' posture checks — `mcp_04_02:88` covers only shell-mcp's posture enforcement; `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` has no File server key ownership entries.
@@ -30,7 +31,7 @@ Documentation/operational mismatch that affects operator usability and verificat
 Describe the startup posture as a snapshot taken at startup, not continuous runtime monitoring; separate security posture from dependency health and details; keep the configuration models and TOML files as the value authorities and do not duplicate defaults; provide executable, authenticated verification commands. Link to `mcp_02_02` and ADR-004 rather than restating posture handling.
 
 ## Requirements
-- `REQ-001`: Document the common File posture checks and the write-server-specific checks in the File server documents, naming the check ids and the shared code source.
+- `REQ-001`: Document the common File posture checks and each server's own checks (read: `server.max_read_bytes`; write: `server.max_write_bytes`, `server.write_dirs_writable`; delete: `server.allowed_root_protected`, `server.audit_log_writable`) in the File server documents, naming the check ids and the shared code source.
 - `REQ-002`: State the failure behavior in the File server documents by reference: `ready=false`, HTTP 503, and pre-bind refusal for an unvalidated posture, linking to `mcp_02_02` and ADR-004 instead of restating them.
 - `REQ-003`: Record the startup-only limitation in `mcp_02_02`: the posture is a startup snapshot; later permission or directory changes do not change a published posture.
 - `REQ-004`: Add File server configuration key ownership, validation, and restart behavior to the configuration inventory, pointing to the owning TOML and code model without copying values.
@@ -48,8 +49,8 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | Modify: add the startup-only snapshot limitation sentence to the `security` block section; no restatement of posture handling | The security block section already carries the posture facts (AC-2 depends on it), so the missing fact is the startup-only boundary | REQ-003; AC-2 | Lines 108-126: `security` block and 503-with-posture already present; no startup-only limitation statement | `tests/shared/test_security_posture_contract.py` | Verified |
-| `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Modify: add a File-read posture section naming the two shared base checks, linking to `mcp_02_02` and ADR-004 for handling | File read runs the base checks only; the document has no posture description | REQ-001, REQ-002; AC-1 | Line 104 covers only the GitHub search boundary; no File-read posture text; checks at `scripts/mcp_servers/file/common.py:137`, used at `read_security.py:95` | `tests/mcp_servers/file/test_file_read_health_posture.py` | Verified |
-| `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` | Modify: add the File-write and File-delete posture sections — base checks for all three, the two write-specific checks for write only, pre-bind refusal by reference | Only shell-mcp's posture enforcement is described today | REQ-001, REQ-002; AC-1 | Line 88 covers shell-mcp only; write-specific checks at `scripts/mcp_servers/file/write_security_validation.py:32-87`, refusal log at `write_server.py:288`, `delete_server.py:309` | `tests/mcp_servers/file/test_file_write_health_posture.py`, `tests/mcp_servers/file/test_file_delete_health_posture.py` | Verified |
+| `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | Modify: add a File-read posture section naming the two shared base checks and the read-specific `server.max_read_bytes`, linking to `mcp_02_02` and ADR-004 for handling | File read runs the base checks plus its own `server.max_read_bytes` check; the document has no posture description | REQ-001, REQ-002; AC-1 | Line 104 covers only the GitHub search boundary; no File-read posture text; checks at `scripts/mcp_servers/file/common.py:137`, used at `read_security.py:95`, own check at `read_security.py:106` | `tests/mcp_servers/file/test_file_read_health_posture.py` | Verified |
+| `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` | Modify: add the File-write and File-delete posture sections — base checks for all three, the two write-specific checks for write, the two delete-specific checks for delete, pre-bind refusal by reference | Only shell-mcp's posture enforcement is described today | REQ-001, REQ-002; AC-1 | Line 88 covers shell-mcp only; write-specific checks at `scripts/mcp_servers/file/write_security_validation.py:32-87`, delete-specific checks at `scripts/mcp_servers/file/delete_service.py:387` (`server.allowed_root_protected`) and `:418` (`server.audit_log_writable`), refusal log at `write_server.py:288`, `delete_server.py:309` | `tests/mcp_servers/file/test_file_write_health_posture.py`, `tests/mcp_servers/file/test_file_delete_health_posture.py` | Verified |
 | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | Modify: add File server key ownership entries (`allowed_dirs`, `max_write_bytes`, and the other keys the File config models define), with the owning TOML, validation rules, and restart behavior; no copied values | The inventory names no File keys and no File server ownership entries | REQ-004; AC-3 | Lines 72-76: file list is the `config/` directory itself; no File key section; owning models read, no modification | `tests/mcp_servers/file/test_file_security_validation.py` | Verified |
 | `docs/22_mcp/mcp_06_04_verification-methods.md` | Modify: broaden the 503 description to include posture, normalize the case-differing heading pair, add the Bearer header to the `/v1/tools` example, and record that the malformed-command-block claim was not reproduced | 503 is attributed only to dependencies; the heading pair differs in case; the example omits the required header | REQ-005, REQ-006; AC-2, AC-4 | Lines 31, 15/17, 42; command blocks at lines 19-22, 41-43, 47-49, 62-64 are well-formed pairs | `tests/shared/test_security_posture_contract.py` | Verified |
 
@@ -62,8 +63,8 @@ glob patterns, components, file groups, or vague phrases.
 |---|---|---|
 | `scripts/mcp_servers/file/common.py` | Defines the shared base checks and the startup-time view wording that REQ-001 and REQ-003 must match | REQ-001, REQ-003 |
 | `scripts/mcp_servers/file/write_security_validation.py` | Defines the write-specific check ids to name in the write document | REQ-001 |
-| `scripts/mcp_servers/file/read_security.py` | Shows File read applies the base checks only | REQ-001 |
-| `scripts/mcp_servers/file/delete_service.py` | Shows File delete applies the base checks only | REQ-001 |
+| `scripts/mcp_servers/file/read_security.py` | Shows File read applies the base checks plus its own `server.max_read_bytes` | REQ-001 |
+| `scripts/mcp_servers/file/delete_service.py` | Shows File delete applies the base checks plus its own `server.allowed_root_protected` and `server.audit_log_writable` | REQ-001 |
 | `scripts/mcp_servers/file/read_server.py`, `scripts/mcp_servers/file/write_server.py`, `scripts/mcp_servers/file/delete_server.py` | Startup posture build and pre-bind refusal log lines; the server facts REQ-002 references | REQ-002 |
 | `config/file_read_mcp_server.toml`, `config/file_write_mcp_server.toml`, `config/file_delete_mcp_server.toml` | The value authorities REQ-004 points to; values must not be copied into the document | REQ-004 |
 | `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` | The single normative authority for FAILED posture handling that the File documents must link to rather than restate | REQ-002 |
@@ -71,7 +72,7 @@ glob patterns, components, file groups, or vague phrases.
 | `tests/mcp_servers/file/test_read_security.py` | Confirms the read check facts | REQ-001 |
 
 ## Acceptance Criteria
-- AC-1: each File server document lists its real posture checks (base checks for read and delete; base plus `server.max_write_bytes` and `server.write_dirs_writable` for write).
+- AC-1: each File server document lists its real posture checks (base checks for all three, plus the server's own checks: `server.max_read_bytes` for read, `server.max_write_bytes` and `server.write_dirs_writable` for write, `server.allowed_root_protected` and `server.audit_log_writable` for delete).
 - AC-2: the verification guide describes the `security` block and posture-based 503 behavior, and the File documents state `ready=false`, 503, and pre-bind refusal by reference to `mcp_02_02` and ADR-004.
 - AC-3: File configuration keys have clear owners and validation rules without duplicated defaults.
 - AC-4: every authenticated route example includes the required Bearer header.
@@ -157,10 +158,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Startup/health authority addition | Pending | — | — | |
-| 2 | Phase 2: File server posture sections | Pending | — | — | |
-| 3 | Phase 3: Configuration inventory | Pending | — | — | |
-| 4 | Phase 4: Verification guide | Pending | — | — | |
+| 1 | Phase 1: Startup/health authority addition | In Progress | — | — | procedure documents generated this cycle |
+| 2 | Phase 2: File server posture sections | In Progress | — | — | procedure documents generated this cycle |
+| 3 | Phase 3: Configuration inventory | In Progress | — | — | procedure documents generated this cycle |
+| 4 | Phase 4: Verification guide | In Progress | — | — | procedure documents generated this cycle |
 | 5 | Phase 5: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -171,7 +172,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261203-222718_01_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261203-222718_02_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-222718_03_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-222718_04_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261203-222718_05_docs_22_mcp_mcp_06_04_verification-methods.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -195,3 +200,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-004 | Required Changes + `mcp_06_01:72-76` no File key entries; TOMLs exist (`delete_server.py:67`) | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | 3 | AC-3 | `tests/mcp_servers/file/test_file_security_validation.py` | Confirmed by repository evidence |
 | REQ-005 | Required Changes + `mcp_06_04:31` narrow 503; heading pair at lines 15/17; command blocks well-formed (claim not reproduced) | `docs/22_mcp/mcp_06_04_verification-methods.md` | 4 | AC-2, AC-5 | `uv run python tools/check_docs_quality.py`, `uv run python tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
 | REQ-006 | Required Changes + `mcp_06_04:26,42` authenticated routes, missing header | `docs/22_mcp/mcp_06_04_verification-methods.md` | 4 | AC-4 | `uv run python tools/check_docs_quality.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261203-222718 -->

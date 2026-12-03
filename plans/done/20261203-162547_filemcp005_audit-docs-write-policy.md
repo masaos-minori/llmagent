@@ -155,10 +155,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Three-layer model and policy record | Pending | — | — | |
-| 2 | Phase 2: Field description correction | Pending | — | — | |
-| 3 | Phase 3: Server document policy reference | Pending | — | — | |
-| 4 | Phase 4: Policy test | Pending | — | — | |
+| 1 | Phase 1: Three-layer model and policy record | In Progress | — | — | procedure documents generated this cycle |
+| 2 | Phase 2: Field description correction | In Progress | — | — | procedure documents generated this cycle |
+| 3 | Phase 3: Server document policy reference | In Progress | — | — | procedure documents generated this cycle |
+| 4 | Phase 4: Policy test | In Progress | — | — | procedure documents generated this cycle |
 | 5 | Phase 5: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -169,7 +169,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261203-223117_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261203-223117_02_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-223117_03_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261203-223117_04_tests_mcp_servers_file_test_file_write_mcp_service.py.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -178,7 +181,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261203-162547
-- **Evidence revision**: {sha} — recorded with `tools/check_evidence_freshness.py record` at 2026-12-03
+- **Evidence revision**: 491371c1bfc6dda6529f57bbd59aa2b6978eb970 — recorded with `tools/check_evidence_freshness.py record` at 2026-12-03; the plan's `{sha}` placeholder was resolved by adversarial verification in this cycle (claims re-verified in full at that revision)
 - **Related target files**: `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `tests/mcp_servers/file/test_file_write_mcp_service.py`
 
 ### Requirement Traceability
@@ -191,3 +194,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Owner decision + `mcp_04_02:33` (factual behavior described, not labeled as policy) | `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` | 3 | AC-3 | `uv run python tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
 | REQ-004 | Required Changes item 6 + Background (`audit_failure_count` only in `cicd_server.py:274`; no File health impact); checklist conflict claim not reproduced | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 1 | AC-4 | `uv run python tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
 | REQ-005 | Testing Expectations + Background test gap (audit tests at `test_file_write_mcp_service.py:813-855` cover record content only) | `tests/mcp_servers/file/test_file_write_mcp_service.py` | 4 | AC-5 | new test in this file | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261203-223117 -->
