@@ -77,9 +77,9 @@ validated through the models on `POST /v1/call_tool` (REQ-001: single validation
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the name-to-model mapping and import-time registration | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (row 7 document) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the name-to-model mapping and import-time registration | Completed | 20261203-181808 | 20261203-181808 | Files: scripts/mcp_servers/file/delete_tools.py |
+| 2 | Add or update tests per Validation plan (row 7 document) | N/A | — | — | tests owned by row 6/7 (plan batch) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: scripts/mcp_servers/file/delete_tools.py; fast gates pass; end-of-unit full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

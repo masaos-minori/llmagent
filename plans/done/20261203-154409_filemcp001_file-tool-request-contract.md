@@ -232,11 +232,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared registry extension in `scripts/mcp_servers/tool_validators.py` | In Progress | — | — |  |
-| 2 | File tool name-to-model registrations in rows 2-4 | In Progress | — | — |  |
-| 3 | Validated-dump write-back in `scripts/mcp_servers/models.py` | In Progress | — | — |  |
-| 4 | Tests: rows 6-8 | In Progress | — | — |  |
-| 5 | Documentation: rows 9-13 | In Progress | — | — |  |
+| 1 | Shared registry extension in `scripts/mcp_servers/tool_validators.py` | Completed | — | 20261203-182626 |  |
+| 2 | File tool name-to-model registrations in rows 2-4 | Completed | — | 20261203-182626 |  |
+| 3 | Validated-dump write-back in `scripts/mcp_servers/models.py` | Completed | — | 20261203-182626 |  |
+| 4 | Tests: rows 6-8 | Completed | — | 20261203-182626 |  |
+| 5 | Documentation: rows 9-13 | Completed | — | 20261203-182626 |  |
 | 6 | Validation sequence and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -247,19 +247,19 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261203-164631_01_scripts_mcp_servers_tool_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-164631_02_scripts_mcp_servers_file_read_tools.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-164631_03_scripts_mcp_servers_file_write_tools.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-164631_04_scripts_mcp_servers_file_delete_tools.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-164631_05_scripts_mcp_servers_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-164631_06_tests_mcp_servers_test_mcp_tool_validators.py.md | 4,6 | Procedure | Pending | — | — |
-| implementations/20261203-164631_07_tests_mcp_servers_file_test_call_tool_validation.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-164631_08_tests_mcp_servers_file_test_file_schema_consistency.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-164631_09_docs_91_security_security_02_high-risk-tool-common-policy.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-164631_10_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-164631_11_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-164631_12_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-164631_13_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-164631_01_scripts_mcp_servers_tool_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-164631_02_scripts_mcp_servers_file_read_tools.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-164631_03_scripts_mcp_servers_file_write_tools.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-164631_04_scripts_mcp_servers_file_delete_tools.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-164631_05_scripts_mcp_servers_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-164631_06_tests_mcp_servers_test_mcp_tool_validators.py.md | 4,6 | Procedure | Completed | — | — |
+| implementations/20261203-164631_07_tests_mcp_servers_file_test_call_tool_validation.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-164631_08_tests_mcp_servers_file_test_file_schema_consistency.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-164631_09_docs_91_security_security_02_high-risk-tool-common-policy.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-164631_10_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-164631_11_docs_22_mcp_mcp_07_tool_schema_export_policy.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-164631_12_docs_22_mcp_mcp_04_01_web-search-file-read-github.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-164631_13_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

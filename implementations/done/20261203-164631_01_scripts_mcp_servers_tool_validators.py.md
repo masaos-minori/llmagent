@@ -97,10 +97,10 @@ single validation authority for File Tools).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_MODEL_VALIDATORS` (new) and `register_model_validator()` (new) | Pending | — | — | |
-| 2 | Add the model branch to `validate_tool_args()` and return the validated dump | Pending | — | — | |
-| 3 | Add or update tests per Validation plan (row 6 document) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `_MODEL_VALIDATORS` (new) and `register_model_validator()` (new) | Completed | 20261203-181808 | 20261203-181808 | Files: scripts/mcp_servers/tool_validators.py; tests/mcp_servers/test_mcp_tool_validators.py |
+| 2 | Add the model branch to `validate_tool_args()` and return the validated dump | N/A | 20261203-174942 | 20261203-175002 | tests owned by row 6/7 (plan batch) |
+| 3 | Add or update tests per Validation plan (row 6 document) | Completed | 20261203-182541 | 20261203-182541 | Files: tests/mcp_servers/test_mcp_tool_validators.py; targeted pytest + fast gates pass; end-of-unit full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | no documentation row matched this procedure's scope; fast gates pass; end-of-unit full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -82,14 +82,35 @@ Tools that execute commands (shell, git, github CLI) enforce command allowlists:
 
 ## Argument validation
 
-All tool arguments are validated before execution via `agent/tool_arg_validator.py::validate_tool_arguments()`:
+Argument validation has two entry paths that agree for File tools:
 
-- **Schema validation**: Arguments validated against tool's input schema (JSON Schema)
-- **Type coercion**: Primitive types coerced; complex types rejected if malformed
-- **Constraint checking**: Numeric bounds, string length, enum values enforced
-- **Path validation**: File paths checked against `allowed_dirs`/`allowed_repo_paths` after `Path.resolve()`
+- **Agent preparation path**: arguments are validated against the tool's
+  `inputSchema` in `agent/tool_arg_validator.py::validate_tool_arguments()`,
+  called from `agent/tool_preparation.py`.
+- **Direct HTTP path (`POST /v1/call_tool`)**: the whole argument object is
+  validated through the tool-name-to-request-model registry in
+  `mcp_servers/tool_validators.py`, run by `CallToolRequest.validate_args()` in
+  the route handler before the dispatch call, so validation precedes durable
+  dedup acquisition.
 
-*Source: `agent_06_01_tool-execution-and-approval-execution.md`*
+The shared checks on both paths:
+
+- **Schema validation**: arguments validated against the tool's input schema;
+  the field set is defined in `mcp_07_tool_schema_export_policy.md`
+- **Type coercion**: primitive types coerced; complex types rejected if malformed
+- **Constraint checking**: numeric bounds, string length, enum values enforced
+- **Path validation**: file paths checked against `allowed_dirs`/`allowed_repo_paths`
+  after `Path.resolve()`
+
+Failure shape differs by path. The direct HTTP path returns the handler-level
+error result — `CallToolResponse` with `is_error: true` and HTTP 200, not a
+422 — because FastAPI never runs this validator. The Agent path reports the
+validation failure to the caller. Both paths are fail-closed: a rejected call
+never reaches the tool handler, and on the write and delete servers a rejected
+call never consumes an idempotency key.
+
+*Source: `agent_06_01_tool-execution-and-approval-execution.md`; wire contract
+proof: `tests/mcp_servers/file/test_call_tool_validation.py`*
 
 ## Path-traversal prevention
 

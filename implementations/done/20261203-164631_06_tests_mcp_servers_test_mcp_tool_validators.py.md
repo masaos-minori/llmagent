@@ -78,8 +78,8 @@ skipping).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the model-based registry tests | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the model-based registry tests | Completed | 20261203-181808 | 20261203-181808 | Files: tests/mcp_servers/test_mcp_tool_validators.py; TestModelValidatorRegistry |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: tests/mcp_servers/test_mcp_tool_validators.py; fast gates pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

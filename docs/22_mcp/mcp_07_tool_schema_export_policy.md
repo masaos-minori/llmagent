@@ -31,6 +31,7 @@ Related: [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md) — describes 
 - Every `TOOL_LIST` entry satisfies the Tool Entry Contract below; discovery excludes a tool that does not (`agent/services/mcp_tool_discovery.py`).
 - Each server assigns its `TOOL_LIST` to the `mcp_tools` attribute of its `MCPServer` subclass. `MCPServer.list_tools()` is an introspection helper with no production call site: each server's `/v1/tools` route annotates its own `TOOL_LIST` and returns it through `build_tools_response()`, and startup discovery reads those HTTP responses.
 - LLM tool schemas (description, inputSchema) originate from each server's `TOOL_LIST`, not from `shared/tool_registry.py`; the `description` and `input_schema` fields of `ToolDefinition` there are reserved and unset.
+- The shared-source rule applies to every server that builds `inputSchema` from its request models, and `tests/mcp_servers/file/test_file_schema_consistency.py` Group 1 is what keeps the rule true. For File tools the same request model is also the validator for direct `POST /v1/call_tool` calls: a rejected call returns the handler-level error result (`is_error: true`, HTTP 200, `Validation error: {e}`); see `mcp_03_01_dispatch-and-routing.md` for the ordering.
 
 ## Tool Entry Contract
 

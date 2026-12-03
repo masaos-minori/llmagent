@@ -4,13 +4,19 @@ Unit tests for mcp/tool_validators.py and CallToolRequest.validate_args().
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 from mcp_servers.models import CallToolRequest
+from mcp_servers.request_contract import StrictRequestModel
 from mcp_servers.tool_validators import (
+    _MODEL_VALIDATORS,
     _VALIDATORS,
+    register_model_validator,
     register_validator,
     validate_tool_args,
 )
+from pydantic import Field
 
 
 class TestRegisterValidator:
@@ -64,6 +70,62 @@ class TestCallToolRequestValidateArgs:
         req = CallToolRequest(name="__test_req_bad__", args={})
         with pytest.raises(ValueError, match="always bad"):
             req.validate_args()
+
+
+class TestModelValidatorRegistry:
+    """Tests for the model-based validator path (row 1 registry, row 6).
+
+    Uses a throwaway strict model defined here so the test does not import
+    per-server model modules; the registry is exercised through the public
+    helper only. Registrations are names scoped to this module and are cleaned
+    up so they do not leave entries in the process-wide registry.
+    """
+
+    class _ThrowawayModel(StrictRequestModel):
+        path: str = Field(..., min_length=1)
+
+    @pytest.fixture(autouse=True)
+    def _clean_registry(self) -> Iterator[None]:
+        yield
+        for name in ("__test_model_reg__", "__test_model_pass__"):
+            _MODEL_VALIDATORS.pop(name, None)
+
+    def test_registered_name_resolves_to_model(self) -> None:
+        model = register_model_validator("__test_model_reg__", self._ThrowawayModel)
+        assert model is self._ThrowawayModel
+        assert _MODEL_VALIDATORS["__test_model_reg__"] is self._ThrowawayModel
+
+    def test_valid_args_return_validated_dump(self) -> None:
+        register_model_validator("__test_model_pass__", self._ThrowawayModel)
+        dump = validate_tool_args("__test_model_pass__", {"path": "/repo"})
+        assert dump == self._ThrowawayModel(path="/repo").model_dump()
+
+    def test_unregistered_name_still_noops(self) -> None:
+        assert validate_tool_args("unknown_tool_model_xyz", {"anything": 1}) is None
+
+    def test_handwritten_path_still_runs_when_both_are_registered(self) -> None:
+        register_model_validator("__test_model_reg__", self._ThrowawayModel)
+
+        @register_validator("__test_model_reg__")
+        def _v(args: dict[str, object]) -> None:
+            # Runs on the validated values: coercion happens on the model path.
+            if args.get("path") == "nope":
+                raise ValueError("handwritten constraint failed")
+
+        with pytest.raises(ValueError, match="handwritten constraint failed"):
+            validate_tool_args("__test_model_reg__", {"path": "nope"})
+        _VALIDATORS.pop("__test_model_reg__", None)
+
+    def test_extra_field_raises_valueerror_without_echoing_values(self) -> None:
+        register_model_validator("__test_model_reg__", self._ThrowawayModel)
+        with pytest.raises(ValueError, match="model _ThrowawayModel") as exc_info:
+            validate_tool_args(
+                "__test_model_reg__", {"path": "/secret-path", "extra_key": "leak"}
+            )
+        message = str(exc_info.value)
+        assert "extra_key" in message
+        assert "/secret-path" not in message
+        assert "leak" not in message
 
 
 class TestGitCommitValidator:

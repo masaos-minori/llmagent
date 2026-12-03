@@ -49,8 +49,13 @@ class CallToolRequest(BaseModel):
         Must be called explicitly before dispatching the tool call.
         Pydantic does not call this automatically.
         Raises ValueError when args violate tool constraints.
+        When a request model is registered for the tool name, the validated
+        dump is written back to `self.args` so handlers and services see
+        validated, coerced values; unregistered names keep the no-op behavior.
         """
-        validate_tool_args(self.name, self.args)
+        dump = validate_tool_args(self.name, self.args)
+        if dump is not None:
+            self.args = dump
 
 
 class CallToolResponse(BaseModel):

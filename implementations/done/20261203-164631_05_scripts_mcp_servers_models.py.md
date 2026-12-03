@@ -105,9 +105,9 @@ data to handlers).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the registered model validator over the whole `args` and write the validated dump back | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (`tests/mcp_servers/test_models.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Run the registered model validator over the whole `args` and write the validated dump back | Completed | 20261203-175417 | 20261203-175502 | Files: scripts/mcp_servers/models.py |
+| 2 | Add or update tests per Validation plan (`tests/mcp_servers/test_models.py`) | Completed | 20261203-182541 | 20261203-182541 | Files: tests/mcp_servers/test_models.py; targeted tests pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: scripts/mcp_servers/models.py, tests/mcp_servers/test_models.py; fast gates pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

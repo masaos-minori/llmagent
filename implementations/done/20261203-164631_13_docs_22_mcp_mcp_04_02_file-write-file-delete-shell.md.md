@@ -90,8 +90,8 @@ wire-level rejection).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the input-contract enforcement bullets to the file-write-mcp and file-delete-mcp sections | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the input-contract enforcement bullets to the file-write-mcp and file-delete-mcp sections | Completed | 20261203-180505 | 20261203-180537 | Files: docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md; fast documentation gates + check_docs_consistency pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

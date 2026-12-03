@@ -10,7 +10,7 @@ match the tested contract, AC-6).
 
 ## Assumptions
 
-- The docstring (lines 12-16) currently records the gap as fact: no validator is registered for the File
+- The docstring (lines 13-18) currently records the gap as fact: no validator is registered for the File
   tools, and the handlers build the model from cherry-picked arg keys, so an extra field on
   `POST /v1/call_tool` is ignored at runtime.
 - After rows 1-5 land, the registered model path validates the whole `args` dict, so the statement becomes
@@ -79,8 +79,8 @@ match the tested contract, AC-6).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Correct the stale wire-path note in the docstring | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Correct the stale wire-path note in the docstring | Completed | 20261203-180149 | 20261203-180222 | Files: tests/mcp_servers/file/test_file_schema_consistency.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: tests/mcp_servers/file/test_file_schema_consistency.py; fast gates pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

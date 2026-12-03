@@ -7,9 +7,16 @@ strip-normalization behavior that no other test module exercises directly.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 from mcp_servers.models import CallToolRequest, CallToolResponse
-from pydantic import ValidationError
+from mcp_servers.request_contract import StrictRequestModel
+from mcp_servers.tool_validators import (
+    _MODEL_VALIDATORS,
+    register_model_validator,
+)
+from pydantic import Field, ValidationError
 
 
 class TestCallToolRequestNameValidation:
@@ -28,6 +35,53 @@ class TestCallToolRequestNameValidation:
     def test_args_defaults_to_empty_dict(self) -> None:
         req = CallToolRequest(name="read_file")
         assert req.args == {}
+
+
+class TestValidateArgsWriteBack:
+    """`validate_args()` writes the validated dump back to `self.args` (row 5).
+
+    A throwaway strict model registered through the public helper keeps the test
+    independent of per-server model modules and of the process-wide registry.
+    """
+
+    class _ThrowawayModel(StrictRequestModel):
+        path: str = Field(..., min_length=1)
+        depth: int = Field(default=3, ge=1)
+
+    @pytest.fixture(autouse=True)
+    def _clean_registry(self) -> Iterator[None]:
+        yield
+        _MODEL_VALIDATORS.pop("__test_writeback__", None)
+
+    def test_registered_model_writes_back_validated_dump(self) -> None:
+        register_model_validator("__test_writeback__", self._ThrowawayModel)
+        req = CallToolRequest(name="__test_writeback__", args={"path": "/repo"})
+        req.validate_args()
+        assert req.args == self._ThrowawayModel(path="/repo").model_dump()
+
+    def test_defaulted_field_case_pins_the_validated_dump_hash_difference(self) -> None:
+        # A call that omits a defaulted field now receives the default in the
+        # write-back, so the MCP ledger hash differs from the pre-change raw-args
+        # hash. This is the behavior change the Plan Risks section records.
+        register_model_validator("__test_writeback__", self._ThrowawayModel)
+        req = CallToolRequest(name="__test_writeback__", args={"path": "/repo"})
+        req.validate_args()
+        assert req.args == {"path": "/repo", "depth": 3}
+
+    def test_unregistered_name_keeps_noop_and_args_unchanged(self) -> None:
+        req = CallToolRequest(name="unknown_tool_writeback_xyz", args={"a": 1})
+        req.validate_args()
+        assert req.args == {"a": 1}
+
+    def test_extra_field_raises_before_write_back(self) -> None:
+        register_model_validator("__test_writeback__", self._ThrowawayModel)
+        req = CallToolRequest(
+            name="__test_writeback__", args={"path": "/repo", "extra_key": "x"}
+        )
+        with pytest.raises(ValueError, match="model _ThrowawayModel"):
+            req.validate_args()
+        # args stay raw on rejection: the call never reaches the handler.
+        assert req.args == {"path": "/repo", "extra_key": "x"}
 
 
 class TestCallToolResponse:

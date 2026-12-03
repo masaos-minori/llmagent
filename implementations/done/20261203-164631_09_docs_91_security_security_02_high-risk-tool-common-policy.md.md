@@ -82,8 +82,8 @@ validators, and the section must not attribute wire-level enforcement to the Age
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the Argument validation subsection with the two paths and the failure shape | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Rewrite the Argument validation subsection with the two paths and the failure shape | Completed | 20261203-180251 | 20261203-180537 | Files: docs/91_security/security_02_high-risk-tool-common-policy.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: docs/91_security/security_02_high-risk-tool-common-policy.md; fast documentation gates + check_docs_consistency pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

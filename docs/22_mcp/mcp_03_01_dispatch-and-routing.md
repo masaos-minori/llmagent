@@ -48,6 +48,10 @@ LLM returns tool_call
              → return ToolCallResult(output, is_error, request_id, server_key)
 ```
 
+### Validation order
+
+For direct `POST /v1/call_tool`, registered request-model validation runs in the route handler before the dispatch call, therefore before durable dedup acquisition and the service handler. A rejected File tool call returns the handler-level error result (`is_error: true`, HTTP 200), not a 422, and never consumes an idempotency key. The MCP ledger hash is computed from the validated dump, so a call that omits a defaulted field hashes as if the field were present with its default. The Agent-side preparation path keeps its own ordering statement in `91_security/security_02_high-risk-tool-common-policy.md` Argument validation.
+
 ### Dispatch Gate Behavior
 
 - Tool calls to a server with `startup_mode=none` return an error immediately before attempting health checks or lifecycle activation.

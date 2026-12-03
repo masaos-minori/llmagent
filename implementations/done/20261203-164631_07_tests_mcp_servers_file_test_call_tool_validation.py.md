@@ -95,10 +95,10 @@ service handlers (REQ-005 direct-HTTP coverage, AC-3 rejection precedes dedup an
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add per-family wire-level unknown-field tests | Pending | — | — | |
-| 2 | Add the nested `edit_file` operation-item case | Pending | — | — | |
-| 3 | Add the no-dedup-row and no-handler-execution ordering test | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add per-family wire-level unknown-field tests | Completed | 20261203-175650 | 20261203-180149 | Files: tests/mcp_servers/file/test_call_tool_validation.py |
+| 2 | Add the nested `edit_file` operation-item case | Completed | 20261203-175650 | 20261203-180149 |  |
+| 3 | Add the no-dedup-row and no-handler-execution ordering test | Completed | 20261203-175650 | 20261203-180149 |  |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: tests/mcp_servers/file/test_call_tool_validation.py; no documentation row matched this procedure's scope; fast gates pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -83,8 +83,8 @@ model construction (REQ-006 documentation matches the tested contract, AC-1 wire
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the input-contract enforcement bullet to the file-read-mcp section | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Add the input-contract enforcement bullet to the file-read-mcp section | Completed | 20261203-180449 | 20261203-180537 | Files: docs/22_mcp/mcp_04_01_web-search-file-read-github.md |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-182541 | 20261203-182541 | Files: docs/22_mcp/mcp_04_01_web-search-file-read-github.md; fast documentation gates + check_docs_consistency pass; end-of-batch full suite: 17679 passed, 4 skipped (259s); diff-cover 100% (33 changed lines, >=90 gate) vs master; bandit/pre-commit Fail only on pre-existing baseline findings, changed files clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

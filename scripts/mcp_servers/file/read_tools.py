@@ -7,13 +7,15 @@ Schemas are derived from the Pydantic request models in read_models.py via the
 shared `build_input_schema()` generator so that tool definitions and models stay
 in sync.
 
-Dependency direction: mcp_servers.file.read_tools → mcp_servers.request_contract
+Dependency direction: mcp_servers.file.read_tools → mcp_servers.request_contract,
+mcp_servers.tool_validators (registration only; the registry never imports back)
 
 Imported by mcp/file/read_server.py to keep the server module under 400 lines.
 """
 
 from __future__ import annotations
 
+from pydantic import BaseModel
 from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 
 from mcp_servers.file.read_models import (
@@ -28,6 +30,7 @@ from mcp_servers.file.read_models import (
 )
 from mcp_servers.models import McpTool
 from mcp_servers.request_contract import build_input_schema
+from mcp_servers.tool_validators import register_model_validator
 
 # Shared metadata block: every tool in this module is a filesystem read, so these
 # fields are byte-for-byte identical across all TOOL_LIST entries except
@@ -197,3 +200,25 @@ TOOL_LIST: list[McpTool] = [
         "resource_scope_keys": {"path": "path"},
     },
 ]
+
+# Name-to-model mapping: the single source that build_input_schema() above already
+# uses, now also registered so CallToolRequest.validate_args() enforces the same
+# contract on the wire for these names. `list_directory_with_sizes` shares
+# ListDirectoryRequest, so the table form keeps the name explicit rather than
+# deriving it from the class name.
+_MODELS: dict[str, type[BaseModel]] = {
+    "list_directory": ListDirectoryRequest,
+    "list_directory_with_sizes": ListDirectoryRequest,
+    "directory_tree": DirectoryTreeRequest,
+    "read_text_file": ReadTextFileRequest,
+    "read_media_file": ReadMediaFileRequest,
+    "read_multiple_files": ReadMultipleFilesRequest,
+    "search_files": SearchFilesRequest,
+    "grep_files": GrepFilesRequest,
+    "get_file_info": GetFileInfoRequest,
+}
+
+# Import-time registration: read_server imports this module at startup, so the
+# registry is populated before the first request is served.
+for _name, _model in _MODELS.items():
+    register_model_validator(_name, _model)

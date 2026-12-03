@@ -10,12 +10,12 @@ Group 2 pins the shared strict base: a request model built with an extra field i
 rejected for every file tool. The arguments are the minimal valid set plus one
 unknown key, so the rejection is attributable to the extra field alone.
 
-Step 3a correction to the procedure: the wire path cannot carry this assertion.
-No validator is registered for the file tools in tool_validators.py, and the
-dispatch handlers construct the request model from cherry-picked arg keys rather
-than from the whole args dict, so an extra field on POST /v1/call_tool is ignored
-at runtime rather than rejected. The strict-base rejection is asserted at the model
-boundary, which is where the shared base actually applies.
+Step 3a correction to the procedure (superseded by the row-1 registrations): the
+registered request-model validator now rejects unknown fields for File tools on
+POST /v1/call_tool. Group 2 pins the model boundary that the wire path enforces;
+the wire-level assertion lives in
+tests/mcp_servers/file/test_call_tool_validation.py, so the two groups do not
+overlap: Group 2 proves the model boundary, that module proves the wire path.
 """
 
 from __future__ import annotations

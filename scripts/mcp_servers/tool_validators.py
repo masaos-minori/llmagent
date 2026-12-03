@@ -19,8 +19,17 @@ this argument validation layer — not duplicated in Orchestrator/ToolExecutor.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
 
 _VALIDATORS: dict[str, Callable[[dict[str, object]], None]] = {}
+
+# Tool name to request model, registered from each server's *_tools.py module.
+# Kept separate from _VALIDATORS so the handwritten path keeps its exact behavior.
+# The registry stays a leaf: models are passed in, never imported from per-server
+# model modules (see the module docstring dependency direction).
+_MODEL_VALIDATORS: dict[str, type[BaseModel]] = {}
 
 
 def register_validator(
@@ -40,11 +49,39 @@ def register_validator(
     return decorator
 
 
-def validate_tool_args(tool_name: str, args: dict[str, object]) -> None:
-    """Run the registered validator for tool_name; no-op if none registered."""
+def register_model_validator(tool_name: str, model: type[BaseModel]) -> type[BaseModel]:
+    """Register *model* as the request model for *tool_name*; returns the model.
+
+    Called at import time from each server's *_tools.py module. Registration
+    flows upward: the registry never imports per-server model modules.
+    """
+    _MODEL_VALIDATORS[tool_name] = model
+    return model
+
+
+def validate_tool_args(
+    tool_name: str, args: dict[str, object]
+) -> dict[str, Any] | None:
+    """Run the registered validator for tool_name; no-op if none registered.
+
+    Handwritten validators keep their behavior and return None. A registered
+    request model validates the whole args dict and returns the validated dump;
+    the caller may use it to replace the raw args. The message names the model
+    and the offending fields without echoing the offending values.
+    """
     fn = _VALIDATORS.get(tool_name)
     if fn:
         fn(args)
+    model = _MODEL_VALIDATORS.get(tool_name)
+    if model is None:
+        return None
+    try:
+        return model.model_validate(args).model_dump()
+    except ValidationError as e:
+        fields = sorted({str(err["loc"][0]) for err in e.errors() if err["loc"]})
+        raise ValueError(
+            f"model {model.__name__}: invalid fields: {', '.join(fields)}"
+        ) from e
 
 
 # ── Shared helpers ─────────────────────────────────────────────────────────────
