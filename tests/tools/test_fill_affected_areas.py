@@ -196,9 +196,9 @@ def test_live_deploy_script_keeps_the_rsync_lines_the_mapping_relies_on() -> Non
 def test_size_note(repo: Path) -> None:
     (repo / "scripts").mkdir()
     (repo / "scripts" / "m.py").write_bytes(b"x" * 100)
-    assert fa.size_note(repo, "scripts/m.py") == "scripts/m.py: 100 B, headroom 24476 B"
+    assert fa.size_note(repo, "scripts/m.py") == "scripts/m.py: 100 B, headroom 32668 B"
     assert fa.size_note(repo, "scripts/new.py") == (
-        "scripts/new.py: new file, limit 24576 B"
+        "scripts/new.py: new file, limit 32768 B"
     )
     assert fa.size_note(repo, "tools/x.py") is None
 

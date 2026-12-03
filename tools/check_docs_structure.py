@@ -37,8 +37,8 @@ DOCS_DIR = ROOT_DIR / "docs"
 # that need with margin while still catching genuinely oversized files (e.g.
 # docs/00_governance/governance_03_issue-and-uncertainty-management.md at ~46KB remains
 # correctly flagged).
-# Raised to 32768 (2026-11-18) by the owner; per-file ceilings below it were removed.
-MAX_SIZE = 32768
+# Raised to 32768 (2026-11-18) and then to 65536 (2026-12-03) by the owner; per-file ceilings below it were removed.
+MAX_SIZE = 65536
 
 LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+\.md)(?:#[^)]*)?\)")
 

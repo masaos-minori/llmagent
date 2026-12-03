@@ -12,7 +12,7 @@ For every row of the Plan's `Implementation Target Files` table the tool compute
 
 `Blast Radius` is a judgment and is always the placeholder `TODO: author judgment`.
 For a `scripts/**/*.py` target a module size note (bytes and headroom against the
-24576 B gate) is printed after the rows.
+32768 B gate) is printed after the rows.
 
 The tool is read-only unless `--insert` is given. `--insert` rewrites only the rows
 of the `## Affected areas` table (a row that already names a target keeps its

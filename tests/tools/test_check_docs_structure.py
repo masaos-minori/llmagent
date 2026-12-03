@@ -243,21 +243,27 @@ class TestCheckSize:
 
 class TestCheckSizeExceptions:
     """A per-file ceiling above MAX_SIZE applies only to the listed basename and
-    equals the accepted size, so further growth is still caught."""
+    equals the accepted size, so further growth is still caught.
+
+    The shipped table is empty, so each test installs one synthetic ceiling."""
+
+    @pytest.fixture(autouse=True)
+    def _ceiling(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setitem(SIZE_EXCEPTIONS, "excepted.md", MAX_SIZE + 1000)
 
     def test_excepted_file_passes_up_to_its_ceiling(self, tmp_path: Path) -> None:
-        name, ceiling = next(iter(SIZE_EXCEPTIONS.items()))
+        name, ceiling = "excepted.md", SIZE_EXCEPTIONS["excepted.md"]
         assert ceiling > MAX_SIZE
         assert check_size(tmp_path / name, ceiling) == []
 
     def test_excepted_file_is_flagged_above_its_ceiling(self, tmp_path: Path) -> None:
-        name, ceiling = next(iter(SIZE_EXCEPTIONS.items()))
+        name, ceiling = "excepted.md", SIZE_EXCEPTIONS["excepted.md"]
         issues = check_size(tmp_path / name, ceiling + 1)
         assert len(issues) == 1
         assert f"exceeds {ceiling} byte limit" in issues[0]
 
     def test_other_files_keep_the_global_limit(self, tmp_path: Path) -> None:
-        _, ceiling = next(iter(SIZE_EXCEPTIONS.items()))
+        ceiling = SIZE_EXCEPTIONS["excepted.md"]
         issues = check_size(tmp_path / "other.md", ceiling)
         assert issues == [
             f"other.md: size {ceiling} bytes exceeds {MAX_SIZE} byte limit"

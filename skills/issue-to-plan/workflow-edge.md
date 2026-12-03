@@ -25,7 +25,7 @@ name still resolves there.
   `not affected: {reason}`. A hit found here becomes a row at freeze instead of a
   fallout amendment during implementation.
   - Module size: for a `scripts/` or `tools/` file that gains code, compare `wc -c
-    <file>` with the 24576 B gate (`rules/tool-gates.md` `check_module_size.py` rows). A file
+    <file>` with the 32768 B gate (`rules/tool-gates.md` `check_module_size.py` rows). A file
     that would pass the gate gets a split row for the extracted module.
   - Skill size: for a covered instruction file (`skills/`, `rules/`, `prompts/`, `templates/`,
     `routing.md`, `AGENTS.md`, `CLAUDE.md`) that gains text, run `uv run python

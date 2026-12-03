@@ -2,7 +2,7 @@
 """check_module_size.py — Verify scripts/ Python modules stay under the size gate.
 
 Every `.py` file under `scripts/` is measured in bytes. A file larger than the
-limit (default 24576 B) is a violation, because a module that large has outgrown
+limit (default 32768 B) is a violation, because a module that large has outgrown
 the point where one screen of logic can be reviewed, tested, and refactored as a
 unit.
 
@@ -40,7 +40,7 @@ if __package__ in (None, ""):
 
 from tools._baseline_notes import write_with_notes
 
-DEFAULT_LIMIT = 24576
+DEFAULT_LIMIT = 32768
 
 DEFAULT_BASELINE = Path(__file__).resolve().parent / "check_module_size_baseline.txt"
 

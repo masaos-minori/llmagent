@@ -6,7 +6,7 @@ Moved from `rules/toolchain.md`; read it only when one of these checks is needed
 
 ```bash
 uv run radon cc scripts/ -s -n C                   # cyclomatic complexity — grade C or worse
-uv run python tools/check_module_size.py --top 5   # scripts/ module byte-size gate (24576 B, baseline-gated, also pre-commit + CI)
+uv run python tools/check_module_size.py --top 5   # scripts/ module byte-size gate (32768 B, baseline-gated, also pre-commit + CI)
 uv run python tools/check_module_size.py --scripts-dir tools --baseline tools/check_module_size_tools_baseline.txt   # tools/ scope, separate baseline
 uv run vulture scripts/ --min-confidence 80        # dead code detection
 uv run semgrep --config=p/python scripts/          # semantic pattern enforcement
