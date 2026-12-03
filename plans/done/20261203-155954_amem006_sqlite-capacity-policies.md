@@ -591,14 +591,14 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: shared capacity vocabulary | Pending | — | — | Must land before any importer |
-| 2 | Phase 2: typed thresholds, configuration, registration | Pending | — | — | Manifest is generated, not hand-edited |
-| 3 | Phase 3: measurement, growth, integrity | Pending | — | — | Release unit with Phase 1 |
-| 4 | Phase 4: session, memory, workflow admission | Pending | — | — | |
-| 5 | Phase 5: RAG and mdq admission | Pending | — | — | |
-| 6 | Phase 6: dedup adapter and readiness vocabulary | Pending | — | — | Release unit |
-| 7 | Phase 7: INV-23 evidence | Pending | — | — | Updates the ADR index and the generated manifest |
-| 8 | Phase 8: documentation, ledger, deployment verification | Pending | — | — | `run_validation_gates.py` for `docs/` paths |
+| 1 | Phase 1: shared capacity vocabulary | In Progress | — | — | Must land before any importer |
+| 2 | Phase 2: typed thresholds, configuration, registration | In Progress | — | — | Manifest is generated, not hand-edited |
+| 3 | Phase 3: measurement, growth, integrity | In Progress | — | — | Release unit with Phase 1 |
+| 4 | Phase 4: session, memory, workflow admission | In Progress | — | — |  |
+| 5 | Phase 5: RAG and mdq admission | In Progress | — | — |  |
+| 6 | Phase 6: dedup adapter and readiness vocabulary | In Progress | — | — | Release unit |
+| 7 | Phase 7: INV-23 evidence | In Progress | — | — | Updates the ADR index and the generated manifest |
+| 8 | Phase 8: documentation, ledger, deployment verification | In Progress | — | — | `run_validation_gates.py` for `docs/` paths |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -610,6 +610,41 @@ Table structure, status/type vocabulary, and general guidance: see
 |---------|--------------|------|--------|-------|----------|
 | Follow-up: verified-backup producer for the backup-age metric | Phase 1, Phase 8 | Issue | To create | Repository owner | — |
 | Follow-up: `audit.sqlite` capacity monitor must import the shared vocabulary | Phase 1, Phase 7 | Issue | To create | Repository owner | — |
+| implementations/20261203-171742_01_scripts_shared_capacity_metrics.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261203-171742_03_scripts_db_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_05_scripts_agent_services_config_field_registry.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_06_scripts_agent_production_config_validator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_10_registry_manifests_config_ownership.yaml.md | 2,8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_11_config_agent.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_12_config_ingester.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_13_config_crawler.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_14_config_rag_pipeline_mcp_server.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_15_config_mdq_mcp_server.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_16_scripts_shared_config_validator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261203-171742_18_scripts_db_maintenance.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261203-171742_20_scripts_agent_session_persister.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261203-171742_21_scripts_agent_memory_write_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261203-171742_22_scripts_agent_workflow_task_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261203-171742_26_scripts_rag_config_resolution.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_27_scripts_rag_ingestion_ingester.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_28_scripts_mcp_servers_mdq_mdq_models.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_29_scripts_mcp_servers_mdq_mdq_service.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_30_tests_rag_test_config_resolution.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_32_tests_mcp_servers_mdq_test_mdq_config.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-171742_34_scripts_shared_mcp_dedup_metrics.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_36_scripts_shared_mcp_health_contract.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_37_scripts_mcp_servers_health_response.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_38_scripts_mcp_servers_mdq_health_check.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_39_scripts_agent_services_mcp_health.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_41_tests_mcp_servers_test_health_response.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261203-171742_44_tests_integration_test_capacity_policy_invariant.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261203-171742_45_registry_manifests_invariant_coverage.yaml.md | 7,8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_46_docs_40_shared_shared_01_overview.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_47_docs_41_db_db_08_active_databases.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_48_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_49_docs_23_agent_agent_10_05_operations-and-observability-monitoring.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_50_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261203-171742_51_docs_10_adr_adr_01_index.md.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -705,3 +740,5 @@ Table structure, status/type vocabulary, and general guidance: see
 | REQ-003 | Issue `Required Changes` (owner configuration, no shared capacity file) and `Constraints` (no numeric thresholds in ADR-008) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 8 | AC-5 | N/A: documentation row; validation item is the docs guard (`tools/run_validation_gates.py`) | Confirmed by repository evidence |
 | REQ-011 | Issue `Documentation Impact` (no concrete threshold values in prose) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 8 | AC-5 | N/A: documentation row; validation item is the docs guard (`tools/run_validation_gates.py`) | Explicit in issue |
 | REQ-010 | Issue `Acceptance Criteria` and `Background` (ADR-008 INV-23 recorded as Not verified) | `docs/10_adr/adr_01_index.md` | 7 | AC-5 | N/A: documentation row; validation item is the docs guard (`tools/run_validation_gates.py`) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261203-171742 -->
