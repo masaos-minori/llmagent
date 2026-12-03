@@ -57,7 +57,7 @@ Checks consistency between documentation and source code for each domain.
 - `shared` — Shared docs vs `scripts/shared/`
 - `db` — DB docs vs `scripts/db/`
 
-The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check.
+The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check. Each domain runs only the checks the checker wires to it, and the generic set differs per domain (`deployment` and `overview` run none).
 
 **Checks performed per domain:**
 - Schema drift (DB schema vs documented schema)
@@ -149,7 +149,8 @@ Validates structural conventions for `docs/*.md`:
 - Keywords section; no body Related section in any document (general or ADR); ADRs keep `## Related ADRs` and `## Implementation References` as ordinary sections
 - Front matter `related:` of each ADR covers the documents its body `.md` references
 - Internal `.md` link reachability
-- Globs: a pattern matching no file is an error
+- Globs: a pattern matching no file is an error (exit 1)
+- Opt-in `--schema <file> --check-duplicates`: Front Matter schema compliance and duplicate list entries, not part of a default run
 
 ### 9. Docs Content Policy Check (`check_docs_content_policy.py`)
 
@@ -197,7 +198,7 @@ Verify the ADR Invariant Verification Matrix in `docs/10_adr/adr_01_index.md`: e
 
 ### 13. Canonical Source Registry Checks (`check_canonical_source_registry.py`, `check_canonical_source_conflicts.py`)
 
-Validate `config/documentation_canonical_sources.toml`: schema conformance, path existence, a single normative source per claim type, ADR-status conformance, and semantic conflicts between registered sources (`GV-019`, `GV-020`, `GV-021`). The semantic checks take the registry as input: they detect duplicate or multiple normative sources for the same target and claim type, an area guide that contradicts the registry, reintroduced universal-precedence wording, and warning-level authority-wording findings. They do not compare unregistered claims or free prose across documents; a conflict that exists only in prose is found by human review (`GV-009`, `GV-010`) and handed over as a Known Issue or a documentation-correction task.
+Validate `config/documentation_canonical_sources.toml`: schema conformance, path existence, a single normative source per claim type, ADR-status conformance, and semantic conflicts between registered sources (`GV-019`, `GV-020`, `GV-021`). The semantic checks take the registry as input: they detect duplicate or multiple normative sources for the same target and claim type, an area guide that contradicts the registry, reintroduced universal-precedence wording, and warning-level authority-wording findings. They do not compare unregistered claims or free prose across documents; a conflict that exists only in prose is found by human review (`GV-009`, `GV-010`) and handed over as a Known Issue or a documentation-correction task. `check_canonical_document_prose.py` is a warning-level scan for prose that asserts an unregistered document or path is canonical; it runs in the same workflow.
 
 **Enforcement:** `.github/workflows/governance-docs-consistency.yml`.
 
@@ -303,7 +304,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-011 | References to non-existent canonical documents | Pol | Auto | `check_docs_structure.py` + `check_docs_quality.py` | PR | Warning | Existing | Existing auto detection only; no stale_patterns extension by design |
 | GV-012 | Code is NOT canonical for adopted design decisions | Pol | Auto | `check_compat_shims.py`, `check_adr_invariant_matrix.py`, `check_adr_reference.py` | PR | Blocking | Existing | None |
 | GV-013 | Software vs Documentation dependency graph separation | Imp | Manual | Human review | PR | Warning | Existing | None |
-| GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review | Periodic | Warning | Existing | None |
+| GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review; `check_auto_check_inventory.py` (existence and name drift only) | Periodic | Warning | Existing | The tool is run by hand; see Verification Gaps |
 | GV-015 | Glossary limited to project-specific terms | Meta | Manual | Human review | Periodic | Warning | Existing | None |
 | GV-016 | No unnecessary Metadata or Status fields added | Meta | Auto | `check_metadata_field_policy.py` | Pre-commit | Warning | Existing | Run by pre-commit and CI (warning, non-blocking) |
 | GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Warning | Existing | Opt-in by design (--check-removed-names); not promoted to default-on; context-aware case: Accepted Limit |
@@ -318,8 +319,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 
 ### Follow-up Work Needed
 
-No follow-up work is currently tracked. Every rule in the matrix above is enforced by design
-(manual review or warning-only) or by existing automation; none requires open follow-up work.
+The Verification Gaps under Verification Scope and Limits are open follow-up work, and each needs an owner decision. Every other rule in the matrix above is enforced by design (manual review or warning-only) or by existing automation.
 
 ## Accepted Limits
 
@@ -341,6 +341,28 @@ factually with its owner and rationale.
   review covers it. Owner: Repository owner (reviewed quarterly). Rationale: deciding
   whether a current-specification section presents it as production needs context that
   a name search lacks. Re-evaluate when: manual review finds such a stale name.
+
+## Verification Scope and Limits
+
+A passing checker means only that the checks it implements found no violation. It does not establish that design, implementation, and documentation agree. Each rule is in one of five states:
+
+- **Automated verification**: a named checker examines it (the `Auto` rows of the Governance Verification Matrix).
+- **Manual verification**: a review procedure in Manual Checks examines it.
+- **Accepted limitation**: listed under Accepted Limits with an owner and a rationale.
+- **Unverified**: no checker and no review examines it; it stays a Needs Confirmation item.
+- **Verification gap**: a check is absent, opt-in, or non-blocking, and no owner has accepted the gap. Only the owner moves a gap to Accepted Limits.
+
+### Verification Gaps
+
+Verified against `.github/workflows/`, `.pre-commit-config.yaml`, and `tools/`:
+
+- `check_docs_consistency.py` runs in CI only for the `agent`, `mcp`, `rag`, `deployment`, and `overview` domains. The `eventbus`, `shared`, and `db` domains run only when invoked by hand.
+- Front Matter schema compliance (`check_docs_structure.py --schema ... --check-duplicates`) is opt-in, and its CI step is `continue-on-error`, so it does not block a merge.
+- `check_compat_shims.py --check-removed-names` exits 1 on any finding, and `backward-compat-check.yml` does not use `continue-on-error`, so a `GV-017` finding fails that workflow. The Policy classifies `GV-017` as non-blocking, so the two disagree.
+- `check_auto_check_inventory.py` (the `GV-014` audit of documented `Auto` checks) is run by hand; neither pre-commit nor CI runs it.
+- Semantic contradictions in prose are detected only through the lexical signatures (section 1) and the registered claims (section 13). No checker compares unregistered prose across documents. Manual review covers it by reading the owning ADR of the decision target (`config/adr_authority.toml`) and the ADRs the changed statement cites.
+
+For each gap the owner decides to add the check, make it blocking, or accept it under Accepted Limits.
 
 ## Change Impact Assessment
 

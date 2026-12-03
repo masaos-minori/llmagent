@@ -323,6 +323,17 @@ states the changed text, and cites its entry of the ADR approval ledger (`AAL-NN
   [Change Impact and Dependency Graphs](governance_05_change-impact-and-dependency-graphs.md).
 - `tools/check_adr_structure.py` rejects a pending bullet that cites no ledger entry that exists.
 
+### Reading an Accepted ADR with Pending Amendments
+
+`## Status` `Accepted` states that the ADR is the current specification for its decision. It does not state that every sentence of the ADR is approved.
+
+- **Approval state of a sentence**: text named by a `Current Decision Approval (pending)` bullet is not approved. All other Decision, Invariant, Failure Policy, and Verification text of an Accepted ADR is approved.
+- **Roles of the three records**: `## Status` states whether the ADR as a whole is adopted. `### Approval Record` is the permanent evidence of each approval and carries each pending bullet until it is resolved. A ledger entry is a work register for one outstanding approval; it is not approval evidence.
+- **Pending text is not an implementation instruction**: an implementer MUST NOT start behavior-changing or destructive implementation, add a blocking verification gate, or rewrite approved text on the basis of pending text alone. The implementer reports it as awaiting approval and MUST NOT approve it.
+- **Approval**: the maintainer states the approver, date, and reference (ADR Acceptance Evidence Standard). The approval is recorded as an `### Approval Record` bullet, the pending bullet and its ledger entry are removed in the same change, and the documents the decision affects are updated (ADR Change Protocol).
+- **Withdrawal of pending text**: the ADR text is reverted to its approved wording through version control, and the pending bullet and its ledger entry are removed in the same change. No `### Approval Record` bullet is written. This differs from the `Withdrawn` ADR Status, which applies to a whole ADR.
+- **Unapproved text MUST NOT be deleted to hide it**: it stays until it is approved or reverted.
+
 ## ADR Change Protocol
 
 When the current architectural decision changes, update the current Accepted ADR
@@ -337,6 +348,20 @@ An ADR records decisions, their rationale, the alternatives considered, and the 
 Every current-contract section of an ADR (Decision, Invariants, Failure Policy, Verification) must be complete on its own; an ADR holds no Amendment section, and history stays in version control.
 
 Content moves out of an ADR only when a maintenance benefit is demonstrated and the destination has exactly one authoritative owner; an essential safety or recovery guarantee stays in the ADR even when detailed.
+
+### Classifying ADR Content Under the Current-Specification-Only Policy
+
+The Current-Specification-Only Policy applies to an ADR through this classification. It does not remove the `Alternatives Considered` section, the `Approval Record`, or the record of a `Withdrawn` ADR, which an ADR keeps under the section above. Classify each statement into one class:
+
+| Class | Statements | Action |
+|---|---|---|
+| Retain | the current decision and its rationale; alternatives needed to understand the current decision; Approval Record; Invariants; Failure Policy; Verification; constraints the current design needs; the record of a Withdrawn ADR | keep |
+| Rewrite | a past-tense account of an implemented change; an update note that carries a date; a rejected alternative worded as present-tense Decision text | state the current contract in present tense; keep the reason in `Rationale` or `Alternatives Considered` |
+| Remove | a description of an earlier implementation; names of past Issues; the order of implementation work; migration steps; a resolved-defect narrative; migration tables of removed configuration keys; a comparison with an earlier design that the current decision does not need | delete from Decision, Invariants, Failure Policy, and Verification |
+| Move to canonical source | detail verifiable from code, configuration, or schema; content with one authoritative owner elsewhere | move only under the demonstrated-benefit rule above, leaving a reference |
+| Needs confirmation | a statement whose current applicability cannot be determined | keep it, mark it, and register it in `governance_03` Part 2 |
+
+Before a Remove or Move, confirm that no requirement, constraint, Invariant, rationale, or verification rule is lost (Current-Specification-Only Policy). `tools/check_adr_preservation.py` reports changes to invariants, references, test citations, Known Deviations, and Approval text. A conflict between this classification and another rule is not resolved by editing either rule; it is reported for maintainer approval.
 
 ### ADR Decision and Invariant Identifiers
 
