@@ -62,13 +62,24 @@ Tool membership and risk tiers: [mcp_01_tool_ownership_matrix.md](mcp_01_tool_ow
 
 Security-relevant settings:
 
-- `command_allowlist` matches the base name of `argv[0]`; empty means disabled (reason `"command_allowlist is empty"`).
-- `shell_cwd_allowed_dirs`: empty means all working directories are denied.
-- `env_allowlist` / `env_denylist` filter `req.env` (default-deny filter; the denylist applies when the allowlist is empty).
-- A command receives a small fixed base environment plus the filtered `req.env`, never the server process environment; credential-shaped variables (`MCP_*`, token, secret and password variables) are removed even when listed in `req.env`.
+- `command_allowlist`: base names of permitted commands; empty means disabled (reason `"command_allowlist is empty"`).
+- `shell_cwd_allowed_dirs`: empty means all working directories are denied; `default_cwd` is the working directory used when a request names none.
+- `env_allowlist` / `env_denylist` filter `req.env`; `shell_path` is the `PATH` the server sets for commands.
 - `max_timeout_sec`, `max_output_kb`, `max_memory_mb` (`RLIMIT_AS`) bound resource use; `kill_policy` / `kill_grace_sec` choose SIGTERM-then-SIGKILL or SIGKILL only for timed-out processes.
 - `execution_user` runs commands as another OS user via setuid and requires `CAP_SETUID`.
 - `audit_log_path` is the dedicated audit log; `shell_sandbox_backend` selects isolation (below).
+
+**Execution contract** (`ShellService.run_command()`, `scripts/mcp_servers/shell/shell_service.py`). This is the single definition of when a `shell_run` call executes and when it is refused; other documents refer to it.
+
+1. **Command.** `argv` is used as given when the request carries it; otherwise `command` is tokenized with the POSIX shell-syntax rules of the `shlex` module. An empty result is rejected as a validation error. The base name of `argv[0]` must be in `command_allowlist` (a full path such as `/usr/bin/ls` matches on its base name), otherwise the call is refused with an authorization error.
+2. **Argument shape.** For `git`, `ruff`, `mypy`, `python`, `python3`, and `pytest` an immutable deny-by-default contract describes the accepted `argv[1:]` shape, and an argv outside it is refused. A base name without a contract passes with only the allowlist check; the contract is not a complete filter for an allowed command.
+3. **Working directory.** The resolved `cwd` (the request value, or `default_cwd` when the request names none) must lie under a `shell_cwd_allowed_dirs` entry, otherwise the call is refused. With no request value and no `default_cwd`, the command inherits the server's working directory.
+4. **Limits.** `timeout_sec` and `max_output_kb` are clamped to the configured maxima.
+5. **Environment.** `req.env` is filtered first: a non-empty `env_allowlist` keeps only its keys and the denylist is ignored; otherwise keys matching an `env_denylist` pattern are removed; with both empty `req.env` passes unchanged. The command environment is then built from a fixed base set (`HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`, `TMPDIR`, `TMP`, `TEMP`, `LC_*`) taken from the server process, `PATH` set to `shell_path`, and the filtered `req.env` merged on top, so a caller-supplied `PATH` that survives the filter overrides `shell_path`. Last, every credential-shaped key is removed whatever its source: names beginning `MCP_` and names with a `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, `CREDENTIAL(S)`, or `APIKEY` word segment. The shipped `config/shell_mcp_server.toml` leaves `env_allowlist` empty and denies `LD_PRELOAD`, `LD_LIBRARY_PATH`, and `PYTHONPATH`; it does not filter `PATH`.
+6. **Sandbox.** The argv is wrapped with the sandbox backend, which must be `firejail` (see below); the process runs with the `RLIMIT_*` limits.
+7. **Execution user.** When `execution_user` is configured and the server runs as root and the user exists in `/etc/passwd`, the command runs as that user. In every other case (not root, or user not found) a warning is logged and the command runs as the server's own OS user; the failure is not fatal.
+8. **Preview.** With `dry_run=true` the call returns a preview text naming the command and `cwd` without running it. A preview applies only the request-argument validator: it does not evaluate the allowlist, the argument shape, the working directory, or the environment, so a call that an applied run would refuse can still be previewed.
+9. **Audit.** One `mcp_tool_exec` record per dispatched call and a `shell_audit.log` entry per executed command (see Guard and postcondition coverage).
 
 **Sandbox backend:** `"firejail"` isolates the process (`--private --net=none --noroot`) and is the production setting. `"none"` applies only `RLIMIT_*` limits, with no process isolation, and is never permitted.
 

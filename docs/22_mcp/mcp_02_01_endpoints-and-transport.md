@@ -69,10 +69,10 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 ### Response
 
 ```json
-{"result": "<formatted text>", "is_error": false}
+{"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true}
 ```
 
-`is_error=true` indicates a tool-level error. Even in case of a tool error, the HTTP status remains 200. HTTP 4xx/5xx indicate transport-level errors.
+`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, and the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`. A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the `error_type` vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 
 ### Idempotency Key for Side-Effecting Calls
 

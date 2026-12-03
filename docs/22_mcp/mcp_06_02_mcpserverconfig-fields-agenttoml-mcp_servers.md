@@ -42,8 +42,8 @@ credentials, and merges the configured `env` on top of it.
   denylist (`LD_PRELOAD`, `LD_LIBRARY_PATH`, `PYTHONPATH`) is dropped, and a key naming a
   protected variable (`PATH`, `PYTHONPATH`, `LD_LIBRARY_PATH`, `HOME`, `USER`) is refused.
   Both are logged by key only, never by value.
-- The same fixed runtime set is what a `shell_run` command sees, together with the shell
-  server's configured `PATH` and the environment supplied in the request.
+- A `shell_run` command does not receive this set. shell-mcp builds that command's environment
+  itself, as defined in the Execution contract of [mcp_04_02](mcp_04_02_file-write-file-delete-shell.md#shell-mcp).
 
 **Timing, logging and policy fields:** timeout, startup-stagger, and stderr-rotation fields are
 defined with their constraints in `McpServerConfig`; a `0` timeout means no timeout for the

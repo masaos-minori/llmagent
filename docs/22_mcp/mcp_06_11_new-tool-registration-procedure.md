@@ -47,7 +47,6 @@ uv run pytest tests/shared/test_tool_constants.py tests/shared/test_route_resolv
 
 ---
 
-					
 
 ## Metadata update paths
 

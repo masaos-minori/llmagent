@@ -20,6 +20,18 @@ related:
 
 The responsibility of `ToolRegistry` is to manage the ownership relationship from tools to servers, not as a schema registry. Runtime routing is exclusively authorized by `RuntimeToolRegistry`, and `ToolRegistry` is NOT used for routing decisions (see the "`RuntimeToolRegistry` and Live Discovery" section at the end of this document for details). `ToolRegistry` has one production use: input data for `McpToolDiscoveryService`'s drift detection. This use is a formalized architectural decision — see ADR-003 Decision Detail #15 / INV-04. `agent/tool_policy.py::classify_operation_type()` takes the declared `side_effect_class` on the tool's `RuntimeTool` entry as its decision input: `read_only` resolves to READ, and a side-effect class is sub-classified into DELETE, EXECUTE, API_WRITE, or WRITE using the `tool_constants.py` frozensets, which are reference data only and decide no class by themselves. With no registry or an unregistered tool the function fails closed to UNKNOWN. Disagreement between a declared class and the reference sets is reported by `check_write_classification()`, per ADR-003 Decision Detail #8 and INV-03. The canonical source for the schemas of tools visible to the LLM is each server's `TOOL_LIST` ([mcp_07_tool_schema_export_policy.md](mcp_07_tool_schema_export_policy.md)).
 
+## Responsibilities
+
+| Concern | Owner | Source of truth |
+|---|---|---|
+| Routing (tool name to server) | `RuntimeToolRegistry` through `ToolRouteResolver.resolve()` | live `/v1/tools` discovery |
+| LLM exposure | `RuntimeToolRegistry.llm_tool_definitions()` (`enabled_for_llm`, taken from the entry's `enabled`) | the server's `TOOL_LIST` entry |
+| Scheduling metadata (`is_write`, `requires_serial`, scopes) | `RuntimeToolRegistry.tool_spec_for_call()` | the server's `TOOL_LIST` entry |
+| Drift detection at startup | `validate_routing_against_live()` over the static `ToolRegistry` | `shared/tool_constants.py` frozensets |
+| Safety tier | the tool's `agent_safety_tier` declaration | the server's `TOOL_LIST` entry |
+
+The static `ToolRegistry` never decides routing, LLM exposure, or approval.
+
 ## Drift Verification
 
 ### Drift validation

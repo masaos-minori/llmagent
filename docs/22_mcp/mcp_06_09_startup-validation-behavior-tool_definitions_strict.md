@@ -43,25 +43,27 @@ A check that could not be performed. Displayed via `write_warning()` with the `[
 
 MCP discovery follows the ADR-004 rule: an unavailable required server aborts startup; an unavailable non-required server is disabled and startup continues. The outcome depends on `McpServerConfig.required`, not on any environment name (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `McpToolDiscoveryService.discover_all()`, `_escalate_unreachable_findings()`).
 
-**Unreachable servers and invalid `/v1/tools` responses or entries (per server):**
-- `required = true`: FATAL outcome, startup blocked
-- `required = false`: WARNING outcome, startup continues; the server's tools are missing from the `RuntimeToolRegistry` (disabled)
+Severity by startup check:
 
-**Required capability:** every `required` server must prove the capability that `config/tool_catalog.toml` declares for it through its parsed `/health` report; a required server that does not is FATAL (`McpToolDiscoveryService._check_required_tools()`).
+| Check | `required = true` | `required = false` |
+|---|---|---|
+| Server unreachable at discovery | FATAL | WARNING; the server's tools are excluded from the `RuntimeToolRegistry` |
+| Invalid `/v1/tools` response or entry | FATAL | WARNING; the server's tools are excluded |
+| Required capability not proven by the `/health` report | FATAL | not checked |
+| Duplicate tool ownership | FATAL (independent of `required`; safety/integrity failure, ADR-004 Decision Group 2) | FATAL |
+| Routing drift (tool ownership mismatch) | FATAL, no toggle | FATAL, no toggle |
+| Malformed capabilities | FATAL, no toggle | FATAL, no toggle |
+| Unexpected failure of the routing-drift check itself | FATAL | FATAL |
+| Security posture `FAILED`, or a posture probe that cannot confirm it | FATAL | FATAL |
+| Component mandatoriness contradicting the registry, or a configured server absent from the registry | FATAL | FATAL |
 
-**Duplicate tools:**
-- Always FATAL, startup blocked, independent of `required` (safety/integrity failure, ADR-004 Decision Group 2)
-
-**Routing drift (tool ownership mismatch), malformed capabilities:**
-- Always FATAL, startup blocked, with no toggle (safety/integrity failures)
-- Unexpected failure of the routing-drift check itself (not a detected drift): FATAL outcome, startup blocked
+An empty cicd-mcp `workflow_allowlist` is a posture failure (`server.workflow_allowlist`): the server refuses to bind, so the row for a failed posture applies and Agent startup is aborted.
 
 ### Pre-bind security-posture gate
 
 Before an MCP server binds, its published security posture is positively confirmed. ADR-004 is the single normative authority for the pre-bind posture gate: a `FAILED` posture is a safety/integrity failure that aborts Agent startup regardless of the server's `required` value (fail-closed), and a `required = false` server does not permit startup to continue. A probe that cannot confirm the posture is treated as `FAILED`. The gate runs before Tool registration and is enforced in code; it is referenced here by authority (ADR-004), not by code path.
 
 ---
-
 
 
 ## Keywords

@@ -18,25 +18,25 @@ To track failed or unexpected MCP tool calls, use the following flow:
 
 ``` text
 1. Was the request delivered to the server?
-   NO  → Transport failure (error_type="transport" in agent-side audit log). See Error Type Distinction.
+   NO  → Transport failure (error_type="transport" in agent-side audit log). Classification: mcp_02_03 HTTP status classification.
    YES → continue
 
 2. Did the tool return an error response (is_error=true)?
-   YES → Tool-level error (error_type="tool" in agent-side audit log). See Error Type Distinction.
+   YES → Tool-level error (error_type="tool" in agent-side audit log). Vocabulary: mcp_02_03 Tool-level results.
    NO (timeout or silent fail) → continue
 
 3. Has server health status changed?
-   YES → Check `/mcp status` for the current DEGRADED/UNAVAILABLE state and health_reason.
+   YES → Check `/mcp status` for the current DEGRADED/UNAVAILABLE state and health_reason (health contract: mcp_02_02; reasons: mcp_06_10).
    NO  → continue
 
 4. Has the circuit breaker tripped (UNAVAILABLE)?
    YES → No automatic restart will happen. Manual recovery required —
           either wait for the next tool call to trigger `ensure_ready()`, or restart the
           server/agent process manually.
-   NO  → Check serialization. See Serialization in Tool Execution.
+   NO  → Check serialization (mcp_06_06 Serialization of Side Effects).
 ```
 
-For correlation analysis across agent, transport, and server logs, see [mcp_03 End-to-End Tool Call Tracing](./mcp_03_03_transport-and-health.md#end-to-end-tool-call-tracing).
+For correlation analysis across agent, transport, and server logs, see [End-to-End Tool Call Tracing](./mcp_06_06_end-to-end-tool-call-tracing.md). Retry and dedup behavior of a repeated call: [mcp_03_01](./mcp_03_01_dispatch-and-routing.md#idempotency-and-retry); routing and registry: [mcp_03_02](./mcp_03_02_tool-registry.md).
 
 ## `ensure_ready` behavior during tool dispatch
 
@@ -73,7 +73,7 @@ Health checks within the `ToolExecutor` execution process act as a gate before d
 
 **Possible causes:**
 - RuntimeToolRegistry is missing or incomplete
-- Discovery was FATAL, WARNING, or SKIPPED
+- Discovery reported a FATAL or WARNING finding for the owning server ([mcp_06_09](./mcp_06_09_startup-validation-behavior-tool_definitions_strict.md))
 - Duplicate tool name detection excluded the tool
 - ToolExecutor.set_runtime_registry() was not called
 
@@ -81,7 +81,7 @@ Health checks within the `ToolExecutor` execution process act as a gate before d
 
 **Diagnosis steps** (if `RuntimeToolRegistry` is missing or incomplete, restart the agent to re-initialize it, and investigate MCP connection issues if persistent):
 1. Check startup output for `mcp_tool_discovery` outcomes
-2. Check whether discovery was FATAL, WARNING, or SKIPPED
+2. Check whether discovery reported a FATAL or WARNING finding
 3. Check whether the owning server's `/v1/tools` response includes the tool
 4. Check whether duplicate tool name detection excluded the tool
 5. Check whether ctx.services_required.runtime_tools was populated

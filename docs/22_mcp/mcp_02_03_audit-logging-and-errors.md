@@ -57,7 +57,9 @@ Audit records must not contain raw sensitive content. `scripts/mcp_servers/audit
 
 Every authenticated `POST /v1/call_tool` call produces exactly one record in web-search-mcp and in cicd-mcp: a success, a disabled tool (`outcome` `"rejected"`, `error_type` `"tool_disabled"`), an unknown tool, a validation error, an authorization error, a malformed request envelope (`outcome` `"rejected"`, `error_type` `"validation_error"`, `target` `"-"`), a dedup refusal, and an unexpected failure. A rejected call does not change provider health counts. In cicd-mcp the record is written from `call_tool()`'s `finally` block, so an exception raised by the handler is covered as well; `error_type` is the stable CI/CD code from `CICD_ERROR_CODES` rather than the exception class name for a domain exception, and the dispatch category name for a dispatch result (`unknown_tool`, `idempotency_key_reused`, `validation_error`, `dedup_store_error`) plus `tool_disabled` for the disabled gate. `unexpected_error` names the category for a failure with no CI/CD exception class. A call refused before the tool's work is `rejected`; a failure during it is `error`, so `dedup_store_error` is `error` while the other dispatch categories are `rejected`. `target` is the normalized `owner/repo` key.
 
-**Audit-write failure policy.** cicd-mcp never propagates an audit-write failure: `call_tool()` logs the failure and increments `audit_failure_count`, which `/health` reports (the same policy as `scripts/mcp_servers/git/git_server.py`). The raise-on-failure pattern — `scripts/mcp_servers/github/github_service_security.py`, which raises `GitHubAuditError` — is the rejected alternative for cicd-mcp, because an audit failure would mask the response and stop the record path during incident review.
+The exactly-once guarantee holds for web-search-mcp, cicd-mcp, and mdq-mcp (single boundary). Other servers record what their server documents state: git-mcp does not audit a disabled-tool or schema-validation rejection, and shell-mcp returns a disabled-tool rejection before the audit call. Stored content differs by server: query and URL values are hashed or redacted (web-search-mcp, mdq-mcp), while shell-mcp records the command truncated to 80 characters and the file servers record the caller-supplied path truncated to 80 characters; neither is redacted, so a secret placed in a command or path would be stored.
+
+**Audit-write failure policy.** cicd-mcp never propagates an audit-write failure: `call_tool()` logs the failure and increments `audit_failure_count`, which `/health` reports. git-mcp wraps its record in `_audit_log_safe()` and does not propagate a failure either. github-mcp raises `GitHubAuditError` from its dedicated audit writer (`scripts/mcp_servers/github/github_service_security.py`), and a completion-phase failure after an applied write is reported as `applied_audit_failed`. file-delete-mcp raises before the destructive call when the intent-phase record cannot be written and reports `applied_audit_failed` when only the completion record fails (see `mcp_04_02_file-write-file-delete-shell.md`).
 
 The CI/CD record follows the redaction contract above: no token, no workflow input value, and no raw upstream payload text. The bounded upstream error text is produced by the redaction helper in `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which bounds the message at `MAX_ERROR_TEXT_LENGTH` (500) and replaces token-shaped content with `[redacted]`.
 
@@ -73,7 +75,7 @@ The audit record for a call is written at the server's call boundary, not inside
 
 ### Tool-level results
 
-A tool-level outcome is returned as HTTP 200 with `{"result": ..., "is_error": true}`; `DispatchResult` (`scripts/mcp_servers/dispatch.py`) also carries an `error_type` that the audit record stores. This table is the canonical `error_type` vocabulary of `dispatch_tool()`:
+A tool-level outcome returned by the dispatcher is HTTP 200 with `{"result": ..., "is_error": true}`; `DispatchResult` (`scripts/mcp_servers/dispatch.py`) also carries an `error_type` that the audit record stores. This table is the canonical `error_type` vocabulary of `dispatch_tool()`:
 
 | `error_type` | Cause | Output text |
 |---|---|---|
@@ -88,16 +90,34 @@ A tool-level outcome is returned as HTTP 200 with `{"result": ..., "is_error": t
 
 Dedup semantics behind the last four rows: [mcp_03_01](./mcp_03_01_dispatch-and-routing.md#idempotency-and-retry) and [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). A handler exception other than `ValueError` is not converted: it propagates to the transport-level handler (a pending ledger row is first closed as failed).
 
-### Transport-level errors
+### HTTP status classification
 
-| Situation | HTTP status | `is_error` |
+The Agent (`HttpTransport.call()`) classifies the response status once, and the classification decides retry, health accounting, and the result `error_type`:
+
+| Situation | HTTP status | Agent result | Health registry |
+|---|---|---|---|
+| Success, or a dispatcher tool-level failure | 200 | `ToolCallResult` from the body; `is_error` per the body | `record_success` |
+| Tool-domain rejection (for example a keyless side-effecting call at the request boundary, or a per-server domain error) | 400, 403, 404, 409, 422 | `ToolCallResult(is_error=True, error_type="tool")` with the reason from `detail` or `result` | `record_success` |
+| Authentication failure | 401 | `TransportError` | failure |
+| Rate limit | 429 | retried, then `TransportError` | failure after retries |
+| Server or upstream failure | other 5xx | `TransportError` (a write on 502, 503, or 504 is not retried) | failure |
+| Truncated response | 200 | `is_error=false`; content is provided | `record_success` |
+
+The result fields the Agent reads from a response are `output`, `is_error`, `request_id`, `error_type` (`tool`, `transport`, `routing`, or empty on success), `execution_mode`, `side_effect_applied`, and `dedup_state` (`ToolCallResult`, `scripts/shared/transport_dto.py`). `routing` marks a failure before any transport call. Per-server status mappings live in the server documents.
+
+### Write outcomes
+
+`scripts/shared/write_outcome.py` defines the write-outcome vocabulary. It is not a field of `ToolCallResult`: it reaches the Agent as an HTTP status and as the result text and audit `error_type` of the call.
+
+| Outcome | Meaning | Retry |
 |---|---|---|
-| Authentication failure | 401 | N/A (transport error) |
-| Keyless side-effecting call rejected at the request boundary | 422 | N/A (rejected before dispatch) |
-| Unhandled server error | 5xx | N/A (transport error) |
-| Truncated response | 200 | `false` (content is provided) |
+| `outcome_unknown` | the write may have been applied; github-mcp reports it as HTTP 504 with `outcome` in the body, which the Agent never retries for a write | never automatic |
+| `applied_audit_failed` | the write was applied and its completion audit record could not be written; the result text states that the write was applied | never automatic; resolved by an operator |
+| `confirmed-not-applied` | defined as a proof that the write did not land; git-mcp currently attaches it to a Stage 7 postcondition failure, which does not prove that (see [mcp_04_05](./mcp_04_05_git.md#postcondition-verification-implemented)) | replay only after the repository state is checked |
 
-Per-server status mappings live in the server documents; the CI/CD server's status-to-(exception, error-code) table is `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here. The Agent classifies which statuses become tool-level results and which stay `TransportError`: [mcp_03_03](./mcp_03_03_transport-and-health.md#httptransport).
+`execution_mode` and `side_effect_applied` distinguish a preview (`preview`, nothing applied), an applied call, and a no-op (`no_op`, for example a refused call): a preview never reports `side_effect_applied`.
+
+The CI/CD server's status-to-error-code classification is described in `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here. Transport behavior (retry, timeout, health accounting): [mcp_03_03](./mcp_03_03_transport-and-health.md#httptransport).
 
 HTTP transport errors (4xx/5xx) are caught by `HttpTransport.call()`, which raises a `TransportError` exception. The transport error handler converts this into `ToolCallResult(output=str(e), is_error=True, error_type="transport")`.
 

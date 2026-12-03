@@ -14,7 +14,7 @@ related:
 
 ## Per-Server Responsibility Definitions
 
-### file-read-mcp 
+### file-read-mcp
 
 **Responsibilities:**
 - Read-only local file operations (read, list, search, metadata)
@@ -27,7 +27,7 @@ related:
 **Ownership rationale:**
 Provides least-privilege access for reading local files.
 
-### file-write-mcp 
+### file-write-mcp
 
 **Responsibilities:**
 - Local file write operations (write, edit, create directory, move)
@@ -40,7 +40,7 @@ Provides least-privilege access for reading local files.
 **Ownership rationale:**
 Provides least-privilege access for writing local files.
 
-### file-delete-mcp 
+### file-delete-mcp
 
 **Responsibilities:**
 - Local file/directory deletion
@@ -53,7 +53,7 @@ Provides least-privilege access for writing local files.
 **Ownership rationale:**
 Provides least-privilege access for deleting local files.
 
-### rag-pipeline-mcp 
+### rag-pipeline-mcp
 
 **Responsibilities:**
 - RAG query pipeline execution (`rag_run_pipeline`, `rag_debug_pipeline`); no ingestion tool is exposed
@@ -68,7 +68,7 @@ Provides least-privilege access for deleting local files.
 **Ownership rationale:**
 Isolates RAG pipeline operations to prevent accidental interference with other subsystems and ensure proper data lifecycle management.
 
-### cicd-mcp 
+### cicd-mcp
 
 **Responsibilities:**
 - GitHub Actions workflow triggering and monitoring
@@ -83,7 +83,7 @@ Isolates RAG pipeline operations to prevent accidental interference with other s
 **Ownership rationale:**
 Provides focused CI/CD integration without exposing broader GitHub API capabilities that could interfere with code workflows.
 
-### mdq-mcp 
+### mdq-mcp
 
 **Responsibilities:**
 - Markdown structural search and retrieval
@@ -98,7 +98,7 @@ Provides focused CI/CD integration without exposing broader GitHub API capabilit
 **Ownership rationale:**
 Specialized for markdown structural analysis; search is FTS5 (BM25) only, and hybrid or semantic search is not provided.
 
-### git-mcp 
+### git-mcp
 
 **Responsibilities:**
 - Local Git operations (status, log, show, diff, branch, add, commit, checkout)
@@ -113,7 +113,7 @@ Specialized for markdown structural analysis; search is FTS5 (BM25) only, and hy
 **Ownership rationale:**
 Local Git operations require different authentication and error handling than remote GitHub operations.
 
-### shell-mcp 
+### shell-mcp
 
 **Responsibilities:**
 - Shell command execution
@@ -126,7 +126,7 @@ Local Git operations require different authentication and error handling than re
 **Ownership rationale:**
 Minimal surface area for shell execution; isolated from other systems to prevent unintended side effects.
 
-### web-search-mcp 
+### web-search-mcp
 
 **Responsibilities:**
 - Web search functionality
@@ -140,7 +140,7 @@ Minimal surface area for shell execution; isolated from other systems to prevent
 **Ownership rationale:**
 Focuses on read-only web interaction (search and browser page fetch).
 
-### github-mcp 
+### github-mcp
 
 **Responsibilities:**
 - GitHub repository operations (search, branches, commits, issues, PRs)

@@ -66,9 +66,10 @@ tools whose declared `retry_policy` is retryable (`same_logical_call_only` or
 the audited reconciliation step first); `non_retryable` tools, and terminal rows that cannot be
 safely replayed (`replay_unavailable`, `outcome_unknown`), are refused with
 `error_type="dedup_unreplayable"`. Store unavailability — including a store whose identity is
-lost, replaced, legacy, or drifted and whose open is refused — never stalls retryable tools (the
-call proceeds with an audited `dedup_state="store_error"` marker) but fails closed for
-`non_retryable` tools (`error_type="dedup_store_error"`). A dry-run (preview) outcome
+lost, replaced, legacy, or drifted and whose open is refused — fails closed for `non_retryable`
+tools (`error_type="dedup_store_error"`). For retryable tools the call proceeds with an audited
+`dedup_state="store_error"` marker; that fail-open is the ADR-004 exception MCP-001, whose
+maintainer approval is still open, so it describes current behavior and is not an approved contract. A dry-run (preview) outcome
 leaves no ledger row and clears the key.
 ---
 

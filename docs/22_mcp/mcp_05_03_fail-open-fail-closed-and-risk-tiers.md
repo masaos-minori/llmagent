@@ -74,13 +74,13 @@ The retryable side is the registered exception: a store acquisition failure for 
 
 **Note on cicd-mcp:** Repository and workflow allowlist checks are executed before the `dry_run` bypass inside `handle_trigger_workflow`. Requests subject to denial are always rejected even with `dry_run=True`.
 
-At the agent level: the approval flow runs the tool with `dry_run=True` before showing a confirmation prompt when the registered tool declares `preview_capability = "dry_run"` (`_declared_dry_run_capable()` in `scripts/agent/tool_approval.py`). The `approval_dry_run_tools` config map no longer exists; it is a removed key rejected as an unknown key at config validation (`scripts/agent/production_config_validator.py`).
+At the agent level: the approval flow runs the tool with `dry_run=True` before showing a confirmation prompt when the registered tool declares `preview_capability = "dry_run"` (`_declared_dry_run_capable()` in `scripts/agent/tool_approval.py`).
 
 ---
 
 ## Risk Tier Classification
 
-Safety tiers are declared per tool as `agent_safety_tier` by the tool's producer (the tool definitions under `scripts/mcp_servers/`), and the declared tier is the single risk source: `classify_risk()` in `scripts/agent/tool_policy.py` maps it through `_TIER_TO_RISK`, then applies argument-dependent escalation. The removed `config/agent.toml` maps `tool_safety_tiers` and `approval_risk_rules` no longer exist and are rejected as unknown keys at config validation. The approval method follows the effective risk, not the tier name alone:
+Safety tiers are declared per tool as `agent_safety_tier` by the tool's producer (the tool definitions under `scripts/mcp_servers/`), and the declared tier is the single risk source: `classify_risk()` in `scripts/agent/tool_policy.py` maps it through `_TIER_TO_RISK`, then applies argument-dependent escalation. `config/agent.toml` carries no tier or risk map. The approval method follows the effective risk, not the tier name alone:
 
 | Tier | Default risk | Approval Method | Plan-mode blocking | Examples |
 |---|---|---|---|---|
@@ -93,7 +93,7 @@ Reachability under the shipped declarations (64 declared tiers: 39 `READ_ONLY`, 
 
 Plan mode blocks a call unless the tool's declared tier is `READ_ONLY`; a tool absent from the registry, and a call without a registry, is blocked (fail closed). `cfg.tool.plan_blocked_tools` is an explicit operational extension that names tools blocked regardless of their tier.
 
-A tool with no declared tier cannot enter the registry: the strict builder rejects an undeclared tier (`scripts/shared/runtime_tool.py`), and a tool absent from the registry is classified `high` at call time (`tests/agent/test_tool_approval_risk.py::test_truly_unknown_tool_returns_high_risk_fail_safe`). `check_tool_safety_tiers()` and `check_unknown_tool_safety_tiers()` in `scripts/shared/tool_routing_validation.py` compare the reference seed registry with the live registry and return drift findings only — no caller may use them to classify a tool (`tests/shared/test_tool_safety_tiers.py`). The removed `tool_safety_tiers` and `approval_risk_rules` keys are rejected as unknown keys with the replacement named by `ProductionConfigValidator.validate()`.
+A tool with no declared tier cannot enter the registry: the strict builder rejects an undeclared tier (`scripts/shared/runtime_tool.py`), and a tool absent from the registry is classified `high` at call time (`tests/agent/test_tool_approval_risk.py::test_truly_unknown_tool_returns_high_risk_fail_safe`). `check_tool_safety_tiers()` and `check_unknown_tool_safety_tiers()` in `scripts/shared/tool_routing_validation.py` compare the reference seed registry with the live registry and return drift findings only — no caller may use them to classify a tool (`tests/shared/test_tool_safety_tiers.py`).
 
 ---
 

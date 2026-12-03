@@ -31,7 +31,7 @@ Tool output contract:
 - `rag_run_pipeline` returns plain text: the `augmented_text` context block, or a fixed no-results message when it is empty.
 - `rag_debug_pipeline` returns a JSON summary (query, expanded queries, per-stage hit counts, elapsed time, `augmented_text`).
 - `rag_list_documents` and `rag_delete_document` (by `url`) operate over the RAG database; no ingestion or indexing tool is exposed.
-- Tools return text through `POST /v1/call_tool`, the server's only execution path; the direct `POST /rag_run_pipeline` and `POST /rag_debug_pipeline` endpoints were removed. `selected_hits` (the final selected chunks) is a pipeline-internal diagnostics field and is not part of the `/v1/call_tool` result.
+- Tools return text through `POST /v1/call_tool`, the server's only execution path. `selected_hits` (the final selected chunks) is a pipeline-internal diagnostics field and is not part of the `/v1/call_tool` result.
 
 Configuration notes:
 
@@ -80,17 +80,7 @@ Security and availability:
 
 ### Error mapping
 
-The status-to-(exception, error-code) table implemented in `scripts/mcp_servers/cicd/cicd_service_github_actions.py` is the single source this table mirrors. The handler body is `{"detail": str(exc), "error_code": <code>}`, and the preserved `Retry-After` and `X-RateLimit-Reset` values appear as `retry_after` and `rate_limit_reset` fields when the exception carries them.
-
-| Upstream condition | Exception | HTTP status | `error_code` |
-|---|---|---|---|
-| 401, 403 | `CicdAuthorizationError` | 403 | `authorization_error` |
-| 404 | `CicdNotFoundError` | 404 | `not_found` |
-| 409 | `CicdConflictError` | 409 | `conflict` |
-| 422 | `CicdValidationError` | 422 | `validation_error` |
-| 429 | `CicdRateLimitError` | 429 | `rate_limit` |
-| 5xx and every other non-2xx | `CicdUpstreamError` | 502 | `upstream_error` |
-| DNS, TLS, connection, and timeout failures | `CicdUpstreamError` | 502 | `upstream_error` |
+The upstream status classification is implemented in `scripts/mcp_servers/cicd/cicd_service_github_actions.py`: 401 and 403 become `CicdAuthorizationError` (HTTP 403, `authorization_error`), 404 `CicdNotFoundError` (404, `not_found`), 409 `CicdConflictError` (409, `conflict`), 422 `CicdValidationError` (422, `validation_error`), and 429 `CicdRateLimitError` (429, `rate_limit`). Every other non-2xx status and every DNS, TLS, connection, or timeout failure becomes `CicdUpstreamError` (HTTP 502, `upstream_error`). The closed `error_code` set is `CICD_ERROR_CODES` in `scripts/mcp_servers/cicd/cicd_models.py`. The handler body is `{"detail": str(exc), "error_code": <code>}`, and the preserved `Retry-After` and `X-RateLimit-Reset` values appear as `retry_after` and `rate_limit_reset` fields when the exception carries them.
 
 A 403 whose message mentions the rate limit stays an authorization denial: only a genuine 429 status becomes `rate_limit`. The transport wrap applies to `get_workflow_runs` and `get_workflow_status`; the dispatch POST and the pre-dispatch run search keep their fail-closed behaviors (`DispatchOutcome(state=OUTCOME_UNKNOWN)` and `None`), which are pinned by `tests/mcp_servers/cicd/test_service_github_actions_error_edges.py`. The upstream message is bounded at `MAX_ERROR_TEXT_LENGTH` (500) and token-shaped content is redacted, so raw transport text never appears in an error.
 

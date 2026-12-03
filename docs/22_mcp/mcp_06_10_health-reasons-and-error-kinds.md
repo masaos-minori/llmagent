@@ -228,9 +228,9 @@ configuration key. `scripts/agent/tool_audit.py` writes the `tool_exec` events, 
   `audit_log_file` carries the audit records; a server's own application log is a different
   evidence class, and some servers record audit-shaped content into it instead of a dedicated
   audit file.
-- Needs confirmation: whether the audit destination moves to an `audit.sqlite` store is an open
-  decision with no approved record in the repository, so this document states no SQLite query
-  interface for audit data and delegates by reference only. Tracked as `NC-004` in
+- Needs confirmation: the `audit.sqlite` store is approved (ADR-018) but not implemented and its
+  query interface is undecided, so this document states no SQLite query interface for audit
+  data and delegates by reference only. Tracked as `NC-004` in
   [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md).
 
 ## Serialization And Statistics

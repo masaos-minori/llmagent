@@ -77,7 +77,7 @@ it is written.
 
 #### web-search answers 401 on every request
 
-**Cause:** The agent and the server resolved different values for the web-search token (for example a server configuration that predates the shared `MCP_WEB_SEARCH_AUTH_TOKEN`). A configuration that still contains the removed `browser_auth_token` key is rejected at load.
+**Cause:** The agent and the server resolved different values for the web-search token (for example a server configuration whose `auth_token` does not reference the shared `MCP_WEB_SEARCH_AUTH_TOKEN`).
 
 **Solution:** Set the one `MCP_WEB_SEARCH_AUTH_TOKEN` variable, deploy configuration and scripts together, and restart the agent.
 

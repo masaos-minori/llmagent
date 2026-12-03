@@ -124,11 +124,7 @@ To document a common security model across servers. It covers access control, al
 
 ### Environment Variable Filtering
 
-``` text
-env_allowlist non-empty  → keep only listed keys (denylist ignored)
-env_allowlist empty      → remove denylist pattern matches
-both empty               → use req.env as is
-```
+The order of command, argument-shape, working-directory, environment, sandbox, and execution-user checks, including how `req.env` is filtered and how credential-shaped variables are removed, is defined once in the Execution contract of [mcp_04_02](./mcp_04_02_file-write-file-delete-shell.md#shell-mcp).
 
 ---
 
