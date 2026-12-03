@@ -88,7 +88,7 @@ Per-server design specification: purpose, security boundary, failure behavior, a
 See also: [security_02_high-risk-tool-common-policy.md](../91_security/security_02_high-risk-tool-common-policy.md) for the cross-cutting canonical policy governing github-mcp as a high-risk tool. Agent-side approval confirms user intent only; it is not a bypass for any guard below.
 
 **Purpose:** GitHub API via PyGithub. Performs reads and writes to GitHub repositories.
-**Startup Mode:** `subprocess` (HTTP) in the default configuration. `startup_mode = "none"` in `config/agent.toml` disables the server: the Agent performs no subprocess startup or lifecycle operations for it.
+**Startup Mode:** `subprocess` (HTTP) in the distributed `config/agent.toml`. `startup_mode = "none"` in `config/agent.toml` disables the server: the Agent performs no subprocess startup or lifecycle operations for it.
 **Configuration:** `config/github_mcp_server.toml`
 
 **Input contract:** every tool's `inputSchema` is generated from its request model, so the schema a client discovers on `/v1/tools` and the validation `/v1/call_tool` performs are one source rather than two descriptions that can drift. Request models are strict: unknown fields are rejected instead of ignored, declared bounds and patterns are published in the schema, write tools expose `dry_run`, and `github_push_files` declares its file entries as a nested definition. A call whose arguments fail validation returns an error result naming the request model and the offending fields; arguments are never silently dropped.

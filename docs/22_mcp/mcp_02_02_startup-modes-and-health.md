@@ -13,9 +13,21 @@ related:
 ---
 # MCP Protocol and Transport: Startup Modes, Authentication, and Health Checks
 
-## HTTP Startup Modes
+## Startup Modes
 
-Both modes use the same wire contract (POST `/v1/call_tool`, `X-Session-Id` header, `GET /v1/tools` for the tool list check, `GET /health`). They differ only in process ownership: `persistent` connects to an externally managed server, while `subprocess` makes the agent start uvicorn and poll `/health` until ready at startup.
+`startup_mode` is a per-server key under `[mcp_servers.<key>]` in `config/agent.toml` (field rules: [mcp_06_02](mcp_06_02_mcpserverconfig-fields-agenttoml-mcp_servers.md)). The code default is `none` (`McpServerConfig`): a section that omits `startup_mode` describes a disabled server. The distributed `config/agent.toml` states `startup_mode` for each server, so a server runs because the file enables it and not because of a default; the current values are in that file.
+
+| Mode | Process owner | Startup behavior | Tool calls |
+|---|---|---|---|
+| `none` | none | Not started. Excluded from the startup readiness check, tool discovery, and the startup `auth_token` check; registers no tools | Rejected at the invocation boundary with a `disabled (startup_mode=none)` error before any network access |
+| `persistent` | external | The Agent neither starts nor stops it. Readiness and tool discovery check the configured HTTP endpoint | Routed normally |
+| `subprocess` | Agent | The Agent starts uvicorn from `cmd`, polls `/health` until ready, and manages restart and shutdown. Requires a non-empty `cmd` and `required = true` | Routed normally |
+
+HTTP is the only transport (Explicit in code — `scripts/shared/mcp_config.py`, `scripts/shared/tool_transport_invoker.py`, `scripts/agent/startup_validation.py`).
+
+### HTTP Startup Modes
+
+`persistent` and `subprocess` use the same wire contract (POST `/v1/call_tool`, `X-Session-Id` header, `GET /v1/tools` for the tool list check, `GET /health`). They differ only in process ownership, as the table above states.
 
 ### Startup Readiness Rule
 

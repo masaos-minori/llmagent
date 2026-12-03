@@ -11,19 +11,18 @@ related:
 ---
 # Startup Validation Behavior
 
-> **Canonical specification.** This section describes the tool definitions check in `agent/services/tool_validation.py`, surfaced at startup through `McpToolDiscoveryService._check_tool_definitions_finding()` in `agent/services/mcp_tool_discovery.py`.
-> For routing drift detection (`validate_routing_against_live` in `shared/tool_routing_validation.py`), see [mcp_03 Drift validation](./mcp_03_02_tool-registry.md#drift-validation).
-> These are different features.
+> **Canonical specification.** This section describes the startup tool ownership check in `agent/services/tool_validation.py::_check_tool_definitions`, surfaced at startup through `McpToolDiscoveryService._check_tool_definitions_finding()` in `agent/services/mcp_tool_discovery.py`.
+> The check delegates the comparison to `validate_routing_against_live` in `shared/tool_routing_validation.py`; the drift definition is in [mcp_03 Drift validation](./mcp_03_02_tool-registry.md#drift-validation).
 
-The tool definitions check is executed at agent startup, comparing the `tool_definitions` in `config/agent.toml` against actual `/v1/tools` responses. The startup check is strict-only: there is no setting that downgrades its outcome. A `RuntimeError` raised by the check is converted into a `FATAL` startup finding instead of propagating (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `_check_tool_definitions_finding()`).
+The tool ownership check is executed at agent startup. It compares the tool names each reachable server returns from `/v1/tools` against the static ownership registry (the `shared/tool_constants.py` frozensets); `config/agent.toml` supplies no tool schema or scheduling metadata to it. The startup check is strict-only: there is no setting that downgrades its outcome. A `RuntimeError` raised by the check is converted into a `FATAL` startup finding instead of propagating (Explicit in code — scripts/agent/services/mcp_tool_discovery.py `_check_tool_definitions_finding()`).
 
 | Scenario | Startup outcome |
 |---|---|
 | **Partial Reachability** — Some servers respond | Validation compares reachable servers only; unreachable servers are logged as `WARNING`. Any mismatch in reachable tools is a `FATAL` finding and blocks startup |
-| **Total Unreachability** — No servers respond | `FATAL` finding: `"Strict mode: all MCP servers unreachable — cannot validate tool definitions. Unreachable servers: [...]"` and startup is blocked. Only the case with no configured reachable servers and no unreachable server produces a logged skip with no finding |
-| **Tool Mismatch** — Reachable but names differ | `FATAL` finding: `"Strict mode: tool definition mismatch detected. Mismatches: .... Unreachable servers: ...."` and startup is blocked |
+| **Total Unreachability** — No servers respond | `FATAL` finding: `"Strict mode: all MCP servers unreachable — cannot validate tool ownership. Unreachable servers: [...]."` and startup is blocked. Only the case with no configured reachable servers and no unreachable server produces a logged skip with no finding |
+| **Tool Mismatch** — Reachable but names differ from the registry | `FATAL` finding: `"Strict mode: tool ownership/routing drift detected. Mismatches: .... Unreachable servers: ...."` and startup is blocked |
 
-A separate runtime-only validation (`check_tool_definitions_runtime` in `agent/services/tool_validation.py`) logs warnings and never raises; it is not part of the startup gate.
+A runtime-only variant (`check_tool_definitions_runtime` in `agent/services/tool_validation.py`) logs warnings and never raises; it is not part of the startup gate.
 
 ### Startup validation statuses
 
@@ -48,12 +47,12 @@ MCP discovery follows the ADR-004 rule: an unavailable required server aborts st
 - `required = true`: FATAL outcome, startup blocked
 - `required = false`: WARNING outcome, startup continues; the server's tools are missing from the `RuntimeToolRegistry` (disabled)
 
-**Required tools:** a `tool_names` entry of a required server that is absent from the discovery results is FATAL.
+**Required capability:** every `required` server must prove the capability that `config/tool_catalog.toml` declares for it through its parsed `/health` report; a required server that does not is FATAL (`McpToolDiscoveryService._check_required_tools()`).
 
 **Duplicate tools:**
 - Always FATAL, startup blocked, independent of `required` (safety/integrity failure, ADR-004 Decision Group 2)
 
-**Routing drift, tool-definition mismatch, malformed capabilities:**
+**Routing drift (tool ownership mismatch), malformed capabilities:**
 - Always FATAL, startup blocked, with no toggle (safety/integrity failures)
 - Unexpected failure of the routing-drift check itself (not a detected drift): FATAL outcome, startup blocked
 

@@ -65,7 +65,7 @@ Persistent-mode (non-HTTP-subprocess) MCP servers receive **no** automatic recov
 - A failure during `HALF_OPEN` immediately reverts the state to `UNAVAILABLE` and resets the cooldown.
 - `record_success()` restores the state to `HEALTHY` and clears the failure count. The registry does not store a degraded reason (see `mcp_06_10_health-reasons-and-error-kinds.md`).
 
-The `[mcp_servers.*].tool_names` does not affect the circuit breaker state or routing — it is merely reference information and not an input for routing (consistent with [mcp_06_02](mcp_06_02_mcpserverconfig-fields-agenttoml-mcp_servers.md)).
+Routing is built only from live `/v1/tools` discovery and does not affect the circuit breaker state; `config/agent.toml` carries no tool list.
 
 Health checks within the `ToolExecutor` execution process act as a gate before dispatching. (Explicit in code — `shared/mcp_health.py`)
 
@@ -87,7 +87,7 @@ Health checks within the `ToolExecutor` execution process act as a gate before d
 5. Check whether ctx.services_required.runtime_tools was populated
 6. Check whether ToolExecutor.set_runtime_registry() was called (an unwired registry yields the `not_ready` kind)
 7. Check whether the tool exists in RuntimeToolRegistry
-8. Do not rely only on config/agent.toml tool_definitions
+8. Do not rely on configuration for the tool list: the owning server's live `/v1/tools` response is the source
 
 **Root cause:**
 `ToolRouteResolver.resolve()` raises `ToolRoutingError` (a `ValueError` subclass) whenever a tool name is not found in `RuntimeToolRegistry`. `ToolExecutor.execute()` catches that error and converts it into the `routing` result described above (`is_error=True`, `error_type="routing"`, output `routing:<kind>:`). This can happen even when the LLM sees the tool via `/v1/tools`, because `RuntimeToolRegistry` may be incomplete due to discovery failures.

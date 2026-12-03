@@ -22,19 +22,16 @@ Before registering a new tool, ensure your MCP server responds to `/v1/tools` re
 
 #### Required fields
 
-`name`, `description`, `inputSchema`, plus four schema-2.0 fields: `is_write`, `requires_serial`, `resource_scope_kind`, `resource_scope_keys` (each key must exist in `inputSchema.properties`). A tool entry missing any of them, or failing validation, is rejected and excluded from the built `RuntimeToolRegistry`; it is never silently defaulted. Enforcement point: `shared/resource_scope.py::validate_tool_schema_v2()` via `agent/services/mcp_tool_discovery.py::McpToolDiscoveryService`. Optional fields and the `include_disabled` / `disabled_code` query parameters are specified in `mcp_03_06_tool-runtime-availability-metadata.md`.
+The fields a `TOOL_LIST` entry must declare are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md). A tool entry missing any of them, or failing validation, is rejected and excluded from the built `RuntimeToolRegistry`; it is never silently defaulted. Enforcement point: `shared/resource_scope.py::validate_tool_schema_v2()` via `agent/services/mcp_tool_discovery.py::McpToolDiscoveryService`. Optional fields and the `include_disabled` / `disabled_code` query parameters are specified in `mcp_03_06_tool-runtime-availability-metadata.md`.
 
 When adding a new tool to an **existing** MCP server:
 
 | Step | Action | Required? |
 |---|---|---|
 | 1 | Implement the `dispatch()` handler in the owner MCP server (`scripts/mcp_servers/<name>/server.py`) | **[Required]** |
-| 2 | Expose the tool via the `/v1/tools` endpoint (return a tool definition including the `server_key` field and the schema-2.0 fields listed above) | **[Required]** — sole routing basis; a missing or invalid entry leaves the tool out of `RuntimeToolRegistry`, so it is not routable |
+| 2 | Expose the tool via the `/v1/tools` endpoint with a `TOOL_LIST` entry that satisfies the Tool Entry Contract, including the declared policy fields such as `agent_safety_tier` | **[Required]** — sole routing basis and LLM-facing schema source; a missing or invalid entry leaves the tool out of `RuntimeToolRegistry`, so it is not routable |
 | 3 | Add the tool name to the corresponding `frozenset` in `shared/tool_constants.py` (e.g., add to `READ_TOOLS`, `WRITE_TOOLS`, or create a new `<SERVER>_TOOLS` frozenset and add it to `get_all_mcp_tool_names()`) | **[Required]** — static seed for drift detection and classification; not a routing input |
 | 4 | The static `ToolRegistry` is built from these frozensets upon import — manual editing of the registry is not required | (Automatic) |
-| 5 | Add the LLM schema to `[[tool_definitions]]` in `config/agent.toml` (OpenAI function-calling format) | **[Required]** — if the tool is to be visible to the LLM |
-| 6 | Declare `agent_safety_tier` in the tool definition under `scripts/mcp_servers/` for the new tool | **[Required]** — all tools must declare their safety tier |
-| 7 | Add the tool name to the `tool_names` section of `[mcp_servers.<key>]` in `config/agent.toml` | **[Optional]** — only enables drift validation at startup; not required for routing |
 
 **Note**: Routing resolves only through `RuntimeToolRegistry` (built from live `/v1/tools` discovery); there is no fallback to the static `ToolRegistry` and no prefix-based routing (ADR-003).
 
@@ -46,7 +43,7 @@ After registration is complete:
 uv run pytest tests/shared/test_tool_constants.py tests/shared/test_route_resolver.py -v
 ```
 
-**Expected results:** All routing tests pass. Restart the agent and verify that startup does not abort with a `Routing drift` or tool-definition error; both are always FATAL findings with no toggle.
+**Expected results:** All routing tests pass. Restart the agent and verify that startup does not abort with a `Routing drift` or tool ownership drift finding; both are always FATAL with no toggle.
 
 ---
 
@@ -54,26 +51,16 @@ uv run pytest tests/shared/test_tool_constants.py tests/shared/test_route_resolv
 
 ## Metadata update paths
 
-`/v1/tools` is now the single source of tool metadata for both runtime availability and DAG
-scheduling:
+A tool's `/v1/tools` entry (its `TOOL_LIST` entry in the owning MCP server) is the single source of tool metadata for runtime availability, DAG scheduling, and the LLM-facing schema:
 
-- **LLM visibility / routing**: `RuntimeToolRegistry` (built by `McpToolDiscoveryService` from
-  live `/v1/tools` discovery) is the sole routing authority.
-- **DAG scheduling**: `agent/tool_runner.py::_execute_with_dag()` builds a per-call `ToolSpec`
-  via `RuntimeToolRegistry.tool_spec_for_call()`, which reads the same tool's `is_write`,
-  `requires_serial`, `resource_scope_kind`, and `resource_scope_keys` declared in `/v1/tools`.
+- **LLM visibility and routing**: `RuntimeToolRegistry`, built by `McpToolDiscoveryService` from live `/v1/tools` discovery, is the sole routing authority.
+- **DAG scheduling**: `agent/tool_runner.py::_execute_with_dag()` builds a per-call `ToolSpec` via `RuntimeToolRegistry.tool_spec_for_call()`, which reads the same entry's `is_write`, `requires_serial`, `resource_scope_kind`, and `resource_scope_keys`.
 
-Updating a tool's `/v1/tools` declaration (its `TOOL_LIST` entry in the owning MCP server)
-therefore changes both what the LLM sees/routes to and how the tool is scheduled in the DAG —
-there is no separate `config/agent.toml`-driven scheduling metadata path. `config/agent.toml`'s
-`[[tool_definitions]]` only supplies the LLM-facing function-calling schema (name, description,
-parameters) and carries no scheduling metadata.
+Changing the entry therefore changes both what the LLM sees and routes to and how the tool is scheduled. `config/agent.toml` carries no tool schema and no scheduling metadata.
 
 See [dispatch-and-routing.md](./mcp_03_01_dispatch-and-routing.md#data-source-for-dag-scheduling) for details.
 
 ---
-
-
 
 ## Keywords
 

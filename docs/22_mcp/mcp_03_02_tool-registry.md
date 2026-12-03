@@ -24,23 +24,21 @@ The responsibility of `ToolRegistry` is to manage the ownership relationship fro
 
 ### Drift validation
 
-Two comparison functions (`shared/tool_routing_validation.py`) detect configuration drift.
+`validate_routing_against_live()` (`shared/tool_routing_validation.py`) detects drift between the static registry and the live tool lists.
 
 | Function | Comparison Target | When Called |
 |---|---|---|
 | `validate_routing_against_live()` | live `/v1/tools` vs. Registry | At startup (`McpToolDiscoveryService` drift verification) |
 
-> **Startup Verification Semantics** — The aforementioned `validate_routing_against_live()` function compares the live `/v1/tools` against the internal routing registry. This is distinct from the tool definition check performed by `McpToolDiscoveryService`, which compares configured `tool_definitions` (from `agent.toml`) against live `/v1/tools`. For startup validation behavior, see [mcp_06 Startup Validation Behavior](mcp_06_09_startup-validation-behavior-tool_definitions_strict.md#startup-validation-behavior).
+> **Startup Verification Semantics** — `validate_routing_against_live()` compares the live `/v1/tools` against the static ownership registry, and `McpToolDiscoveryService` surfaces its findings at startup. For startup validation behavior, see [mcp_06 Startup Validation Behavior](mcp_06_09_startup-validation-behavior-tool_definitions_strict.md#startup-validation-behavior).
 
-Drift warnings are displayed during agent startup.
+A detected drift at startup is FATAL and aborts startup (no toggle). To resolve it, make the owning server's `/v1/tools` response and the static registry source (`shared/tool_constants.py`) agree.
 
-A detected drift at startup is FATAL and aborts startup (no toggle). To resolve it, update `tool_names` under `[mcp_servers.<key>]` in `config/agent.toml`, or the static registry source (`shared/tool_constants.py`).
-
-A registered tool listed in `CONFIG_GATED_TOOLS` is exempt from the registry-versus-config and registry-versus-live absence checks, because its server withholds it until a config prerequisite is met. Currently this is `browser_fetch`, which web-search-mcp withholds while `browser_allowed_domains` is empty. The absence of any other registered tool, and any config or live tool name that is not in the registry, is still drift. (`CONFIG_GATED_TOOLS` in `scripts/shared/tool_constants.py`)
+A registered tool listed in `CONFIG_GATED_TOOLS` is exempt from the registry-versus-live absence check, because its server withholds it until a config prerequisite is met. Currently this is `browser_fetch`, which web-search-mcp withholds while `browser_allowed_domains` is empty. The absence of any other registered tool, and any live tool name that is not in the registry, is still drift. (`CONFIG_GATED_TOOLS` in `scripts/shared/tool_constants.py`)
 
 ### Adding a New Tool
 
-For detailed procedures, refer to [Adding a new tool](mcp_03_05_lifecycle-and-new-server.md#adding-a-new-tool). Note that `tool_names` is not an input for routing, but metadata for drift verification.
+For detailed procedures, refer to [Adding a new tool](mcp_03_05_lifecycle-and-new-server.md#adding-a-new-tool). The static frozensets are drift-detection input only, not a routing input.
 
 ### Verification
 
@@ -48,7 +46,7 @@ After registration is complete, run the routing tests (`tests/shared/test_tool_c
 
 ### Concurrency Limits
 
-`concurrency_limits={"server_key": N}` limits concurrent calls per server to `N`. Implemented as lazily generated `asyncio.Semaphore`. If an unknown key is provided, only a warning log is output.
+The `tool_concurrency_limits` table (`{"server_key": N}`) limits concurrent calls per server to `N`; it reaches `ToolTransportInvoker` as `concurrency_limits`. Implemented as lazily generated `asyncio.Semaphore`. An unknown server key only produces a warning log.
 
 ### Side-effect Detection
 
@@ -66,7 +64,7 @@ Parallel/serial determination is owned by the DAG scheduler and reads `PreparedT
 
 ### `RuntimeToolRegistry` and Live Discovery
 
-`RuntimeToolRegistry` (`shared/runtime_tool_registry.py`) is separate from `ToolRegistry`. `McpToolDiscoveryService` (`agent/services/mcp_tool_discovery.py`) fetches `/v1/tools` live from each HTTP MCP server and validates the response shape; the fetch and response/entry validation live in `agent/services/mcp_tool_discovery_fetch.py`, and registry building in `mcp_tool_discovery_registry.py`. In addition to `name`/`description`/`inputSchema`, four fields (`is_write`, `requires_serial`, `resource_scope_kind`, `resource_scope_keys`) are **mandatory** under the schema-2.0 contract (`shared/resource_scope.py::validate_tool_schema_v2()` is the single enforcement point: it verifies the presence and type of the four fields, known kinds, and that `resource_scope_keys` exist in `inputSchema.properties`). A tool with missing or invalid fields is excluded from the registry; silent default application is not allowed. `status` and `enabled` are validated only if present. A legacy singular `resource_scope` key on an entry is rejected as a schema error: it is no longer a valid field, and entries emitted by servers that still carry it are excluded per entry. Tools with duplicate names across servers are excluded and a `FATAL` `StartupCheckOutcome` is returned regardless of `required`; startup propagates it via `pipeline.add_fatal()` and aborts.
+`RuntimeToolRegistry` (`shared/runtime_tool_registry.py`) is separate from `ToolRegistry`. `McpToolDiscoveryService` (`agent/services/mcp_tool_discovery.py`) fetches `/v1/tools` live from each HTTP MCP server and validates the response shape; the fetch and response/entry validation live in `agent/services/mcp_tool_discovery_fetch.py`, and registry building in `mcp_tool_discovery_registry.py`. The fields every entry must declare, and the single enforcement point (`shared/resource_scope.py::validate_tool_schema_v2()`), are defined in the Tool Entry Contract of [mcp_07](mcp_07_tool_schema_export_policy.md). A tool with missing or invalid fields is excluded from the registry; silent default application is not allowed. Tools with duplicate names across servers are excluded and a `FATAL` `StartupCheckOutcome` is returned regardless of `required`; startup propagates it via `pipeline.add_fatal()` and aborts.
 
 Discovery runs at startup and the result is connected through `ToolExecutor.set_runtime_registry()`. `ToolRouteResolver.resolve()` refers only to `RuntimeToolRegistry`. `ToolRegistry` is NOT used for routing decisions—it functions solely as drift detection data for the `tool_constants.py` frozenset (see the explanation at the beginning of this document; `agent/tool_policy.py::classify_operation_type()` does not consult `ToolRegistry` — see ADR-003 Decision Detail #8).
 

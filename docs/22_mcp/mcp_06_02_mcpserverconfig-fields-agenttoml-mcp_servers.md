@@ -76,13 +76,13 @@ per-call and startup fields. The fields with design meaning are:
   for this field. A single health-check request timeout is this value capped by the time left to
   the startup deadline (see [mcp_02_02](mcp_02_02_startup-modes-and-health.md)).
 
-**About `tool_names`:** Not used for routing decisions. It is metadata for drift validation (see `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`), used by `validate_tool_names_match()` in `scripts/shared/tool_routing_validation.py`. An empty or omitted list skips validation.
+**About tool lists:** `tool_names` is not a field of `McpServerConfig`; a `[mcp_servers.<key>]` table with that key is rejected by name as an unknown key. Tool membership comes from the server's `/v1/tools` response (see [mcp_03_02](mcp_03_02_tool-registry.md)).
 
 **About `role`:** A human-readable label for operators, displayed in the `ROLE` column of `/mcp status` output. It is for display only and is never referenced by routing or dispatch logic.
 
 **About the `key` field:** `key` is not a TOML setting. It is derived from the `[mcp_servers.<key>]` section name, used as an error-message prefix, and excluded from equality comparison so it never affects `/reload` diff detection. A section name must match `[a-z0-9][a-z0-9_-]{0,63}`: `validate_server_key()` in `scripts/shared/mcp_config.py` enforces it when the section is parsed, when `McpServerConfig` is constructed, and when the stderr log directory is opened, so a name containing a path separator or a control character is a startup error rather than a directory outside the log root.
 
-**`startup_mode="none"`:** This server is not started as a subprocess, and no health check is performed at startup. All tool calls routed to this server are immediately rejected with a `"disabled (startup_mode=none)"` error by the shared invocation-boundary guard `ToolTransportInvoker._run_precall_gates()` (inherited by `ToolExecutor`) before attempting network access. This is the default if `startup_mode` is omitted in the config — to make the server available, you must explicitly specify `"persistent"` or `"subprocess"`.
+**`startup_mode`:** The code default is `none`, so to make a server available its section must state `"persistent"` or `"subprocess"`. The behavior of each mode, including the rejection of calls to a `none` server, is defined in [mcp_02_02](mcp_02_02_startup-modes-and-health.md).
 
 **Validation Rules:**
 - `transport="http"` → `url` must not be empty and must be a valid HTTP/HTTPS URL.

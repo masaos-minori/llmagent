@@ -88,39 +88,15 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 
 ## HTTP Tool List: `/v1/tools`
 
-### Current fields
+### Response shape
 
-These fields are currently supported by the discovery service:
+The response is an object with the envelope key `schema_version` (returned by all servers) and a `tools` list. The fields of each entry, which are required, which are optional, and which the server injects, are defined once in the Tool Entry Contract of [mcp_07](./mcp_07_tool_schema_export_policy.md); the availability fields (`enabled`, `disabled_reason`, `config_dependent`) are defined in [Tool Runtime Availability Metadata](./mcp_03_06_tool-runtime-availability-metadata.md). The declared scope is resolved into `ToolSpec.resource_scopes` at call time by `shared/resource_scope.py::resolve_resource_scopes()`.
 
-#### Top-level response fields
+### Query parameters
 
-- `schema_version` — top-level discovery-time metadata (returned by all servers)
+`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`) and `disabled_code` (compared against `disabled_reason`). The response carries no top-level `capabilities` key; `build_tools_response()` returns only `schema_version` and `tools`.
 
-#### Per-tool fields
-
-- `name` — per-tool identifier
-- `description` — per-tool description
-- `inputSchema` — per-tool schema (required; `input_schema` is not accepted)
-- `status` — per-tool status
-- `server_key` — server key injected by `build_tools_response()`
-- `enabled` — maps to RuntimeTool.enabled_for_llm (returned by every MCP server; see [Tool Runtime Availability Metadata](./mcp_03_06_tool-runtime-availability-metadata.md))
-- `disabled_reason` — reason when disabled (returned by every MCP server)
-- `is_write` — whether the tool performs writes (schema-2.0, **required** — a missing/invalid value rejects the tool entry, see [mcp_03_02_tool-registry.md](./mcp_03_02_tool-registry.md))
-- `requires_serial` — whether the tool requires serial execution (schema-2.0, **required**)
-- `resource_scope_kind` / `resource_scope_keys` — declared scope kind (e.g. `"filesystem"`, `"git_repo"`) and the argument keys whose values feed the resolved per-call scope (schema-2.0, **required**); resolved into `ToolSpec.resource_scopes` at call time by `shared/resource_scope.py::resolve_resource_scopes()`
-- `capabilities` — optional capability flags (per-tool)
-- `config_dependent` — whether the tool depends on configuration state
-
-### Query parameters and deferred fields
-
-`GET /v1/tools` accepts `include_disabled` (default `false`; disabled tools are omitted unless `true`) and `disabled_code` (compared against `disabled_reason`).
-
-Not implemented:
-
-- Top-level `capabilities` — not returned by `build_tools_response()`
-
-Called at startup to verify that configured tool names match live server tools.
-In case of mismatch → the `RuntimeError` is surfaced as a `FATAL` startup finding and startup is aborted; there is no toggle.
+The startup drift verification and its FATAL outcome are described in [mcp_06_09](./mcp_06_09_startup-validation-behavior-tool_definitions_strict.md).
 
 ---
 

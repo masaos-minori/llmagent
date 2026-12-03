@@ -42,7 +42,7 @@ Each `POST /v1/call_tool` invocation on a server that writes the shared audit lo
 | `outcome` | `"ok"`, `"error"`, or `"rejected"` (the call was rejected by a policy guard before or instead of execution; the value is present in every shared record, and `"rejected"` is produced by web-search-mcp, git-mcp, file-write-mcp, file-delete-mcp, and cicd-mcp, where a call refused before the tool's work is `rejected` and a failure during it is `error`) | Yes | — |
 | `detail` | Optional supplementary info | No | Omitted |
 | `server_key` | Server identifier (e.g., `"web_search"`, `"cicd"`, `"mdq"`, `"shell"`, `"github"`) | Yes | `""` |
-| `error_type` | Error classification for transport failures | Yes | `""` |
+| `error_type` | Failure-mode identifier; the `dispatch_tool()` vocabulary is the Tool-level results table below, per-server codes are in the server documents | Yes | `""` |
 | `requested_target` | Redacted caller-supplied target captured before canonical path resolution; emitted only when the caller supplies it, by git-mcp only, mirroring the `canonical_target` pattern | No | Omitted |
 | `canonical_target` | Resolved canonical repository path; emitted by git-mcp only | No | Omitted |
 | `pre_condition` | Serialized repository state before the operation; emitted by git-mcp only | No | Omitted |
@@ -53,11 +53,11 @@ Each `POST /v1/call_tool` invocation on a server that writes the shared audit lo
 
 ### Redaction and exactly-once rule
 
-Audit records must not contain raw sensitive content. `scripts/mcp_servers/audit.py` provides the shared helpers: `hash_query_value()` returns the first 16 hex characters of the SHA-256 of a trimmed, lowercased value, `redact_url()` keeps only the scheme, the host, and a redacted path (it drops the port, user information, query, and fragment, keeps at most 8 path segments, keeps a segment only when it is short, made of plain characters, and not token-shaped, and replaces every other segment with `*`; a URL without scheme or host becomes `invalid-url`), and `AuditEmission` lets one call write exactly one record (a second emission is ignored with a warning). web-search-mcp no longer records the fields `query_preview` and `url_preview`; its `search_web` detail carries `max_results`, `latency_ms`, and `query_len`, and its `browser_fetch` detail carries `latency_ms` and the normalized `host`. CI/CD and MDQ servers may reuse the helpers.
+Audit records must not contain raw sensitive content. `scripts/mcp_servers/audit.py` provides the shared helpers: `hash_query_value()` returns the first 16 hex characters of the SHA-256 of a trimmed, lowercased value, `redact_url()` keeps only the scheme, the host, and a redacted path (it drops the port, user information, query, and fragment, keeps at most 8 path segments, keeps a segment only when it is short, made of plain characters, and not token-shaped, and replaces every other segment with `*`; a URL without scheme or host becomes `invalid-url`), and `AuditEmission` lets one call write exactly one record (a second emission is ignored with a warning). The web-search-mcp `search_web` detail carries `max_results`, `latency_ms`, and `query_len`, and its `browser_fetch` detail carries `latency_ms` and the normalized `host`. CI/CD and MDQ servers may reuse the helpers.
 
 Every authenticated `POST /v1/call_tool` call produces exactly one record in web-search-mcp and in cicd-mcp: a success, a disabled tool (`outcome` `"rejected"`, `error_type` `"tool_disabled"`), an unknown tool, a validation error, an authorization error, a malformed request envelope (`outcome` `"rejected"`, `error_type` `"validation_error"`, `target` `"-"`), a dedup refusal, and an unexpected failure. A rejected call does not change provider health counts. In cicd-mcp the record is written from `call_tool()`'s `finally` block, so an exception raised by the handler is covered as well; `error_type` is the stable CI/CD code from `CICD_ERROR_CODES` rather than the exception class name for a domain exception, and the dispatch category name for a dispatch result (`unknown_tool`, `idempotency_key_reused`, `validation_error`, `dedup_store_error`) plus `tool_disabled` for the disabled gate. `unexpected_error` names the category for a failure with no CI/CD exception class. A call refused before the tool's work is `rejected`; a failure during it is `error`, so `dedup_store_error` is `error` while the other dispatch categories are `rejected`. `target` is the normalized `owner/repo` key.
 
-**Audit-write failure policy.** cicd-mcp never propagates an audit-write failure: `call_tool()` logs the failure and increments `audit_failure_count`, which `/health` reports (the owner's decision on 20261127, matching `scripts/mcp_servers/git/git_server.py`). The raise-on-failure pattern — `scripts/mcp_servers/github/github_service_security.py`, which raises `GitHubAuditError` — is the rejected alternative for cicd-mcp, because an audit failure would mask the response and stop the record path during incident review.
+**Audit-write failure policy.** cicd-mcp never propagates an audit-write failure: `call_tool()` logs the failure and increments `audit_failure_count`, which `/health` reports (the same policy as `scripts/mcp_servers/git/git_server.py`). The raise-on-failure pattern — `scripts/mcp_servers/github/github_service_security.py`, which raises `GitHubAuditError` — is the rejected alternative for cicd-mcp, because an audit failure would mask the response and stop the record path during incident review.
 
 The CI/CD record follows the redaction contract above: no token, no workflow input value, and no raw upstream payload text. The bounded upstream error text is produced by the redaction helper in `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which bounds the message at `MAX_ERROR_TEXT_LENGTH` (500) and replaces token-shaped content with `[redacted]`.
 
@@ -71,15 +71,33 @@ The audit record for a call is written at the server's call boundary, not inside
 
 ## Common Error Formats
 
-| Error Type | HTTP Status | `is_error` |
-|---|---|---|
-| Tool not found | 200 | `true` |
-| Tool validation error | 200 | `true` |
-| Authentication failure | 401 | N/A (Transport error) |
-| Server error | 500 | N/A (Transport error) |
-| Truncated response | 200 | `false` (Content is provided) |
+### Tool-level results
 
-Per-server status mappings live in the server documents; the CI/CD server's status-to-(exception, error-code) table is `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here.
+A tool-level outcome is returned as HTTP 200 with `{"result": ..., "is_error": true}`; `DispatchResult` (`scripts/mcp_servers/dispatch.py`) also carries an `error_type` that the audit record stores. This table is the canonical `error_type` vocabulary of `dispatch_tool()`:
+
+| `error_type` | Cause | Output text |
+|---|---|---|
+| `invalid_tool_name` | empty or whitespace tool name | `Tool name must be a non-empty string` |
+| `unknown_tool` | name not in the dispatch table | `Unknown tool: <name>` |
+| `validation_error` | handler raised `ValueError` | `Validation error: <e>` |
+| `idempotency_key_required` | side-effecting call without a key | refusal before the handler runs |
+| `idempotency_key_reused` | key reused with a different tool or arguments | refusal before the handler runs |
+| `dedup_in_progress` | a live lease holds the key | refusal before the handler runs |
+| `dedup_unreplayable` | terminal or uncertain durable outcome that cannot be replayed | refusal before the handler runs |
+| `dedup_store_error` | ledger unavailable for a `non_retryable` tool | fail-closed refusal |
+
+Dedup semantics behind the last four rows: [mcp_03_01](./mcp_03_01_dispatch-and-routing.md#idempotency-and-retry) and [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). A handler exception other than `ValueError` is not converted: it propagates to the transport-level handler (a pending ledger row is first closed as failed).
+
+### Transport-level errors
+
+| Situation | HTTP status | `is_error` |
+|---|---|---|
+| Authentication failure | 401 | N/A (transport error) |
+| Keyless side-effecting call rejected at the request boundary | 422 | N/A (rejected before dispatch) |
+| Unhandled server error | 5xx | N/A (transport error) |
+| Truncated response | 200 | `false` (content is provided) |
+
+Per-server status mappings live in the server documents; the CI/CD server's status-to-(exception, error-code) table is `mcp_04_03_rag-pipeline-and-cicd.md` and is not duplicated here. The Agent classifies which statuses become tool-level results and which stay `TransportError`: [mcp_03_03](./mcp_03_03_transport-and-health.md#httptransport).
 
 HTTP transport errors (4xx/5xx) are caught by `HttpTransport.call()`, which raises a `TransportError` exception. The transport error handler converts this into `ToolCallResult(output=str(e), is_error=True, error_type="transport")`.
 
@@ -98,12 +116,7 @@ The HTTP-status and retryability classification per transport failure kind is ow
 
 ## dispatch_tool helper (`scripts/mcp_servers/dispatch.py`)
 
-Servers route calls through the shared `dispatch_tool(dispatch_table, name, args)` helper (`scripts/mcp_servers/dispatch.py`), which returns `DispatchResult(output, is_error)`:
-
-- Empty or whitespace `name` -> `"Tool name must be a non-empty string"`, `is_error=True`
-- Unknown `name` -> `"Unknown tool: <name>"`, `is_error=True`
-- `ValueError` from a handler -> `"Validation error: <e>"`, `is_error=True`
-- Other exceptions propagate to the caller
+Servers route calls through the shared `dispatch_tool(dispatch_table, name, args)` helper (`scripts/mcp_servers/dispatch.py`), which returns `DispatchResult` (`output`, `is_error`, `error_type`). Its error results and `error_type` values are listed in the Tool-level results table above.
 
 **Disabled call handling:** When a tool is disabled, the MCP server returns a response with `is_error=True` and includes the concrete reason in the result field. This follows the standard error response format but specifically indicates the tool is disabled rather than encountering a runtime error.
 

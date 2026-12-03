@@ -92,7 +92,7 @@ The status-to-(exception, error-code) table implemented in `scripts/mcp_servers/
 | 5xx and every other non-2xx | `CicdUpstreamError` | 502 | `upstream_error` |
 | DNS, TLS, connection, and timeout failures | `CicdUpstreamError` | 502 | `upstream_error` |
 
-A 403 whose message mentions the rate limit stays an authorization denial: the rate-limit substring test is retired as the classification source, so only a genuine 429 status becomes `rate_limit`. The transport wrap applies to `get_workflow_runs` and `get_workflow_status`; the dispatch POST and the pre-dispatch run search keep their fail-closed behaviors (`DispatchOutcome(state=OUTCOME_UNKNOWN)` and `None`), which are pinned by `tests/mcp_servers/cicd/test_service_github_actions_error_edges.py`. The upstream message is bounded at `MAX_ERROR_TEXT_LENGTH` (500) and token-shaped content is redacted, so raw transport text never appears in an error.
+A 403 whose message mentions the rate limit stays an authorization denial: only a genuine 429 status becomes `rate_limit`. The transport wrap applies to `get_workflow_runs` and `get_workflow_status`; the dispatch POST and the pre-dispatch run search keep their fail-closed behaviors (`DispatchOutcome(state=OUTCOME_UNKNOWN)` and `None`), which are pinned by `tests/mcp_servers/cicd/test_service_github_actions_error_edges.py`. The upstream message is bounded at `MAX_ERROR_TEXT_LENGTH` (500) and token-shaped content is redacted, so raw transport text never appears in an error.
 
 ---
 

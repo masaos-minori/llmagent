@@ -199,15 +199,7 @@ The approval preview for these two tools shows the common root of the requested 
 
 ## Layered protection coverage
 
-mdq-mcp is a high-risk category (path-authorized document access) and serves as the
-traversal- and symlink-containment reference implementation for the common guard. The five
-Layered protection layers stand as follows.
-
-- **Agent approval** — Not applicable server-side. Approval is an Agent-side gate; mdq enforces only its own technical constraints (Bearer token, `allowed_dirs`).
-- **Common guard** — Implemented. `allowed_dirs` fail-closed authorization with `..`-traversal and symbolic-link escape blocked by `Path.resolve()` inside `authorize_path()`; an empty `allowed_dirs` denies every path (see Path Control). (Explicit in code — `scripts/mcp_servers/mdq/auth.py`, `scripts/mcp_servers/mdq/mdq_security_validation.py`)
-- **Command-specific guard** — Implemented. Per-tool `authorize_path()` on every path-bearing tool, plus a stale-index check on the read path. (Explicit in code — `scripts/mcp_servers/mdq/auth.py`, `scripts/mcp_servers/mdq/mdq_service.py`)
-- **Postcondition verification** — Implemented. The row counts for the document, its chunks, the FTS5 rows the sync triggers wrote, and the `index_state` key are read inside the open transaction before the commit, and the check gates the commit: a count that does not hold rolls the transaction back and reports the file as `failed` with reason code `write_failure`. `refresh_index()` still reports operation counts (indexed/skipped/deleted/failed), and the `_index_check` posture entry surfaces a "documents exist while the FTS index holds no rows" warning. (Explicit in code — `scripts/mcp_servers/mdq/indexer.py::_postconditions_ok`, `scripts/mcp_servers/mdq/mdq_security_validation.py::_index_check`)
-- **Audit** — Implemented. Every call is recorded through the shared `_audit_log()` with `server_key="mdq"`; the target is resolved via `extract_audit_target()`. (Explicit in code — `scripts/mcp_servers/mdq/audit_target.py`, `scripts/mcp_servers/audit.py`)
+mdq-mcp is a high-risk category (path-authorized document access) and the traversal- and symlink-containment reference implementation for the common guard. Its per-layer coverage (agent approval, common guard, command-specific guard, postcondition verification, audit) is stated once in "Guard and postcondition coverage" above. The layer definitions are in [security_02](../91_security/security_02_high-risk-tool-common-policy.md).
 
 ## Keywords
 

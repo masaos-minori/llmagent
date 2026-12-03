@@ -65,9 +65,11 @@ Replay is Agent-managed: a reissued call's identity comes from a `ReplayDirectiv
 - **Key ownership:** the caller/Agent generates one idempotency key per logical call. `HttpTransport.call()` emits it as the `X-Idempotency-Key` header and reuses the same value on every retry of that call, so a re-sent write keeps a single identity.
 - **Audit key (separate):** the Agent's `tool_exec` audit event records its own workflow-scoped logical-call identity (workflow, task, turn, and call id joined by colons) in its `idempotency_key` field. This value is never sent to a server, is not the `X-Idempotency-Key`, and no de-duplication keys on it; to follow one call across the Agent and a server, join on the request id (see [mcp_02_03](mcp_02_03_audit-logging-and-errors.md)).
 - **Key requirement:** every side-effecting dispatch, HTTP or programmatic, needs a key. A keyless side-effecting call is refused before the handler runs with `error_type=idempotency_key_required`; a read-only call executes without a key and is never stored. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_keyless_side_effecting_call_is_rejected`.
-- **Cache keying:** a successful result is stored keyed by the idempotency key plus the resolved tool name plus a normalized hash of the arguments. Reusing a key with different tool or argument content is rejected as an error rather than served. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_same_key_served_from_cache` and `test_durable_args_hash_mismatch_rejected`.
-- **TTL and eviction:** cached results carry a fixed time-to-live; the cache is bounded to a maximum entry count and evicts oldest-first past that bound, dropping expired entries first. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_ttl_expiry_reexecutes` and `test_eviction_reexecutes_oldest`.
-- **Errors are never cached**, so a failed call always re-executes. A preview performs no dedup acquisition at all: it runs the handler and writes neither a durable ledger row nor an overlay entry, so the same key can still execute for real afterwards. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_error_result_not_cached`, `test_preview_result_is_not_cached`, and `test_preview_leaves_no_row`.
+- **Durable ledger (contract):** a side-effecting call is de-duplicated by the durable ledger `mcp_dedup.sqlite`, keyed by the idempotency key and bound to the resolved tool name and a normalized hash of the arguments. Reusing a key with different tool or argument content is rejected as `error_type=idempotency_key_reused`. Row states, acquisition outcomes, replay and reconciliation rules, `outcome_unknown`, and retention are defined only in [db_09](../41_db/db_09_mcp_dedup_and_execution_snapshot.md). Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_durable_args_hash_mismatch_rejected`.
+- **Retry classification:** replay of an expired-lease or `interrupted` call depends on the tool's declared `retry_policy` (see the Tool Entry Contract in [mcp_07](mcp_07_tool_schema_export_policy.md)); a tool that declares `non_retryable` is never replayed.
+- **Store failure:** when the ledger is unavailable, a retryable tool proceeds with an audited `dedup_state=store_error` marker and a `non_retryable` tool fails closed with `error_type=dedup_store_error`. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_store_error_retryable_proceeds_non_retryable_fails_closed`.
+- **In-process overlay (degraded path only):** when no durable store is configured, a bounded in-process overlay (`_duplicate_cache`) serves a repeated key. It is keyed by the idempotency key plus tool name plus argument hash, entries carry a fixed time-to-live, and the oldest entries are evicted past a maximum count, expired entries first. Only successful, non-preview results are stored. It is not a durability mechanism. Proven by `tests/mcp_servers/test_mcp_dispatch.py::test_same_key_served_from_cache`, `test_ttl_expiry_reexecutes`, `test_eviction_reexecutes_oldest`, and `test_error_result_not_cached`.
+- **Preview:** a preview performs no dedup acquisition: it runs the handler and writes neither a ledger row nor an overlay entry, so the same key can still execute for real afterwards. Proven by `test_preview_result_is_not_cached` and `test_preview_leaves_no_row` in the same file.
 - **Write-tool retry:** side-effecting tools (the transport's `_WRITE_TOOLS`, mirroring the
   dispatch layer's write set) are retried only on pre-send connection failures
   (`httpx.ConnectError`, `httpx.ProxyError`) and on `429`; post-send ambiguous request errors
@@ -115,7 +117,7 @@ The DAG scheduler reads its metadata from `RuntimeToolRegistry`, the same regist
 
 ### Fields used by the DAG scheduler
 
-The following `ToolSpec` fields (resolved per call from the tool's `/v1/tools` schema-2.0 declaration) drive scheduling:
+The following `ToolSpec` fields (resolved per call from the tool's `/v1/tools` entry) drive scheduling:
 
 - `requires_serial`: Controls whether the tool requires serialized execution (forms a solo serial-barrier group)
 - `resource_scopes`: Tuple of kind-prefixed resource-scope strings (e.g. `"filesystem:/a/b.txt"`) the call occupies; every scope string is `<kind>:<identity>`, and a composed GitHub kind joins its present key values with `/` (`shared/resource_scope.py::_COMPOSED_KIND_SEPARATORS`). Conflicting scopes across calls form a serialized conflict-graph group (`shared/resource_scope.py::_scopes_conflict()` — exact match; ancestor/descendant for `"filesystem:"` scopes; and a `"github_repo:"` scope conflicts with a `"github_branch:"`, `"github_issue:"`, or `"github_pull_request:"` scope whose identity begins with the same `<owner>/<repo>/`)
@@ -124,9 +126,9 @@ The following `ToolSpec` fields (resolved per call from the tool's `/v1/tools` s
 ### Key distinction
 
 - **RuntimeToolRegistry**: Sole authority for both routing/LLM visibility (`/v1/tools`) AND DAG scheduling metadata (`ToolSpec` via `tool_spec_for_call()`).
-- **config/agent.toml `[[tool_definitions]]`**: Only the LLM-facing function-calling schema (name/description/parameters) exposed to the model; carries no scheduling metadata of its own.
+- **`config/agent.toml`**: carries neither a tool schema nor scheduling metadata; the LLM-facing schema (description, `inputSchema`) comes from the same `/v1/tools` entry.
 
-There is a single data source for scheduling metadata today: a tool's `/v1/tools` schema-2.0 declaration (`is_write`, `requires_serial`, `resource_scope_kind`, `resource_scope_keys`). Updating `config/agent.toml`'s tool definitions does not affect DAG scheduling.
+There is a single data source for scheduling metadata: a tool's `/v1/tools` entry (`is_write`, `requires_serial`, `resource_scope_kind`, `resource_scope_keys`; see the Tool Entry Contract in [mcp_07](mcp_07_tool_schema_export_policy.md)). Configuration does not affect DAG scheduling.
 
 ---
 
@@ -142,7 +144,7 @@ Tool names are grouped by owning server in the static frozensets of `shared/tool
 
 **Not to be confused with `ToolExecutor.server_configs`:** `ToolRouteResolver` has no `server_configs` parameter (see [Agent Reference API](../23_agent/agent_12_reference-api.md) for its parameters). `ToolExecutor.server_configs` (`shared/tool_executor.py`) is a separate, current, active configuration: a `dict[str, McpServerConfig]` used for MCP server transport and — via the inherited `ToolTransportInvoker` boundary — startup-mode checks (`ToolTransportInvoker._run_precall_gates()` calls `self._server_configs.get(server_key)`), unrelated to tool-name routing.
 
-**Per-server tool definition layers:** every MCP server spreads one tool's definition across four independently owned places: the schema (`TOOL_LIST`, what the LLM sees), the runtime dispatch table (name to handler), the registry registration (`shared/tool_constants.py` frozensets, for drift detection), and the deployment allowlist (`tool_names` in `config/agent.toml`). Changing any one requires updating the other three in the same change. `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` verifies this for all MCP servers (`tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` for mdq).
+**Per-server tool definition layers:** every MCP server spreads one tool's definition across three independently owned places: the schema (`TOOL_LIST`, what the LLM sees), the runtime dispatch table (name to handler), and the registry registration (`shared/tool_constants.py` frozensets, for drift detection). Changing any one requires updating the other two in the same change. `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` verifies this for all MCP servers (`tests/mcp_servers/mdq/test_mdq_tool_layer_consistency.py` for mdq).
 
 ---
 

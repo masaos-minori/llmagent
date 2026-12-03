@@ -24,13 +24,29 @@ Related: [mcp_03_02_tool-registry.md](mcp_03_02_tool-registry.md) — describes 
 
 ### Verification
 
-`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key, and that no module exports the retired pre-rename list name (the guard test itself carries that literal as fixture data). Per-server service tests are `tests/test_<name>_mcp_service.py`.
+`tests/mcp_servers/test_mcp_tool_schema_exports.py` mechanically verifies that every active MCP tool schema module exports `TOOL_LIST` as a non-empty list of dictionaries with a `"name"` key. Per-server service tests are `tests/test_<name>_mcp_service.py`.
 
 ### Design Constraints
 
-- Under the Schema 2.0 contract every `TOOL_LIST` entry declares `is_write`, `requires_serial`, `resource_scope_kind`, and `resource_scope_keys`; discovery excludes a tool missing any of them (`agent/services/mcp_tool_discovery.py`).
+- Every `TOOL_LIST` entry satisfies the Tool Entry Contract below; discovery excludes a tool that does not (`agent/services/mcp_tool_discovery.py`).
 - Each server assigns its `TOOL_LIST` to the `mcp_tools` attribute of its `MCPServer` subclass. `MCPServer.list_tools()` is an introspection helper with no production call site: each server's `/v1/tools` route annotates its own `TOOL_LIST` and returns it through `build_tools_response()`, and startup discovery reads those HTTP responses.
 - LLM tool schemas (description, inputSchema) originate from each server's `TOOL_LIST`, not from `shared/tool_registry.py`; the `description` and `input_schema` fields of `ToolDefinition` there are reserved and unset.
+
+## Tool Entry Contract
+
+This section is the canonical definition of what a `TOOL_LIST` entry declares; other chapters reference it and do not restate the field list.
+
+A server's `/v1/tools` response carries a `tools` list and the envelope key `schema_version` (`MCP_TOOL_SCHEMA_VERSION` in `scripts/mcp_servers/server.py`); discovery rejects a body that has no `schema_version` or a different value. Each entry of `tools` is validated against the tool field-set contract, whose version is `TOOL_FIELD_SET_VERSION` in `scripts/shared/tool_metadata.py` and which each entry echoes in `policy_version`. `shared/resource_scope.py::validate_tool_schema_v2()` is the single enforcement point, called by discovery: an entry that fails validation is excluded from `RuntimeToolRegistry`, and no value is defaulted or coerced.
+
+| Group | Fields | Rule |
+|---|---|---|
+| Identity and schema | `name`, `inputSchema` | Required. `inputSchema` is a non-empty object with a `properties` object; the key `input_schema` is not accepted |
+| Scheduling and scope | `is_write`, `requires_serial`, `resource_scope_kind`, `resource_scope_keys` | Required. `is_write` and `requires_serial` are booleans; `resource_scope_kind` is a known kind; `resource_scope_keys` maps each key to a known key kind, and every key exists in `inputSchema.properties`. Empty scope values are valid. An entry that carries the singular `resource_scope` key is rejected |
+| Declared policy | `agent_safety_tier`, `side_effect_class`, `retry_policy`, `reconciliation_policy`, `idempotency_required`, `preview_capability`, `policy_version` | Required. Each vocabulary field takes a value from the closed sets in `shared/tool_metadata.py` (the tier from the known safety tiers); `idempotency_required` is a boolean; `policy_version` equals `TOOL_FIELD_SET_VERSION` |
+| Optional | `description`, `status`, `enabled`, `disabled_reason`, `capabilities`, `config_dependent` | Validated only when present; the availability fields are defined in [mcp_03_06](mcp_03_06_tool-runtime-availability-metadata.md) |
+| Injected | `server_key` | Added by `build_tools_response()` |
+
+The declared policy fields are carried to `RuntimeTool` unchanged, and the Agent reads them there ([ADR-003](../10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md)); no configuration map supplies them.
 
 ## Keywords
 

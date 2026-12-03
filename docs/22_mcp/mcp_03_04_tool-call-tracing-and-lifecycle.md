@@ -64,7 +64,7 @@ For operational tracing procedures, see [mcp_06 End-to-End Tool Call Tracing](mc
 
 ## Lifecycle Flow
 
-For behavior regarding tool definition startup validation, see `mcp_06` Startup Validation Behavior.
+For behavior regarding the startup tool ownership validation, see `mcp_06` Startup Validation Behavior.
 
 ``` text
 AgentREPL.run()

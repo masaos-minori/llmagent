@@ -59,7 +59,7 @@ Application settings specific to each MCP server: allowlists and denylists (`all
 
 Ports are configured per server in `config/agent.toml` (`mcp_servers`). Configuration, tools, security settings, and operational notes per server → [mcp_04_01_web-search-file-read-github.md](mcp_04_01_web-search-file-read-github.md) (the canonical catalog).
 
-All servers use HTTP transport. Each server's `startup_mode` is set in `config/agent.toml`; the default configuration starts a server in `subprocess` mode unless it is disabled with `startup_mode = "none"`.
+All servers use HTTP transport. Each server's `startup_mode` is set in `config/agent.toml`; the modes and their behavior are defined in [mcp_02_02](mcp_02_02_startup-modes-and-health.md).
 
 | Server | Role |
 |---|---|
@@ -100,13 +100,7 @@ HTTP is the only supported transport (`TransportType` in `scripts/shared/mcp_con
 
 ## Startup Modes
 
-| `startup_mode` | `transport` | Behavior |
-|---|---|---|
-| `none` | N/A | Disabled mode — no subprocess startup or lifecycle operations |
-| `persistent` | `http` | Externally managed server; agent connects to an existing HTTP endpoint |
-| `subprocess` | `http` | Agent starts a uvicorn subprocess at startup and polls `/health` |
-
-**Default Value:** If `startup_mode` is omitted in config, it defaults to `"none"`. To enable a server, you must explicitly specify `"persistent"` or `"subprocess"`.
+Three startup modes exist: `none` (disabled), `persistent` (externally managed), and `subprocess` (started by the Agent). The code default is `none`; the behavior of each mode is defined in [mcp_02_02](mcp_02_02_startup-modes-and-health.md).
 
 ---
 
@@ -120,7 +114,7 @@ Responsibilities:
 - `ToolRegistry` (`shared/tool_registry.py`) is seed data for drift detection of tool definitions and ownership, built from the frozensets in `tool_constants.py`. It is not used for routing.
 - `McpServerConfig` (`shared/mcp_config.py`) holds per-server transport settings. `McpServerHealthRegistry` (`shared/mcp_health.py`) tracks HEALTHY/DEGRADED/UNAVAILABLE/HALF_OPEN/UNKNOWN status.
 
-The `tool_names` field in `config/agent.toml` is not an input for routing (observation and drift verification only). See `mcp_06_02_mcpserverconfig-fields-agenttoml-mcp_servers.md` for details.
+`config/agent.toml` carries no tool list: `[mcp_servers.<key>]` rejects a `tool_names` key as unknown, and the live `/v1/tools` discovery is the only routing input.
 
 ---
 

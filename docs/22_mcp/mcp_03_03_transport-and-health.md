@@ -46,9 +46,9 @@ server-side dedup.
 Server side (`scripts/mcp_servers/dispatch.py`), a caller-supplied non-empty key drives the
 dedup layers. For side-effecting tools the key feeds two layers:
 
-- A bounded in-process fast-path overlay (`_duplicate_cache`, TTL/eviction: see
-  [mcp_03_01](mcp_03_01_dispatch-and-routing.md)) that now serves as a cache in front of the
-  durable store, not the durability mechanism itself.
+- A bounded in-process overlay (`_duplicate_cache`) used only when no durable store is
+  configured (degraded path; see [mcp_03_01](mcp_03_01_dispatch-and-routing.md)). It is not a
+  durability mechanism.
 - The durable dedup store in `mcp_dedup.sqlite` (`shared/mcp_dedup.py`), whose lease-held row
   states (`pending` / `completed` / `failed` / `interrupted`), acquisition vocabulary
   (`acquired`, `replay_completed`, `in_progress`, `contract_mismatch`,
@@ -59,7 +59,7 @@ dedup layers. For side-effecting tools the key feeds two layers:
 
 Failure semantics at the dispatcher boundary: a key reused with different content (different
 tool or arguments) is rejected as `error_type="idempotency_key_reused"` before dispatch, on both
-the overlay and the durable row. A live lease held by another caller is refused as
+the durable row and the overlay. A live lease held by another caller is refused as
 `error_type="dedup_in_progress"`. An expired-lease or `interrupted` call is replayed only for
 tools whose declared `retry_policy` is retryable (`same_logical_call_only` or
 `reconcile_then_retry`; an expired `pending` lease goes through
@@ -68,8 +68,8 @@ safely replayed (`replay_unavailable`, `outcome_unknown`), are refused with
 `error_type="dedup_unreplayable"`. Store unavailability — including a store whose identity is
 lost, replaced, legacy, or drifted and whose open is refused — never stalls retryable tools (the
 call proceeds with an audited `dedup_state="store_error"` marker) but fails closed for
-`non_retryable` tools (`error_type="dedup_store_error"`). Only real, successful, non-dry-run
-results are cached; dry-run outcomes clear the key.
+`non_retryable` tools (`error_type="dedup_store_error"`). A dry-run (preview) outcome
+leaves no ledger row and clears the key.
 ---
 
 ## McpServerHealthRegistry (`shared/mcp_health.py`)
