@@ -809,7 +809,7 @@ class TestExecuteOneToolCallRetainsOutcome:
             request_id="r",
             server_key="",
             dispatch_stage="response",
-            write_outcome=write_outcome,  # type: ignore[arg-type]
+            write_outcome=write_outcome,  # type: ignore[arg-type] — str fixture
         )
 
     @pytest.mark.asyncio
