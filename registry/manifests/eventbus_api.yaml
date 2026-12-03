@@ -22,13 +22,13 @@ entries:
   name: update_topics_authorization
   signature: async def update_topics_authorization(request, principal) -> dict[str,
     Any] | JSONResponse
-  summary: Update `consumer_authorization` at runtime and
+  summary: Update `consumer_authorization` at runtime and publish it as a new AuthzGeneration.
 - file: scripts/eventbus/admin_route.py
   kind: async function
   name: decommission_consumer
   signature: async def decommission_consumer(request, consumer_id, principal) -> dict[str,
     Any]
-  summary: Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042).
+  summary: Decommission a retention participant (ADR-006 Decision Detail 18).
 - file: scripts/eventbus/app.py
   kind: async function
   name: lifespan
@@ -67,7 +67,8 @@ entries:
   kind: class
   name: Role
   signature: class Role
-  summary: "\u2014"
+  summary: 'Roles a bearer token can grant: publisher, consumer, operator, monitoring,
+    admin.'
 - file: scripts/eventbus/auth.py
   kind: class
   name: Principal
@@ -421,12 +422,12 @@ entries:
   kind: function
   name: dumps
   signature: def dumps(obj, option) -> str
-  summary: "\u2014"
+  summary: Serialize `obj` to a JSON string with orjson (sorted keys by default).
 - file: scripts/eventbus/json_utils.py
   kind: function
   name: now_iso
   signature: def now_iso() -> str
-  summary: "\u2014"
+  summary: Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string.
 - file: scripts/eventbus/publish_route.py
   kind: async function
   name: publish
@@ -523,7 +524,7 @@ entries:
   name: resolve_subscribe_identity
   signature: async def resolve_subscribe_identity(request, consumer_id, topic, principal)
     -> Principal
-  summary: "\u2014"
+  summary: Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`.
 - file: scripts/eventbus/subscribe_route.py
   kind: async function
   name: subscribe

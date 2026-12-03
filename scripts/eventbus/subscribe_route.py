@@ -46,6 +46,7 @@ async def resolve_subscribe_identity(
     topic: list[str] = Query(default=[]),
     principal: Principal = Depends(resolve_principal),
 ) -> Principal:
+    """Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`."""
     # require_consumer_identity enforces the (consumer_id, topic) grants of the
     # caller; passing the real consumer_id and topic (rather than empty
     # defaults) is what makes those grants take effect. principal is resolved

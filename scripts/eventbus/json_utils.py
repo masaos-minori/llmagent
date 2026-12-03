@@ -14,8 +14,10 @@ OPT_SORT_KEYS: int = orjson.OPT_SORT_KEYS
 
 
 def dumps(obj: object, option: int | None = OPT_SORT_KEYS) -> str:
+    """Serialize `obj` to a JSON string with orjson (sorted keys by default)."""
     return orjson.dumps(obj, option=option).decode()
 
 
 def now_iso() -> str:
+    """Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string."""
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

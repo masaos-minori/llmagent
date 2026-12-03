@@ -36,7 +36,7 @@ Module-level reference for `scripts/eventbus/`. HTTP-level contracts (request/re
 ## Module Responsibilities
 
 - Route modules (`publish_route.py`, `subscribe_route.py`, `replay_route.py`, `ack_route.py`, `dlq_route.py`, `health_route.py`, `admin_route.py`) each own their routes: every route is registered once, by its route module's router, together with the role dependency that gates it, and `app.py` only includes the routers and owns startup and shutdown. Consumer routes additionally authorize the `(consumer_id, topic)` pair. Event, delivery and DLQ state changes are implemented in the repository modules (`event_repo.py`, `delivery_repo.py`, `dlq_repo.py`) and `dlq.py`.
-- `dlq.py` and `dlq_repo.py` own the DLQ lifecycle: the promotion paths commit `dlq_at` together with a `dlq_outbox` generation request, the outbox worker (`process_outbox`) fulfills those requests with retry bounded by `outbox_max_attempts`, `outbox_backoff_base_seconds`, and `outbox_backoff_max_seconds` and metered by `eventbus_dlq_outbox_generated_total`, `eventbus_dlq_outbox_attempt_failure_total`, and `eventbus_dlq_outbox_failed_total`, and `reconcile_missing_dlq_files` reports file/outbox divergences.
+- `dlq.py` and `dlq_repo.py` own the DLQ lifecycle: the promotion paths commit `dlq_at` together with a `dlq_outbox` generation request, the outbox worker (`process_outbox`) fulfills those requests with retry bounded by `outbox_max_attempts`, `outbox_backoff_base_seconds`, and `outbox_backoff_max_seconds` and metered by `eventbus_dlq_outbox_generated_total`, `eventbus_dlq_outbox_attempt_failure_total`, and `eventbus_dlq_outbox_failed_total`, and `reconcile_missing_dlq_files` reports file/outbox divergences. `archive_dlq_record` is a helper with no service caller: no requeue or promotion path invokes it.
 - `broker.py` (`EventBroker`) is the in-memory live-delivery fan-out. It holds no durable state; SQLite is the replay source.
 - `config.py` (`EventBusConfig`) validates configuration at startup, including the unconditional loopback-only bind rule. Configuration semantics are in `eventbus_07_configuration-and-operations.md`.
 
@@ -50,15 +50,15 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 | `scripts/eventbus/ack_route.py` | `authorize_event_pair` | `async def authorize_event_pair(request, db, principal, event_id, consumer_id) -> None` | Authorize the (consumer_id, event topic) pair before any delivery write. |
 |  | `ack_event` | `async def ack_event(request, event_id, consumer_id, _principal) -> dict[str, Any]` | Acknowledge an event as successfully processed by a consumer. |
 |  | `nack` | `async def nack(request, event_id, consumer_id, idempotency_key, _principal) -> dict[str, Any]` | Negatively acknowledge an event, triggering retry logic. |
-| `scripts/eventbus/admin_route.py` | `update_topics_authorization` | `async def update_topics_authorization(request, principal) -> dict[str, Any] \| JSONResponse` | Update `consumer_authorization` at runtime and |
-|  | `decommission_consumer` | `async def decommission_consumer(request, consumer_id, principal) -> dict[str, Any]` | Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042). |
+| `scripts/eventbus/admin_route.py` | `update_topics_authorization` | `async def update_topics_authorization(request, principal) -> dict[str, Any] \| JSONResponse` | Update `consumer_authorization` at runtime and publish it as a new AuthzGeneration. |
+|  | `decommission_consumer` | `async def decommission_consumer(request, consumer_id, principal) -> dict[str, Any]` | Decommission a retention participant (ADR-006 Decision Detail 18). |
 | `scripts/eventbus/app.py` | `lifespan` | `async def lifespan(app) -> AsyncGenerator[None]` | FastAPI lifespan: initialize broker/db/lifecycle on startup; clean up on shutdown. |
 | `scripts/eventbus/audit.py` | `AuditRecord` | `class AuditRecord` | Structured payload for one EventBus audit record. |
 |  | `AuthzChangeRecord` | `class AuthzChangeRecord` | Audit record for an authorization change; both generations are required. |
 |  | `log_auth_failure` | `def log_auth_failure(consumer_id, request_id, route, target, error_type, detail) -> None` | Emit one JSON-lines audit record for an authorization failure. |
 |  | `log_privileged_action` | `def log_privileged_action(consumer_id, request_id, route, target, detail, actor) -> None` | Emit one JSON-lines audit record for a privileged action. |
 |  | `log_authorization_change` | `def log_authorization_change(consumer_id, request_id, route, target, detail, actor, *, previous_generation, new_generation) -> None` | Emit one JSON-lines audit record for an authorization change. |
-| `scripts/eventbus/auth.py` | `Role` | `class Role` | — |
+| `scripts/eventbus/auth.py` | `Role` | `class Role` | Roles a bearer token can grant: publisher, consumer, operator, monitoring, admin. |
 |  | `Principal` | `class Principal` | Authenticated identity carrying roles, consumer grants, and token fingerprint. |
 |  | `AuthzGeneration` | `class AuthzGeneration` | Immutable authorization generation snapshot. |
 |  | `unauthorized_response` | `def unauthorized_response(detail) -> JSONResponse` | Return a standardized HTTP 401 Unauthorized response. |
@@ -126,8 +126,8 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `count_dlq` | `def count_dlq(conn) -> int` | Return the number of events currently in the DLQ. |
 | `scripts/eventbus/health_route.py` | `is_ready` | `def is_ready(liveness, readiness) -> bool` | Return the readiness gate predicate used by the deployment gate. |
 |  | `health_check` | `async def health_check(request, _principal) -> JSONResponse` | Return DB/broker/DLQ task health status as a JSON response. |
-| `scripts/eventbus/json_utils.py` | `dumps` | `def dumps(obj, option) -> str` | — |
-|  | `now_iso` | `def now_iso() -> str` | — |
+| `scripts/eventbus/json_utils.py` | `dumps` | `def dumps(obj, option) -> str` | Serialize `obj` to a JSON string with orjson (sorted keys by default). |
+|  | `now_iso` | `def now_iso() -> str` | Return the current UTC time as a `YYYY-MM-DDTHH:MM:SSZ` string. |
 | `scripts/eventbus/publish_route.py` | `publish` | `async def publish(request, _principal) -> dict[str, Any]` | Publish an event after validating its envelope against the configured schema. |
 | `scripts/eventbus/replay_route.py` | `replay` | `async def replay(request, principal, since_seq, fmt, limit, offset) -> Any` | Replay events from a given sequence number via SSE or JSON response. |
 | `scripts/eventbus/retention.py` | `get_retention_state` | `def get_retention_state(conn) -> dict[str, Any]` | Return the persisted retention maintenance state. |
@@ -146,7 +146,7 @@ Generated from `registry/manifests/eventbus_api.yaml` (`scripts/eventbus/*.py` t
 |  | `app_get_config` | `def app_get_config(app) -> Any` | Return app.state.config or raise RuntimeError. |
 |  | `app_get_broker` | `def app_get_broker(app) -> 'EventBroker'` | Return app.state.broker or raise RuntimeError. |
 |  | `run_with_db_lock` | `async def run_with_db_lock(func) -> Any` | Execute a function inside get_db_lock() via asyncio.to_thread. |
-| `scripts/eventbus/subscribe_route.py` | `resolve_subscribe_identity` | `async def resolve_subscribe_identity(request, consumer_id, topic, principal) -> Principal` | — |
+| `scripts/eventbus/subscribe_route.py` | `resolve_subscribe_identity` | `async def resolve_subscribe_identity(request, consumer_id, topic, principal) -> Principal` | Resolve the caller and enforce its `consumer_id` and topic grants for `/subscribe`. |
 |  | `subscribe` | `async def subscribe(request, topic, since_seq, consumer_id, _principal, _identity) -> Any` | Subscribe to events via SSE with optional topic filtering and offset recovery. |
 <!-- END AUTO-GENERATED -->
 

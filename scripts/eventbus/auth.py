@@ -29,6 +29,8 @@ HTTPBearerDep = HTTPBearer(auto_error=False)
 
 
 class Role(StrEnum):
+    """Roles a bearer token can grant: publisher, consumer, operator, monitoring, admin."""
+
     PUBLISHER = "publisher"
     CONSUMER = "consumer"
     OPERATOR = "operator"

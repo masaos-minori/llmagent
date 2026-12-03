@@ -101,8 +101,7 @@ async def update_topics_authorization(
     request: Request,
     principal: Principal = Depends(require_role(Role.ADMIN)),
 ) -> dict[str, Any] | JSONResponse:
-    """Update `consumer_authorization` at runtime and
-    publish the result as a new AuthzGeneration.
+    """Update `consumer_authorization` at runtime and publish it as a new AuthzGeneration.
 
     Validates the request body fully before mutating any state. The generation
     in force is the only authority for the authorization map: the update is
@@ -306,7 +305,7 @@ async def decommission_consumer(
     consumer_id: str,
     principal: Principal = Depends(require_role(Role.ADMIN)),
 ) -> dict[str, Any]:
-    """Decommission a retention participant (ADR-006 Decision Detail 18, AAL-042).
+    """Decommission a retention participant (ADR-006 Decision Detail 18).
 
     Updates the existing `retention_participants` row to `decommissioned` and
     never inserts, so an unknown `consumer_id` is a 404 rather than a
