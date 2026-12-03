@@ -53,9 +53,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the audit entries to `TABLE_OWNERSHIP`, `_schema_ddl()`, and the path registrations | Pending | — | — | |
-| 2 | No test change (existing gates re-run unchanged per Validation plan) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the audit entries to `TABLE_OWNERSHIP`, `_schema_ddl()`, and the path registrations | Completed | 20261203-131714 | 20261203-131714 | Files: tools/check_db_separation.py. audit entry in TABLE_OWNERSHIP (five tables), store_meta added to SHARED_TABLE_NAMES for the mcp_dedup/audit pair (name sharing between two stores that each create their own copy), audit entry in _schema_ddl() reading AUDIT_CANONICAL_DDL, and audit recorded in check_db_paths() as a no-config-key domain whose empty value is the expected state rather than a 'not configured' finding. |
+| 2 | No test change (existing gates re-run unchanged per Validation plan) | N/A | 20261203-131714 | — | N/A: no test change per Validation plan. The existing gate tests re-run unchanged (22 passed in tests/tools/test_check_db_separation.py, 10 in tests/deploy/test_init_db_schema_gate.py); test_live_repository_has_no_violations executes the new no-config-key branch, so the changed lines are covered. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: gate passes ('No violations found'), ruff/mypy clean, lint-imports 9 KEPT, module size gate Pass, tool-descriptions sync Pass. Note: the import block inside _schema_ddl() is alphabetically sorted (audit_store before db), which is the ruff isort order rather than the order the procedure text implied. | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -455,12 +455,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Contract definition: `scripts/audit_store/__init__.py`, `scripts/audit_store/events.py` | In Progress | — | — |  |
-| 2 | DDL and store identity: `scripts/audit_store/ddl.py`, `scripts/audit_store/identity.py` | In Progress | — | — |  |
-| 3 | Append-only store: `scripts/audit_store/store.py` | In Progress | — | — |  |
-| 4 | Inventory and gate registration: `tools/check_db_separation.py`, `tools/generate_reference_table.py`, `registry/manifests/db_schema_versions.yaml`, `tests/tools/test_generate_reference_table.py` | In Progress | — | — |  |
-| 5 | Layer contract and package test: `.importlinter`, `tests/audit_store/test_package_contract.py` | In Progress | — | — |  |
-| 6 | Documentation: `docs/41_db/db_10_audit_store.md`, `docs/00_index.md` | In Progress | — | — |  |
+| 1 | Contract definition: `scripts/audit_store/__init__.py`, `scripts/audit_store/events.py` | Completed | — | 20261203-140054 |  |
+| 2 | DDL and store identity: `scripts/audit_store/ddl.py`, `scripts/audit_store/identity.py` | Completed | — | 20261203-140054 |  |
+| 3 | Append-only store: `scripts/audit_store/store.py` | Completed | — | 20261203-140054 |  |
+| 4 | Inventory and gate registration: `tools/check_db_separation.py`, `tools/generate_reference_table.py`, `registry/manifests/db_schema_versions.yaml`, `tests/tools/test_generate_reference_table.py` | Completed | — | 20261203-140054 |  |
+| 5 | Layer contract and package test: `.importlinter`, `tests/audit_store/test_package_contract.py` | Completed | — | 20261203-140054 |  |
+| 6 | Documentation: `docs/41_db/db_10_audit_store.md`, `docs/00_index.md` | Completed | — | 20261203-140054 |  |
 | 7 | Deployment and verification (validation only, no target row) | Pending | — | — | |
 
 ### Blocker Log
@@ -471,19 +471,19 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| `implementations/20261203-103937_1_scripts_audit_store___init__.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_2_scripts_audit_store_events.py.md` | 1 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_3_scripts_audit_store_ddl.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_4_scripts_audit_store_identity.py.md` | 2 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_5_scripts_audit_store_store.py.md` | 3 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_6_tools_check_db_separation.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_7_tools_generate_reference_table.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_8_registry_manifests_db_schema_versions.yaml.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_9_tests_tools_test_generate_reference_table.py.md` | 4 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_10_tests_audit_store_test_package_contract.py.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_11_.importlinter.md` | 5 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_12_docs_41_db_db_10_audit_store.md.md` | 6 | Procedure | Pending | — | — |
-| `implementations/20261203-103937_13_docs_00_index.md.md` | 6 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_1_scripts_audit_store___init__.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_2_scripts_audit_store_events.py.md` | 1 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_3_scripts_audit_store_ddl.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_4_scripts_audit_store_identity.py.md` | 2 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_5_scripts_audit_store_store.py.md` | 3 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_6_tools_check_db_separation.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_7_tools_generate_reference_table.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_8_registry_manifests_db_schema_versions.yaml.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_9_tests_tools_test_generate_reference_table.py.md` | 4 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_10_tests_audit_store_test_package_contract.py.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_11_.importlinter.md` | 5 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_12_docs_41_db_db_10_audit_store.md.md` | 6 | Procedure | Completed | — | — |
+| `implementations/20261203-103937_13_docs_00_index.md.md` | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

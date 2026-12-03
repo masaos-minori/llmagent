@@ -6,6 +6,7 @@ root_packages =
     rag
     shared
     eventbus
+    audit_store
 
 include_external_packages = True
 
@@ -17,6 +18,7 @@ include_external_packages = True
 #   db    → shared
 #   shared → (external only)
 #   eventbus → shared (must not import agent, mcp_servers, rag, db)
+#   audit_store → shared (must not import agent, mcp_servers, rag, db)
 
 [importlinter:contract:shared-is-leaf]
 name = shared must not import from agent, mcp_servers, rag, or db
@@ -61,6 +63,17 @@ name = eventbus must not import from agent, mcp_servers, rag, db
 type = forbidden
 source_modules =
     eventbus
+forbidden_modules =
+    agent
+    mcp_servers
+    rag
+    db
+
+[importlinter:contract:audit-store-is-leaf]
+name = audit_store must not import from agent, mcp_servers, rag, db
+type = forbidden
+source_modules =
+    audit_store
 forbidden_modules =
     agent
     mcp_servers

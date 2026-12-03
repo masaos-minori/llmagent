@@ -1,0 +1,228 @@
+"""
+tests/audit_store/test_store.py
+Unit tests for audit_store/store.py (implementation procedure 5).
+
+Covers: durability pragmas applied; authorizer denies UPDATE on audit_events,
+DELETE, and DDL; duplicate event_id and stream-sequence conflict rejected;
+insert and stream-head update atomic; committed events visible after reopen;
+hash chain recomputable from stored rows (AC-4, AC-5, AC-6).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import sqlite3
+
+import pytest
+from audit_store import events as events_mod
+from audit_store import store as mod
+
+STREAM = "instance-a"
+
+
+def _event(**overrides: object) -> events_mod.AuditEvent:
+    """Build a minimal valid event with the given fields overridden."""
+    base: dict[str, object] = {
+        "event_id": "0198f3a6-0000-7000-8000-000000000001",
+        "event_type": "turn_start",
+        "outcome": "ok",
+        "service": "agent",
+        "service_instance_id": STREAM,
+        "stream_id": STREAM,
+    }
+    base.update(overrides)
+    return events_mod.AuditEvent(**base)  # type: ignore[arg-type]
+
+
+def _stored_row(conn: sqlite3.Connection, event_id: str) -> dict[str, object]:
+    """Read a committed row as a dict keyed by column name."""
+    row = conn.execute(
+        "SELECT * FROM audit_events WHERE event_id = ?", (event_id,)
+    ).fetchone()
+    assert row is not None
+    # Column order is the contract field order (asserted by the pinned test).
+    return dict(zip((f.name for f in dataclasses.fields(events_mod.AuditEvent)), row))
+
+
+class TestPragmas:
+    def test_durability_pragmas_are_applied(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            assert store._conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+            assert store._conn.execute("PRAGMA synchronous").fetchone()[0] == 2
+            assert store._conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+            assert (
+                store._conn.execute("PRAGMA busy_timeout").fetchone()[0]
+                == mod.BUSY_TIMEOUT_MS
+            )
+        finally:
+            store.close()
+
+
+class TestAuthorizer:
+    def test_update_on_audit_events_is_denied(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                store._conn.execute(
+                    "UPDATE audit_events SET outcome = 'error' WHERE event_id = 'x'"
+                )
+        finally:
+            store.close()
+
+    def test_delete_and_ddl_are_denied(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            for statement in (
+                "DELETE FROM audit_events WHERE event_id = 'x'",
+                "DROP TABLE audit_events",
+                "CREATE TABLE unauthorized (id INTEGER PRIMARY KEY)",
+            ):
+                with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                    store._conn.execute(statement)
+        finally:
+            store.close()
+
+    def test_insert_on_other_tables_is_denied(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                store._conn.execute("INSERT INTO store_meta (id) VALUES (2)")
+        finally:
+            store.close()
+
+
+class TestAppend:
+    def test_insert_statement_columns_match_the_contract_fields(self) -> None:
+        # The literal column list is the contract field list; the placeholder
+        # count must stay in step with it.
+        names = mod._INSERT_AUDIT_EVENT.split("(")[1].split(")")[0]
+        columns = [name.strip() for name in names.split(",")]
+        assert columns == [f.name for f in dataclasses.fields(events_mod.AuditEvent)]
+        assert mod._INSERT_AUDIT_EVENT.count("?") == len(columns)
+
+    def test_append_stamps_sequence_and_head(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            record_hash = store.append(_event())
+            row = _stored_row(store._conn, "0198f3a6-0000-7000-8000-000000000001")
+            assert row["event_seq"] == 1
+            assert row["record_hash"] == record_hash
+            head = store._conn.execute(
+                "SELECT last_event_seq, last_record_hash FROM audit_stream_heads"
+            ).fetchone()
+            assert head == (1, record_hash)
+        finally:
+            store.close()
+
+    def test_sequence_advances_per_stream(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            first_hash = store.append(_event(event_id="e1"))
+            second = _event(event_id="e2", previous_hash=first_hash)
+            second_hash = store.append(second)
+            row = _stored_row(store._conn, "e2")
+            assert row["event_seq"] == 2
+            assert row["previous_hash"] == first_hash
+            assert row["record_hash"] == second_hash
+            # The chain is recomputable from the stored row with the fixed
+            # canonical serialization.
+            recomputed = mod.recompute_from_stored_row(row, first_hash)
+            assert row["record_hash"] == recomputed
+        finally:
+            store.close()
+
+    def test_duplicate_event_id_is_rejected(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            store.append(_event(event_id="e1"))
+            with pytest.raises(mod.AuditStoreError, match="duplicate event_id"):
+                store.append(_event(event_id="e1"))
+            # The head was not advanced by the rejected append.
+            head = store._conn.execute(
+                "SELECT last_event_seq FROM audit_stream_heads"
+            ).fetchone()
+            assert head[0] == 1
+        finally:
+            store.close()
+
+    def test_stream_sequence_conflict_is_rejected(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            store.append(_event(event_id="e1"))
+            with pytest.raises(mod.AuditStoreError, match="stream-sequence conflict"):
+                store.append(_event(event_id="e2", event_seq=5))
+            assert (
+                store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+                == 1
+            )
+        finally:
+            store.close()
+
+    def test_event_failing_validation_is_rejected(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            with pytest.raises(ValueError, match="event_type"):
+                store.append(_event(event_type="unseen_event"))
+            assert (
+                store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+                == 0
+            )
+            assert (
+                store._conn.execute(
+                    "SELECT COUNT(*) FROM audit_stream_heads"
+                ).fetchone()[0]
+                == 0
+            )
+        finally:
+            store.close()
+
+    def test_insert_and_head_update_are_atomic(self, tmp_path) -> None:
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            # Force failure after the row insert, before the head update: the
+            # transaction must roll back so the head is never ahead of the row.
+            original_execute = store._execute
+
+            def boom(sql: str, params: tuple[object, ...] = ()) -> sqlite3.Cursor:
+                if sql.startswith("INSERT INTO audit_stream_heads"):
+                    raise RuntimeError("forced failure after insert")
+                return original_execute(sql, params)
+
+            store._execute = boom  # type: ignore[method-assign]
+            try:
+                with pytest.raises(RuntimeError, match="forced failure"):
+                    store.append(_event(event_id="e1"))
+            finally:
+                store._execute = original_execute  # type: ignore[method-assign]
+            assert (
+                store._conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+                == 0
+            )
+            assert (
+                store._conn.execute(
+                    "SELECT COUNT(*) FROM audit_stream_heads"
+                ).fetchone()[0]
+                == 0
+            )
+        finally:
+            store.close()
+
+    def test_committed_events_survive_reopen_without_clean_close(
+        self, tmp_path
+    ) -> None:
+        path = str(tmp_path / "audit.sqlite")
+        store = mod.AuditStore(path)
+        store.append(_event(event_id="e1"))
+        # No clean close: the connection is abandoned while open.
+
+        store2 = mod.AuditStore(path)
+        try:
+            row = _stored_row(store2._conn, "e1")
+            assert row["event_seq"] == 1
+            head = store2._conn.execute(
+                "SELECT last_event_seq FROM audit_stream_heads"
+            ).fetchone()
+            assert head[0] == 1
+        finally:
+            store2.close()

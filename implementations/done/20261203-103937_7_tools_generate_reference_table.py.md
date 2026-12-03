@@ -52,14 +52,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the audit source and the schema entry builder per Procedure/Method | Pending | — | — | |
-| 2 | No test change (procedure 9 owns the pinned test) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) including the tools module-size gate | Pending | — | — | |
+| 1 | Add the audit source and the schema entry builder per Procedure/Method | Completed | 20261203-132246 | 20261203-132246 | Files: tools/generate_reference_table.py. AUDIT_SCHEMA_SRC constant next to DEDUP_SCHEMA_SRC; audit source added to _MANIFEST_SOURCES['db_schema_versions']; _audit_user_version() reads AUDIT_USER_VERSION from the DDL module through the same AST-only pattern as _dedup_user_version() (the generator stays a text-level tool and there is no live store to read PRAGMA user_version from); one _schema_version_row('audit', ...) appended. The stamp comment was corrected: the dedup store is no longer 'the one stamped database'. |
+| 2 | No test change (procedure 9 owns the pinned test) | N/A | 20261203-132246 | — | N/A: no test change; procedure 9 owns the pinned test and its fixture. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) including the tools module-size gate | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass for ruff/mypy/tests (33 passed in tests/tools/test_generate_reference_table.py, tool-descriptions sync Pass). Blocked on the tools module-size gate: see Blocker Log. Blocker resolved with owner confirmation: tools/check_module_size_tools_baseline.txt entry for generate_reference_table.py raised from 52945 B to the measured 53657 B; the gate reports no new violations. Batch member row completed by the end-of-batch run.; End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master: 98% (263 lines, 4 missing) >= 90 gate. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | tools module-size gate fails: `generate_reference_table.py` grew from the recorded baseline 52945 B to 53657 B (+712 B). The baseline is a ceiling that only shrinks, so any net addition fails, and this document forbids a suppression, offset, or split without owner confirmation. The implementation itself is complete and passes ruff, mypy, and the tests. | Yes | 20261203-132435 (owner confirmed raising the recorded entry to 53657 B; the gate now reports no new violations) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

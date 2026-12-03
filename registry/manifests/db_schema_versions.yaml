@@ -11,6 +11,11 @@ entries:
   in_agent_toml: true
   kind: db_path
   name: workflow.sqlite
+- content_hash: df49fff53cf87d50a12d5858b5f722bc4665043272ae787108a95d6447900cb0
+  kind: schema
+  name: audit
+  source: scripts/audit_store/ddl.py
+  version: 1
 - content_hash: 7edd474c6c4487e9d820873aaa01c8639c4ba5fd775544ee0a921e2e2b4f35c5
   kind: schema
   name: eventbus
@@ -28,4 +33,5 @@ sources:
 - config/agent.toml
 - scripts/eventbus/schema.sql
 - scripts/shared/mcp_dedup_schema.py
+- scripts/audit_store/ddl.py
 version: 2

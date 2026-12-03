@@ -55,10 +55,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `scripts/audit_store/ddl.py` per Procedure/Method/Details | Pending | — | — | |
-| 2 | Add `tests/audit_store/test_ddl.py` per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | No documentation change; the DDL is recorded in procedure 12 | Pending | — | — | |
+| 1 | Create `scripts/audit_store/ddl.py` per Procedure/Method/Details | Completed | 20261203-125641 | 20261203-125641 | Files: scripts/audit_store/ddl.py. AUDIT_CANONICAL_DDL (five tables, NOT NULL + UNIQUE event_id, UNIQUE (stream_id, event_seq)), ensure_insert_only, AUDIT_USER_VERSION=1. |
+| 2 | Add `tests/audit_store/test_ddl.py` per Validation plan | Completed | 20261203-125641 | 20261203-125641 | tests/audit_store/test_ddl.py created (companion). Targeted run: 12 collected, 1 failed (partial-row INSERT vs NOT NULL columns), fixed by full-row helper + added NOT NULL test (attempt 2), re-run 11/11 pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: ruff, mypy, bandit (-ll, no findings), lint-imports 9 KEPT, gates pass (stale-detector Fail is the new_target_exists artifact for targets created by this batch). | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
+| 4 | No documentation change; the DDL is recorded in procedure 12 | N/A | 20261203-125641 | — | N/A: no documentation change; DDL ownership statement lives in procedure 12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -6,7 +6,7 @@ check_docs_content_policy.py	32042
 check_docs_quality.py	34267
 check_workitem_traceability.py	31887
 detect_stale_references.py	40884
-generate_reference_table.py	52945
+generate_reference_table.py	53657
 generate_workitem.py	28059
 manage_frontmatter.py	31201
 sweep_history_comments.py	28421

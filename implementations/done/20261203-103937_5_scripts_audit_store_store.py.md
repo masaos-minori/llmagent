@@ -54,10 +54,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `scripts/audit_store/store.py` per Procedure/Method/Details | Pending | — | — | |
-| 2 | Add `tests/audit_store/test_store.py` per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | No documentation change; guarantees are recorded in procedure 12 | Pending | — | — | |
+| 1 | Create `scripts/audit_store/store.py` per Procedure/Method/Details | Completed | 20261203-131141 | 20261203-131141 | Files: scripts/audit_store/store.py. AuditStore with WAL/synchronous=FULL/foreign_keys/busy_timeout, set_authorizer, append with BEGIN IMMEDIATE, stream-head allocation, SHA-256 chain (recompute_from_stored_row for the recomputability check). |
+| 2 | Add `tests/audit_store/test_store.py` per Validation plan | Completed | 20261203-131141 | 20261203-131141 | tests/audit_store/test_store.py created (companion). Fixes: authorizer codes are ints (CPython reports BEGIN/COMMIT/ROLLBACK under UPDATE and ON CONFLICT DO UPDATE under REINDEX; PRAGMA is connection policy), denial raises sqlite3.DatabaseError not OperationalError, details_json stored as canonical TEXT, record_hash carried in the row, instance-level patch point for the atomicity test. Final run 54 passed across tests/audit_store/. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: ruff, mypy, bandit (-ll, no findings after making the INSERT statement literal), lint-imports 9 KEPT, gates pass (stale-detector Fail is the new_target_exists artifact for targets created by this batch). | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
+| 4 | No documentation change; guarantees are recorded in procedure 12 | N/A | 20261203-131141 | — | N/A: no documentation change; guarantees are recorded in procedure 12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

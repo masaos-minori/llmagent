@@ -53,10 +53,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `scripts/audit_store/identity.py` per Procedure/Method/Details | Pending | — | — | |
-| 2 | Add `tests/audit_store/test_identity.py` per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | No documentation change; behavior is recorded in procedure 12 | Pending | — | — | |
+| 1 | Create `scripts/audit_store/identity.py` per Procedure/Method/Details | Completed | 20261203-130044 | 20261203-130044 | Files: scripts/audit_store/identity.py. StoreIdentity + verify_identity + AuditStoreIdentityError; recorded refusal vocabulary; stamp at creation only. Step 3b correction applied to procedure 3's store_meta: columns carry the identity row (store_uuid, generation, schema_fingerprint, created_epoch) as the dedup precedent. |
+| 2 | Add `tests/audit_store/test_identity.py` per Validation plan | Completed | 20261203-130044 | 20261203-130044 | tests/audit_store/test_identity.py created (companion). Failures fixed (attempt 2): assert_matches RuntimeError must surface as the typed refusal (schema_mismatch); stamp branch restricted to a truly fresh file so a pre-change file is refused not recreated; row-index access instead of row_factory names. Final run 42 passed across tests/audit_store/. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: ruff, mypy, bandit (-ll, no findings), lint-imports 9 KEPT, gates pass (stale-detector Fail is the new_target_exists artifact for targets created by this batch). | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
+| 4 | No documentation change; behavior is recorded in procedure 12 | N/A | 20261203-130044 | — | N/A: no documentation change; the operator runbook is procedure 12. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

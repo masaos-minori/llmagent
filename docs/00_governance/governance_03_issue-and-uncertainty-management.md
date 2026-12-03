@@ -421,6 +421,24 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the audit query interface is decided and the delegated reference points at the approved schema
 - **Blocking:** None
 
+#### NC-005
+
+- **ID:** NC-005
+- **Source File:** `db_10_audit_store.md`
+- **Section:** Stream choice
+- **Line Number:** 126
+- **Question:** Whether the audit hash-chain stream is one stream per `service_instance_id` or a single global stream.
+- **Evidence:** No owner decision is recorded in the repository; the issue lists the stream choice as open, and `scripts/audit_store/ddl.py` builds the stream-head shape on the per-instance assumption recorded in `docs/41_db/db_10_audit_store.md`.
+- **Impact:** A reader could treat the per-instance assumption as settled; a change of granularity moves the stream-head shape and the chain-continuation rule for a restarted instance.
+- **Required Action:** The owner decides the stream granularity, the doc records the decision, and the assumption wording is removed.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-03
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** the stream granularity is decided and recorded in `docs/41_db/db_10_audit_store.md`
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose

@@ -6,7 +6,7 @@
 
 ## Assumptions
 - The package `audit_store` (new) and its directory do not exist yet; this procedure creates them as part of the same commit.
-- Package-marker style follows the existing markers: `scripts/eventbus/__init__.py`, `scripts/db/__init__.py`, `scripts/shared/__init__.py` are single-docstring files with no imports.
+- Package-marker style follows the existing markers: `scripts/eventbus/__init__.py` and `scripts/shared/__init__.py` are single-docstring files with no imports (verified 2026-12-03). `scripts/db/__init__.py` is not the model: it re-exports `db.*` submodules with imports, which the audit contract could not allow.
 
 ## Design decisions
 - Docstring only, zero import statements: the contract in procedure 11 forbids imports from `agent`, `mcp_servers`, `rag`, and `db`, and a marker with no imports cannot violate it.
@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the package directory and marker file | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the package directory and marker file | Completed | 20261203-124435 | 20261203-124435 | Files: scripts/audit_store/__init__.py. Marker created: docstring-only, zero imports. Step 3b correction: Assumptions evidence fixed (scripts/db/__init__.py re-exports submodules; markers modeled on eventbus/shared). |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row (maps to template row 3) completed by the end-of-batch run. Step 2 stale check clean pre-implementation; gate re-run reports new_target_exists for the target created by this cycle (artifact, not staleness). Step 3e: ruff format/check, mypy, bandit, run_validation_gates pass. Targeted tests N/A: no tests this cycle; companion is procedure 10. Steps 5/6 N/A: no docs change. | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

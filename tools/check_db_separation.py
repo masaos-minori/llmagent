@@ -106,6 +106,18 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
     # documents, chunks, and chunks_fts are shared with rag.sqlite under
     # SHARED_TABLE_NAMES below; index_state is mdq-only.
     "mdq": frozenset({"documents", "chunks", "chunks_fts", "index_state"}),
+    # ADR-018 audit store: the canonical audit tables. store_meta is the
+    # per-store identity table shared in name with mcp_dedup.sqlite under
+    # SHARED_TABLE_NAMES below.
+    "audit": frozenset(
+        {
+            "audit_events",
+            "audit_stream_heads",
+            "audit_retention_state",
+            "audit_legal_holds",
+            "store_meta",
+        }
+    ),
 }
 
 # Virtual tables backed by the sqlite-vec extension, by owning database.
@@ -122,6 +134,10 @@ SHARED_TABLE_NAMES: dict[str, frozenset[str]] = {
     "documents": frozenset({"rag", "mdq"}),
     "chunks": frozenset({"rag", "mdq"}),
     "chunks_fts": frozenset({"rag", "mdq"}),
+    # store_meta is the per-store identity table: each store creates its own in
+    # its own database (mcp_dedup.sqlite and audit.sqlite), which is name
+    # sharing, not cross-store access.
+    "store_meta": frozenset({"mcp_dedup", "audit"}),
 }
 
 # Sanctioned explicit `load_vec=True` call sites (path relative to the repo root).
@@ -160,11 +176,15 @@ DB_PATH_REGISTRATIONS: dict[tuple[str, str], str] = {
     ("rag_pipeline_mcp_server.toml", "db_path"): "mcp_dedup",
     ("shell_mcp_server.toml", "db_path"): "mcp_dedup",
     ("web_search_mcp_server.toml", "db_path"): "mcp_dedup",
+    # ADR-018 INV-02: the audit store has no config path key; its path is
+    # argument-passed, so there is no (config file, leaf key) pair to register.
+    # Recorded here as the no-config-key domain so the inventory names it.
 }
 
 
 def _schema_ddl() -> dict[str, str]:
     """Return the schema DDL text per database."""
+    import audit_store.ddl as audit_ddl  # noqa: PLC0415
     import db.schema_sql as schema_sql  # noqa: PLC0415
     from shared.mcp_dedup import _CANONICAL_DDL  # noqa: PLC0415
     from shared.mdq_schema import MDQ_CANONICAL_DDL  # noqa: PLC0415
@@ -178,6 +198,7 @@ def _schema_ddl() -> dict[str, str]:
         ),
         "mcp_dedup": _CANONICAL_DDL,
         "mdq": MDQ_CANONICAL_DDL,
+        "audit": audit_ddl.AUDIT_CANONICAL_DDL,
     }
 
 
@@ -246,6 +267,10 @@ def check_db_paths() -> list[str]:
         "eventbus": "",
         "mcp_dedup": "",
         "mdq": "",
+        # ADR-018 audit store: no config path key (INV-02), so the config scan
+        # cannot find it; the path is argument-passed. The entry records the
+        # domain in the inventory with no configured value.
+        "audit": "",
     }
     # eventbus.sqlite belongs to the EventBus service: its path is the db_path of
     # config/eventbus.toml, never a key of agent.toml.
@@ -312,6 +337,10 @@ def check_db_paths() -> list[str]:
                 paths[m.group("db")] = value
     for db_name, path in paths.items():
         if not path:
+            # The audit domain is registered in the inventory with no configured
+            # value: its path is argument-passed, so no key can be missing.
+            if db_name == "audit":
+                continue
             registered = DB_PATH_REGISTRATIONS.get((f"{db_name}.toml", "db_path"))
             if db_name == "mdq":
                 source = "config/mdq_mcp_server.toml db_path"

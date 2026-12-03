@@ -60,6 +60,7 @@ _INGESTER_TOML = REPO_ROOT / "config" / "ingester.toml"
 MANIFEST_DIR = REPO_ROOT / "registry" / "manifests"
 EVENTBUS_SCHEMA_SQL_SRC = REPO_ROOT / "scripts" / "eventbus" / "schema.sql"
 DEDUP_SCHEMA_SRC = REPO_ROOT / "scripts" / "shared" / "mcp_dedup_schema.py"
+AUDIT_SCHEMA_SRC = REPO_ROOT / "scripts" / "audit_store" / "ddl.py"
 CONFIG_FIELD_REGISTRY_SRC = (
     REPO_ROOT / "scripts" / "agent" / "services" / "config_field_registry.py"
 )
@@ -519,6 +520,7 @@ _MANIFEST_SOURCES: dict[str, list[str]] = {
         "config/agent.toml",
         "scripts/eventbus/schema.sql",
         "scripts/shared/mcp_dedup_schema.py",
+        "scripts/audit_store/ddl.py",
     ],
     "config_ownership": ["scripts/agent/services/config_field_registry.py"],
     "health_contracts": ["scripts/shared/security/posture_contract.py"],
@@ -628,18 +630,35 @@ def _dedup_user_version() -> int:
     )
 
 
+def _audit_user_version() -> int:
+    """Read the audit store's identity stamp from its DDL module source.
+
+    AST-only read (no import of scripts/), same as `_dedup_user_version()`. No
+    live audit store exists, so `PRAGMA user_version` cannot be read; the stamp
+    constant in the DDL authority is the value the manifest records (ADR-018).
+    """
+    return int(
+        ast.literal_eval(
+            _assigned_value(_module_ast(AUDIT_SCHEMA_SRC), "AUDIT_USER_VERSION")
+        )
+    )
+
+
 def _db_schema_version_entries() -> list[dict[str, Any]]:
     # Stamp-less (ADR-008; db_07 no-version-stamping policy): schema.sql
-    # records "unversioned"; content_hash is the fingerprint. The dedup store is
-    # the one stamped database: `version` records its PRAGMA user_version
-    # identity stamp, and content_hash fingerprints the module that defines
-    # _CANONICAL_DDL (scripts/shared/mcp_dedup_schema.py).
+    # records "unversioned"; content_hash is the fingerprint. The stamped
+    # databases are the disposable dedup store and the audit store: `version`
+    # records their `PRAGMA user_version` identity stamp, read from the module
+    # that defines it, and content_hash fingerprints that module.
     entries = _db_path_entries()
     entries.append(
         _schema_version_row("eventbus", EVENTBUS_SCHEMA_SQL_SRC, "unversioned")
     )
     entries.append(
         _schema_version_row("mcp_dedup", DEDUP_SCHEMA_SRC, _dedup_user_version())
+    )
+    entries.append(
+        _schema_version_row("audit", AUDIT_SCHEMA_SRC, _audit_user_version())
     )
     entries.sort(key=lambda e: (e["kind"], e["name"]))
     return entries

@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `tests/audit_store/test_package_contract.py` per Procedure/Method | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create `tests/audit_store/test_package_contract.py` per Procedure/Method | Completed | 20261203-133327 | 20261203-133327 | Files: tests/audit_store/test_package_contract.py (new). Reads .importlinter at test time and locates the contract whose source_modules is audit_store, so the forbidden list is not restated; asserts the contract id and the four forbidden packages, and that a removed contract is detected. AST scan over scripts/audit_store/ asserts no import resolves into a forbidden package; comment-only text produces no violation. Contract marker with the REQ-010 citation per the taxonomy gate. Note: procedure 11 was executed first because the test depends on the contract file. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: 5 passed, ruff clean, mypy clean, test-taxonomy and mock-patch-targets gates Pass. | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

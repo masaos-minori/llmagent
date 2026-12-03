@@ -51,8 +51,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the fixture and the pinned assertion per Procedure/Method | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the fixture and the pinned assertion per Procedure/Method | Completed | 20261203-132302 | 20261203-132302 | Files: tests/tools/test_generate_reference_table.py. _DEPLOYMENT_SOURCES gained a synthetic scripts/audit_store/ddl.py entry (fixed DDL string plus AUDIT_USER_VERSION = 1); ('schema', 'audit') inserted before ('schema', 'eventbus'); source/version/content_hash assertions added in the mcp_dedup style. Correction: _synthetic_repo must also repoint grt.AUDIT_SCHEMA_SRC, otherwise the new source reads the real module and the test is not self-contained (the Method requires self-containment, so the fixture change includes this repoint). |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-140017 | 20261203-140017 | Batch member row completed by the end-of-batch run. Step 3e pass: ruff clean, 33 passed in tests/tools/test_generate_reference_table.py. | End-of-batch full suite: 17615 passed, 4 skipped in 257.89s (tests/, -n logical, --cov=scripts, -m 'not integration and not production_paths_allowed and not repo_scan'). Diff coverage against master 98% (263 lines, 4 missing) >= 90. run_validation_gates.py fast mode: all gates Pass; detect_stale_references Fail only as the new_target_exists artifact for targets this batch created. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

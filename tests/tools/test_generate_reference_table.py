@@ -144,6 +144,10 @@ _DEPLOYMENT_SOURCES: dict[str, str] = {
         "_SCHEMA = 'CREATE TABLE IF NOT EXISTS dedup_call_state (key TEXT)'\n"
         "_USER_VERSION = 1\n"
     ),
+    "scripts/audit_store/ddl.py": (
+        "AUDIT_CANONICAL_DDL = 'CREATE TABLE IF NOT EXISTS audit_events (event_id TEXT)'\n"
+        "AUDIT_USER_VERSION = 1\n"
+    ),
 }
 
 _FULL_SOURCES: dict[str, str] = {
@@ -268,6 +272,9 @@ def _synthetic_repo(
         grt, "DEDUP_SCHEMA_SRC", tmp_path / "scripts" / "shared" / "mcp_dedup_schema.py"
     )
     monkeypatch.setattr(
+        grt, "AUDIT_SCHEMA_SRC", tmp_path / "scripts" / "audit_store" / "ddl.py"
+    )
+    monkeypatch.setattr(
         grt,
         "_EVENTBUS_ROUTE_MODULES",
         tuple(
@@ -354,9 +361,22 @@ class TestManifestGeneration:
         assert [(e["kind"], e["name"]) for e in db] == [
             ("db_path", "history.sqlite"),
             ("db_path", "session.sqlite"),
+            ("schema", "audit"),
             ("schema", "eventbus"),
             ("schema", "mcp_dedup"),
         ]
+        audit = next(e for e in db if e["name"] == "audit")
+        assert audit["source"] == "scripts/audit_store/ddl.py"
+        # The audit store is a stamped store: `version` is the identity stamp
+        # constant in the DDL authority (first value 1), read from the source
+        # because no live store exists to read PRAGMA user_version from.
+        assert audit["version"] == 1
+        assert (
+            audit["content_hash"]
+            == hashlib.sha256(
+                (tmp_path / "scripts/audit_store/ddl.py").read_bytes()
+            ).hexdigest()
+        )
         dedup = next(e for e in db if e["name"] == "mcp_dedup")
         assert dedup["source"] == "scripts/shared/mcp_dedup_schema.py"
         # `version` is the store's PRAGMA user_version identity stamp; the
