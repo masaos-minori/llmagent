@@ -63,8 +63,8 @@ Add the File-write and File-delete posture sections to the file-write/file-delet
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-231512 | 20261203-231611 | Files: docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md; File-write and File-delete Security Posture subsections added |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-231611 | 20261203-231611 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted tests 26 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

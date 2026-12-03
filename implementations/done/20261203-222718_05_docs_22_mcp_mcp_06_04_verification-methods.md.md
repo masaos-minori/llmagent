@@ -62,8 +62,8 @@ Correct the verification guide: broaden the 503 description to include posture, 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-231953 | 20261203-232021 | Files: docs/22_mcp/mcp_06_04_verification-methods.md; 503 description broadened to include posture failures, heading pair normalized to title case, Bearer header added to the /v1/tools example; not-reproduced note: the issue's malformed-command-block claim was not reproduced - all four fenced command blocks are well-formed pairs (verified 2026-12-03); UNK-01: no command-example checker exists in the toolchain, so AC-5 is lint plus internal-link checks only |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-232021 | 20261203-232021 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; fact-check test 60 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

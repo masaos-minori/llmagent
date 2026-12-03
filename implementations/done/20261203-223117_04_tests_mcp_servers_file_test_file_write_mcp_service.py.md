@@ -65,8 +65,8 @@ Add the test that proves the approved best-effort policy: a failing dedicated wr
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the audit-failure test per Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the audit-failure test per Implementation > Procedure/Method/Details | Completed | 20261203-232619 | 20261203-234433 | Files: tests/mcp_servers/file/test_file_write_mcp_service.py; new test test_audit_write_failure_is_logged_and_not_propagated added to class TestWriteFileAuditLog; failure triggered by a real OSError at the filesystem boundary (audit path under a regular file), no mock, no sleeps |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-234433 | 20261203-234433 | full validation sequence (rules/toolchain.md): ruff Pass, mypy Pass, lint-imports Pass, ast-grep Pass, bandit Fail (4 pre-existing medium findings in scripts/db/episodic_retention.py etc., unrelated to this test-only change), pytest full suite Pass, diff-cover Pass, pre-commit Fail (5 pre-existing unjustified type: ignore suppressions in tests/agent/test_tool_runner.py and tests/audit_store/, unrelated); targeted test 57 passed with -m 'not integration and not production_paths_allowed', also 57 passed with -p no:randomly; testmon forceselect 173 passed/221 deselected; coverage of scripts/mcp_servers/file/write_service.py 99% - the except-OSError branch is covered by the new test; mutmut Not run - it cannot be scoped, it generates mutants for all [tool.mutmut] source_paths and fails on scripts/shared/mcp_dedup.py (InvalidGeneratedSyntaxException), and this change is test-only |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

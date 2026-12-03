@@ -155,11 +155,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Three-layer model and policy record | In Progress | — | — | procedure documents generated this cycle |
-| 2 | Phase 2: Field description correction | In Progress | — | — | procedure documents generated this cycle |
-| 3 | Phase 3: Server document policy reference | In Progress | — | — | procedure documents generated this cycle |
-| 4 | Phase 4: Policy test | In Progress | — | — | procedure documents generated this cycle |
-| 5 | Phase 5: Verification | Pending | — | — | |
+| 1 | Phase 1: Three-layer model and policy record | Completed | — | 20261203-232245 | procedure documents generated this cycle |
+| 2 | Phase 2: Field description correction | Completed | — | 20261203-232341 | procedure documents generated this cycle |
+| 3 | Phase 3: Server document policy reference | Completed | — | 20261203-232450 | procedure documents generated this cycle |
+| 4 | Phase 4: Policy test | Completed | — | 20261203-234434 | procedure documents generated this cycle |
+| 5 | Phase 5: Verification | Completed | 20261203-234452 | 20261203-234452 | full validation sequence via run_validation_gates --full: pytest full suite Pass, diff-cover Pass, docs checkers Pass; bandit and pre-commit suppression hook Fail on pre-existing findings outside this cycle's diff (unrelated to the procedure rows) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -169,10 +169,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261203-223117_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-223117_02_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-223117_03_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-223117_04_tests_mcp_servers_file_test_file_write_mcp_service.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261203-223117_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-223117_02_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-223117_03_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-223117_04_tests_mcp_servers_file_test_file_write_mcp_service.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

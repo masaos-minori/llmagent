@@ -60,8 +60,8 @@ Add the startup-only snapshot limitation statement to the `security` block secti
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-231017 | 20261203-231127 | Files: docs/22_mcp/mcp_02_02_startup-modes-and-health.md Startup-snapshot limitation sentence inserted after the posture facts paragraph |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-231127 | 20261203-231127 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; fact-check test 60 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

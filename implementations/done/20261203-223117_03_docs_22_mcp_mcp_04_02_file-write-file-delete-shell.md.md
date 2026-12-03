@@ -22,7 +22,7 @@ Label the File write audit behavior in the File write/delete server document as 
 `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`
 
 ### Procedure
-- In the file-write Audit bullet (line 33, "never propagates an error"), identify the behavior as the approved best-effort policy and link to `mcp_02_03_audit-logging-and-errors.md`.
+- In the file-write Audit bullet, on the sentence "never propagates an error", identify the behavior as the approved best-effort policy and link to `mcp_02_03_audit-logging-and-errors.md`. (Adversarial verification 2026-12-03: the sentence exists as claimed; the cited line number was accurate at generation time and its position shifted when the posture section for this document was added earlier in this plan.)
 
 ### Method
 
@@ -63,8 +63,8 @@ Label the File write audit behavior in the File write/delete server document as 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-232414 | 20261203-232450 | Files: docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md; policy label and link to the audit guide added to the file-write Audit bullet, outcome vocabulary not restated |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-232450 | 20261203-232450 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted test 7 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -22,7 +22,7 @@ Add a File-read posture section to the web-search/file-read/github document (REQ
 `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`
 
 ### Procedure
-- Add a File-read posture subsection near the existing File-read content (line 104 currently covers only the GitHub search boundary).
+- Add a File-read posture subsection in the `## file-read-mcp` section (lines 68-83 of `docs/22_mcp/mcp_04_01_web-search-file-read-github.md`), which currently has no posture content; the earlier claim pointed at the github-mcp `allowed_repos` boundary bullet, not File-read content (corrected by adversarial verification 2026-12-03).
 
 ### Method
 - State the two shared base checks (`server.allowed_dirs_configured`, `server.allowed_dirs_exist`, `scripts/mcp_servers/file/common.py:137`) plus the read-specific `server.max_read_bytes` (`scripts/mcp_servers/file/read_security.py:106`), then link to `mcp_02_02` and ADR-004 for handling.
@@ -60,8 +60,8 @@ Add a File-read posture section to the web-search/file-read/github document (REQ
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-231303 | 20261203-231415 | Files: docs/22_mcp/mcp_04_01_web-search-file-read-github.md; corrected Procedure bullet (pointed at github-mcp allowed_repos bullet, not File-read content); posture subsection added to file-read-mcp section |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-231415 | 20261203-231415 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted test 13 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

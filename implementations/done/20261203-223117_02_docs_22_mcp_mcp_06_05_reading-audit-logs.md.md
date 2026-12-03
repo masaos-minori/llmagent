@@ -61,8 +61,8 @@ Correct the File write dedicated-record description in the audit-log reading gui
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-232317 | 20261203-232341 | Files: docs/22_mcp/mcp_06_05_reading-audit-logs.md; write-record comment corrected - no standalone path field, path appears inside before/after state values |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-232341 | 20261203-232341 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted test 56 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

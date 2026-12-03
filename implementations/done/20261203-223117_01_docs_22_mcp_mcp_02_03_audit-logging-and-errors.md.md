@@ -12,7 +12,7 @@ Add per-layer destination definitions, the approved File write Layer 3 best-effo
 ## Design decisions
 
 - `mcp_02_03` is the single normative source for audit policies; the policy is recorded here as an approved owner decision (2026-12-03: best-effort supplemental observability, current behavior confirmed as policy).
-- Destination facts extend the existing model table without duplicating the field list; the health statement names `cicd-mcp` as the only server reporting `audit_failure_count`.
+- Destination facts extend the existing model table without duplicating the field list; the health statement names the servers that report `audit_failure_count` — github-mcp, git-mcp, and cicd-mcp — and states that the File servers do not report one (corrected by adversarial verification 2026-12-03: `scripts/mcp_servers/github/github_server.py`, `scripts/mcp_servers/git/git_server.py`, `scripts/mcp_servers/cicd/cicd_server.py`; `file-delete-mcp` counts internally but its `/health` does not report the count).
 
 ## Alternatives considered
 
@@ -64,8 +64,8 @@ Add per-layer destination definitions, the approved File write Layer 3 best-effo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-232151 | 20261203-232245 | Files: docs/22_mcp/mcp_02_03_audit-logging-and-errors.md; Destination column added to the three-layer table; File write best-effort policy recorded as the approved decision, contrasted with the delete fail-closed intent policy; Health impact paragraph added. Corrected Design decisions claim: audit_failure_count is reported by github-mcp, git-mcp, and cicd-mcp, not cicd-mcp only (file-delete-mcp counts internally, does not publish it) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-232245 | 20261203-232245 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted test 7 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

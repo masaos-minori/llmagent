@@ -62,8 +62,8 @@ Add File server configuration key ownership entries to the configuration invento
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-231741 | 20261203-231826 | Files: docs/22_mcp/mcp_06_01_configuration-file-inventory.md; File server key ownership subsection added under Layer 2; all model keys enumerated (UNK-02 resolved) |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261203-231826 | 20261203-231826 | run_validation_gates fast Pass; check_docs_consistency --domain mcp Pass; targeted tests 50 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
