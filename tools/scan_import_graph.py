@@ -53,7 +53,10 @@ def dotted(path: str) -> str:
 def main(argv: list[str]) -> int:
     modules = [dotted(a) for a in argv]
     if not modules:
-        print("usage: scan_import_graph.py MODULE_OR_PATH [MODULE_OR_PATH ...]", file=sys.stderr)
+        print(
+            "usage: scan_import_graph.py MODULE_OR_PATH [MODULE_OR_PATH ...]",
+            file=sys.stderr,
+        )
         return 2
     graph = grimp.build_graph(
         ROOT_PACKAGES[0], *ROOT_PACKAGES[1:], include_external_packages=False
@@ -67,8 +70,14 @@ def main(argv: list[str]) -> int:
             print(f"{module}: not in graph")
             continue
         importers = sorted(m for m, edges in adjacency.items() if module in edges)
-        print(f"{module}: fan-in {len(importers)} fan-out {len(adjacency[module])} -> {sorted(adjacency[module])}")
-    cycles = [c for c in networkx.simple_cycles(networkx.DiGraph(adjacency)) if any(m in modules for m in c)]
+        print(
+            f"{module}: fan-in {len(importers)} fan-out {len(adjacency[module])} -> {sorted(adjacency[module])}"
+        )
+    cycles = [
+        c
+        for c in networkx.simple_cycles(networkx.DiGraph(adjacency))
+        if any(m in modules for m in c)
+    ]
     if cycles:
         for cycle in cycles:
             print("cycle: " + " -> ".join(cycle))

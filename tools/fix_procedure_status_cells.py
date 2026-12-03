@@ -37,7 +37,7 @@ def fix_file(path: Path) -> int:
         status, notes = cells[2], cells[5]
         if status in VOCABULARY or not status.startswith("N/A:"):
             continue
-        reason = status[len("N/A:"):].strip()
+        reason = status[len("N/A:") :].strip()
         new_notes = reason if not notes else f"{notes} {reason}"
         cells[2] = "N/A"
         cells[5] = new_notes
