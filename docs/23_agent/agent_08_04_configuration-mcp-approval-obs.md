@@ -80,7 +80,7 @@ Each MCP server is an independent process that only reads its own configuration 
 
 #### Risk Rules
 
-Per-tool base risk comes from the tool's declared `agent_safety_tier` mapped through `_TIER_TO_RISK` (Explicit in code — scripts/agent/tool_policy.py). The removed per-tool config maps (`approval_risk_rules`, `tool_safety_tiers`) no longer exist; naming one in `config/agent.toml` is rejected as an unknown key. Categories under the shipped declared tiers:
+Per-tool base risk comes from the tool's declared `agent_safety_tier` mapped through `_TIER_TO_RISK` (Explicit in code — scripts/agent/tool_policy.py). A key that is not part of the schema, including a per-tool risk or tier map, is rejected as an unknown key in `config/agent.toml`. Categories under the shipped declared tiers:
 
 - `none`: tools whose declared tier maps to none (`READ_ONLY` and `WRITE_SAFE` tiers) — the local file write/edit/create-directory/move tools, `git_add`, `git_commit`, and the lower-impact GitHub changes (branch create, pull request create/update, issue create, issue comment). A tier-derived `none` is never raised by escalation.
 - `medium`: tools declaring `WRITE_DANGEROUS` — the local file and directory deletion tools, the git write tools (`git_checkout`/`git_pull`/`git_push`), and the GitHub content/merge changes (file create/update/delete, multi-file push, pull request merge). A protected path or high-risk branch escalates them to `high` (see `mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`).
@@ -99,7 +99,7 @@ The evaluation order itself is canonical in [agent_06_02](agent_06_02_tool-execu
 
 #### Safety Tiers
 
-The safety tier (`READ_ONLY` / `WRITE_SAFE` / `WRITE_DANGEROUS` / `ADMIN`) is no longer a config map: each tool's producer declares it as `agent_safety_tier` in its tool definition, and the value set is closed and enforced at registration (Explicit in code — `scripts/shared/tool_metadata.py`). The removed `tool_safety_tiers` key in `config/agent.toml` is rejected as an unknown key by the production config validator, independent of any environment (Explicit in code — `scripts/agent/production_config_validator.py`).
+The safety tier (`READ_ONLY` / `WRITE_SAFE` / `WRITE_DANGEROUS` / `ADMIN`) is not a config map: each tool's producer declares it as `agent_safety_tier` in its tool definition, and the value set is closed and enforced at registration (Explicit in code — `scripts/shared/tool_metadata.py`). The removed `tool_safety_tiers` key in `config/agent.toml` is rejected as an unknown key by the production config validator, independent of any environment (Explicit in code — `scripts/agent/production_config_validator.py`).
 
 #### GitHub Write Control and File Path Restrictions
 
@@ -127,7 +127,7 @@ OpenTelemetry, the audit log path (JSON-lines) and structured logging are config
 ## Key Constraints
 
 - A config naming a removed per-tool map (`tool_safety_tiers`, `approval_risk_rules`, `approval_resource_keys`, `approval_dry_run_tools`) is rejected at load as an unknown key (see Risk Rules and Safety Tiers).
-- `allowed_tools=[]` is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is no longer recorded as a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
+- `allowed_tools=[]` is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is not a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
 - `approval_github_allowed_repos=[]` means "deny all".
 - `cfg.diagnostics.*` changes are reported by `/reload` under the `[LIVE]` category and take effect on the next `DiagnosticStore` save()/fetch() without a restart.
 

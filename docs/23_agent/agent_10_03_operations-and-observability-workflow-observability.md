@@ -29,9 +29,9 @@ Documents observability (spans, status, state transitions) during workflow execu
 
 Workflow observability is divided into three layers:
 
-1. **OTel Spans** — Records execution time, errors, and metadata for each workflow stage. Span names follow the `workflow.{stage}` pattern.
-2. **Audit Logs** — Outputs `turn_start`/`turn_end` and workflow-specific events (`workflow_start`, `stage_completed`) in JSON-lines format.
-3. **Session Diagnostics** — Records workflow completion status, retry counts, and final errors in the `session_diagnostics` table.
+1. **OTel Spans** — Records execution time, errors, and metadata for workflow execution through the `workflow.run`, `workflow.stage`, and `workflow.retry` spans.
+2. **Audit Events** — Outputs `turn_start`/`turn_end` and workflow-specific events (`workflow_start`, `stage_completed`) in JSON-lines format.
+3. **Workflow State** — Persists the task status and the attempt records, including the failure kind of a failed attempt, in `workflow.sqlite` (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md)).
 
 These three layers support three use cases: real-time execution monitoring, post-mortem failure investigation, and long-term operational metrics.
 
@@ -44,11 +44,8 @@ These three layers support three use cases: real-time execution monitoring, post
 ## Key Constraints
 
 - Workflow execution is mandatory; the workflow engine issues additional observability events beyond `turn_start`/`turn_end`.
-- Calling the `tool_approval` / `tool_exec` writing functions outside a
-  workflow context (empty `workflow_id`) writes no event and logs one warning naming the writer and
-  the tool; the silent return for a missing `audit_logger` and `audit_tool_exec`'s empty
-  `mcp_request_id` / `source` early return keep their precedence ahead of this check.
-- Session diagnostics are stored in the `session_diagnostics` table and are separate from the messages table.
+- The behavior of the `tool_approval` / `tool_exec` writers outside a workflow context, and which records are mandatory, is stated in [agent_10_02](agent_10_02_operations-and-observability-audit-and-otel.md).
+- Session diagnostics do not record workflow completion status; they are separate from the messages table and from workflow state.
 
 ## Operational Notes
 
@@ -59,7 +56,7 @@ Span names (`workflow.run`, `workflow.stage`, `workflow.retry`) are defined in [
 ### Troubleshooting Failure
 
 1. Check `audit.log` for `workflow_start`/`stage_completed` events to identify which stage failed.
-2. Check `session_diagnostics` for the workflow completion status and final error.
+2. Check the task status and the failed attempt's failure kind in `workflow.sqlite` (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md)).
 3. Refer to OTel spans for detailed execution time and metadata.
 
 ### Verifying Normal Operation
@@ -70,7 +67,7 @@ Span names (`workflow.run`, `workflow.stage`, `workflow.retry`) are defined in [
 ## Known Limitations / Unresolved Issues
 
 - Workflow-specific events are additional to `turn_start`/`turn_end` and should be distinguished from them when analyzing logs.
-- Workflow information might be redundantly recorded in both audit logs and session diagnostics.
+- Workflow information is recorded in audit events and in workflow state; the audit log is not the source of task status.
 
 ## Keywords
 

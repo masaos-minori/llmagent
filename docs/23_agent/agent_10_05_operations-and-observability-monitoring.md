@@ -80,7 +80,6 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 | `serialization_event` | Tool Runner | Round-based serialization execution events |
 | `rag_query` | RAG Export Command | Pipeline diagnostics (`stage_results`, etc.) for RAG queries. Aggregated into `rag_query_count`/`rag_stage_outcomes` in `session_summary` |
 
-
 ### Session Summary
 
 `session_summary` is a JSON document of per-session counters: turns, tool calls and errors, LLM transport counters (partial completions, parse errors, heartbeat timeouts, reconnects), token totals, compression and fallback-truncation counts, latency, workflow counts (workflows, tasks, retries, artifact URIs) and RAG query aggregates (`rag_query_count`, `rag_stage_outcomes`). The field set is defined by the summary builder in code, not here.

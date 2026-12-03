@@ -53,7 +53,7 @@ Every tool-level approval decision is written to the audit log as a `tool_approv
 
 ### Partial Completion Model
 
-Partial completion occurs when an LLM response stream is interrupted before all content is received.
+Partial completion occurs when an LLM response stream is interrupted before all content is received. It is a property of the LLM response and sets no task status; the workflow outcome of a turn is in [Task Status Transitions](#task-status-transitions).
 
 | Trigger | Storage Location | Display Method | `stat_partial_completions` |
 |---|---|---|---|
@@ -92,8 +92,11 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 - Cancellation is recorded `halted` on purpose: no `cancelled` status exists, and `halted` is already
   the terminal, non-resumable state described in [Resuming Existing Tasks](#resuming-existing-tasks)
   and in `## Operational Notes`. The adapter makes exactly two status writes, both `halted`: a cancellation at any point after the task row exists, and a turn-entry preparation failure.
-- A failing status write is a storage fault, not a turn outcome: it propagates out of the turn
-  instead of being rescued by a second, adapter-side write.
+- Status write failure: a write by the workflow engine, and the adapter's write for a turn-entry
+  preparation failure, are not guarded. The storage fault propagates out of the turn, and no second write
+  rescues it. The adapter's write for a cancellation is best-effort: a failure is logged at error level
+  with the task id and the intended status, and the cancellation still propagates (Explicit in code —
+  `scripts/agent/workflow_engine_adapter.py`).
 - A cancelled turn is distinguishable from a retry-exhausted halt by the attempt records: the
   abandoned attempt carries no error classification, while halted engine exits persist a kind
   (`timeout` or `exception`) on the final attempt row.
@@ -115,13 +118,11 @@ LLM-level stage failure it is the LLM error kind itself — no terminal-failure 
 
 ### Turn-End and Teardown Ownership
 
-The engine's `verify` stage still runs because the engine signature requires it, but turn-end work
-and workflow teardown moved out of the adapter into the Orchestrator's `_execute_turn` bracket:
+The engine's `verify` stage runs because the engine signature requires it. Turn-end work and workflow teardown belong to the Orchestrator's `_execute_turn` bracket, not to the adapter:
 
-- `turn_end` is emitted by the Orchestrator's `_execute_turn` bracket on every exit path, not by the
-  `verify` stage.
-- `execute_turn`'s `finally` no longer deactivates the workflow; the caller's bracket does.
-- `_handle_workflow_halt` no longer clears `ctx.workflow.*`; the caller's bracket does.
+- `turn_end` is emitted by the bracket on every exit path, not by the `verify` stage.
+- The bracket deactivates the workflow; the `finally` of `execute_turn` does not.
+- The bracket clears `ctx.workflow.*`; `_handle_workflow_halt` only logs and forwards the halt to `on_error`.
 
 ### Retry Mechanism
 
@@ -174,7 +175,7 @@ During `Orchestrator.__init__()`, `StateStore.recover_stale_attempts()` is calle
 
 Timestamp contract: workflow timestamps are written as `YYYY-MM-DDTHH:MM:SSZ` by the shared clock and parsed only by `scripts/shared/json_utils.parse_iso_utc`, which rejects naive input; recovery never uses host-local time.
 
-Manual recovery for rows left `running` due to an unparseable `started_at` or `lease_expires_at`: identify the owning process from `owner_id` (`hostname-pid-random`), confirm the process is gone, then correct the row via manual SQL against the workflow database. There is no automated takeover for these rows. Lease-less rows do not exist post-migration (the sole production writer always supplies a lease); legacy databases written before the lease columns existed are refused by the startup fingerprint gate and recreated, not manually repaired.
+Manual recovery for rows left `running` due to an unparseable `started_at` or `lease_expires_at`: identify the owning process from `owner_id` (`hostname-pid-random`), confirm the process is gone, then correct the row via manual SQL against the workflow database. There is no automated takeover for these rows. Lease-less rows do not exist: the sole production writer always supplies a lease, and a database whose shape lacks the lease columns is refused by the startup fingerprint gate and recreated, not manually repaired.
 
 ## Operational Notes
 

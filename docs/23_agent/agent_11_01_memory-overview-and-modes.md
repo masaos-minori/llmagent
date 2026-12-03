@@ -42,9 +42,9 @@ Episodic Memory has a lifecycle independent from conversation sessions. Deleting
 Repository Context is read-only context taken from explicitly configured repository files. The source files stay authoritative.
 
 - It is not persisted: it is not stored in SQLite or JSONL, it is not part of the Session DB backup, and it has no persistent FTS or Vector index.
-- It is loaded at startup and reloaded atomically through `/reload` (all sources load into a candidate snapshot; a validation failure rejects the complete reload and keeps the active snapshot; the new snapshot applies only to subsequent turns).
+- When enabled, the first turn that needs it builds the initial snapshot, and `/reload` rebuilds it atomically (all sources load into a candidate snapshot; a validation failure rejects the complete reload and keeps the active snapshot; the next turn reads the new snapshot).
 - Selected sections are injected only for the active turn.
-- Authority values such as `canonical` and `observed`, the source list, and the configuration keys are undefined, and the loader is not implemented yet (SHARED-003).
+- The source list, the per-source `authority`, and the limits are set by the `repository_context_*` keys of `config/agent.toml`; the section is disabled by default.
 
 ## Episodic Memory
 
@@ -67,7 +67,7 @@ The final payload is budgeted across the system prompt, Repository Context, Epis
 
 ### Memory Modes
 
-The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats` (not yet implemented, SHARED-003).
+The Episodic Memory layer operates in four different retrieval modes. The diagnostics owner is `/stats`, which reports the embedding circuit and FTS fallback state.
 
 | Mode | Description | Retrieval Behavior |
 |---|---|---|
@@ -100,24 +100,23 @@ This degraded state is distinct from Degraded mode above: it reports a failed pe
 
 ### Implementation Note: Persistence for `on_session_stop`
 
-When persisting entries at session end, the entry is written to SQLite only; there is no JSONL write.
+When persisting events at session end, each event is written to SQLite only; there is no JSONL write.
 
 If embedding retrieval fails, processing continues and the entry is saved without embeddings (incrementing `stat_embed_skip` and logging `memory.embed_skip` at INFO level).
 
-Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record related links in the `memory_links` table for entries within a distance less than `DedupPolicy.threshold`. Insertion failures (`OperationalError` / `IntegrityError`) are ignored with only a warning log.
+Only when embedding retrieval succeeds does the duplicate link discovery perform a KNN nearest neighbor search and record a `duplicate_of` relation in `episodic_relations` for each neighbor within the dedup distance. A failed relation write is logged as a warning and persistence continues.
 
-Automatic extraction (`on_session_stop`) applies deduplication via `DedupAction.SKIP_NEW`.
+Automatic extraction (`on_session_stop`) first compares normalized content hashes: an identical event increments the recurrence of the existing event instead of creating a second one.
 
 ## Operational Notes
 
 - Set `memory_local_only = true` if data must not leave the machine.
-- The current retrieval mode (Hybrid / FTS-only / Degraded / Disabled) is reported by `/stats` once the diagnostics are implemented (SHARED-003).
+- `/stats` reports the embedding circuit and FTS fallback state; the mode names above follow from the configuration and the circuit state.
 
 ## Known Limitations / Unresolved Issues
 
-- Repository Context and its diagnostics are not implemented, and the code still implements the old memory model (SHARED-003).
+- The code still implements the old memory model (SHARED-003).
 - The retention period per Episodic event type is undecided (SHARED-005) and the context-overflow failure behavior is undefined (SHARED-007); the Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
-
 
 ## Keywords
 

@@ -1,5 +1,5 @@
 ---
-title: "Agent Tool Execution and Approval - Tool-Level Approval and Partial Completion"
+title: "Agent Tool Execution and Approval - Tool-Level Approval and Incomplete Workflow Outcomes"
 area: agent
 tags:
   - agent
@@ -21,7 +21,7 @@ related:
 
 ## Purpose
 
-Documents where human approval is decided (tool-level only) and the persistence of partial completion. ADR-001 defines the Workflow Engine foundation and excludes redesign of the tool-level approval policy.
+Documents where human approval is decided (tool-level only) and what an incomplete workflow outcome leaves behind. ADR-001 defines the Workflow Engine foundation and excludes redesign of the tool-level approval policy.
 
 ## Design Intent
 
@@ -38,49 +38,33 @@ Human approval is decided before a Tool executes, by the tool-level approval in 
 
 - Risk classification uses each tool's declared `agent_safety_tier`, mapped to its risk level; a tool absent from the registry resolves to `high` (fail-safe).
 - The gate applies per tool call, for MEDIUM and HIGH risk tools only.
-- Every decision, approved or denied, is written to the audit log as a `tool_approval` event that carries the `workflow_id` and the turn ID in its `task_id` field; no separate approval table is kept.
+- Every decision, approved or denied, is written to the audit log as a `tool_approval` event; the record is described in [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md). No separate approval table is kept.
 - A workflow definition that contains the `require_approval` key is rejected at load time.
 
-### Persistence of Partial Completion
+### Persistence of Incomplete Workflow Outcomes
 
-If a workflow stops after some steps have run, the durable outcome is recorded in the workflow task
-record through `StateStore.update_task_status()`:
+A turn that ends before every stage completes leaves a task record. The exit path, the resulting status, and the writer of each outcome are canonical in [agent_03_03 Task Status Transitions](agent_03_03_turn-processing-flow-workflow-engine.md#task-status-transitions), and this chapter does not restate them. An incomplete workflow outcome is unrelated to the LLM partial completion (an interrupted response stream), which [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md#partial-completion-model) and [agent_05](agent_05_llm-and-streaming.md) describe.
 
-- `"completed"` — every stage ran. The workflow engine is the only writer of this value.
-- `"failed"` — a stage raised an exception, or the turn reported a soft error that the engine could not
-  observe.
-- `"halted"` — a retryable stage exhausted its attempts, a stage timed out, or the turn was cancelled
-  while a stage was running. The workflow engine records the first two; the turn adapter records the
-  cancellation, because the engine does not observe it.
-- `"pending"` — the turn failed before any stage ran, so the record keeps the value it was created with.
-
-**Canonical source**: the exit-path table and the writer for each outcome are documented in
-[agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md). This chapter states only what a
-partially completed turn leaves behind.
-
-**Design judgment**: Completed steps are not persisted individually. Partial completion is **not**
-automatically resumed — the user must resubmit the request. Adapter status writes are best-effort: a
-persistence failure is logged at error level with the task id and the intended status, and is never
-presented as an LLM error.
+**Design judgment**: Completed steps are not persisted individually. An incomplete workflow outcome is **not** automatically resumed — the user must resubmit the request. The handling of a failing status write is stated once, in Task Status Transitions.
 
 ## Responsibility Boundary
 
-- **Canonical Source**: `agent/tool_approval.py` (tool-level approval)
+- **Canonical Source**: `agent/tool_approval.py` (tool-level approval); [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md#task-status-transitions) (workflow task status)
 
 ## Key Constraints
 
 - Tool-level approval is the only human approval and is always active
 - The workflow has no approval stage
-- Partial completion is not automatically resumed
+- An incomplete workflow outcome is not automatically resumed
 - Automatic execution (planning/verification phases, low-risk tools) does not require human approval
 
 ## Known Limitations
 
 - The risk level comes from the tool's declared tier mapping (see [agent_06_02](agent_06_02_tool-execution-and-approval-approval.md))
-- Partial completion is not automatically resumed — manual user intervention is required
+- An incomplete workflow outcome is not automatically resumed — manual user intervention is required
 
 ## Keywords
 
 - tool-level approval model
 - ADR-001
-- partial completion persistence
+- incomplete workflow outcome persistence

@@ -50,28 +50,28 @@ SIGTERM/SIGINT signals can be fired even during the startup sequence. The MCP st
 - Workflow definition files must always be loaded at startup. If they are missing or invalid, startup fails. There is no fallback to direct execution.
 - Unreachable LLM/embedding health probes are treated as startup failure (FATAL). A failed embedding probe does not switch the memory layer to `fts-only`; that mode is selected only by configuration (see `agent_11_01_memory-overview-and-modes.md`).
 - Embedding dimension mismatches are treated as startup failures to prevent vector search data corruption.
-- LLM tool exposure reports a single runtime authority, `RuntimeToolRegistry` (ADR-003, sole routing authority). When the registry is absent after startup, `LLMTurnRunner._stream_llm()` fails closed by raising a typed configuration/wiring error instead of returning the static `ctx.cfg.tool.tool_definitions` list (`AC-1`, `AC-3`); an empty registry (constructed with zero tools) remains a valid no-tools surface where component mandatoriness permits (`UNK-01`).
+- LLM tool exposure reports a single runtime authority, `RuntimeToolRegistry` (ADR-003, sole routing authority). When the registry is absent after startup, `LLMTurnRunner._stream_llm()` fails closed by raising a typed configuration/wiring error instead of returning the static `ctx.cfg.tool.tool_definitions` list; an empty registry (constructed with zero tools) remains a valid no-tools surface where component mandatoriness permits.
 - During rolling upgrades for session startup, the new process's startup is verified before the old process is shut down; if issues arise, the old process is maintained.
 
 ## Operational Notes
 
 ### Severity Mapping for Startup Verification
 
-Startup validation runs in two stages. The config-only stage (`mcp_auth`, `component_mandatoriness`, `routing_drift`, `routing_safety_tiers`) reads only configuration and static registries, so it runs before any MCP subprocess is spawned, reports its checks together, and aborts startup without a rollback. The runtime stage (`readiness`, `mcp_tool_discovery`, `rag_consistency`) needs running services and runs after the servers are started and verified; it skips tool discovery and the RAG check on any runtime-stage FATAL (readiness or tool discovery). The RAG consistency check runs under a startup bound; when the bound expires the check is stopped and its database connection is released, and startup continues with RAG consistency unverified. A check that reads only configuration belongs to the config-only stage, and a check that needs a running service belongs to the runtime stage.
+Startup validation runs in two stages. The config-only stage (`mcp_auth`, `component_mandatoriness`, `routing_drift`) reads only configuration and static registries, so it runs before any MCP subprocess is spawned, reports its checks together, and aborts startup without a rollback. The runtime stage (`readiness`, `mcp_tool_discovery`, `rag_consistency`) needs running services and runs after the servers are started and verified; it skips tool discovery and the RAG check on any runtime-stage FATAL (readiness or tool discovery). The RAG consistency check runs under a startup bound; when the bound expires the check is stopped and its database connection is released, and startup continues with RAG consistency unverified. A check that reads only configuration belongs to the config-only stage, and a check that needs a running service belongs to the runtime stage.
 
 | Severity | Meaning | Behavior |
 |---|---|---|
 | FATAL | Condition preventing startup | Throws `RuntimeError` after the checks of the failing stage complete, aborting startup |
 | WARNING | Check performed but problem detected | Continues startup, but requires operator attention |
-| SKIPPED | Check could not be performed | Continues startup. Occurs when environment-dependent checks are unavailable |
+| SKIPPED | Check could not be performed | Continues startup; the reporter shows it as a warning line tagged `[skipped]`. No current startup check records this status (Explicit in code — `scripts/agent/startup_validation.py`, `scripts/agent/startup_reporter.py`) |
 | OK | Check performed successfully | Indicates normal state (`readiness` OK means every required service is available and every MCP server posture gate passed) |
 
 **Important Notes:**
-- `routing_drift_live` and `routing_safety_tiers` record no outcome during normal operation (silence means healthy).
-- `tool_definitions` follows a unified severity scheme: FATAL when in strict mode, WARNING otherwise (`security_profile` is always `PRODUCTION`, so it does not affect the severity).
-- `routing_drift` follows `routing_drift_strict`: a detected drift is FATAL when strict and WARNING otherwise, and an unexpected failure of the drift check itself follows the same rule (FATAL when strict, WARNING otherwise), so a broken check is never reported as a clean result.
-- `mcp_tool_discovery` follows the ADR-004 rule: an unreachable or invalid required MCP server (`McpServerConfig.required`), a missing required tool, a duplicate tool name, or an unexpected discovery exception is FATAL and aborts startup; an unreachable or invalid non-required server is WARNING and startup continues with that server's tools disabled. Drift and tool-definition findings are FATAL only in strict mode. See [mcp_06_09](../22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_strict.md).
-- `mcp_auth` ("1b. MCP authentication check", runs in the config-only stage, before any MCP subprocess is spawned): FATAL if any enabled `[mcp_servers.*]` entry (`startup_mode` other than `none`) has an empty `auth_token`, listing every offending enabled server key in one outcome. A disabled entry is exempt, because configuration construction accepts an empty `auth_token` for it. For an enabled entry the check is a defense in depth: construction itself already rejects an empty `auth_token` (see [mcp_06_01](../22_mcp/mcp_06_01_configuration-file-inventory.md)), so it only fires for a `ctx` assembled some other way than the normal config-load path. The four config-only checks always run and report together before the abort decision. The runtime stage skips tool discovery and the RAG check on any runtime-stage FATAL (readiness or tool discovery); only the aggregated `has_fatal` of a stage decides whether startup aborts.
+- `component_mandatoriness` and `routing_drift` record no outcome when they find nothing (silence means healthy). `routing_drift` carries the routing safety-tier check.
+- `routing_drift` findings, and an unexpected failure of the drift check itself, are always FATAL, so a broken check is never reported as a clean result.
+- Tool-definition and drift findings reported through `mcp_tool_discovery` are always FATAL. The startup check is strict-only and no configuration key changes it (see [agent_08_03](agent_08_03_configuration-tools-memory.md)).
+- `mcp_tool_discovery` follows the ADR-004 rule: an unreachable or invalid required MCP server (`McpServerConfig.required`), a missing required tool, a duplicate tool name, or an unexpected discovery exception is FATAL and aborts startup; an unreachable or invalid non-required server is WARNING and startup continues with that server's tools disabled. See [mcp_06_09](../22_mcp/mcp_06_09_startup-validation-behavior-tool_definitions_strict.md).
+- `mcp_auth` ("1b. MCP authentication check", runs in the config-only stage, before any MCP subprocess is spawned): FATAL if any enabled `[mcp_servers.*]` entry (`startup_mode` other than `none`) has an empty `auth_token`, listing every offending enabled server key in one outcome. A disabled entry is exempt, because configuration construction accepts an empty `auth_token` for it. For an enabled entry the check is a defense in depth: construction itself already rejects an empty `auth_token` (see [mcp_06_01](../22_mcp/mcp_06_01_configuration-file-inventory.md)), so it only fires for a `ctx` assembled some other way than the normal config-load path. The config-only checks always run and report together before the abort decision. The runtime stage skips tool discovery and the RAG check on any runtime-stage FATAL (readiness or tool discovery); only the aggregated `has_fatal` of a stage decides whether startup aborts.
 - `readiness` covers required-service availability and every MCP server's Security Posture gate. How a `FAILED` posture is handled — intent, the fail-closed abort regardless of `required`, and treating an unverifiable probe as a failure — is defined by ADR-004, the single normative authority for posture handling. See [ADR-004](../10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md) and [mcp_02_02](../22_mcp/mcp_02_02_startup-modes-and-health.md). The posture of each MCP server is observed once per startup: readiness classifies that single observation, and tool discovery runs under the same observation instead of probing again.
 
 ### Resource Cleanup on Shutdown
@@ -101,64 +101,7 @@ When an MCP subprocess fails to start, the tail of its stderr is included in the
 
 ### Manual Recovery: workflow.sqlite / eventbus.sqlite
 
-When `workflow.sqlite` or `eventbus.sqlite` becomes corrupted (e.g., disk failure, unexpected shutdown), `recover_corruption()` returns `action="no_recovery_allowed"` for both — ADR-008 INV-18 prohibits automatic restoration for these two domains. Recovery is an operator action. Prefer restoring from a rotation-archive backup (below); fall back to recreating empty databases (Step 6) only when no valid backup exists.
-
-**Step 1 — Stop the writing processes completely** (ensure no remaining subprocesses): stop the Agent process, then stop the standalone EventBus service. The EventBus is a persistent uvicorn HTTP process (`scripts/eventbus/app.py`) that binds `cfg.host:cfg.port` and holds `eventbus.sqlite` open; it is separate from the Agent process, so the Agent's own shutdown does not stop it. Stop it via its service manager (or the process that launched it) and confirm no `eventbus` uvicorn process remains. This step applies when the EventBus is enabled; name it regardless, because `adr_02_05_008` lists the EventBus as a target process that holds `eventbus.sqlite`.
-
-**Step 2 — Preserve the corrupted files for forensics:**
-```bash
-cp workflow.sqlite workflow.sqlite.corrupted
-cp eventbus.sqlite eventbus.sqlite.corrupted
-```
-
-**Step 3 — Locate available backups.** `rotate_all_dbs()` (`scripts/db/rotation.py`) archives `rag.sqlite`, `session.sqlite`, and `workflow.sqlite` (and `python -m eventbus.db_tools rotate` archives `eventbus.sqlite`) via the SQLite online backup API, writing WAL-consistent copies to the configured archive directory (`sqlite_archive_dir` in `agent.toml`) named `{stem}_{YYYYMMDD_HHMMSS}{suffix}` in UTC (e.g. `workflow_20260901_063000.sqlite`):
-```bash
-ARCHIVE_DIR="${SQLITE_ARCHIVE_DIR:?set to the configured sqlite_archive_dir}"
-ls -lt "$ARCHIVE_DIR"/workflow_[0-9]*_[0-9]*.sqlite 2>/dev/null
-ls -lt "$ARCHIVE_DIR"/eventbus_[0-9]*_[0-9]*.sqlite 2>/dev/null
-```
-List is sorted newest-first (`-t`); if none are listed, skip to Step 6 (No backup available).
-
-**Note on retention**: archives written by `rotate_all_dbs()`/`rotate_workflow_db()` and by `python -m eventbus.db_tools rotate` have no automatic cleanup — they accumulate indefinitely in the archive directory unless an operator or external job removes them. This is distinct from `scripts/db/maintenance.py`'s `CorruptArchiveRetentionConfig` (`max_files`/`max_age_days`), which governs only the timestamped `*_corrupt_*` pre-restore safety copies `recover_corruption()` creates for `rag`/`session` — it does not apply to these workflow/eventbus rotation archives.
-
-**Step 4 — Validate a candidate backup**, starting with the most recent and working backward until one passes:
-```bash
-sqlite3 "$ARCHIVE_DIR/workflow_<YYYYMMDD_HHMMSS>.sqlite" "PRAGMA integrity_check;"
-sqlite3 "$ARCHIVE_DIR/eventbus_<YYYYMMDD_HHMMSS>.sqlite" "PRAGMA integrity_check;"
-```
-Each must print exactly `ok`. Reject and try the next-older archive otherwise.
-
-**Step 4b — Move `-wal`/`-shm` sidecars aside before restoring.** Leaving stale sidecars in place lets SQLite replay those frames onto the restored file on next open, producing a corrupted or mixed database — the same hazard the automated path closes by quarantining sidecars (`scripts/db/recovery_restore.py::_quarantine_sidecar_files()`). Move each database's sidecars aside to a timestamped quarantine directory before Step 5's `cp`:
-```bash
-QUARANTINE_DIR="./recovery_quarantine_$(date -u +%Y%m%d_%H%M%S)"
-mkdir -p "$QUARANTINE_DIR"
-for db in workflow eventbus; do
-  for ext in -wal -shm; do
-    [ -f "${db}.sqlite${ext}" ] && mv "${db}.sqlite${ext}" "$QUARANTINE_DIR/"
-  done
-done
-```
-
-**Step 5 — Apply the validated backup, then re-verify:**
-```bash
-cp "$ARCHIVE_DIR/workflow_<YYYYMMDD_HHMMSS>.sqlite" workflow.sqlite
-cp "$ARCHIVE_DIR/eventbus_<YYYYMMDD_HHMMSS>.sqlite" eventbus.sqlite
-sqlite3 workflow.sqlite "PRAGMA integrity_check;"
-sqlite3 eventbus.sqlite "PRAGMA integrity_check;"
-```
-Both must print `ok` again post-copy before starting the agent. Data committed after the backup's timestamp is lost — this is expected; note the gap when escalating if it matters operationally. Then run the `adrrev005` post-restore schema-fingerprint verification against `workflow.sqlite` and `eventbus.sqlite`: a fingerprint mismatch means the restore did not produce the expected schema, so do not start the agent — revert to the archived original and escalate. The fingerprint check's exact assertions are defined by `adrrev005`.
-
-**Step 6 — No valid backup available (all candidates missing or failing integrity check).** Fall back to recreating empty databases — this is a last resort, not the default path. `recover_corruption()` has no reinitialization path for these domains (it only returns `no_recovery_allowed`), so the empty state is produced by removing the corrupted files and running the schema creation functions of `scripts/db/create_schema.py` (Explicit in code — `scripts/db/recovery.py`, `scripts/db/create_schema.py`). The corrupted content is not re-imported; Step 2's `.corrupted` copies are the only remaining record of it.
-```bash
-rm -f workflow.sqlite workflow.sqlite-wal workflow.sqlite-shm
-rm -f eventbus.sqlite eventbus.sqlite-wal eventbus.sqlite-shm
-# From the deployment root, with PYTHONPATH set to the deployed scripts directory
-uv run python -c 'from db.create_schema import create_workflow_schema; create_workflow_schema()'
-uv run python -m eventbus.db_tools ensure
-```
-The recreated databases contain schema only: all workflow state (tasks, attempts, processed events, artifacts), and all events, consumer delivery state, and offsets are lost. If the data loss is significant, escalate before proceeding — the removal is irreversible apart from the Step 2 copies.
-
-**Step 7 — Start the agent process again** and confirm normal startup (see Severity Mapping above).
+A corrupted `workflow.sqlite` or `eventbus.sqlite` is recovered by the operator: `recover_corruption()` returns `no_recovery_allowed` for both (ADR-008 INV-18). The procedure — restoring from a rotation archive, and recreating empty databases only when no valid backup exists — is owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive). On the Agent side, stop the Agent process (and the standalone EventBus service when it is enabled) before the procedure, and start the Agent again afterwards and confirm normal startup (see Severity Mapping for Startup Verification).
 
 ## Known Limitations / Unresolved Issues
 

@@ -70,7 +70,6 @@ Standardizing all write/delete/API-write operations through the gateway is the t
 
 ## Runtime Extension Points, Lifecycle and Shutdown
 
-
 ### Purpose
 
 Describes runtime extension points, lifecycle phases, and shutdown policies, clarifying component operation duration and interdependencies.
@@ -140,7 +139,7 @@ Dispatches built-in commands.
 
 An enum representing transport state (`STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, `EXIT_UNCONFIRMED`, `SIGNAL_NOT_DELIVERED`, `FAILED`, `UNKNOWN`) shared among lifecycle managers. `STOPPING` marks a termination in progress; `EXIT_UNCONFIRMED` and `SIGNAL_NOT_DELIVERED` mark an attempt that proved no exit and keep the process tracked.
 
-Valid transitions: `STOPPED → STARTING/FAILED/STOPPED`, `STARTING → RUNNING/FAILED/STOPPED/EXIT_UNCONFIRMED/SIGNAL_NOT_DELIVERED`, `RUNNING → STOPPED/FAILED/STARTING/STOPPING`, `STOPPING → STOPPED/EXIT_UNCONFIRMED/SIGNAL_NOT_DELIVERED`, `EXIT_UNCONFIRMED → STARTING/STOPPED`, `SIGNAL_NOT_DELIVERED → STARTING/STOPPED`, `FAILED → STARTING/STOPPED`, `UNKNOWN → any`. An invalid transition is rejected by the router with a log line and no state mutation.
+Valid transitions: `STOPPED → STARTING/FAILED/STOPPED`, `STARTING → RUNNING/FAILED/STOPPED/EXIT_UNCONFIRMED/SIGNAL_NOT_DELIVERED`, `RUNNING → STOPPED/FAILED/STARTING/STOPPING`, `STOPPING → STOPPED/EXIT_UNCONFIRMED/SIGNAL_NOT_DELIVERED`, `EXIT_UNCONFIRMED → STARTING/STOPPED`, `SIGNAL_NOT_DELIVERED → STARTING/STOPPED`, `FAILED → STARTING/STOPPED`, `UNKNOWN → any`. An invalid transition is rejected: `assert_valid_transition()` in `agent/lifecycle.py` raises `ValueError`, and `_set_state` of the router catches it, logs a warning, and leaves the stored state unchanged. The first state recorded for a server key is stored without validation. The validator owns the transition rules; the router owns the stored states and the reaction to a rejection (Verified by test — `tests/agent/test_agent_factory.py`).
 
 ##### AgentSession (`agent/session.py`)
 
@@ -150,7 +149,7 @@ Valid transitions: `STOPPED → STARTING/FAILED/STOPPED`, `STARTING → RUNNING/
 
 ##### Memory Services (`agent/memory/`)
 
-An optional subsystem enabled when `use_memory_layer=True`, accessed via `ctx.services.memory`. It injects relevant memories at session start and on each user prompt (see [agent_11_01](agent_11_01_memory-overview-and-modes.md)), extracts and persists memories at session end, and stores them in JSONL plus SQLite with FTS5 and optional KNN retrieval.
+An optional subsystem enabled when `use_memory_layer=True`, accessed via `ctx.services.memory`. It injects recalled memory snippets and extracts and persists Episodic events at session end (see [agent_11_01](agent_11_01_memory-overview-and-modes.md)). Episodic events are stored in `session.sqlite` with derived FTS5 and optional KNN indexes; session-end persistence writes no JSONL file (ADR-008 DD-24). Repository Context is a separate mechanism that this subsystem does not own.
 
 ### Key Constraints
 
@@ -175,8 +174,6 @@ Each managed HTTP subprocess is owned by exactly one `ManagedProcessRecord` (`ag
 Once shutdown has started, `ensure_ready` and `restart` raise typed suppression errors (`EnsureSuppressedError`, `RestartSuppressedError`), and `start_http_subprocess` raises `StartSuppressedError` instead of returning silently.
 
 A failed HTTP subprocess start is recorded in router state per server key. While the cooldown window after that failure is open, `ensure_ready` raises `ServerCooldownError` reporting the remaining cooldown, and a manual `restart` is ignored until the window elapses; a successful start clears the recorded failure. Rejections are surfaced in operations: [agent_10_05](agent_10_05_operations-and-observability-monitoring.md) Troubleshooting.
-
-Transition validation in `_set_state` is advisory: an invalid transition attempt is logged as a warning and the requested state is still stored, so stored states alone do not imply that a legal transition occurred.
 
 Termination ownership is process-level: each HTTP subprocess is started in its own process group/session, and shutdown terminates it with `os.killpg` using the group ID recorded per server key in `_http_pgids`. This covers the subprocess only, not in-process threads or async tasks.
 

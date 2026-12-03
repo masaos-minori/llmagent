@@ -30,7 +30,7 @@ Documents responsibility separation for safety controls, design decisions for `T
 
 | Control | Behavior |
 |---|---|
-| `allowed_tools` (`cfg.tool`) | Whitelist; an empty list denies every tool at runtime (including after a config reload) only under `explicit_allowlist` (fail closed). In `discovered` mode an empty list is valid and does not deny (base visibility applies). `tool_policy_mode` selects between them (`scripts/shared/runtime_tool_registry.py` `apply_policy`) |
+| `allowed_tools` (`cfg.tool`) | Whitelist; its effect for each `tool_policy_mode`, including the empty-list case, is stated in [agent_08_03](agent_08_03_configuration-tools-memory.md) (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`) |
 | `allowed_root` (`cfg.approval`) | Path jail; required (an empty or absent value fails config load) |
 | `approval_github_allowed_repos` (`cfg.approval`) | GitHub write allowlist; if empty, all are rejected (**Fail-closed**) |
 
@@ -44,12 +44,7 @@ Controls the internal tool loop within `LlmTurnExecutor`. The guards (deduplicat
 
 ### Concurrency Limits
 
-`tool_concurrency_limits: dict[str, int]` in `ToolConfig` maps server keys to maximum concurrent calls. It is implemented as an `asyncio.Semaphore` created on-demand during tool execution; a server with no entry is capped at the process-wide default concurrency ceiling.
-
-- If the server key exists in the limit dictionary, calls are limited to that value
-- If the key does not exist: calls fall back to the process-wide default concurrency ceiling `DEFAULT_PER_SERVER_CONCURRENCY = 8` (`scripts/shared/tool_transport_invoker.py`). Under the shipped `config/agent.toml`, the MCP server keys `git` and `mdq` are intentionally unlisted and run at this default (see the `tool_concurrency_limits` comment in `config/agent.toml`)
-- A configured `0` or negative limit opts out and stays unlimited (no semaphore)
-- Unknown server keys log a warning but do not cause errors
+The per-server limits are configured by `tool_concurrency_limits`. The effective limit for each case (a configured positive value, no entry, `0` or a negative value, an unknown server key) is canonical in [agent_08_03](agent_08_03_configuration-tools-memory.md) (Parallel Execution). The transport invoker creates one `asyncio.Semaphore` per capped server on first use (Explicit in code — `scripts/shared/tool_transport_invoker.py`).
 
 ### Fail-Closed Execution Policy
 

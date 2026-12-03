@@ -47,19 +47,32 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
 
 ## Key Constraints
 
-- Audit logs use JSON-lines format with a structure suitable for later parsing.
+- Audit events are written as JSON lines to the file configured by `audit_log_file`. The `audit.sqlite` store and its Writer process (ADR-018) are approved but not implemented (SHARED-009).
 - OTel is configured in `config/agent.toml` (see agent_08_04); an empty `otel_endpoint` writes spans to standard output / `agent.log`.
-- Calling the `tool_approval` / `tool_exec` writing functions outside a
+- Calling `audit_approval`, or `audit_tool_exec` for a call that is not mandatory, outside a
   workflow context (empty `workflow_id`) writes no event and logs one warning naming the writer and
-  the tool; the silent return for a missing `audit_logger` and `audit_tool_exec`'s empty
-  `mcp_request_id` / `source` early return keep their precedence ahead of this check.
+  the tool. A mandatory `tool_exec` record that cannot be written raises `AuditUnavailableError`
+  instead (see Mandatory and Best-Effort Records).
 
 ## Operational Notes
 
 ### Reading Audit Logs
 
 - `turn_start` / `turn_end` occur in every turn; `turn_end` carries the workflow context (`workflow_id`). Workflow-engine events are additional (see agent_10_03). `turn_end` also carries `error_kind` (`None` on success; e.g. `'PREMATURE_EOF'`, `'RuntimeError'`, `'CancelledError'` on failure paths) and `partial_completion`; `elapsed_ms` is measured from turn entry (captured before `emit_turn_start`), not process uptime.
-- If no audit logger is configured, none of these events are issued.
+- Without a configured audit logger, the lifecycle and workflow events are not issued; a mandatory `tool_exec` record raises `AuditUnavailableError` instead.
+
+### Record Kinds
+
+- **Audit events** (`turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `tool_approval`, `tool_exec`, `round_exec`): structured JSON lines in the audit log file. They record what happened, for incident response and change management.
+- **Application log**: free-form operational messages in the application log (`agent.log`). It is not an audit record and does not replace one.
+- **OTel spans**: timing and error traces for LLM calls, compression, and workflow stages. They are optional and are not an audit record.
+- **Session diagnostics**: operator-facing rows in `session_diagnostics` (LLM transport errors, guard hints, session summaries). They are separate from audit events and from conversation messages.
+
+### Mandatory and Best-Effort Records
+
+- **Mandatory**: the `tool_exec` record of a side-effecting call (write, delete, execute, or API write) other than a denied call. When the audit logger, the call identity (`mcp_request_id` or `source`), the logical call id (`idempotency_key`), or the workflow context is missing, `audit_tool_exec` raises `AuditUnavailableError`, and the caller treats the call as denied (fail-closed).
+- **Best-effort**: every other record — `turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `round_exec`, `tool_approval`, and the `tool_exec` record of a read-only or denied call. A missing audit logger skips the record; a missing workflow context skips `tool_approval` and `tool_exec` with one warning.
+- The writers do not catch an exception raised by the logger call (Explicit in code — `scripts/agent/tool_audit.py`).
 
 ### Reading OTel Spans
 
@@ -79,7 +92,6 @@ Expected span names:
 
 - OTel is an optional dependency and is typically disabled outside of production environments.
 - Because a global `TracerProvider` is not configured, tracing integration with other processes is not possible.
-- Records written before the one-`turn_end` change (batch `20261024-092307`) may contain a doubled `turn_end` count per turn and an `elapsed_ms` measured from process uptime rather than turn entry. Treat them as historical only; use the `task_id`/`workflow_id` fields to de-duplicate rather than counting `turn_end` lines.
 
 ## Keywords
 

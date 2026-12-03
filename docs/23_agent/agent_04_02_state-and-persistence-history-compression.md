@@ -44,8 +44,8 @@ whole units:
 2. **Oldest-first selection** — whole units are taken from the front until the cumulative message count reaches
    `context_compress_turns * 2`; the last unit may overshoot it, so `compressed_count` can exceed the quota.
    `to_compress` and `remaining` are returned in history order.
-3. **Pinned units** — a unit containing a message with the `pinned` key set is never selected and stays in
-   `remaining` in place.
+3. **Pinned units** — a unit containing a message with the `pinned` key set is never selected for summarization and stays in
+   `remaining` in place (the guarantee scope is stated under Ensuring Protected Pairs).
 4. **Protection** — whole units are protected from the end until the cumulative message count reaches
    `history_protect_turns * 2`; the boundary rounds outward and never splits a unit.
 5. **System messages** — every `system` message is split out before selection and is never a candidate; summary
@@ -98,7 +98,7 @@ After each history compression (automatic or via `/compact`), the compressed sna
 Key behaviors:
 
 - The summarized `[Conversation summary]` system message is persisted as a row with `role=system`.
-- A compression no longer persists ephemeral system rows: `replace_messages` stores only `role`, `content`, `tool_calls`, and `tool_call_id`, so `_ephemeral` / `_memory_injected` rows are dropped from the stored set. The single canonical summary row (`role=system`, content starting with the shared `CONVERSATION_SUMMARY_PREFIX`) is persisted and is restored by `/session load` after the current system prompt; every other persisted system row is still dropped. See [agent_04_01](agent_04_01_state-and-persistence-state-model.md).
+- A compression does not persist ephemeral system rows: `replace_messages` stores only `role`, `content`, `tool_calls`, and `tool_call_id`, so `_ephemeral` / `_memory_injected` rows are dropped from the stored set. The single canonical summary row (`role=system`, content starting with the shared `CONVERSATION_SUMMARY_PREFIX`) is persisted and is restored by `/session load` after the current system prompt; every other persisted system row is still dropped. See [agent_04_01](agent_04_01_state-and-persistence-state-model.md).
 - Fallback truncation (discarding without summarization) also triggers persistence to maintain database consistency.
 - The in-memory `ctx.conv.history` remains the source of truth for the current session; database persistence serves as a backup for reloads.
 - `/history` and `/session export` operate against `ctx.conv.history`.
@@ -110,20 +110,17 @@ Key behaviors:
 ### Memory Boundary
 
 History compression changes conversation history only. It does not create,
-delete, update, pin, or unpin long-term memory. Memory extraction at session
+modify, or delete Episodic Memory. Memory extraction at session
 end operates on the current compressed history; details already removed by
 compression are not available for extraction.
 
 ### Token Counting
 
-`count_tokens_async()` prefers: (1) an exact `last_input_tokens` value supplied by the caller, (2) the `/tokenize`
-endpoint when `tokenize_url` is set, (3) the category-aware estimate in `scripts/shared/token_estimation.py` — 4.0
-characters per token for text, 2.5 for serialized tool calls, 3.5 for `system` messages. The compression trigger
-consults tokens only when the character limit is not already exceeded and `context_token_limit` is greater than 0.
-It never supplies `last_input_tokens`, and `config/agent.toml` sets `tokenize_url = ""`, so the trigger compares the
-category-aware estimate against `context_token_limit`. The exact per-turn count reaches `count_tokens()` only from
-`scripts/agent/services/context_view.py`, which passes the last LLM-reported input token count to build the context
-state view.
+Three token values are kept distinct:
+
+- **Measured**: an exact count, either the `usage.prompt_tokens` value the LLM reported for its last call (`last_input_tokens`) or the count returned by the `/tokenize` endpoint when `tokenize_url` is set.
+- **Estimated**: the category-aware estimate in `scripts/shared/token_estimation.py` (4.0 characters per token for text, 2.5 for serialized tool calls, 3.5 for `system` messages), used when no measured value exists.
+- **Compression decision value**: `HistoryManager.compress()` compares `count_tokens(history)`, called without a measured value, so the decision compares the estimate against `context_token_limit`, and only when the character limit is not already exceeded and `context_token_limit` is greater than 0. The measured value reaches `count_tokens()` only from `scripts/agent/services/context_view.py`, which passes the last LLM-reported input token count to build the `/context` view; its `token_is_exact` flag tells the two apart (Explicit in code — `scripts/agent/history.py`).
 
 ### Data Classification
 
@@ -144,8 +141,9 @@ state view.
 
 The last `history_protect_turns` user+assistant pairs are protected as whole units: the boundary rounds outward to
 the start of the unit it enters, and `select_turns_to_compress()` and `_build_protected_ids()` apply the same rule so
-selection and fallback protection agree. A unit containing a pinned message is never selected for compression; in
-fallback truncation it is not protected but is dropped last.
+selection and fallback protection agree. A unit containing a pinned message is never selected for summarization compression. It is not protected in
+fallback truncation, where it is dropped last. No production path sets the `pinned` key on a message; the message
+schema accepts it and the selection policy honors it.
 
 ### Character Limit Behavior
 

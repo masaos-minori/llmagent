@@ -41,9 +41,11 @@ The turn loop has two independent retry mechanisms at different granularities:
 | Layer | Config field | Scope | Relationship to other layers |
 |---|---|---|---|
 | ToolLoopGuard retry suppression | `tool_error_retry_max` | Per-turn, per-(tool, args) pair within a single LLM turn's tool loop | Independent from WorkflowEngine retry; prevents same (tool, args) from being retried within one turn |
-| WorkflowEngine stage-level retry | `workflow_engine.retry_policy.max_attempts` | Stage-level across turns; retries entire workflow stages on failure | Independent from ToolLoopGuard; operates across turns at the workflow level |
+| WorkflowEngine stage-level retry | `retry_policy.max_attempts` of the workflow definition | Stage-level within one turn's workflow run; re-runs a retryable stage (`execute` by default) after a failed attempt | Independent from ToolLoopGuard; operates at the workflow level |
 
-**Key distinction**: These mechanisms do NOT compose. A ToolLoopGuard retry block does NOT reduce WorkflowEngine retry budget, They operate at orthogonal levels of the stack.
+**Key distinction**: These mechanisms do not compose. A ToolLoopGuard retry block does not reduce the WorkflowEngine retry budget; they operate at orthogonal levels of the stack.
+
+No retry spans turns: a turn whose workflow run ends incomplete is not resumed automatically, and a `halted` task is not resumed without explicit user action (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md#resuming-existing-tasks)). Resubmitting a request starts a new turn.
 
 ### Isolation of Incomplete Outputs
 

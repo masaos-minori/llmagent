@@ -45,8 +45,8 @@ Index of the built-in slash commands defined in `_COMMANDS`; `/exit` is addition
 |---|---|
 | `/help` | Show the command help |
 | `/config` | Show the current configuration and config file paths |
-| `/stats` | Show session statistics as aggregate counts, including Repository Context and Episodic Memory aggregate state |
-| `/context` | Show history amount, budget, mode and pending-approval state, and the token usage of Repository Context and Episodic Memory |
+| `/stats` | Show session statistics, the memory embedding state, and the Repository Context aggregate state |
+| `/context` | Show history amount, budget, mode and pending-approval state, with one aggregate line each for the memory layer and Repository Context |
 | `/plan` | Toggle plan mode |
 | `/undo` | Roll back the last user+assistant turn added after the last history compression |
 | `/reload` | Reload config files, apply runtime-configurable parameters, and reload Repository Context as an atomic snapshot |
@@ -57,7 +57,7 @@ Index of the built-in slash commands defined in `_COMMANDS`; `/exit` is addition
 | `/history` | Show the content of recent user/assistant messages |
 | `/memory` | Retired by ADR-008: not a supported command and not a compatibility alias; still registered until it is removed from code (SHARED-003) |
 | `/jobs` | Show the maintenance job records and request cancellation of one |
-| `/debug` | Toggle debug mode / log level; `/debug verbose` also reports source and section selection diagnostics |
+| `/debug` | Toggle debug mode / log level; `/debug verbose` also reports the aggregate Repository Context counters (candidates, selected, exclusion reasons) once a snapshot exists |
 
 ### Adding New Commands
 

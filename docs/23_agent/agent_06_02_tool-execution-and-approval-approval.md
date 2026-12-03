@@ -45,7 +45,7 @@ Documents design decisions for approval flows, risk classification, and plan mod
 1. The registered tool's declared `agent_safety_tier`, mapped through `_TIER_TO_RISK` (see the Tier-Risk Mapping table)
 2. A tool absent from the registry, and a call without a registry, resolves to `high` (Fail-safe): with no declaration there is nothing to consult, and risk is never inferred from a tool name
 
-**Evaluation order**: the base risk is the declared tier mapping above, evaluated in `classify_risk()` (`agent/tool_policy.py`). **A base of `RiskLevel.NONE` returns before Special Risk Overrides and Risk Escalation** — a tier-derived `none` (see the Tier-Risk Mapping table) is never raised by a protected path or a special-case flag. The removed per-tool config maps no longer contribute: the declared tier is the single risk source (ADR-003, agentcfg003).
+**Evaluation order**: the base risk is the declared tier mapping above, evaluated in `classify_risk()` (`agent/tool_policy.py`). **A base of `RiskLevel.NONE` returns before Special Risk Overrides and Risk Escalation** — a tier-derived `none` (see the Tier-Risk Mapping table) is never raised by a protected path or a special-case flag. The declared tier is the single risk source (ADR-003).
 
 **Vocabulary**: the *safety tier* (`READ_ONLY`/`WRITE_SAFE`/`WRITE_DANGEROUS`/`ADMIN`, the `agent_safety_tier` each tool declares) and the *approval risk* (`none`/`medium`/`high`, `RiskLevel`) are distinct. Only the approval risk decides whether a prompt is shown; the tier maps to it through `_TIER_TO_RISK` (for example, `write_file` declares `WRITE_SAFE` and resolves to `none`, `delete_file` declares `WRITE_DANGEROUS` and resolves to `medium`).
 

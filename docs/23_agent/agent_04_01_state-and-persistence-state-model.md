@@ -146,13 +146,14 @@ A session is responsible for restoring a conversation. Long-term memory is
 responsible for reusing knowledge across sessions.
 
 - `sessions` and `messages` preserve conversation history for `/session load`.
-- `memories`, `memories_fts`, `memories_vec`, and `memory_links` preserve
-  reusable knowledge extracted from conversations.
+- The Episodic Memory events and relations in `session.sqlite`, with their derived
+  FTS and Vector indexes, preserve reusable knowledge extracted from conversations
+  (see [agent_09_01](agent_09_01_data-layer-session-db.md)).
 - Deleting or purging a session deletes its conversation history but does not
   delete memories extracted from that session.
-- `memories.session_id` is provenance metadata, not an ownership relationship.
-  It may refer to a session that has already been deleted and has no foreign-key
-  constraint to `sessions`.
+- The provenance `session_id` of an Episodic event is metadata, not an ownership
+  relationship. It may refer to a session that has already been deleted and has no
+  foreign-key constraint to `sessions`.
 - `/undo`, history compression, `/session load`, `/session delete`, and
   `/session purge` do not modify Episodic Memory.
 - Episodic Memory is generated and managed internally; no command gives users add, delete, prune, or rebuild operations (ADR-008).

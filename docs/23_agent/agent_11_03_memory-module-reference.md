@@ -47,7 +47,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Core and Store
 
-- `MemoryStore.list_entries()` branch filtering behavior: uses `branch = '' OR branch = ?`, meaning entries with an empty string branch always match regardless of the specified branch value.
+- `MemoryStore.search_events()` selects canonical events by exact `repository` and `branch` match (a filter value that is not `None` must match the row exactly), optionally excludes one session, and orders by `event_time` descending; ranking belongs to retrieval.
 - `embed_dim` is not in `MemoryStore` itself; it is passed by the caller `agent/factory.py` (`MemoryStore(embed_dim=get_embedding_dims())`), sourced from `scripts/db/store_protocols.py::get_embedding_dims()` (a fixed code-level constant), not a config field.
 
 ### Retrieval and Injection
@@ -59,11 +59,11 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 ### Extraction and Facade
 
 - When `EmbeddingClient.enabled=False`, `fetch()` returns `EmbeddingResult(success=False, error_kind=DISABLED)` immediately without making an HTTP call.
-- Automatic extraction (`on_session_stop`) discards a new entry (`DedupAction.SKIP_NEW`) when an existing entry is closer than the threshold for its `source_type`.
+- Automatic extraction (`on_session_stop`) increments the recurrence of the existing event when a new event has identical normalized content, instead of creating a second event. A near-duplicate neighbor found through embeddings is recorded as a `duplicate_of` relation.
 
 ### Ops and Scoring
 
-- If insertion into `memory_links` fails with `sqlite3.OperationalError`/`IntegrityError`, only a warning is logged and processing continues.
+- A failed write of a `duplicate_of` relation to `episodic_relations` is logged as a warning and persistence continues.
 
 ## Operational Notes
 
@@ -75,19 +75,14 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Retrieval and Injection
 
-- **Branch Awareness:** A hard SQL branch filter is applied if a non-empty branch is specified (`AND (? = '' OR m.branch = '' OR m.branch = ?)`).
-- Entries with `branch=""` (Global Memory) are always included regardless of the current branch.
-- If `get_repo_info()` fails or HEAD is detached, the branch defaults to `""` (safe degradation).
-- KNN deduplication during ingestion uses `branch=""` (global scope) to ensure cross-branch duplicate detection.
+- **Repository and Branch Filters:** Retrieval applies hard filters by exact comparison of `repository` and `branch`; an empty value matches only events that also carry an empty value.
+- If `get_repo_info()` fails or HEAD is detached, the branch defaults to `""`, which then matches only events recorded with an empty branch.
+- Duplicate detection during ingestion applies the same repository and branch filters, so a comparison stays inside the current repository and branch.
 - Snippets are subject to PII filtering and length limits (integrated with `snippet_filter.py`).
 
 ### Extraction and Facade
 
-- Mode and counters (including embed-skip) are reported by `/stats` once the diagnostics are implemented (SHARED-003); the embed-skip count is also logged in the `on_session_stop()` summary.
-
-### Ops and Scoring
-
-- Use `rebuild_fts()` to rebuild the FTS5 index and `rebuild_vec()` to rebuild the vector index.
+- `/stats` reports the embedding circuit and FTS fallback state; the embed-skip count is logged in the `on_session_stop()` summary.
 
 ## Retired by ADR-008
 

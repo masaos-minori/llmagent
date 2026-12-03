@@ -34,11 +34,11 @@ The memory layer is controlled by three independent gates: complete bypass via a
 
 - If `use_memory_layer = false` is set, the memory service is not constructed and all memory operations are completely bypassed.
 - If the embedding endpoint is unavailable, `HybridRetriever.search()` falls back to FTS5 only.
-- `VectorRetriever.knn_search()` raises an `OperationalError` if the `memories_vec` table does not exist (exceptions propagate if embeddings are enabled while tables are uninitialized).
+- `VectorRetriever.knn_search()` raises an `OperationalError` if the `episodic_events_vec` table does not exist (exceptions propagate if embeddings are enabled while tables are uninitialized).
 
 ## Operational Notes
 
-- The current retrieval mode is reported by `/stats` once the diagnostics are implemented (SHARED-003).
+- `/stats` reports the embedding circuit and FTS fallback state.
 - If embeddings are unavailable, the system falls back to FTS only (no manual intervention required).
 
 ## Known Limitations
@@ -47,15 +47,11 @@ None currently known.
 
 ## Data Model
 
-### MemoryEntry (Stored in SQLite)
+### EpisodicEvent (Stored in `session.sqlite`)
 
-A `MemoryEntry` carries the provenance session/turn, the `project` / `repo` / `branch` context filters, `content` and `summary`, `tags`, and UTC timestamps (schema: `MemoryEntry` in the memory module). The initial Episodic event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history` (agent_11_01), and the code still carries fields of the retired dual model (SHARED-003).
+An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolution state, the `repository` and `branch` context, the provenance session, turn, and tool-call identifiers, `content` and `summary`, the extracted `entities`, a recurrence count, an importance value, and UTC timestamps. The event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history` (agent_11_01). The authoritative tables are `episodic_events` and `episodic_relations`; `episodic_events_fts` and `episodic_events_vec` are derived indexes (Explicit in code — `scripts/db/schema_sql.py`). The legacy `MemoryEntry` DTO and the `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired dual model, remain until SHARED-003 is resolved, and are not part of the current data model.
 
-> **Branch filtering:** When a non-empty branch is specified, search includes ONLY the following via hard SQL filtering:
-> - Memories where `branch = ''` (Global memories, always included)
-> - Memories where `branch = <current branch>`
->
-> Memories from other branches are completely excluded (not just deprioritized).
+> **Repository and branch filtering:** Retrieval applies two hard filters by exact comparison, `repository` and `branch`. An empty value matches only events that also carry an empty value, so an event of another repository or branch is excluded, not deprioritized. The current session's own events are excluded as well; an event with no session is kept.
 
 Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no JSONL) is defined in [agent_09_01](agent_09_01_data-layer-session-db.md).
 
@@ -68,15 +64,15 @@ A `MemorySnippet` is the formatted text and the relevance score (RRF merge rank 
 ### FTS5 (Full-Text Search)
 
 - **Engine:** SQLite FTS5 with BM25 ranking
-- **Index:** Tokenized `content` column in `memories_fts`
-- **Fallback:** Used when `EmbeddingClient.enabled=False` or when embeddings are not returned
+- **Index:** `episodic_events_fts` over `content`, `summary`, and `entities`; the BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
+- **Fallback:** Used when `EmbeddingClient.enabled=False`, when embeddings are not returned, or when the KNN search fails or returns nothing
 - **Strengths:** Exact keyword matching, no API dependency, fast for small datasets
 - **Weaknesses:** No semantic understanding
 
 ### KNN (K-Nearest Neighbors)
 
 - **Engine:** sqlite-vec extension using L2 distance
-- **Index:** Dense embedding vectors in `memories_vec`
+- **Index:** Dense embedding vectors in `episodic_events_vec`
 - **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint
 - **Strengths:** Semantic similarity matching, language agnostic
 - **Weaknesses:** Requires embedding API calls, requires loading the `sqlite-vec` extension
@@ -100,7 +96,7 @@ A `MemorySnippet` is the formatted text and the relevance score (RRF merge rank 
 
 - activation gate
 - disabled behavior by module
-- MemoryEntry
+- EpisodicEvent
 - MemorySnippet
 - FTS5
 - KNN

@@ -26,12 +26,10 @@ Documents the structure and constraints of tool and memory configurations.
 
 #### Safety
 
-- A startup tool-definition mismatch or detected routing drift always aborts startup; there is no strict toggle. The removed `tool_definitions_strict` and `routing_drift_strict` keys are not recognized and are rejected as unknown keys by the production config validator.
+- A startup tool-definition mismatch or detected routing drift always aborts startup; there is no strict toggle. A key that is not part of the schema is rejected as an unknown key by the production config validator.
 - `plan_blocked_tools` is an operational exception denylist on top of the plan-mode tier rule: a tool is blocked in plan mode unless it declares the `READ_ONLY` safety tier, and the list blocks the tools it names regardless of their declared tier.
-- `masked_fields` replaces configured argument keys with `"***"` anywhere in the argument tree, at any depth (recursing through nested dicts and lists), before the values reach any sink: audit events, logger writes, the REPL tool-call line, and the plan-mode blocked notice. The interactive approval preview is the one deliberate exception and stays unmasked. The default names are `content`, `old_text`, and `new_text`, the argument keys of the `write_file` and `edit_file` tools (and of the GitHub file-write tools); an explicit `masked_fields` replaces the default. In addition to key-based replacement, string values under any other key are scrubbed for content-pattern secrets (`key=value`, `key: value`, `key => value`, quoted-JSON, `Bearer`/`Authorization`, JWT-shaped and URL-credential shapes as listed in agent_10_02), applied at every depth and idempotently; the shared masker `agent/secrets_masker.py` is the single source of these patterns.
-  - The preview stays unmasked by design: it exists so the approving user can judge the operation they are approving, and its reader is the person who supplied the arguments.
-  - The shipped default matches no current tool-argument key (`content`, `old_text`, `new_text`), so masking only takes effect when the list names a key the tools actually accept.
-- `allowed_tools` is the session tool whitelist; an empty value is valid and does not deny (base visibility applies) under `discovered`, and denies every tool at runtime (including after a config reload) under `explicit_allowlist`; it is no longer rejected by the production validator at load.
+- `masked_fields` replaces configured argument keys with `"***"` anywhere in the argument tree, at any depth (recursing through nested dicts and lists), before the values reach any sink: audit events, logger writes, the REPL tool-call line, the plan-mode blocked notice, and the approval preview. The default names are `content`, `old_text`, and `new_text`; an explicit `masked_fields` replaces the default. In addition to key-based replacement, string values under any other key are scrubbed for content-pattern secrets (the shapes are listed in [agent_10_01](agent_10_01_operations-and-observability-startup-and-health.md), Secret Masking), applied at every depth and idempotently; the shared masker `agent/secrets_masker.py` is the single source of these patterns. Dry-run output and error text pass the same masker before truncation ([agent_06_02](agent_06_02_tool-execution-and-approval-approval.md)) (Explicit in code — `scripts/agent/tool_result_formatter.py::mask_args`, `scripts/agent/tool_approval.py`).
+- `allowed_tools` is the session tool whitelist; an empty value is valid and does not deny (base visibility applies) under `discovered`, and denies every tool at runtime (including after a config reload) under `explicit_allowlist`; the production validator does not reject it at load.
 
 #### Execution Control and Context Bloat
 
@@ -41,7 +39,7 @@ Two repeat guards have independent thresholds, both default 0 (disabled): `tool_
 
 #### Parallel Execution
 
-`tool_concurrency_limits` maps a server key to its maximum concurrent calls. Every configured server is capped at its configured positive limit, or at the process-wide default concurrency ceiling when it has no entry; an explicit `0` (or negative) value opts out and stays unlimited (no per-server semaphore is created).
+`tool_concurrency_limits` maps a server key to its maximum concurrent calls. A configured positive value caps that server. A server with no entry is capped at the process-wide default concurrency ceiling. An explicit `0` or negative value opts out: the server stays unlimited, no per-server semaphore is created, and one warning is logged for that key. A key that names no configured server logs a warning and is not applied (Explicit in code — `scripts/shared/tool_transport_invoker.py`).
 
 Scopes are not defined in `config/agent.toml`; each MCP server declares `resource_scope_kind`/`resource_scope_keys` (Schema 2.0 contract, mandatory fields) via `/v1/tools`, and the scope is resolved per call from the actual invocation arguments (Explicit in code — `shared/resource_scope.py::resolve_resource_scopes()`, `agent/tool_scheduler.py::build_execution_groups()`). Conflict grouping is per call id, not per tool name. Scheduling classes:
 
@@ -69,12 +67,11 @@ Determined by the combination of `use_memory_layer`, `memory_embed_enabled`, and
 - `memory_embed_url` is the embedding endpoint, owned by the Memory section, and must be non-empty when `memory_embed_enabled=True` (`MemoryConfig` validation).
 - `memory_local_only` rejects a non-loopback `memory_embed_url` at startup; the rejection itself is enforced by the runtime check in `scripts/agent/memory/embedding_client.py`.
 - `memory_embed_enabled` enables embedding and KNN for memory search (startup-only).
-- `memory_retention_days` is retired by ADR-008 (it was the default of the retired `/memory prune`); removal pending (SHARED-003).
-- `memory_max_pinned` is retired by ADR-008 together with pinning; removal pending (SHARED-003).
+- The keys of the retired dual memory model (`memory_retention_days`, `memory_max_pinned`, and the semantic injection count and minimum importance below) remain defined until SHARED-003 is resolved. They are not supported configuration (ADR-008).
 - `memory_max_content_chars` is a per-entry storage limit.
 - The embedding dimension is not a config key: it is a fixed code-level constant (`scripts/db/store_protocols.py::get_embedding_dims()`) used identically by `MemoryStore` and the RAG pipeline.
 
-Injection counts (the semantic count and the minimum importance are retired by ADR-008, SHARED-003), FTS candidate limit, RRF constant, recency window and the deduplication threshold are plain parameters defined by `MemoryConfig`.
+Injection counts, FTS candidate limit, RRF constant, recency window and the deduplication threshold are plain parameters defined by `MemoryConfig`.
 
 ## Responsibility Boundary
 
@@ -84,8 +81,8 @@ Injection counts (the semantic count and the minimum importance are retired by A
 
 ## Key Constraints
 
-- Any reachable server schema mismatch or detected routing drift always causes startup failure; there is no strict toggle to make them warnings.
-- `allowed_tools=[]` (empty) is valid and does not deny (base visibility applies) under `discovered`; under `explicit_allowlist` it denies every tool at runtime, including after a config reload. It is no longer recorded as a production-validator error at load (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
+- Any reachable server schema mismatch or detected routing drift causes startup failure (see Tool Configuration).
+- `allowed_tools=[]` is valid; its effect per mode is stated under Tool Configuration (Explicit in code — `scripts/shared/runtime_tool_registry.py` `apply_policy`).
 - `memory_embed_enabled=True` requires `memory.memory_embed_url` to be non-empty; the requirement is a `MemoryConfig` validation on the Memory section, not a cross-section read.
 
 ## Keywords

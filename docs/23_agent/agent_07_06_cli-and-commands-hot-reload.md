@@ -83,18 +83,20 @@ Startup-only fields and MCP server definitions stay pending until the process re
 
 - All sources are loaded into a candidate snapshot first.
 - A validation failure rejects the complete reload and preserves the active snapshot.
-- The new snapshot applies only to subsequent turns; a turn already running keeps the snapshot it started with.
+- The injection step of the next turn reads the new snapshot.
 - Repository Context is never persisted: it is not stored in SQLite or JSONL and not in the Session DB backup.
 
-The Repository Context loader and this reload behavior are not implemented yet (SHARED-003). Its source list and configuration keys are undefined.
+The source list, limits, and reload behavior are set by the `repository_context_*` keys of `config/agent.toml`; the section is disabled by default. Without a reload, the first turn that needs the snapshot builds it.
 
 ## Responsibility Boundary
 
 - **Hot-reloadable**: the `CONFIG_FIELD_REGISTRY` entries marked hot-reloadable — LLM endpoint and
-  generation settings, tool policy and allow lists, approval path lists, memory retrieval settings.
+  generation settings, tool policy and allow lists, approval path lists, memory retrieval settings,
+  Repository Context settings.
 - **Requires restart**: MCP server definitions, and `tokenize_url`, which the registry does not carry.
 - **Startup-only**: the registry entries read only at process startup — the three context limits,
-  `use_memory_layer`, `memory_embed_enabled`, `approval_medium_preview_fallback`, `gitops_push_blocked`.
+  `use_memory_layer`, `memory_embed_enabled`, `memory_max_events_per_session`,
+  `approval_medium_preview_fallback`, `gitops_push_blocked`.
 
 ## Operational Notes
 
