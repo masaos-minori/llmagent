@@ -44,6 +44,7 @@ Add the `write_outcome` field to the control response description so the documen
 ### Details
 
 - Cross-reference the write-outcome contract section in `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` (document 24) rather than restating the vocabulary table here.
+- Verification correction (2026-12-03 recheck): the control response is documented at line 72 (response shape example) and line 75 (the field sentence); line 85 is the Request and Response Models paragraph, which names only `result` and `is_error`. Update all three places so the field list, the example, and the paragraph agree with `scripts/mcp_servers/models.py`.
 
 ## Validation plan
 
@@ -62,8 +63,8 @@ Add the `write_outcome` field to the control response description so the documen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: example, field sentence, and models paragraph updated; cross-reference to document 24's write-outcomes section |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

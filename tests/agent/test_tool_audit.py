@@ -24,7 +24,10 @@ from agent.tool_audit import (
 )
 from agent.tool_enums import ApprovalDecisionType, RiskLevel
 from agent.tool_exceptions import AuditUnavailableError
+from agent.tool_result_audit import record_tool_exec
 from shared.json_utils import dumps as _json_dumps
+from shared.transport_dto import ToolCallResult
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
@@ -383,6 +386,50 @@ class TestAuditToolExecSnapshotDedup:
         payload = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
         assert payload["dedup_state"] == "duplicate_hit"
 
+
+class TestToolExecWriteOutcomeRecord:
+    """filemcp003 REQ-007 / AC-2: the outcome is event data, verified end to end
+    from ToolCallResult through the bridge to the audit record."""
+
+    def _ctx(self) -> Any:
+        ctx = _make_ctx()
+        ctx.services_required.audit_logger = MagicMock()
+        ctx.cfg.tool.masked_fields = []
+        ctx.cfg.approval.approval_resource_keys = {}
+        return ctx
+
+    def _payload(self, ctx: Any) -> dict[str, Any]:
+        return json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
+
+    def test_bridge_carries_the_outcome_to_the_record(self) -> None:
+        ctx = self._ctx()
+        result = ToolCallResult(
+            output="Deleted: a.txt",
+            is_error=False,
+            request_id="req-9",
+            server_key="",
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+        record_tool_exec(ctx, "delete_file", {"path": "/a"}, result, _CALL_ID)
+
+        payload = self._payload(ctx)
+        assert payload["write_outcome"] == APPLIED_AUDIT_FAILED
+        # Recorded as data, not as an error event (REQ-007).
+        assert payload["is_error"] is False
+
+    def test_record_without_an_outcome_keeps_the_empty_default(self) -> None:
+        """AC-4: outcome-less records keep current behavior."""
+        ctx = self._ctx()
+        result = ToolCallResult(
+            output="Deleted: a.txt",
+            is_error=False,
+            request_id="req-9",
+            server_key="",
+        )
+        record_tool_exec(ctx, "delete_file", {"path": "/a"}, result, _CALL_ID)
+
+        assert self._payload(ctx)["write_outcome"] == ""
+
     def test_existing_record_fields_byte_stable(self) -> None:
         ctx = self._ctx()
         audit_tool_exec(ctx, "read_text_file", {"path": "/tmp/f"}, False, "req-123")
@@ -405,6 +452,7 @@ class TestAuditToolExecSnapshotDedup:
             "task_linkage",
             "artifact_uri",
             "turn_id",
+            "write_outcome",
         }
         assert expected <= set(payload)
         assert set(payload) == expected | {"execution_snapshot_json"}

@@ -712,6 +712,76 @@ class TestResponseDedupStateParsing:
         assert result.dedup_state == ""
 
 
+class TestResponseWriteOutcomeParsing:
+    """filemcp003 REQ-003 (row 03): the closed write-outcome vocabulary is parsed
+    from the response body and retained on the DTO; an absent key means no
+    classified outcome; a value outside the vocabulary is a protocol error."""
+
+    @staticmethod
+    def _make_transport() -> tuple[HttpTransport, AsyncMock]:
+        transport = HttpTransport(
+            http=MagicMock(spec=httpx.AsyncClient),
+            base_url="http://127.0.0.1:8000",
+            server_key="srv",
+            cfg=_http_cfg(),
+        )
+        mock_post = AsyncMock()
+        transport._http.post = mock_post
+        return transport, mock_post
+
+    @staticmethod
+    def _json_resp(body: bytes) -> MagicMock:
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.content = body
+        resp.text = body.decode("utf-8")
+        resp.headers = {"x-request-id": "req-1"}
+        resp.raise_for_status = MagicMock()
+        return resp
+
+    @pytest.mark.asyncio
+    async def test_parsed_result_carries_write_outcome(self) -> None:
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"result":"deleted","is_error":false,'
+                b'"write_outcome":"applied_audit_failed"}'
+            )
+        ]
+        result = await transport.call("delete_file", {}, _ctx("delete_file"))
+        assert result.write_outcome == "applied_audit_failed"
+
+    @pytest.mark.asyncio
+    async def test_absent_key_means_no_classified_outcome(self) -> None:
+        """AC-4: an older server omits the key; the result keeps the empty default."""
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [self._json_resp(b'{"result":"ok","is_error":false}')]
+        result = await transport.call("read_text_file", {}, _ctx("read_text_file"))
+        assert result.write_outcome == ""
+
+    @pytest.mark.asyncio
+    async def test_value_outside_the_vocabulary_raises(self) -> None:
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"result":"ok","is_error":false,"write_outcome":"maybe_applied"}'
+            )
+        ]
+        with pytest.raises(TransportError) as excinfo:
+            await transport.call("delete_file", {}, _ctx("delete_file"))
+        assert excinfo.value.stage == "response"
+
+    @pytest.mark.asyncio
+    async def test_non_string_value_raises(self) -> None:
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(b'{"result":"ok","is_error":false,"write_outcome":1}')
+        ]
+        with pytest.raises(TransportError) as excinfo:
+            await transport.call("delete_file", {}, _ctx("delete_file"))
+        assert excinfo.value.stage == "response"
+
+
 # ── ControlClient (mcpdl004 REQ-001, row 07) ─────────────────────────────────
 
 

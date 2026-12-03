@@ -43,6 +43,7 @@ Match the existing event-model field style (`error_type` is the closest preceden
 ### Details
 
 - The writer in document 09 and the bridge in document 10 carry the value into this field.
+- Verification correction (2026-12-03 recheck): lines 41-64 match the current source. Because `audit_tool_exec` serializes the event with `dataclasses.asdict()` (`scripts/agent/tool_audit.py:300`), the added field changes the `tool_exec` payload key set; the exact key-set assertion in `tests/agent/test_tool_audit.py:393-410` must gain `write_outcome` (document 19).
 
 ### Companion test files
 - `tests/agent/test_tool_models.py` (row 18)
@@ -66,10 +67,10 @@ Match the existing event-model field style (`error_type` is the closest preceden
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion test (row 18) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: write_outcome field added to ToolExecEvent as event data (REQ-007); the asdict payload key set change is recorded in document 19 |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Executed: 4 pins added in tests/agent/test_tool_models.py (companion row 18) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

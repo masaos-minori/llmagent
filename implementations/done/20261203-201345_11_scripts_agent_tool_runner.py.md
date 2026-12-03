@@ -42,6 +42,7 @@ Add the outcome lookup at the existing classification point; keep the existing f
 ### Details
 
 - Verified: `_finalize_state` classifies without the outcome today; the guard-side override is document 12.
+- Verification correction (2026-12-03 recheck): `_finalize_state` is defined at line 206; line 349 is its classification call site, and the failure-stats point is `_update_stats_for_result` (lines 393-405). An applied call with `applied_audit_failed` reaches the runner with `is_error=false` today, so no failed key is recorded at all; retaining the outcome here means recording it for the guard, which document 12 then reads.
 
 ### Companion test files
 - `tests/agent/test_tool_runner.py` (row 20)
@@ -65,10 +66,10 @@ Add the outcome lookup at the existing classification point; keep the existing f
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion test (row 20) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: outcome recorded on the guard in execute_one_tool_call; classification and stats read is_error only, so an applied audit-failure call stays completed (per the recheck correction) |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Executed: 3 pins added in tests/agent/test_tool_runner.py (companion row 20) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -17,6 +17,7 @@ from shared.transport_dto import (
     ToolCallResult,
     ToolExecutionContext,
 )
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 
 class TestFromTransport:
@@ -75,6 +76,26 @@ class TestFromTransport:
             dedup_state="duplicate_hit",
         )
         assert result.dedup_state == "duplicate_hit"
+
+    def test_write_outcome_defaults_to_no_classified_outcome(self) -> None:
+        # filemcp003 REQ-002/AC-4: no classified outcome means "".
+        result = ToolCallResult.from_transport(output="ok", is_error=False)
+        assert result.write_outcome == ""
+
+    def test_from_transport_round_trips_write_outcome(self) -> None:
+        result = ToolCallResult.from_transport(
+            output="ok",
+            is_error=False,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
+
+    def test_dataclass_field_order_keeps_write_outcome_last(self) -> None:
+        # Existing positional callers must not shift: the field is appended after
+        # the dispatch-stage fields, matching the dedup_state pattern.
+        names = [field.name for field in dataclasses.fields(ToolCallResult)]
+        assert names[-1] == "write_outcome"
+        assert names[-2] == "dedup_state"
 
 
 class TestExecutionContextExecutionMode:

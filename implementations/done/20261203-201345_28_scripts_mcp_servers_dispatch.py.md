@@ -49,6 +49,7 @@ Map the new outcome field in `_to_call_tool_response` so the File delete success
 ### Details
 
 - Verified sites: `_to_call_tool_response` lines 231-239 (fixed field list, no outcome today); `dispatch_tool` builds `DispatchResult` from the handler text only.
+- Verification correction (2026-12-03 recheck): the handler return is consumed at three sites, so the pair normalization must cover all of them — `_dispatch_with_heartbeat` (lines 213-228, annotated `-> str`, returns at 223 and 226), the preview branch (line 437), and the applied branch (lines 474, 517-537). In the applied branch the value passed to `_finalize_dedup` (line 517) must stay the text, while the constructed `DispatchResult` (lines 526-532) carries the outcome; the degraded-path overlay cache (`_idem_store`, line 537) stores the whole `DispatchResult`, so a replayed result keeps the outcome only if the field is set on it.
 
 ## Validation plan
 
@@ -68,10 +69,10 @@ Map the new outcome field in `_to_call_tool_response` so the File delete success
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Pins live in document 27 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 22 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-212019 | 20261203-212019 | Recheck 2026-12-03: normalize the pair at handler sites 223/226, 437, 517-537 |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Pins live in document 27 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

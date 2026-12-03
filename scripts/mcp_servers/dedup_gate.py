@@ -20,9 +20,10 @@ import sqlite3
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from shared.mcp_dedup import DedupLeaseConflict, DedupStore, DedupStoreConfig
+from shared.write_outcome import WriteOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,10 @@ class DispatchResult:
     ``""`` when no dispatcher outcome was attached. ``side_effect_applied`` is
     True only for an applied success on a side-effecting tool. Both are written
     by the dispatcher, not derived from ``error_type`` or ``dedup_state``.
+
+    ``write_outcome`` carries the closed write-outcome vocabulary
+    (``scripts/shared/write_outcome.py``) reported by the handler, ``""`` when
+    no outcome was classified.
     """
 
     output: str
@@ -64,6 +69,7 @@ class DispatchResult:
     dedup_state: str = ""
     execution_mode: str = ""
     side_effect_applied: bool = False
+    write_outcome: WriteOutcome | Literal[""] = ""
 
     @property
     def outcome(self) -> str:

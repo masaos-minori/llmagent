@@ -42,6 +42,7 @@ Match the writer's existing parameter style; set the event field from document 0
 ### Details
 
 - Verified: `audit_tool_exec` has no outcome parameter today (Step 3a correction: the writer symbol is `audit_tool_exec`).
+- Verification correction (2026-12-03 recheck): line 213 and the signature lines 213-225 match the current source. The generated API reference mirrors this signature (`docs/23_agent/agent_13_reference-api-generated.md:182`, produced from `registry/manifests/agent_api.yaml`); after the parameter is added, refresh it with `uv run python tools/generate_reference_table.py --manifests` instead of hand-editing.
 
 ## Validation plan
 
@@ -61,10 +62,10 @@ Match the writer's existing parameter style; set the event field from document 0
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Pins live in document 19 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: optional write_outcome parameter added to audit_tool_exec and carried onto the event; agent_13 reference table regenerated after the signature change |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Pins live in document 19 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

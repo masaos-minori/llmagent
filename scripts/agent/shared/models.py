@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from shared.write_outcome import WriteOutcome
+
 
 @dataclass(frozen=True)
 class ToolApprovalEvent:
@@ -52,6 +54,10 @@ class ToolExecEvent:
     ts: float
     source: str = "agent"
     error_type: str = ""  # "transport" | "tool" | "" (empty on success)
+    # Classified write outcome (filemcp003 REQ-007): the closed vocabulary from
+    # shared.write_outcome, empty when no outcome was classified. Recorded as
+    # event data, never as part of the result text.
+    write_outcome: WriteOutcome | Literal[""] = ""
     workflow_id: str = ""
     session_id: str = ""
     # Logical call id (uuid7) generated once at preparation and reused by the

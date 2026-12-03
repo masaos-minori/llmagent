@@ -6,7 +6,7 @@ Used by FileopMCPServer.py, WebSearchMCPServer.py, and GithubMCPServer.py.
 """
 
 from collections.abc import Mapping
-from typing import Any, NotRequired, Required, TypedDict
+from typing import Any, Literal, NotRequired, Required, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from shared.mcp_call_state_contract import (
@@ -24,6 +24,7 @@ from shared.tool_metadata import (
     RetryPolicy,
     SideEffectClass,
 )
+from shared.write_outcome import WriteOutcome
 
 from mcp_servers.tool_validators import validate_tool_args
 
@@ -79,6 +80,13 @@ class CallToolResponse(BaseModel):
         description=(
             "True when the handler ran for real on a side-effecting tool "
             "(a preview never reports it)"
+        ),
+    )
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
         ),
     )
 

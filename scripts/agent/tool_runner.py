@@ -318,7 +318,9 @@ async def execute_one_tool_call(
     """Execute and truncate one already-prepared tool call.
 
     A non-error result is recorded on *guard* when produced, before
-    truncation, so empty-result counts stay visible while the batch runs.
+    truncation, so empty-result counts stay visible while the batch runs. The
+    classified write outcome is recorded on *guard* too (filemcp003 REQ-006) so
+    the guard's retry decision can see it.
 
     When *state_key* is given (the key from _record_pending_state), also
     writes the result-driven intent transitions: `response_received` on a
@@ -350,6 +352,12 @@ async def execute_one_tool_call(
 
     await _record_transport_failure(ctx, name, result, _logical_call_id(pc))
     guard.observe_availability(result)
+    # filemcp003 REQ-006: retain the classified outcome for the guard's retry
+    # decision. An applied call with a failed completion audit reaches here with
+    # is_error=False, so it never enters the failed-call set and the failure
+    # stats keep current behavior; recording the outcome is what keeps the call
+    # out of automatic retry, and check_retry reads it (document 12).
+    guard.record_no_auto_retry(name, args, result.write_outcome)
     if not is_error:
         guard.record_tool_result(name, text)
 

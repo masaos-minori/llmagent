@@ -103,16 +103,16 @@ The Agent (`HttpTransport.call()`) classifies the response status once, and the 
 | Server or upstream failure | other 5xx | `TransportError` (a write on 502, 503, or 504 is not retried) | failure |
 | Truncated response | 200 | `is_error=false`; content is provided | `record_success` |
 
-The result fields the Agent reads from a response are `output`, `is_error`, `request_id`, `error_type` (`tool`, `transport`, `routing`, or empty on success), `execution_mode`, `side_effect_applied`, and `dedup_state` (`ToolCallResult`, `scripts/shared/transport_dto.py`). `routing` marks a failure before any transport call. Per-server status mappings live in the server documents.
+The result fields the Agent reads from a response are `output`, `is_error`, `request_id`, `error_type` (`tool`, `transport`, `routing`, or empty on success), `execution_mode`, `side_effect_applied`, `dedup_state`, and `write_outcome` (`ToolCallResult`, `scripts/shared/transport_dto.py`). `routing` marks a failure before any transport call. Per-server status mappings live in the server documents.
 
 ### Write outcomes
 
-`scripts/shared/write_outcome.py` defines the write-outcome vocabulary. It is not a field of `ToolCallResult`: it reaches the Agent as an HTTP status and as the result text and audit `error_type` of the call.
+`scripts/shared/write_outcome.py` defines the write-outcome vocabulary. The outcome is a typed optional field, not display text: it is carried on the control response (`CallToolResponse`), parsed and retained on the transport DTO (`ToolCallResult`) with values outside the vocabulary rejected at the parser boundary, and recorded as event data on the `ToolExecEvent` audit record. `ToolLoopGuard.check_retry` treats `NO_AUTO_RETRY_OUTCOMES` members as never eligible for automatic retry, regardless of the declared `RetryPolicy`. An empty value means no outcome was classified.
 
 | Outcome | Meaning | Retry |
 |---|---|---|
 | `outcome_unknown` | the write may have been applied; github-mcp reports it as HTTP 504 with `outcome` in the body, which the Agent never retries for a write | never automatic |
-| `applied_audit_failed` | the write was applied and its completion audit record could not be written; the result text states that the write was applied | never automatic; resolved by an operator |
+| `applied_audit_failed` | the write was applied and its completion audit record could not be written; delivered as the structured field, from which the formatter renders the warning | never automatic; resolved by an operator |
 | `confirmed-not-applied` | defined as a proof that the write did not land; git-mcp currently attaches it to a Stage 7 postcondition failure, which does not prove that (see [mcp_04_05](./mcp_04_05_git.md#postcondition-verification-implemented)) | replay only after the repository state is checked |
 
 `execution_mode` and `side_effect_applied` distinguish a preview (`preview`, nothing applied), an applied call, and a no-op (`no_op`, for example a refused call): a preview never reports `side_effect_applied`.

@@ -138,6 +138,7 @@ class TestCallToolEndpoint:
             "dedup_state": "",
             "execution_mode": "applied",
             "side_effect_applied": True,
+            "write_outcome": "",
         }
         handler.assert_awaited_once_with({"command": "echo hi"})
 

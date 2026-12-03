@@ -12,6 +12,7 @@ from mcp_servers.file.delete_models import (
     DeleteDirectoryResponse,
     DeleteFileResponse,
 )
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 
 class TestFormatFileResult:
@@ -84,3 +85,49 @@ class TestFormatDirectoryResult:
 
         assert formatted == "Directory deleted: /tmp/dir"
         assert "files=3" not in formatted
+
+
+class TestAuditFailureWarningFromStructuredField:
+    """filemcp003 REQ-005: the warning is derived from `write_outcome`, not from
+    display text. A response that carries the display spelling but no classified
+    outcome must still render as a plain success."""
+
+    def test_file_warning_from_structured_outcome(self):
+        result = DeleteFileResponse(
+            path="/tmp/a.txt", deleted=True, write_outcome=APPLIED_AUDIT_FAILED
+        )
+
+        formatted = DeleteFileFormatter.format_file_result(result)
+
+        assert formatted == (
+            "Deleted: /tmp/a.txt "
+            "(applied_audit_failed: audit record not written; do not retry)"
+        )
+
+    def test_directory_warning_from_structured_outcome(self):
+        result = DeleteDirectoryResponse(
+            path="/tmp/dir", deleted=True, write_outcome=APPLIED_AUDIT_FAILED
+        )
+
+        formatted = DeleteFileFormatter.format_directory_result(result)
+
+        assert formatted == (
+            "Directory deleted: /tmp/dir "
+            "(applied_audit_failed: audit record not written; do not retry)"
+        )
+
+    def test_display_text_alone_does_not_trigger_the_warning(self):
+        result = DeleteFileResponse(
+            path="/tmp/a.txt", deleted=True, file_info=APPLIED_AUDIT_FAILED
+        )
+
+        assert DeleteFileFormatter.format_file_result(result) == "Deleted: /tmp/a.txt"
+
+    def test_display_text_alone_does_not_trigger_the_directory_warning(self):
+        result = DeleteDirectoryResponse(
+            path="/tmp/dir", deleted=True, dir_info=APPLIED_AUDIT_FAILED
+        )
+
+        assert DeleteFileFormatter.format_directory_result(result) == (
+            "Directory deleted: /tmp/dir"
+        )

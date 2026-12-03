@@ -6,13 +6,17 @@ Unit tests for DeleteFileService dry_run paths (delete_file, delete_directory).
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
+from mcp_servers.dispatch import _duplicate_cache, _to_call_tool_response, dispatch_tool
+from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.file.delete_models import (
     DeleteDirectoryRequest,
     DeleteFileRequest,
 )
 from mcp_servers.file.delete_service import DeleteFileService
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 
 @pytest.fixture()
@@ -190,9 +194,12 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("data", encoding="utf-8")
-        result = await service.fmt_delete_file({"path": str(target), "dry_run": True})
-        assert "Dry-run" in result
-        assert str(target) in result
+        text, outcome = await service.fmt_delete_file(
+            {"path": str(target), "dry_run": True}
+        )
+        assert "Dry-run" in text
+        assert str(target) in text
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_delete_directory_dry_run(
@@ -200,9 +207,145 @@ class TestFmtHandlersDryRun:
     ) -> None:
         d = tmp_path / "dir"
         d.mkdir()
-        result = await service.fmt_delete_directory({"path": str(d), "dry_run": True})
-        assert "Dry-run" in result
-        assert str(d) in result
+        text, outcome = await service.fmt_delete_directory(
+            {"path": str(d), "dry_run": True}
+        )
+        assert "Dry-run" in text
+        assert str(d) in text
+        assert outcome == ""
+
+
+# ── write_outcome end to end (filemcp003 AC-1, AC-4) ──────────────────────────
+
+
+def _open_that_fails_on_call(n: int, exc: OSError):
+    """Return an open() replacement that raises `exc` on its n-th call, so the
+    intent audit lands and only the completion audit fails."""
+    import builtins
+
+    real_open = builtins.open
+    state = {"n": 0}
+
+    def fake_open(*args, **kwargs):
+        state["n"] += 1
+        if state["n"] == n:
+            raise exc
+        return real_open(*args, **kwargs)
+
+    return fake_open
+
+
+def _ctx(key: str) -> ExecutionContext:
+    """The context an applied side-effecting call needs: the key."""
+    return ExecutionContext(
+        request_id="",
+        session_id="",
+        idempotency_key=key,
+        execution_mode="applied",
+    )
+
+
+class TestResponseWriteOutcomeEndToEnd:
+    """Pins the service-to-control-response propagation for both delete tools."""
+
+    @pytest.fixture(autouse=True)
+    def _isolated_overlay(self, monkeypatch: pytest.MonkeyPatch):
+        """Run on the degraded overlay path with the declared retry policies the
+        delete tools carry, so a keyed applied call dispatches."""
+        import mcp_servers.dispatch as dispatch_mod
+
+        _duplicate_cache.clear()
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", None)
+        monkeypatch.setattr(dispatch_mod, "_dedup_config", None)
+        monkeypatch.setattr(dispatch_mod, "_dedup_disabled", True)
+        monkeypatch.setattr(
+            dispatch_mod,
+            "_tool_retry_policies",
+            {
+                "delete_file": "same_logical_call_only",
+                "delete_directory": "same_logical_call_only",
+            },
+        )
+        yield
+        _duplicate_cache.clear()
+
+    @pytest.mark.asyncio
+    async def test_file_audit_failure_reaches_control_response(
+        self, service: DeleteFileService, tmp_path: Path
+    ) -> None:
+        target = tmp_path / "f.txt"
+        target.write_text("data", encoding="utf-8")
+        exc = OSError(28, "No space left on device")
+        with patch("builtins.open", side_effect=_open_that_fails_on_call(2, exc)):
+            result = await dispatch_tool(
+                service.get_dispatch_table(),
+                "delete_file",
+                {"path": str(target)},
+                _ctx("e2e-file-fail"),
+            )
+
+        assert not result.is_error
+        assert not target.exists()
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
+        response = _to_call_tool_response(result)
+        assert response.write_outcome == APPLIED_AUDIT_FAILED
+        assert APPLIED_AUDIT_FAILED in response.result
+
+    @pytest.mark.asyncio
+    async def test_directory_audit_failure_reaches_control_response(
+        self, service: DeleteFileService, tmp_path: Path
+    ) -> None:
+        d = tmp_path / "dir"
+        d.mkdir()
+        exc = OSError(30, "Read-only file system")
+        with patch("builtins.open", side_effect=_open_that_fails_on_call(2, exc)):
+            result = await dispatch_tool(
+                service.get_dispatch_table(),
+                "delete_directory",
+                {"path": str(d), "recursive": True},
+                _ctx("e2e-dir-fail"),
+            )
+
+        assert not result.is_error
+        assert not d.exists()
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
+        response = _to_call_tool_response(result)
+        assert response.write_outcome == APPLIED_AUDIT_FAILED
+        assert APPLIED_AUDIT_FAILED in response.result
+
+    @pytest.mark.asyncio
+    async def test_normal_success_shows_empty_default(
+        self, service: DeleteFileService, tmp_path: Path
+    ) -> None:
+        target = tmp_path / "ok.txt"
+        target.write_text("data", encoding="utf-8")
+        result = await dispatch_tool(
+            service.get_dispatch_table(),
+            "delete_file",
+            {"path": str(target)},
+            _ctx("e2e-file-ok"),
+        )
+
+        assert not result.is_error
+        assert result.write_outcome == ""  # AC-4: no classified outcome
+        assert _to_call_tool_response(result).write_outcome == ""
+
+    @pytest.mark.asyncio
+    async def test_normal_directory_success_shows_empty_default(
+        self, service: DeleteFileService, tmp_path: Path
+    ) -> None:
+        d = tmp_path / "okdir"
+        d.mkdir()
+        result = await dispatch_tool(
+            service.get_dispatch_table(),
+            "delete_directory",
+            {"path": str(d), "recursive": True},
+            _ctx("e2e-dir-ok"),
+        )
+
+        assert not result.is_error
+        assert result.write_outcome == ""
+        assert _to_call_tool_response(result).write_outcome == ""
 
 
 # ── path allowlist security ───────────────────────────────────────────────────

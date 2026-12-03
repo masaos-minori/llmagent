@@ -43,6 +43,7 @@ Import `NO_AUTO_RETRY_OUTCOMES` from `scripts/shared/write_outcome.py` (agent ->
 ### Details
 
 - The outcome value reaches this point through `ToolCallResult` (document 02).
+- Verification correction (2026-12-03 recheck): line 438 and the failed-call-set-only lookup match the current source, but `check_retry(failed_calls, message)` receives no result, so the outcome cannot be read there directly. The table-conformant shape is a guard-side record in this file (for example a per-turn set of call keys) populated from the runner through `record_tool_result`/`observe_availability` or a new guard method, keyed by the same canonical key as `failed_calls` (`_canonical_key`, lines 307-317, which matches `tool_hash_key`). Changing `check_retry`/`check_all` signatures would require `scripts/agent/llm_turn_runner.py:138-143`, which is not a target file.
 
 ### Companion test files
 - `tests/agent/test_tool_loop_guard.py` (row 21)
@@ -66,10 +67,10 @@ Import `NO_AUTO_RETRY_OUTCOMES` from `scripts/shared/write_outcome.py` (agent ->
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion test (row 21) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: record_no_auto_retry and the keyed set added; check_retry reads them before the failed-call set with NO_AUTO_RETRY_HINT (route user-confirmed 2026-12-03) |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Executed: 5 pins added in tests/agent/test_tool_loop_guard.py (companion row 21) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

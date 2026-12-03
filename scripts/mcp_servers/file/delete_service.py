@@ -33,6 +33,7 @@ from shared.security.result_dto import (
 )
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
+from mcp_servers.dispatch import HandlerResult
 from mcp_servers.file.common import (
     FileAuthorizationError,
     FileSecurityMixin,
@@ -177,7 +178,10 @@ class DeleteFileService(FileSecurityMixin):
             "delete_file", str(target), before_state, "absent"
         ):
             return DeleteFileResponse(
-                path=str(target), deleted=True, file_info=APPLIED_AUDIT_FAILED
+                path=str(target),
+                deleted=True,
+                file_info=APPLIED_AUDIT_FAILED,
+                write_outcome=APPLIED_AUDIT_FAILED,
             )
         return DeleteFileResponse(path=str(target), deleted=True, file_info="")
 
@@ -277,14 +281,21 @@ class DeleteFileService(FileSecurityMixin):
             "delete_directory", str(target), before_state, "absent"
         ):
             return DeleteDirectoryResponse(
-                path=str(target), deleted=True, dir_info=APPLIED_AUDIT_FAILED
+                path=str(target),
+                deleted=True,
+                dir_info=APPLIED_AUDIT_FAILED,
+                write_outcome=APPLIED_AUDIT_FAILED,
             )
         return DeleteDirectoryResponse(path=str(target), deleted=True, dir_info="")
 
     # ── Dispatch handlers: format service results as plain text for the LLM ──
 
-    async def fmt_delete_file(self, args: ToolArgs) -> str:
-        """Delete a single file and format the result as plain text."""
+    async def fmt_delete_file(self, args: ToolArgs) -> HandlerResult:
+        """Delete a single file and format the result as text plus the write outcome.
+
+        The pair is the handler return contract the dispatcher normalizes; no
+        classified outcome means the empty member.
+        """
         result = await asyncio.to_thread(
             lambda: self.delete_file(
                 DeleteFileRequest(
@@ -294,10 +305,10 @@ class DeleteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = DeleteFileFormatter.format_file_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
-    async def fmt_delete_directory(self, args: ToolArgs) -> str:
-        """Delete a directory recursively and format the result as plain text."""
+    async def fmt_delete_directory(self, args: ToolArgs) -> HandlerResult:
+        """Delete a directory recursively and format the result as text plus outcome."""
         result = await asyncio.to_thread(
             lambda: self.delete_directory(
                 DeleteDirectoryRequest(
@@ -308,11 +319,11 @@ class DeleteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = DeleteFileFormatter.format_directory_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
     def get_dispatch_table(
         self,
-    ) -> dict[str, Callable[[ToolArgs], Awaitable[str]]]:
+    ) -> dict[str, Callable[[ToolArgs], Awaitable[HandlerResult]]]:
         """Build and return the MCP tool dispatch table keyed by tool name."""
         return {
             "delete_file": self.fmt_delete_file,

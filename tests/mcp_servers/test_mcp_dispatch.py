@@ -13,14 +13,17 @@ import pytest
 from mcp_servers.dispatch import (
     _IDEMPOTENCY_CACHE_MAX_ENTRIES,
     _IDEMPOTENCY_CACHE_TTL_SECONDS,
+    HandlerResult,
     _duplicate_cache,
     _is_side_effecting,
+    _to_call_tool_response,
     dispatch_tool,
 )
 from mcp_servers.execution_context import ExecutionContext
 from shared.execution_mode import ExecutionMode
 from shared.mcp_dedup import DedupStoreError
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 
 def _ctx(key: str = "", mode: ExecutionMode = "applied") -> ExecutionContext:
@@ -131,6 +134,104 @@ class TestDispatchTool:
 
         with pytest.raises(FakeHTTPException):
             await dispatch_tool({"tool": handler}, "tool", {})
+
+
+class TestWriteOutcomeNormalization:
+    """filemcp003 REQ-001 (rows 26, 28): `dispatch_tool` normalizes the handler
+    return value, and `_to_call_tool_response` maps the outcome to the control
+    response. Plain text keeps the empty default (AC-4)."""
+
+    @pytest.fixture(autouse=True)
+    def _isolated_overlay(self, monkeypatch: Any) -> Iterator[None]:
+        """Run on the degraded overlay path so the fixed keys stay isolated."""
+        import mcp_servers.dispatch as dispatch_mod
+
+        _duplicate_cache.clear()
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", None)
+        monkeypatch.setattr(dispatch_mod, "_dedup_config", None)
+        monkeypatch.setattr(dispatch_mod, "_dedup_disabled", True)
+        monkeypatch.setattr(
+            dispatch_mod,
+            "_tool_retry_policies",
+            {"delete_file": "same_logical_call_only"},
+        )
+        yield
+        _duplicate_cache.clear()
+
+    @pytest.mark.asyncio
+    async def test_pair_handler_carries_the_outcome(self) -> None:
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return "deleted", APPLIED_AUDIT_FAILED
+
+        r = await dispatch_tool(
+            {"delete_file": handler},
+            "delete_file",
+            {"p": "/tmp/x"},
+            context=_ctx("k-normalize"),
+        )
+        assert not r.is_error
+        assert r.output == "deleted"
+        assert r.write_outcome == APPLIED_AUDIT_FAILED
+        resp = _to_call_tool_response(r)
+        assert resp.result == "deleted"
+        assert resp.write_outcome == APPLIED_AUDIT_FAILED
+
+    @pytest.mark.asyncio
+    async def test_plain_text_handler_keeps_the_empty_default(self) -> None:
+        async def handler(args: dict) -> str:
+            return "deleted"
+
+        r = await dispatch_tool(
+            {"delete_file": handler},
+            "delete_file",
+            {"p": "/tmp/y"},
+            context=_ctx("k-plain"),
+        )
+        assert r.output == "deleted"
+        assert r.write_outcome == ""
+        assert _to_call_tool_response(r).write_outcome == ""
+
+    @pytest.mark.asyncio
+    async def test_pair_handler_on_the_preview_branch(self) -> None:
+        """The preview branch normalizes the same pair shape."""
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return "preview", APPLIED_AUDIT_FAILED
+
+        r = await dispatch_tool(
+            {"delete_file": handler},
+            "delete_file",
+            {"p": "/tmp/z"},
+            context=_ctx("k-preview", "preview"),
+        )
+        assert r.execution_mode == "preview"
+        assert r.output == "preview"
+        assert r.write_outcome == APPLIED_AUDIT_FAILED
+
+    @pytest.mark.asyncio
+    async def test_degraded_replay_keeps_the_outcome(self) -> None:
+        """The overlay cache stores the whole DispatchResult, so a replayed
+        result still carries the outcome (row 28 detail)."""
+
+        calls: list[int] = []
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            calls.append(1)
+            return "deleted", APPLIED_AUDIT_FAILED
+
+        table = {"delete_file": handler}
+        first = await dispatch_tool(
+            table, "delete_file", {"p": "/tmp/w"}, context=_ctx("k-overlay")
+        )
+        second = await dispatch_tool(
+            table, "delete_file", {"p": "/tmp/w"}, context=_ctx("k-overlay")
+        )
+        assert first.write_outcome == APPLIED_AUDIT_FAILED
+        # Served from the overlay: the handler ran once, and the cached result
+        # keeps both the dedup state and the outcome.
+        assert calls == [1]
+        assert second.dedup_state == first.dedup_state
+        assert second.write_outcome == APPLIED_AUDIT_FAILED
 
 
 class TestDispatchIdempotencyCache:

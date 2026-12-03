@@ -42,6 +42,7 @@ Extend the existing writer fixtures; keep current records without an outcome at 
 ### Details
 
 - Covers Plan rows 8, 9, 10; no source-file modification.
+- Verification correction (2026-12-03 recheck): the writer fixtures match the current source. Add `write_outcome` to the exact payload key set asserted at `tests/agent/test_tool_audit.py:393-410` (`assert set(payload) == expected | {"execution_snapshot_json"}`), otherwise the new field breaks the shape pin. Also check `tests/agent/test_audit_log_format.py:571-615`, which pins the documented record shape.
 
 ## Validation plan
 
@@ -60,8 +61,8 @@ Extend the existing writer fixtures; keep current records without an outcome at 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: exact key-set pin updated with write_outcome; test_audit_log_format:571-615 pins values only, no change needed; 2 end-to-end pins added through the bridge |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

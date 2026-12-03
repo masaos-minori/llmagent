@@ -355,6 +355,7 @@ class TestCallToolEndpoint:
             "dedup_state": "",
             "execution_mode": "applied",
             "side_effect_applied": False,
+            "write_outcome": "",
         }
         handler.assert_awaited_once_with({"owner": "acme", "repo": "widgets"})
 
@@ -384,6 +385,7 @@ class TestCallToolEndpoint:
             "dedup_state": "",
             "execution_mode": "applied",
             "side_effect_applied": False,
+            "write_outcome": "",
         }
 
     def test_call_tool_reports_the_structured_metadata(

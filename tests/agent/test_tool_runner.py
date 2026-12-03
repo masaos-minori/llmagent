@@ -39,6 +39,7 @@ from agent.tool_runner import (
     _execute_with_dag,
     _finalize_state,
     _record_pending_state,
+    _update_stats_for_result,
     execute_all_tool_calls,
     execute_one_tool_call,
 )
@@ -47,6 +48,7 @@ from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS, READ_TOOLS
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 from tests.agent._config_test_defaults import (
     ALL_TOOL_NAMES,
@@ -792,6 +794,70 @@ def _approve_all() -> Any:
 
 def _ok(output: str = "result") -> ToolCallResult:
     return ToolCallResult(output=output, is_error=False, request_id="r", server_key="")
+
+
+class TestExecuteOneToolCallRetainsOutcome:
+    """filemcp003 REQ-006 / AC-2: result handling retains the classified outcome
+    for the guard, and an applied call with a failed completion audit is not
+    classified as an ordinary retryable failure."""
+
+    @staticmethod
+    def _result(write_outcome: str) -> ToolCallResult:
+        return ToolCallResult(
+            output="Deleted: a.txt",
+            is_error=False,
+            request_id="r",
+            server_key="",
+            dispatch_stage="response",
+            write_outcome=write_outcome,  # type: ignore[arg-type]
+        )
+
+    @pytest.mark.asyncio
+    async def test_audit_failure_outcome_is_retained_for_the_guard(self) -> None:
+        ctx = _make_ctx()
+        ctx.diagnostics = None
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=self._result(APPLIED_AUDIT_FAILED)
+        )
+        guard = ToolLoopGuard(ctx)
+
+        await execute_one_tool_call(ctx, _pc("delete_file", {}), guard=guard)
+
+        assert tool_hash_key("delete_file", {}) in guard._no_auto_retry_keys
+
+    @pytest.mark.asyncio
+    async def test_audit_failure_call_stays_completed_and_not_failed(self) -> None:
+        """AC-2: classification and failure stats read is_error only, so the applied
+        audit-failure call finalizes as completed and adds no failed key."""
+        ctx = _make_ctx()
+        ctx.diagnostics = None
+        recorder = MagicMock()
+        ctx.workflow.tool_call_recorder = recorder
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=self._result(APPLIED_AUDIT_FAILED)
+        )
+        guard = ToolLoopGuard(ctx)
+        failed_keys: set[str] = set()
+
+        tc_id, name, args, _text, is_error, _llm = await execute_one_tool_call(
+            ctx, _pc("delete_file", {}, call_id="c1"), guard=guard, state_key="c1"
+        )
+        _update_stats_for_result(ctx, name, args, is_error, failed_keys)
+
+        recorder.finalize_tool_call.assert_called_with("c1", "completed")
+        assert failed_keys == set()
+
+    @pytest.mark.asyncio
+    async def test_no_classified_outcome_records_nothing(self) -> None:
+        """AC-4: a result without an outcome keeps current guard behavior."""
+        ctx = _make_ctx()
+        ctx.diagnostics = None
+        ctx.services_required.tools.execute = AsyncMock(return_value=self._result(""))
+        guard = ToolLoopGuard(ctx)
+
+        await execute_one_tool_call(ctx, _pc("delete_file", {}), guard=guard)
+
+        assert guard._no_auto_retry_keys == set()
 
 
 class TestBatchFailureTotality:

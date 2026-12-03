@@ -47,6 +47,7 @@ Replace the statement that the write outcome is not a `ToolCallResult` field; re
 ### Details
 
 - The formatter display text remains secondary; the document should not describe display text as the authoritative source after this change.
+- Verification correction (2026-12-03 recheck): the Write outcomes section is lines 108-116 (header 108, the "not a field of `ToolCallResult`" sentence 110, table 112-116). The plan evidence `lines 106-115` covers that range plus the field list at line 106, which names the result fields the Agent reads (`output`, `is_error`, `request_id`, `error_type`, `execution_mode`, `side_effect_applied`, `dedup_state`); it must also name `write_outcome`, otherwise the document still contradicts the field contract.
 
 ## Validation plan
 
@@ -65,8 +66,8 @@ Replace the statement that the write outcome is not a `ToolCallResult` field; re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: the not-a-field statement replaced with the field contract; table delivery wording updated to structured field; Agent-reads field list gained write_outcome; check_retry enforcement recorded |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

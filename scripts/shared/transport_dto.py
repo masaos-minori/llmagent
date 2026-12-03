@@ -6,6 +6,7 @@ from typing import Literal
 
 from shared.execution_mode import ExecutionMode
 from shared.mcp_health import McpServerHealthState
+from shared.write_outcome import WriteOutcome
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,9 @@ class ToolCallResult:
         False  # True when the server ran the handler and the tool is side-effecting
     )
     dedup_state: str = ""  # dispatcher dedup branch as reported by the server; "" when no branch applies
+    write_outcome: WriteOutcome | Literal[""] = (
+        ""  # closed write-outcome vocabulary; "" when no outcome was classified
+    )
 
     @classmethod
     def from_transport(
@@ -88,6 +92,7 @@ class ToolCallResult:
         execution_mode: str = "",
         side_effect_applied: bool = False,
         dedup_state: str = "",
+        write_outcome: WriteOutcome | Literal[""] = "",
     ) -> "ToolCallResult":
         """Build a ToolCallResult from a successful transport response.
 
@@ -97,6 +102,8 @@ class ToolCallResult:
         The result metadata is carried through unchanged; absent means the
         server reported nothing. ``dedup_state`` carries the dispatcher dedup
         branch as reported by the server, "" when no branch applies.
+        ``write_outcome`` carries the closed write-outcome vocabulary as
+        reported by the server, "" when no outcome was classified.
         """
         return cls(
             output=output,
@@ -108,6 +115,7 @@ class ToolCallResult:
             execution_mode=execution_mode,
             side_effect_applied=side_effect_applied,
             dedup_state=dedup_state,
+            write_outcome=write_outcome,
         )
 
 

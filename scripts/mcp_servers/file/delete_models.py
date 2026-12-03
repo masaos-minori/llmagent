@@ -11,11 +11,12 @@ from __future__ import annotations
 import dataclasses
 import logging
 import os
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_typed
+from shared.write_outcome import WriteOutcome
 
 from mcp_servers.request_contract import StrictRequestModel
 
@@ -87,6 +88,13 @@ class DeleteFileResponse(BaseModel):
     path: str
     deleted: bool
     file_info: str = ""
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )
 
 
 class DeleteDirectoryRequest(PathMixin, StrictRequestModel):
@@ -110,3 +118,10 @@ class DeleteDirectoryResponse(BaseModel):
     path: str
     deleted: bool
     dir_info: str = ""
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )

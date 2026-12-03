@@ -11,10 +11,11 @@ import dataclasses
 import logging
 import time
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from shared.execution_snapshot import build_execution_snapshot, snapshot_json
 from shared.json_utils import dumps as _json_dumps
+from shared.write_outcome import WriteOutcome
 
 from agent.shared.models import ToolApprovalEvent, ToolExecEvent
 from agent.tool_enums import ApprovalDecisionType, OperationType, RiskLevel
@@ -222,12 +223,17 @@ def audit_tool_exec(
     idempotency_key: str = "",
     task_linkage: str = "",
     dedup_state: str = "",
+    write_outcome: WriteOutcome | Literal[""] = "",
 ) -> None:
     """Write a tool_exec event with mcp_request_id to the audit log.
 
     Every record carries ``execution_snapshot_json`` (canonical JSON of the
     deployment fingerprint captured at call time, toolexec001);
     ``dedup_state`` is serialized only when non-empty (dispatcher dedup outcome, empty for non-dispatch-originated or freshly executed calls).
+
+    ``write_outcome`` is an event field (filemcp003 REQ-007), not a payload-only
+    addition: it is serialized with the event, so the record's key set gains it,
+    and the empty value means no outcome was classified (AC-4).
 
     ``task_linkage`` is populated from the workflow context
     (``ctx.workflow.current_task_id``) when the caller supplies an empty value;
@@ -290,6 +296,7 @@ def audit_tool_exec(
         ts=time.time(),
         source=source if source else "agent",
         error_type=error_type,
+        write_outcome=write_outcome,
         workflow_id=workflow_id,
         session_id=str(ctx.session.session_id) if ctx.session.session_id else "",
         idempotency_key=idempotency_key,

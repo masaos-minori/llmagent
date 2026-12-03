@@ -69,10 +69,10 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 ### Response
 
 ```json
-{"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true}
+{"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true, "write_outcome": ""}
 ```
 
-`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, and the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`. A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the `error_type` vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
+`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`, plus the optional `write_outcome` field carrying the closed-vocabulary write outcome (empty default when no outcome was classified; vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#write-outcomes)). A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the `error_type` vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 
 ### Idempotency Key for Side-Effecting Calls
 
@@ -82,7 +82,7 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 
 ## Request and Response Models
 
-`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`result`, `is_error`) are shared by all MCP servers so that the request/response structure is identical across servers. Definitions: `scripts/mcp_servers/models.py`.
+`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`result`, `is_error`, and the optional `write_outcome`) are shared by all MCP servers so that the request/response structure is identical across servers. Definitions: `scripts/mcp_servers/models.py`.
 
 ---
 

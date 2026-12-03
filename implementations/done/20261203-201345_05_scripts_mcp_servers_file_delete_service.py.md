@@ -44,7 +44,9 @@ Set the structured outcome on the delete response models when the completion aud
 - Do not change the fail-closed intent-audit behavior.
 
 ### Details
-- The pair contract with the dispatcher is implemented in documents 06 and 28; this document changes only the service module.
+- The pair contract with the dispatcher is implemented in documents 26 and 28; this document changes the service module only: the response field, the two handler bodies, and the dispatch-table annotation.
+- Verification correction (2026-12-03 recheck): the producer sites 180 and 280 match the current source. Carrier decision resolved (user-confirmed 2026-12-03): the text-plus-outcome pair is formed here, so the dispatch-table handler annotation `Callable[[ToolArgs], Awaitable[str]]` (`get_dispatch_table`) and the handler bodies (`fmt_delete_file`, `fmt_delete_directory`) change in this file and document 06 executes as a no-op.
+- Blast radius of the handler return-type change: 4 pins in `tests/mcp_servers/file/test_delete_service.py` and 2 in `tests/mcp_servers/file/test_file_delete_mcp_service.py` assert plain-text handler returns and must unpack the pair (documents 13 and 14).
 
 ## Validation plan
 
@@ -64,10 +66,10 @@ Set the structured outcome on the delete response models when the completion aud
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Pins live in document 13 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 25 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-214202 | 20261203-214202 | Carrier decision resolved (user-confirmed 2026-12-03): the pair is formed here; producer sites 180/280 verified, handler bodies and the dispatch-table annotation changed |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Pins live in document 13; targeted tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 | ruff/format, mypy, lint-imports, bandit and run_validation_gates pass; full suite at end of batch |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

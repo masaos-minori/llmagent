@@ -64,8 +64,8 @@ State that the File delete formatter warning derives from the structured outcome
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: warning stated as derived from the structured write_outcome field; display text secondary and never parsed; filemcp002-consistent wording kept |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

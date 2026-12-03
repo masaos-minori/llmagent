@@ -3,9 +3,9 @@
 The two tool-result write paths, the tool_exec audit line and the transport_failure
 diagnostic record, live here so the runner keeps only the call wiring.
 
-The bridge passes the dispatcher dedup state and the logical call id through,
-so the audit line, the state row, and the diagnostics record share one call
-identity.
+The bridge passes the dispatcher dedup state, the classified write outcome, and the
+logical call id through, so the audit line, the state row, and the diagnostics record
+share one call identity.
 """
 
 from __future__ import annotations
@@ -30,8 +30,9 @@ def record_tool_exec(
 ) -> None:
     """Write the tool_exec audit line for one executed call.
 
-    ``dedup_state`` and the logical call id ride on the result and the
-    preparation-time identity; the writers populate the event ids from context.
+    ``dedup_state``, ``write_outcome``, and the logical call id ride on the
+    result and the preparation-time identity; the writers populate the event ids
+    from context.
     """
     audit_tool_exec(
         ctx,
@@ -43,6 +44,7 @@ def record_tool_exec(
         source=result.source,
         idempotency_key=call_id,
         dedup_state=result.dedup_state,
+        write_outcome=result.write_outcome,
     )
 
 

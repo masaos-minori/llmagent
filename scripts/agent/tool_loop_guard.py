@@ -11,7 +11,7 @@ import hashlib
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import orjson
 from shared.json_utils import (
@@ -23,6 +23,7 @@ from shared.json_utils import (
 from shared.tool_executor_helpers import tool_hash_key
 from shared.transport_dto import ToolCallResult
 from shared.types import LLMMessage, ToolCallFunction
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES, WriteOutcome
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -43,6 +44,11 @@ DEDUP_HINT = (
 RETRY_HINT = (
     "[System] A tool call that previously failed is being retried with the same arguments."
     " Stop retrying and provide your best answer with the information already available."
+)
+
+NO_AUTO_RETRY_HINT = (
+    "[System] A tool call whose write outcome must be resolved by a human is being"
+    " repeated with the same arguments. Stop retrying and report the outcome instead."
 )
 
 CYCLE_HINT = (
@@ -118,6 +124,9 @@ class ToolLoopGuard:
                 pass
         self._empty_result_counts: dict[str, int] = {}
         self._unavailable_counts: dict[str, int] = {}
+        # Call keys whose classified outcome forbids automatic retry
+        # (filemcp003 REQ-008), populated by record_no_auto_retry.
+        self._no_auto_retry_keys: set[str] = set()
 
     def report_effective_state(self) -> str:
         """Return a concise summary of the effective on/off state of both guards.
@@ -301,6 +310,26 @@ class ToolLoopGuard:
         )
         return f"Repeated unavailability from server '{server_key}' detected."
 
+    # ── No-auto-retry outcome record (filemcp003 REQ-008) ────────────────────
+
+    def record_no_auto_retry(
+        self,
+        tool_name: str,
+        args: dict,
+        outcome: WriteOutcome | Literal[""],
+    ) -> None:
+        """Record that one call ended in a never-auto-retried outcome.
+
+        Keyed by the same canonical key `check_retry` uses, so the outcome
+        override applies to the same (tool, args) pair as the failed-call set.
+        Only members of `NO_AUTO_RETRY_OUTCOMES` are recorded; an outcome outside
+        the set records nothing, so a result with no classified outcome keeps
+        current guard behavior (AC-4). The declared retry policy is not consulted
+        here: the set overrides it at the decision point.
+        """
+        if outcome in NO_AUTO_RETRY_OUTCOMES:
+            self._no_auto_retry_keys.add(tool_hash_key(tool_name, args))
+
     # ── Guard checks ──────────────────────────────────────────────────────────
 
     @staticmethod
@@ -448,11 +477,29 @@ class ToolLoopGuard:
         WorkflowEngine.retry_policy.max_attempts, which governs stage-level
         retries across turns. These are two independent mechanisms at different
         granularities.
+
+        A recorded no-auto-retry outcome is checked before the failed-call set
+        (filemcp003 REQ-008): a call whose outcome is a member of
+        `NO_AUTO_RETRY_OUTCOMES` is never eligible for automatic retry,
+        independent of the declared `RetryPolicy`. The config gate above stays
+        first, so a disabled guard keeps its current behavior (AC-4).
         """
         ctx = self._ctx
         if ctx.cfg.tool.tool_error_retry_max <= 0:
             return None
         for func, key in self._iter_tool_call_keys(message):
+            if key in self._no_auto_retry_keys:
+                name = func.get("name", "<unknown>")
+                logger.warning(
+                    "Retry blocked by no-auto-retry outcome: %r",
+                    name,
+                )
+                self._record_guard_hint(
+                    "retry",
+                    tool_name=name,
+                    hint=NO_AUTO_RETRY_HINT,
+                )
+                return "Tool call with a no-auto-retry outcome is not retried."
             if key in failed_calls:
                 name = func.get("name", "<unknown>")
                 logger.warning("Retry of failed tool call blocked: %r", name)

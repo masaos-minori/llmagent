@@ -11,7 +11,7 @@ Populate `CallToolResponse.write_outcome` from the structured service outcome on
 
 ## Design decisions
 
-- Carrier decision (user-confirmed 2026-12-03): the dispatch-table handler returns a text-plus-outcome pair; `dispatch_tool` normalizes it (document 28) and attaches the outcome to `DispatchResult` (document 26). This document wires the delete handlers to form the pair from the structured service response.
+- Carrier decision (user-confirmed 2026-12-03): the dispatch handler contract accepts plain `str` or a text-plus-outcome pair normalized by `dispatch_tool` (document 28); the pair is formed in the service handlers in `scripts/mcp_servers/file/delete_service.py` (document 05, `fmt_delete_file` / `fmt_delete_directory` + `get_dispatch_table` annotation), so this file needs no code change. Recorded here as an amendment: this procedure is a no-op.
 
 ## Alternatives considered
 
@@ -35,7 +35,7 @@ Populate `CallToolResponse.write_outcome` from the structured service outcome on
 
 ### Procedure
 
-- Wrap the delete dispatch-table handlers so they return the formatter text plus the structured `write_outcome` from the service response (documents 04 and 05).
+- No code change: the pair is formed in the service handlers (document 05), so the outcome reaches the control response through `dispatch_tool` normalization (document 28) and the `DispatchResult` field (document 26). Amendment recorded 2026-12-03 after the carrier decision; this procedure executes as a no-op verification of the existing exit path.
 - Leave the pre-dispatch error-branch responses unchanged (no classified outcome).
 
 ### Method
@@ -44,6 +44,7 @@ Populate `CallToolResponse.write_outcome` from the structured service outcome on
 ### Details
 
 - The audit `outcome` label (`ok`/`rejected` at line 262) is the server audit value, not the write outcome; do not conflate them.
+- Verification correction (2026-12-03 recheck): the lines 223-265 and the `_to_call_tool_response` exit at line 265 match the current source. As written, the pair cannot be formed in this file: `call_tool` only sees the `DispatchResult` produced by `dispatch_tool` from the table entry, and the table handlers return text only. The structured response is visible only inside the service handler (document 05). Either the pair is formed there and this file stays unchanged, or this file would have to call the service methods directly and duplicate handler logic. Decision pending before implementation.
 
 ## Validation plan
 
@@ -63,10 +64,10 @@ Populate `CallToolResponse.write_outcome` from the structured service outcome on
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Pins live in document 14 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 22 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-214202 | 20261203-214202 | No-op amendment: pair formed in document 05, so no change in delete_server.py; exit path verified through dispatch_tool |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Pins live in document 14 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 | No-code-change verification; gates pass on the batch changed-file set |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

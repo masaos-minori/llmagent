@@ -13,6 +13,8 @@ Assert that the outcome is mapped from `DispatchResult` through `_to_call_tool_r
 
 - Pins the dispatch mapping on the success path — the only path through which the delete outcome reaches the control response (`scripts/mcp_servers/dispatch.py:265`).
 
+Verification correction (2026-12-03 recheck): the mapping is `_to_call_tool_response` at `scripts/mcp_servers/dispatch.py:231-239`; line 265 is inside `_degraded_decision` and is not the mapping. The plan row's `265` is the File delete exit, `scripts/mcp_servers/file/delete_server.py:265`, where `_to_call_tool_response` is called. The reference should read `dispatch.py:231-239`.
+
 ## Alternatives considered
 
 - N/A: test-only row.
@@ -63,8 +65,8 @@ Assert that the outcome is mapped from `DispatchResult` through `_to_call_tool_r
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-212019 | 20261203-212019 | Recheck 2026-12-03: mapping reference corrected to dispatch.py:231-239 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

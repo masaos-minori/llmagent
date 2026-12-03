@@ -44,6 +44,7 @@ Follow the existing optional-field pattern in the same class (`dedup_state`, `ex
 ### Details
 - Verified field list at lines 61-83 (`result`, `is_error`, `dedup_state`, `execution_mode`, `side_effect_applied`); append the new field after `side_effect_applied` (line 83).
 - No existing field or default changes.
+- Blast radius at execution (2026-12-03): the exact response-shape pins in `tests/mcp_servers/test_models.py:118-126` and the four server endpoint test files (`test_github_server_endpoints.py` two pins, `test_shell_server_endpoints.py`, `test_rag_pipeline_server_endpoints.py`, `test_cicd_server_endpoints.py`) gained the `write_outcome` key; these files have no plan target row, so the pins were updated as blast radius of this field.
 
 ## Validation plan
 
@@ -63,10 +64,10 @@ Follow the existing optional-field pattern in the same class (`dedup_state`, `ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Covered by document 14 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 22 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-212019 | 20261203-212019 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Executed: document 14 pins plus blast-radius response-shape pins in test_models.py and the four server endpoint test files updated to include write_outcome |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

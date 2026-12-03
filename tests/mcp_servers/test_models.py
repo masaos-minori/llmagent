@@ -123,4 +123,5 @@ class TestCallToolResponse:
             "dedup_state",
             "execution_mode",
             "side_effect_applied",
+            "write_outcome",
         }

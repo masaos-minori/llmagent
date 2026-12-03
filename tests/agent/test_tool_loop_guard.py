@@ -335,6 +335,82 @@ class TestCheckErrorLimit:
         assert guard.check_error_limit(5) is not None
 
 
+class TestCheckRetryNoAutoRetryOutcome:
+    """filemcp003 REQ-008 / AC-3: a NO_AUTO_RETRY_OUTCOMES member blocks automatic
+    retry independent of the declared retry policy."""
+
+    def test_recorded_outcome_blocks_retry_without_the_failed_set(self) -> None:
+        from shared.write_outcome import APPLIED_AUDIT_FAILED
+
+        ctx = _make_ctx()
+        guard = ToolLoopGuard(ctx)
+        guard.record_no_auto_retry("write_file", {}, APPLIED_AUDIT_FAILED)
+
+        result = guard.check_retry(set(), _msg("write_file"))
+
+        assert result is not None
+        assert "no-auto-retry" in result
+
+    def test_outcome_overrides_a_policy_retryable_tool(self) -> None:
+        """A policy-retryable tool still blocks: the set lookup runs regardless
+        of the declared policy, and the call was never recorded as failed."""
+        from shared.write_outcome import OUTCOME_UNKNOWN
+
+        ctx = _make_ctx()
+        guard = ToolLoopGuard(ctx)
+        guard.record_no_auto_retry("write_file", {"path": "a"}, OUTCOME_UNKNOWN)
+        assert (
+            guard.check_retry(
+                set(),
+                {
+                    "tool_calls": [
+                        {
+                            "function": {
+                                "name": "write_file",
+                                "arguments": '{"path":"a"}',
+                            }
+                        }
+                    ]
+                },
+            )
+            is not None
+        )
+
+    def test_outcome_outside_the_set_keeps_current_behavior(self) -> None:
+        """AC-4: a confirmed non-application is safe to replay, so it records nothing."""
+        from shared.write_outcome import CONFIRMED_NOT_APPLIED
+
+        ctx = _make_ctx()
+        guard = ToolLoopGuard(ctx)
+        guard.record_no_auto_retry("write_file", {}, CONFIRMED_NOT_APPLIED)
+
+        assert guard.check_retry(set(), _msg("write_file")) is None
+
+    def test_no_classified_outcome_keeps_current_behavior(self) -> None:
+        ctx = _make_ctx()
+        guard = ToolLoopGuard(ctx)
+        guard.record_no_auto_retry("write_file", {}, "")
+
+        assert guard.check_retry(set(), _msg("write_file")) is None
+
+    def test_blocked_retry_records_the_no_auto_retry_hint(self) -> None:
+        from agent.tool_loop_guard import NO_AUTO_RETRY_HINT
+        from shared.write_outcome import APPLIED_AUDIT_FAILED
+
+        ctx = _make_ctx()
+        ctx.diagnostics = MagicMock()
+        saved = []
+        ctx.diagnostics.save = lambda *a: saved.append(orjson.loads(a[2]))
+        guard = ToolLoopGuard(ctx)
+        guard.record_no_auto_retry("write_file", {}, APPLIED_AUDIT_FAILED)
+
+        assert guard.check_retry(set(), _msg("write_file")) is not None
+        assert any(
+            d.get("guard_type") == "retry" and d.get("hint") == NO_AUTO_RETRY_HINT
+            for d in saved
+        )
+
+
 class TestCanonicalKeyConsistency:
     def test_same_args_different_json_order_produce_same_key(self) -> None:
         """check_dedup and check_retry agree even when JSON key order differs."""

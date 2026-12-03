@@ -43,6 +43,7 @@ Render the audit-failure warning from the structured outcome so display text sta
 ### Details
 
 - Keep the warning wording consistent with the filemcp002-resolved wording; the pending filemcp005 wording finalizes after this plan (Plan Assumptions).
+- Warning wording fixed at implementation (2026-12-03): `Deleted: {path} (applied_audit_failed: audit record not written; do not retry)` and the `Directory deleted:` equivalent, matching the github-mcp precedent (`scripts/mcp_servers/github/github_server.py:267`, "The write was applied; do not retry"). The exact strings are pinned in the companion test (row 15).
 
 ### Companion test files
 - `tests/mcp_servers/file/test_delete_formatter.py` (row 15)
@@ -66,10 +67,10 @@ Render the audit-failure warning from the structured outcome so display text sta
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion test (row 15) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row covered by document 25 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-214202 | 20261203-214202 | Structured-field branch added on the applied path; warning wording recorded in Details |
+| 2 | Add or update tests per Validation plan | Completed | 20261203-221022 | 20261203-221022 | Companion test (row 15) executed in this procedure: 4 pins added (both paths, display-text-alone negative cases) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 | ruff/format, mypy, lint-imports and gates pass; full suite at end of batch |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

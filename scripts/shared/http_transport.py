@@ -4,7 +4,7 @@
 import asyncio
 import dataclasses
 import logging
-from typing import Any, Literal
+from typing import Any, Literal, cast, get_args
 from urllib.parse import quote
 
 import httpx
@@ -15,9 +15,16 @@ from shared.logger import attach_redaction_filter, register_secret
 from shared.mcp_config import McpServerConfig
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
+from shared.write_outcome import WriteOutcome
 
 logger = logging.getLogger(__name__)
 attach_redaction_filter(logger)
+
+
+# Closed write-outcome vocabulary, derived from the shared spelling in
+# shared.write_outcome (single source of truth). Values are the members only;
+# "" means no classified outcome.
+WRITE_OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))
 
 
 # Write/state-mutating tools: reads the shared canonical set in
@@ -137,6 +144,17 @@ class HttpTransport:
             # Tolerant extraction (mcpai007 REQ-002): a non-string value yields
             # "" and never raises or changes error classification.
             dedup_state = ""
+        raw_write_outcome = data.get("write_outcome", "")
+        if not isinstance(raw_write_outcome, str):
+            raise ValueError(
+                f"MCP 'write_outcome' must be str, got "
+                f"{type(raw_write_outcome).__name__}"
+            )
+        if raw_write_outcome and raw_write_outcome not in WRITE_OUTCOME_VALUES:
+            # Protocol error: a value outside the closed vocabulary never becomes
+            # metadata. The value is not echoed into the message.
+            raise ValueError("MCP 'write_outcome' is outside the closed vocabulary")
+        write_outcome = cast(WriteOutcome | Literal[""], raw_write_outcome)
         return ToolCallResult.from_transport(
             output=result_val,
             is_error=is_error_val,
@@ -144,6 +162,7 @@ class HttpTransport:
             execution_mode=execution_mode,
             side_effect_applied=side_effect_applied,
             dedup_state=dedup_state,
+            write_outcome=write_outcome,
         )
 
     _RETRYABLE_STATUS: frozenset[int] = frozenset({429, 502, 503, 504})

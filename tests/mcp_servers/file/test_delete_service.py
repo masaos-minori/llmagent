@@ -236,7 +236,10 @@ class TestAuditFaultInjection:
             )
         assert result.deleted is True
         assert not fpath.exists()
+        # filemcp003 REQ-004: the outcome lands on the typed field, not only on
+        # the display string.
         assert result.file_info == APPLIED_AUDIT_FAILED
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
 
     def test_completion_audit_failure_yields_applied_audit_failed_for_directory(
         self, service: tuple
@@ -257,7 +260,9 @@ class TestAuditFaultInjection:
             )
         assert result.deleted is True
         assert not dpath.exists()
+        # Same rule for the directory path.
         assert result.dir_info == APPLIED_AUDIT_FAILED
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
 
     def test_intent_and_completion_records_are_both_written_on_success(
         self, service: tuple
@@ -614,8 +619,11 @@ class TestDispatchHandlers:
         fpath = tmp_path / "afile.txt"
         fpath.write_text("data")
 
-        result = await svc.fmt_delete_file({"path": str(fpath), "dry_run": False})
-        assert result == f"Deleted: {fpath.resolve()}"
+        text, outcome = await svc.fmt_delete_file(
+            {"path": str(fpath), "dry_run": False}
+        )
+        assert text == f"Deleted: {fpath.resolve()}"
+        assert outcome == ""  # AC-4: normal success carries no classified outcome
         assert not fpath.exists()
 
     async def test_fmt_delete_file_formats_dry_run(self, service: tuple):
@@ -623,8 +631,9 @@ class TestDispatchHandlers:
         fpath = tmp_path / "afile.txt"
         fpath.write_text("data")
 
-        result = await svc.fmt_delete_file({"path": str(fpath), "dry_run": True})
-        assert result.startswith(f"Dry-run: {fpath.resolve()}")
+        text, outcome = await svc.fmt_delete_file({"path": str(fpath), "dry_run": True})
+        assert text.startswith(f"Dry-run: {fpath.resolve()}")
+        assert outcome == ""
         assert fpath.exists()
 
     async def test_fmt_delete_directory_formats_success(self, service: tuple):
@@ -632,10 +641,11 @@ class TestDispatchHandlers:
         dpath = tmp_path / "adir"
         dpath.mkdir()
 
-        result = await svc.fmt_delete_directory(
+        text, outcome = await svc.fmt_delete_directory(
             {"path": str(dpath), "recursive": False, "dry_run": False}
         )
-        assert result == f"Directory deleted: {dpath.resolve()}"
+        assert text == f"Directory deleted: {dpath.resolve()}"
+        assert outcome == ""
         assert not dpath.exists()
 
     async def test_fmt_delete_directory_formats_dry_run(self, service: tuple):
@@ -643,10 +653,11 @@ class TestDispatchHandlers:
         dpath = tmp_path / "adir"
         dpath.mkdir()
 
-        result = await svc.fmt_delete_directory(
+        text, outcome = await svc.fmt_delete_directory(
             {"path": str(dpath), "recursive": False, "dry_run": True}
         )
-        assert result.startswith(f"Dry-run: {dpath.resolve()}")
+        assert text.startswith(f"Dry-run: {dpath.resolve()}")
+        assert outcome == ""
         assert dpath.exists()
 
 

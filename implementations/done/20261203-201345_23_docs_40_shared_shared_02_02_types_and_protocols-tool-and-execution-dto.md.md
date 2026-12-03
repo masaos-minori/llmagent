@@ -44,6 +44,7 @@ Add the outcome field to the `ToolCallResult` description so the documented tran
 ### Details
 
 - Also document that `from_transport` accepts the field (the parser in document 03 passes it through).
+- Verification correction (2026-12-03 recheck): section 6a is a prose paragraph at lines 24-28, not a field list; the plan's `lines 24-40` evidence spans the following sections. Add the field to the 6a paragraph (and to the `from_transport` note), keeping the prose style of that section.
 
 ## Validation plan
 
@@ -62,8 +63,8 @@ Add the outcome field to the `ToolCallResult` description so the documented tran
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-221022 | 20261203-221022 | Executed: field added to the section 6a prose with the from_transport parser-boundary note |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

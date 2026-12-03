@@ -60,8 +60,8 @@ Extend the existing failure-path fixtures; keep current behavior tests for norma
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261203-214202 | 20261203-214202 | Typed-field pins added on both producer paths; 4 dispatch-handler pins updated to unpack the text-plus-outcome pair (blast radius recorded in document 05) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261203-221022 | 20261203-221022 | Targeted tests pass (tests/mcp_servers/file/, 486 passed 2 skipped); full suite at end of batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
