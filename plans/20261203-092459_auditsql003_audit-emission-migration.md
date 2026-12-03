@@ -363,7 +363,6 @@ table analyzes change-impact risk for those same files; it is not a separate sco
 | `tests/conftest.py` | Create | Medium (fixture shared by the whole suite) | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/audit_store/test_client.py` | Create | Low (new test file, no existing caller) | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `scripts/audit_store/client.py` | Create | Medium (new single entry point for the Agent and the ten server processes) | N/A (new) | N/A (new) | not applicable (rsynced) |
-| `scripts/audit_store/events.py` | Modify | Medium (registry read by both layers and by the inventory gates) | N/A: no history | N/A: no history | not applicable (rsynced) |
 | `scripts/shared/mcp_health_contract.py` | Modify | Medium (five readers across `shared`, `mcp_servers`, `agent`; pydeps reports no importer at max-bacon 2 because it is a leaf) | 1 | High (100% single author) | not applicable (rsynced) |
 | `scripts/agent/shared/health_models.py` | Modify | Medium (health-body reader used by the lifecycle checker and the health service) | 1 | High (92% single author) | not applicable (rsynced) |
 | `scripts/agent/services/mcp_tool_discovery.py` | Modify | Medium (pydeps: 189 internal importers within max-bacon 2) | 4 | High (98% single author) | not applicable (rsynced) |
