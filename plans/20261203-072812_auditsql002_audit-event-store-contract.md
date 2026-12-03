@@ -480,7 +480,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261203-072812
-- **Evidence revision**: 2846ba7e21e04e9a678c79f49b371bf72c6736a7 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 2846ba7e21e04e9a678c79f49b371bf72c6736a7
 - **Related target files**: `scripts/audit_store/__init__.py`, `scripts/audit_store/events.py`,
   `scripts/audit_store/ddl.py`, `scripts/audit_store/identity.py`, `scripts/audit_store/store.py`,
   `tools/check_db_separation.py`, `tools/generate_reference_table.py`,

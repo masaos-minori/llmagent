@@ -643,6 +643,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in `issue-to-plan`
+- **Evidence revision**: 2846ba7e21e04e9a678c79f49b371bf72c6736a7
 
 ### Requirement Traceability
 
