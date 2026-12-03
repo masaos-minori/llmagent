@@ -5,6 +5,7 @@ Unit tests for WriteFileService dry_run paths (write_file, move_file).
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -854,6 +855,31 @@ class TestWriteFileAuditLog:
         assert "before=" in record
         assert "after=" in record
         assert "user=llm-agent" in record
+
+    def test_audit_write_failure_is_logged_and_not_propagated(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Approved best-effort policy (REQ-005): a dedicated audit write that fails is
+        logged and never propagated, so an applied write stays applied and never becomes
+        a retryable failure. The failure is triggered by a real OSError at the filesystem
+        boundary - an audit path whose parent is a regular file - with the write path
+        itself left functional."""
+        blocker = tmp_path / "blocker"
+        blocker.write_text("", encoding="utf-8")
+        audit_path = blocker / "write_audit.log"
+        svc = WriteFileService(
+            allowed_dirs=[tmp_path],
+            max_write_bytes=1024 * 1024,
+            audit_log_path=str(audit_path),
+        )
+        target = tmp_path / "written.txt"
+        req = WriteFileRequest(path=str(target), content="hello", dry_run=False)
+        with caplog.at_level(logging.ERROR, logger="mcp_servers.file.write_service"):
+            result = svc.write_file(req)
+        assert result.applied is True
+        assert target.read_text(encoding="utf-8") == "hello"
+        assert not audit_path.exists()
+        assert "_write_audit_log: failed to write audit log" in caplog.text
 
 
 class TestRejectedWriteNoSuccessAudit:
