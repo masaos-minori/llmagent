@@ -567,7 +567,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261203-094337
-- **Evidence revision**: d4cf6c7109c6f847df2062e58f738503c5375a10
+- **Evidence revision**: c8afb2841e896262ad1b3ea9deb59deb6e649ea2
 - **Related target files**: `scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py`, `scripts/agent/workflow/models.py`, `scripts/db/schema_sql.py`, `scripts/agent/workflow/tool_call_state_ops.py`, `scripts/agent/tool_runner.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/mcp_call_recovery.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/shared/mcp_call_state_contract.py`, `scripts/mcp_servers/dedup_gate.py`, `scripts/mcp_servers/dispatch.py`, `tests/agent/test_tool_runner.py`, `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/test_mcp_call_recovery.py`, `tests/agent/test_tool_preparation.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/shared/test_mcp_call_state_contract.py`, `tests/agent/test_dedup_audit_correlation.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, `docs/22_mcp/mcp_04_05_git.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability
