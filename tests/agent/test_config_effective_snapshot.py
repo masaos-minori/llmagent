@@ -1,19 +1,30 @@
 """Effective-configuration snapshot of the real ``config/agent.toml`` (agentcfg005 row 13).
 
 Pins the deployment contract for the registered configuration fields: the
-inventory measured at execution time is 23 explicit values equal to their code
-defaults, 12 differing, and 3 registered fields absent from the file
+inventory measured at execution time is 29 explicit values equal to their code
+defaults, 12 differing, and 15 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
-``approval.approval_medium_preview_fallback``). The five ``repository_context``
-values are among the equal ones. An explicit value that equals its
-code default must stay in the file (REQ-005), so the test fails if such a value is
-dropped. The precedence case proves an explicit value wins over the code default.
+``approval.approval_medium_preview_fallback``, and the twelve ``capacity`` fields).
+The five ``repository_context`` values are among the equal ones. An explicit value that
+equals its code default must stay in the file (REQ-005), so the test fails if such a value
+is dropped. The precedence case proves an explicit value wins over the code default.
+
+The equal count is 29, not the 23 recorded before amem003 and amem005: the six fields those
+plans registered (``memory_max_events_per_session`` and the five
+``memory_episodic_retention_*`` fields) are explicit in the file and equal to their code
+defaults, and neither plan re-measured this contract, so the recorded count was stale on
+``origin/master`` before this change. The count here is a re-measurement, not an inference.
+
+The twelve ``capacity`` fields are absent because no numeric threshold is approved yet
+(UNK-01, SHARED-006): the file carries the key names as a comment block only, so every
+capacity value resolves to ``None``.
 
 Inventory scope: the values registered in ``scripts/agent/services/config_field_registry.py``
-(38 entries after cliplc001 registered ``approval_medium_preview_fallback``, after the two
-prompt entries were removed by row 07, and after amem002 registered the five
-``repository_context`` fields). Counts were re-measured against the current source on
-2026-12-02 and match the recorded contract.
+(56 entries after amem006 registered the twelve ``capacity`` fields, following the 44 after
+amem003 and amem005, the 38 after cliplc001 registered ``approval_medium_preview_fallback``,
+the removal of the two prompt entries by row 07, and the five ``repository_context`` fields
+registered by amem002). Counts were re-measured against the current source on 2026-12-04 and
+match the recorded contract.
 """
 
 from __future__ import annotations
@@ -25,10 +36,11 @@ import pytest
 from agent import config_dataclasses as dc
 from agent.config_builders import build_agent_config
 from agent.services.config_field_registry import _CONFIG_ENTRIES
+from db.config import CapacityThresholds
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 23
+RECORDED_EQUAL_COUNT = 29
 RECORDED_DIFFERING_COUNT = 12
 RECORDED_DIFFERING_FIELDS = frozenset(
     {
@@ -51,15 +63,30 @@ RECORDED_ABSENT_FIELDS = frozenset(
         "approval.approval_medium_preview_fallback",
         "approval.gitops_push_blocked",
         "tool.disabled_tools",
+        "capacity.db_size_warning_mb",
+        "capacity.db_size_critical_mb",
+        "capacity.wal_size_warning_mb",
+        "capacity.wal_size_critical_mb",
+        "capacity.free_disk_warning_mb",
+        "capacity.free_disk_critical_mb",
+        "capacity.growth_rate_warning_mb_per_hour",
+        "capacity.growth_rate_critical_mb_per_hour",
+        "capacity.backup_age_warning_days",
+        "capacity.backup_age_critical_days",
+        "capacity.retention_lag_warning_seconds",
+        "capacity.retention_lag_critical_seconds",
     }
 )
 
-_SECTION_CLASS = {
-    "approval": "ApprovalConfig",
-    "llm": "LLMConfig",
-    "memory": "MemoryConfig",
-    "tool": "ToolConfig",
-    "repository_context": "RepositoryContextConfig",
+_SECTION_CLASS: dict[str, type] = {
+    "approval": dc.ApprovalConfig,
+    "llm": dc.LLMConfig,
+    "memory": dc.MemoryConfig,
+    "tool": dc.ToolConfig,
+    "repository_context": dc.RepositoryContextConfig,
+    # capacity is typed by db.config.CapacityThresholds rather than by an Agent dataclass:
+    # the Agent layer passes the typed class through the builder, it does not own it.
+    "capacity": CapacityThresholds,
 }
 
 # MCP server entries reference environment variables; set them so the builders
@@ -96,7 +123,7 @@ def _classify(cfg: dict) -> tuple[set[str], set[str], set[str]]:
     absent: set[str] = set()
     for entry in _CONFIG_ENTRIES:
         section = entry.section_path
-        cls = getattr(dc, _SECTION_CLASS[section])
+        cls = _SECTION_CLASS[section]
         if entry.name not in cfg:
             # Recorded as an assertion, not an error (Plan UNK-05).
             absent.add(f"{section}.{entry.name}")
