@@ -98,8 +98,7 @@ without restarting the Agent (Hot Reload)
 ### Decision Details
 
 1. At startup, Tool definitions obtained from each MCP server are normalized and registered as `RuntimeTool`.
-2.
-`RuntimeTool` holds the policy fields its producer declares on the tool definition — Tool name,
+2. `RuntimeTool` holds the policy fields its producer declares on the tool definition — Tool name,
 owning MCP server, description, Input Schema, Read/Write classification (`is_write`,
 `side_effect_class`), Safety Tier (`agent_safety_tier`), execution constraints (`requires_serial`,
 `retry_policy`, `reconciliation_policy`, `idempotency_required`, `preview_capability`), and resource
@@ -107,29 +106,24 @@ scope declarations (`resource_scope_kind`, `resource_scope_keys`) — plus the p
 the registry applies to it, such as LLM visibility.
 3. `ToolRouteResolver` references only `RuntimeToolRegistry`.
 4. The static `ToolRegistry`, Tool name lists in configuration, and Tool definitions in the LLM Prompt are not used for runtime Routing.
-5.
-Static definitions are limited to tests, expected values, and documentation generation; their only
+5. Static definitions are limited to tests, expected values, and documentation generation; their only
 runtime-adjacent use is startup Drift validation (Decision Detail #15).
 They never supply a runtime value.
 6. Unregistered Tools are not routed by inferring from naming conventions. There is no Fallback to the static Registry.
 7. When multiple MCP servers expose the same Tool name, startup fails.
-8.
-Safety Tier and Write attributes reference the same `RuntimeTool` in Routing, approval, and
+8. Safety Tier and Write attributes reference the same `RuntimeTool` in Routing, approval, and
 auditing, and the value referenced is the one its producer declared on that entry; no configuration
 map or static set supplies them.
-9.
-Registry updates are limited to policy application (`RuntimeToolRegistry.apply_policy()`), which
+9. Registry updates are limited to policy application (`RuntimeToolRegistry.apply_policy()`), which
 builds a complete replacement mapping and installs it in a single assignment, so lookups never
 observe a partially updated Registry.
 `apply_policy()` applies allowlist policy only: it never applies a configuration-derived tier, and
 the tier each entry carries remains the value its producer declared.
 (Explicit in code — `scripts/shared/runtime_tool_registry.py`)
-10.
-Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable,
+10. Defined, Discoverable, Owned, LLM-visible, Statically available, Dynamically available, Routable,
 Approved, and Executable are distinct concepts and are not merged, without distinction, into a
 single "enabled/disabled" flag.
-11.
-Static availability (a value based on configuration, computed by each MCP server at Discovery time
+11. Static availability (a value based on configuration, computed by each MCP server at Discovery time
 and taken in once at startup by `McpToolDiscoveryService`) and Dynamic Health (server reachability
 and Circuit Breaker state, continuously tracked during execution by
 `McpServerHealthRegistry`/`ToolExecutor`) are separate subsystems.
@@ -138,20 +132,17 @@ Routing; Dynamic Health controls whether an already Routable call succeeds at ru
 A Tool that is statically enabled but dynamically Down stays visible to the LLM and Routable, and
 fails only at runtime.
 12. Dynamic Health state must not automatically change LLM visibility (such as `enabled_for_llm`).
-13.
-An Approval requirement is not a kind of disabled Tool state.
+13. An Approval requirement is not a kind of disabled Tool state.
 Approval is owned by `agent/tool_policy.py`/`tool_approval.py` and is a per-call policy decision
 applied after Routing is resolved (risk can vary with arguments); it must not be represented as, or
 confused with, a disabled Tool.
-14.
-Reflecting Discovery-derived Tool definitions (`raw_definition`, the static `status`, and so on)
+14. Reflecting Discovery-derived Tool definitions (`raw_definition`, the static `status`, and so on)
 requires a full restart of the Agent process.
 Unless the currently approved specification explicitly defines Rediscovery, a Reload operation
 updates only policy-derived fields such as allowlist-derived LLM visibility; the Safety Tier is a
 declared value carried by the Tool definition and is not updated by Reload.
 Reload behavior is described only to the extent currently supported.
-15.
-The static `ToolRegistry` may be used only as input data for startup Drift validation (comparison of
+15. The static `ToolRegistry` may be used only as input data for startup Drift validation (comparison of
 the configured `tool_names` and the runtime `/v1/tools` responses by
 `shared/tool_routing_validation.py`; the live `/v1/tools` check runs via
 `agent/services/mcp_tool_discovery.py`).
@@ -159,8 +150,7 @@ This use is not a Routing decision itself; it is a diagnostic verification of th
 `RuntimeToolRegistry`-based Routing result whose drift finding aborts startup (ADR-004 INV-02), and
 it does not change the principle that `ToolRouteResolver.resolve()` references only
 `RuntimeToolRegistry` (Decision Detail #3, INV-02).
-16.
-A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is
+16. A server whose Security Posture is not accepted is excluded when `RuntimeToolRegistry` is
 constructed, so its Tools are neither exposed to the LLM nor routable.
 The exclusion is a Static Availability decision (Decision Detail #11): it is computed once at
 startup from the posture each server publishes on its own `/health`, it is not a Dynamic Health
@@ -170,12 +160,10 @@ For this rule a Security Posture that is not accepted is a `FAILED` result: ADR-
 `required` value, and a `required = false` server does not permit startup to continue.
 This row restates only the registry-exclusion decision; ADR-004 owns the abort consequence and
 remains the single normative authority for it.
-17.
-Dynamic health hints are advisory error metadata and do not change the static visibility contract: a
+17. Dynamic health hints are advisory error metadata and do not change the static visibility contract: a
 tool is registered and exposed based on registration-time configuration (Decision 11), and a
 transient health state only annotates an error result that the runtime already produced (Decision 12).
-18.
-Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by
+18. Retry classification for dispatch deduplication (the `retryable`/`non_retryable` class recorded by
 `scripts/agent/tool_runner.py`; the dedup layer and its storage are owned by ADR-008) is owned by
 each tool's declared `retry_policy`.
 `RETRYABLE_TOOLS` in `shared/tool_constants.py` is reference data: it detects drift against the
