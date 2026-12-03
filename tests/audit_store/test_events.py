@@ -29,7 +29,7 @@ def _event(**overrides: object) -> mod.AuditEvent:
         "error_code": "",
     }
     base.update(overrides)
-    return mod.AuditEvent(**base)  # type: ignore[arg-type]
+    return mod.AuditEvent(**base)  # type: ignore[arg-type] — fixture dict unpacking
 
 
 def _canonical_size(event: mod.AuditEvent) -> int:
