@@ -67,7 +67,6 @@ Environment names must not change startup validation or Fail-Fast/Fail-Closed bo
 3. Environment names change none of: startup validation, auth/authz, Allowlist enforcement, approval control, Tool ownership, Routing, resource-scope validation, DB integrity, Workflow requirements, Fail-Fast/Fail-Closed conditions.
 
 Registered exception (empty `path_denylist`, GitHub server): an empty `path_denylist` in the GitHub server configuration remains permitted at config load and denies no paths, although this group requires identical Allowlist enforcement in every environment and every other GitHub boundary control is fail-closed. This exception is recorded here as the only permitted empty-safety-list relaxation in the platform. Its rationale is pending from the maintainer and must be written into this section before the exception is treated as settled: PENDING (Needs confirmation; NC-001).
-
 ### Group 2: Failure Classification
 
 4. Failures classified into two kinds: "safety/integrity failures" and "availability failures". Used to decide impact boundary; not used to relax safety/integrity requirements.
@@ -75,7 +74,6 @@ Registered exception (empty `path_denylist`, GitHub server): an empty `path_deny
 6. Safety/integrity failures must not be converted to: partial availability, warning-only continuation, continued execution after disabling a component, Fallback, or No-op treated as success.
 7. Availability failures may include: unavailability of MCP server, Embedding service, external search, external RAG service, Observability output destination, other dependency reachability failures. The RAG derived-index results are availability failures: Degraded consistency findings, a consistency check that fails, and a consistency check that times out; startup continues with a warning, and whether every affected function can be safely disabled while RAG search stays available is PENDING (Needs confirmation; NC-002). Fatal consistency findings remain safety/integrity failures.
 8. An availability failure alone does not permit startup to continue. Continuing startup permitted only when all hold: target component explicitly classified as non-mandatory, failure localized to that component, every affected function can be safely disabled, no safety/integrity control relaxed, resulting partial-availability state observable.
-
 ### Group 3: Component Mandatoriness Classification
 
 9. **Criteria for mandatory components**: a component is mandatory if any applies: required to start/complete core processing; establishes auth/authz/approval/Routing/auditability/Config Isolation/persistence/data integrity; absence prevents operations from being safely rejected; absence could cause incorrect success result; owns canonical state for core processing; an Accepted ADR explicitly defines it as mandatory; failure cannot be safely isolated from other mandatory components.
@@ -85,38 +83,31 @@ Registered exception (empty `path_denylist`, GitHub server): an empty `path_deny
 13. **Division of classification responsibility**: this ADR defines classification criteria and failure handling contract. Approved classification of each MCP server is recorded in the classification table of `agent_08_04` in machine-readable form at `registry/component_mandatoriness.yaml`; the `agent_08_04` table is generated from it; the `required` field in `config/agent.toml` must match it. Configuration provides effective values only within the range that classification permits. Startup validation verifies effective classification before using it to decide whether startup continues. Configuration alone cannot weaken a mandatory component to non-mandatory without an approved architecture or Specification change.
 
 A posture `FAILED` result is a safety/integrity failure under Group 2 item 5, not an availability failure under item 7. The conditions of item 8 are therefore not all met for such a result: continuing would relax a safety control. A server configured `required = false` does not permit startup to continue past a posture failure, and the server is not treated as disabled; startup aborts.
-
 ### Group 4: Startup Fail-Fast Boundary
 
 14. Fail-Fast at startup (startup aborted): Missing/Invalid Workflow definition; Required DB connection failure; DB Schema inconsistency; RuntimeToolRegistry initialization failure; Duplicate Tool ownership; Unavailable required MCP server; Invalid auth/authz/Allowlist/Safety Tier config; Missing Secret; Config Isolation violation; Unestablishable approval control; Environment configuration validation failure; Undeterminable component mandatoriness (no matching entry in the mandatoriness registry).
-
 ### Group 5: Runtime Fail-Closed Boundary
 
 15. Fail-Closed at runtime (processing rejected): Unknown/Disabled/Unavailable Tool; Ambiguous Tool ownership; Invalid Tool arguments; Missing required approval; Auth/authz failure; Resource-scope validation failure; Allowlist validation failure; Unverifiable execution preconditions; Undeterminable safe execution destination; Request targeting disabled non-mandatory component.
 16. Rejected operation must return failure/rejection result. Must not be converted to No-op treated as success. Routing by name inference prohibited. Must not fall back to static Registry. Unless an Accepted ADR explicitly permits, must not redirect to another Tool. Observable reason must be recorded.
-
 ### Group 6: Behavior of Mandatory Components
 
 17. When a mandatory component unavailable: abort startup. Make failure and reason observable. Do not silently disable. Do not perform Fallback.
-
 ### Group 7: Behavior of Non-Mandatory Components
 
 > **Applicability (option B, repository owner instruction 2026-11-10):** Every component in `registry/component_mandatoriness.yaml` is classified `required`, so items 18-19 and INV-09 describe behavior no current configuration triggers. They remain in force as written and are inapplicable until the first component is classified non-required (an explicit owner decision per Decision Group 3 item 13). Removal trigger: that first non-required classification in `registry/component_mandatoriness.yaml`.
 
 18. When an availability failure occurs in a non-mandatory component: disable component. Permit system to continue startup in partial-availability state. Exclude component's Tools/functions from executable exposure set. Reject new calls targeting those Tools/functions. Report disabled state, failure reason, affected functions, startup-continuation reason. Expose state through currently approved Diagnostics/Observability mechanisms. Do not report system as fully available.
 19. If a safety/integrity failure occurs in same component, continuing startup prohibited. Being classified as non-mandatory is not an exemption from safety/integrity failures.
-
 ### Group 8: Observability of Partial Availability
 
 20. Disabled state, failure reason, affected functions, and startup-continuation decision observable through currently approved Diagnostics, Health Checks, logs. System in partial-availability state must not be reported as fully available.
-
 ### Group 9: Tool Visibility and Execution Boundary
 
 21. Tools associated with a disabled component: must not be presented to LLM as executable; must not be Routable for new calls; must not be executable; must have observable disable reason.
 22. ADR-003 remains authority for `RuntimeToolRegistry`, Tool ownership, Routing, static availability, Dynamic Health, LLM visibility, separation of approval state, execution eligibility, Reload/Rediscovery behavior. This ADR defines only failure-handling consequences of how these concepts relate to component mandatoriness classification; does not redefine ADR-003's decisions.
 23. Routing decisions based on static `ToolRegistry` or `tool_names`, Routing fallback to static Registry, and Routing by name inference are not reintroduced. The permitted diagnostic use of the static `ToolRegistry` as startup Drift validation input is defined by ADR-003 Decision Detail #15.
 24. Distinguish between a component unavailable because of startup classification (disabled due to non-mandatory availability failure) and one dynamically unavailable after startup due to Dynamic Health. Former relates to ADR-003's "static availability" affecting LLM visibility/Routing eligibility. Latter relates to ADR-003's "Dynamic Health", affects only runtime success/failure, does not automatically change LLM visibility. This ADR does not merge/collapse this distinction defined by ADR-003.
-
 ### Group 10: Fallback Boundary
 
 25. Fallback prohibited without exception.
