@@ -5,6 +5,40 @@ rag_src_dir = "/opt/llm/rag-src"
 # RAG SQLite database path
 rag_db_path = "/opt/llm/db/rag.sqlite"
 
+# Capacity policy for rag.sqlite. This is the RAG capacity owner file: the ingester is the
+# RAG write path that can refuse a write at critical.
+
+# config/crawler.toml and config/rag_pipeline_mcp_server.toml hold copies for their own
+# readiness reporting, because a process cannot read another process's configuration file.
+# A copy that differs from this file is a defect the validator and the test catch.
+
+# No value is written: the numeric defaults are unapproved (Needs confirmation, SHARED-006
+# in docs/00_governance/governance_03_issue-and-uncertainty-management.md). An unconfigured
+# metric is report-only; uncomment a key with the confirmed value to set it. One quantity
+# per metric, the unit carried in the key name, following the EventBus convention.
+
+# Database file size gates (MB): warning below critical (high-water signal).
+#   db_size_warning_mb, db_size_critical_mb
+
+# WAL sidecar file size gates (MB): warning below critical (high-water signal).
+#   wal_size_warning_mb, wal_size_critical_mb
+
+# Free disk at the database directory gates (MB): warning above critical, because less
+# free disk is more severe. No filesystem-usage percentage exists in this vocabulary.
+#   free_disk_warning_mb, free_disk_critical_mb
+
+# Growth rate gates (MB per hour): warning below critical (high-water signal).
+#   growth_rate_warning_mb_per_hour, growth_rate_critical_mb_per_hour
+
+# Retention lag gates (seconds): warning below critical (high-water signal).
+#   retention_lag_warning_seconds, retention_lag_critical_seconds
+# No measurement point for this metric in this change: the key is read by the typed class,
+# and no collector produces the lag value yet.
+
+# Backup age is report-only and is not listed here as a key: no verified-backup producer
+# exists, so a configured value would make every store permanently critical.
+
+
 # sqlite-vec shared library path (required for vector embedding storage)
 sqlite_vec_so = "/opt/llm/sqlite-vec/vec0.so"
 

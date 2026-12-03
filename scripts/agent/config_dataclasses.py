@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from db.config import DbConfig
+from db.config import CapacityThresholds, DbConfig
 from db.maintenance import DbMaintenanceConfig
 from shared.mcp_config import McpServerConfig
 
@@ -422,9 +422,9 @@ _CANONICAL_SUB_CONFIG_CLASSES: frozenset[type[object]] = frozenset(
 class AgentConfig:
     """Mutable runtime configuration shared by all agent components.
 
-    Composes 9 domain-specific sub-configs plus the resolved DbConfig and the
-    typed maintenance configuration. Access fields via nested paths:
-    cfg.llm.llm_url, cfg.memory.memory_embed_url, etc.
+    Composes 10 domain-specific sub-configs plus the resolved DbConfig, the typed
+    maintenance configuration, and the typed capacity thresholds. Access fields via
+    nested paths: cfg.llm.llm_url, cfg.memory.memory_embed_url, etc.
 
     `db` is the typed database configuration built from the configuration mapping;
     it is not a section of `agent.toml` and it is required, because every consumer
@@ -435,10 +435,21 @@ class AgentConfig:
     drill-artifact and quarantine settings: defined in `scripts/db/maintenance.py`
     (the owner of those keys), built once here from the mapping, and injected into
     the services that use it. It is required for the same reason `db` is.
+
+    `capacity` is the same relationship for the capacity thresholds: the typed class is
+    defined in `scripts/db/config.py`, `build_agent_config()` builds it from the
+    `capacity` table of the mapping the process reads, and the field registry classifies
+    the threshold fields so the startup path and the reload candidate apply the same
+    direction rule (REQ-003, AC-2).
     """
 
     db: DbConfig
     maintenance: DbMaintenanceConfig
+    # Capacity thresholds for the SQLite stores (amem006). Built from the `capacity` table of
+    # the mapping the process reads, by the same builder `scripts/db/` uses, so the values are
+    # typed here and the registry can classify the fields as hot-reloadable. Every field is
+    # `None` until the maintainer confirms numbers (UNK-01), which assigns no severity level.
+    capacity: CapacityThresholds = field(default_factory=CapacityThresholds)
     llm: LLMConfig = field(default_factory=LLMConfig)
     tool: ToolConfig = field(default_factory=ToolConfig)
     memory: MemoryConfig = field(default_factory=MemoryConfig)

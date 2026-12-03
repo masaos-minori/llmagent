@@ -14,19 +14,24 @@ from pathlib import Path
 
 import mcp_servers.mdq.index_write as index_write
 import mcp_servers.mdq.indexer as indexer
+import mcp_servers.mdq.mdq_service as mdq_service
 import pytest
 from mcp_servers.mdq.indexer import RefreshSummary, index_paths
 from mcp_servers.mdq.indexer import refresh_paths as _refresh_paths
+from mcp_servers.mdq.mdq_error_codes import code_for_exception
 from mcp_servers.mdq.mdq_models import (
     PARTIAL_SUCCESS_TEXT,
     FileOutcome,
     IndexPathsRequest,
     MdqAuthorizationError,
     MdqServiceError,
+    MdqValidationError,
     RefreshIndexRequest,
+    SearchDocsRequest,
 )
 from mcp_servers.mdq.mdq_models_audit import IndexPathsMetadata
 from mcp_servers.mdq.mdq_service import MdqService
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.mcp_servers.mdq._startup import make_startup
 
@@ -1076,3 +1081,113 @@ class TestDeletedFileDetectionFailureIsolation:
 
         assert result["deleted_count"] == 1
         assert "Failed to scan for deleted files in" in caplog.text
+
+
+class TestCapacityAdmissionAtTheMdqWritePath:
+    """REQ-005, AC-4: the mdq write entries refuse at critical; reads and a preview stay available."""
+
+    def _critical(self) -> RevalidationTracker:
+        tracker = RevalidationTracker()
+        tracker.record(
+            mdq_service.MDQ_STORE_KEY, CapacityLevel.CRITICAL, integrity_ok=True
+        )
+        return tracker
+
+    def test_refresh_index_is_refused_at_critical(self, tmp_path: Path) -> None:
+        """The refusal is this service's existing configuration-refusal shape."""
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+
+        with pytest.raises(MdqValidationError) as excinfo:
+            asyncio.run(
+                service.refresh_index(
+                    RefreshIndexRequest(paths=[str(md_file)]), capacity=self._critical()
+                )
+            )
+
+        assert "critical" in str(excinfo.value)
+        assert code_for_exception(excinfo.value) == "validation_error"
+        # The refusal happens before the lock and before `_is_indexing` is set, so the health body
+        # cannot report a refresh that was not performed.
+        assert service._is_indexing is False
+        assert service._read_consistency()["refresh_in_progress"] is False
+        # Nothing was written, so the path can be refreshed after revalidation.
+        assert _index_state_keys(service) == set()
+
+    def test_index_paths_is_refused_at_critical(self, tmp_path: Path) -> None:
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+
+        with pytest.raises(MdqValidationError):
+            asyncio.run(
+                service.index_paths(
+                    IndexPathsRequest(paths=[str(md_file)]), capacity=self._critical()
+                )
+            )
+
+        assert service._is_indexing is False
+        assert _index_state_keys(service) == set()
+
+    def test_a_dry_run_request_stays_available_at_critical(
+        self, tmp_path: Path
+    ) -> None:
+        """A decision-only request is not a write, so the preview path still runs (AC-4)."""
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+
+        _text, summary = asyncio.run(
+            service.refresh_index(
+                RefreshIndexRequest(paths=[str(md_file)], dry_run=True),
+                capacity=self._critical(),
+            )
+        )
+        # The preview counters name the planned decisions, not the executed ones: the decision-only
+        # path ran, and nothing was written.
+        assert summary["planned_add_count"] == 1
+        assert service._is_indexing is False
+        assert _index_state_keys(service) == set()
+
+    def test_a_read_stays_available_at_critical(self, tmp_path: Path) -> None:
+        """The read paths take no tracker, so a consistent index is still searchable."""
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+        asyncio.run(service.index_paths(IndexPathsRequest(paths=[str(md_file)])))
+
+        text, _metadata = asyncio.run(
+            service.search_docs(SearchDocsRequest(query="Hello"))
+        )
+        assert text
+        assert service._is_indexing is False
+
+    def test_a_warning_level_does_not_refuse_the_write(self, tmp_path: Path) -> None:
+        tracker = RevalidationTracker()
+        tracker.record(
+            mdq_service.MDQ_STORE_KEY, CapacityLevel.WARNING, integrity_ok=True
+        )
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+
+        _text, summary = asyncio.run(
+            service.refresh_index(
+                RefreshIndexRequest(paths=[str(md_file)]), capacity=tracker
+            )
+        )
+        assert summary["indexed_count"] == 1
+        # State is recorded under the `mtime:<path>` key, so the write ran through the writer.
+        assert any(str(md_file) in key for key in _index_state_keys(service))
+
+    def test_no_tracker_refuses_nothing(self, tmp_path: Path) -> None:
+        """A process that does not pass the tracker keeps the previous behavior."""
+        service = _fresh_service(tmp_path)
+        md_file = tmp_path / "test.md"
+        md_file.write_text("# Hello\n\nWorld")
+
+        _text, summary = asyncio.run(
+            service.refresh_index(RefreshIndexRequest(paths=[str(md_file)]))
+        )
+        assert summary["indexed_count"] == 1

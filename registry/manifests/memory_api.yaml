@@ -371,17 +371,19 @@ entries:
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: add
-  signature: def add(entry, embedding, embed_dim, *, db_config, db) -> None
+  signature: def add(entry, embedding, embed_dim, *, db_config, db, capacity) -> None
   summary: Insert a new MemoryEntry; sets created_at/updated_at if empty.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: upsert
-  signature: def upsert(entry, embedding, embed_dim, *, db_config, db) -> None
+  signature: def upsert(entry, embedding, embed_dim, *, db_config, db, capacity) ->
+    None
   summary: Insert or replace a MemoryEntry; updates updated_at.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: save_event
-  signature: def save_event(event, embedding, embed_dim, *, db_config, db) -> None
+  signature: def save_event(event, embedding, embed_dim, *, db_config, db, capacity)
+    -> None
   summary: Insert or replace one canonical event and sync its required FTS entry.
 - file: scripts/agent/memory/write_ops.py
   kind: function

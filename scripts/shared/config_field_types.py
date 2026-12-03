@@ -43,6 +43,13 @@ RULE_STR_LIST = FieldRule(name="str_list", type_label="list", declared_type=list
 RULE_LIST = FieldRule(name="list", type_label="list", declared_type=list)
 RULE_MAPPING = FieldRule(name="mapping", type_label="dict", declared_type=dict)
 RULE_STR_MAPPING = FieldRule(name="str_mapping", type_label="dict", declared_type=dict)
+# Optional numeric rules for a field whose unconfigured state is a valid value (`None`),
+# so the declared rule can be applied to a field that carries no number yet. Only the
+# capacity thresholds are optional: every other numeric field has a code default.
+RULE_OPTIONAL_INT = FieldRule(name="optional_int", type_label="int", declared_type=int)
+RULE_OPTIONAL_FLOAT = FieldRule(
+    name="optional_float", type_label="float", declared_type=float
+)
 RULE_NON_EMPTY = FieldRule(name="non_empty", type_label="non-empty value")
 RULE_UNKNOWN_KEY = FieldRule(name="unknown_key", type_label="unknown key")
 
@@ -198,6 +205,24 @@ def strict_str_mapping(
     return value
 
 
+def strict_optional_int(value: object, field_path: str) -> int | None:
+    """Return ``None`` when the field is unconfigured, else the strict ``int`` rule.
+
+    ``None`` is the unconfigured state, not a value a configuration file can write, so the
+    rule is applied only when a number is present.
+    """
+    if value is None:
+        return None
+    return strict_int(value, field_path)
+
+
+def strict_optional_float(value: object, field_path: str) -> float | None:
+    """Return ``None`` when the field is unconfigured, else the strict ``float`` rule."""
+    if value is None:
+        return None
+    return strict_float(value, field_path)
+
+
 def apply_field_rule(
     rule: FieldRule,
     value: object,
@@ -217,6 +242,10 @@ def apply_field_rule(
         return strict_int(value, field_path)
     if rule is RULE_FLOAT:
         return strict_float(value, field_path)
+    if rule is RULE_OPTIONAL_INT:
+        return strict_optional_int(value, field_path)
+    if rule is RULE_OPTIONAL_FLOAT:
+        return strict_optional_float(value, field_path)
     if rule is RULE_STR:
         return strict_str(value, field_path, allow_empty=allow_empty)
     if rule is RULE_STR_LIST:

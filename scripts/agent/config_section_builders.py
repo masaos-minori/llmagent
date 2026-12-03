@@ -4,14 +4,14 @@
 Owns the key-reading half of agent config construction: `_or_default`,
 `_get_or_default`, `_get_str_or_default`, `_get_entry_list`,
 `_validate_dry_run_tools`, `_build_model`, and the `_build_*_config` functions for
-the llm, tool, memory, repository_context, approval and diagnostics sections.
+the llm, tool, memory, repository_context, approval, capacity and diagnostics sections.
 `agent.config_builders` delegates to them; the assembly entry point
 (`build_agent_config`, `load_config`, `resolved_config_dir`) stays there.
 
 Import from here:  from agent.config_section_builders import (
     _build_llm_config, _build_tool_config,
     _build_memory_config, _build_repository_context_config,
-    _build_approval_config, _build_diagnostics_config,
+    _build_approval_config, _build_capacity_config, _build_diagnostics_config,
 )
 """
 
@@ -21,6 +21,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+from db.config import CapacityThresholds, build_capacity_thresholds
 from shared.config_field_types import strict_list
 
 from agent.config_dataclasses import (
@@ -391,6 +392,18 @@ def _build_approval_config(cfg: dict[str, Any]) -> ApprovalConfig:
         gitops_push_blocked=gitops_push_blocked,
         approval_medium_preview_fallback=approval_medium_preview_fallback,
     )
+
+
+def _build_capacity_config(cfg: dict[str, Any]) -> CapacityThresholds:
+    """Build CapacityThresholds from the capacity keys of the raw config dict.
+
+    The capacity keys are top-level keys of the file the process owns, not a table: the
+    field registry validates one field at a time, so a threshold change has to be
+    expressible as one key in a `/reload` payload (amem006 REQ-003). An absent key stays
+    `None`, which is unconfigured and assigns no level (UNK-01). The typed builder lives
+    in the DB layer that owns the keys, and this module reads no configuration file.
+    """
+    return build_capacity_thresholds(cfg)
 
 
 def _build_diagnostics_config(cfg: dict[str, Any]) -> DiagnosticsConfig:

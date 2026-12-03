@@ -15,8 +15,10 @@ import dataclasses
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.memory import write_ops
 from agent.memory.embedding_client import EmbeddingClient, EmbeddingClientConfig
 from agent.memory.enums import EventType, RelationType
+from agent.memory.exceptions import MemoryConsistencyError
 from agent.memory.extract import ExtractionPolicy
 from agent.memory.ingestion import (
     DedupPolicy,
@@ -35,6 +37,7 @@ from agent.memory.retriever import HybridRetriever
 from agent.memory.snippet_filter import PAST_OBSERVATION_LABEL
 from agent.memory.store import MemoryStore
 from agent.memory.types import EmbeddingResult, MemoryEntry
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 
@@ -1126,3 +1129,87 @@ class TestMemoryServicesFacade:
         svc.store.import_jsonl.assert_called_once_with(
             "jsonl", dry_run=False, backup=False, allow_loss=False, stop=None
         )
+
+
+class TestCapacityAdmissionAtTheMemoryWritePath:
+    """REQ-005, AC-4: Episodic writes are refused at critical; retention continues."""
+
+    def _critical(self) -> RevalidationTracker:
+        tracker = RevalidationTracker()
+        tracker.record("session", CapacityLevel.CRITICAL, integrity_ok=True)
+        return tracker
+
+    def _fake_helper(self) -> tuple[MagicMock, MagicMock]:
+        """Patch write_ops.SQLiteHelper so an admitted write is observable on the connection."""
+        helper = MagicMock()
+        connection = MagicMock()
+        helper.open.return_value.__enter__.return_value = connection
+        helper.open.return_value.begin_immediate.return_value.__enter__.return_value = (
+            None
+        )
+        return helper, connection
+
+    def test_entry_write_is_refused_at_critical(self, caplog) -> None:
+        helper, connection = self._fake_helper()
+        with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
+            with pytest.raises(MemoryConsistencyError, match="critical"):
+                write_ops.add(
+                    _make_entry(), db_config=MIN_DB_CONFIG, capacity=self._critical()
+                )
+        connection.execute.assert_not_called()
+        helper.open.assert_not_called()
+        assert "refused" in caplog.text
+
+    def test_episodic_write_is_refused_at_critical(self) -> None:
+        helper, connection = self._fake_helper()
+        event = EpisodicEvent(
+            event_id="e1", event_type=EventType.FAILURE, content="failure"
+        )
+        with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
+            with pytest.raises(MemoryConsistencyError, match="critical"):
+                write_ops.save_event(
+                    event, db_config=MIN_DB_CONFIG, capacity=self._critical()
+                )
+        connection.execute.assert_not_called()
+        helper.open.assert_not_called()
+
+    def test_refusal_applies_to_the_caller_supplied_connection(self) -> None:
+        """Passing `db` cannot bypass the guard (REQ-005)."""
+        connection = MagicMock()
+        with pytest.raises(MemoryConsistencyError, match="critical"):
+            write_ops.upsert(
+                _make_entry(),
+                db=connection,
+                capacity=self._critical(),
+                db_config=MIN_DB_CONFIG,
+            )
+        connection.execute.assert_not_called()
+
+    def test_write_runs_when_the_level_is_not_critical(self) -> None:
+        helper, connection = self._fake_helper()
+        tracker = RevalidationTracker()
+        tracker.record("session", CapacityLevel.WARNING, integrity_ok=True)
+        with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
+            write_ops.add(_make_entry(), db_config=MIN_DB_CONFIG, capacity=tracker)
+        connection.execute.assert_called()
+
+    def test_write_runs_when_no_tracker_is_supplied(self) -> None:
+        """A process that does not pass the tracker keeps the previous behavior."""
+        helper, connection = self._fake_helper()
+        with patch("agent.memory.write_ops.SQLiteHelper", return_value=helper):
+            write_ops.add(_make_entry(), db_config=MIN_DB_CONFIG)
+        connection.execute.assert_called()
+
+    def test_retention_continues_at_critical(self) -> None:
+        """Retention is a separate policy and is not gated by the level (REQ-005)."""
+        helper, connection = self._fake_helper()
+        connection.execute.return_value.rowcount = 1
+        connection.fetchall.return_value = [(0,)]
+        with (
+            patch("agent.memory.write_ops.SQLiteHelper", return_value=helper),
+            patch("agent.memory.jsonl_store._emit_change_event"),
+        ):
+            result = write_ops.delete("m1", db_config=MIN_DB_CONFIG)
+        assert result.operation == "delete"
+        assert result.count == 1
+        connection.execute.assert_called()

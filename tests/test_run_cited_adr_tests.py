@@ -178,5 +178,8 @@ class TestRealMatrixRegression:
         # 129 after 2026-12-03: amem005 procedures 20261203-102752_26 and 20261203-102752_01 turned
         # the ADR-008 INV-21 row Partial with the state-aware retention contract tests
         # (4 newly counted node ids).
+        # 130 after 2026-12-04: amem006 procedure 20261203-171742_45 turned the ADR-008 INV-23 row
+        # Confirmed with the capacity policy invariant citation
+        # (1 newly counted node id).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 129
+        assert len(helper.extract_cited_node_ids(lines)) == 130

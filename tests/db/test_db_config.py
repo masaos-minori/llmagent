@@ -7,16 +7,24 @@ Regression coverage for the workflow_db_path configuration contract
   that key, and rejects a malformed one; it reads no configuration file itself
 - ``scripts/db/config.py`` contains exactly one ``"/opt/llm/db/workflow.sqlite"``
   literal: the ``DbConfig`` field default
+- ``CapacityThresholds`` field defaults, unit-suffixed key parsing, the unconfigured
+  (``None``) metric, and rejection of a severity-direction violation
 """
 
 from __future__ import annotations
 
 import os
 import tomllib
+from dataclasses import fields
 from pathlib import Path
 
 import pytest
-from db.config import build_db_config
+from db.config import (
+    CAPACITY_STORE_PATH_KEYS,
+    CapacityThresholds,
+    build_capacity_thresholds,
+    build_db_config,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -77,3 +85,69 @@ class TestWorkflowDbPathConfig:
 
     def test_single_default_literal(self) -> None:
         assert _CONFIG_PY.read_text(encoding="utf-8").count(_WORKFLOW_LITERAL) == 1
+
+
+class TestCapacityThresholds:
+    """Threshold parsing, the unconfigured default, and the direction rule (REQ-002, REQ-003)."""
+
+    def test_every_field_is_unconfigured_by_default(self) -> None:
+        # The numeric values are unconfirmed (UNK-01), so nothing is shipped as a default:
+        # an unconfigured metric assigns no level.
+        thresholds = CapacityThresholds()
+        for field in fields(CapacityThresholds):
+            assert getattr(thresholds, field.name) is None
+
+    def test_unit_suffixed_keys_are_read_from_the_supplied_table(self) -> None:
+        table = {
+            "db_size_warning_mb": 256,
+            "db_size_critical_mb": 1024,
+            "free_disk_warning_mb": 512,
+            "free_disk_critical_mb": 128,
+            "retention_lag_warning_seconds": 86400.0,
+            "retention_lag_critical_seconds": 604800.0,
+        }
+        thresholds = build_capacity_thresholds(table)
+        assert thresholds.db_size_warning_mb == 256
+        assert thresholds.db_size_critical_mb == 1024
+        assert thresholds.free_disk_warning_mb == 512
+        assert thresholds.retention_lag_critical_seconds == 604800.0
+
+    def test_an_omitted_key_resolves_to_none(self) -> None:
+        thresholds = build_capacity_thresholds({"db_size_critical_mb": 1024})
+        assert thresholds.db_size_warning_mb is None
+        assert thresholds.db_size_critical_mb == 1024
+        assert thresholds.backup_age_warning_days is None
+
+    def test_wrong_type_is_rejected_naming_the_key(self) -> None:
+        with pytest.raises(ValueError, match="db_size_critical_mb"):
+            build_capacity_thresholds({"db_size_critical_mb": "1024"})
+
+    def test_high_water_pair_with_warning_above_critical_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="severity direction"):
+            build_capacity_thresholds(
+                {"wal_size_warning_mb": 256, "wal_size_critical_mb": 64}
+            )
+
+    def test_free_disk_pair_with_warning_below_critical_is_rejected(self) -> None:
+        # Less free space is worse, so free disk warns above critical.
+        with pytest.raises(ValueError, match="severity direction"):
+            build_capacity_thresholds(
+                {"free_disk_warning_mb": 128, "free_disk_critical_mb": 512}
+            )
+
+    def test_no_capacity_field_uses_the_db_path_suffix(self) -> None:
+        # The docs checker derives the SQLite database count from `DbConfig` fields matching
+        # `*_db_path`; capacity fields must not match that pattern.
+        for field in fields(CapacityThresholds):
+            assert not field.name.endswith("_db_path")
+
+    def test_store_to_path_map_names_the_five_stores(self) -> None:
+        assert set(CAPACITY_STORE_PATH_KEYS) == {
+            "session",
+            "workflow",
+            "rag",
+            "mcp_dedup",
+            "mdq",
+        }
+        assert CAPACITY_STORE_PATH_KEYS["session"] == "session_db_path"
+        assert CAPACITY_STORE_PATH_KEYS["mdq"] == "db_path"

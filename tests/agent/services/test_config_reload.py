@@ -17,6 +17,9 @@ from agent.services.config_outcome_classification import (
     diff_mcp_definitions,
 )
 from agent.services.config_reload_transaction import PreparedStep
+from agent.services.config_validators import validate_capacity_thresholds
+from shared.capacity_metrics import METRIC_WAL_SIZE, check_pair_direction
+from shared.config_field_types import RULE_OPTIONAL_FLOAT, RULE_OPTIONAL_INT
 from shared.mcp_config import StartupMode
 from shared.runtime_tool_registry import RuntimeToolRegistry
 
@@ -1194,7 +1197,14 @@ class TestRegistryFieldClassification:
 class TestConfigFieldRegistrySectionCategorization:
     """Row 4: registry_for returns only hot-reloadable entries and startup_only_for is the complement."""
 
-    _SECTIONS = ("llm", "tool", "approval", "memory", "repository_context")
+    _SECTIONS = (
+        "llm",
+        "tool",
+        "approval",
+        "memory",
+        "repository_context",
+        "capacity",
+    )
 
     def test_every_entry_declares_a_type_rule_and_a_validator(self) -> None:
         """REQ-010: no entry reaches the reload path without a declared rule and validator."""
@@ -1249,6 +1259,61 @@ class TestConfigFieldRegistrySectionCategorization:
 
         assert registry_for("mcp") == []
         assert startup_only_for("mcp") == []
+
+    def test_capacity_fields_are_registered_with_one_shared_validator(self) -> None:
+        """REQ-003, REQ-010: every capacity pair is registered and points at one validator."""
+        from agent.services.config_field_registry import (
+            CONFIG_FIELD_REGISTRY,
+            registry_for,
+            startup_only_for,
+        )
+
+        live = registry_for("capacity")
+        assert {entry.name for entry in live} == {
+            "db_size_warning_mb",
+            "db_size_critical_mb",
+            "wal_size_warning_mb",
+            "wal_size_critical_mb",
+            "free_disk_warning_mb",
+            "free_disk_critical_mb",
+            "growth_rate_warning_mb_per_hour",
+            "growth_rate_critical_mb_per_hour",
+            "backup_age_warning_days",
+            "backup_age_critical_days",
+            "retention_lag_warning_seconds",
+            "retention_lag_critical_seconds",
+        }
+        assert startup_only_for("capacity") == []
+        # One validator object for the whole section: the direction rule is the single
+        # definition in scripts/shared/capacity_metrics.py, not a per-field restatement.
+        validators = {
+            entry.validator_fn
+            for entry in CONFIG_FIELD_REGISTRY.values()
+            if entry.section_path == "capacity"
+        }
+        assert validators == {validate_capacity_thresholds}
+        rules = {entry.field_type for entry in live}
+        assert rules == {RULE_OPTIONAL_INT, RULE_OPTIONAL_FLOAT}
+
+    def test_capacity_section_validates_a_configured_pair(self) -> None:
+        """AC-2: the registry path applies the shared direction rule to the section."""
+        from agent.services.config_field_registry import validate_section_fields
+        from db.config import build_capacity_thresholds
+
+        # A pair written in the correct direction passes on both paths.
+        thresholds = build_capacity_thresholds(
+            {"wal_size_warning_mb": 64, "wal_size_critical_mb": 256}
+        )
+        validate_section_fields("capacity", thresholds)
+
+        # The same pair written the other way is rejected with the shared rule's message,
+        # which is the message the builder raises for the same input.
+        with pytest.raises(ValueError, match="severity direction"):
+            build_capacity_thresholds(
+                {"wal_size_warning_mb": 256, "wal_size_critical_mb": 64}
+            )
+        with pytest.raises(ValueError, match="severity direction"):
+            check_pair_direction(METRIC_WAL_SIZE, 256.0, 64.0)
 
 
 class TestSectionCandidateRuleEnforcement:

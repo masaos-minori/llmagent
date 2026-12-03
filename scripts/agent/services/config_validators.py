@@ -26,6 +26,8 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from cryptography.fernet import Fernet
+from db.config import CAPACITY_THRESHOLD_PAIRS, CapacityThresholds
+from shared.capacity_metrics import check_pair_direction
 from shared.config_field_types import (
     strict_bool,
     strict_float,
@@ -660,3 +662,23 @@ def validate_repository_context_reload_behavior(cfg: RepositoryContextConfig) ->
         raise ValueError(
             "repository_context_reload_behavior must be 'atomic_candidate'"
         )
+
+
+def validate_capacity_thresholds(cfg: CapacityThresholds) -> None:
+    """Validate that every configured capacity pair follows the severity direction.
+
+    Each capacity entry declares its type rule in the registry (`RULE_INT` or
+    `RULE_FLOAT`), and `build_capacity_thresholds()` applies that rule through
+    `get_typed`, so the only semantic rule left for the registry is the cross-field
+    direction invariant. It is not restated here: the validator calls the single
+    definition in `scripts/shared/capacity_metrics.py` (REQ-002), which is what keeps the
+    startup build, the reload candidate, and the mdq server rejecting the same pair the
+    same way. A pair with either side unconfigured (`None`, the shipped default) is not
+    checked, because an unconfigured metric carries no invariant to violate.
+    """
+    for metric, warning_field, critical_field in CAPACITY_THRESHOLD_PAIRS:
+        warning = getattr(cfg, warning_field)
+        critical = getattr(cfg, critical_field)
+        if warning is None or critical is None:
+            continue
+        check_pair_direction(metric, warning, critical)

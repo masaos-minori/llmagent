@@ -18,6 +18,7 @@ from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.task_ops import (
     create_task,
     get_task_by_id,
+    get_task_count,
 )
 from agent.workflow.workflow_engine import (
     WorkflowEngine,
@@ -30,6 +31,7 @@ from agent.workflow.workflow_loader import WorkflowLoader
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import parse_iso_utc
 
 
@@ -1010,3 +1012,57 @@ class TestEngineFacadeRouting:
         ):
             await engine.run(task, _noop, _noop, _noop)
         assert _attempt_count(store._db, task.task_id, "plan") == 1
+
+
+class TestCapacityAdmissionAtTaskCreation:
+    """REQ-005, AC-4: new task creation is refused at critical; existing tasks stay usable."""
+
+    def _critical(self) -> RevalidationTracker:
+        tracker = RevalidationTracker()
+        tracker.record("workflow", CapacityLevel.CRITICAL, integrity_ok=True)
+        return tracker
+
+    def test_new_task_is_refused_at_critical(self, store, caplog) -> None:
+        wdef = _make_wdef()
+        with pytest.raises(RuntimeError, match="critical"):
+            create_task(
+                store._db, "s-cap", 1, wdef.version, "wf-cap", capacity=self._critical()
+            )
+        assert "refused" in caplog.text
+        # No result is returned, so the caller cannot observe a created task, and no row exists.
+        assert get_task_count(store._db, "s-cap") == 0
+
+    def test_new_task_is_created_when_the_level_is_not_critical(self, store) -> None:
+        wdef = _make_wdef()
+        tracker = RevalidationTracker()
+        tracker.record("workflow", CapacityLevel.WARNING, integrity_ok=True)
+        task = create_task(
+            store._db, "s-cap-warn", 1, wdef.version, "wf-cap", capacity=tracker
+        )
+        assert get_task_by_id(store._db, task.task_id) is not None
+        assert get_task_count(store._db, "s-cap-warn") == 1
+
+    def test_new_task_is_created_when_no_tracker_is_supplied(self, store) -> None:
+        """A process that does not pass the tracker keeps the previous behavior."""
+        wdef = _make_wdef()
+        task = create_task(store._db, "s-cap-none", 1, wdef.version, "wf-cap")
+        assert get_task_count(store._db, "s-cap-none") == 1
+        assert task.status == "pending"
+
+    def test_an_existing_task_is_still_readable_at_critical(self, store) -> None:
+        """Only new creation is refused, so resume across a retained store keeps working."""
+        wdef = _make_wdef()
+        task = create_task(store._db, "s-cap-existing", 1, wdef.version, "wf-cap")
+        with pytest.raises(RuntimeError, match="critical"):
+            create_task(
+                store._db,
+                "s-cap-existing",
+                2,
+                wdef.version,
+                "wf-cap",
+                capacity=self._critical(),
+            )
+        found = get_task_by_id(store._db, task.task_id)
+        assert found is not None
+        assert found.task_id == task.task_id
+        assert get_task_count(store._db, "s-cap-existing") == 1

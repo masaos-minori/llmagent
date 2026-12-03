@@ -7,6 +7,9 @@ before and after the call. All SQLite access is on tmp_path files; /opt/llm/db/ 
 The read helpers are the metrics view bound to the ledger, defined in shared/mcp_dedup_rows.py
 (same Plan, row 07); the threshold/hold fields are the config contract of row 08, and the facade
 names are row 06.
+
+The last class is the adapter to the shared levels (same Plan, row 34): the level and the recorded
+status agree, and a report gates neither the read nor a retry decision.
 """
 
 from __future__ import annotations
@@ -15,17 +18,21 @@ import json
 import sqlite3
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 from shared import mcp_dedup_ledger
+from shared.capacity_metrics import CapacityLevel
 from shared.mcp_dedup import DedupStoreConfig, open_dedup_store
 from shared.mcp_dedup_metrics import (
     METRICS_SCHEMA_VERSION,
     STATUS_FAIL,
+    STATUS_FOR_LEVEL,
     STATUS_OK,
     STATUS_WARNING,
     _metric_status,
     collect_dedup_metrics,
+    metric_level,
 )
 
 # Component-keyed snapshot (execution_snapshot.COMPONENT_KEYS shape).
@@ -245,3 +252,50 @@ class TestLockDeadline:
         assert payload["growth_rows_per_hour"] is None
         assert payload["held_past_retention"] is None
         assert payload["lock_wait_ms"] >= 10
+
+
+class TestAdapterToTheSharedLevels:
+    """REQ-001, AC-4: the adapter reports the shared level; the recorded behavior is unchanged."""
+
+    def test_an_unconfigured_threshold_assigns_no_level(self):
+        # Operator-supplied thresholds (U-1): nothing is configured here, so nothing is classified.
+        assert metric_level(None, 5) is None
+        assert metric_level(3, None) is None
+        assert _metric_status(None, 5) is None
+        assert _metric_status(3, None) is None
+
+    def test_the_level_and_the_reported_status_agree_through_the_adapter(self):
+        """The comparison is the shared one; the reported status keeps the recorded names."""
+        assert metric_level(3, 5) is CapacityLevel.OK
+        assert metric_level(4, 5) is CapacityLevel.WARNING
+        assert metric_level(5, 5) is CapacityLevel.CRITICAL
+        for value in (3, 4, 5):
+            assert STATUS_FOR_LEVEL[metric_level(value, 5)] == _metric_status(value, 5)
+        # `critical` is never written into the payload as a status: the health block documents ok,
+        # warning, and fail, and the existing cases above pin them.
+        assert STATUS_FOR_LEVEL[CapacityLevel.CRITICAL] == STATUS_FAIL
+
+    def test_the_reported_status_does_not_write_anything(self, store, config):
+        """Report-only (D-6): a breached report leaves the rows and history exactly as they are."""
+        now = _seed_states(store, config)
+        before = (_rows(store), _history_count(store))
+        breached = replace(config, max_dedup_rows=1, max_dedup_growth_per_hour=1)
+        payload = collect_dedup_metrics(store, breached, now_epoch=now)
+        assert payload["rows"]["status"] == STATUS_FAIL
+        assert (_rows(store), _history_count(store)) == before
+
+    def test_a_breached_report_does_not_change_an_acquisition_outcome(
+        self, store, config
+    ):
+        """Retryability is untouched: the gate reads the row state and the declared policy, never a
+        metric status, so the same fresh acquisition resolves the same way either way."""
+        plain = store.try_acquire_execution(
+            "k-plain", "web_search", "h8", _SNAP, "owner-a"
+        )
+        breached = replace(config, max_dedup_rows=1)
+        payload = collect_dedup_metrics(store, breached)
+        assert payload["rows"]["status"] == STATUS_FAIL
+        after = store.try_acquire_execution(
+            "k-after", "web_search", "h9", _SNAP, "owner-a"
+        )
+        assert after.status == plain.status == "acquired"

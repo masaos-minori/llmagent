@@ -11,6 +11,8 @@ from shared.config_field_types import (
     RULE_INT,
     RULE_LIST,
     RULE_MAPPING,
+    RULE_OPTIONAL_FLOAT,
+    RULE_OPTIONAL_INT,
     RULE_STR,
     RULE_STR_LIST,
     FieldRule,
@@ -24,6 +26,7 @@ from agent.services.config_validators import (
     validate_approval_medium_preview_fallback,
     validate_approval_protected_paths,
     validate_approval_shell_safe_prefixes,
+    validate_capacity_thresholds,
     validate_context_compress_turns,
     validate_disabled_tools,
     validate_gitops_push_blocked,
@@ -76,7 +79,7 @@ class ConfigFieldRegistry:
     Attributes:
         name: Field name as it appears in the configuration file.
         section_path: Section the field belongs to (llm, tool, approval, memory,
-            repository_context).
+            repository_context, capacity).
         hot_reloadable: False means the value is read once at startup and a change
             stays pending until restart (REQ-003).
         validator_fn: Validator the reload candidate runs, always the one that
@@ -365,6 +368,95 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         True,
         validate_repository_context_reload_behavior,
         RULE_STR,
+    ),
+    # Capacity section (amem006). Every entry declares its type rule; the shared validator
+    # applies the severity-direction rule from scripts/shared/capacity_metrics.py. A
+    # threshold change is an operational action, so the fields are hot-reloadable.
+    # The rules are the optional variants because an unconfigured threshold is `None`
+    # (UNK-01): the rule rejects a wrong-typed number, not the absence of a number.
+    ConfigFieldRegistry(
+        "db_size_warning_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "db_size_critical_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "wal_size_warning_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "wal_size_critical_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "free_disk_warning_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "free_disk_critical_mb",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_INT,
+    ),
+    ConfigFieldRegistry(
+        "growth_rate_warning_mb_per_hour",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "growth_rate_critical_mb_per_hour",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "backup_age_warning_days",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "backup_age_critical_days",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "retention_lag_warning_seconds",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
+    ),
+    ConfigFieldRegistry(
+        "retention_lag_critical_seconds",
+        "capacity",
+        True,
+        validate_capacity_thresholds,
+        RULE_OPTIONAL_FLOAT,
     ),
 ]
 

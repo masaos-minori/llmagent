@@ -15,6 +15,38 @@ allowed_dirs = ["/opt/llm/docs"]
 # Database path
 db_path = "/opt/llm/db/mdq.sqlite"
 
+# Capacity gates for mdq.sqlite, the store this process owns. Keys are flat top-level entries,
+# the same shape the other capacity files use, so a readiness check reads one key per threshold.
+
+# The policy for this derived store covers size and free disk; the remaining key names are listed
+# because `CapacityThresholds` defines them, and backup and rotation helpers do not cover mdq.sqlite.
+
+# No value is written: the numbers are unapproved (Needs confirmation, SHARED-006 in
+# docs/00_governance/governance_03_issue-and-uncertainty-management.md). An unconfigured metric is
+# report-only, so the health body reports no level until a value is confirmed.
+
+# Top-level keys must precede the [dedup] and [control] tables, so this block sits above them.
+
+# Database file size gates (MB): warning below critical (high-water signal).
+#   db_size_warning_mb, db_size_critical_mb
+
+# WAL sidecar file size gates (MB): warning below critical (high-water signal).
+#   wal_size_warning_mb, wal_size_critical_mb
+
+# Free disk at the database directory gates (MB): warning above critical, because less
+# free disk is more severe. No filesystem-usage percentage exists in this vocabulary.
+#   free_disk_warning_mb, free_disk_critical_mb
+
+# Growth rate gates (MB per hour): warning below critical (high-water signal).
+#   growth_rate_warning_mb_per_hour, growth_rate_critical_mb_per_hour
+
+# Retention lag gates (seconds): warning below critical (high-water signal).
+#   retention_lag_warning_seconds, retention_lag_critical_seconds
+
+# Backup age is report-only and is not listed here as a key: no verified-backup producer
+# exists, so a configured value would make every store permanently critical.
+
+
 # File matching patterns
 include_globs = ["*.md"]
 exclude_globs = [".git/**", "__pycache__/**"]

@@ -17,6 +17,8 @@ from shared.config_field_types import (
     RULE_LIST,
     RULE_MAPPING,
     RULE_NON_EMPTY,
+    RULE_OPTIONAL_FLOAT,
+    RULE_OPTIONAL_INT,
     RULE_STR,
     RULE_STR_LIST,
     RULE_STR_MAPPING,
@@ -29,6 +31,8 @@ from shared.config_field_types import (
     strict_int,
     strict_list,
     strict_mapping,
+    strict_optional_float,
+    strict_optional_int,
     strict_str,
     strict_str_list,
     strict_str_mapping,
@@ -358,6 +362,8 @@ class TestMessageShape:
             (RULE_STR_LIST, lambda: strict_str_list("x", "f")),
             (RULE_MAPPING, lambda: strict_mapping("x", "f")),
             (RULE_STR_MAPPING, lambda: strict_str_mapping("x", "f")),
+            (RULE_OPTIONAL_INT, lambda: strict_optional_int("x", "f")),
+            (RULE_OPTIONAL_FLOAT, lambda: strict_optional_float("x", "f")),
         ],
     )
     def test_message_names_field_rule_and_received_type(
@@ -389,6 +395,12 @@ class TestApplyFieldRule:
             (RULE_LIST, [{"path": "docs/adr.md"}], [{"path": "docs/adr.md"}]),
             (RULE_MAPPING, {"retention_days": 30}, {"retention_days": 30}),
             (RULE_STR_MAPPING, {"a": "b"}, {"a": "b"}),
+            # An unconfigured capacity threshold is `None` (UNK-01), so the optional rules
+            # return `None` unchanged and still type-check a configured number.
+            (RULE_OPTIONAL_INT, None, None),
+            (RULE_OPTIONAL_FLOAT, None, None),
+            (RULE_OPTIONAL_INT, 7, 7),
+            (RULE_OPTIONAL_FLOAT, 1.5, 1.5),
         ],
     )
     def test_returns_the_typed_value(
@@ -406,6 +418,8 @@ class TestApplyFieldRule:
             (RULE_STR_LIST, "read_file"),
             (RULE_MAPPING, "x"),
             (RULE_STR_MAPPING, {"a": 1}),
+            (RULE_OPTIONAL_INT, "7"),
+            (RULE_OPTIONAL_FLOAT, True),
         ],
     )
     def test_rejects_with_the_same_message_as_the_primitive(
@@ -415,6 +429,8 @@ class TestApplyFieldRule:
             RULE_BOOL: lambda: strict_bool(value, "section.f"),
             RULE_INT: lambda: strict_int(value, "section.f"),
             RULE_FLOAT: lambda: strict_float(value, "section.f"),
+            RULE_OPTIONAL_INT: lambda: strict_optional_int(value, "section.f"),
+            RULE_OPTIONAL_FLOAT: lambda: strict_optional_float(value, "section.f"),
             RULE_STR: lambda: strict_str(value, "section.f"),
             RULE_STR_LIST: lambda: strict_str_list(value, "section.f"),
             RULE_MAPPING: lambda: strict_mapping(value, "section.f"),

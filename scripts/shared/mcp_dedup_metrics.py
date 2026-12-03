@@ -8,7 +8,8 @@ decision D-6). Threshold values are operator-supplied (U-1): nothing here names 
 the reporting fractions.
 
 Module family: shared leaf, never imports mcp_servers. The health `details` block is the only
-consumer; the public names are re-exported by the shared.mcp_dedup facade.
+consumer; the public names are re-exported by the shared.mcp_dedup facade, except the adapter to
+the shared levels, which the health mapping reads directly.
 """
 
 from __future__ import annotations
@@ -16,6 +17,13 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
+from shared.capacity_metrics import (
+    DEFAULT_WARNING_FRACTION,
+    HIGH_WATER,
+    CapacityLevel,
+    classify,
+    warning_from_critical,
+)
 from shared.mcp_dedup_config import DedupStoreConfig
 
 if TYPE_CHECKING:
@@ -26,11 +34,21 @@ METRICS_SCHEMA_VERSION = 1
 # Reporting fractions, not thresholds (U-1): the configured `[dedup]` value is the fail boundary,
 # so a value at or above it reads as `fail` and one at or above WARNING_FRACTION of it reads as
 # `warning` (owner decision, 20261123). These numbers never gate store or dispatcher behaviour.
-WARNING_FRACTION = 0.8
+# The number has one definition, in the shared vocabulary; this is the name this module documents.
+WARNING_FRACTION = DEFAULT_WARNING_FRACTION
 
 STATUS_OK = "ok"
 STATUS_WARNING = "warning"
 STATUS_FAIL = "fail"
+
+# Adapter between the shared levels and the recorded status vocabulary (REQ-001). A level is not
+# a status name: `critical` maps to the recorded `fail`, so a report written before this adapter
+# is unchanged, and the payload keeps carrying the names the health block documents.
+STATUS_FOR_LEVEL: dict[CapacityLevel, str] = {
+    CapacityLevel.OK: STATUS_OK,
+    CapacityLevel.WARNING: STATUS_WARNING,
+    CapacityLevel.CRITICAL: STATUS_FAIL,
+}
 
 # `growth_rows_per_hour` counts rows created inside this window; the window defines the metric
 # name, it is not a threshold value.
@@ -39,20 +57,29 @@ GROWTH_WINDOW_SECONDS = 3600
 BYTES_PER_MB = 1024 * 1024
 
 
+def metric_level(value: float | None, threshold: int | None) -> CapacityLevel | None:
+    """Shared level for one dedup metric, through the shared classification (REQ-001).
+
+    `HIGH_WATER` is passed directly: the three dedup quantities (total rows, rows created per
+    hour, the `-wal` sidecar in MB) are not members of the closed capacity metric-name set, so
+    `direction_for()` cannot name them. `None` value or `None` threshold assigns no level, which
+    is what keeps an operator-supplied threshold (U-1) from producing one. Report-only (D-6):
+    the level is a report, and nothing here records a revalidation sample or gates a write.
+    """
+    return classify(value, warning_from_critical(threshold), threshold, HIGH_WATER)
+
+
 def _metric_status(value: float | None, threshold: int | None) -> str | None:
     """Report-only status for one metric (D-6).
 
     None when the threshold is unset or the read was not available inside the view's lock
     deadline; `fail` at or above the configured value, `warning` at or above the reporting
-    fraction of it, otherwise `ok`. A status never changes store or dispatcher behaviour.
+    fraction of it, otherwise `ok`. A status never changes store or dispatcher behaviour. The
+    comparison is the shared `classify()` result read through `STATUS_FOR_LEVEL`, so the recorded
+    status names are unchanged by the adapter.
     """
-    if threshold is None or value is None:
-        return None
-    if value >= threshold:
-        return STATUS_FAIL
-    if value >= threshold * WARNING_FRACTION:
-        return STATUS_WARNING
-    return STATUS_OK
+    level = metric_level(value, threshold)
+    return None if level is None else STATUS_FOR_LEVEL[level]
 
 
 def collect_dedup_metrics(

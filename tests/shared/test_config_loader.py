@@ -506,6 +506,41 @@ class TestUnknownTopLevelKeyRejection:
         )
         assert len(result.errors) == 0
 
+    def test_capacity_keys_pass_in_production(self) -> None:
+        """REQ-003, AC-2: the capacity keys are accepted because they are derived from
+        `CapacityThresholds`, not from a literal list, so a new threshold field is accepted
+        without editing this file."""
+        import dataclasses
+
+        from agent.production_config_validator import (
+            ProductionConfigValidator,
+            _get_valid_production_keys,
+        )
+        from db.config import CapacityThresholds
+
+        validator = ProductionConfigValidator()
+        capacity_keys = {f.name for f in dataclasses.fields(CapacityThresholds)}
+        result = validator.validate(
+            {
+                "llm_url": "http://localhost:8080",
+                "allowed_root": "/opt/llm",
+                # build_agent_config() resolves the typed DB configuration from the mapping, so the fixture supplies the mirrored path keys.
+                **SHIPPED_DB_PATH_KEYS,
+                "sqlite_vec_so": "/opt/llm/sqlite-vec/vec0.so",
+                **{key: 1 for key in capacity_keys},
+            }
+        )
+        assert len(result.errors) == 0
+        assert capacity_keys <= _get_valid_production_keys()
+
+    def test_unknown_capacity_key_is_rejected(self) -> None:
+        """A capacity-shaped key the typed class does not define stays unknown (REQ-003)."""
+        from agent.production_config_validator import ProductionConfigValidator
+
+        validator = ProductionConfigValidator()
+        result = validator.validate({"capacity_db_size_warning": 1})
+        assert any("unknown" in e.lower() for e in result.errors)
+
     def test_retention_keys_pass_in_production(self) -> None:
         """Assert the six artifact-retention keys are registered, not unknown."""
         from agent.production_config_validator import ProductionConfigValidator

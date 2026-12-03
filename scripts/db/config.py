@@ -18,6 +18,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from shared.capacity_metrics import (
+    METRIC_BACKUP_AGE,
+    METRIC_DB_SIZE,
+    METRIC_FREE_DISK,
+    METRIC_GROWTH_RATE,
+    METRIC_RETENTION_LAG,
+    METRIC_WAL_SIZE,
+    check_pair_direction,
+)
 from shared.config_utils import get_typed
 
 
@@ -52,6 +61,113 @@ class DbConfig:
             parent = Path(path_str).parent
             if not parent.exists():
                 raise ValueError(f"{label} parent directory does not exist: {parent}")
+
+
+# Per-store capacity thresholds. Every field is `None`, which means unconfigured and
+# assigns no level: the numeric values are unconfirmed (UNK-01), so no default is shipped
+# and an unconfigured metric cannot force `critical` (REQ-006 keeps `backup_age` open).
+# Unit is part of the field name, following the EventBus convention in
+# `scripts/eventbus/config.py`.
+@dataclass(frozen=True)
+class CapacityThresholds:
+    """Immutable capacity thresholds for one store."""
+
+    db_size_warning_mb: int | None = None
+    db_size_critical_mb: int | None = None
+    wal_size_warning_mb: int | None = None
+    wal_size_critical_mb: int | None = None
+    free_disk_warning_mb: int | None = None
+    free_disk_critical_mb: int | None = None
+    growth_rate_warning_mb_per_hour: float | None = None
+    growth_rate_critical_mb_per_hour: float | None = None
+    backup_age_warning_days: float | None = None
+    backup_age_critical_days: float | None = None
+    retention_lag_warning_seconds: float | None = None
+    retention_lag_critical_seconds: float | None = None
+
+    def __post_init__(self) -> None:
+        """Reject a severity-direction violation after initialization.
+
+        The rule itself lives in `shared.capacity_metrics.check_pair_direction`, the single
+        definition every layer reads (REQ-002); this method only applies it to the pair the
+        instance carries. A pair with either side unconfigured is not checked.
+        """
+        for metric, warning_field, critical_field in CAPACITY_THRESHOLD_PAIRS:
+            warning = getattr(self, warning_field)
+            critical = getattr(self, critical_field)
+            if warning is None or critical is None:
+                continue
+            check_pair_direction(metric, warning, critical)
+
+
+# Metric plus its warning and critical field names, read by `__post_init__`, the builder,
+# and the Agent field-registry validator.
+CAPACITY_THRESHOLD_PAIRS: tuple[tuple[str, str, str], ...] = (
+    (METRIC_DB_SIZE, "db_size_warning_mb", "db_size_critical_mb"),
+    (METRIC_WAL_SIZE, "wal_size_warning_mb", "wal_size_critical_mb"),
+    (METRIC_FREE_DISK, "free_disk_warning_mb", "free_disk_critical_mb"),
+    (
+        METRIC_GROWTH_RATE,
+        "growth_rate_warning_mb_per_hour",
+        "growth_rate_critical_mb_per_hour",
+    ),
+    (METRIC_BACKUP_AGE, "backup_age_warning_days", "backup_age_critical_days"),
+    (
+        METRIC_RETENTION_LAG,
+        "retention_lag_warning_seconds",
+        "retention_lag_critical_seconds",
+    ),
+)
+
+# Declared type per capacity field, so the builder uses the existing `get_typed` accessor.
+_THRESH_FIELD_RULES: dict[str, tuple[type, str]] = {
+    field: (int, "an integer")
+    for field in (
+        "db_size_warning_mb",
+        "db_size_critical_mb",
+        "wal_size_warning_mb",
+        "wal_size_critical_mb",
+        "free_disk_warning_mb",
+        "free_disk_critical_mb",
+    )
+}
+_THRESH_FIELD_RULES.update(
+    {
+        "growth_rate_warning_mb_per_hour": (float, "a number"),
+        "growth_rate_critical_mb_per_hour": (float, "a number"),
+        "backup_age_warning_days": (float, "a number"),
+        "backup_age_critical_days": (float, "a number"),
+        "retention_lag_warning_seconds": (float, "a number"),
+        "retention_lag_critical_seconds": (float, "a number"),
+    }
+)
+
+# Store name to the configuration key that carries its file path. Only the three platform
+# stores have a `DbConfig` path field; `mcp_dedup` and `mdq` carry their own `db_path` key in
+# the file each owning process reads. Kept as a module-level mapping, not dataclass fields, so
+# the `*_db_path` field pattern `tools/check_docs_consistency.py` uses to derive the SQLite
+# database count is unchanged.
+CAPACITY_STORE_PATH_KEYS: dict[str, str] = {
+    "session": "session_db_path",
+    "workflow": "workflow_db_path",
+    "rag": "rag_db_path",
+    "mcp_dedup": "db_path",
+    "mdq": "db_path",
+}
+
+
+def build_capacity_thresholds(cfg: Mapping[str, Any]) -> CapacityThresholds:
+    """Construct CapacityThresholds from the `capacity` table the owning process passes.
+
+    This module does not load any configuration file; the caller that owns the file passes
+    its `capacity` table. An absent key resolves to `None`, which is unconfigured. Raises
+    ValueError on a wrong type or a severity-direction violation.
+    """
+    values = {
+        field: get_typed(cfg, field, rule_type, label, default=None)
+        for field, (rule_type, label) in _THRESH_FIELD_RULES.items()
+    }
+    return CapacityThresholds(**values)
 
 
 _TIMESTAMP_FMT = "%Y%m%d_%H%M%S"

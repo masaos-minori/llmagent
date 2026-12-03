@@ -399,9 +399,11 @@ entries:
   timing: CI
 - adr: ADR-008
   check_type: Integration Test
+  cited:
+  - tests/integration/test_capacity_policy_invariant.py::TestInvariantPerOwningPath
   gate: Non-Blocking
   invariant: INV-23
-  status: Not verified
+  status: Confirmed
   timing: CI
 - adr: ADR-009
   cadence: CI, and the dictionary drill at any Tokenizer or normalization change.

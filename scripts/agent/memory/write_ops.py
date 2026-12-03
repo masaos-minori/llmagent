@@ -7,6 +7,7 @@ import threading
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import dumps, now_iso
 
 from agent.memory.enums import RelationType
@@ -22,6 +23,32 @@ from agent.memory.sql_constants import (
 from agent.memory.types import MemoryEntry
 
 logger = logging.getLogger(__name__)
+
+# Store key the revalidation tracker records for the memory tables, the `session` key of
+# `db.config.CAPACITY_STORE_PATH_KEYS`. Only the write entries in this module refuse at
+# critical; the read and retention paths keep running so a critical store stays recoverable.
+MEMORY_STORE_KEY = "session"
+
+
+def _refuse_if_critical(operation: str, capacity: RevalidationTracker | None) -> None:
+    """Raise when the memory store reports `critical` capacity (REQ-005).
+
+    `None` capacity means the caller has no tracker for this process, so nothing is refused.
+    The refusal is raised through the module's existing write-failure type, so a caller cannot
+    read a refused write as a completed one, and no new exception type is introduced.
+    """
+    if capacity is None:
+        return
+    level = capacity.level(MEMORY_STORE_KEY)
+    if level is not CapacityLevel.CRITICAL:
+        return
+    logger.warning(
+        "write_ops.%s refused: the memory store reports %s capacity", operation, level
+    )
+    raise MemoryConsistencyError(
+        f"{operation} refused: the memory store reports "
+        f"{CapacityLevel.CRITICAL} capacity"
+    )
 
 
 def _build_row_params(entry: MemoryEntry) -> tuple[object, ...]:
@@ -71,6 +98,7 @@ def add(
     *,
     db_config: DbConfig,
     db: SQLiteHelper | None = None,
+    capacity: RevalidationTracker | None = None,
 ) -> None:
     """Insert a new MemoryEntry; sets created_at/updated_at if empty.
 
@@ -78,7 +106,10 @@ def add(
     Uses BEGIN IMMEDIATE for atomicity across memories + memories_fts + memories_vec.
     `db` is the connection a caller that owns the transaction supplies, such as the import
     run through the `MemoryStore` accessor; without it this function opens its own.
+    `capacity` is the revalidation tracker; the write is refused with MemoryConsistencyError
+    when the memory store reports `critical`, before any connection is opened (REQ-005).
     """
+    _refuse_if_critical("add", capacity)
     now = now_iso()
     stamped = _stamp_entry(entry, now)
     if db is not None:
@@ -97,14 +128,18 @@ def upsert(
     *,
     db_config: DbConfig,
     db: SQLiteHelper | None = None,
+    capacity: RevalidationTracker | None = None,
 ) -> None:
     """Insert or replace a MemoryEntry; updates updated_at.
 
     When embedding is provided, also upserts memories_vec.
     Uses BEGIN IMMEDIATE for atomicity across memories + memories_fts + memories_vec.
     `db` is the connection a caller that owns the transaction supplies; without it this
-    function opens its own.
+    function opens its own. `capacity` is the revalidation tracker; the write is refused with
+    MemoryConsistencyError when the memory store reports `critical`, before any connection is
+    opened (REQ-005).
     """
+    _refuse_if_critical("upsert", capacity)
     from dataclasses import replace as _replace
 
     now = now_iso()
@@ -213,13 +248,17 @@ def save_event(
     *,
     db_config: DbConfig,
     db: SQLiteHelper | None = None,
+    capacity: RevalidationTracker | None = None,
 ) -> None:
     """Insert or replace one canonical event and sync its required FTS entry.
 
     The Vector entry is optional: without an embedding the FTS-only event is still saved.
     Uses BEGIN IMMEDIATE for atomicity across episodic_events + episodic_events_fts, matching
     the legacy entry path, and the postcondition is measured on the canonical tables.
+    `capacity` is the revalidation tracker; the write is refused with MemoryConsistencyError
+    when the memory store reports `critical`, before any connection is opened (REQ-005).
     """
+    _refuse_if_critical("save_event", capacity)
     if db is not None:
         _insert_event(db, event, embedding, embed_dim)
         return

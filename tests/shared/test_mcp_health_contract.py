@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import pytest
 from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
     HEALTH_DEGRADED_REASON_CODES,
+    HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_REASON_CONFIG_MISSING,
     HEALTH_SCHEMA_VERSION,
     LEGACY_HEALTH_SCHEMA_VERSION,
@@ -108,11 +110,31 @@ class TestClosedVocabulary:
             HEALTH_REASON_CONFIG_MISSING,
             "server_unavailable",
             "half_open_trial_in_progress",
+            HEALTH_REASON_CAPACITY_CRITICAL,
         }
         with pytest.raises(ValueError, match="degraded_reasons"):
             parse_health_body(
                 {"ready": True, "degraded_reasons": ["dependency_failure"]}
             )
+
+    def test_the_capacity_code_is_accepted_on_both_sides_of_the_contract(self) -> None:
+        """The added code is read by the producer and the consumer through the same definition."""
+        report = parse_health_body(
+            {
+                "ready": False,
+                "degraded_reasons": [HEALTH_REASON_CAPACITY_CRITICAL],
+                "capabilities": {
+                    "db.write": {
+                        "state": "degraded",
+                        "reason_code": HEALTH_REASON_CAPACITY_CRITICAL,
+                    }
+                },
+            }
+        )
+        assert HEALTH_REASON_CAPACITY_CRITICAL in report.degraded_reasons
+        state = report.capabilities["db.write"]
+        assert state.reason_code == HEALTH_REASON_CAPACITY_CRITICAL
+        assert state.state == CAPABILITY_STATE_DEGRADED
 
     def test_capability_reason_code_outside_the_vocabulary_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="capabilities.github.api"):

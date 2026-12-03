@@ -17,6 +17,7 @@ from pathlib import Path
 import httpx
 from db.helper import SQLiteHelper
 from db.models import RagConsistencyReport
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.config_loader import ConfigLoader
 from shared.llm_client import build_embed_url
 from shared.logger import Logger
@@ -33,6 +34,11 @@ from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import ChunkDocument, PreparedChunk
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log", structured_log=True)
+
+# Tracker key for the RAG store, the `rag` key of `db.config.CAPACITY_STORE_PATH_KEYS`.
+# Only the write entry points are guarded, so reads from a consistent index stay available and
+# the store stays recoverable without a write (AC-4).
+RAG_STORE_KEY = "rag"
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Type definitions
@@ -134,18 +140,53 @@ class RagIngester:
         """Close the underlying HTTP client."""
         self._client.close()
 
+    # ── Private guard ─────────────────────────────────────────────────────────
+
+    def _capacity_refuses_write(
+        self, operation: str, capacity: RevalidationTracker | None
+    ) -> bool:
+        """Return True (and report) when the RAG store reports `critical` capacity (REQ-005).
+
+        The level is read from the tracker, so a store that has not revalidated stays critical
+        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing.
+        The refusal is reported through the shape this path already reports, so a caller cannot
+        count a refused URL as ingested, and no new exception type or failure reason is introduced.
+        """
+        if capacity is None:
+            return False
+        level = capacity.level(RAG_STORE_KEY)
+        if level is not CapacityLevel.CRITICAL:
+            return False
+        logger.warning(
+            "%s refused: the RAG store reports %s capacity",
+            operation,
+            CapacityLevel.CRITICAL,
+            extra={"stage_name": "ingester"},
+        )
+        return True
+
     # ── Public interface ──────────────────────────────────────────────────────
 
     def ingest_all(
         self,
         force: bool = False,
         on_ingest_complete=None,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> RagConsistencyReport | None:
         """Process all chunk files in chunk_dir grouped by URL; force=True deletes existing document records before re-inserting.
 
         Returns the post-ingestion consistency report, or None if the check failed.
         Callers that do not inspect the return value are unaffected.
+
+        `capacity` is the revalidation tracker. The whole batch is refused at the entry when the
+        RAG store reports `critical` (REQ-005): no group is processed and no connection is opened,
+        so the return stays None and no URL can be counted as ingested. `force=True` re-ingestion,
+        the re-insert path this entry point provides, is refused by the same guard before any
+        delete runs.
         """
+        if self._capacity_refuses_write("ingest_all", capacity):
+            return None
         chunk_files = sorted(self._chunk_dir.glob("*.json"))
         if not chunk_files:
             logger.info("No chunk files to process")
@@ -205,10 +246,29 @@ class RagIngester:
         url: str,
         chunk_files: list[Path],
         force: bool,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> IngestUrlResult:
-        """Ingest all chunk files for one URL into SQLite in ascending chunk_index order; routes files based on success/failure."""
+        """Ingest all chunk files for one URL into SQLite in ascending chunk_index order; routes files based on success/failure.
+
+        `capacity` is the revalidation tracker. A group is refused at the entry when the RAG store
+        reports `critical` (REQ-005), reported as the failure result this method already returns,
+        so a caller cannot count the URL as ingested. The reason recorded is the existing
+        `STORAGE_FAILED`: `IngestionFailureReason` has no capacity member and
+        `scripts/rag/exceptions.py` is not this row's target, so no member is added; the capacity
+        refusal itself is named in the warning log. The artifacts are not routed, so the group can
+        be ingested after revalidation. An empty group is still a skip, because nothing was written.
+        """
         if not chunk_files:
             return IngestUrlResult.skip(url)
+        if self._capacity_refuses_write("ingest_url_group", capacity):
+            return IngestUrlResult(
+                url=url,
+                n_success=0,
+                n_failed=len(chunk_files),
+                skipped=False,
+                failure_reason=IngestionFailureReason.STORAGE_FAILED,
+            )
 
         chunk_files = sorted(chunk_files, key=lambda p: p.stem)
         try:

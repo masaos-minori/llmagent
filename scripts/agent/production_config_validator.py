@@ -196,13 +196,19 @@ def _get_valid_production_keys() -> frozenset[str]:
     # derive directly. `DbMaintenanceConfig.from_mapping()` reads "sqlite_" + field name
     # (the fields are the same settings without the file's prefix), so the prefix is
     # applied when deriving its keys.
-    from db.config import DbConfig
+    # CapacityThresholds fields are the capacity keys the Agent file carries as top-level
+    # keys (amem006), so they derive directly too. No table-name key is added for the
+    # section: the capacity keys are one key per threshold, which is what lets a reload
+    # payload name a single threshold.
+    from db.config import CapacityThresholds, DbConfig
     from db.maintenance import DbMaintenanceConfig
 
     for f in dataclass_fields(DbConfig):
         valid_keys.add(f.name)
     for f in dataclass_fields(DbMaintenanceConfig):
         valid_keys.add(f"sqlite_{f.name}")
+    for f in dataclass_fields(CapacityThresholds):
+        valid_keys.add(f.name)
 
     _VALID_PRODUCTION_KEYS = frozenset(valid_keys - _REMOVED_PRODUCTION_KEYS)
     return _VALID_PRODUCTION_KEYS

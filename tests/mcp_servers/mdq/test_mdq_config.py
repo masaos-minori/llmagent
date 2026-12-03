@@ -21,6 +21,7 @@ import pytest
 from mcp_servers.mdq.mdq_models import MdqConfig
 from mcp_servers.mdq.mdq_service import MdqService
 from mcp_servers.mdq.startup_config import StartupConfig
+from shared.config_validator import RagConfigValidator
 
 from tests.mcp_servers.mdq._startup import make_startup
 
@@ -155,6 +156,93 @@ class TestMdqConfigBoolValidation:
             assert str(bad_value) not in message, (
                 "the error text names the field path only, never the configured value (AC-6)"
             )
+
+
+class TestMdqConfigCapacityFields:
+    """REQ-002, REQ-003, AC-2: capacity keys are optional, unit-suffixed, and direction-checked."""
+
+    def test_omitted_capacity_keys_resolve_to_none(self) -> None:
+        """An unconfigured metric assigns no level: `None` is the unconfigured state (UNK-01)."""
+        cfg = MdqConfig(**_explicit())
+        for field in (
+            "db_size_warning_mb",
+            "db_size_critical_mb",
+            "wal_size_warning_mb",
+            "wal_size_critical_mb",
+            "free_disk_warning_mb",
+            "free_disk_critical_mb",
+            "growth_rate_warning_mb_per_hour",
+            "growth_rate_critical_mb_per_hour",
+            "retention_lag_warning_seconds",
+            "retention_lag_critical_seconds",
+        ):
+            assert getattr(cfg, field) is None, f"{field} has a numeric default"
+
+        # Optionality is scoped to the capacity fields: an existing key is still required,
+        # so the payload rule of REQ-007 is unchanged by these fields.
+        payload = dict(_explicit(db_size_warning_mb=500))
+        del payload["max_snippet_chars"]
+        with pytest.raises(pydantic.ValidationError):
+            MdqConfig(**payload)
+
+        # The parsed value is what the configuration supplies, not a pinned default.
+        cfg = MdqConfig(**_explicit(db_size_warning_mb=500, db_size_critical_mb=900))
+        assert cfg.db_size_warning_mb == 500
+        assert cfg.db_size_critical_mb == 900
+
+    def test_field_names_are_the_canonical_unit_suffixed_keys(self) -> None:
+        """The model accepts the same key names the shared capacity rule requires (AC-2).
+
+        `MdqConfig` does not check a suffix by itself; the suffix rule lives in the shared
+        validator, so the model field names must be the canonical unit-suffixed keys, and a key
+        without the canonical unit fails through the validator rather than through the model.
+        """
+        validator = RagConfigValidator()
+        result = validator.validate(
+            {"db_size_warning_bytes": 1, "db_size_critical_bytes": 2}
+        )
+        errors = [error for error in result.errors if "unit" in error]
+        assert errors, (
+            "a non-unit-suffixed capacity key is not reported by the shared rule"
+        )
+
+        for field in (
+            "db_size_warning_mb",
+            "wal_size_critical_mb",
+            "free_disk_warning_mb",
+            "growth_rate_critical_mb_per_hour",
+            "retention_lag_warning_seconds",
+        ):
+            assert field in MdqConfig.model_fields, (
+                f"{field} is not a canonical unit-suffixed field"
+            )
+
+    def test_high_water_pair_above_critical_is_rejected(self) -> None:
+        """A high-water pair with warning above critical contradicts the severity direction."""
+        with pytest.raises(pydantic.ValidationError) as excinfo:
+            MdqConfig(**_explicit(db_size_warning_mb=900, db_size_critical_mb=500))
+        message = str(excinfo.value)
+        assert "db_size" in message
+        # The wording is the shared definition's, so the model and the DB layer report the same
+        # violation the same way (REQ-002).
+        assert "severity direction" in message
+
+    def test_free_disk_pair_below_critical_is_rejected(self) -> None:
+        """Free disk is a low-water metric: its pair runs the other way from the size metrics."""
+        with pytest.raises(pydantic.ValidationError) as excinfo:
+            MdqConfig(**_explicit(free_disk_warning_mb=20, free_disk_critical_mb=200))
+        assert "free_disk" in str(excinfo.value)
+
+        # The correct low-water direction is accepted.
+        cfg = MdqConfig(**_explicit(free_disk_warning_mb=200, free_disk_critical_mb=20))
+        assert cfg.free_disk_warning_mb == 200
+        assert cfg.free_disk_critical_mb == 20
+
+    def test_an_unconfigured_pair_is_not_direction_checked(self) -> None:
+        """One configured side has no pair to compare, so no level and no rejection."""
+        cfg = MdqConfig(**_explicit(db_size_critical_mb=900))
+        assert cfg.db_size_warning_mb is None
+        assert cfg.db_size_critical_mb == 900
 
 
 class TestMdqServiceConfigValidation:

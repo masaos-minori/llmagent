@@ -6,6 +6,12 @@ import dataclasses
 from collections.abc import Mapping
 from typing import Any
 
+from shared.capacity_metrics import (
+    CAPACITY_METRICS,
+    METRIC_UNITS,
+    check_pair_direction,
+)
+
 
 @dataclasses.dataclass
 class ConfigValidationResult:
@@ -20,11 +26,25 @@ class ConfigValidationResult:
         return len(self.errors) == 0
 
 
+# Roles carried in a capacity key name: `<metric>_warning_<unit>`.
+WARNING_ROLE = "warning"
+CRITICAL_ROLE = "critical"
+
+
 class RagConfigValidator:
     """Validate RAG configuration for cross-file consistency."""
 
-    def validate(self, cfg: Mapping[str, Any]) -> ConfigValidationResult:
-        """Validate RAG configuration and return results with errors and warnings."""
+    def validate(
+        self,
+        cfg: Mapping[str, Any],
+        owner_values: Mapping[str, Any] | None = None,
+    ) -> ConfigValidationResult:
+        """Validate RAG configuration and return results with errors and warnings.
+
+        `owner_values` is the capacity mapping of the file that owns the store. The caller
+        supplies it because a process cannot read another process's configuration file, so
+        equality with the owner is a validation rule rather than a runtime cross-file read.
+        """
         rag = self._extract_rag_section(cfg)
         errors: list[str] = []
         warnings: list[str] = []
@@ -44,6 +64,8 @@ class RagConfigValidator:
         template_type_error = self._check_prompt_template_types(rag)
         if template_type_error is not None:
             errors.append(template_type_error)
+
+        errors.extend(self._check_capacity_keys(rag, owner_values))
 
         return ConfigValidationResult(errors=errors, warnings=warnings)
 
@@ -126,3 +148,83 @@ class RagConfigValidator:
                     f"{type(value).__name__}"
                 )
         return None
+
+    @staticmethod
+    def _capacity_key_parts(key: str) -> tuple[str, str, str] | None:
+        """Return `(metric, role, unit)` for a key shaped like a capacity key, else None.
+
+        The metric part is not resolved here: a key with the capacity shape and an unknown
+        metric is still a capacity key, so the caller can report it as unknown instead of
+        ignoring it.
+        """
+        for role in (WARNING_ROLE, CRITICAL_ROLE):
+            marker = f"_{role}_"
+            if marker in key:
+                metric, unit = key.split(marker, 1)
+                return metric, role, unit
+        return None
+
+    @staticmethod
+    def _is_number(value: Any) -> bool:
+        """Return True when a configured capacity value is a usable quantity."""
+        return isinstance(value, int | float) and not isinstance(value, bool)
+
+    def _check_capacity_keys(
+        self,
+        rag: Mapping[str, Any],
+        owner_values: Mapping[str, Any] | None,
+    ) -> list[str]:
+        """Return one error per capacity key in `rag`.
+
+        Three checks per key: the key must name a metric of the shared vocabulary and carry
+        that metric's canonical unit; a complete pair must agree with the metric's severity
+        direction; and a key present in the owner mapping must hold the same quantity. Only
+        metrics that appear in the mapping are checked, so a mapping without the block
+        reports nothing, and an unknown key is reported rather than coerced.
+        """
+        errors: list[str] = []
+        pairs: dict[str, dict[str, Any]] = {}
+
+        for key, value in rag.items():
+            parts = self._capacity_key_parts(key)
+            if parts is None:
+                continue
+            metric, role, unit = parts
+            if metric not in CAPACITY_METRICS:
+                errors.append(
+                    f"capacity key {key!r} names an unknown metric; use one of "
+                    f"{', '.join(sorted(CAPACITY_METRICS))}"
+                )
+                continue
+            if not self._is_number(value):
+                errors.append(
+                    f"capacity key {key!r} must be a number, got {type(value).__name__}"
+                )
+                continue
+            canonical = METRIC_UNITS[metric]
+            if unit != canonical:
+                errors.append(
+                    f"capacity key {key!r} must carry the {metric} unit {canonical!r}, "
+                    f"got {unit!r}"
+                )
+                continue
+            pairs.setdefault(metric, {})[role] = value
+            if owner_values is not None and key in owner_values:
+                owner = owner_values[key]
+                if self._is_number(owner) and float(value) != float(owner):
+                    errors.append(
+                        f"capacity key {key!r} differs from the owner value: "
+                        f"{value} is not {owner}"
+                    )
+
+        for metric, pair in pairs.items():
+            if WARNING_ROLE not in pair or CRITICAL_ROLE not in pair:
+                continue
+            try:
+                check_pair_direction(
+                    metric, float(pair[WARNING_ROLE]), float(pair[CRITICAL_ROLE])
+                )
+            except ValueError as exc:
+                errors.append(str(exc))
+
+        return errors

@@ -168,6 +168,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_repository_context_max_files` | `def validate_repository_context_max_files(cfg) -> None` | Validate that repository_context_max_files is a non-negative int. |
 |  | `validate_repository_context_max_total_chars` | `def validate_repository_context_max_total_chars(cfg) -> None` | Validate that repository_context_max_total_chars is a non-negative int. |
 |  | `validate_repository_context_reload_behavior` | `def validate_repository_context_reload_behavior(cfg) -> None` | Validate that repository_context_reload_behavior is the approved value. |
+|  | `validate_capacity_thresholds` | `def validate_capacity_thresholds(cfg) -> None` | Validate that every configured capacity pair follows the severity direction. |
 | `scripts/agent/services/context_view.py` | `budget_breakdown` | `def budget_breakdown(messages) -> ContextBudget` | Compute per-category character counts (system / history / tool_messages). |
 |  | `format_repository_context_status` | `def format_repository_context_status(ctx) -> str` | Return a one-line summary of the Repository Context aggregate state. |
 |  | `collect_context_state` | `def collect_context_state(ctx) -> ContextStateView` | Aggregate runtime context data for /context display. |
@@ -291,7 +292,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `WorkflowDef` | `class WorkflowDef` | Workflow definition with stages and retry configuration. |
 | `scripts/agent/workflow/state_store.py` | `RecoveryReport` | `class RecoveryReport` | Classification counts from the last ``recover_stale_attempts()`` run. |
 |  | `StateStore` | `class StateStore` | CRUD facade over workflow.sqlite. One instance per workflow engine lifecycle. |
-| `scripts/agent/workflow/task_ops.py` | `create_task` | `def create_task(db, session_id, turn_number, workflow_version, workflow_id) -> TaskRecord` | Create a new task record. |
+| `scripts/agent/workflow/task_ops.py` | `create_task` | `def create_task(db, session_id, turn_number, workflow_version, workflow_id, *, capacity) -> TaskRecord` | Create a new task record. |
 |  | `update_task_status` | `def update_task_status(db, task_id, status, *, commit) -> None` | Update the status of a task record in the database. |
 |  | `get_task_by_id` | `def get_task_by_id(db, task_id) -> TaskRecord \| None` | Return the task record for the given task_id, or None if absent. |
 |  | `get_task_count` | `def get_task_count(db, session_id) -> int` | Return the number of tasks associated with a session. |

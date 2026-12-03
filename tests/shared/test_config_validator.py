@@ -228,3 +228,90 @@ class TestRemovedRagDelegationKeys:
         result = self.validator.validate({})
         assert result.ok is True
         assert len(result.errors) == 0
+
+
+class TestCapacityBlockRule:
+    """REQ-002, AC-2: capacity keys are checked for unit, direction, and owner equality."""
+
+    def setup_method(self) -> None:
+        self.validator = RagConfigValidator()
+
+    def test_mapping_without_capacity_keys_reports_nothing(self) -> None:
+        result = self.validator.validate({"chunk_size": 100, "sqlite_timeout": 30})
+        assert result.ok is True
+        assert len(result.errors) == 0
+
+    def test_unit_suffixed_pair_is_accepted(self) -> None:
+        result = self.validator.validate(
+            {"db_size_warning_mb": 64, "db_size_critical_mb": 256}
+        )
+        assert result.ok is True
+
+    def test_high_water_direction_violation_is_rejected(self) -> None:
+        result = self.validator.validate(
+            {"db_size_warning_mb": 256, "db_size_critical_mb": 64}
+        )
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "db_size" in result.errors[0]
+        assert "severity direction" in result.errors[0]
+
+    def test_free_disk_direction_violation_is_rejected(self) -> None:
+        # Free disk worsens as the value falls, so warning must sit above critical.
+        result = self.validator.validate(
+            {"free_disk_warning_mb": 128, "free_disk_critical_mb": 512}
+        )
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "free_disk" in result.errors[0]
+        assert "must be above critical" in result.errors[0]
+
+    def test_non_canonical_unit_is_rejected(self) -> None:
+        result = self.validator.validate(
+            {"wal_size_warning_kb": 64, "wal_size_critical_kb": 128}
+        )
+        assert result.ok is False
+        assert len(result.errors) == 2
+        for error in result.errors:
+            assert "must carry the wal_size unit 'mb'" in error
+
+    def test_unknown_capacity_key_is_rejected(self) -> None:
+        result = self.validator.validate(
+            {"cpu_load_warning_percent": 80, "cpu_load_critical_percent": 90}
+        )
+        assert result.ok is False
+        assert len(result.errors) == 2
+        for error in result.errors:
+            assert "names an unknown metric" in error
+            assert "cpu_load" in error
+
+    def test_non_numeric_capacity_value_is_rejected(self) -> None:
+        result = self.validator.validate({"db_size_critical_mb": True})
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "must be a number" in result.errors[0]
+
+    def test_value_differing_from_the_owner_is_rejected(self) -> None:
+        result = self.validator.validate(
+            {"db_size_warning_mb": 64},
+            {"db_size_warning_mb": 128},
+        )
+        assert result.ok is False
+        assert len(result.errors) == 1
+        assert "differs from the owner value" in result.errors[0]
+
+    def test_value_equal_to_the_owner_is_accepted(self) -> None:
+        result = self.validator.validate(
+            {"wal_size_critical_mb": 128},
+            {"wal_size_critical_mb": 128},
+        )
+        assert result.ok is True
+
+    def test_owner_comparison_without_the_owner_mapping_reports_nothing(self) -> None:
+        result = self.validator.validate({"db_size_warning_mb": 64})
+        assert result.ok is True
+
+    def test_partial_pair_is_not_direction_checked(self) -> None:
+        # A one-sided pair cannot contradict the direction, so only the key shape is checked.
+        result = self.validator.validate({"db_size_warning_mb": 256})
+        assert result.ok is True

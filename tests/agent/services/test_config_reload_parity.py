@@ -95,6 +95,22 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("repository_context", "repository_context_enabled", True),
     ("repository_context", "repository_context_max_files", 3),
     ("repository_context", "repository_context_max_total_chars", 1200),
+    # capacity section (amem006). Every field is unconfigured (`None`) in the fixture, so
+    # a configured number is an observable change on both paths. Only one field per row
+    # can be expressed here, and the severity-direction rule reads a pair, so the
+    # direction case is the dedicated test below rather than a row.
+    ("capacity", "db_size_warning_mb", 2048),
+    ("capacity", "db_size_critical_mb", 4096),
+    ("capacity", "wal_size_warning_mb", 64),
+    ("capacity", "wal_size_critical_mb", 128),
+    ("capacity", "free_disk_warning_mb", 512),
+    ("capacity", "free_disk_critical_mb", 256),
+    ("capacity", "growth_rate_warning_mb_per_hour", 20.0),
+    ("capacity", "growth_rate_critical_mb_per_hour", 40.0),
+    ("capacity", "backup_age_warning_days", 3.0),
+    ("capacity", "backup_age_critical_days", 7.0),
+    ("capacity", "retention_lag_warning_seconds", 300.0),
+    ("capacity", "retention_lag_critical_seconds", 600.0),
 ]
 
 # Reject rows: the Plan's "Newly rejected inputs" list, plus the inputs the old
@@ -555,6 +571,37 @@ class TestStartupOnlyFields:
         }
         assert hot == covered_hot & hot
         assert startup_only == covered_startup & startup_only
+
+
+class TestCapacityPairDirectionParity:
+    """AC-2: a capacity pair written against the severity direction is rejected the same
+    way on both paths. The rule reads two configured fields, so it cannot be expressed as
+    one row of the generic table; this is the dedicated case the module docstring reserves
+    for a cross-field rule.
+    """
+
+    def test_direction_violation_raises_the_same_message_on_both_paths(self) -> None:
+        pair = {"wal_size_warning_mb": 256, "wal_size_critical_mb": 64}
+        startup = _path_result(lambda: _startup_build(**pair))
+        reload = _path_result(lambda: _reload(_make_ctx(), **pair))
+        assert startup == reload
+        assert startup[0] == "reject"
+        assert "severity direction" in startup[1]
+
+    def test_rejected_pair_leaves_live_thresholds_untouched(self) -> None:
+        ctx = _make_ctx()
+        with pytest.raises(ValueError, match="severity direction"):
+            _reload(ctx, wal_size_warning_mb=256, wal_size_critical_mb=64)
+        # The candidate phase mutates nothing, so the unconfigured pair stays unconfigured.
+        assert ctx.cfg.capacity.wal_size_warning_mb is None
+        assert ctx.cfg.capacity.wal_size_critical_mb is None
+
+    def test_an_unconfigured_pair_is_accepted_by_both_paths(self) -> None:
+        """A pair with either side `None` carries no invariant to violate (UNK-01)."""
+        startup = _path_result(lambda: _startup_build(wal_size_warning_mb=64))
+        reload = _path_result(lambda: _reload(_make_ctx(), wal_size_warning_mb=64))
+        assert startup == ("accept", "")
+        assert startup == reload
 
 
 class TestShippedConfiguration:

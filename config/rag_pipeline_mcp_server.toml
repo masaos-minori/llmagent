@@ -12,6 +12,38 @@ embed_url = "http://192.168.11.228:8081"
 # RAG SQLite database path
 rag_db_path = "/opt/llm/db/rag.sqlite"
 
+# Capacity gates for rag.sqlite. This is the read-side server's own copy, because ConfigLoader.restrict_to
+# confines this process to config/rag_pipeline_mcp_server.toml while it reports readiness for the same store.
+
+# The values must equal config/ingester.toml, the RAG capacity owner file. Equality is checked by
+# RagConfigValidator and tests/rag/test_config_resolution.py, not by a cross-file read at run time.
+
+# No value is written: the numbers are unapproved (Needs confirmation, SHARED-006 in
+# docs/00_governance/governance_03_issue-and-uncertainty-management.md). An unconfigured metric is
+# report-only, so the health body reports no level until a value is confirmed.
+
+# Top-level keys must precede the [dedup] and [control] tables, so this block sits above them.
+
+# Database file size gates (MB): warning below critical (high-water signal).
+#   db_size_warning_mb, db_size_critical_mb
+
+# WAL sidecar file size gates (MB): warning below critical (high-water signal).
+#   wal_size_warning_mb, wal_size_critical_mb
+
+# Free disk at the database directory gates (MB): warning above critical, because less
+# free disk is more severe. No filesystem-usage percentage exists in this vocabulary.
+#   free_disk_warning_mb, free_disk_critical_mb
+
+# Growth rate gates (MB per hour): warning below critical (high-water signal).
+#   growth_rate_warning_mb_per_hour, growth_rate_critical_mb_per_hour
+
+# Retention lag gates (seconds): warning below critical (high-water signal).
+#   retention_lag_warning_seconds, retention_lag_critical_seconds
+
+# Backup age is report-only and is not listed here as a key: no verified-backup producer
+# exists, so a configured value would make every store permanently critical.
+
+
 # sqlite-vec shared library path
 sqlite_vec_so = "/opt/llm/sqlite-vec/vec0.so"
 

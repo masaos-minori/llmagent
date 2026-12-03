@@ -3,7 +3,7 @@ CLI args > env vars > YAML config > defaults.
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from shared.config_loader import ConfigLoader
@@ -14,8 +14,31 @@ from rag.models_config import RagConfigImpl
 
 logger = logging.getLogger(__name__)
 
-# All fields that must be present in the resolved config.
-_ALL_FIELDS = frozenset(
+# Capacity keys for the RAG store. Metric names and their canonical units come from the shared
+# vocabulary in `shared.capacity_metrics`, so the key name carries the unit. Every default is
+# `None`, which means unconfigured (UNK-01): an unconfigured metric resolves to `None` and
+# assigns no level, so no numeric default is invented here. Integrity state has no threshold
+# pair and backup age is report-only, so neither has a key. The names match the keys written by
+# Plan rows 12, 13 and 14 in the three RAG configuration files.
+CAPACITY_FIELDS = frozenset(
+    {
+        "db_size_warning_mb",
+        "db_size_critical_mb",
+        "wal_size_warning_mb",
+        "wal_size_critical_mb",
+        "free_disk_warning_mb",
+        "free_disk_critical_mb",
+        "growth_rate_warning_mb_per_hour",
+        "growth_rate_critical_mb_per_hour",
+        "retention_lag_warning_seconds",
+        "retention_lag_critical_seconds",
+    }
+)
+
+# Fields the DTO declares. The capacity block is resolved by the same mechanism as these, but
+# `RagConfigImpl` has no capacity fields, so the block is read through `resolve_capacity_values()`
+# and not passed to the constructor.
+_DTO_FIELDS = frozenset(
     {
         "use_mqe",
         "top_k_search",
@@ -45,6 +68,9 @@ _ALL_FIELDS = frozenset(
     }
 )
 
+# All fields that must be present in the resolved config.
+_ALL_FIELDS = _DTO_FIELDS | CAPACITY_FIELDS
+
 _DEFAULTS_FOR_ALL = {
     "use_mqe": False,
     "top_k_search": 5,
@@ -71,6 +97,8 @@ _DEFAULTS_FOR_ALL = {
     "mqe_prompt_template": "Expand query: {query}",
     "mqe_n_queries": 3,
     "rerank_prompt_template": "Rerank results for: {query}",
+    # Every capacity key resolves to None: unconfigured, no level assigned (UNK-01).
+    **{key: None for key in CAPACITY_FIELDS},
 }
 
 
@@ -123,6 +151,19 @@ def _apply_defaults(raw: dict[str, Any]) -> dict[str, Any]:
     return {k: raw[k] if k in raw else _DEFAULTS_FOR_ALL[k] for k in _ALL_FIELDS}
 
 
+def resolve_capacity_values(cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the capacity block of a resolved mapping, with defaults applied.
+
+    A capacity key the caller did not supply resolves to `None`, which means unconfigured and
+    assigns no level. Values are not normalized or compared here: unit normalization and
+    classification belong to `shared.capacity_metrics`, and the key-name and pair-direction rule
+    belongs to `RagConfigValidator`, the schema stage. The owning process passes this mapping to
+    `db.config.build_capacity_thresholds()`, which reads no configuration file itself.
+    """
+    resolved = _apply_defaults(dict(cfg))
+    return {key: resolved[key] for key in CAPACITY_FIELDS}
+
+
 def _require_search_fields(filtered_cfg: dict[str, Any]) -> None:
     """Raise when ``use_search=True`` and a required field is empty or ``None``.
 
@@ -166,7 +207,9 @@ def resolve_rag_config(
     When config_loader raises FileNotFoundError or ValueError, returns empty dict
     as fallback (same behavior as the removed _ModuleConfig.get()).
 
-    Returns a validated RagConfigImpl populated with defaults for any missing fields.
+    Returns a validated RagConfigImpl populated with defaults for any missing fields. The
+    capacity keys are resolved with the same mechanism but are not DTO fields, so they are not
+    carried on the returned object; use `resolve_capacity_values()` for the block.
 
     Raises:
         ValueError: If ``use_search=True`` and any of ``rag_db_path``, ``llm_url``,
@@ -188,4 +231,6 @@ def resolve_rag_config(
     if not validation_result.ok:
         raise ValueError(f"RAG config validation failed: {validation_result.errors}")
     _require_search_fields(filtered_cfg)
-    return RagConfigImpl(**filtered_cfg)
+    # The capacity keys are known fields but not DTO fields, so the DTO is built from the subset
+    # it declares; the block is read through resolve_capacity_values().
+    return RagConfigImpl(**{k: v for k, v in filtered_cfg.items() if k in _DTO_FIELDS})

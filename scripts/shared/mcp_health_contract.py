@@ -31,12 +31,16 @@ LEGACY_HEALTH_SCHEMA_VERSION = 0
 # canonical constant owned by shared.security.result_dto; the two availability-hint
 # codes are the canonical constants owned by shared.mcp_health. Referencing the
 # constants here makes a mistyped name fail at import, not at comparison.
+# The capacity code has no owner elsewhere, so it is owned here, in the same Literal style
+# shared.mcp_health uses for the codes it owns.
 HEALTH_REASON_CONFIG_MISSING = REASON_CONFIG_MISSING
+HEALTH_REASON_CAPACITY_CRITICAL: Literal["capacity_critical"] = "capacity_critical"
 HEALTH_DEGRADED_REASON_CODES: frozenset[str] = frozenset(
     {
         HEALTH_REASON_CONFIG_MISSING,
         HEALTH_REASON_SERVER_UNAVAILABLE,
         HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
+        HEALTH_REASON_CAPACITY_CRITICAL,
     }
 )
 

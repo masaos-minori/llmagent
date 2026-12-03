@@ -6,19 +6,39 @@ The posture is built once at module import from the shared startup-configuration
 gate is startup-only and no later /health probe re-validates it (ADR-003 Static Availability).
 tests/conftest.py sets MCP_MDQ_AUTH_TOKEN to a non-empty dummy value, so the shipped posture
 carries every check as OK and stays validated.
+
+The second class covers the capacity branch of the same probe: the capability entry for this
+process's store is reported through the closed state and reason vocabularies, and the level reaches
+the body only through that entry, never as a measured value in `details` (REQ-007, AC-3).
 """
 
 from __future__ import annotations
 
+import json
 import logging
+import sqlite3
 from pathlib import Path
 from types import MappingProxyType
 
 import pytest
 from mcp_servers.mdq import mdq_server
+from mcp_servers.mdq.health_check import (
+    MDQ_CAPABILITY,
+    MDQ_STORE_KEY,
+    check_health,
+)
 from mcp_servers.mdq.mdq_security_validation import build_mdq_posture
 from mcp_servers.mdq.startup_config import StartupConfig
-from shared.mcp_health_contract import HEALTH_REASON_SERVER_UNAVAILABLE
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
+    CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    HEALTH_REASON_CAPACITY_CRITICAL,
+    HEALTH_REASON_SERVER_UNAVAILABLE,
+    parse_health_body,
+)
+from shared.mdq_schema import MDQ_CREATE_STATEMENTS
 from shared.security.result_dto import (
     REASON_DEPENDENCY_UNREACHABLE,
     SecurityCheckStatus,
@@ -126,3 +146,78 @@ class TestBindGate:
         ]
         assert gate_lines, "the gate did not log a refusal"
         assert "server.index_available:dependency_unreachable" in gate_lines[0]
+
+
+def _critical_tracker() -> RevalidationTracker:
+    """The critical state the tracker reports for this process's store, supplied by the test."""
+    tracker = RevalidationTracker()
+    tracker.record(MDQ_STORE_KEY, CapacityLevel.CRITICAL, integrity_ok=True)
+    return tracker
+
+
+def _canonical_store(tmp_path: Path) -> StartupConfig:
+    """The store the probe reads, built from the canonical statements so the condition is healthy."""
+    conn = sqlite3.connect(tmp_path / "mdq.sqlite")
+    try:
+        for statement in MDQ_CREATE_STATEMENTS:
+            conn.execute(statement)
+        conn.commit()
+    finally:
+        conn.close()
+    return _validated_startup(tmp_path)
+
+
+def _body_for(
+    startup: StartupConfig, capacity: RevalidationTracker | None = None
+) -> dict[str, object]:
+    """The decoded /health body the probe composes for the supplied startup result and tracker."""
+    return json.loads(check_health(startup, capacity=capacity).body)
+
+
+class TestCapacityCapabilityState:
+    """AC-3: a capacity-critical store is not reported as normally available (REQ-007)."""
+
+    def test_a_critical_level_reports_degraded_with_the_capacity_code(
+        self, tmp_path: Path
+    ) -> None:
+        report = parse_health_body(
+            _body_for(_canonical_store(tmp_path), _critical_tracker())
+        )
+        entry = report.capabilities[MDQ_CAPABILITY]
+        assert entry.state == CAPABILITY_STATE_DEGRADED
+        assert entry.reason_code == HEALTH_REASON_CAPACITY_CRITICAL
+        assert report.degraded_reasons == (HEALTH_REASON_CAPACITY_CRITICAL,)
+
+    def test_no_measured_value_reaches_the_body_from_the_capacity_branch(
+        self, tmp_path: Path
+    ) -> None:
+        body = _body_for(_canonical_store(tmp_path), _critical_tracker())
+        # The level is expressed through the capability entry only. `details` stays the pinned
+        # non-sensitive set, so a measured size, count, or growth value cannot appear here.
+        assert set(body["details"]) <= {
+            "service",
+            "allowed_dirs_count",
+            "deny_all",
+            "mdq_schema_id",
+            "readiness_condition",
+        }
+
+    def test_no_tracker_supplied_keeps_the_report_as_it_is_today(
+        self, tmp_path: Path
+    ) -> None:
+        # No plan row constructs a tracker for the mdq process, so the branch stays inert until a
+        # caller supplies one; the body must not change on its own.
+        report = parse_health_body(_body_for(_canonical_store(tmp_path)))
+        entry = report.capabilities[MDQ_CAPABILITY]
+        assert entry.state == CAPABILITY_STATE_OK
+        assert entry.reason_code is None
+        assert report.degraded_reasons == ()
+
+    def test_a_dependency_failure_keeps_the_state_and_code_it_already_reports(
+        self, tmp_path: Path
+    ) -> None:
+        startup = _validated_startup(tmp_path)
+        report = parse_health_body(_body_for(startup, _critical_tracker()))
+        entry = report.capabilities[MDQ_CAPABILITY]
+        assert entry.state == CAPABILITY_STATE_UNAVAILABLE
+        assert entry.reason_code == HEALTH_REASON_SERVER_UNAVAILABLE

@@ -88,9 +88,14 @@ defined once by the shared health contract:
 | `config_missing` | A prerequisite the server needs is not configured |
 | `server_unavailable` | Availability hint: the server is in the `UNAVAILABLE` circuit state |
 | `half_open_trial_in_progress` | Availability hint: a recovery trial is in progress |
+| `capacity_critical` | The process that owns a store reports that store at critical capacity |
 
 - Producers may emit only these codes, and the same set is the vocabulary for a capability
   entry's reason.
+- `capacity_critical` is emitted only by the process that owns the store, through the producer-side
+  mapping in `scripts/mcp_servers/health_response.py`. A warning level reports `degraded` with no
+  code, because this vocabulary has one capacity code and it names the critical condition; an
+  unconfigured store reports no level and therefore no code.
 - The vocabulary is a parse-time rule for the body. It does not store a reason per server,
   consistent with the display-reason section below.
 

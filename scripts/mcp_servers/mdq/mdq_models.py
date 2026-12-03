@@ -17,10 +17,21 @@ import os
 from collections.abc import Mapping
 from typing import ClassVar, Literal, TypedDict
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from db.config import CAPACITY_THRESHOLD_PAIRS
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+from shared.capacity_metrics import check_pair_direction
 from shared.config_field_types import (
     RULE_BOOL,
     RULE_INT,
+    RULE_OPTIONAL_FLOAT,
+    RULE_OPTIONAL_INT,
     RULE_STR_LIST,
     FieldRule,
     apply_field_rule,
@@ -131,12 +142,21 @@ class MdqConfig(BaseModel):
     constraint beyond being a string and is handled separately by the caller.
 
     Every key is required: no field has an implicit default, so a payload that omits
-    one is a validation failure rather than a silent fallback (REQ-007).
+    one is a validation failure rather than a silent fallback (REQ-007). The capacity
+    fields are the scoped exception to that rule: they carry a `None` default, because an
+    unconfigured metric must stay unassigned rather than force a level (REQ-003, AC-2).
+
+    Field names carry the unit in the suffix, following the EventBus convention, so the key
+    states its unit; the pair is validated by `check_pair_direction` when both sides are
+    configured.
     """
 
     # Declared rule per key, so the model applies the same rule the startup loader uses
     # (REQ-001). The rule runs before pydantic's own coercion, so a recognized boolean
     # token is refused instead of coerced, and the error names the field path only (AC-6).
+    # The capacity fields use the optional numeric rules because their unconfigured state is
+    # a valid value, and the wildcard validator below looks every field up in this map, so
+    # a capacity field cannot be added without registering its rule.
     _CONFIG_FIELD_RULES: ClassVar[dict[str, FieldRule]] = {
         "allowed_dirs": RULE_STR_LIST,
         "include_globs": RULE_STR_LIST,
@@ -156,6 +176,17 @@ class MdqConfig(BaseModel):
         "enable_grep": RULE_BOOL,
         "max_outline_depth": RULE_INT,
         "sqlite_busy_timeout": RULE_INT,
+        # Capacity fields are optional, so an omitted key stays `None` and assigns no level.
+        "db_size_warning_mb": RULE_OPTIONAL_INT,
+        "db_size_critical_mb": RULE_OPTIONAL_INT,
+        "wal_size_warning_mb": RULE_OPTIONAL_INT,
+        "wal_size_critical_mb": RULE_OPTIONAL_INT,
+        "free_disk_warning_mb": RULE_OPTIONAL_INT,
+        "free_disk_critical_mb": RULE_OPTIONAL_INT,
+        "growth_rate_warning_mb_per_hour": RULE_OPTIONAL_FLOAT,
+        "growth_rate_critical_mb_per_hour": RULE_OPTIONAL_FLOAT,
+        "retention_lag_warning_seconds": RULE_OPTIONAL_FLOAT,
+        "retention_lag_critical_seconds": RULE_OPTIONAL_FLOAT,
     }
 
     allowed_dirs: list[str]
@@ -176,6 +207,44 @@ class MdqConfig(BaseModel):
     enable_grep: bool
     max_outline_depth: int = Field(gt=0)
     sqlite_busy_timeout: int = Field(gt=0)
+
+    # Capacity thresholds for `mdq.sqlite`, the store this process owns (Plan row 15). Optional
+    # with no numeric default: values are unconfirmed (UNK-01), so an omitted key stays `None`,
+    # which means unconfigured and assigns no level. `backup_age` is report-only and has no key
+    # here, and integrity state has no threshold pair, so neither is a field. Field names match
+    # `db.config.CapacityThresholds`, which is what the mdq process passes to
+    # `build_capacity_thresholds()`.
+    db_size_warning_mb: int | None = None
+    db_size_critical_mb: int | None = None
+    wal_size_warning_mb: int | None = None
+    wal_size_critical_mb: int | None = None
+    free_disk_warning_mb: int | None = None
+    free_disk_critical_mb: int | None = None
+    growth_rate_warning_mb_per_hour: float | None = None
+    growth_rate_critical_mb_per_hour: float | None = None
+    retention_lag_warning_seconds: float | None = None
+    retention_lag_critical_seconds: float | None = None
+
+    @model_validator(mode="after")
+    def _check_capacity_pairs(self) -> MdqConfig:
+        """Reject a configured capacity pair that contradicts its severity direction (REQ-002).
+
+        The rule is not restated here: the validator calls the single definition in
+        `scripts/shared/capacity_metrics.py`, the same one `db.config` and the Agent field
+        registry use, so the startup build, the reload candidate, and this server reject the
+        same pair the same way. A pair with either side unconfigured is not checked, because an
+        unconfigured metric carries no invariant to violate. The pair table is `db.config`'s, so
+        the field names cannot drift from the thresholds the builder produces.
+        """
+        for metric, warning_field, critical_field in CAPACITY_THRESHOLD_PAIRS:
+            if warning_field not in self.model_fields_set:
+                continue
+            warning = getattr(self, warning_field)
+            critical = getattr(self, critical_field)
+            if warning is None or critical is None:
+                continue
+            check_pair_direction(metric, warning, critical)
+        return self
 
     @field_validator("*", mode="before")
     @classmethod

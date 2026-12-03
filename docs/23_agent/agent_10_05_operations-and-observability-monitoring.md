@@ -5,6 +5,8 @@ tags:
   - agent
   - operations
   - observability
+  - capacity
+  - monitoring
 related:
   - agent_10_01_operations-and-observability-startup-and-health.md
   - agent_10_02_operations-and-observability-audit-and-otel.md
@@ -38,6 +40,39 @@ For the formal partial completion model, see [agent_03 Partial-Completion Model]
 
 **Implementation Notes:**
 - When the character limit is exceeded and compression fails, `HistoryManager` performs fallback truncation (deleting low-priority messages) as a failsafe and increments `stat_fallback_truncate_count`, shown as `Fallback trunc: N` in `/stats`.
+
+## Capacity Monitoring
+
+The capacity metrics are the closed metric-name set defined once by
+`scripts/shared/capacity_metrics.py`: `db_size`, `wal_size`, `free_disk`, `growth_rate`,
+`backup_age`, `retention_lag`, and `integrity_state`. One quantity per metric: the
+filesystem-usage percentage is not a metric here, because it measures the same quantity as
+`free_disk` with interleaved severities. Each metric has one canonical unit carried in the
+configuration key name (`*_mb`, `*_mb_per_hour`, `*_days`, `*_seconds`), and a measurement is
+normalized to that unit before it is classified; a value is never compared across units.
+
+- Severity direction: a high-water metric worsens as the value rises, so its warning threshold
+  sits below its critical threshold; `free_disk` is low-water, so its warning sits above critical.
+  A configured pair that contradicts the direction is rejected at validation by the single definition
+  in the same module, which every layer calls.
+- Revalidation: leaving `critical` requires two consecutive normal samples plus one integrity
+  confirmation. A sample that is not normal resets the count, and an integrity failure reports
+  `critical` immediately, bypassing the sample counts.
+- Readiness: a warning level reports the store as degraded with no reason code, because the health
+  contract has one capacity code and it names the critical condition; a critical level reports
+  degraded with `capacity_critical` and makes readiness false, which requires an `ok` reading. An
+  unconfigured metric or an unmeasured store assigns no level, so it reports `ok`.
+- Report-only metrics: `backup_age` has no verified-backup producer in this repository, so the
+  collector never measures it, no level is assigned, and no alert can fire on it. The MCP dedup
+  `[dedup]` keys stay operator-supplied with no default, and their status gates no store or
+  dispatcher behavior (owner decision `D-6`).
+- Values: no numeric threshold is recorded in this document. The canonical source is the owning
+  configuration file for each store: `config/agent.toml` (`session.sqlite`, `workflow.sqlite`),
+  `config/ingester.toml` (`rag.sqlite`, with validated copies in `config/crawler.toml` and
+  `config/rag_pipeline_mcp_server.toml`), `config/mdq_mcp_server.toml` (`mdq.sqlite`), and
+  `config/eventbus.toml` (`eventbus.sqlite`, which keeps the EventBus vocabulary documented by
+  ADR-006 INV-22 rather than this metric set). Per-store policy is recorded in
+  [db_08](../41_db/db_08_active_databases.md).
 
 ## Troubleshooting
 
@@ -97,3 +132,9 @@ In addition to `session_summary` and `mid_turn_error`, the following `kind` valu
 - agent
 - operations
 - observability
+- capacity monitoring
+- capacity metrics
+- severity direction
+- revalidation
+- report-only metrics
+- readiness

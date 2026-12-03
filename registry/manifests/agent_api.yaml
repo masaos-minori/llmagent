@@ -1241,6 +1241,11 @@ entries:
   name: validate_repository_context_reload_behavior
   signature: def validate_repository_context_reload_behavior(cfg) -> None
   summary: Validate that repository_context_reload_behavior is the approved value.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_capacity_thresholds
+  signature: def validate_capacity_thresholds(cfg) -> None
+  summary: Validate that every configured capacity pair follows the severity direction.
 - file: scripts/agent/services/context_view.py
   kind: function
   name: budget_breakdown
@@ -2406,8 +2411,8 @@ entries:
 - file: scripts/agent/workflow/task_ops.py
   kind: function
   name: create_task
-  signature: def create_task(db, session_id, turn_number, workflow_version, workflow_id)
-    -> TaskRecord
+  signature: def create_task(db, session_id, turn_number, workflow_version, workflow_id,
+    *, capacity) -> TaskRecord
   summary: Create a new task record.
 - file: scripts/agent/workflow/task_ops.py
   kind: function

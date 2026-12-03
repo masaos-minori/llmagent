@@ -110,9 +110,9 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 |  | `MemoryQuery` | `class MemoryQuery` | Search parameters for memory retrieval. |
 |  | `MemoryHit` | `class MemoryHit` | One ranked result from memory retrieval. |
 |  | `EmbeddingResult` | `class EmbeddingResult` | Result of an embedding generation attempt. |
-| `scripts/agent/memory/write_ops.py` | `add` | `def add(entry, embedding, embed_dim, *, db_config, db) -> None` | Insert a new MemoryEntry; sets created_at/updated_at if empty. |
-|  | `upsert` | `def upsert(entry, embedding, embed_dim, *, db_config, db) -> None` | Insert or replace a MemoryEntry; updates updated_at. |
-|  | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, db) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
+| `scripts/agent/memory/write_ops.py` | `add` | `def add(entry, embedding, embed_dim, *, db_config, db, capacity) -> None` | Insert a new MemoryEntry; sets created_at/updated_at if empty. |
+|  | `upsert` | `def upsert(entry, embedding, embed_dim, *, db_config, db, capacity) -> None` | Insert or replace a MemoryEntry; updates updated_at. |
+|  | `save_event` | `def save_event(event, embedding, embed_dim, *, db_config, db, capacity) -> None` | Insert or replace one canonical event and sync its required FTS entry. |
 |  | `write_relation` | `def write_relation(source_event_id, target_event_id, relation_type, *, db_config, db) -> None` | Record one canonical relation between two events. |
 |  | `increment_recurrence` | `def increment_recurrence(event_id, *, db_config, db) -> None` | Increment the recurrence counter of one canonical event. |
 |  | `delete` | `def delete(memory_id, *, db_config, db, stop) -> MemoryMaintenanceResult` | Delete one entry by memory_id and return the measured outcome. |

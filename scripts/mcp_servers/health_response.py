@@ -4,6 +4,9 @@
 All MCP servers share the same /health endpoint JSON structure; this module
 eliminates duplication of the JSONResponse payload construction.
 
+The producer-side mapping from a shared capacity level to the contract's capability state and
+reason code lives here too, because every server composes its body through this builder (REQ-007).
+
 Usage:
     from mcp_servers.health_response import make_health_response
 
@@ -21,8 +24,12 @@ import sqlite3
 from collections.abc import Mapping, Sequence
 
 from fastapi.responses import JSONResponse
+from shared.capacity_metrics import CapacityLevel
 from shared.mcp_dedup import collect_dedup_metrics
 from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
+    CAPABILITY_STATE_OK,
+    HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_SCHEMA_VERSION,
     CapabilityState,
     parse_health_body,
@@ -33,6 +40,29 @@ logger = logging.getLogger(__name__)
 
 HEALTH_STATUS_OK = "ok"
 HEALTH_STATUS_DEGRADED = "degraded"
+
+
+def capability_state_for_level(level: CapacityLevel | None) -> CapabilityState:
+    """Map one shared capacity level to the capability state and reason code (REQ-007, AC-3).
+
+    The two axes stay separate, as the contract defines them: `critical` reports `degraded` and
+    names why through the contract's capacity code, `warning` reports `degraded` with no code
+    because the closed vocabulary has one capacity code and it names the critical condition, and
+    `ok` or a `None` level reports `ok` with no code, which is how an unconfigured or unmeasured
+    metric stays unreported. The store remains serviceable at critical, because the safe reads stay
+    available (AC-4), so `degraded` is the state that describes it, not `unavailable`. The mapping
+    decides nothing else: readiness is the consumer's decision, and this module only reports.
+
+    The producer calls this before passing the capability map, because the builder's arguments are
+    the contract shape and gain no capacity key.
+    """
+    if level is CapacityLevel.CRITICAL:
+        return CapabilityState(
+            CAPABILITY_STATE_DEGRADED, HEALTH_REASON_CAPACITY_CRITICAL
+        )
+    if level is CapacityLevel.WARNING:
+        return CapabilityState(CAPABILITY_STATE_DEGRADED)
+    return CapabilityState(CAPABILITY_STATE_OK)
 
 
 def make_health_response(

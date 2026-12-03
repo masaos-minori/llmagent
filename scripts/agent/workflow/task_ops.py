@@ -1,13 +1,44 @@
 #!/usr/bin/env python3
 """scripts/agent/workflow/task_ops.py — Task CRUD operations for workflow.sqlite."""
 
+import logging
 import sqlite3
 import uuid
 
 from db.helper import SQLiteHelper
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import now_iso as _now
 
 from agent.workflow.models import TASK_STATUSES, TaskRecord
+
+logger = logging.getLogger(__name__)
+
+# Tracker key for the workflow store, the `workflow` key of
+# `db.config.CAPACITY_STORE_PATH_KEYS`. Only new task creation is refused at
+# critical; reads and the status writes for an existing task keep running, so a
+# critical store stays recoverable and a retained task can still be resumed.
+WORKFLOW_STORE_KEY = "workflow"
+
+
+def _refuse_if_critical(operation: str, capacity: RevalidationTracker | None) -> None:
+    """Raise when the workflow store reports `critical` capacity (REQ-005).
+
+    `None` capacity means the caller has no tracker for this process, so nothing is refused.
+    The refusal is the shape this path already reports, a `RuntimeError` that propagates to
+    the caller's catch-all and is recorded as the turn `error_kind`, so a caller cannot read a
+    refused creation as a created task and no new exception type is introduced.
+    """
+    if capacity is None:
+        return
+    level = capacity.level(WORKFLOW_STORE_KEY)
+    if level is not CapacityLevel.CRITICAL:
+        return
+    logger.warning(
+        "task_ops.%s refused: the workflow store reports %s capacity", operation, level
+    )
+    raise RuntimeError(
+        f"{operation} refused: the workflow store reports {CapacityLevel.CRITICAL} capacity"
+    )
 
 
 def create_task(
@@ -16,6 +47,8 @@ def create_task(
     turn_number: int | None,
     workflow_version: str,
     workflow_id: str,
+    *,
+    capacity: RevalidationTracker | None = None,
 ) -> TaskRecord:
     """Create a new task record.
 
@@ -28,7 +61,13 @@ def create_task(
     `tasks.task_nonce` UNIQUE constraint therefore stays inert (a backstop against a
     future key-derivation regression), and resume across a retained `workflow.sqlite`
     uses `task_id`, not this nonce.
+
+    `capacity` is the revalidation tracker; the creation is refused with `RuntimeError`
+    when the workflow store reports `critical`, before any statement runs (REQ-005), so no
+    row exists and the caller cannot observe a created task. Task identity semantics are
+    untouched.
     """
+    _refuse_if_critical("create_task", capacity)
     task_nonce = str(uuid.uuid4())
     task_id = str(uuid.uuid4())
     now = _now()

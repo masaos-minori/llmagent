@@ -109,7 +109,14 @@ def _prepare_section_candidates(
     path rather than going through the field registry.
     """
     prepared: list[SectionCandidate] = []
-    for section_path in ("llm", "tool", "approval", "memory", "repository_context"):
+    for section_path in (
+        "llm",
+        "tool",
+        "approval",
+        "memory",
+        "repository_context",
+        "capacity",
+    ):
         extra: dict[str, Any] | None = None
         if (
             section_path == "tool"

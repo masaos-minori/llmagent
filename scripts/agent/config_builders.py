@@ -19,7 +19,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from db.config import build_db_config
+from db.config import CapacityThresholds, build_db_config
 from db.maintenance import DbMaintenanceConfig
 from shared.config_errors import ConfigLoadError
 from shared.config_loader import ConfigLoader
@@ -40,6 +40,7 @@ from agent.config_dataclasses import (
 )
 from agent.config_section_builders import (
     _build_approval_config,
+    _build_capacity_config,
     _build_diagnostics_config,
     _build_llm_config,
     _build_memory_config,
@@ -66,15 +67,19 @@ _PAYLOAD_SECTIONS: tuple[str, ...] = (
     "memory",
     "repository_context",
     "approval",
+    "capacity",
     "obs",
 )
 # Section objects _section_payload() renders: every dataclass the renderer passes it.
+# capacity is listed here because its keys are top-level config keys: a reload payload
+# names one key, so the round trip must produce one key per threshold.
 _PayloadSection = (
     LLMConfig
     | ToolConfig
     | MemoryConfig
     | RepositoryContextConfig
     | ApprovalConfig
+    | CapacityThresholds
     | ObservabilityConfig
     | DiagnosticsConfig
 )
@@ -90,6 +95,7 @@ _PAYLOAD_AGENT_FIELDS: frozenset[str] = frozenset(
         "repository_context",
         "mcp",
         "approval",
+        "capacity",
         "obs",
         "diagnostics",
         "messages",
@@ -180,12 +186,14 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
     memory = _build_memory_config(cfg)
     repository_context = _build_repository_context_config(cfg)
     approval = _build_approval_config(cfg)
+    capacity = _build_capacity_config(cfg)
     for section_path, section in (
         ("llm", llm),
         ("tool", tool),
         ("memory", memory),
         ("repository_context", repository_context),
         ("approval", approval),
+        ("capacity", capacity),
     ):
         validate_section_fields(section_path, section)
     return AgentConfig(
@@ -209,6 +217,7 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
         diagnostics=_build_diagnostics_config(cfg),
         db=build_db_config(cfg),
         maintenance=DbMaintenanceConfig.from_mapping(cfg),
+        capacity=capacity,
         agent_memory_max_startup_snippets=_get_or_default(
             cfg, "agent_memory_max_startup_snippets", _get_int, 10
         ),

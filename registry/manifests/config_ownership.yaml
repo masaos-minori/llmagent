@@ -27,6 +27,14 @@ entries:
   hot_reloadable: true
   section: approval
   validator: validate_approval_shell_safe_prefixes
+- field: backup_age_critical_days
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: backup_age_warning_days
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 - field: context_char_limit
   hot_reloadable: false
   section: llm
@@ -39,14 +47,38 @@ entries:
   hot_reloadable: false
   section: llm
   validator: validate_llm_context_token_limit
+- field: db_size_critical_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: db_size_warning_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 - field: disabled_tools
   hot_reloadable: true
   section: tool
   validator: validate_disabled_tools
+- field: free_disk_critical_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: free_disk_warning_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 - field: gitops_push_blocked
   hot_reloadable: false
   section: approval
   validator: validate_gitops_push_blocked
+- field: growth_rate_critical_mb_per_hour
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: growth_rate_warning_mb_per_hour
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 - field: http_timeout
   hot_reloadable: true
   section: llm
@@ -147,6 +179,14 @@ entries:
   hot_reloadable: true
   section: repository_context
   validator: validate_repository_context_sources
+- field: retention_lag_critical_seconds
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: retention_lag_warning_seconds
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 - field: serial_tool_calls
   hot_reloadable: true
   section: tool
@@ -175,6 +215,14 @@ entries:
   hot_reloadable: false
   section: memory
   validator: validate_use_memory_layer
+- field: wal_size_critical_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
+- field: wal_size_warning_mb
+  hot_reloadable: true
+  section: capacity
+  validator: validate_capacity_thresholds
 generated_by: tools/generate_reference_table.py
 manifest: config_ownership
 sources:

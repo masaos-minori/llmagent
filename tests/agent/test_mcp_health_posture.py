@@ -7,6 +7,10 @@ keeps only fully green gates, classify_capabilities() reads the parsed report fo
 required_capability, check_service_health() routes a required server's failure and any Safety
 or Integrity posture failure into errors, and check_readiness() aborts startup on a Safety or Integrity
 failure without copying a fingerprint or a server-supplied message into the Agent's message.
+
+The capacity cases are characterization: they pin that a producer report of a capacity-critical
+store makes the required capability unproven while the failure class and the gate decision stay as
+the existing classification produces them (REQ-007, AC-3).
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
     CAPABILITY_STATE_UNAVAILABLE,
+    HEALTH_REASON_CAPACITY_CRITICAL,
     LEGACY_HEALTH_SCHEMA_VERSION,
     HealthReport,
     parse_health_body,
@@ -491,6 +496,63 @@ class TestClassifyCapabilities:
         assert finding.required_proven is False
         # The optional-loss half is the helper's own contribution, so it is still reported.
         assert finding.degraded_optional == ()
+
+
+class TestCapacityReadinessAtTheConsumer:
+    """REQ-007, AC-3: no capacity rule is added here; the producer's `degraded` state already decides it."""
+
+    def test_a_capacity_degraded_required_capability_is_not_readiness_proof(
+        self,
+    ) -> None:
+        report = _report(
+            ready=False,
+            degraded_reasons=[HEALTH_REASON_CAPACITY_CRITICAL],
+            capabilities={
+                "mdq.corpus": {
+                    "state": CAPABILITY_STATE_DEGRADED,
+                    "reason_code": HEALTH_REASON_CAPACITY_CRITICAL,
+                }
+            },
+        )
+        finding = classify_capabilities(_gate(report=report, ready=False), "mdq.corpus")
+        assert finding.required_proven is False
+        assert report.degraded_reasons == (HEALTH_REASON_CAPACITY_CRITICAL,)
+
+    def test_the_capacity_case_keeps_the_failure_class_and_the_gate_decision(
+        self,
+    ) -> None:
+        """The classification order is unchanged: a non-ready gate stays Availability and is not green."""
+        report = _report(
+            ready=False,
+            degraded_reasons=[HEALTH_REASON_CAPACITY_CRITICAL],
+            capabilities={
+                "mdq.corpus": {
+                    "state": CAPABILITY_STATE_DEGRADED,
+                    "reason_code": HEALTH_REASON_CAPACITY_CRITICAL,
+                }
+            },
+        )
+        gate = _gate(report=report, ready=False)
+        assert classify_server_failure(gate) is ServerFailureClass.AVAILABILITY
+        assert allowed_server_keys({SERVER_KEY: gate}) == set()
+
+    def test_the_capacity_code_on_an_optional_capability_does_not_change_readiness(
+        self,
+    ) -> None:
+        """Only the capability the catalog names can make a gate not ready, so the ownership rule is the producer's."""
+        report = _report(
+            degraded_reasons=[HEALTH_REASON_CAPACITY_CRITICAL],
+            capabilities={
+                "mdq.corpus": {"state": CAPABILITY_STATE_OK},
+                "db.write": {
+                    "state": CAPABILITY_STATE_DEGRADED,
+                    "reason_code": HEALTH_REASON_CAPACITY_CRITICAL,
+                },
+            },
+        )
+        finding = classify_capabilities(_gate(report=report), "mdq.corpus")
+        assert finding.required_proven is True
+        assert finding.degraded_optional == ("db.write",)
 
 
 class TestAllowedServerKeys:

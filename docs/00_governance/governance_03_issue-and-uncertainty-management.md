@@ -234,7 +234,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-006
 
 - **ID:** SHARED-006
-- **Title:** Capacity policy and monitoring for the five non-EventBus stores are not implemented
+- **Title:** Capacity policy for the five non-EventBus stores is implemented; the numeric thresholds remain unconfirmed
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -243,13 +243,13 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** ADR-008 Decision Detail 26 and INV-23 require a capacity policy and monitoring for the five non-EventBus SQLite stores, which no code provides.
-- **Current Description:** ADR-008 requires configuration-managed thresholds and, per store, warning, critical, write-admission, readiness, and operator-recovery behavior; metric names, values, intervals, dashboards, alerts, and runbooks belong to the Operations or Monitoring specification.
-- **Observed Implementation:** Only WAL checkpoint counts exist; no size or free-disk signal, threshold, or capacity-critical behavior exists.
-- **Impact:** A capacity-critical store can be reported as normally available.
-- **Recommended Action:** Operations specification defines the policy, implementation issues add it, then this entry is removed.
-- **Resolution Target:** each store has a documented, implemented, and verified capacity policy
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-006 to NC-010 (the unconfirmed capacity values in the five configuration files)
+- **Summary:** The capacity vocabulary and the per-store policy for the five non-EventBus stores are implemented and documented; what remains open is the confirmation of the numeric thresholds, which no configuration file supplies.
+- **Current Description:** ADR-008 requires configuration-managed thresholds and, per store, warning, critical, write-admission, readiness, and operator-recovery behavior. The owners are: `config/agent.toml` for `session.sqlite` and `workflow.sqlite`, `config/ingester.toml` for `rag.sqlite` with validated copies in `config/crawler.toml` and `config/rag_pipeline_mcp_server.toml`, `config/mdq_mcp_server.toml` for `mdq.sqlite`, and the `[dedup]` table in each `config/*_mcp_server.toml` for `mcp_dedup.sqlite` (ten identical copies, the one store with no single owner file). Metric names, units, the severity direction, classification, and the revalidation rule are the shared vocabulary recorded in `docs/40_shared/shared_01_overview.md` and the monitoring specification `docs/23_agent/agent_10_05_operations-and-observability-monitoring.md`; `eventbus.sqlite` keeps the vocabulary documented by ADR-006 INV-22.
+- **Observed Implementation:** `scripts/shared/capacity_metrics.py` defines the metric names, the canonical units, the severity direction, `classify()`, and the revalidation state; `scripts/db/config.py` carries the typed thresholds and the store-to-path map, and reads no configuration file itself. Write admission sits at the owning write paths (`scripts/agent/session_persister.py`, `scripts/agent/memory/write_ops.py`, `scripts/agent/workflow/task_ops.py`, `scripts/rag/ingestion/ingester.py`, `scripts/mcp_servers/mdq/mdq_service.py`), readiness is reported through `scripts/mcp_servers/health_response.py` and `scripts/mcp_servers/mdq/health_check.py`, and `scripts/shared/mcp_dedup_metrics.py` stays report-only with no defaults. No configuration file carries a value, so every capacity key resolves to `None`, which assigns no level. Evidence: `tests/integration/test_capacity_policy_invariant.py::TestInvariantPerOwningPath`, seven cases, one per store path, passing; the unit tests in `tests/shared/test_capacity_metrics.py` assert `None` resolution and the direction rule only.
+- **Impact:** With no configured pair a store reports no level, so the invariant cannot fire in production; the behavior is verified only against thresholds supplied explicitly by a test or an operator.
+- **Recommended Action:** The maintainer confirms the numeric values registered as NC-006 to NC-010 and writes them into the owning configuration files; the copies must then equal the owner, and this entry is removed once the values are confirmed.
+- **Resolution Target:** the numeric thresholds are confirmed and recorded in the owning configuration file for each store
 
 #### SHARED-007
 
@@ -437,6 +437,96 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Priority:** Medium
 - **Related NC:** None
 - **Resolution Target:** the stream granularity is decided and recorded in `docs/41_db/db_10_audit_store.md`
+- **Blocking:** None
+
+#### NC-006
+
+- **ID:** NC-006
+- **Source File:** `config/agent.toml`
+- **Section:** Capacity policy comment block (the stores this process owns)
+- **Line Number:** 31
+- **Question:** Which warning and critical values are approved for the `session.sqlite` and `workflow.sqlite` capacity metrics in the Agent owner configuration file?
+- **Evidence:** The block names the key names only; no value is written. `scripts/db/config.py` resolves an absent capacity key to `None`, which assigns no level, and `tests/db/test_db_config.py` asserts that the DB layer reads no configuration file.
+- **Impact:** Without a configured pair the Agent process reports no level for these two stores, so no capacity-critical condition can be reported or admitted against them in production.
+- **Required Action:** The maintainer confirms the values, writes them into this file, and removes the inline marker; `tools/check_config_comment_length.py` bounds the comment block that carries the marker, so the block stays short.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-04
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** approved values recorded in `config/agent.toml` for the two stores this process owns
+- **Blocking:** None
+
+#### NC-007
+
+- **ID:** NC-007
+- **Source File:** `config/ingester.toml`
+- **Section:** Capacity policy comment block (RAG capacity owner file)
+- **Line Number:** 15
+- **Question:** Which warning and critical values are approved for the `rag.sqlite` capacity metrics in the RAG capacity owner file?
+- **Evidence:** The block names the key names only; no value is written. `scripts/rag/config_resolution.py` resolves each capacity key to `None` and reads the block through `resolve_capacity_values()`; the ingester is the RAG write path that can refuse a write at critical.
+- **Impact:** This is the RAG owner entry: NC-008 and NC-009 carry copies that must equal it, so an unconfirmed owner value leaves the copies unconfirmed as well.
+- **Required Action:** The maintainer confirms the values, writes them into this file, and the copies in `config/crawler.toml` and `config/rag_pipeline_mcp_server.toml` are then set to the same values; equality is checked by `scripts/shared/config_validator.py` and `tests/rag/test_config_resolution.py`.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-04
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** approved values recorded in `config/ingester.toml` for `rag.sqlite`
+- **Blocking:** None
+
+#### NC-008
+
+- **ID:** NC-008
+- **Source File:** `config/crawler.toml`
+- **Section:** Capacity policy comment block (copy of the RAG owner file)
+- **Line Number:** 15
+- **Question:** Which values this copy carries, once the owner values in NC-007 are approved?
+- **Evidence:** The file states the values must equal `config/ingester.toml`; equality is checked at validation time, not by a cross-file read, because `ConfigLoader.restrict_to` confines a process to its own file. No runtime consumer reads this copy: `resolve_capacity_values()` is used by the validator and its tests.
+- **Impact:** The copy cannot be resolved independently of NC-007; while the owner values are unconfirmed this file reports no level.
+- **Required Action:** Set this copy to the values approved in NC-007 and remove the inline marker; the test asserting cross-file equality then covers it.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-04
+- **Priority:** Medium
+- **Related NC:** NC-007
+- **Resolution Target:** the copy equals the approved owner values in `config/ingester.toml`
+- **Blocking:** None
+
+#### NC-009
+
+- **ID:** NC-009
+- **Source File:** `config/rag_pipeline_mcp_server.toml`
+- **Section:** Capacity policy comment block (copy of the RAG owner file)
+- **Line Number:** 21
+- **Question:** Which values this copy carries, once the owner values in NC-007 are approved?
+- **Evidence:** The file states the values must equal `config/ingester.toml`; equality is checked at validation time, not by a cross-file read. The read-side server's health body reports its dependencies, so no capacity reporting path reads this copy in the code today.
+- **Impact:** The copy cannot be resolved independently of NC-007; while the owner values are unconfirmed this process reports no level.
+- **Required Action:** Set this copy to the values approved in NC-007 and remove the inline marker.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-04
+- **Priority:** Medium
+- **Related NC:** NC-007
+- **Resolution Target:** the copy equals the approved owner values in `config/ingester.toml`
+- **Blocking:** None
+
+#### NC-010
+
+- **ID:** NC-010
+- **Source File:** `config/mdq_mcp_server.toml`
+- **Section:** Capacity policy comment block (`mdq.sqlite` owner file)
+- **Line Number:** 24
+- **Question:** Which warning and critical values are approved for the `mdq.sqlite` capacity metrics in the MDQ server configuration file?
+- **Evidence:** The block names the key names only; no value is written. `scripts/mcp_servers/mdq/mdq_models.py` validates the pair against the shared direction rule, and `tests/mcp_servers/mdq/test_mdq_config.py` asserts the `None` resolution.
+- **Impact:** Without a configured pair the MDQ process reports no level for this store, so its write admission and its health capability entry have nothing to act on.
+- **Required Action:** The maintainer confirms the values, writes them into this file, and removes the inline marker.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-04
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** approved values recorded in `config/mdq_mcp_server.toml` for `mdq.sqlite`
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict

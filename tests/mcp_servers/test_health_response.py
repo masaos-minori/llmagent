@@ -19,13 +19,16 @@ from fastapi.responses import JSONResponse
 from mcp_servers.health_response import (
     HEALTH_STATUS_DEGRADED,
     HEALTH_STATUS_OK,
+    capability_state_for_level,
     dedup_health_details,
     make_health_response,
 )
+from shared.capacity_metrics import CapacityLevel
 from shared.mcp_dedup import DedupStore, DedupStoreConfig
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
+    HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_REASON_CONFIG_MISSING,
     HEALTH_SCHEMA_VERSION,
     CapabilityState,
@@ -277,6 +280,67 @@ class TestCapabilityBlock:
             make_health_response(
                 {}, {}, capabilities={"github.api": CapabilityState("broken")}
             )
+
+
+class TestCapacityCapabilityMapping:
+    """The shared mapping from a capacity level to the capability entry (REQ-007, AC-3).
+
+    The assertions name the mapping outcome, not a threshold value, so the unconfirmed defaults
+    (UNK-01) are not encoded here. A warning level has no code of its own because the closed
+    vocabulary carries one capacity code and it names the critical condition.
+    """
+
+    def test_a_critical_level_maps_the_capability_to_degraded_with_the_capacity_code(
+        self,
+    ) -> None:
+        state = capability_state_for_level(CapacityLevel.CRITICAL)
+        assert state.state == CAPABILITY_STATE_DEGRADED
+        assert state.reason_code == HEALTH_REASON_CAPACITY_CRITICAL
+
+    def test_a_warning_level_reports_degraded_with_no_reason_code(self) -> None:
+        state = capability_state_for_level(CapacityLevel.WARNING)
+        assert state.state == CAPABILITY_STATE_DEGRADED
+        assert state.reason_code is None
+
+    def test_an_unconfigured_level_reports_ok_with_no_reason_code(self) -> None:
+        assert capability_state_for_level(None) == CapabilityState(CAPABILITY_STATE_OK)
+
+    def test_the_mapped_entry_reaches_the_body_and_the_reason_list_through_the_builder(
+        self,
+    ) -> None:
+        state = capability_state_for_level(CapacityLevel.CRITICAL)
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "mdq-mcp"},
+                capabilities={"db.write": state},
+                degraded_reasons=[state.reason_code],
+            )
+        )
+        assert body["capabilities"] == {
+            "db.write": {
+                "state": CAPABILITY_STATE_DEGRADED,
+                "reason_code": HEALTH_REASON_CAPACITY_CRITICAL,
+            }
+        }
+        assert body["degraded_reasons"] == [HEALTH_REASON_CAPACITY_CRITICAL]
+
+    def test_an_unconfigured_level_adds_no_reason_code_to_the_body(self) -> None:
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "mdq-mcp"},
+                capabilities={"db.write": capability_state_for_level(None)},
+                degraded_reasons=[],
+            )
+        )
+        assert body["degraded_reasons"] == []
+        assert body["capabilities"] == {
+            "db.write": {"state": CAPABILITY_STATE_OK, "reason_code": None}
+        }
+        # The top-level status is decided by the dependencies and the posture, not by a level.
+        assert body["status"] == HEALTH_STATUS_OK
+        assert body["ready"] is True
 
 
 class TestDedupHealthDetails:

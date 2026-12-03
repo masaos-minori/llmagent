@@ -17,14 +17,16 @@ from db.artifact_retention import (
     ArtifactRetentionConfig,
     purge_archive_artifacts,
 )
-from db.config import DbConfig, resolve_unique_path
+from db.config import CapacityThresholds, DbConfig, resolve_unique_path
 from db.helper import SQLiteHelper
 from db.maintenance import (
+    CapacityCollector,
     CorruptArchiveRetentionConfig,
     DbMaintenanceConfig,
     MaintenanceMode,
     MaintenanceResult,
     RetentionConfig,
+    StoreMeasurement,
     _handle_maintenance_error,
     checkpoint_wal,
     prune_old_memories,
@@ -43,6 +45,11 @@ from db.rotation import (
     rotate_workflow_db,
 )
 from db.store_impl import SQLiteMemoryDeleteStore
+from shared.capacity_metrics import (
+    METRIC_RETENTION_LAG,
+    CapacityLevel,
+    RevalidationTracker,
+)
 
 _TEST_EMBED_URL = "http://127.0.0.1:8081/embedding"
 
@@ -2173,3 +2180,184 @@ class TestCancellationIsHonored:
         assert result.interrupted is True
         assert result.data == {"age_deleted": 0, "count_deleted": 0}
         assert any(p.name.endswith(".sqlite") for p in tmp_path.iterdir())
+
+
+class TestCapacityCollector:
+    """REQ-001, REQ-006, REQ-008, AC-3: measurement, classification, and the tracker feed."""
+
+    def _healthy(self):
+        """Patch the existing integrity-check owner so the test does not open a DB."""
+        return patch(
+            "db.maintenance.run_integrity_check",
+            return_value=(DbCondition.HEALTHY, None),
+        )
+
+    def _collector(self, db_cfg, thresholds, tracker=None):
+        return CapacityCollector(db_cfg, thresholds, tracker)
+
+    def test_db_file_size_is_measured_in_mb(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x" * (2 * 1024 * 1024))
+        with self._healthy():
+            measurement = self._collector(db_cfg, CapacityThresholds()).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        assert measurement.db_size_mb == 2.0
+
+    def test_missing_db_file_is_not_measured_as_zero(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        with self._healthy():
+            measurement = self._collector(db_cfg, CapacityThresholds()).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        assert measurement.db_size_mb is None
+
+    def test_wal_sidecar_is_measured_separately(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x" * (2 * 1024 * 1024))
+        (tmp_path / "session.sqlite-wal").write_bytes(b"y" * (1024 * 1024))
+        with self._healthy():
+            measurement = self._collector(db_cfg, CapacityThresholds()).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        assert measurement.db_size_mb == 2.0
+        assert measurement.wal_size_mb == 1.0
+
+    def test_free_disk_is_measured_at_the_db_directory(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x")
+        free = MagicMock(free=512 * 1024 * 1024)
+        with (
+            self._healthy(),
+            patch("db.maintenance.shutil.disk_usage", return_value=free),
+        ):
+            measurement = self._collector(db_cfg, CapacityThresholds()).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        assert measurement.free_disk_mb == 512.0
+
+    def test_growth_needs_two_samples_and_reports_the_rate(
+        self, tmp_path: Path
+    ) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x" * (1 * 1024 * 1024))
+        collector = self._collector(db_cfg, CapacityThresholds())
+        samples = [0.0, 7200.0]
+        with (
+            self._healthy(),
+            patch("db.maintenance.time.monotonic", side_effect=lambda: samples.pop(0)),
+        ):
+            first = collector.measure_store("session", Path(db_cfg.session_db_path))
+            (tmp_path / "session.sqlite").write_bytes(b"x" * (3 * 1024 * 1024))
+            second = collector.measure_store("session", Path(db_cfg.session_db_path))
+        assert first.growth_rate_mb_per_hour is None
+        assert second.growth_rate_mb_per_hour == pytest.approx(1.0)
+
+    def test_backup_age_stays_unmeasured_and_report_only(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x")
+        with self._healthy():
+            measurement = self._collector(db_cfg, CapacityThresholds()).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        assert measurement.backup_age_days is None
+
+    def test_a_metric_without_a_measurement_point_stays_unmeasured(self) -> None:
+        measurement = StoreMeasurement(store="session")
+        assert measurement.value_for(METRIC_RETENTION_LAG) is None
+
+    def test_unconfigured_thresholds_assign_no_level(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x" * (2 * 1024 * 1024))
+        with self._healthy():
+            levels = self._collector(db_cfg, CapacityThresholds()).collect()
+        assert levels == {"session": None, "workflow": None, "rag": None}
+
+    def test_classification_uses_the_shared_direction_rule(
+        self, tmp_path: Path
+    ) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x" * (1572864))
+        thresholds = CapacityThresholds(
+            db_size_warning_mb=1, db_size_critical_mb=2, free_disk_warning_mb=1024
+        )
+        free = MagicMock(free=700 * 1024 * 1024)
+        with (
+            self._healthy(),
+            patch("db.maintenance.shutil.disk_usage", return_value=free),
+        ):
+            measurement = self._collector(db_cfg, thresholds).measure_store(
+                "session", Path(db_cfg.session_db_path)
+            )
+        # Size is high-water and free disk is low-water; both sit in warning here.
+        assert measurement.worst_level(thresholds) is CapacityLevel.WARNING
+
+    def test_integrity_failure_reports_critical_at_once(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        (tmp_path / "session.sqlite").write_bytes(b"x")
+        thresholds = CapacityThresholds(db_size_warning_mb=1, db_size_critical_mb=2)
+        with patch(
+            "db.maintenance.run_integrity_check",
+            return_value=(DbCondition.CORRUPTION, "corrupt"),
+        ):
+            levels = self._collector(db_cfg, thresholds).collect()
+        assert levels["session"] is CapacityLevel.CRITICAL
+
+    def test_leaving_critical_needs_two_normal_samples(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        for name in ("rag", "session", "workflow"):
+            (tmp_path / f"{name}.sqlite").write_bytes(b"x")
+        thresholds = CapacityThresholds(db_size_warning_mb=1, db_size_critical_mb=2)
+        collector = self._collector(db_cfg, thresholds)
+        corrupt = {"session": True}
+
+        def fake_integrity(
+            db_path: Path, target: str
+        ) -> tuple[DbCondition, str | None]:
+            if target == "session" and corrupt[target]:
+                return DbCondition.CORRUPTION, "corrupt"
+            return DbCondition.HEALTHY, None
+
+        with patch("db.maintenance.run_integrity_check", side_effect=fake_integrity):
+            assert collector.collect()["session"] is CapacityLevel.CRITICAL
+            corrupt["session"] = False
+            assert collector.collect()["session"] is CapacityLevel.CRITICAL
+            assert collector.collect()["session"] is CapacityLevel.OK
+
+    def test_revalidation_counts_are_per_store(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        for name in ("rag", "session", "workflow"):
+            (tmp_path / f"{name}.sqlite").write_bytes(b"x")
+        thresholds = CapacityThresholds(db_size_warning_mb=1, db_size_critical_mb=2)
+        tracker = RevalidationTracker()
+        collector = self._collector(db_cfg, thresholds, tracker)
+        corrupt = {"session": True}
+
+        def fake_integrity(
+            db_path: Path, target: str
+        ) -> tuple[DbCondition, str | None]:
+            if corrupt.get(target):
+                return DbCondition.CORRUPTION, "corrupt"
+            return DbCondition.HEALTHY, None
+
+        with patch("db.maintenance.run_integrity_check", side_effect=fake_integrity):
+            levels = collector.collect()
+            assert levels["session"] is CapacityLevel.CRITICAL
+            assert levels["rag"] is CapacityLevel.OK
+            corrupt["session"] = False
+            levels = collector.collect()
+            # Only the store that was critical is counting samples.
+            assert levels["session"] is CapacityLevel.CRITICAL
+            assert levels["rag"] is CapacityLevel.OK
+            assert tracker.samples("session") == 1
+            assert tracker.samples("rag") == 0
+            assert tracker.stores() == ("session", "workflow", "rag")
+
+    def test_stores_without_a_path_field_are_skipped(self, tmp_path: Path) -> None:
+        db_cfg = _make_db_cfg(tmp_path)
+        for name in ("rag", "session", "workflow"):
+            (tmp_path / f"{name}.sqlite").write_bytes(b"x")
+        with self._healthy():
+            levels = self._collector(db_cfg, CapacityThresholds()).collect()
+        # `mcp_dedup` and `mdq` carry their own `db_path` key in their own process.
+        assert set(levels) == {"session", "workflow", "rag"}

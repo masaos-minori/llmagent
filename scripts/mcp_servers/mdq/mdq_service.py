@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import cast
 
 from db.helper import apply_connection_pragmas
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from mcp_servers.mdq.auth import authorize_path
 from mcp_servers.mdq.db_grep import grep_docs
@@ -66,6 +67,11 @@ from mcp_servers.mdq.search import search_docs
 from mcp_servers.mdq.startup_config import StartupConfig
 
 logger = logging.getLogger(__name__)
+
+# Tracker key for the MDQ store, the `mdq` key of `db.config.CAPACITY_STORE_PATH_KEYS`.
+# Only the two write entry points are guarded, so the read paths and a decision-only `dry_run`
+# request stay available from a consistent index (AC-4).
+MDQ_STORE_KEY = "mdq"
 
 
 class MdqService:
@@ -148,6 +154,30 @@ class MdqService:
         advanced here, after the run's writes are committed.
         """
         self._index_generation = (self._index_generation or 0) + 1
+
+    def _capacity_refuses_write(
+        self, operation: str, capacity: RevalidationTracker | None
+    ) -> bool:
+        """Return True (and report) when the MDQ store reports `critical` capacity (REQ-005).
+
+        The level is read from the tracker, so a store that has not revalidated stays critical
+        here. A tracker that is not supplied, or a store with no recorded level, refuses nothing.
+        The refusal is reported through the shape this service already reports: `MdqValidationError`
+        is the existing class for a refusal caused by configuration, and the closed domain code
+        vocabulary in `mdq_error_codes.py` cannot carry a capacity code, so no new exception type
+        or code is introduced. A refusal happens before the lock is acquired, so it does not
+        serialize against a running index and `self._is_indexing` is never set for it.
+        """
+        if capacity is None:
+            return False
+        if capacity.level(MDQ_STORE_KEY) is not CapacityLevel.CRITICAL:
+            return False
+        logger.warning(
+            "%s refused: the MDQ store reports %s capacity",
+            operation,
+            CapacityLevel.CRITICAL,
+        )
+        return True
 
     @property
     def allowed_dirs(self) -> list[str]:
@@ -349,14 +379,25 @@ class MdqService:
         return result
 
     async def index_paths(
-        self, req: IndexPathsRequest
+        self,
+        req: IndexPathsRequest,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> tuple[str, IndexPathsMetadata | PlannedOutcomeMetadata]:
         """Index a set of paths into the in-process SQLite DB.
 
         A `dry_run` request runs the decision-only path in `index_decision` and reports the
         planned counts instead of the executed ones; the lock and the path validation are the same
         on both paths, so a preview still serializes against a running index.
+
+        `capacity` is the revalidation tracker. A write request is refused at the entry when the
+        MDQ store reports `critical` (REQ-005), before the lock is acquired and before
+        `self._is_indexing` is set, so the health body cannot report a refresh that was not
+        performed. A `dry_run` request is a decision-only path and stays available at critical
+        (AC-4).
         """
+        if not req.dry_run and self._capacity_refuses_write("index_paths", capacity):
+            raise MdqValidationError("index_paths is refused: capacity critical")
         lock = self._ensure_index_lock()
         async with lock:
             self._is_indexing = True
@@ -370,14 +411,25 @@ class MdqService:
                 self._is_indexing = False
 
     async def refresh_index(
-        self, req: RefreshIndexRequest
+        self,
+        req: RefreshIndexRequest,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> tuple[str, RefreshSummary | PlannedOutcomeMetadata]:
         """Incrementally refresh the index for a set of paths.
 
         A `dry_run` request counts the planned decisions and deletions without deleting anything:
         `planned_refresh_paths()` reads the recorded state and the discovered files, and the
         execution branch below is the only path that reaches the writer.
+
+        `capacity` is the revalidation tracker. A write request is refused at the entry when the
+        MDQ store reports `critical` (REQ-005), before the lock is acquired and before
+        `self._is_indexing` is set, so `refresh_in_progress` cannot report a refresh that was not
+        performed. The refusal is reported as `MdqValidationError`, this service's existing shape
+        for a configuration-driven refusal. A `dry_run` request stays available at critical (AC-4).
         """
+        if not req.dry_run and self._capacity_refuses_write("refresh_index", capacity):
+            raise MdqValidationError("refresh_index is refused: capacity critical")
         lock = self._ensure_index_lock()
         async with lock:
             self._is_indexing = True

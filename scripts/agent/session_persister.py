@@ -39,6 +39,8 @@ if TYPE_CHECKING:
     from agent.context import AgentContext
     from agent.workflow.state_store import StateStore
 
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
+
 from agent.diagnostic_store import DiagnosticStore
 from agent.memory.models import HistoryMessage
 from agent.message_schema import unexpected_message_keys
@@ -49,6 +51,10 @@ logger = logging.getLogger(__name__)
 
 # Lazy imports inside methods to avoid circular dependency at module level.
 # StateStore is only needed when workflow tracking is active.
+
+# Store key the revalidation tracker records for the Session store, the same key as the
+# `session` entry in `db.config.CAPACITY_STORE_PATH_KEYS`.
+SESSION_STORE_KEY = "session"
 
 
 class WarningSink(Protocol):
@@ -120,11 +126,42 @@ class SessionPersister:
         ctx: AgentContext,
         diagnostic_store: DiagnosticStore,
         view: WarningSink,
+        *,
+        capacity: RevalidationTracker | None = None,
     ) -> None:
-        """Initialize with AgentContext, DiagnosticStore, and a warning sink."""
+        """Initialize with AgentContext, DiagnosticStore, a warning sink, and the tracker.
+
+        ``capacity`` is the revalidation tracker the collector feeds; `None` means no
+        capacity state is available for this process, so admission reports no level and the
+        persist paths behave as before.
+        """
         self._ctx = ctx
         self._diagnostic_store = diagnostic_store
         self._view = view
+        self._capacity = capacity
+
+    def _capacity_refuses_write(self, step: str) -> bool:
+        """Return True (and report) when the Session store reports `critical` (REQ-005).
+
+        The level is read from the tracker, so a store that has not revalidated stays critical
+        here. The refusal is reported through the path's existing failure reporting, so a caller
+        cannot read a refused persist as a successful one. A tracker that is not supplied, or a
+        store with no recorded level, refuses nothing.
+        """
+        if self._capacity is None:
+            return False
+        if self._capacity.level(SESSION_STORE_KEY) is not CapacityLevel.CRITICAL:
+            return False
+        logger.warning(
+            "Skipping %s: the Session store reports %s capacity",
+            step,
+            CapacityLevel.CRITICAL,
+        )
+        self._view.write_warning(
+            f"{OutputTag.NON_FATAL} Session {step} were not persisted: "
+            f"the Session store reports {CapacityLevel.CRITICAL} capacity"
+        )
+        return True
 
     def capture_snapshot(self) -> SessionPersistenceSnapshot:
         """Read session id, generation, history, turn id and statistics once."""
@@ -384,7 +421,9 @@ class SessionPersister:
         re-captured when one is supplied (REQ-007). Skips (logging the reason) when
         no session was started, the snapshot generation is stale, the same history
         was already finalized, or ``deadline`` — a monotonic instant — has already
-        passed, in which case the memory write is reported rather than started.
+        passed, in which case the memory write is reported rather than started. The
+        write is refused when the Session store reports `critical` capacity (REQ-005),
+        reported as a non-fatal failure rather than a completed persist.
         """
         snap = snapshot if snapshot is not None else self.capture_snapshot()
         if snap.session_id is None:
@@ -403,6 +442,8 @@ class SessionPersister:
             )
             return
         if self._already_finalized(snap):
+            return
+        if self._capacity_refuses_write("memories"):
             return
         if self._ctx.services is not None and self._ctx.services.memory is not None:
             try:

@@ -8,7 +8,8 @@ and the deny-all flag. Dependency values are reason codes from the closed health
 a health response holds no absolute database path, no database-wide count, no database-wide
 timestamp, and no configuration path (REQ-003). The two readiness entries the details map adds
 are the canonical schema identity (a hash of canonical text) and the readiness condition name,
-so a consumer can see which condition the probe observed.
+so a consumer can see which condition the probe observed. The capability state composed here also
+carries the store's capacity level when a caller supplies the revalidation tracker (REQ-007).
 
 Dependency direction: health_check → models, security_validation, startup_config
 Import from here:  from mcp_servers.mdq.health_check import check_health
@@ -22,6 +23,7 @@ from pathlib import Path
 
 from db.helper import apply_connection_pragmas
 from fastapi.responses import JSONResponse
+from shared.capacity_metrics import RevalidationTracker
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
@@ -34,7 +36,7 @@ from shared.mdq_schema import MDQ_CANONICAL_DDL, MDQ_CREATE_STATEMENTS
 from shared.schema_fingerprint import assert_matches
 from shared.security.posture_contract import SecurityPosture
 
-from mcp_servers.health_response import make_health_response
+from mcp_servers.health_response import capability_state_for_level, make_health_response
 from mcp_servers.mdq.db_schema import mdq_schema_id
 from mcp_servers.mdq.mdq_models import (
     ORPHAN_CHUNK_SQL_CONDITION,
@@ -50,6 +52,10 @@ from mcp_servers.mdq.startup_config import StartupConfig
 # The capability the tool catalog names for mdq (`config/tool_catalog.toml`), so the state the
 # server reports is the state the Agent reads.
 MDQ_CAPABILITY = "mdq.corpus"
+
+# The store key `db.config.CAPACITY_STORE_PATH_KEYS` uses for the mdq store, the same key the
+# admission guard in `mdq_service.py` reads.
+MDQ_STORE_KEY = "mdq"
 
 # The readiness conditions REQ-006 names. These are internal condition labels published as a
 # `details` entry, not capability states or reason codes, so the closed vocabularies stay as the
@@ -87,7 +93,9 @@ HealthProbe = tuple[
 
 
 def _corpus_capability(
-    deps: Mapping[str, str], condition: str
+    deps: Mapping[str, str],
+    condition: str,
+    capacity: RevalidationTracker | None = None,
 ) -> dict[str, CapabilityState]:
     """The corpus capability state, read from the condition the probe observed.
 
@@ -96,6 +104,14 @@ def _corpus_capability(
     condition that does not block readiness reports its state with no reason code, and a healthy
     condition reports `ok`. Only the closed state and reason vocabularies are used, and no path or
     count is carried.
+
+    `capacity` is the revalidation tracker for this process's store, or None when no tracker is
+    wired, which is the case today because no plan row constructs one for the mdq process. When one
+    is supplied, its level is mapped through the shared producer mapping (Plan row 37): a critical
+    level cannot read as normally available, so an `ok` condition reports `degraded` with the
+    capacity reason code. The observed condition stays authoritative for the state when it already
+    reports more than `ok`, and the level contributes only its reason code, because the store stays
+    serviceable at critical while the safe reads remain available (AC-4).
     """
     if HEALTH_REASON_SERVER_UNAVAILABLE in set(deps.values()):
         return {
@@ -104,9 +120,11 @@ def _corpus_capability(
             )
         }
     state = CAPABILITY_STATE_BY_CONDITION.get(condition, CAPABILITY_STATE_OK)
+    level = capacity.level(MDQ_STORE_KEY) if capacity is not None else None
+    mapped = capability_state_for_level(level)
     if state is CAPABILITY_STATE_OK:
-        return {MDQ_CAPABILITY: CapabilityState(CAPABILITY_STATE_OK)}
-    return {MDQ_CAPABILITY: CapabilityState(state)}
+        return {MDQ_CAPABILITY: mapped}
+    return {MDQ_CAPABILITY: CapabilityState(state, mapped.reason_code)}
 
 
 def _health_response(
@@ -114,9 +132,10 @@ def _health_response(
     details: Mapping[str, object],
     posture: SecurityPosture,
     condition: str,
+    capacity: RevalidationTracker | None = None,
 ) -> JSONResponse:
     """Build the health body from the dependency result, the non-sensitive details, and the posture."""
-    capabilities = _corpus_capability(deps, condition)
+    capabilities = _corpus_capability(deps, condition, capacity)
     reasons = [
         state.reason_code
         for state in capabilities.values()
@@ -379,12 +398,17 @@ def _collect_dependencies(startup: StartupConfig) -> HealthProbe:
 
 
 def check_health(
-    startup: StartupConfig, extra_details: Mapping[str, object] | None = None
+    startup: StartupConfig,
+    extra_details: Mapping[str, object] | None = None,
+    *,
+    capacity: RevalidationTracker | None = None,
 ) -> JSONResponse:
     """Check mdq-mcp health and return the response for the shared result it is given.
 
     `extra_details` is the caller's non-sensitive addition to the details block, such as the
     read-only dedup metrics the server merges in, so the body stays composed in one place.
+    `capacity` is the revalidation tracker for this process's store; nothing in the plan wires one
+    for the mdq process, so it stays None and the body is what it is today until a caller supplies it.
     """
     (
         deps,
@@ -401,4 +425,4 @@ def check_health(
     posture = build_mdq_posture(
         startup, db_file_present, schema_error, schema_checked, index_stats
     )
-    return _health_response(deps, details, posture, condition)
+    return _health_response(deps, details, posture, condition, capacity)
