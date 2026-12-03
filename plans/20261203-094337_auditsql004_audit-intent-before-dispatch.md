@@ -155,9 +155,10 @@ which defers naming to this issue.
   yet decided.
 
 ## Implementation Target Files
-**Freeze status**: Draft (set to `Frozen` only once `issue-to-plan` Step 8's
-Implementation Target Files Validation passes — see `rules/workflow-lifecycle.md`
-Implementation Target Files Validation (Plan Freeze)).
+**Freeze status**: Draft (not frozen: `UNK-01`–`UNK-04` remain `True`, all recorded-owner decisions not yet
+made. Rows that depend on them are `Needs confirmation`, so `issue-to-plan` Step 8's Implementation Target
+Files Validation cannot pass — see `rules/workflow-lifecycle.md` Implementation Target Files Validation
+(Plan Freeze). ADR-018's approval of 2026-12-03 does not cover these decisions.)
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -194,7 +195,7 @@ table — no other file may be treated as a modification target.
 | `docs/22_mcp/mcp_04_05_git.md` | Modify: replace the quoted hyphenated outcome value with the decided spelling, or record the decision if the value is not renamed | Lines 125 and 129 quote `confirmed-not-applied`; a vocabulary decision changes what a doc may quote | REQ-001, REQ-012; AC-1, AC-8 | Lines 125 and 129 of the doc name the value and the `WriteOutcomeError` path | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Modify: record that `tool_call_state` is execution state correlated with audit events by the logical call id, not audit evidence | The doc owns the two-store contract and the column contract | REQ-006, REQ-012; AC-5, AC-8 | Lines 25-35 name the two stores and their owners; the store is never opened by the agent | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | Modify: the `tool_call_state.state` CHECK vocabulary only if the state decision adds a member | The schema reference is the doc the fingerprint rule is read from | REQ-004, REQ-007, REQ-012; AC-3, AC-6 | Line 46 records the CHECK pattern for `tool_call_state.state` and the fingerprint refusal | `tests/docs/test_db_ownership_boundaries.py` | Needs confirmation |
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: file the Needs Confirmation items for the reconciliation details that remain undecided | The governance doc is the inventory of unconfirmed claims and the docs gate reads it | REQ-012; AC-8 | `docs/00_index.md` MCP known-issues row maps the governance doc; `NC-004` and `AAL-043` are open there | `tests/docs/test_db_ownership_boundaries.py` | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: file the Needs Confirmation items for the reconciliation details that remain undecided | The governance doc is the inventory of unconfirmed claims and the docs gate reads it | REQ-012; AC-8 | `docs/00_index.md` MCP known-issues row maps the governance doc; `NC-004` is open there for the audit query interface, and `SHARED-009` (Part 1, line 294) records that the Writer and `audit.sqlite` are not implemented | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -299,6 +300,12 @@ glob patterns, components, file groups, or vague phrases.
   `workflow.sqlite` is not held by any process at the time of inspection.
 - The gate tests pass (38) and the module-size gate is 24576 B; `scripts/agent/tool_runner.py` has 589 B of headroom,
   which is the tightest target.
+- ADR-018 is `Accepted` (maintainer approval recorded 2026-12-03), so the process-boundary facts this Plan
+  relies on are fixed: one write owner, no client store path key, kernel-supplied caller identity, and a typed
+  refusal for an audit-required request that cannot be committed, with no automatic retry. What stays open here
+  is only the outcome vocabulary, the state vocabulary, and the storage mapping. `SHARED-009` records that the
+  Writer and `audit.sqlite` are not implemented, so intent acknowledgment has no runtime counterpart yet and its
+  assertions run against a stand-in client.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -560,7 +567,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261203-094337
-- **Evidence revision**: 2846ba7e21e04e9a678c79f49b371bf72c6736a7
+- **Evidence revision**: d4cf6c7109c6f847df2062e58f738503c5375a10
 - **Related target files**: `scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py`, `scripts/agent/workflow/models.py`, `scripts/db/schema_sql.py`, `scripts/agent/workflow/tool_call_state_ops.py`, `scripts/agent/tool_runner.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/mcp_call_recovery.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/shared/mcp_call_state_contract.py`, `scripts/mcp_servers/dedup_gate.py`, `scripts/mcp_servers/dispatch.py`, `tests/agent/test_tool_runner.py`, `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/test_mcp_call_recovery.py`, `tests/agent/test_tool_preparation.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/shared/test_mcp_call_state_contract.py`, `tests/agent/test_dedup_audit_correlation.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, `docs/22_mcp/mcp_04_05_git.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability
@@ -637,4 +644,4 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; line 46 records the `tool_call_state.state` CHECK pattern | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Needs confirmation |
 | REQ-007 | Implementation Intent (two crash windows) | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-012 | Documentation Impact | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
-| REQ-012 | Documentation Impact; `NC-004` and `AAL-043` are open there; `docs/00_index.md` MCP known-issues row maps the doc | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 7 | AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
+| REQ-012 | Documentation Impact; `NC-004` is open there; `AAL-043` is removed from the ledger because its approval is recorded in ADR-018 (2026-12-03); `docs/00_index.md` MCP known-issues row maps the doc | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 7 | AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
