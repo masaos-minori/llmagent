@@ -13,6 +13,9 @@ on:
       - "tools/check_canonical_document_prose.py"
       - "tools/check_issue_inventory_conformance.py"
       - "tools/check_known_deviation_sync.py"
+      - "tools/check_auto_check_inventory.py"
+      - "routing.md"
+      - "rules/tool-gates.md"
       - "config/documentation_canonical_sources.toml"
       - "schemas/doc_front_matter.json"
   pull_request:
@@ -27,6 +30,9 @@ on:
       - "tools/check_canonical_document_prose.py"
       - "tools/check_issue_inventory_conformance.py"
       - "tools/check_known_deviation_sync.py"
+      - "tools/check_auto_check_inventory.py"
+      - "routing.md"
+      - "rules/tool-gates.md"
       - "config/documentation_canonical_sources.toml"
       - "schemas/doc_front_matter.json"
 
@@ -88,11 +94,21 @@ jobs:
           set -euo pipefail
           python tools/check_docs_structure.py "docs/**/*.md"
 
-      - name: Run Front Matter schema compliance check
+      - name: Run Front Matter schema compliance check (blocking)
+        run: |
+          set -euo pipefail
+          python tools/check_docs_structure.py "docs/**/*.md" --schema schemas/doc_front_matter.json
+
+      - name: Report duplicate body links (informational)
         continue-on-error: true
         run: |
           set -euo pipefail
-          python tools/check_docs_structure.py "docs/**/*.md" --schema schemas/doc_front_matter.json --check-duplicates
+          python tools/check_docs_structure.py "docs/**/*.md" --check-duplicates
+
+      - name: Check documented auto-checks exist
+        run: |
+          set -euo pipefail
+          python tools/check_auto_check_inventory.py
 
       - name: Run docs content policy check (blocking)
         run: |

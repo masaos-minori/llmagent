@@ -57,7 +57,7 @@ Checks consistency between documentation and source code for each domain.
 - `shared` — Shared docs vs `scripts/shared/`
 - `db` — DB docs vs `scripts/db/`
 
-The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check. Each domain runs only the checks the checker wires to it, and the generic set differs per domain (`deployment` and `overview` run none).
+The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check. Each domain runs only the checks the checker wires to it, and the generic set differs per domain (`deployment` and `overview` run none). CI runs the check once per domain.
 
 **Checks performed per domain:**
 - Schema drift (DB schema vs documented schema)
@@ -150,7 +150,7 @@ Validates structural conventions for `docs/*.md`:
 - Front matter `related:` of each ADR covers the documents its body `.md` references
 - Internal `.md` link reachability
 - Globs: a pattern matching no file is an error (exit 1)
-- Opt-in `--schema <file> --check-duplicates`: Front Matter schema compliance and duplicate list entries, not part of a default run
+- Opt-in `--schema <file>`: Front Matter schema compliance; CI runs it as a blocking step. Opt-in `--check-duplicates`: repeated body links, reported by an informational CI step
 
 ### 9. Docs Content Policy Check (`check_docs_content_policy.py`)
 
@@ -304,7 +304,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-011 | References to non-existent canonical documents | Pol | Auto | `check_docs_structure.py` + `check_docs_quality.py` | PR | Warning | Existing | Existing auto detection only; no stale_patterns extension by design |
 | GV-012 | Code is NOT canonical for adopted design decisions | Pol | Auto | `check_compat_shims.py`, `check_adr_invariant_matrix.py`, `check_adr_reference.py` | PR | Blocking | Existing | None |
 | GV-013 | Software vs Documentation dependency graph separation | Imp | Manual | Human review | PR | Warning | Existing | None |
-| GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review; `check_auto_check_inventory.py` (existence and name drift only) | Periodic | Warning | Existing | The tool is run by hand; see Verification Gaps |
+| GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review; `check_auto_check_inventory.py` (existence and name drift only; runs in CI) | Periodic | Warning | Existing | None |
 | GV-015 | Glossary limited to project-specific terms | Meta | Manual | Human review | Periodic | Warning | Existing | None |
 | GV-016 | No unnecessary Metadata or Status fields added | Meta | Auto | `check_metadata_field_policy.py` | Pre-commit | Warning | Existing | Run by pre-commit and CI (warning, non-blocking) |
 | GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Warning | Existing | Opt-in by design (--check-removed-names); not promoted to default-on; context-aware case: Accepted Limit |
@@ -356,10 +356,8 @@ A passing checker means only that the checks it implements found no violation. I
 
 Verified against `.github/workflows/`, `.pre-commit-config.yaml`, and `tools/`:
 
-- `check_docs_consistency.py` runs in CI only for the `agent`, `mcp`, `rag`, `deployment`, and `overview` domains. The `eventbus`, `shared`, and `db` domains run only when invoked by hand.
-- Front Matter schema compliance (`check_docs_structure.py --schema ... --check-duplicates`) is opt-in, and its CI step is `continue-on-error`, so it does not block a merge.
+- The duplicate body link report (`check_docs_structure.py --check-duplicates`) is opt-in, and its CI step is `continue-on-error`, so it does not block a merge. It reports many repeated links in navigation documents.
 - `check_compat_shims.py --check-removed-names` exits 1 on any finding, and `backward-compat-check.yml` does not use `continue-on-error`, so a `GV-017` finding fails that workflow. The Policy classifies `GV-017` as non-blocking, so the two disagree.
-- `check_auto_check_inventory.py` (the `GV-014` audit of documented `Auto` checks) is run by hand; neither pre-commit nor CI runs it.
 - Semantic contradictions in prose are detected only through the lexical signatures (section 1) and the registered claims (section 13). No checker compares unregistered prose across documents. Manual review covers it by reading the owning ADR of the decision target (`config/adr_authority.toml`) and the ADRs the changed statement cites.
 
 For each gap the owner decides to add the check, make it blocking, or accept it under Accepted Limits.
