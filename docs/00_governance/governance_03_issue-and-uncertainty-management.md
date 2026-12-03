@@ -694,7 +694,8 @@ The following resolution criteria apply across the parts of this document:
 
 Applies to any automated check finding classified `Warning` (not `Blocking`) in
 `docs/00_governance/governance_04_documentation-checks.md`'s Governance Verification Matrix
-— for example, `GV-017`'s removed-name reintroduction findings. A `Warning`
+and to `GV-017`'s removed-name reintroduction findings, which block a merge unless an
+approved exception covers them. A `Warning`
 finding does not block merge by itself, but leaving it neither fixed nor formally
 excepted is not a complete review (see `docs/00_governance/governance_04_documentation-checks.md`
 `### 20. Merge Condition Validation`).

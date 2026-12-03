@@ -269,8 +269,8 @@ Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy
 section for the full list, including the `GV-017`-specific
 removed-name-reintroduction condition this checker enforces.
 
-A `GV-017` finding is not itself blocking, but every finding must be resolved or
-covered by an approved temporary exception before merge — an unexplained finding
+A `GV-017` finding blocks the merge because `backward-compat-check.yml` fails on any finding.
+Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
 ### 21. Cross-Area Reference Validation
@@ -307,7 +307,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review; `check_auto_check_inventory.py` (existence and name drift only; runs in CI) | Periodic | Warning | Existing | None |
 | GV-015 | Glossary limited to project-specific terms | Meta | Manual | Human review | Periodic | Warning | Existing | None |
 | GV-016 | No unnecessary Metadata or Status fields added | Meta | Auto | `check_metadata_field_policy.py` | Pre-commit | Warning | Existing | Run by pre-commit and CI (warning, non-blocking) |
-| GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Warning | Existing | Opt-in by design (--check-removed-names); not promoted to default-on; context-aware case: Accepted Limit |
+| GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Blocking | Existing | Opt-in flag, which CI passes; an approved temporary exception can cover a finding; context-aware case: Accepted Limit |
 | GV-018 | Docs content policy violation (implementation detail in docs/*.md; index-table detection includes `File`/`Module`-first inventory headers) | Chk | Auto | `check_docs_content_policy.py --strict` | PR | Blocking | Existing | None |
 | GV-019 | Canonical source conflict routing and deduplication | Pol | Auto | `check_canonical_source_conflicts.py` | PR | Blocking | Existing | None |
 | GV-020 | Canonical Source Registry schema/path/ADR-status conformance | Pol | Auto | `check_canonical_source_registry.py` | PR | Blocking | Existing | None |
@@ -319,7 +319,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 
 ### Follow-up Work Needed
 
-The Verification Gaps under Verification Scope and Limits are open follow-up work, and each needs an owner decision. Every other rule in the matrix above is enforced by design (manual review or warning-only) or by existing automation.
+No follow-up work is currently tracked. Every rule in the matrix above is enforced by design (manual review or warning-only) or by existing automation. An open Verification Gap, if one exists, is follow-up work and is listed under Verification Scope and Limits.
 
 ## Accepted Limits
 
@@ -341,6 +341,8 @@ factually with its owner and rationale.
   review covers it. Owner: Repository owner (reviewed quarterly). Rationale: deciding
   whether a current-specification section presents it as production needs context that
   a name search lacks. Re-evaluate when: manual review finds such a stale name.
+- **Repeated body links (`--check-duplicates`)**: a document that repeats a link to the same target is reported by an informational CI step and does not block a merge. Owner: Repository owner (reviewed quarterly). Rationale: navigation documents repeat a link on purpose, and removing the repeats would lower their usefulness. Re-evaluate when: a repeated link hides a broken reference.
+- **Semantic contradictions in prose**: no checker compares unregistered prose across documents; detection is limited to the lexical signatures (section 1) and the registered claims (section 13). Owner: Repository owner (reviewed quarterly). Rationale: a prose comparison needs context a text search lacks and would report many false positives. Manual review reads the owning ADR of the decision target (`config/adr_authority.toml`) and the ADRs the changed statement cites. Re-evaluate when: review finds a contradiction that the lexical signatures missed.
 
 ## Verification Scope and Limits
 
@@ -354,13 +356,7 @@ A passing checker means only that the checks it implements found no violation. I
 
 ### Verification Gaps
 
-Verified against `.github/workflows/`, `.pre-commit-config.yaml`, and `tools/`:
-
-- The duplicate body link report (`check_docs_structure.py --check-duplicates`) is opt-in, and its CI step is `continue-on-error`, so it does not block a merge. It reports many repeated links in navigation documents.
-- `check_compat_shims.py --check-removed-names` exits 1 on any finding, and `backward-compat-check.yml` does not use `continue-on-error`, so a `GV-017` finding fails that workflow. The Policy classifies `GV-017` as non-blocking, so the two disagree.
-- Semantic contradictions in prose are detected only through the lexical signatures (section 1) and the registered claims (section 13). No checker compares unregistered prose across documents. Manual review covers it by reading the owning ADR of the decision target (`config/adr_authority.toml`) and the ADRs the changed statement cites.
-
-For each gap the owner decides to add the check, make it blocking, or accept it under Accepted Limits.
+No Verification Gap is open. A check that is absent, opt-in, or non-blocking and that no owner has accepted is listed here, with the decision the owner makes: add the check, make it blocking, or accept it under Accepted Limits.
 
 ## Change Impact Assessment
 

@@ -44,6 +44,8 @@ to the current system must be transferred into the appropriate current canonical
 document. Removal of the historical content itself is a separate, later change and is
 not performed by adding or updating this policy.
 
+This policy applies to an ADR only through [Classifying ADR Content Under the Current-Specification-Only Policy](#classifying-adr-content-under-the-current-specification-only-policy). An ADR keeps its `Alternatives Considered` section, its `Approval Record`, and the record of a `Withdrawn` ADR.
+
 ## Document Classification
 
 Documents in the design documentation set are classified into six classes:
@@ -431,12 +433,12 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
   for ADRs, see ADR Acceptance Evidence Standard for what counts as approval)
 - Canonical source conflict unresolved
 - Test suite failing
+- Removed-name reintroduction detected by `check_compat_shims.py --check-removed-names` (`GV-017`; `backward-compat-check.yml` fails on any finding), without an approved temporary exception (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`)
 
 ### Non-Blocking Conditions (Allow Merge with Warning)
 - Medium-severity or Low-severity open Known Issue exists in affected area
 - Documentation outdated but code is correct
 - Config drift detected but no behavioral impact
-- Removed-name reintroduction detected by `check_compat_shims.py --check-removed-names` (`GV-017`), without an approved temporary exception (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`)
 
 ### Merge Workflow
 1. Check blocking conditions — if any fail, reject merge.
