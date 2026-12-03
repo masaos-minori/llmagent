@@ -359,7 +359,7 @@ class _SessionMixin(MixinBase):
     async def _cmd_session(self, args: str) -> None:
         """Handle /session list [n] | load <id> | rename <title> | delete <id>
         | export markdown|md|json [file]
-        | stats|health|checkpoint|vacuum|purge|recover|rag-consistency|rag-rebuild-fts|rag-prune-vec.
+        | stats|health|checkpoint|vacuum|purge|recover|retention|rag-consistency|rag-rebuild-fts|rag-prune-vec.
         """
         parsed = parse_command_args(args.strip().split())
         sub = parsed.subcommand or "list"
@@ -433,6 +433,11 @@ class _SessionMixin(MixinBase):
                 lambda stop: self._db_session_ops.recover(
                     rest.strip() or None, stop=stop
                 ),
+            ),
+            "retention": lambda: self._run_maintenance_job(
+                "retention",
+                StoreTarget.SESSION,
+                lambda stop: self._db_session_ops.retention(stop=stop),
             ),
             "rag-consistency": lambda: self._run_maintenance_job(
                 "consistency", StoreTarget.RAG, lambda stop: self._rag_consistency()

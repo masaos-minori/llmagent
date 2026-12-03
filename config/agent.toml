@@ -100,6 +100,12 @@ memory_max_content_chars = 500
 memory_retention_days = 90
 memory_max_pinned = 10
 memory_max_events_per_session = 20
+memory_episodic_retention_periods = { failure = 180, resolution = 180, review_finding = 180, investigation_result = 90, work_result = 90, decision_history = 365 }
+memory_episodic_retention_batch_size = 500
+memory_episodic_retention_max_rows_per_cycle = 1000
+memory_episodic_retention_importance_threshold = 0.8
+# Recurrence step 0 extends nothing; the candidate value is unapproved (UNK-001).
+memory_episodic_retention_recurrence_step = 0
 
 # ── Repository Context ────────────────────────────────────────────────────────
 # Owned keys: the read-only repository source list and its limits. BM25

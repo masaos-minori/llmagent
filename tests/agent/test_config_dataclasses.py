@@ -40,7 +40,11 @@ from agent.services.config_validators import (
 from cryptography.fernet import Fernet
 from shared.tool_registry import ToolDefinition, get_registry
 
-from tests.agent._config_test_defaults import MIN_DB_CONFIG, MIN_MAINTENANCE_CONFIG
+from tests.agent._config_test_defaults import (
+    MEMORY_RETENTION_DEFAULTS,
+    MIN_DB_CONFIG,
+    MIN_MAINTENANCE_CONFIG,
+)
 
 
 class TestLLMConfigValidation:
@@ -463,6 +467,15 @@ class TestMemoryConfigValidation:
         assert cfg.memory_rrf_k == 60
         assert cfg.memory_recency_days == 7.0
         assert cfg.memory_max_events_per_session == 20
+
+    def test_retention_defaults_match_the_shared_table(self) -> None:
+        # The approved retention defaults are pinned in tests/agent/_config_test_defaults.py
+        # so this assertion and the reload fixture read one table (Plan rows 16, 18). The
+        # enabled-gated URL check runs on the defaults, so the URL is supplied as in
+        # test_defaults_valid; the retention fields are read from the constructed defaults.
+        cfg = MemoryConfig(memory_embed_url="http://localhost:8080")
+        for key, value in MEMORY_RETENTION_DEFAULTS.items():
+            assert getattr(cfg, key) == value, key
 
     def test_fts_limit_zero_raises(self) -> None:
         with pytest.raises(ValueError, match="memory_fts_limit must be >= 1"):

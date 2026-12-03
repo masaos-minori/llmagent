@@ -204,11 +204,11 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) has no implementation.
-- **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion.
-- **Observed Implementation:** No Episodic retention or purge exists in code.
-- **Impact:** Episodic Memory can only grow, and the state-aware rule is unverified.
-- **Recommended Action:** Implementation issue adds the state-aware retention and its test; then this entry is removed.
+- **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) is implemented and tested; the memory-model scope of the same invariant stays open.
+- **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title records the state at First Found; the implementation and its contract test now exist, so only the memory-model scope of INV-21 remains open.
+- **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
+- **Impact:** The state-aware rule is verified for the retention half of INV-21; the unverified scope is that Episodic Memory tables exist only in `session.sqlite` and that recovery happens only from a verified SQLite backup.
+- **Recommended Action:** Verify the memory-model scope of INV-21 under SHARED-003; the retention half is implemented and tested, so this entry is removed once that scope is verified.
 - **Resolution Target:** the retention behavior is implemented and INV-21 is verified
 
 #### SHARED-005
@@ -223,13 +223,13 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** The retention periods per Episodic event type, their defaults, and the 90-day operational review (owned by the Agent Memory specification) are not defined.
-- **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification.
-- **Observed Implementation:** No configuration key or default value exists.
-- **Impact:** An operator cannot set or read an Episodic retention period.
-- **Recommended Action:** Maintainer decides the values in the Agent Memory specification and the configuration keys are added; then this entry is removed.
-- **Resolution Target:** the values are approved in the Agent Memory specification and the keys exist
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-005 (the undecided recurrence step value)
+- **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value remains undecided (NC-005).
+- **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-005.
+- **Observed Implementation:** The five keys exist in `config/agent.toml` and the Memory configuration dataclass, with registry entries and validators in `scripts/agent/services/config_field_registry.py` and `scripts/agent/services/config_validators.py`; `tests/agent/_config_test_defaults.py` pins the approved values and `tests/agent/test_config_dataclasses.py` asserts them.
+- **Impact:** An operator can set and read an Episodic retention period; only the recurrence step value is still open as a decision.
+- **Recommended Action:** Maintainer decides the recurrence step value recorded in NC-005; the periods and defaults are already approved, so this entry is removed once that decision is recorded.
+- **Resolution Target:** the values are approved in the Agent Memory specification and the keys exist, and the recurrence step value is decided
 
 #### SHARED-006
 

@@ -28,6 +28,7 @@ from agent.services.maintenance_jobs import (
     MaintenanceJob,
     MaintenanceJobRegistry,
     StoreTarget,
+    profile_for,
 )
 
 
@@ -248,6 +249,30 @@ class TestApprovalLevels:
         assert decision.precondition_ok is False
         with pytest.raises(RuntimeError, match=job.job_id):
             registry.start(job)
+
+    def test_retention_profile_is_read_through_the_registry(self):
+        registry = MaintenanceJobRegistry()
+        profile = profile_for("retention")
+        assert profile.approval_level is ApprovalLevel.CONFIRM
+        assert profile.cancelability is Cancelability.COOPERATIVE
+        assert profile.is_write is True
+
+        # `_register()` passes its own defaults, so the profile-derived record is built
+        # through `register()`; the record carries what the profile declares.
+        job = registry.register(operation="retention", store=StoreTarget.SESSION)
+        assert job.operation == "retention"
+        assert job.store is StoreTarget.SESSION
+        assert job.approval_level is profile.approval_level
+        assert job.cancelability is profile.cancelability
+        assert job.is_write is profile.is_write
+
+        decision = registry.authorize(job, confirmed=True)
+        assert decision.approved is True
+        registry.start(job)
+        # The single-writer rule applies to it as it does to the other write operations.
+        with pytest.raises(JobConflictError) as excinfo:
+            _register(registry, operation="retention", store=StoreTarget.SESSION)
+        assert excinfo.value.running_job_id == job.job_id
 
 
 class TestCancellation:

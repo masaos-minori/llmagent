@@ -21,7 +21,7 @@ All functions accept the typed configuration supplied by the process that owns `
 - `checkpoint_wal` flushes the WAL. The default mode comes from `DbMaintenanceConfig.wal_checkpoint_mode`, which the owning process builds from `config/agent.toml::sqlite_wal_checkpoint_mode` (a code-level default applies when the key is absent); an invalid mode raises `ValueError`.
 - `vacuum_db` delegates to `db.vacuum()` and must be called outside an active transaction. In BEST_EFFORT mode it catches any `sqlite3.Error` (not only `OperationalError`) plus `RuntimeError`.
 - `purge_old_sessions` performs age-based and count-based session purging as one `BEGIN IMMEDIATE` transaction: both delete rules commit together, and a failure in either rule rolls back the whole purge — a failed BEST_EFFORT purge reports zero counts and leaves the sessions table unchanged. When an active-session guard is supplied, the guarded session is exempt from both retention rules and the exemption is reported in the result data.
-- `prune_old_memories` is retired with the `/memory prune` command and removal-pending (SHARED-003); it is not a supported maintenance operation.
+- `prune_old_memories` is retired with the `/memory prune` command and removal-pending (SHARED-003); it is not a supported maintenance operation. Episodic deletion is supported only through the retention run described in 6.1.
 
 Each of `vacuum_db` and `purge_old_sessions` takes a `MaintenanceMode` and returns a `MaintenanceResult` (`success`, `action`, `mode`, optional failure `detail` and `data`).
 
@@ -30,6 +30,18 @@ Each of `vacuum_db` and `purge_old_sessions` takes a `MaintenanceMode` and retur
 - **BEST_EFFORT:** Database and filesystem errors are caught and logged as `ERROR`, then returned as `MaintenanceResult(success=False, detail=str(exc))`. Callers **MUST** check `result.success`. Configuration-construction failures (`DbMaintenanceConfig.from_mapping()` and `build_db_config()`) are the deliberate exception: the config file is read by the process that owns it, and `db/` validates only the mapping it is given, so a wrong-typed or negative value raises before the maintenance call and propagates in **both** modes, because a persistent misconfiguration must not hide behind per-run logs. The same holds for the retention `ValueError`s the delete helpers raise on negative limits — they are not `sqlite3.Error`s, so they propagate in both modes and the purge transaction rolls back with no partial deletions.
 
 `RetentionConfig` defines the session retention limits (`max_sessions` and `max_age_days`; `0` disables the corresponding rule). The values come from `DbMaintenanceConfig`, the typed configuration supplied by the process that owns `config/agent.toml`; `RetentionConfig.from_typed()` is a pure projection of that object, and `from_mapping()` is where the keys are read as typed integers. A wrong type (including `bool`) or a negative value raises a key-naming `ValueError` at that construction. The delete helpers re-apply the same non-negative contract, so directly constructed configs fail the same way. Cutoffs compare against the canonical `T/Z` (UTC) stored timestamp format, and the count rule resolves equal-`created_at` ties deterministically: the lowest `session_id` is deleted first. Defaults are in the dataclass. When the purge comes from the agent command path, the session currently active in the agent is guarded and therefore exempt from both rules; when the exemption fires, the kept session count may exceed `max_sessions` by one.
+
+### 6.1 Episodic Retention (`db/episodic_retention.py`)
+
+Owns the eligibility decision and the bounded delete for canonical Episodic event rows and their derived FTS and Vector state. It is called through the maintenance service wrapper, which owns the connection and the post-run verification; the engine owns the decision and receives the policy values from the caller, so no `db/` module reads a configuration file.
+
+Policy:
+
+- Age alone never authorizes deletion. Protection is decided before the age rule, in the order resolution state, importance, relation reference, then age, so an unresolved row, a row at or above the configured importance threshold, and a row referenced by a relation are kept regardless of age.
+- Fail closed on an unmapped event type: a type with no approved period is never deletable, so an unknown type is retained rather than deleted by a fallback period.
+- Per-run bounds: deletion happens in batches and stops at the configured per-cycle limit, so one run cannot empty the store. A run that reaches a bound ends with what it has selected, reports itself as bounded or interrupted, and the next run continues from the remaining rows.
+
+Consequence for the derived indexes: the canonical delete and the derived FTS and Vector state are removed in the same transaction, and relation rows follow the canonical row through the cascade, so a completed run leaves no orphan row in the derived indexes. The post-run check re-counts the canonical rows and compares them with the rows the run reported as deleted, which is the consistency the contract tests assert; a Vector index failure never invalidates canonical events or FTS.
 
 ---
 

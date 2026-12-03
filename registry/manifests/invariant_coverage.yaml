@@ -378,10 +378,16 @@ entries:
   status: Not verified
   timing: CI
 - adr: ADR-008
+  cadence: CI.
   check_type: Integration Test
+  cited:
+  - tests/db/test_episodic_retention.py::TestFailClosedUnmappedTypes::test_type_absent_from_the_mapping_is_never_deletable
+  - tests/db/test_episodic_retention.py::TestPostRunConsistency::test_completed_run_leaves_no_orphan_rows
+  - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_importance_at_the_threshold_is_protected
+  - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_unresolved_state_is_protected_before_age
   gate: Non-Blocking
   invariant: INV-21
-  status: Not verified
+  status: Partial
   timing: CI
 - adr: ADR-008
   check_type: Static Check

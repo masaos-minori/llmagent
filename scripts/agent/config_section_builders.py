@@ -238,6 +238,34 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     memory_max_events_per_session = _get_or_default(
         cfg, "memory_max_events_per_session", _get_int, 20
     )
+    # An absent key keeps the approved policy, so this mapping default is the same
+    # table the MemoryConfig factory carries (Plan row 2); values are checked by the
+    # validators, not here (REQ-004).
+    memory_episodic_retention_periods = _get_or_default(
+        cfg,
+        "memory_episodic_retention_periods",
+        _get_dict,
+        {
+            "failure": 180,
+            "resolution": 180,
+            "review_finding": 180,
+            "investigation_result": 90,
+            "work_result": 90,
+            "decision_history": 365,
+        },
+    )
+    memory_episodic_retention_batch_size = _get_or_default(
+        cfg, "memory_episodic_retention_batch_size", _get_int, 500
+    )
+    memory_episodic_retention_max_rows_per_cycle = _get_or_default(
+        cfg, "memory_episodic_retention_max_rows_per_cycle", _get_int, 1000
+    )
+    memory_episodic_retention_importance_threshold = _get_or_default(
+        cfg, "memory_episodic_retention_importance_threshold", _get_float, 0.8
+    )
+    memory_episodic_retention_recurrence_step = _get_or_default(
+        cfg, "memory_episodic_retention_recurrence_step", _get_int, 0
+    )
     return _build_model(
         MemoryConfig,
         use_memory_layer=use_memory_layer,
@@ -257,6 +285,17 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         memory_recency_days=memory_recency_days,
         memory_local_only=memory_local_only,
         memory_max_events_per_session=memory_max_events_per_session,
+        memory_episodic_retention_periods=memory_episodic_retention_periods,
+        memory_episodic_retention_batch_size=memory_episodic_retention_batch_size,
+        memory_episodic_retention_max_rows_per_cycle=(
+            memory_episodic_retention_max_rows_per_cycle
+        ),
+        memory_episodic_retention_importance_threshold=(
+            memory_episodic_retention_importance_threshold
+        ),
+        memory_episodic_retention_recurrence_step=(
+            memory_episodic_retention_recurrence_step
+        ),
     )
 
 

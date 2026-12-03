@@ -271,6 +271,26 @@ class DbPurgeResult:
 
 
 @dataclass(frozen=True)
+class RetentionRunResult:
+    """Result of one Episodic retention run.
+
+    `result` is the terminal outcome the run reached (`completed`, `interrupted`, or
+    `failed`), and `blocked` counts the rows the protection rules or the fail-closed type
+    rule kept, so a run reports protection decisions rather than only deletions.
+    `verified` means the post-run re-count agreed with the rows the run reported as
+    deleted, the same meaning `DbPurgeResult.verified` has; an interrupted run is never
+    verified.
+    """
+
+    result: str
+    deleted: int
+    blocked: int = 0
+    failure_reason: str = ""
+    verified: bool = False
+    interrupted: bool = False
+
+
+@dataclass(frozen=True)
 class DbRecoverResult:
     """Result of a database recovery attempt.
 

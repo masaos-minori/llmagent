@@ -242,6 +242,29 @@ class MemoryConfig:
     memory_local_only: bool = False
     # Canonical per-session event limit (amem003 REQ-004)
     memory_max_events_per_session: int = 20
+    # Retention period in days per event type; age alone never authorizes deletion,
+    # and 0 or a negative value is rejected by the validator
+    memory_episodic_retention_periods: dict[str, int] = field(
+        default_factory=lambda: {
+            "failure": 180,
+            "resolution": 180,
+            "review_finding": 180,
+            "investigation_result": 90,
+            "work_result": 90,
+            "decision_history": 365,
+        }
+    )
+    # Rows removed per transaction; 0 or a negative value is rejected by the validator
+    memory_episodic_retention_batch_size: int = 500
+    # Rows removable in one run; must be at least the batch size, 0 or a negative
+    # value is rejected by the validator
+    memory_episodic_retention_max_rows_per_cycle: int = 1000
+    # Events at or above this importance are protected; 0 or a negative value and a
+    # value above the column range 1.0 are rejected by the validator
+    memory_episodic_retention_importance_threshold: float = 0.8
+    # Days added to the period per recurrence; 0 means no extension. The candidate
+    # value is unapproved (UNK-001), so no unapproved number is a code default here
+    memory_episodic_retention_recurrence_step: int = 0
 
     def __post_init__(self) -> None:
         """Validate memory configuration fields after initialization."""

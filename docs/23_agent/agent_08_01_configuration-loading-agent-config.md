@@ -57,7 +57,10 @@ The hot-reloadable set is exactly the `CONFIG_FIELD_REGISTRY` entries with `hot_
   `plan_blocked_tools`, `serial_tool_calls`, `max_tool_turns`, `tool_result_max_llm_chars`
 - Approval: `approval_github_allowed_repos`, `approval_high_risk_branches`,
   `approval_protected_paths`, `approval_shell_safe_prefixes`
-- Memory: `memory_embed_url`, `memory_local_only`, `memory_retention_days`, `memory_max_pinned`
+- Memory: `memory_embed_url`, `memory_local_only`, `memory_retention_days`, `memory_max_pinned`,
+  `memory_episodic_retention_periods`, `memory_episodic_retention_batch_size`,
+  `memory_episodic_retention_max_rows_per_cycle`, `memory_episodic_retention_importance_threshold`,
+  `memory_episodic_retention_recurrence_step`
 
 `masked_fields` is the one applied field outside the registry: it reaches the tool section through
 `ConfigReloadRequest.masked_fields`.
@@ -206,6 +209,11 @@ the policy means comparing each key the file states with the Code default column
 | `memory_max_content_chars` | memory store | integer | characters | `500` | [RESTART] |
 | `memory_retention_days` | retired by ADR-008; removal pending (SHARED-003) | integer | days | `90` | [OK] |
 | `memory_max_pinned` | retired by ADR-008; removal pending (SHARED-003) | integer | entries | `10` | [OK] |
+| `memory_episodic_retention_periods` | episodic retention engine | mapping | days | `{failure: 180, resolution: 180, review_finding: 180, investigation_result: 90, work_result: 90, decision_history: 365}` | [OK] |
+| `memory_episodic_retention_batch_size` | episodic retention engine | integer | rows | `500` | [OK] |
+| `memory_episodic_retention_max_rows_per_cycle` | episodic retention engine | integer | rows | `1000` | [OK] |
+| `memory_episodic_retention_importance_threshold` | episodic retention engine | float | importance score | `0.8` | [OK] |
+| `memory_episodic_retention_recurrence_step` | episodic retention engine | integer | days | `0` (no extension; the candidate value is unapproved, NC-005) | [OK] |
 
 ### Observability
 

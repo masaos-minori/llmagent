@@ -29,7 +29,7 @@ The Episodic Memory layer is **optional**. Since RAG already provides search cap
 
 ### Independence from Conversation Sessions
 
-Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, undoing, or compressing a session does not modify it, and no command gives users a way to delete it. Its retention and consistency are managed internally (retention is configurable per event type and state-aware, and age alone never authorizes deletion (ADR-008 Decision Details #23 and #24); the period values are undecided (SHARED-005)). The canonical statement of the session/memory boundary is in agent_04_01.
+Episodic Memory has a lifecycle independent from conversation sessions. Deleting, purging, loading, exporting, undoing, or compressing a session does not modify it, and no command gives users a way to delete it; deletion happens only through the Episodic retention run, which is recorded as a maintenance job and is not a user-facing memory operation. Its retention and consistency are managed internally (retention is configurable per event type and state-aware, and age alone never authorizes deletion (ADR-008 Decision Details #23 and #24); the periods are configured per event type in the owning configuration file, and unresolved state and importance at the configured threshold are protected before the age rule). The canonical statement of the session/memory boundary is in agent_04_01.
 
 ## Responsibility Boundary
 
@@ -54,7 +54,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 - It is stored in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (see agent_09_01).
 - It has no user-facing add, list, search, pin, delete, prune, or rebuild operation.
 - Internal retention, consistency, backup, and recovery manage it; it is recovered only from a verified SQLite backup.
-- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type and state-aware; the period values are undecided (SHARED-005) and the retention itself is not implemented (SHARED-004). Episodic full-text search is required and Vector search is optional derived functionality.
+- The initial event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history`; this document owns the taxonomy (ADR-008 Decision Detail #24). Retention is configurable per event type and state-aware: age alone never authorizes deletion, protection is applied in the order state, importance, relation, and then age, and an event type that is not in the configured mapping is never deletable. Episodic full-text search is required and Vector search is optional derived functionality.
 
 ## Context Budget
 

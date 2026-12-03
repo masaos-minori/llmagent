@@ -43,7 +43,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `format_usage` | `def format_usage(command, subcommand, args) -> str` | Return the usage line, e.g. "/session list [n]". |
 |  | `SubcommandSpec` | `class SubcommandSpec` | Declarative metadata for one subcommand. |
 |  | `CommandDef` | `class CommandDef` | Declarative metadata for one slash command. |
-| `scripts/agent/commands/db_session_ops.py` | `DbSessionOps` | `class DbSessionOps` | Handles session database operations: health, checkpoint, vacuum, purge, recover. |
+| `scripts/agent/commands/db_session_ops.py` | `DbSessionOps` | `class DbSessionOps` | Handles session database operations: health, checkpoint, vacuum, purge, recover, retention. |
 | `scripts/agent/commands/enums.py` | `CommandKind` | `class CommandKind` | Categories of slash commands available in the agent REPL. |
 |  | `MemoryAction` | `class MemoryAction` | Actions available under the /memory command group. |
 |  | `DbAction` | `class DbAction` | Actions available under the /db command group. |
@@ -132,6 +132,11 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_memory_max_inject_episodic` | `def validate_memory_max_inject_episodic(cfg) -> None` | Validate that memory_max_inject_episodic is a non-negative int. |
 |  | `validate_memory_embed_timeout_sec` | `def validate_memory_embed_timeout_sec(cfg) -> None` | Validate that memory_embed_timeout_sec is positive. |
 |  | `validate_memory_retention_days` | `def validate_memory_retention_days(cfg) -> None` | Validate that memory_retention_days is at least 1. |
+|  | `validate_memory_episodic_retention_periods` | `def validate_memory_episodic_retention_periods(cfg) -> None` | Validate that each retention period is an int of at least 1. |
+|  | `validate_memory_episodic_retention_batch_size` | `def validate_memory_episodic_retention_batch_size(cfg) -> None` | Validate that retention batch size is at least 1 and within the cycle bound. |
+|  | `validate_memory_episodic_retention_max_rows_per_cycle` | `def validate_memory_episodic_retention_max_rows_per_cycle(cfg) -> None` | Validate that the per-cycle bound is at least 1. |
+|  | `validate_memory_episodic_retention_importance_threshold` | `def validate_memory_episodic_retention_importance_threshold(cfg) -> None` | Validate that the importance threshold is a positive float within 0.0 to 1.0. |
+|  | `validate_memory_episodic_retention_recurrence_step` | `def validate_memory_episodic_retention_recurrence_step(cfg) -> None` | Validate that the recurrence step is an int of at least 0 (0 extends nothing). |
 |  | `validate_memory_max_pinned` | `def validate_memory_max_pinned(cfg) -> None` | Validate that memory_max_pinned is at least 1. |
 |  | `validate_memory_max_events_per_session` | `def validate_memory_max_events_per_session(cfg) -> None` | Validate that memory_max_events_per_session is at least 1. |
 |  | `validate_diagnostics_encryption_key` | `def validate_diagnostics_encryption_key(cfg) -> None` | Validate encryption_key is a valid Fernet key when configured (empty = disabled). |
@@ -228,6 +233,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `DbCheckpointResult` | `class DbCheckpointResult` | Result of a database checkpoint operation. |
 |  | `DbVacuumResult` | `class DbVacuumResult` | Result of a vacuum run; the page counts are measured by the postcondition. |
 |  | `DbPurgeResult` | `class DbPurgeResult` | Result of purging old sessions from the database. |
+|  | `RetentionRunResult` | `class RetentionRunResult` | Result of one Episodic retention run. |
 |  | `DbRecoverResult` | `class DbRecoverResult` | Result of a database recovery attempt. |
 |  | `RagConsistencyResult` | `class RagConsistencyResult` | RAG consistency check result with issues, detailed report, and severity. |
 |  | `RagFtsRebuildResult` | `class RagFtsRebuildResult` | Result of an FTS index rebuild, with the counts the postcondition measured. |

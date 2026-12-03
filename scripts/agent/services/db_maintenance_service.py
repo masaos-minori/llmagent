@@ -8,11 +8,14 @@ returns is the measured outcome and not the attempt (REQ-004).
 
 from __future__ import annotations
 
+import logging
 import threading
 from dataclasses import replace
 from pathlib import Path
 
 from db.config import DbConfig
+from db.episodic_retention import EpisodicRetentionPolicy
+from db.episodic_retention import run_retention as engine_run_retention
 from db.helper import SQLiteHelper
 from db.maintenance import (
     DbMaintenanceConfig,
@@ -31,7 +34,10 @@ from agent.services.models import (
     DbRecoverResult,
     DbStats,
     DbVacuumResult,
+    RetentionRunResult,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class DbMaintenanceService:
@@ -161,6 +167,49 @@ class DbMaintenanceService:
             verified=after == before - removed,
             rows_before=before,
             rows_after=after,
+        )
+
+    def run_retention(
+        self,
+        policy: EpisodicRetentionPolicy,
+        *,
+        stop: threading.Event | None = None,
+    ) -> RetentionRunResult:
+        """Run the Episodic retention engine and report the run as it measured itself.
+
+        `stop` is the job's cancellation event, forwarded to the engine (REQ-002). This
+        method owns the connection and the verification; the engine owns the decision.
+
+        The postcondition re-counts the canonical rows after the commit and compares them
+        with the rows the run reported as deleted, so `verified` is the postcondition, not a
+        claim from the engine (REQ-004). An interrupted run returns before the re-count, so
+        it is never verified. An engine failure is reported on the result instead of raised,
+        so the job record keeps a terminal outcome.
+        """
+        try:
+            with SQLiteHelper("session", db_config=self._db_config).open(
+                write_mode=True, row_factory=True
+            ) as db:
+                before = count_table(db, "episodic_events")
+                raw = engine_run_retention(db, policy, stop=stop)
+                if raw.interrupted:
+                    return RetentionRunResult(
+                        result="interrupted",
+                        deleted=raw.deleted,
+                        blocked=raw.blocked,
+                        interrupted=True,
+                    )
+                after = count_table(db, "episodic_events")
+        except Exception as exc:  # noqa: BLE001 — the run must report a terminal outcome on the result rather than raise to the command layer (REQ-004)
+            logger.warning("retention run failed: %s", exc)
+            return RetentionRunResult(
+                result="failed", deleted=0, failure_reason=str(exc)
+            )
+        return RetentionRunResult(
+            result="completed",
+            deleted=raw.deleted,
+            blocked=raw.blocked,
+            verified=after == before - raw.deleted,
         )
 
     def recover_session(

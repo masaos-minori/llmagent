@@ -175,5 +175,8 @@ class TestRealMatrixRegression:
         # 125 after 2026-12-03: amem004 procedure 20261202-223503_11 extended the ADR-006 INV-19 row
         # with the bounds, lifecycle-stability, and TTL non-decommission node ids
         # (3 newly counted node ids).
+        # 129 after 2026-12-03: amem005 procedures 20261203-102752_26 and 20261203-102752_01 turned
+        # the ADR-008 INV-21 row Partial with the state-aware retention contract tests
+        # (4 newly counted node ids).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 125
+        assert len(helper.extract_cited_node_ids(lines)) == 129

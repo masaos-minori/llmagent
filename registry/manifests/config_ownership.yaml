@@ -87,6 +87,26 @@ entries:
   hot_reloadable: true
   section: memory
   validator: validate_memory_embed_url
+- field: memory_episodic_retention_batch_size
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_episodic_retention_batch_size
+- field: memory_episodic_retention_importance_threshold
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_episodic_retention_importance_threshold
+- field: memory_episodic_retention_max_rows_per_cycle
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_episodic_retention_max_rows_per_cycle
+- field: memory_episodic_retention_periods
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_episodic_retention_periods
+- field: memory_episodic_retention_recurrence_step
+  hot_reloadable: true
+  section: memory
+  validator: validate_memory_episodic_retention_recurrence_step
 - field: memory_local_only
   hot_reloadable: true
   section: memory

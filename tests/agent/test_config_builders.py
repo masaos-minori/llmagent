@@ -209,6 +209,20 @@ _MEMORY_DEFAULTS = {
     "memory_local_only": False,
     "memory_embed_url": "",
     "memory_max_events_per_session": 20,
+    # Approved Episodic retention defaults (amem005, Plan row 17). The same table is
+    # pinned in tests/agent/_config_test_defaults.py for the dataclass assertions.
+    "memory_episodic_retention_periods": {
+        "failure": 180,
+        "resolution": 180,
+        "review_finding": 180,
+        "investigation_result": 90,
+        "work_result": 90,
+        "decision_history": 365,
+    },
+    "memory_episodic_retention_batch_size": 500,
+    "memory_episodic_retention_max_rows_per_cycle": 1000,
+    "memory_episodic_retention_importance_threshold": 0.8,
+    "memory_episodic_retention_recurrence_step": 0,
 }
 
 
@@ -260,6 +274,14 @@ class TestBuildMemoryConfig:
             "memory_rrf_k": 9,
             "memory_recency_days": 9.0,
             "memory_local_only": True,
+            # Retention overrides (amem005, Plan row 17). Values are distinct from the
+            # approved defaults and accepted by the validators: positive ints, threshold
+            # within 0.0 to 1.0, per-cycle at least the batch size, step >= 0.
+            "memory_episodic_retention_periods": {"failure": 9},
+            "memory_episodic_retention_batch_size": 9,
+            "memory_episodic_retention_max_rows_per_cycle": 9,
+            "memory_episodic_retention_importance_threshold": 0.9,
+            "memory_episodic_retention_recurrence_step": 9,
         }
         cfg = _build_memory_config(overrides)
         for key, value in overrides.items():

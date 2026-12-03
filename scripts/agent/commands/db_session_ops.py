@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import threading
 
+from db.episodic_retention import EpisodicRetentionPolicy
+
 from agent.commands.exceptions import CommandValidationError
 from agent.commands.output_port import OutputPort
 from agent.commands.utils import parse_command_args, parse_int_arg
@@ -21,11 +23,12 @@ from agent.services.models import (
     DbPurgeResult,
     DbRecoverResult,
     DbVacuumResult,
+    RetentionRunResult,
 )
 
 
 class DbSessionOps:
-    """Handles session database operations: health, checkpoint, vacuum, purge, recover."""
+    """Handles session database operations: health, checkpoint, vacuum, purge, recover, retention."""
 
     def __init__(self, ctx: AgentContext, out: OutputPort) -> None:
         """Initialize the database session operations handler with context and output port."""
@@ -84,3 +87,15 @@ class DbSessionOps:
     ) -> DbRecoverResult:
         """Run integrity check on session.sqlite; restore from backup_path if corruption found."""
         return self._service_for_call().recover_session(backup_path, stop=stop)
+
+    def retention(self, *, stop: threading.Event | None = None) -> RetentionRunResult:
+        """Run Episodic retention with the configured policy. Takes no arguments."""
+        memory = self._ctx.cfg.memory
+        policy = EpisodicRetentionPolicy(
+            periods=memory.memory_episodic_retention_periods,
+            batch_size=memory.memory_episodic_retention_batch_size,
+            max_rows_per_cycle=memory.memory_episodic_retention_max_rows_per_cycle,
+            importance_threshold=memory.memory_episodic_retention_importance_threshold,
+            recurrence_step=memory.memory_episodic_retention_recurrence_step,
+        )
+        return self._service_for_call().run_retention(policy, stop=stop)

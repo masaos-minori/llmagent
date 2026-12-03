@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from agent.commands.cmd_session import _SessionMixin
 from agent.services.maintenance_jobs import (
+    ApprovalLevel,
     JobState,
     MaintenanceJob,
     MaintenanceJobRegistry,
@@ -19,7 +20,11 @@ from agent.services.maintenance_jobs import (
 from agent.services.models import DbRecoverResult
 from agent.session import AgentSession, SessionTarget
 
-from tests.agent._config_test_defaults import MIN_DB_CONFIG, MIN_MAINTENANCE_CONFIG
+from tests.agent._config_test_defaults import (
+    MEMORY_RETENTION_DEFAULTS,
+    MIN_DB_CONFIG,
+    MIN_MAINTENANCE_CONFIG,
+)
 
 
 def _make_session(
@@ -65,6 +70,9 @@ def _make_cmd(
             db=MIN_DB_CONFIG,
             maintenance=MIN_MAINTENANCE_CONFIG,
             llm=SimpleNamespace(context_char_limit=8000),
+            # A retention run builds its policy from the Memory section, so the fixture
+            # supplies the approved retention defaults from the shared table.
+            memory=SimpleNamespace(**MEMORY_RETENTION_DEFAULTS),
         ),
         services=SimpleNamespace(
             hist_mgr=MagicMock(),
@@ -1091,6 +1099,92 @@ class TestCmdSessionJobRecords:
         job = _reported_job(out, registry)
         assert job.verified is False
         assert "success" not in out.lower()
+
+
+# ── /session retention ─────────────────────────────────────────────────────────────
+
+
+class TestCmdSessionRetention:
+    """AC-06, AC-07: the dispatch records the declared profile and renders the run's counts.
+
+    The service is mocked here because this module asserts the command and job path; the
+    engine's eligibility behavior is asserted by tests/db/test_episodic_retention.py.
+    """
+
+    @pytest.mark.asyncio
+    async def test_retention_run_records_the_declared_profile_and_reports_counts(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        from unittest.mock import patch
+
+        from agent.services.models import RetentionRunResult
+        from db.episodic_retention import EpisodicRetentionPolicy
+
+        cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            mock_svc.run_retention.return_value = RetentionRunResult(
+                result="completed",
+                deleted=7,
+                blocked=2,
+                verified=True,
+            )
+            MockSvc.return_value = mock_svc
+            await cmd._cmd_session("retention")
+            out = capsys.readouterr().out
+            call = mock_svc.run_retention.call_args
+
+        job = _reported_job(out, registry)
+        assert job.operation == "retention"
+        # The profile is the approval the operation carries, not the command line's flag.
+        assert job.approval_level is ApprovalLevel.CONFIRM
+        assert job.store is StoreTarget.SESSION
+        assert job.state is JobState.COMPLETED
+        # The run receives the job's own cancellation event, as the other write runs do.
+        assert call.kwargs["stop"] is job.stop_event
+        # The policy is the one built from the configured values, not a run-local default.
+        assert call.args[0] == EpisodicRetentionPolicy(
+            periods=MEMORY_RETENTION_DEFAULTS["memory_episodic_retention_periods"],
+            batch_size=MEMORY_RETENTION_DEFAULTS[
+                "memory_episodic_retention_batch_size"
+            ],
+            max_rows_per_cycle=MEMORY_RETENTION_DEFAULTS[
+                "memory_episodic_retention_max_rows_per_cycle"
+            ],
+            importance_threshold=MEMORY_RETENTION_DEFAULTS[
+                "memory_episodic_retention_importance_threshold"
+            ],
+            recurrence_step=MEMORY_RETENTION_DEFAULTS[
+                "memory_episodic_retention_recurrence_step"
+            ],
+        )
+        assert "7" in out
+        assert "2" in out
+
+    @pytest.mark.asyncio
+    async def test_second_retention_run_is_refused_naming_the_running_job(
+        self, capsys: pytest.CaptureFixture
+    ) -> None:
+        """REQ-001: the session store already has a writer, so the run is refused, not queued."""
+        from unittest.mock import patch
+
+        cmd = _make_cmd()
+        registry = cmd._ctx.services.job_registry
+        running = registry.register(operation="retention", store=StoreTarget.SESSION)
+        registry.authorize(running, confirmed=True)
+        registry.start(running)
+
+        with patch("agent.commands.db_session_ops.DbMaintenanceService") as MockSvc:
+            mock_svc = MagicMock()
+            MockSvc.return_value = mock_svc
+            await cmd._cmd_session("retention")
+            out = capsys.readouterr().out
+
+        mock_svc.run_retention.assert_not_called()
+        assert running.job_id in out
+        assert registry.lookup(running.job_id) is running
+        assert running.state is JobState.RUNNING
 
 
 # ── /session recover ────────────────────────────────────────────────────────────

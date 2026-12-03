@@ -68,6 +68,26 @@ ALL_TOOL_NAMES: list[str] = sorted(get_registry().get_all_tool_names())
 # their own.
 SHIPPED_MEMORY_EMBED_URL: str = "http://192.168.11.228:8081"
 
+# Approved Memory retention defaults (amem005). The dataclass default assertions
+# (tests/agent/test_config_dataclasses.py, Plan row 16) and the reload fixture below
+# read this one table, so a retention default change shows up as fixture drift.
+# The recurrence step entry is 0, meaning no extension: the candidate value is
+# unapproved (UNK-001), so no unapproved number is pinned here.
+MEMORY_RETENTION_DEFAULTS: dict[str, object] = {
+    "memory_episodic_retention_periods": {
+        "failure": 180,
+        "resolution": 180,
+        "review_finding": 180,
+        "investigation_result": 90,
+        "work_result": 90,
+        "decision_history": 365,
+    },
+    "memory_episodic_retention_batch_size": 500,
+    "memory_episodic_retention_max_rows_per_cycle": 1000,
+    "memory_episodic_retention_importance_threshold": 0.8,
+    "memory_episodic_retention_recurrence_step": 0,
+}
+
 # Mirrors config/agent.toml's DB path keys. build_db_config() now takes the mapping
 # from the process that owns the file, so a minimal config dict must supply the paths
 # itself; DbConfig rejects empty paths and an empty sqlite-vec path.
@@ -147,6 +167,7 @@ RELOAD_FIXTURE_PAYLOAD: dict[str, object] = {
     "memory_retention_days": 90,
     "memory_max_pinned": 10,
     "memory_local_only": False,
+    **MEMORY_RETENTION_DEFAULTS,
     "mcp_servers": MIN_MCP_SERVERS,
     **SHIPPED_DB_PATH_KEYS,
 }

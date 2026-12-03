@@ -80,7 +80,7 @@ entries:
   name: DbSessionOps
   signature: class DbSessionOps
   summary: 'Handles session database operations: health, checkpoint, vacuum, purge,
-    recover.'
+    recover, retention.'
 - file: scripts/agent/commands/enums.py
   kind: class
   name: CommandKind
@@ -1057,6 +1057,32 @@ entries:
   summary: Validate that memory_retention_days is at least 1.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_episodic_retention_periods
+  signature: def validate_memory_episodic_retention_periods(cfg) -> None
+  summary: Validate that each retention period is an int of at least 1.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_memory_episodic_retention_batch_size
+  signature: def validate_memory_episodic_retention_batch_size(cfg) -> None
+  summary: Validate that retention batch size is at least 1 and within the cycle bound.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_memory_episodic_retention_max_rows_per_cycle
+  signature: def validate_memory_episodic_retention_max_rows_per_cycle(cfg) -> None
+  summary: Validate that the per-cycle bound is at least 1.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_memory_episodic_retention_importance_threshold
+  signature: def validate_memory_episodic_retention_importance_threshold(cfg) -> None
+  summary: Validate that the importance threshold is a positive float within 0.0 to
+    1.0.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_memory_episodic_retention_recurrence_step
+  signature: def validate_memory_episodic_retention_recurrence_step(cfg) -> None
+  summary: Validate that the recurrence step is an int of at least 0 (0 extends nothing).
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_memory_max_pinned
   signature: def validate_memory_max_pinned(cfg) -> None
   summary: Validate that memory_max_pinned is at least 1.
@@ -1553,6 +1579,11 @@ entries:
   name: DbPurgeResult
   signature: class DbPurgeResult
   summary: Result of purging old sessions from the database.
+- file: scripts/agent/services/models.py
+  kind: class
+  name: RetentionRunResult
+  signature: class RetentionRunResult
+  summary: Result of one Episodic retention run.
 - file: scripts/agent/services/models.py
   kind: class
   name: DbRecoverResult

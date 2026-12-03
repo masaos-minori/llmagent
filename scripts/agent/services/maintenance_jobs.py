@@ -159,6 +159,9 @@ OPERATION_PROFILES: dict[str, OperationProfile] = {
     "recover": OperationProfile(
         "recover", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
     ),
+    "retention": OperationProfile(
+        "retention", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
+    ),
     "reindex": OperationProfile(
         "reindex", ApprovalLevel.CONFIRM, Cancelability.COOPERATIVE, True
     ),

@@ -30,6 +30,7 @@ from shared.config_field_types import (
     strict_bool,
     strict_float,
     strict_int,
+    strict_mapping,
     strict_str,
     strict_str_list,
 )
@@ -279,6 +280,64 @@ def validate_memory_retention_days(cfg: MemoryConfig) -> None:
         "memory_retention_days",
         strict_int(cfg.memory_retention_days, "memory_retention_days"),
         1,
+    )
+
+
+def validate_memory_episodic_retention_periods(cfg: MemoryConfig) -> None:
+    """Validate that each retention period is an int of at least 1."""
+    field_path = "memory_episodic_retention_periods"
+    periods = strict_mapping(
+        cfg.memory_episodic_retention_periods, field_path, allow_empty=True
+    )
+    for key, period in periods.items():
+        item_path = f"{field_path}[{key!r}]"
+        _require_at_least(item_path, strict_int(period, item_path), 1)
+
+
+def validate_memory_episodic_retention_batch_size(cfg: MemoryConfig) -> None:
+    """Validate that retention batch size is at least 1 and within the cycle bound."""
+    field_path = "memory_episodic_retention_batch_size"
+    batch = strict_int(cfg.memory_episodic_retention_batch_size, field_path)
+    _require_at_least(field_path, batch, 1)
+    cycle_field = "memory_episodic_retention_max_rows_per_cycle"
+    cycle = strict_int(cfg.memory_episodic_retention_max_rows_per_cycle, cycle_field)
+    if batch > cycle:
+        raise ValueError(
+            f"{field_path} must be <= {cycle_field}, got {batch} > {cycle}"
+        )
+
+
+def validate_memory_episodic_retention_max_rows_per_cycle(cfg: MemoryConfig) -> None:
+    """Validate that the per-cycle bound is at least 1."""
+    _require_at_least(
+        "memory_episodic_retention_max_rows_per_cycle",
+        strict_int(
+            cfg.memory_episodic_retention_max_rows_per_cycle,
+            "memory_episodic_retention_max_rows_per_cycle",
+        ),
+        1,
+    )
+
+
+def validate_memory_episodic_retention_importance_threshold(cfg: MemoryConfig) -> None:
+    """Validate that the importance threshold is a positive float within 0.0 to 1.0."""
+    field_path = "memory_episodic_retention_importance_threshold"
+    threshold = strict_float(
+        cfg.memory_episodic_retention_importance_threshold, field_path
+    )
+    _require_positive(field_path, threshold)
+    if threshold > 1.0:
+        raise ValueError(f"{field_path} must be <= 1.0, got {threshold}")
+
+
+def validate_memory_episodic_retention_recurrence_step(cfg: MemoryConfig) -> None:
+    """Validate that the recurrence step is an int of at least 0 (0 extends nothing)."""
+    _require_non_negative(
+        "memory_episodic_retention_recurrence_step",
+        strict_int(
+            cfg.memory_episodic_retention_recurrence_step,
+            "memory_episodic_retention_recurrence_step",
+        ),
     )
 
 

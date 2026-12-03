@@ -15,6 +15,12 @@ cannot run through the generic table: the startup build converts its mapping int
 typed entry, which is not equal to the table value, and the reload candidate keeps the
 raw mapping. The Repository Context source list is therefore pinned by a dedicated case
 that compares the two paths' results directly (row 3's test step).
+
+The Episodic retention periods mapping is a container rule as well, but its item rule is
+``strict_int``, so the generic table's equality assertion holds for it and it stays in the
+generic rows. Only its ``allow_empty`` decision needs a dedicated case, because the module's
+empty-value test enumerates the list rules; the cross-field bound is a dedicated case too,
+since a rule that reads two fields cannot be expressed by one row (amem005 row 20).
 """
 
 from __future__ import annotations
@@ -29,7 +35,7 @@ from agent.config_dataclasses import AgentConfig
 from agent.services.config_field_registry import CONFIG_FIELD_REGISTRY
 from agent.services.config_reload import ConfigReloadService
 from agent.services.exceptions import ConfigReloadValidationError
-from shared.config_field_types import RULE_LIST
+from shared.config_field_types import RULE_LIST, RULE_MAPPING
 
 from tests.agent._config_test_defaults import (
     MIN_MCP_SERVERS,
@@ -77,6 +83,14 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_max_pinned", 5),
     ("memory", "memory_local_only", True),
     ("memory", "memory_retention_days", 45),
+    # Episodic retention fields (amem005, Plan row 20). The mapping runs through the
+    # generic table because its item rule is `strict_int`, so the equality assertion
+    # holds for it; only its `allow_empty` decision needs the dedicated case.
+    ("memory", "memory_episodic_retention_periods", {"failure": 45}),
+    ("memory", "memory_episodic_retention_batch_size", 250),
+    ("memory", "memory_episodic_retention_max_rows_per_cycle", 500),
+    ("memory", "memory_episodic_retention_importance_threshold", 0.9),
+    ("memory", "memory_episodic_retention_recurrence_step", 10),
     # repository_context section
     ("repository_context", "repository_context_enabled", True),
     ("repository_context", "repository_context_max_files", 3),
@@ -258,6 +272,13 @@ _MEMORY_LIVE: dict[str, Any] = {
     "memory_retention_days": 90,
     "memory_max_pinned": 10,
     "memory_local_only": False,
+    # Episodic retention fields (amem005, Plan row 20): the approved defaults, which the
+    # accept rows below change so an accepted value stays observable.
+    "memory_episodic_retention_periods": {"failure": 180},
+    "memory_episodic_retention_batch_size": 500,
+    "memory_episodic_retention_max_rows_per_cycle": 1000,
+    "memory_episodic_retention_importance_threshold": 0.8,
+    "memory_episodic_retention_recurrence_step": 0,
 }
 _REPOSITORY_CONTEXT_LIVE: dict[str, Any] = {
     "repository_context_enabled": False,
@@ -451,6 +472,50 @@ class TestStructuredEntryParity:
         assert entry.allow_empty is True
         assert entry.section_path == "repository_context"
         assert entry.hot_reloadable is True
+
+
+class TestRetentionFieldParity:
+    """AC-1 for the retention fields, for the two decisions the generic table cannot express.
+
+    The five fields are generic rows too, so this class pins only the mapping's
+    ``allow_empty`` decision, which the module's empty-value test enumerates for the list
+    rules only, and the cross-field bound, which reads two fields at once (row 20).
+    """
+
+    def test_periods_mapping_accepts_empty_on_both_paths(self) -> None:
+        startup = _path_result(
+            lambda: _startup_build(**{"memory_episodic_retention_periods": {}})
+        )
+        reload = _path_result(
+            lambda: _reload(_make_ctx(), **{"memory_episodic_retention_periods": {}})
+        )
+        assert startup == reload
+        assert startup[0] == "accept", startup
+
+    def test_periods_mapping_carries_the_allow_empty_decision(self) -> None:
+        """The registry entry is the single source of the empty-mapping rule for it."""
+        entry = CONFIG_FIELD_REGISTRY["memory_episodic_retention_periods"]
+        assert entry.field_type is RULE_MAPPING
+        assert entry.allow_empty is True
+        assert entry.section_path == "memory"
+        assert entry.hot_reloadable is True
+
+    def test_cross_field_bound_rejects_with_the_same_message_on_both_paths(
+        self,
+    ) -> None:
+        """Row 4: one row cannot express a rule that reads two fields, so both paths run."""
+        bound = {
+            "memory_episodic_retention_batch_size": 6000,
+            "memory_episodic_retention_max_rows_per_cycle": 100,
+        }
+        startup = _path_result(lambda: _startup_build(**bound))
+        reload = _path_result(lambda: _reload(_make_ctx(), **bound))
+        assert startup == reload
+        assert startup[0] == "reject", startup
+        assert (
+            "memory_episodic_retention_batch_size must be <= "
+            "memory_episodic_retention_max_rows_per_cycle" in startup[1]
+        )
 
 
 class TestStartupOnlyFields:

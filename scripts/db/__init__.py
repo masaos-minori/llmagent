@@ -9,6 +9,7 @@ Public API (import from db.* submodules directly for clarity):
   - db.store_impl:  SQLite-backed implementations
   - db.maintenance: WAL checkpoint, vacuum, purge, rotation, recovery
   - db.artifact_retention: bounded retention sweeps for non-corrupt artifacts
+  - db.episodic_retention: state-aware Episodic eligibility and the bounded delete
   - db.schema_sql:  DDL templates for schema creation
   - db.write_gate:  WriteGate, WriteGateClosed, get_write_gate
 """
@@ -18,6 +19,13 @@ from db.artifact_retention import (
     purge_archive_artifacts,
 )
 from db.config import DbConfig, build_db_config
+from db.episodic_retention import (
+    EpisodicRetentionPolicy,
+    EpisodicRetentionResult,
+    count_blocked_events,
+    run_retention,
+    select_deletable_events,
+)
 from db.helper import SQLiteHelper
 from db.maintenance import (
     CorruptArchiveRetentionConfig,
@@ -73,6 +81,8 @@ __all__ = [
     "DbHealthMetrics",
     "DocumentRow",
     "DocumentStore",
+    "EpisodicRetentionPolicy",
+    "EpisodicRetentionResult",
     "MessageRow",
     "MemoryDeleteResult",
     "MemoryDeleteStore",
@@ -92,6 +102,7 @@ __all__ = [
     "build_db_config",
     "check_rag_consistency",
     "checkpoint_wal",
+    "count_blocked_events",
     "get_embedding_bytes",
     "get_embedding_dims",
     "get_write_gate",
@@ -105,6 +116,8 @@ __all__ = [
     "rotate_db",
     "rotate_session_db",
     "rotate_workflow_db",
+    "run_retention",
+    "select_deletable_events",
     "summarize_issues",
     "validate_embedding_blob",
     "vacuum_db",

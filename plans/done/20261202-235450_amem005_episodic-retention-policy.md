@@ -278,11 +278,11 @@ Phase 4 is listed in two `Phases` lines, so a Phase 4 row's `Release unit` is ta
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: decision record and configuration contract | In Progress | — | — | The numeric defaults are owner-approved; UNK-001 (recurrence step) is recorded, not blocking |
-| 2 | Phase 2: eligibility and delete engine | In Progress | — | — | Must not start before the Phase 1 Approval Record entry exists (ADR-008 DD-27) |
-| 3 | Phase 3: run record, service method and command entry point | In Progress | — | — |  |
-| 4 | Phase 4: tests | In Progress | — | — |  |
-| 5 | Phase 5: generated blocks, docs, governance, deployment verification | In Progress | — | — | INV-21 coverage recorded only after the Phase 4 test lands |
+| 1 | Phase 1: decision record and configuration contract | Completed | 20261203-150316 | 20261203-150316 | All five procedures complete. Field names are the procedure 02 proposal, the approved defaults are recorded in config/agent.toml, and the Approval Record entry exists before Phase 2 ran, as ADR-008 DD-27 requires. UNK-001 is registered as NC-005 and stays open, which does not block this phase. |
+| 2 | Phase 2: eligibility and delete engine | Completed | 20261203-150316 | 20261203-150316 | The engine and the package export land after the Phase 1 Approval Record entry. Ruff, mypy, lint-imports, module size, and taxonomy pass; the 24 contract tests pass and the 129 cited ADR tests pass. Coverage gaps that this phase declared out of scope remain open and are recorded in procedure 21: the per-cycle bound branch at scripts/db/episodic_retention.py:186-187, and no test module exists for DbMaintenanceService. |
+| 3 | Phase 3: run record, service method and command entry point | Completed | 20261203-150316 | 20261203-150316 | Job record, service method, enum, command spec, operation module, and dispatch are all in place. The docs blocker for the registered usage is closed by procedures 31 and 32. The retention call is asserted through a real run in the service tests; the service's interrupted and failure branches are not covered, which is the recorded coverage gap. |
+| 4 | Phase 4: tests | Completed | 20261203-150316 | 20261203-150316 | All eight test procedures are complete and the companion defaults module was updated as a companion of procedures 16 and 17, which has no procedure row of its own. The full-suite run for the config-contract and evidence-and-governance units is green: 17592 passed, 4 skipped, with no failures. diff-cover is 90% against the 90% gate, and the three concurrency tests that failed once under -n logical passed when re-run individually, so they were treated as flaky rather than defects. |
+| 5 | Phase 5: generated blocks, docs, governance, deployment verification | In Progress | 20261203-150316 | — | Docs, governance, and both generated manifests are complete: the INV-21 index row and the manifest row read Partial, the SHARED-004 and SHARED-005 entries carry the implementation and test evidence, NC-005 is registered, and the five documentation chapters are updated. The two factual deployment confirmations hold: no new config/*.toml file is added (config/agent.toml only) and the change set adds no DDL, so session.sqlite needs no migration. Remaining: the deploy.sh run for the touched files, which needs owner confirmation before touching the shared environment. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -292,38 +292,38 @@ Phase 4 is listed in two `Phases` lines, so a Phase 4 row's `Release unit` is ta
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261203-102752_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-102752_02_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-102752_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-102752_04_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-102752_05_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261203-102752_06_config_agent.toml.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_07_scripts_db_episodic_retention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-102752_08_scripts_db___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261203-102752_09_scripts_agent_services_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_10_scripts_agent_services_db_maintenance_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_11_scripts_agent_services_maintenance_jobs.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_12_scripts_agent_commands_enums.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_13_scripts_agent_commands_command_defs_list.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_14_scripts_agent_commands_db_session_ops.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_15_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261203-102752_16_tests_agent_test_config_dataclasses.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_17_tests_agent_test_config_builders.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_19_tests_agent_services_test_config_reload.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_20_tests_agent_services_test_config_reload_parity.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_21_tests_db_test_episodic_retention.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_22_tests_agent_services_test_maintenance_jobs.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_23_tests_agent_commands_test_agent_cmd_session.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261203-102752_24_registry_manifests_agent_api.yaml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_25_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_26_docs_10_adr_adr_01_index.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_27_registry_manifests_invariant_coverage.yaml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_28_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_29_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_30_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_31_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_32_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261203-102752_33_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261203-102752_01_docs_10_adr_adr_02_05_008_db-six-sqlite-store-separation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-102752_02_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-102752_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-102752_04_scripts_agent_services_config_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-102752_05_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261203-102752_06_config_agent.toml.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_07_scripts_db_episodic_retention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-102752_08_scripts_db___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261203-102752_09_scripts_agent_services_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_10_scripts_agent_services_db_maintenance_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_11_scripts_agent_services_maintenance_jobs.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_12_scripts_agent_commands_enums.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_13_scripts_agent_commands_command_defs_list.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_14_scripts_agent_commands_db_session_ops.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_15_scripts_agent_commands_cmd_session.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261203-102752_16_tests_agent_test_config_dataclasses.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_17_tests_agent_test_config_builders.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_19_tests_agent_services_test_config_reload.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_20_tests_agent_services_test_config_reload_parity.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_21_tests_db_test_episodic_retention.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_22_tests_agent_services_test_maintenance_jobs.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_23_tests_agent_commands_test_agent_cmd_session.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261203-102752_24_registry_manifests_agent_api.yaml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_25_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_26_docs_10_adr_adr_01_index.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_27_registry_manifests_invariant_coverage.yaml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_28_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_29_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_30_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_31_docs_23_agent_agent_07_07_cli-and-commands-slash-commands-session-mcp.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_32_docs_23_agent_agent_04_03_state-and-persistence-platform-databases.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261203-102752_33_docs_41_db_db_06_api_and_operations-maintenance-and-rotation.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

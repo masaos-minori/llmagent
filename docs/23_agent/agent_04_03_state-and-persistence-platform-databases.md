@@ -52,11 +52,11 @@ Configuration sources, backup, and rotation are owned by [db_08](../41_db/db_08_
 
 ### Service Responsibility Boundaries
 
-Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_maintenance_service.py`) covers `session.sqlite` (stats, health, checkpoint, vacuum, purge, session recovery) and `RagMaintenanceService` (`agent/services/rag_maintenance_service.py`) covers `rag.sqlite` (RAG stats, FTS/vector rebuild, consistency, recovery). Both are thin wrappers over `db/maintenance.py`, which has no imports from `rag/`. Backup and rotation are owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md).
+Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_maintenance_service.py`) covers `session.sqlite` (stats, health, checkpoint, vacuum, purge, session recovery, and Episodic retention) and `RagMaintenanceService` (`agent/services/rag_maintenance_service.py`) covers `rag.sqlite` (RAG stats, FTS/vector rebuild, consistency, recovery). Both are thin wrappers over `db/maintenance.py`, which has no imports from `rag/`. Backup and rotation are owned by [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md).
 
 Boundaries:
 
-- `/session stats|health|checkpoint|vacuum|purge|recover` target `DbMaintenanceService`; `/session rag-consistency|rag-rebuild-fts|rag-prune-vec` target `RagMaintenanceService`.
+- `/session stats|health|checkpoint|vacuum|purge|recover|retention` target `DbMaintenanceService`; `/session rag-consistency|rag-rebuild-fts|rag-prune-vec` target `RagMaintenanceService`.
 - `prune_old_memories()` belongs to neither service; it is retired with the `/memory` commands and removal-pending (SHARED-003).
 
 ## Session and Episodic Memory logical ownership

@@ -1088,6 +1088,12 @@ class TestRegistryFieldClassification:
             "use_memory_layer",
             "memory_embed_enabled",
             "memory_embed_url",
+            # Episodic retention fields (amem005, Plan row 19).
+            "memory_episodic_retention_periods",
+            "memory_episodic_retention_batch_size",
+            "memory_episodic_retention_max_rows_per_cycle",
+            "memory_episodic_retention_importance_threshold",
+            "memory_episodic_retention_recurrence_step",
         }
         assert set(memory_fields) == expected
 

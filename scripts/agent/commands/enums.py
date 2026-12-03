@@ -43,6 +43,7 @@ class DbAction(StrEnum):
     VACUUM = "vacuum"
     PURGE = "purge"
     RECOVER = "recover"
+    RETENTION = "retention"
     LIST = "list"
 
 
