@@ -185,7 +185,7 @@ file may be treated as a modification target.
 | `scripts/agent/orchestrator.py` | Modify: audit failure inside exception handling is reported, not swallowed | Exception handling currently hides audit failure | REQ-011, REQ-014; AC-11, AC-14 | `scripts/agent/orchestrator.py` audit write in `finally` blocks (lines 219, 229) | `tests/agent/test_orchestrator.py` | Verified |
 | `scripts/agent/commands/cmd_memory.py` | Modify: `_emit_memory_audit()` emits through the client and no longer skips on an unavailable service | It is an emitter with a silent skip at line 56 | REQ-002, REQ-005; AC-2, AC-5 | `scripts/agent/commands/cmd_memory.py` lines 54-56 | `tests/agent/commands/test_memory_consistency.py` | Verified |
 | `scripts/agent/commands/session_title.py` | Modify: emits through the client | It writes an audit record through the audit logger | REQ-001, REQ-005; AC-1, AC-5 | `scripts/agent/commands/session_title.py` lines 76-77 | `tests/agent/commands/test_agent_cmd_session.py` | Verified |
-| `scripts/agent/resource_shutdown_coordinator.py` | Modify: the shutdown flush completes or is refused explicitly | A silent failure at process end is the state the issue names | REQ-012; AC-12 | `scripts/agent/resource_shutdown_coordinator.py` shutdown path; 24616 B, already above the 24576 B module-size gate at its grandfathered size | `tests/agent/test_resource_shutdown_coordinator.py` | Verified |
+| `scripts/agent/resource_shutdown_coordinator.py` | Modify: the shutdown flush completes or is refused explicitly | A silent failure at process end is the state the issue names | REQ-012; AC-12 | `scripts/agent/resource_shutdown_coordinator.py` shutdown path; 24616 B, 8152 B of headroom under the 32768 B module-size gate (raised from 24576 B by commit `8488752c6`, 2026-12-03); no grandfathered baseline entry remains for this file | `tests/agent/test_resource_shutdown_coordinator.py` | Verified |
 | `scripts/mcp_servers/audit.py` | Modify: `AuditRecord` and `AuditEmission` become consumers of the client and the contract; `error_type` reads the shared vocabulary | The MCP-side shape and vocabulary must not be defined here | REQ-001, REQ-005, REQ-006, REQ-009; AC-1, AC-5, AC-6, AC-9 | `scripts/mcp_servers/audit.py` lines 56, 139, 272, 302 | `tests/mcp_servers/test_audit_redaction.py` | Verified |
 | `scripts/mcp_servers/dispatch.py` | Modify: the call boundary reports the explicit unavailable state instead of logging and continuing | The boundary is where the record is created for every server | REQ-002, REQ-009, REQ-011; AC-2, AC-9, AC-11 | `scripts/mcp_servers/dispatch.py` call boundary; 19838 B | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
 | `scripts/mcp_servers/server.py` | Modify: request and session identity are passed to the client as caller identity | Identity is re-derived per server today; the client must receive it once | REQ-009; AC-9 | `scripts/mcp_servers/server.py` reads `x-session-id`, `x-request-id`, `x-idempotency-key`; 21632 B | `tests/mcp_servers/test_mcp_server_base.py` | Verified |
@@ -365,7 +365,7 @@ glob patterns, components, module names, file groups, or vague phrases.
 | UNK-01 | Closed 2026-12-03: the transport (Unix domain stream socket, length-prefixed frames, bounded queue with a typed `queue_full` reply), caller identity (`SO_PEERCRED` checked against a configured allow-list), permission convention plus the enforced no-SQL API, and fail-closed availability are recorded in ADR-018, whose Status is `Accepted` | The maintainer approval is recorded in ADR-018's Approval Record (2026-12-03); `AAL-043` is removed from the ledger and `NC-004` is narrowed to the audit query interface, which this Plan does not decide. The alternative identity source (an explicit handshake) is closed by Decision 5 and INV-03 | Closed by the recorded approval; the Plan applies the accepted decisions at the emission sites and cannot restate them | False |
 | UNK-02 | The File write audit policy — mandatory audit write versus best-effort — is an open owner decision that decides whether `scripts/mcp_servers/file/write_service.py` and `delete_service.py` may report success when the append fails. The accepted ADR-018 already fixes part of it: INV-04 refuses a failed audit-required append, and the Fallback Policy plus INV-06 forbid a second destination for audit evidence, so only the classification of the dedicated file as non-evidence observability is still open | The decision is not recorded; the open issue names it and its Acceptance criteria require an approval that does not exist | Owner decision recorded in `issues/20261130-093457_filemcp005_audit-docs-write-policy.md`; the row cannot be executed before the decision | True |
 | UNK-03 | Closed 2026-12-03 for the migrated model: one fail-closed policy applies to every client, because a consumer writing through the single client cannot choose its failure behavior (ADR-018 Decision 7, INV-04, and the Failure Policy section, which records no fail-open or degraded condition for audit-required operations) | The per-server decisions recorded on 2026-11-27 (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 60) are not amended by the approval; they apply to the legacy JSON-lines path, which ADR-018 lists as out of scope, and they are superseded for a consumer once it writes through the client | Phase 7 updates the tests that assert the current per-server policies, and REQ-015 records the supersession in the audit doc; no further owner decision is needed for the migrated path | False |
-| UNK-04 | Whether the changed files stay inside the module-size gate (24576 B): `scripts/agent/resource_shutdown_coordinator.py` is already `-40 B` at its grandfathered size, and the headroom measured on 2026-12-03 is `28 B` (`scripts/mcp_servers/github/github_service_security.py`), `1234 B` (`scripts/mcp_servers/mdq/mdq_server.py`), `2944 B` (`scripts/mcp_servers/server.py`), `3038 B` (`scripts/mcp_servers/shell/shell_service.py`), `3494 B` (`scripts/agent/context.py`), `4067 B` (`scripts/mcp_servers/cicd/cicd_server.py`), `4738 B` (`scripts/mcp_servers/dispatch.py`), `3195 B` (`scripts/agent/services/mcp_health.py`) | No measurement of the post-change size; a split decision is a scope decision | Run `uv run python tools/check_module_size.py` after the change; if a file crosses the gate, the split decision needs owner confirmation | False |
+| UNK-04 | Whether the changed files stay inside the module-size gate: the gate is 32768 B after commit `8488752c6` (2026-12-03), and the smallest measured headroom on 2026-12-03 is `8152 B` (`scripts/agent/resource_shutdown_coordinator.py`), `8220 B` (`scripts/mcp_servers/github/github_service_security.py`), `8781 B` (`scripts/agent/tool_runner.py`), `9426 B` (`scripts/mcp_servers/mdq/mdq_server.py`) | No measurement of the post-change size; a split decision is a scope decision | Run `uv run python tools/check_module_size.py` after the change; if a file crosses the gate, the split decision needs owner confirmation | False |
 | UNK-05 | Whether the health contract gains one availability field or a per-server field, and which owner decides the field name | The contract has no audit field today; the health-reason doc names `audit_log_file` as the record carrier | Decision by the health-contract owner, recorded in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`; the generator source for the health manifest does not include an audit entry today | False |
 | UNK-06 | Whether the retired `audit_log_file` config key is removed or repurposed as the store path. ADR-018 INV-02 (now `Accepted`) forbids a client store path key, so the repurpose option is closed and removal is the only remaining option | Nothing is missing for the direction of the decision; only the reading-documentation wording depends on it | Apply removal in Phase 4; the reading documentation changes accordingly | False |
 
@@ -396,7 +396,7 @@ table analyzes change-impact risk for those same files; it is not a separate sco
 | `scripts/agent/orchestrator.py` | Modify | High (pydeps: 236 internal importers within max-bacon 2) | 12 | High (96% single author) | not applicable (rsynced) |
 | `scripts/agent/commands/cmd_memory.py` | Modify | Low (command module, no cross-layer importer) | 2 | High (97% single author) | not applicable (rsynced) |
 | `scripts/agent/commands/session_title.py` | Modify | Low (command module, no cross-layer importer) | 1 | High (89% single author) | not applicable (rsynced) |
-| `scripts/agent/resource_shutdown_coordinator.py` | Modify | Medium (shutdown path; already -40 B against the 24576 B gate, see UNK-04) | 4 | High (100% single author) | not applicable (rsynced) |
+| `scripts/agent/resource_shutdown_coordinator.py` | Modify | Medium (shutdown path; 8152 B headroom under the 32768 B gate, see UNK-04) | 4 | High (100% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/audit.py` | Modify | Medium (pydeps: 3 internal importers at max-bacon 2, but all ten servers reach the record through this boundary) | 6 | High (94% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/dispatch.py` | Modify | Medium (pydeps: 41 internal importers within max-bacon 2) | 8 | High (95% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/server.py` | Modify | High (pydeps: 62 internal importers within max-bacon 2; the ten entry files run through it) | 12 | High (97% single author) | not applicable (rsynced) |
@@ -492,28 +492,34 @@ Operational state (inspected 2026-12-03):
 - `deploy/deploy.sh` rsyncs `scripts/`, `docs/`, `config/`, and `tools/`; the ten binaries are built by
   `deploy/build_binaries.sh`, so a client change requires a rebuild of all ten, and the `import pyan3`
   unavailability recorded in `rules/toolchain.md` means the import graph here comes from `pydeps`.
-- Testmon-based suite: `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and
-  not production_paths_allowed and not repo_scan"` currently reports 1 failed / 17549 passed / 4 skipped;
-  the single failure is `tests/tools/test_check_workitem_structure.py` on an unfilled scaffold and is
-  unrelated to this Plan.
+- Testmon-based suite: the recorded baseline was 1 failed / 17549 passed / 4 skipped. Re-checked 2026-12-03, the
+  named failure (`tests/tools/test_check_workitem_structure.py`, 5 tests) does not reproduce and passes on its own,
+  so the stale failure is not a baseline condition for this Plan; use the suite result at the time of the change
+  as the red line, not the recorded 1 failed.
 
 Quality baseline (measured on the target files, 2026-12-03):
-- radon: `scripts/mcp_servers/health_response.py` average B (7.5), `scripts/agent/tool_audit.py` average B
-  (6.25), `scripts/mcp_servers/dispatch.py` A (4.375); re-measured 2026-12-03, the remaining target files read
-  B for `scripts/agent/http_lifecycle_health_checker.py` (5.14), `scripts/audit_store/events.py` (5.67),
-  `scripts/mcp_servers/mdq/search.py` (5.5), and C for `scripts/mcp_servers/mdq/audit_target.py` (13.0); the
-  rest are A. No F or D grade.
+- radon, re-measured 2026-12-03 on the target rows: B for `scripts/mcp_servers/health_response.py` (7.5),
+  `scripts/agent/tool_audit.py` (6.25), and C for `scripts/mcp_servers/mdq/audit_target.py` (13.0); every other
+  target row is A, including `scripts/mcp_servers/dispatch.py` (4.375). Among the files cited as reference rows the
+  non-A readings are `scripts/agent/http_lifecycle_health_checker.py` B (5.14), `scripts/audit_store/events.py`
+  B (5.67), `scripts/mcp_servers/mdq/search.py` B (5.5). No F or D grade.
 - vulture on the target files, re-measured 2026-12-03 at `--min-confidence 80`: 21 findings, all pre-existing
-  and none created by this Plan — unused imports of `McpTool` (`cicd_server.py:82`, `github_server.py:73`,
-  `mdq_server.py:57`, `rag_pipeline_server.py:32`, `shell_server.py:34`, `web_search_server.py:29`) and
-  `Request` (`github_server.py:42`), unused function parameters in `scripts/agent/context.py` (313-320),
-  `scripts/agent/audit_event_emitter.py` (125-126), `scripts/mcp_servers/server.py` (89, 325, 327),
-  `scripts/mcp_servers/github/github_server.py:138`, `scripts/mcp_servers/shell/shell_server.py:106`.
+  and none created by this Plan — unused imports of `McpTool`
+  (`scripts/mcp_servers/cicd/cicd_server.py:82`, `scripts/mcp_servers/github/github_server.py:73`,
+  `scripts/mcp_servers/mdq/mdq_server.py:57`,
+  `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:32`,
+  `scripts/mcp_servers/shell/shell_server.py:34`,
+  `scripts/mcp_servers/web_search/web_search_server.py:29`) and `Request`
+  (`scripts/mcp_servers/github/github_server.py:42`), unused function parameters in
+  `scripts/agent/context.py` (313-320), `scripts/agent/audit_event_emitter.py` (125-126),
+  `scripts/mcp_servers/server.py` (89, 325, 327), `scripts/mcp_servers/github/github_server.py:138`,
+  `scripts/mcp_servers/shell/shell_server.py:106`.
   The entry the plan names, `scripts/agent/context.py:316 unused variable 'retry_class'`, is one of them.
 - bandit on the target files: 1 Low-severity `B404` at `scripts/mcp_servers/shell/shell_service.py:48`;
   0 Medium or High findings across the target files.
-- Module size: the gate is 24576 B; `scripts/agent/resource_shutdown_coordinator.py` is already `-40 B` at
-  its grandfathered size, and eight target rows have under 5000 B of headroom, measured 2026-12-03 (see UNK-04).
+- Module size: the gate is 32768 B after commit `8488752c6` (2026-12-03); the smallest measured headroom on
+  2026-12-03 is 8152 B (`scripts/agent/resource_shutdown_coordinator.py`), previously recorded as `-40 B` against
+  the retired 24576 B gate (see UNK-04).
 - diff-cover: no covered diff lines at the time of this report; the threshold is 90 (`rules/toolchain.md` §7),
   so coverage must be measured after the first migrated consumer lands.
 - `git-fame` churn and bus factor are recorded in `## Affected areas`.

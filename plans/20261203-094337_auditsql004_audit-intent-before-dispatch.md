@@ -299,7 +299,8 @@ glob patterns, components, file groups, or vague phrases.
 - The persisted databases hold no value equal to the hyphenated outcome today: `tool_call_state.state` accepts only
   its CHECK vocabulary and the dedup ledger stores acquisition states, so a value-only rename needs no data migration.
   `workflow.sqlite` is not held by any process at the time of inspection.
-- The gate tests pass (38) and the module-size gate is 24576 B; `scripts/agent/tool_runner.py` has 589 B of headroom,
+- The gate tests pass (38) and the module-size gate is 32768 B after commit `8488752c6` (2026-12-03);
+  `scripts/agent/tool_runner.py` has 8781 B of headroom,
   which is the tightest target.
 - ADR-018 is `Accepted` (maintainer approval recorded 2026-12-03), so the process-boundary facts this Plan
   relies on are fixed: one write owner, no client store path key, kernel-supplied caller identity, and a typed
@@ -317,7 +318,7 @@ glob patterns, components, file groups, or vague phrases.
 | UNK-04 | How `applied_audit_failed` and the not-applied outcome are stored in `tool_call_state`, which has no state for them, and whether the outcome is recorded as state, as a separate value, or only in the audit event | No mapping exists: the shared contract maps ledger statuses, not write outcomes | Owner decision at the vocabulary step; the mapping row stays `Needs confirmation` | True |
 | UNK-05 | Whether the recovery path skips the intent commit when an intent is already acknowledged for the `operation_id` or emits a distinct `replay` event. A replay of a never-dispatched row would otherwise create a second intent for one operation | The issue names this as a plan-time decision and the event vocabulary has no `replay` name; the plan decision recorded here is to reuse the same `operation_id` and skip the commit when an acknowledged intent exists, but the event name is owned by the contract plan | Plan decision, then contract-owner confirmation for the event name; the test that asserts one-intent-per-operation is the evidence | False |
 | UNK-06 | The reconciliation details for a Writer outage: what counts as evidence that a write landed when the Writer is unavailable and how a human reconciles it | No Writer exists, and the control contract has `not_reconcilable` and `reconciler_failed` codes without an audit-side rule | Needs Confirmation items filed in the governance doc per REQ-012 | False |
-| UNK-07 | Whether `scripts/agent/tool_runner.py` stays inside the module-size gate after the intent gate is added | 589 B of headroom measured 2026-12-03; the post-change size is unknown | Run `uv run python tools/check_module_size.py` after the change; a split decision is a scope decision | False |
+| UNK-07 | Whether `scripts/agent/tool_runner.py` stays inside the module-size gate after the intent gate is added | 8781 B of headroom measured 2026-12-03 against the 32768 B gate (raised from 24576 B by commit `8488752c6`); the post-change size is unknown | Run `uv run python tools/check_module_size.py` after the change; a split decision is a scope decision | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -332,7 +333,7 @@ separate scope-of-record.
 | `scripts/agent/workflow/models.py` | Modify | Medium (the state vocabulary is read by the state ops, the engine, and the audit path; 19 modules within three hops) | 5 | High (95% single author) | not applicable (rsynced) |
 | `scripts/db/schema_sql.py` | Modify | Medium (DDL authority read by the schema fingerprint gate and the schema-reference doc; only if the state decision adds a CHECK member) | 14 | High (96% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/tool_call_state_ops.py` | Modify | Medium (3 direct importers: the state store, the engine, and the recovery service; 19 within three hops) | 9 | High (100% single author) | not applicable (rsynced) |
-| `scripts/agent/tool_runner.py` | Modify | Medium (one direct importer, the turn runner, 8 within three hops; the single writer of the agent-side state row; 589 B headroom, see UNK-07) | 13 | High (94% single author) | not applicable (rsynced) |
+| `scripts/agent/tool_runner.py` | Modify | Medium (one direct importer, the turn runner, 8 within three hops; the single writer of the agent-side state row; 8781 B headroom, see UNK-07) | 13 | High (94% single author) | not applicable (rsynced) |
 | `scripts/agent/tool_result_audit.py` | Modify | Low (leaf, one importer: `scripts/agent/tool_runner.py`; shared row with the emission plan, executed after it) | 1 | High (100% single author) | not applicable (rsynced) |
 | `scripts/agent/mcp_call_recovery.py` | Modify | Low (one direct importer, the orchestrator; 9 within three hops) | 1 | High (100% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/workflow_engine.py` | Modify | Medium (the turn-entry gate; reached through the package `__init__` and the workflow adapter) | 9 | High (97% single author) | not applicable (rsynced) |
@@ -435,16 +436,19 @@ Quality baseline (measured on the target files, 2026-12-03):
   none created by this Plan.
 - bandit on the target files: no new finding; the only report is the existing `nosec B608` annotation at
   `scripts/agent/workflow/tool_call_state_ops.py:145`, which the tester confirms is not a failed test.
-- vulture on the target files, re-measured 2026-12-03 at `--min-confidence 80`: 20 findings, all pre-existing
-  unused function parameters — `scripts/mcp_servers/models.py` (11, `cls` in protocol method signatures),
-  `scripts/agent/workflow/workflow_engine.py` (6, tracer stub `key`/`value`/`args` at lines 52, 62, 72, 84),
-  `scripts/mcp_servers/dedup_gate.py:172 'config'`, and `scripts/shared/mcp_call_state_contract.py:105`
-  (`tool_name`, `call_key`, `snapshot`). At 60% confidence the existing unused names include
-  `scripts/agent/mcp_call_recovery.py:163 unused method 'reconcile'` and
+- vulture at 80% confidence, re-measured 2026-12-03: 10 findings on the target rows, all pre-existing unused
+  function parameters — `scripts/agent/workflow/workflow_engine.py` (6, tracer stub `key`/`value`/`args` at lines
+  52, 62, 72, 84), `scripts/shared/mcp_call_state_contract.py:105` (`tool_name`, `call_key`, `snapshot`), and
+  `scripts/mcp_servers/dedup_gate.py:172 'config'`. Including the reference row `scripts/mcp_servers/models.py`
+  (10 `cls` findings in protocol method signatures, not a target row) the cited files total 20. The recorded claim
+  of "no finding on a target file" is superseded by this measurement. At 60% confidence the existing unused names
+  include `scripts/agent/mcp_call_recovery.py:163 unused method 'reconcile'` and
   `scripts/agent/tool_runner.py:532 unused function 'execute_all_tool_calls'`, none created by this Plan.
-- Module size: gate 24576 B. Headroom: `scripts/agent/tool_runner.py` 589 B, `scripts/shared/write_outcome.py` 22097 B,
-  `scripts/agent/workflow/models.py` 21187 B, `scripts/mcp_servers/dispatch.py` 4738 B, `scripts/shared/mcp_dedup_ledger.py`
-  8908 B, `scripts/mcp_servers/dedup_gate.py` 10872 B, `scripts/agent/workflow/tool_call_state_ops.py` 13284 B.
+- Module size: gate 32768 B after commit `8488752c6` (2026-12-03). Headroom, re-measured 2026-12-03:
+  `scripts/agent/tool_runner.py` 8781 B, `scripts/shared/write_outcome.py` 30289 B,
+  `scripts/agent/workflow/models.py` 29379 B, `scripts/mcp_servers/dispatch.py` 12930 B,
+  `scripts/shared/mcp_dedup_ledger.py` 17100 B, `scripts/mcp_servers/dedup_gate.py` 19064 B,
+  `scripts/agent/workflow/tool_call_state_ops.py` 21476 B.
 - Test baseline for the directories this Plan touches: 800 passed, 0 failed (2026-12-03).
 - Assertion counts: the counts cited in `## Tests` and `## Affected areas` come from the emission plan's test-scan
   analysis and are not reproducible from the retained scan evidence. Recomputed on 2026-12-03 as assert statements
@@ -530,7 +534,7 @@ match the table's row order.
 | Whole suite | Regression | `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_gate and not repo_scan"` then `diff-cover` | File delete and GitHub tests unchanged; diff coverage at or above the 90% threshold |
 | Import-layer contract | Static | `uv run lint-imports` | 9 contracts, 0 broken; no new cross-layer import |
 | Documentation | Docs gate | `git add -N` the changed docs, then `uv run python tools/run_validation_gates.py` | No stale claim, no unregistered Needs Confirmation marker, no doc-tool drift |
-| Module size | Static | `uv run python tools/check_module_size.py` | No target crosses 24576 B; `scripts/agent/tool_runner.py` has 589 B of headroom, see UNK-07 |
+| Module size | Static | `uv run python tools/check_module_size.py` | No target crosses the 32768 B gate; `scripts/agent/tool_runner.py` has 8781 B of headroom, see UNK-07 |
 
 ## Risks
 - **Risk**: the vocabulary decision renames a value that documentation and one pinned test quote, and the emission plan builds its closed vocabulary from the values current code emits, so a decision taken after that plan is frozen changes its assertions. → **Mitigation**: take the decision before either plan is frozen; the emission plan already records that naming is owned by this issue, so the two plans must be frozen in the order decision, then this Plan, then the emission plan's assertion rows.
@@ -538,7 +542,9 @@ match the table's row order.
 - **Risk**: the Agent gate and the server-side intent records can produce two intents for one operation, which the issue's "preserve existing behavior" and "stop and report if it conflicts" both cover. → **Mitigation**: the recorded decision makes the Agent intent the authoritative gate and the server records phases of the same operation; if an implementation cannot express that without rewriting File or GitHub, stop and report rather than rewrite.
 - **Risk**: the no-auto-retry rule has no consumer today, so connecting it to the replay decision changes behavior that current tests do not cover, and a row can be replayed on the strength of `retry_class` alone. → **Mitigation**: the enforcement point is named in Phase 4, with tests that assert no directive for every member of the set.
 - **Risk**: a completion failure classified by state requires the state reached to be accurate; a post-send failure already leaves the row at a dispatch-stage state and is never finalized in the runner. → **Mitigation**: classification reads the persisted state, not the exception, and the classification rule is stated once in the design.
-- **Risk**: `scripts/agent/tool_runner.py` has 589 B of headroom against the module-size gate, so the intent gate may force a split that is a scope decision. → **Mitigation**: measure after the change (UNK-07); a split needs owner confirmation.
+- **Risk**: `scripts/agent/tool_runner.py` has 8781 B of headroom against the 32768 B module-size gate, so a split
+  is unlikely but still possible; a split is a scope decision. → **Mitigation**: measure after the change (UNK-07);
+  a split needs owner confirmation.
 - **Risk**: the propagation phase cannot be validated before the open transport issue lands, so a partial implementation leaves the outcome invisible to the Agent. → **Mitigation**: Phase 5 is declared as its own release unit and stays blocked; no partial commit.
 
 ## Execution Status
