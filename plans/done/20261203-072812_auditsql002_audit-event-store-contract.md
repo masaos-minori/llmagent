@@ -257,7 +257,7 @@ glob patterns, components, file groups, or vague phrases.
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The ADR-018 decisions the issue's Constraint requires (IPC mechanism, caller authentication, permissions, fail-closed) are recorded as `Proposed`; `NC-004` and `AAL-043` are open | No recorded owner approval; `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` Status is `Proposed` | Owner sign-off comment on this Plan entry per `rules/coding.md` Explicit sign-off gates. The owner's 2026-12-03 decision scoped this Plan to Unit A only, so no row here depends on an unapproved decision; the approval itself is still outstanding and keeps the gate open for the Unit B writer process | True |
+| UNK-01 | The ADR-018 decisions the issue's Constraint requires (IPC mechanism, caller authentication, permissions, fail-closed) are recorded as `Proposed`; `NC-004` and `AAL-043` are open | No recorded owner approval; `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` Status is `Proposed` | Owner sign-off comment on this Plan entry per `rules/coding.md` Explicit sign-off gates. The owner's 2026-12-03 decision scoped this Plan to Unit A only, so no row here depends on an unapproved decision; the approval itself is still outstanding and keeps the gate open for the Unit B writer process | False (resolved for this Plan's rows by the recorded 2026-12-03 scoping decision; the sign-off gate stays open for the Unit B writer process, which is out of this Plan's scope) |
 | UNK-02 | Whether `stream_id` is one stream per `service_instance_id` or a single global stream | Owner decision recorded nowhere in the repository; the issue lists it as open | Owner decision, recorded in the contract doc; per-instance streams are assumed for DDL shape in Design, and the choice does not change which files are rows | False |
 | UNK-03 | The exact closed value sets for `event_type` and `error_code` are enumerated from code but not confirmed complete for values emitted outside `scripts/` | `scripts/shared/secrets_masker.py`, named by the issue as a defense-in-depth reference, does not exist | Enumerate from the files listed in Reference Files and confirm no emitter outside `scripts/` emits audit values; stop if a live value is missing from the frozen set | False |
 | UNK-04 | Whether `tools/generate_reference_table.py` can absorb a new manifest source without exceeding the recorded tools module-size gate | Current size 52945 B, grandfathered at that recorded size in `tools/check_module_size_tools_baseline.txt`; adding a source increases it | Run the tools module-size gate after the change; if it fails, the offset or split decision needs owner confirmation | False |
@@ -455,12 +455,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Contract definition: `scripts/audit_store/__init__.py`, `scripts/audit_store/events.py` | Pending | — | — | |
-| 2 | DDL and store identity: `scripts/audit_store/ddl.py`, `scripts/audit_store/identity.py` | Pending | — | — | |
-| 3 | Append-only store: `scripts/audit_store/store.py` | Pending | — | — | |
-| 4 | Inventory and gate registration: `tools/check_db_separation.py`, `tools/generate_reference_table.py`, `registry/manifests/db_schema_versions.yaml`, `tests/tools/test_generate_reference_table.py` | Pending | — | — | |
-| 5 | Layer contract and package test: `.importlinter`, `tests/audit_store/test_package_contract.py` | Pending | — | — | |
-| 6 | Documentation: `docs/41_db/db_10_audit_store.md`, `docs/00_index.md` | Pending | — | — | |
+| 1 | Contract definition: `scripts/audit_store/__init__.py`, `scripts/audit_store/events.py` | In Progress | — | — |  |
+| 2 | DDL and store identity: `scripts/audit_store/ddl.py`, `scripts/audit_store/identity.py` | In Progress | — | — |  |
+| 3 | Append-only store: `scripts/audit_store/store.py` | In Progress | — | — |  |
+| 4 | Inventory and gate registration: `tools/check_db_separation.py`, `tools/generate_reference_table.py`, `registry/manifests/db_schema_versions.yaml`, `tests/tools/test_generate_reference_table.py` | In Progress | — | — |  |
+| 5 | Layer contract and package test: `.importlinter`, `tests/audit_store/test_package_contract.py` | In Progress | — | — |  |
+| 6 | Documentation: `docs/41_db/db_10_audit_store.md`, `docs/00_index.md` | In Progress | — | — |  |
 | 7 | Deployment and verification (validation only, no target row) | Pending | — | — | |
 
 ### Blocker Log
@@ -471,11 +471,23 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| `implementations/20261203-103937_1_scripts_audit_store___init__.py.md` | 1 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_2_scripts_audit_store_events.py.md` | 1 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_3_scripts_audit_store_ddl.py.md` | 2 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_4_scripts_audit_store_identity.py.md` | 2 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_5_scripts_audit_store_store.py.md` | 3 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_6_tools_check_db_separation.py.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_7_tools_generate_reference_table.py.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_8_registry_manifests_db_schema_versions.yaml.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_9_tests_tools_test_generate_reference_table.py.md` | 4 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_10_tests_audit_store_test_package_contract.py.md` | 5 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_11_.importlinter.md` | 5 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_12_docs_41_db_db_10_audit_store.md.md` | 6 | Procedure | Pending | — | — |
+| `implementations/20261203-103937_13_docs_00_index.md.md` | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/done/20261201-182227_auditsql002_audit-event-store-contract.md`
+- **Source issue**: `issues/20261201-182227_auditsql002_audit-event-store-contract.md`
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -517,3 +529,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-012 | Documentation Impact | `docs/41_db/db_10_audit_store.md` | 6 | AC-10 | docs gate | Explicit in issue |
 | REQ-012 | `docs/00_index.md` "Document References by Task" has no audit row; `routing.md` Docs → task mapping | `docs/00_index.md` | 6 | AC-10 | docs gate | Confirmed by repository evidence |
 | REQ-013 | Testing Expectations (unit tests) | `tests/audit_store/test_package_contract.py` | 5 | AC-11 | Validation plan: `uv run pytest tests/audit_store/ -q` (the other new test files, `tests/audit_store/test_events.py`, `tests/audit_store/test_ddl.py`, `tests/audit_store/test_identity.py`, `tests/audit_store/test_store.py`, are Validation plan entries, not target rows) | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261203-103937 -->
