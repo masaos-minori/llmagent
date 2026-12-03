@@ -42,7 +42,8 @@ grep "exit=1" <log_dir>/shell_audit.log
 # File deletions (ISO8601 + op + path + user)
 grep "op=delete_directory" <log_dir>/delete_audit.log
 
-# File writes (ISO8601 + op + path + before/after + user)
+# File writes (ISO8601 + op + before/after + user; no standalone path field —
+# the path is inside the state values, e.g. before=path=<p>,absent after=path=<p>,exists,size=<n>)
 grep "op=write_file" <log_dir>/write_audit.log
 ```
 

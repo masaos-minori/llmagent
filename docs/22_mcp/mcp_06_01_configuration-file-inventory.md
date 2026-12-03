@@ -75,6 +75,17 @@ Each server owns exactly one `config/<key>_mcp_server.toml`; the file list is th
 `config/` directory itself. Servers do not read `agent.toml`, so values needed on both sides
 (DB paths, external URLs) are duplicated per file by design.
 
+### File server key ownership
+
+Keys are owned by the server's own config model and validated at load time by
+`get_typed`-style type checks (fail-fast load). No concrete values are duplicated here;
+the TOML files remain the value authority. Restart behavior follows the rule above: a key
+change takes effect only after a full server restart, never through `/reload`.
+
+- `config/file_read_mcp_server.toml` — `FileReadConfig` (`scripts/mcp_servers/file/read_models.py`): `allowed_dirs` (empty means disabled), `max_read_bytes`, `max_tree_depth` (read into field `max_depth`), `max_search_results` (field `max_files_per_batch`), `max_tree_nodes`, `max_scanned_files`, `max_total_scan_bytes`, `traversal_deadline_sec`, `auth_token`. Startup posture enforcement: `server.max_read_bytes` plus the shared `server.allowed_dirs_configured` and `server.allowed_dirs_exist` checks.
+- `config/file_write_mcp_server.toml` — `FileWriteConfig` (`scripts/mcp_servers/file/write_models.py`): `max_write_bytes`, `allowed_dirs`, `auth_token`. Startup posture enforcement: `server.max_write_bytes`, `server.write_dirs_writable`, plus the shared base checks.
+- `config/file_delete_mcp_server.toml` — `FileDeleteConfig` (`scripts/mcp_servers/file/delete_models.py`): `allowed_dirs`, `auth_token`. Startup posture enforcement: `server.allowed_root_protected`, `server.audit_log_writable`, plus the shared base checks; the delete audit destination is fixed in code, not a configuration key.
+
 Bearer-token constraint: every HTTP MCP server carries its own server-side `auth_token`
 as an `"${ENV:...}"` reference, and the agent presents the matching token from
 `agent.toml`'s `[mcp_servers.*].auth_token`. Both sides must resolve to one shared-secret

@@ -119,6 +119,8 @@ Degradation rule: when the dedup store is unavailable or the open is refused, `d
 
 `status` is one of `ok`, `warning`, `failed`, `not_applicable`. Only `failed` blocks `validated`. `warning` is reported and the server still binds. `not_applicable` means the check does not apply to that server and is never treated as a failure. Check messages carry setting names and counts, never secrets, allowlist entries, or absolute paths. The posture check runs in the common start path used by the Agent-launched binaries, `mcp_launcher.py` and `python -m`, so no launch route skips it.
 
+The published posture is a snapshot taken at startup (`scripts/mcp_servers/file/common.py` calls it the startup-time view); later permission or directory changes do not change a published posture.
+
 The Agent reads this block during startup readiness and MCP tool discovery. How a `FAILED` posture is handled — intent, the fail-closed abort regardless of `required`, and treating an unverifiable probe as a failure — is defined by ADR-004, the single normative authority for posture handling. See [ADR-004](../10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md).
 
 **HTTP Status Codes**:

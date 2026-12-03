@@ -82,6 +82,8 @@ Per-server design specification: purpose, security boundary, failure behavior, a
 - `GET /list_allowed_directories` is an auxiliary endpoint, not an MCP tool.
 - Logs: `<log_dir>/file-read-mcp.log`. Audit: file-read-mcp writes no audit log (no shared or dedicated layer).
 
+**Security Posture:** the server validates its own settings at startup and publishes the result on `/health`. The checks are the two shared base checks from `scripts/mcp_servers/file/common.py` (`server.allowed_dirs_configured`, `server.allowed_dirs_exist`) plus the read-specific `server.max_read_bytes` (`scripts/mcp_servers/file/read_security.py`). File read is not base-checks-only: `server.max_read_bytes` reports `failed` when `max_read_bytes` is not strictly positive, because every read would then be rejected. Handling of a failed posture is defined by [mcp_02_02_startup-modes-and-health.md](./mcp_02_02_startup-modes-and-health.md) and [ADR-004](../10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md) and is not restated here.
+
 ---
 
 ## github-mcp

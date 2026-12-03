@@ -14,7 +14,7 @@ related:
 
 ## Health Probes
 
-### Health probes
+### Health Probes
 
 ```bash
 # Each probe presents that server's own Bearer token, taken from the environment variable referenced by auth_token in config/agent.toml
@@ -28,7 +28,7 @@ Base response shape: `{"status":"ok","ready":bool,"liveness":true,"restart_recom
 ### HTTP Status Code Behavior
 
 - **HTTP 200**: Server is fully healthy (`status="ok"`, `ready=true`)
-- **HTTP 503**: Server has dependency failures (`status="degraded"`, `ready=false`)
+- **HTTP 503**: Server has dependency or Security Posture failures (`status="degraded"`, `ready=false`)
 
 The mcp subcommand's `status` action (`McpStatusService.probe_all()`) reads both the HTTP status code and the `restart_recommended`/`operator_action_required` fields in the response body, reflecting them in the `health_reason` column. This is for display only and does not trigger automatic restarts (see [mcp_06_07_mcp-failure-diagnosis.md](mcp_06_07_mcp-failure-diagnosis.md) for manual recovery).
 
@@ -39,7 +39,8 @@ A degraded server returns HTTP 503 with `status="degraded"`, `ready=false`, and 
 ## Verification via /v1/tools
 
 ```bash
-curl -s http://127.0.0.1:<file_read_port>/v1/tools | jq '.tools[].name'
+# Same Bearer header as every other authenticated route
+curl -s -H "Authorization: Bearer ${MCP_<SERVER_KEY>_AUTH_TOKEN}" http://127.0.0.1:<file_read_port>/v1/tools | jq '.tools[].name'
 ```
 
 ## Checking in Agent REPL
