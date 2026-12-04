@@ -155,9 +155,9 @@ table — no other file may be treated as a modification target.
 | `scripts/agent/memory/rebuild_ops.py` | Delete | Remove the legacy index rebuild path | `REQ-002` / AC-02 | Step 2: enumerated legacy module; the Memory half of `rebuild_fts` per amem001 | `tests/agent/commands/test_memory_rebuild_guard.py` | Verified |
 | `scripts/agent/memory/config_path.py` | Delete | Remove the JSONL directory resolution | `REQ-002` / AC-02 | Step 2: enumerated legacy module; 6 legacy references | `tests/agent/memory/test_config_path.py` | Verified |
 | `tests/agent/memory/test_jsonl_store.py` | Delete | The test targets a legacy-only module | `REQ-009` / AC-09 | Step 3 consumer scan: amem001 Remove classification, 35 measured occurrences | `tests/agent/memory/test_jsonl_store.py` | Verified |
-| `tests/agent/memory/test_import_ops.py` | Delete | The test targets legacy-only modules | `REQ-009` / AC-09 | Step 3 consumer scan: amem001 Remove classification, 30 measured occurrences | `tests/agent/memory/test_import_ops.py` | Verified |
-| `tests/agent/memory/test_memory_jsonl.py` | Delete | The test asserts JSONL write behavior during extraction, deletion and recovery | `REQ-009`, `REQ-010` / AC-09, AC-10 | Step 3 consumer scan: amem001 Remove classification, 38 measured occurrences | `tests/agent/memory/test_memory_jsonl.py` | Verified |
-| `tests/agent/memory/test_config_path.py` | Delete | The test targets the retired JSONL directory | `REQ-009` / AC-09 | Step 3 consumer scan: amem001 Remove classification, 12 measured occurrences | `tests/agent/memory/test_config_path.py` | Verified |
+| `tests/agent/memory/test_import_ops.py` | Delete | The test targets legacy-only modules | `REQ-009` / AC-09 | Step 3 consumer scan: amem001 Remove classification, 33 measured occurrences | `tests/agent/memory/test_import_ops.py` | Verified |
+| `tests/agent/memory/test_memory_jsonl.py` | Delete | The test asserts JSONL write behavior during extraction, deletion and recovery | `REQ-009`, `REQ-010` / AC-09, AC-10 | Step 3 consumer scan: amem001 Remove classification, 31 measured occurrences | `tests/agent/memory/test_memory_jsonl.py` | Verified |
+| `tests/agent/memory/test_config_path.py` | Delete | The test targets the retired JSONL directory | `REQ-009` / AC-09 | Step 3 consumer scan: amem001 Remove classification, 15 measured occurrences | `tests/agent/memory/test_config_path.py` | Verified |
 | `scripts/agent/memory/exceptions.py` | Modify | Remove the obsolete exceptions that belong only to the retired surface | `REQ-007` / AC-07 | Step 3: `UnknownMemoryTypeError`, `JsonlFormatError` and `MemoryConsistencyError` are named in the module; the embedding and extraction exceptions are retained | `tests/agent/commands/test_memory_consistency.py` | Verified |
 | `scripts/agent/memory/__init__.py` | Modify | Remove the package exports of the deleted and retired symbols | `REQ-007` / AC-07 | Step 3: 18 legacy references, including `MemoryType` and `SourceType` exports | `tests/agent/memory/test_memory_types.py` | Verified |
 | `scripts/agent/memory/enums.py` | Modify | Remove `MemoryType` after amem003's canonical enums exist | `REQ-003` / AC-03 | Step 3: amem003 states this file keeps the legacy values until the amem008 cutover | `tests/agent/memory/test_memory_extract.py` | Verified |
@@ -207,12 +207,12 @@ table — no other file may be treated as a modification target.
 | `scripts/agent/commands/memory_rebuild_ops.py` | Delete | Remove the legacy rebuild handlers | `REQ-002`, `REQ-005` / AC-02, AC-05 | Step 2: a named command file; consumer of `rebuild_ops` | `tests/agent/commands/test_memory_rebuild_guard.py` | Verified |
 | `scripts/agent/commands/command_defs_list.py` | Modify | Remove the `/memory` `CommandDef` block, which also removes its completion entry | `REQ-005` / AC-05 | Step 2: `:165` registers `name="/memory"`; completion is derived from this file per amem001 | `tests/agent/commands/test_command_def_sync.py` | Verified |
 | `scripts/agent/commands/enums.py` | Modify | Remove `CommandKind.MEMORY` and `MemoryAction` | `REQ-005` / AC-05 | Step 2: `:13` declares `MEMORY = "memory"`, `:24` declares `MemoryAction` | `tests/agent/commands/test_command_defs.py` | Verified |
-| `tests/agent/commands/test_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 16 measured occurrences | `tests/agent/commands/test_cmd_memory.py` | Verified |
-| `tests/agent/commands/test_agent_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 27 measured occurrences | `tests/agent/commands/test_agent_cmd_memory.py` | Verified |
-| `tests/agent/commands/test_memory_status.py` | Delete | The test targets the deleted status handler | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 20 measured occurrences | `tests/agent/commands/test_memory_status.py` | Verified |
-| `tests/agent/commands/test_memory_data_ops.py` | Delete | The test targets the deleted manual-CRUD handlers | `REQ-004`, `REQ-005`, `REQ-009` / AC-04, AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 43 measured occurrences | `tests/agent/commands/test_memory_data_ops.py` | Verified |
-| `tests/agent/commands/test_memory_rebuild_guard.py` | Delete | The test targets the deleted rebuild handlers | `REQ-002`, `REQ-005`, `REQ-009` / AC-02, AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 10 measured occurrences | `tests/agent/commands/test_memory_rebuild_guard.py` | Verified |
-| `tests/agent/commands/test_memory_consistency.py` | Delete | The test targets the retired consistency path through `MemoryConsistencyError` | `REQ-007`, `REQ-009` / AC-07, AC-09 | Step 3 consumer scan: amem001 Remove classification, 34 measured occurrences | `tests/agent/commands/test_memory_consistency.py` | Verified |
+| `tests/agent/commands/test_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 24 measured occurrences | `tests/agent/commands/test_cmd_memory.py` | Verified |
+| `tests/agent/commands/test_agent_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 41 measured occurrences | `tests/agent/commands/test_agent_cmd_memory.py` | Verified |
+| `tests/agent/commands/test_memory_status.py` | Delete | The test targets the deleted status handler | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 23 measured occurrences | `tests/agent/commands/test_memory_status.py` | Verified |
+| `tests/agent/commands/test_memory_data_ops.py` | Delete | The test targets the deleted manual-CRUD handlers | `REQ-004`, `REQ-005`, `REQ-009` / AC-04, AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 39 measured occurrences | `tests/agent/commands/test_memory_data_ops.py` | Verified |
+| `tests/agent/commands/test_memory_rebuild_guard.py` | Delete | The test targets the deleted rebuild handlers | `REQ-002`, `REQ-005`, `REQ-009` / AC-02, AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 11 measured occurrences | `tests/agent/commands/test_memory_rebuild_guard.py` | Verified |
+| `tests/agent/commands/test_memory_consistency.py` | Delete | The test targets the retired consistency path through `MemoryConsistencyError` | `REQ-007`, `REQ-009` / AC-07, AC-09 | Step 3 consumer scan: amem001 Remove classification, 45 measured occurrences | `tests/agent/commands/test_memory_consistency.py` | Verified |
 | `tests/agent/commands/test_removed_commands.py` | Modify | Add `/memory` to `_REMOVED_REJECTION_NAMES` so the removed name dispatches as unknown | `REQ-005` / AC-05 | Step 3 predictable fallout check: `:129-135` pins the removed-name tuple and does not list `/memory`, so the issue's unknown-`/memory` criterion has no test today | `tests/agent/commands/test_removed_commands.py` | Verified |
 | `tests/agent/commands/test_cmd_registry_note_removal.py` | Modify | Replace the `len(memory_cmds) == 1` pin, which is the assertion that fails first | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 predictable fallout check: `tests/agent/commands/test_cmd_registry_note_removal.py:158` pins the old count | `tests/agent/commands/test_cmd_registry_note_removal.py` | Verified |
 | `tests/agent/commands/test_command_def_sync.py` | Modify | Remove the `/memory` command-def sync assertion | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 3 measured occurrences | `tests/agent/commands/test_command_def_sync.py` | Verified |
@@ -315,7 +315,19 @@ glob patterns, components, file names, or vague phrases.
 - `REQ-001`, `REQ-009`: the gate run of this cycle is the baseline: `tests/agent/memory`, `tests/db`,
   `tests/agent/repository_context`, `tests/integration/test_session_sqlite.py` and
   `tests/integration/test_session_recovery.py` reported 1329 passed, and the fence test passed before
-  its deletion.
+  its deletion. It also passes at the current revision: the planning aid
+  `tools/scan_legacy_test_references.py` takes its retired names as arguments, so it is not itself an
+  inventory owner.
+- `REQ-009`: the counts quoted in the test rows are the summed literal occurrences of amem001's
+  18-symbol set in each file, re-measured at the evidence revision with
+  `rg -o -F <symbol> <file> | wc -l`. Nine of them differ from amem001 as written
+  (`plans/done/20261201-092430_amem001_memory-impact-cutover-map.md:423-430`) because those values did
+  not reproduce; two of amem001's own values still do not reproduce at the current revision —
+  `tests/agent/commands/test_cmd_memory.py` (23 as written, 24 measured) and
+  `tests/agent/commands/test_memory_status.py` (18 as written, 23 measured) — which is documentation
+  drift in amem001, not a change in this Plan's scope. The Remove/Rewrite/Retain classification itself
+  is taken from amem001 verbatim. `tools/scan_legacy_test_references.py` measures per-line executable
+  hits, a different measure used only to confirm a real executable dependency rather than path prose.
 
 ## Documentation Impact
 - `N/A` for this Plan's own rows: amem009 owns the documentation sync. The removed contracts must
@@ -555,10 +567,12 @@ cat .importlinter
 Run with `uv run python tools/scan_change_consumers.py --seed <seed>` once per changed symbol; the testmon
 state was used (`.testmondata` 0.4 days old at the time of the scan, 1.4 days old at the amem001 pass).
 A missing consumer is not evidence of absence. Direct and testmon candidates were grouped as target
-rows, reference rows or `not affected`. The per-test-file counts named in the target rows come from
-`uv run python tools/scan_legacy_test_references.py`, which counts executable references (import
-statements, `patch("...")` targets, retired-name literals) separately from docstring or comment path
-prose, so a prose-only homonym is not recorded as a dependency.
+rows, reference rows or `not affected`. The per-test-file counts quoted in the target rows are
+amem001's 18-symbol literal sums re-measured at the evidence revision; `uv run python
+tools/scan_legacy_test_references.py` was used alongside them to separate executable references (import
+statements, `patch("...")` targets, name literals) from docstring or comment path prose, so a prose-only
+homonym is not recorded as a dependency. The tool takes its names as arguments, so it carries no retired
+name itself and is not an inventory owner.
 
 | Seed | Candidates | Recorded as |
 |---|---|---|
