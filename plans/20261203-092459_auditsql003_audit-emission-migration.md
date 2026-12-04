@@ -125,7 +125,7 @@ current file-based model must change at the same time as the consumers.
 - `REQ-001`: One client module is the only path through which a consumer record is appended; no consumer
   builds a record shape locally and no consumer writes an audit file.
 - `REQ-002`: Every consumer distinguishes success, write failure, and unavailability; absence of an
-  audit path is an explicit failure state, never success.
+  audit path is an explicit failure state, never success. Approved exception (2026-12-04, option C): a READ tool's `tool_exec` event is best-effort, counted, and reported as `degraded` health, never a denial; no other event type is exempt.
 - `REQ-003`: `outcome_unknown` is retained for the case where the operation happened and the audit write
   failed; the operation result and the audit result are reported separately.
 - `REQ-004`: The consumer inventory is completed before code changes and every consumer is classified as
@@ -151,6 +151,7 @@ current file-based model must change at the same time as the consumers.
   cross-layer integration test covers client, consumer, and store.
 - `REQ-015`: Documentation records the migrated emission model, and the stale claim in the governance
   issue-and-uncertainty record is resolved.
+- `REQ-016`: ADR-018 states that an audit-required operation is a side-effecting operation (the `classify_operation_type` side-effecting classification), so READ tools are not audit-required and run without an audit event while the Writer is unavailable; the health wording reports the server `degraded` and side-effecting capabilities `unavailable`.
 
 ## Implementation Target Files
 **Freeze status**: Draft (not frozen: `UNK-02` remains `True`, the File write audit policy, an open owner
@@ -225,6 +226,8 @@ file may be treated as a modification target.
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify: the three-layer audit table is replaced by the store model, the inventory outcome is recorded, and the per-server vocabulary note is resolved | The table describes per-server dedicated audit log writers, which the migration removes | REQ-004, REQ-001, REQ-005, REQ-006, REQ-015; AC-4, AC-1, AC-5, AC-6, AC-15 | lines 22-28 name the three layers and the four dedicated writers; line 60 records the cicd counted-failure decision | docs gate | Verified |
 | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Modify: the reading procedure becomes the store query; the file paths are retired | Every documented reading command reads `<log_dir>/*.log` files | REQ-013, REQ-015; AC-13, AC-15 | lines 15-49 name `<log_dir>/audit.log`, `github_audit.log`, `shell_audit.log`, `delete_audit.log` | docs gate | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: update the audit entry `NC-004` when the consumers write through the client. Its approval half is recorded (2026-12-03); its remaining question, the canonical audit query interface, is owned by Plan `auditsql005`, so this Plan changes only the entry's evidence and the delegated reference, and MUST NOT close the entry | The entry records that the Agent still writes JSON-lines records and that no `audit.sqlite` code path exists | REQ-015; AC-15 | `NC-004` (Part 2, lines 406-423) cites `scripts/agent/factory.py` (`_build_audit_logger()`) in its Evidence field at governance line 413. `docs/00_index.md` maps this doc at line 87 as the inventory of unconfirmed claims and at line 174 as `MCP known bugs / inconsistencies` (Part 1, Area: MCP) (re-measured 2026-12-04; line 173 is the `mdq-mcp specifics` mapping); `NC-004` is a Part 2 entry and records no Area, so the doc-level mapping is the basis for the change, and the entry stays open until Plan `auditsql005` decides the query interface. `SHARED-009` (line 294, Part 1, Area: Shared/DB) is the audit entry created by the 2026-12-03 approval and is not a target of this Plan | docs gate | Verified |
+| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Modify: add the definition that an audit-required operation is a side-effecting operation, so READ tools are not audit-required; recorded as an amendment with the owner approval of 2026-12-04 (option C) in the Approval Record | Decision 7, INV-04 and the Failure Policy say "audit-required operations" without defining the term; the rationale of Decision 4 derives the rule from the existing side-effecting denial | REQ-016; AC-16 | `scripts/agent/tool_audit.py` `_MANDATORY_AUDIT_OP_TYPES` (lines 37-44) and the `audit_tool_exec` docstring keep read-only calls best-effort; ADR-018 Decision 4 rationale (lines 146-151) names side-effecting calls (checked in Step 3) | docs gate | Verified |
+| `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Modify: state the READ-tool availability rule and the health wording (server `degraded`, side-effecting capabilities `unavailable`) that the document defers; also the audit boundary section that still names the JSON-lines carrier | The health-reason entry names `audit_log_file` as the record carrier and states no rule for a Writer outage | REQ-010, REQ-013, REQ-016; AC-16 | lines 222-233 (`Audit Boundary And Query Delegation`) describe the legacy file carrier (checked in Step 3) | docs gate | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified. Same
@@ -252,7 +255,6 @@ glob patterns, components, module names, file groups, or vague phrases.
 | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | INV-01 single write owner and INV-02 no client store path key, which decide the client's shape and the config-key retirement; Decision 4 (frame, per-request timeout, bounded queue with the typed `queue_full` reply), Decision 5 (`SO_PEERCRED` identity), and INV-04 (typed refusal, no silent drop) are the contract the client must satisfy | `scripts/agent/config_dataclasses.py`; REQ-001, REQ-013; the approval gate is closed by the Approval Record of 2026-12-03 |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | `NC-004` (Part 2, lines 406-423) is open for the audit query interface; `AAL-043` is removed because its approval is recorded in ADR-018; `SHARED-009` (Part 1, line 294) records that the Writer and `audit.sqlite` are not implemented | Unknowns; the governance row in `Implementation Target Files` |
 | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | The audit-file retention statement that the path migration changes | `docs/22_mcp/mcp_06_05_reading-audit-logs.md`; REQ-013 |
-| `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | The health-reason entry that names `audit_log_file` as the record carrier | `scripts/shared/mcp_health_contract.py`; REQ-010, REQ-013 |
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | The statement that the audit domain is describable only once approved | `docs/00_governance/governance_03_issue-and-uncertainty-management.md`; REQ-015 |
 | `skills/DESIGN.md` | The import-layer contract the client must satisfy | REQ-001 |
 | `rules/persisted-schema-change.md` | The checklist for the persisted store the client writes to | `scripts/audit_store/client.py`; REQ-001 |
@@ -262,7 +264,7 @@ glob patterns, components, module names, file groups, or vague phrases.
 - AC-1 (REQ-001): every audit record in the test run is written through the client; no test asserts a
   write through a logger or an audit file, and no `scripts/` file writes an audit file.
 - AC-2 (REQ-002): each of the five `scripts/agent/tool_audit.py` sites returns an explicit failure state,
-  and each call boundary reports unavailability instead of continuing silently.
+  and each call boundary reports unavailability instead of continuing silently. Only READ `tool_exec` events may skip with a counted failure; a test asserts that a READ call runs and is counted when the Writer is down, and that a side-effecting call is refused.
 - AC-3 (REQ-003): a test shows the operation result and the audit result reported separately, with
   `outcome_unknown` when the audit write fails after the operation.
 - AC-4 (REQ-004): the inventory table in Background is complete and each consumer is classified; no
@@ -290,6 +292,7 @@ glob patterns, components, module names, file groups, or vague phrases.
   passes with `-m integration`, and diff coverage meets the 90 threshold in `rules/toolchain.md` §7.
 - AC-15 (REQ-015): `uv run python tools/run_validation_gates.py` passes for the changed docs, and the
   governance audit entry no longer states that the Agent writes JSON-lines records.
+- AC-16 (REQ-016): ADR-018 defines audit-required operations as side-effecting operations and the health document states the `degraded` server plus `unavailable` side-effecting capability rule; `uv run python tools/run_validation_gates.py` passes.
 
 ## Tests
 - Unit tests, `tests/audit_store/test_client.py` (REQ-001, REQ-002, REQ-009): single append path,
@@ -339,6 +342,7 @@ glob patterns, components, module names, file groups, or vague phrases.
   doc file is created by this Plan.
 
 ## Assumptions
+- Owner decision of 2026-12-04 (option C): a READ tool is not an audit-required operation. This Plan keeps the READ `tool_exec` best-effort path of `scripts/agent/tool_audit.py` (counted and reported, never a denial) and removes every other silent skip.
 - The client lives in `scripts/audit_store/`, the package Plan `auditsql002` declares as a leaf that
   imports nothing from `agent`, `mcp_servers`, `rag`, or `db`; `agent` and `mcp_servers` may both import it.
   `scripts/shared/` cannot host the client because `shared` may not import `db`, and the client's store side
@@ -369,6 +373,7 @@ glob patterns, components, module names, file groups, or vague phrases.
 | UNK-04 | Whether the changed files stay inside the module-size gate: the gate is 32768 B after commit `8488752c6` (2026-12-03), and the smallest measured headroom on 2026-12-03 is `8152 B` (`scripts/agent/resource_shutdown_coordinator.py`), `8220 B` (`scripts/mcp_servers/github/github_service_security.py`), `8781 B` (`scripts/agent/tool_runner.py`), `9426 B` (`scripts/mcp_servers/mdq/mdq_server.py`) | No measurement of the post-change size; a split decision is a scope decision | Run `uv run python tools/check_module_size.py` after the change; if a file crosses the gate, the split decision needs owner confirmation | False |
 | UNK-05 | Whether the health contract gains one availability field or a per-server field, and which owner decides the field name | The contract has no audit field today; the health-reason doc names `audit_log_file` as the record carrier | Decision by the health-contract owner, recorded in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`; the generator source for the health manifest does not include an audit entry today | False |
 | UNK-06 | Whether the retired `audit_log_file` config key is removed or repurposed as the store path. ADR-018 INV-02 (now `Accepted`) forbids a client store path key, so the repurpose option is closed and removal is the only remaining option | Nothing is missing for the direction of the decision; only the reading-documentation wording depends on it | Apply removal in Phase 4; the reading documentation changes accordingly | False |
+| UNK-07 | Closed 2026-12-04: READ-tool availability when the Audit Writer is unavailable. The owner chose option C: READ tools are not audit-required operations, run without a committed audit event, health is `degraded`, side-effecting capabilities are `unavailable`, the READ `tool_exec` failure is counted and reported, and only READ `tool_exec` events are an approved silent-skip exception | The owner's explicit choice in the session of 2026-12-04; ADR-018 does not yet define the term, so REQ-016 amends it with that approval | Closed by the recorded decision; Phase 8 writes the ADR-018 definition and the health wording, the owner approval of the amendment is cited in the ADR Approval Record | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -436,6 +441,8 @@ table analyzes change-impact risk for those same files; it is not a separate sco
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | Medium (the three-layer table other MCP docs point to instead of restating) | 6 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Modify | Medium (the operational reading procedure operators use) | 1 | High (100% single author) | not applicable (rsynced) |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify | Medium (read by the docs consistency gate for stale claims and NC markers) | 40 | High (100% single author) | not applicable (rsynced) |
+| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Modify | Medium (an `Accepted` ADR; the amendment needs the recorded approval and is read by the ADR index check) | 2 | High (100% single author) | not applicable (rsynced) |
+| `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Modify | Medium (the health-reason catalog other MCP docs cite) | 5 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
 Path B classification. The change crosses the `agent`, `mcp_servers`, and `shared` layers, adds a new
@@ -599,9 +606,10 @@ Each step description cites rows of `Implementation Target Files` in 1-indexed r
    - [ ] Add the cross-layer integration test (REQ-014; `tests/integration/test_audit_emission_migration.py`)
 8. **Phase 8: Documentation** (Unit F)
    - [ ] Rewrite the audit model in the Agent and MCP docs, retire the log-file reading procedure, and
-     resolve the governance entry (REQ-013, REQ-015; `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`,
+     resolve the governance entry, and amend ADR-018 and the health document for the READ-tool rule (REQ-013, REQ-015, REQ-016; `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`,
      `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`,
-     `docs/00_governance/governance_03_issue-and-uncertainty-management.md`)
+     `docs/00_governance/governance_03_issue-and-uncertainty-management.md`,
+     `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`)
 9. **Phase 9: Validation** (validation only, no target row)
    - [ ] Run the toolchain sequence, the import-layer contract check, the docs gates, the module-size gate,
      the taxonomy gate, and the testmon suite recorded in the Validation plan (AC-14, AC-15)
@@ -668,7 +676,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | 5 | Agent emitters: `scripts/agent/audit_event_emitter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_approval.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/orchestrator.py`, `scripts/agent/commands/cmd_memory.py`, `scripts/agent/commands/session_title.py`, `scripts/agent/resource_shutdown_coordinator.py` | Pending | — | — | |
 | 6 | MCP sink, boundary, consumers: `scripts/mcp_servers/audit.py`, `scripts/mcp_servers/dispatch.py`, `scripts/mcp_servers/server.py`, `scripts/mcp_servers/health_response.py`, and the enumerated `scripts/mcp_servers/` rows | Pending | — | — | |
 | 7 | Test completion: the enumerated `tests/agent/`, `tests/mcp_servers/`, and `tests/integration/` rows | Pending | — | — | |
-| 8 | Documentation: `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Pending | — | — | |
+| 8 | Documentation: `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Pending | — | — | |
 | 9 | Validation and deployment, no target row | Pending | — | — | |
 
 ### Blocker Log
@@ -827,3 +835,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | REQ-013 | Target Files or Areas (audit-log path and reader migration) | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | 8 | AC-13, AC-15 | N/A | Confirmed by repository evidence |
 | REQ-015 | Documentation Impact | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | 8 | AC-13, AC-15 | N/A | Explicit in issue |
 | REQ-015 | Documentation Impact | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 8 | AC-15 | N/A | Explicit in issue |
+| REQ-016 | Unresolved Questions (read-only start when the Writer is unavailable) | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | 8 | AC-16 | docs gate | Confirmed by repository evidence |
+| REQ-016 | Unresolved Questions (read-only start when the Writer is unavailable) | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 8 | AC-16 | docs gate | Confirmed by repository evidence |
+| REQ-010 | Required Changes (audit availability coupled with health and tool discovery) | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 8 | AC-10, AC-16 | docs gate | Confirmed by repository evidence |
+| REQ-013 | Target Files or Areas (audit-log path and reader migration) | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 8 | AC-13, AC-16 | docs gate | Confirmed by repository evidence |

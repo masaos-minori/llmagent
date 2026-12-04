@@ -24,6 +24,10 @@ Evidence re-measured 2026-12-04 against current source:
 - `Confirmed by repository evidence`: ADR-018 (`Accepted`) fixes part of the question. INV-04 refuses an
   audit-required request that cannot be committed, and INV-06 forbids a second destination for audit
   evidence, so only the classification of the dedicated file as non-evidence observability is still open.
+- `Confirmed by repository evidence` (re-verified 2026-12-04, adversarial pass): the cited lines still
+  match current source; `tests/mcp_servers/file/test_file_server_audit_records.py`,
+  `test_delete_service.py` and `test_call_tool_validation.py` exist. Plan `auditsql002` is implemented
+  (commit `997f7967f`), so the "must be frozen first" dependency is met.
 - `Needs confirmation`: the per-server decisions recorded 2026-11-27 in
   `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` apply to the legacy JSON-lines path and are
   superseded for a consumer once it writes through the client; they are not amended by the ADR.

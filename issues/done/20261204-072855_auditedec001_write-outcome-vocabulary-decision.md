@@ -26,6 +26,12 @@ implementer, to make them. Evidence re-measured 2026-12-04 against current sourc
   lines 24-34) hold nine states, none named `aborted`.
 - `Confirmed by repository evidence`: `scripts/shared/mcp_call_state_contract.py` maps ledger
   statuses, not write outcomes; no outcome-to-state mapping exists.
+- `Confirmed by repository evidence` (re-verified 2026-12-04, adversarial pass): Plan `auditsql002` is
+  implemented (commit `997f7967f`, `scripts/audit_store/`), so the "must be frozen first" dependency is
+  met. `scripts/audit_store/events.py` line 55 derives `WRITE_OUTCOME_VALUES` from
+  `get_args(WriteOutcome)` and `scripts/shared/http_transport.py` line 27 does the same, so a spelling
+  rename or a new outcome propagates to both without a separate edit, and the closed vocabulary is no
+  longer only a contract: an event with an outcome outside it is rejected (`events.py` line 199).
 - `Needs confirmation`: the plan's statement that the source issue recommends underscore spelling
   everywhere is a recommendation, not a recorded approval.
 
@@ -135,12 +141,8 @@ the outcome in the audit event when `tool_call_state` has no field for it.
   assertion rows, so decide here before freezing that plan.
 
 ## Unresolved Questions
-- `不明` UNK-01: the spelling itself (hyphen kept or underscore rename) — the plan records only a
-  recommendation, no approval.
-- `不明` UNK-02: which candidate labels become outcomes; five names have no code definition today.
-- `不明` UNK-02: whether `applied_postcondition_failed` joins the no-auto-retry set.
-- `不明` UNK-03: whether `aborted` is added to the persisted CHECK or an existing terminal state is reused.
-- `不明` UNK-04: whether the outcome is recorded as a state, a separate value, or only in the audit event.
+- Resolved 2026-12-04 (owner approval in session; recorded by `plans/20261204-091340_auditedec001_write-outcome-vocabulary-decision.md`): UNK-01 rename to `confirmed_not_applied`; UNK-02 no new outcome, `NO_AUTO_RETRY_OUTCOMES` unchanged; UNK-03 no `aborted` member; UNK-04 outcome only in the audit event.
+- Open, non-blocking: the owner approved only "no new member"; the reuse of `failed` for a refused dispatch is derived from evidence and awaits confirmation.
 
 ## AI Implementation Instruction
 Do not choose the vocabulary. Record the owner's decision only, with date and decider, then update the
