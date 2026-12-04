@@ -28,7 +28,7 @@ GET /dlq
 
 ### Behavior
 
-- Query parameters `limit` (bounded; see `scripts/eventbus/dlq_route.py`) and `offset` (`>= 0`) paginate the result. Out-of-range values return HTTP 422.
+- Query parameters `limit` (bounded by the route definition) and `offset` (`>= 0`) paginate the result. Out-of-range values return HTTP 422.
 - The response is a pagination envelope (`total`, `limit`, `offset`) plus an `items` array. Each item carries event identity and `dlq_at` (the time the event was promoted to the DLQ).
 - Items are ordered by event `seq` ascending (oldest event first), not by the time of DLQ promotion. An empty DLQ returns `total: 0` and an empty `items` array.
 - Consistency is request-local: within a single `/dlq` response the `total` count and the `items` array are read under one database lock and are internally consistent; two separate `/dlq` requests are not guaranteed to reflect the same state, because each request acquires its own lock.
@@ -41,7 +41,7 @@ GET /dlq
 POST /dlq/{event_id}/requeue
 ```
 
-This operation creates a new event row with `redelivered_from` pointing to the original `event_id`. The original row's `dlq_at` is intentionally left set so only one redelivery succeeds per original event; the database enforces this with the partial unique index `idx_events_redelivered_from` on `events(redelivered_from)` (see [Persistence, Schema, and Replay](eventbus_06_persistence_schema_and_replay.md)).
+This operation creates a new event row with `redelivered_from` pointing to the original `event_id`. The original row's `dlq_at` is intentionally left set so only one redelivery succeeds per original event; the database enforces this with a partial unique constraint on `events.redelivered_from` (see [Persistence, Schema, and Replay](eventbus_06_persistence_schema_and_replay.md)). The DLQ state model, retention blockers, and requeue lineage are in `eventbus_05_dlq_offsets_and_delivery_semantics.md`.
 
 ### Success Response
 
@@ -51,7 +51,7 @@ HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `n
 
 - Database: one new `events` row is inserted (fresh `event_id`, copied `topic`, `payload`, and `producer`, a new `published_at`, `redelivered_from` set to the original `event_id`); the original row, including its `dlq_at`, is unchanged.
 - Broker: no notification. The requeued row reaches consumers through the replay path of `/subscribe`; see `eventbus_09_publish_durability.md`.
-- Files: the original DLQ JSON file is left in place. No requeue code path moves or archives it (`archive_dlq_record()` in `scripts/eventbus/dlq.py` has no caller outside tests), so `{deadletter_dir}/requeued/` is never written by the service.
+- Files: the original DLQ JSON file is left in place. No requeue path moves or archives it, so `{deadletter_dir}/requeued/` is never written by the service.
 
 ### Error Responses
 
@@ -60,7 +60,7 @@ HTTP 200 with `event_id` (the original), `requeued: true`, `new_event_id` and `n
 
 ### Concurrency guarantee
 
-Concurrent requeue attempts on the same event produce exactly one successful redelivery. The partial unique index `idx_events_redelivered_from` enforces at most one descendant row per `redelivered_from` source, so a racing second request fails the insert and is reported as HTTP 409; the `redelivered_from` existence check in `redeliver_event()` classifies the already-redelivered case before the insert for sequential requests.
+Concurrent requeue attempts on the same event produce exactly one successful redelivery. The partial unique constraint on `redelivered_from` allows at most one descendant row per source, so a racing second request fails the insert and is reported as HTTP 409; for sequential requests the already-redelivered case is classified before the insert.
 
 ## Keywords
 

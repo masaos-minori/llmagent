@@ -1,5 +1,5 @@
 ---
-title: "Event Bus: Operations (Publish, Subscribe, DLQ Promotion)"
+title: "EventBus: Operations (Publish, Subscribe, DLQ Promotion)"
 area: eventbus
 tags:
   - event-bus
@@ -33,7 +33,7 @@ related:
   - governance_03_issue-and-uncertainty-management.md
 ---
 
-# Event Bus: Operations (Publish, Subscribe, DLQ Promotion)
+# EventBus: Operations (Publish, Subscribe, DLQ Promotion)
 
 This document covers publishing, subscribing, and how events reach the DLQ. The remaining HTTP endpoints are specified once, in their own reference documents:
 
@@ -64,7 +64,7 @@ Publishes an event. Idempotent: a duplicate `event_id` with identical content is
 
 A hybrid model combining replay and push, streaming events to the caller.
 
-**SSE Heartbeat:** During the live delivery phase, the server emits `: heartbeat\n\n` comments at `cfg.sse_heartbeat_interval` intervals to keep idle connections alive through proxies and load balancers. Heartbeat frames do not alter offsets or delivery state.
+**SSE Heartbeat:** During the live delivery phase, the server emits `: heartbeat\n\n` comments at the configured heartbeat interval to keep idle connections alive through proxies and load balancers. Heartbeat frames do not alter offsets or delivery state.
 
 **SSE Event IDs:** Each event frame includes `id:<seq>` where `seq` is the monotonic sequence number. This enables `EventSource`-based clients to auto-reconnect by sending the `Last-Event-ID` header.
 
@@ -74,7 +74,7 @@ If `Last-Event-ID` exceeds the current max seq in SQLite, the server returns HTT
 
 If the resolved start position (the first event the subscription would deliver) is before `earliest_available_seq`, the server returns HTTP 410 with the error code `replay_position_expired` and advances no consumer offset (ADR-006 INV-20). The floor rules and boundary examples are in `eventbus_11_replay_endpoint.md`.
 
-**Phase 1 — Replay**: Upon connection, events matching the topic filter that follow the starting position are retrieved from SQLite in batches (`replay_batch_size`), each batch continuing after the last event sent until a batch shorter than `replay_batch_size` ends the phase, and output as `id:<seq>\ndata: {...}\n\n` SSE frames.
+**Phase 1 — Replay**: Upon connection, events matching the topic filter that follow the starting position are retrieved from SQLite in batches of the configured replay batch size, each batch continuing after the last event sent until a batch shorter than the batch size ends the phase, and output as `id:<seq>\ndata: {...}\n\n` SSE frames.
 
 **Phase 2 — Live Push**: After replay completion, the process subscribes to the internal `EventBroker` and streams new events published via `POST /publish` to the SSE stream in real-time.
 
@@ -86,22 +86,11 @@ If the resolved start position (the first event the subscription would deliver) 
 
 **Query Parameters:** `topic` (topic filtering), `since_seq` (>=0, default 0), `consumer_id` (for offset persistence).
 
-**Idle Timeout:** A connection that receives no events within `sse_idle_timeout` is closed by the server.
+**Idle Timeout:** A connection that receives no events within the configured idle timeout is closed by the server.
 
 ### Subscribe Start Position
 
-This section describes where a subscription starts. The implementation is the `subscribe()` function in `scripts/eventbus/subscribe_route.py`:
-
-```
-after_seq = since_seq                       # replay delivers events with seq > after_seq
-if consumer_id and after_seq == 0:
-    resume = get_resume_position(db, consumer_id)
-    if resume > 0:
-        after_seq = resume - 1              # the first event delivered is exactly `resume`
-if after_seq == 0 and last_event_id is not None:
-    after_seq = last_event_id               # Last-Event-ID L resumes with event L + 1
-start_position = after_seq + 1              # compared with the replay floor
-```
+A subscription starts at one resolved position, the first event it delivers. That position is the value compared with the replay floor (see [Retained History and Expired Positions](eventbus_11_replay_endpoint.md#retained-history-and-expired-positions)). The precedence is:
 
 | Input | Start position (first event delivered) |
 |---|---|
@@ -110,7 +99,7 @@ start_position = after_seq + 1              # compared with the replay floor
 | `since_seq` omitted or `0`, no stored offset, `Last-Event-ID = L` | `L + 1` |
 | `since_seq` omitted or `0`, no stored offset, no header | `1` (the beginning of the retained history) |
 
-An explicit `since_seq=0` and an omitted `since_seq` (default `0` through `Query(default=0)`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
+An explicit `since_seq=0` and an omitted `since_seq` (the default is `0`) cannot be told apart, so with a `consumer_id` that has a stored offset both resolve to the resume position. A client that supplies such a `consumer_id` therefore cannot request a full replay; a subscription without `consumer_id` starts at the beginning when `since_seq` is `0`. A `Last-Event-ID` above the current maximum `seq` is rejected with HTTP 412 before the start position is resolved.
 
 ### Consumer Identity Authorization
 
@@ -127,16 +116,16 @@ DLQ promotion occurs via two independent paths that share one underlying promoti
 
 Both paths call the same shared promotion routine: it sets `dlq_at` in SQLite and records a durable DLQ artifact generation request in the DLQ outbox in the same committed transaction, so a promoted event's DLQ state does not differ by path. The JSON artifact itself is generated afterwards by the background outbox worker.
 
-**Authority model**: SQLite `events.dlq_at` is the authoritative DLQ state. A committed DLQ state always implies a durable generation request committed with it in the same transaction. The JSON file in the dead-letter directory is a derived artifact: it is generated by the background outbox worker after the commit, and the commit never depends on the file write succeeding.
+**Authority model** (the persistence decision is owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md)): SQLite `events.dlq_at` is the authoritative DLQ state. A committed DLQ state always implies a durable generation request committed with it in the same transaction. The JSON file in the dead-letter directory is a derived artifact: it is generated by the background outbox worker after the commit, and the commit never depends on the file write succeeding.
 
-**Promotion success condition**: promotion succeeds when the single SQLite transaction that stamps `dlq_at` and inserts the `dlq_outbox` row commits (`promote_single()` and the sweep in `scripts/eventbus/dlq.py`); no JSON file is written before, during, or as a condition of that commit. This is the promotion order.
+**Promotion success condition**: promotion succeeds when the single SQLite transaction that stamps `dlq_at` and inserts the `dlq_outbox` row commits; no JSON file is written before, during, or as a condition of that commit. This is the promotion order.
 
 **Failed inline promotion**: `POST /nack` commits the NACK before attempting promotion. Promotion performs no file I/O, so there is no file-write failure to defer. A promotion interrupted between the NACK commit and the promotion transaction is repaired by the background sweep. A DLQ artifact generation failure is recorded durably on the outbox row (attempt count, last error, next scheduled attempt) and metered; the fail-closed guarantee is the persisted failure record, not file-write ordering (see [Outbox generation and retry](#outbox-generation-and-retry)).
 
 ### Outbox generation and retry
 
 - Each DLQ artifact generation request starts `pending`. The background loop consumes due pending rows each cycle, writes the artifact atomically, and marks the row `done`. Generated artifacts are metered by `eventbus_dlq_outbox_generated_total`.
-- A generation failure records the attempt on the row and schedules the next attempt with exponential backoff, bounded by `outbox_max_attempts`, `outbox_backoff_base_seconds`, and `outbox_backoff_max_seconds` in `config/eventbus.toml`. Failures are metered by `eventbus_dlq_file_write_failure_total` and `eventbus_dlq_outbox_attempt_failure_total`. After the bound the row becomes terminal `failed` and is metered by `eventbus_dlq_outbox_failed_total`; its failure history stays persisted in the row.
+- A generation failure records the attempt on the row and schedules the next attempt with exponential backoff, bounded by the outbox retry settings in `config/eventbus.toml`. Failures are metered by `eventbus_dlq_file_write_failure_total` and `eventbus_dlq_outbox_attempt_failure_total`. After the bound the row becomes terminal `failed` and is metered by `eventbus_dlq_outbox_failed_total`; its failure history stays persisted in the row.
 - One failing event never blocks the others: each event's generation is isolated within the cycle.
 - A request whose artifact already exists with byte-identical canonical content completes without rewriting the file (idempotent completion), so a restart never duplicates or churns artifacts.
 - The outbox never alters DLQ state: `dlq_at` is written only by the promotion paths.
@@ -191,7 +180,7 @@ Failure behavior of the other endpoints is in their reference documents above.
 | Subscriber queue full | Subscriber disconnected; client must reconnect using its last committed offset |
 | DLQ file missing after promotion | Rebuild from SQLite via background reconciliation, or quarantine |
 | DLQ file corrupt after promotion | Quarantine (`*.corrupt`); manual review required |
-| DLQ artifact generation failure | Attempt recorded on the outbox row with exponential backoff; terminal `failed` after `outbox_max_attempts`; reported through `/health` (`terminal_failed_outbox` counts terminal-failed rows and adds the `dlq_outbox_failed` degraded reason; `last_dlq_sweep.result` is `"failed"` when the sweep cycle fails and adds `dlq_sweep_failing`; both return HTTP 503), logged, never blocks other events |
+| DLQ artifact generation failure | Attempt recorded on the outbox row with exponential backoff; terminal `failed` after the configured attempt bound; reported through `/health` as a degraded reason with HTTP 503 (see `eventbus_10_health_endpoint.md`), logged, never blocks other events |
 
 ## Keywords
 

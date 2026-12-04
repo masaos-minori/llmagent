@@ -1,5 +1,5 @@
 ---
-title: "Event Bus: Persistence, Schema, and Replay"
+title: "EventBus: Persistence, Schema, and Replay"
 area: eventbus
 tags:
   - event-bus
@@ -16,43 +16,40 @@ related:
   - eventbus_02_api-reference-index.md
   - governance_03_issue-and-uncertainty-management.md
   - eventbus_11_replay_endpoint.md
+  - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
+  - adr_02_05_008_db-six-sqlite-store-separation.md
 ---
 
-# Event Bus: Persistence, Schema, and Replay
+# EventBus: Persistence, Schema, and Replay
+
+The persistence decisions (single system of record, publish success is the SQLite commit, no `events.jsonl`, retention and replay-floor rules) are owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md). EventBus DB recovery separation is owned by [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md). This document describes the current table roles and the operating constraints that follow from them.
 
 ## SQLite Database
 
-Primary store for all events. WAL mode is enabled to allow concurrent reads. DB operations are serialized using `asyncio.to_thread()` + `threading.Lock`.
+Primary store for all events. WAL mode is enabled to allow concurrent reads. Database operations are serialized within the process.
 
 ## Schema
 
-`events` holds one row per event, keyed by a monotonic `seq` with a UNIQUE `event_id`. The per-consumer failure count and last NACK attempt live in `consumer_delivery`, not in `events`. `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it. `events` carries a partial unique index `idx_events_redelivered_from` on `events(redelivered_from) WHERE redelivered_from IS NOT NULL`, so at most one redelivery descendant per original event is allowed — the database, not application code, enforces this.
+`events` holds one row per event, keyed by a monotonic `seq` with a UNIQUE `event_id`. The per-consumer failure count and last NACK attempt live in `consumer_delivery`, not in `events`. `scripts/eventbus/schema.sql` is the only DDL definition; the EventBus service and its tool read it. A partial unique constraint on `events.redelivered_from` allows at most one redelivery descendant per original event; the database, not application code, enforces this.
 
-The schema is created from `schema.sql` when the database is new. An existing database is validated before any mutation: the EventBus tool (`python -m eventbus.db_tools ensure`) and the service startup path (`open_db()`) accept it only when its shape matches the canonical DDL by the shared fingerprint — `assert_matches` in `shared/schema_fingerprint.py` compares tables, columns, indexes, and constraints against the structural fingerprint computed from `schema.sql` at runtime; an accepted database receives zero DDL. Any shape deviation is refused with the fixed message: automatic migration and version stamping are not supported, the refused file is left unchanged, and the operator archives it, removes or renames it, and recreates it from the current schema (Recreate procedure below). The DDL includes the retention tables (`retention_participants`, `retention_state`) and `dlq_outbox`, so a database without them does not match the canonical shape: it is refused at startup and must be archived and recreated through the procedure below. `events.published_at` is `TEXT NOT NULL` with no database default; every insert path passes the column explicitly.
+The schema is created from the canonical DDL when the database is new. An existing database is validated against the canonical shape before any mutation, and an accepted database receives no DDL. Any shape deviation is refused (fail-closed): the refused file is left unchanged, and automatic migration and version stamping are not supported. A database created before the retention tables and `dlq_outbox` existed does not match and is refused in the same way. `events.published_at` is `TEXT NOT NULL` with no database default; every insert path passes the column explicitly.
 
-- Identity contract: canonical identity is the structural fingerprint (tables, views, columns, indexes including partial-index predicates, table-level constraints, foreign keys, triggers) compared by `assert_matches` in `shared/schema_fingerprint.py`; any shape deviation is refused before any write.
-- `dlq_outbox` carries a single inline `PRIMARY KEY REFERENCES events(event_id)` and no table-level `FOREIGN KEY`, so `PRAGMA foreign_key_list(dlq_outbox)` returns exactly one entry.
-- EventBus-generated timestamps are UTC strings in the form `YYYY-MM-DDTHH:MM:SSZ` (the `%Y-%m-%dT%H:%M:%SZ` format of `now_iso()` in `scripts/eventbus/json_utils.py`); examples are `dlq_at` (events) and `requested_at` (dlq_outbox). `published_at` is publisher-supplied and stored unchanged, so it may carry any valid RFC 3339 offset, not necessarily `Z`.
-
-Recreate procedure (only for a database refused for its shape; it is not a repair for corruption, see Recovery Conditions below):
-
-1. Stop the eventbus service. Take a verified archive of the refused file first: when the file can still be opened, `python -m eventbus.db_tools rotate` writes one through the SQLite backup API (it fails and keeps the unverified copy for forensics if the archive does not pass the integrity and shape checks); otherwise copy `eventbus.sqlite` together with its `-wal` and `-shm` files while the service is stopped.
-2. On the archive, run the read-only duplicate query: `SELECT redelivered_from, COUNT(*) AS n FROM events WHERE redelivered_from IS NOT NULL GROUP BY redelivered_from HAVING n > 1;` If it returns any row, stop and escalate instead of recreating — duplicates predate the constraint and recreation would hide them.
-3. Remove or rename the refused file, then run `python -m eventbus.db_tools ensure`, which creates the database from `schema.sql`, and `python -m eventbus.db_tools verify`, which checks integrity and the canonical shape. Restart the service. `deploy/init_db.sh` does not create or validate `eventbus.sqlite`.
+- Identity contract: canonical identity is the structural fingerprint of the DDL (tables, views, columns, indexes including partial-index predicates, table-level constraints, foreign keys, triggers); any shape deviation is refused before any write.
+- EventBus-generated timestamps are UTC strings in the form `YYYY-MM-DDTHH:MM:SSZ`; examples are `dlq_at` (events) and `requested_at` (dlq_outbox). `published_at` is publisher-supplied and stored unchanged, so it may carry any valid RFC 3339 offset, not necessarily `Z`.
 
 ### Per-consumer delivery state
 
-`consumer_delivery` has a composite key on `(consumer_id, event_id)` and tracks per-consumer delivery state; `acked` is a boolean set on the first ACK and never lowered. Idempotent via `INSERT ... ON CONFLICT DO UPDATE`, which keeps the higher of the stored and new `acked` value.
+`consumer_delivery` has a composite key on `(consumer_id, event_id)` and tracks per-consumer delivery state; `acked` is a boolean set on the first ACK and never lowered.
 
 ### Per-consumer offset
 
-`consumer_offsets` holds the last-committed sequence offset per consumer; the update only applies when the new offset is greater than the stored one (monotonic).
+`consumer_offsets` holds the last-committed sequence offset per consumer; an update applies only when the new offset is greater than the stored one (monotonic).
 
 ### Retention maintenance state
 
-`retention_participants` is the purge-blocker registry: `consumer_id` is the primary key, `status` is `active` or `decommissioned` (a table-level `CHECK`), and `registered_at`/`updated_at` are EventBus-generated timestamps in the `now_iso()` form described above. A Consumer gains its row in the transaction of its first successful ACK (`ack_event_for_consumer` in `scripts/eventbus/delivery_repo.py`); the ADMIN operation `POST /admin/consumers/{consumer_id}/decommission` updates `status` to `decommissioned` and never inserts, so an unknown `consumer_id` is a 404.
+`retention_participants` is the purge-blocker registry: `consumer_id` is the primary key, and `status` is `active` or `decommissioned`. A Consumer gains its row in the transaction of its first successful ACK; the ADMIN operation `POST /admin/consumers/{consumer_id}/decommission` updates `status` to `decommissioned` and never inserts, so an unknown `consumer_id` is a 404.
 
-`retention_state` is the single-row maintenance table (`id = 1` with a `CHECK`): `earliest_available_seq` is the persisted replay floor (default 0 — no purge has ever run, so no position is expired), `legal_hold` is the one flag the purge query reads, and `last_retention_result`/`last_retention_at` record the outcome and time of the most recent retention cycle (`scripts/eventbus/retention.py`).
+`retention_state` is the single-row maintenance table: `earliest_available_seq` is the persisted replay floor (`0` while no purge has ever run, so no position is expired), `legal_hold` is the flag that blocks every purge, and `last_retention_result` and `last_retention_at` record the outcome and time of the most recent retention cycle.
 
 ## No Event Replica
 
@@ -60,12 +57,12 @@ Recreate procedure (only for a database refused for its shape; it is not a repai
 
 ### Idempotency Contract
 
-- **Insert**: `INSERT OR IGNORE` ensures that if an event_id already exists, no new row is created. The return value `(seq, inserted, status)` distinguishes three outcomes:
-  - `status="inserted"`: new event, seq returned
-  - `status="duplicate"`: identical content retry, original seq returned
-  - `status="conflict"`: conflicting content, rejected with HTTP 409
-- **Canonical equality**: Two events are considered identical when their canonical fields match: `topic`, `payload` (canonical JSON via `orjson.dumps()` with `OPT_SORT_KEYS`), and `producer`. `published_at` is excluded because it is supplied by the client and may differ between retries.
-- **published_at ownership**: `published_at` is publisher-supplied and stored unchanged; the column is `NOT NULL` with no database default. The publish route validates it with a `jsonschema` `FormatChecker` (`rfc3339-validator` registers the `date-time` checker), so a malformed value is rejected with HTTP 422. The check is format-only: no clock-skew or future-value limit. Retention decisions never use `published_at`; any age condition uses an EventBus-generated timestamp, and the `events` table stores no such receive time yet.
+- **Insert outcomes**: a publish ends in one of three outcomes:
+  - `inserted`: new event, `seq` returned
+  - `duplicate`: identical content retry, original `seq` returned
+  - `conflict`: conflicting content, rejected with HTTP 409
+- **Canonical equality**: Two events are considered identical when their canonical fields match: `topic`, `payload` (compared in canonical JSON form), and `producer`. `published_at` is excluded because it is supplied by the client and may differ between retries.
+- **published_at ownership**: `published_at` is publisher-supplied and stored unchanged; the column is `NOT NULL` with no database default. The publish route validates it as an RFC 3339 `date-time`, so a malformed value is rejected with HTTP 422. The check is format-only: no clock-skew or future-value limit. Retention decisions never use `published_at`; any age condition uses an EventBus-generated timestamp, and the `events` table stores no such receive time yet.
 
 ## Consumer ID Stability
 
@@ -73,11 +70,11 @@ See [Consumer Identity](eventbus_05_dlq_offsets_and_delivery_semantics.md#consum
 
 ## Retention
 
-A bounded retention task (`retention_loop` in `scripts/eventbus/retention.py`, dedicated task per `config/eventbus.toml`) purges at most one Event per cycle, oldest first by `seq`. Age alone never qualifies an Event, because `events` stores no EventBus-generated event timestamp. The blocker set (an unacknowledged active participant, a `pending` or `failed` outbox row, the legal hold) and how requeue lineage is evaluated are defined once in Purge Eligibility and Blockers of `eventbus_05_dlq_offsets_and_delivery_semantics.md`; the query is `_ELIGIBLE_EVENT_SQL`.
+A bounded retention task purges at most one Event per cycle, oldest first by `seq`. Age alone never qualifies an Event. The blocker set and how requeue lineage is evaluated are defined once in Purge Eligibility and Blockers of `eventbus_05_dlq_offsets_and_delivery_semantics.md`; the purge rules themselves are owned by ADR-006.
 
-Persistence details: a stored offset is not acknowledgement evidence; `promote_single` writes `dlq_at` and the outbox row in one transaction, and a `done` outbox row is the durable generation record that leaves with its Event.
+A stored offset is not acknowledgement evidence. Promotion writes `dlq_at` and the outbox row in one transaction, and a `done` outbox row is the durable generation record that leaves with its Event.
 
-The purge unit is one Event plus its dependent rows, deleted in one transaction in FK-safe order (`consumer_delivery`, `dlq_outbox`, then `events`; `_purge_one_event`) with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted, and a purge advances `earliest_available_seq` to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a still-retained Event is gone.
+The purge unit is one Event plus its dependent rows, deleted in one transaction with a single commit; a failure rolls the whole transaction back and records `failed` for the cycle. `consumer_offsets` rows are never deleted. A purge advances `earliest_available_seq` to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a still-retained Event is gone.
 
 ## Replay Behavior
 
@@ -87,26 +84,25 @@ The purge unit is one Event plus its dependent rows, deleted in one transaction 
 
 ### Recovery Conditions
 
-No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unless a verified archive exists. Take a verified archive before any action that changes the database file (`python -m eventbus.db_tools rotate`, usable while the service runs). The checks below are read-only; act on them as follows:
+No event replica exists, so a lost or corrupt `eventbus.sqlite` loses events unless a verified archive exists. The recovery contract is set by ADR-008 and does not change here:
+
+- Automatic restore of `eventbus.sqlite` is prohibited. Restoring an archive is a manual operator action.
+- A database whose shape does not match the canonical DDL is refused at startup (fail-closed). The operator archives the refused file, removes or renames it, and recreates it from the current schema; the old events and delivery state are not carried over.
+- Take a verified archive before any action that changes the database file; the archive can be taken while the service runs.
+- Before recreating, check the archive for an original event that has more than one redelivery descendant. Such duplicates predate the constraint and recreation would hide them, so stop and escalate instead of recreating.
+
+The step-by-step commands (archive, recreate, manual restore) are in the DB operations documents: [db_03 section 8b](../41_db/db_03_architecture_and_schema-migration-and-scaling.md#8b-startup-validation-for-eventbussqlite), [db_06 section 7.1](../41_db/db_06_api_and_operations-maintenance-and-rotation.md#71-manual-restoration-of-workflowsqlite-and-eventbussqlite-from-a-rotation-archive), and [db_07 section 11](../41_db/db_07_api_and_operations-recovery-and-reference.md#11-db-recreation-procedure). The checks below are read-only; act on them as follows:
 
 | Finding | Action |
 |---|---|
-| `PRAGMA integrity_check` is not `ok` | Stop the service, keep the file untouched, and restore the latest verified archive; a restart does not repair corruption. Without an archive the events are lost. |
-| The service refuses to open the file for its shape | Recreate procedure above. |
+| `PRAGMA integrity_check` is not `ok` | Stop the service, keep the file untouched, and let an operator restore the latest verified archive manually; a restart does not repair corruption. Without an archive the events are lost. |
+| The service refuses to open the file for its shape | Archive and recreate as stated above. |
 | `consumer_offsets` above `MAX(seq)`, or DLQ directory differences | Investigate first. DLQ file differences are repaired by reconciliation (`eventbus_03_dlq_operations.md`); a controlled restart is not needed for them. |
 | Checks pass but the WAL file is large | Controlled restart (Step 5) flushes the WAL. |
 
-### Step 1: Verify WAL file integrity
+### Step 1: Verify database integrity
 
-Run the following command to verify the SQLite WAL file integrity:
-
-```bash
-sqlite3 /path/to/eventbus.sqlite "PRAGMA integrity_check;"
-```
-
-Expected output: `ok`
-
-If the output is not `ok`, stop and follow Recovery Conditions above.
+Run `PRAGMA integrity_check` against `eventbus.sqlite`. The expected result is `ok`. If it is not `ok`, stop and follow Recovery Conditions above.
 
 ### Step 2: Validate sequence continuity
 
@@ -116,59 +112,21 @@ The replay floor `earliest_available_seq` (`eventbus_11_replay_endpoint.md`) is 
 
 ### Step 3: Check consumer progress
 
-Verify that consumer offsets are consistent with the latest event:
-
-```bash
-sqlite3 /path/to/eventbus.sqlite "SELECT consumer_id, offset FROM consumer_offsets ORDER BY consumer_id;"
-```
-
-For each consumer, compare the offset with the maximum `seq` in the `events` table. If a consumer's offset is greater than the maximum `seq`, it indicates a potential inconsistency.
+For each consumer, compare its stored offset with the maximum `seq` in `events`. A consumer offset greater than the maximum `seq` indicates a potential inconsistency.
 
 ### Step 4: Verify DLQ state consistency
 
-Check that events marked for DLQ promotion match the DLQ directory:
-
-```bash
-sqlite3 /path/to/eventbus.sqlite "SELECT event_id FROM events WHERE dlq_at IS NOT NULL;"
-ls -la /path/to/deadletter_dir/
-```
-
-Compare the list of event IDs from the database with the list of files in the DLQ directory. A file that is missing for a recently promoted event is expected while its `dlq_outbox` row is still `pending`; other differences are reported and repaired by reconciliation (`eventbus_03_dlq_operations.md`).
+Compare the event IDs with `dlq_at` set against the files in the dead-letter directory. A file that is missing for a recently promoted event is expected while its `dlq_outbox` row is still `pending`; other differences are reported and repaired by reconciliation (`eventbus_03_dlq_operations.md`).
 
 ### Step 5: Controlled restart procedure
 
 Use this procedure when Recovery Conditions call for a controlled restart. It restarts the process and flushes the WAL; it does not repair a corrupt database or a refused schema shape:
 
-1. Stop the EventBus process gracefully:
-   ```bash
-   kill -TERM $(pgrep -f "eventbus.app")
-   ```
-
-2. Wait for the process to stop completely:
-   ```bash
-   sleep 5
-   ```
-
-3. Run the checkpoint command to flush WAL to the main database:
-   ```bash
-   sqlite3 /path/to/eventbus.sqlite "PRAGMA wal_checkpoint(TRUNCATE);"
-   ```
-
-4. Start the EventBus process again:
-   ```bash
-   PYTHONPATH=/opt/llm/scripts python -m eventbus.app >> /opt/llm/logs/eventbus.log 2>&1 &
-   ```
-
-   Start the process through `eventbus.app` as the entry point (the same command as `deploy/setup_services.sh`). Do not invoke `uvicorn` directly, because that bypasses the post-start check that the bound socket is a loopback address.
-
-5. Verify the process started successfully:
-   ```bash
-   curl -H "Authorization: Bearer ${MONITORING_TOKEN}" http://<eventbus-host>:<port>/health
-   ```
-
-   `/health` requires the `monitoring` role; a request without a valid Bearer token receives HTTP 401, which does not indicate an unhealthy process.
-
-6. Re-run Steps 1–4 to confirm consistency.
+1. Stop the EventBus process gracefully and wait until it has stopped.
+2. Checkpoint the WAL into the main database (`PRAGMA wal_checkpoint(TRUNCATE)`).
+3. Start the EventBus process through its `eventbus.app` entry point, as the service deployment does. Do not invoke `uvicorn` directly, because that bypasses the post-start check that the bound socket is a loopback address (`eventbus_07_configuration-and-operations.md`).
+4. Verify the process started through `/health`. `/health` requires the `monitoring` role; a request without a valid Bearer token receives HTTP 401, which does not indicate an unhealthy process.
+5. Re-run Steps 1-4 to confirm consistency.
 
 ## Keywords
 

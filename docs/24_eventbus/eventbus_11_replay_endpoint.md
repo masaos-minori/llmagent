@@ -5,6 +5,7 @@ area: eventbus
 related:
   - eventbus_02_api-reference-index.md
   - eventbus_06_persistence_schema_and_replay.md
+  - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
 ---
 
 # Replay Endpoint
@@ -67,9 +68,9 @@ When no events exist after `since_seq`, the JSON response has `total: 0` and an 
 
 This section is the canonical definition of the replay floor; other EventBus documents refer to it.
 
-`earliest_available_seq` is the persisted replay floor (`retention_state.earliest_available_seq`, default `0` when no purge has ever run). Every `seq` below the floor has been purged; the floor is the lowest `seq` that can still be retained, and an event with `seq` equal to the floor exists only if it was never purged. A purge advances the floor to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a retained event is gone. `latest_available_seq` is the highest `seq` in `events` (`get_latest_available_seq` in `scripts/eventbus/retention.py`); both values are reported through the `/health` `retention` snapshot.
+`earliest_available_seq` is the persisted replay floor; it is `0` when no purge has ever run. Every `seq` below the floor has been purged; the floor is the lowest `seq` that can still be retained, and an event with `seq` equal to the floor exists only if it was never purged. A purge advances the floor to the purged `seq + 1` only when nothing below it remains, so the floor never claims that a retained event is gone. `latest_available_seq` is the highest `seq` in `events`; both values are reported through the `/health` `retention` snapshot. The decision that a position below the floor is refused and that no offset is advanced silently is owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md) (Replay Contract, INV-20).
 
-The floor is enforced by both routes (`get_earliest_available_seq`, read in `replay_route.py` and `subscribe_route.py`). The two routes compare different values, because `since_seq` is an exclusive cursor:
+Both routes enforce the floor. The two routes compare different values, because `since_seq` is an exclusive cursor:
 
 | Route | Compared value | HTTP 410 `replay_position_expired` when |
 |---|---|---|
@@ -90,6 +91,8 @@ Boundary examples with `earliest_available_seq = 100`:
 | any request while the floor is `0` | no position is expired |
 
 Consequently the event at exactly the floor can be reached through `/subscribe` but not through `/replay`, whose smallest accepted cursor is the floor itself. A literal `since_seq=0` is accepted on `/replay` only while the floor is `0`; on `/subscribe` it starts at `seq` 1 (unless a resume position or `Last-Event-ID` applies) and is accepted only while the floor is at most 1.
+
+Open item: ADR-006 describes `since_seq=0` on `/replay` as the earliest retained event, which differs from the `/replay` behavior above once the floor is above `0`. The behavior above is what the route does today; it is not a confirmed contract, and which side changes is an unresolved design and implementation decision.
 
 A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
 

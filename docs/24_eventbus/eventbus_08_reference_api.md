@@ -1,5 +1,5 @@
 ---
-title: "Event Bus: Reference API"
+title: "EventBus: Reference API"
 area: eventbus
 class: Reference
 tags:
@@ -29,16 +29,16 @@ related:
   - eventbus_07_configuration-and-operations.md
 ---
 
-# Event Bus: Reference API
+# EventBus: Reference API
 
-Module-level reference for `scripts/eventbus/`. HTTP-level contracts (request/response shapes, status codes, authorization) are specified once in `eventbus_03_dlq_operations.md`, `eventbus_04_dlq_endpoint.md`, `eventbus_10_health_endpoint.md`, `eventbus_11_replay_endpoint.md` and `eventbus_12_ack_nack_endpoints.md`; this document does not restate them. The signature table below is generated from the source as a reference listing; the source and the contract documents above remain authoritative.
+Module-level reference for `scripts/eventbus/`. HTTP-level contracts (request and response shapes, status codes, authorization) are specified once in `eventbus_03_dlq_operations.md`, `eventbus_04_dlq_endpoint.md`, `eventbus_10_health_endpoint.md`, `eventbus_11_replay_endpoint.md`, and `eventbus_12_ack_nack_endpoints.md`; this document does not restate them. The class and function listing below is a generated reference of top-level symbols, not a statement of which symbols are a public contract; the source and the contract documents above remain authoritative. Under ADR-015 the listing is regenerated from the source and never hand-edited.
 
 ## Module Responsibilities
 
-- Route modules (`publish_route.py`, `subscribe_route.py`, `replay_route.py`, `ack_route.py`, `dlq_route.py`, `health_route.py`, `admin_route.py`) each own their routes: every route is registered once, by its route module's router, together with the role dependency that gates it, and `app.py` only includes the routers and owns startup and shutdown. Consumer routes additionally authorize the `(consumer_id, topic)` pair. Event, delivery and DLQ state changes are implemented in the repository modules (`event_repo.py`, `delivery_repo.py`, `dlq_repo.py`) and `dlq.py`.
-- `dlq.py` and `dlq_repo.py` own the DLQ lifecycle: the promotion paths commit `dlq_at` together with a `dlq_outbox` generation request, the outbox worker (`process_outbox`) fulfills those requests with retry bounded by `outbox_max_attempts`, `outbox_backoff_base_seconds`, and `outbox_backoff_max_seconds` and metered by `eventbus_dlq_outbox_generated_total`, `eventbus_dlq_outbox_attempt_failure_total`, and `eventbus_dlq_outbox_failed_total`, and `reconcile_missing_dlq_files` reports file/outbox divergences. `archive_dlq_record` is a helper with no service caller: no requeue or promotion path invokes it.
-- `broker.py` (`EventBroker`) is the in-memory live-delivery fan-out. It holds no durable state; SQLite is the replay source.
-- `config.py` (`EventBusConfig`) validates configuration at startup, including the unconditional loopback-only bind rule. Configuration semantics are in `eventbus_07_configuration-and-operations.md`.
+- The route modules each own their routes: every route is registered once, by its module's router, together with the role dependency that gates it, and the application module only includes the routers and owns startup and shutdown. Consumer routes additionally authorize the `(consumer_id, topic)` pair. Event, delivery, and DLQ state changes live in the repository modules and the DLQ module.
+- The DLQ modules own the DLQ lifecycle: the promotion paths commit the dead-letter marker together with an outbox generation request, and the outbox worker fulfills those requests with bounded retry. File and outbox divergences are reported by a reconciliation pass (see `eventbus_03_dlq_operations.md`).
+- The broker is the in-memory live-delivery fan-out. It holds no durable state; SQLite is the replay source.
+- The configuration module validates configuration at startup, including the unconditional loopback-only bind rule. Configuration semantics are in `eventbus_07_configuration-and-operations.md`.
 
 ## Module Class/Function Reference (auto-generated)
 

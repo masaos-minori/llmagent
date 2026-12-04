@@ -50,8 +50,7 @@ it on **every** NACK for that attempt:
   **no-op** (counters unchanged), so network/proxy retries do not double-count.
 - Advancing to a **new** attempt uses a **new** key → counted once.
 
-The server treats the key opaquely and passes it unchanged through to the
-repository. A NACK without a key is rejected with HTTP 400.
+The server treats the key opaquely. A NACK without a key is rejected with HTTP 400.
 
 | Condition | HTTP status |
 |---|---|
@@ -71,7 +70,7 @@ ACK state is per consumer; there is no event-level ACK column.
 | Initial ACK | 200 | Sets `consumer_delivery.acked` and advances the consumer offset |
 | Duplicate ACK | 200 (`already_acked: true`) | No new delivery state; the offset never moves backwards |
 | Initial NACK | 200 | Per-consumer failure count increases; the event is promoted to the DLQ under the ADR-006 INV-13 rule |
-| Duplicate NACK (same delivery attempt) | 200 | No-op: a NACK repeating the stored `consumer_last_nack_attempt` leaves counters unchanged |
+| Duplicate NACK (same delivery attempt) | 200 | No-op: a NACK repeating the stored attempt key leaves counters unchanged |
 | NACK followed by ACK | 200 | ACK succeeds because NACK does not set `acked`; the failure count keeps the value from the NACK |
 | ACK followed by NACK (same consumer) | 409 `event already acknowledged` | NACK rejected; counters unchanged |
 | Unknown event ID (ACK or NACK) | 404 | None |
@@ -80,7 +79,7 @@ ACK state is per consumer; there is no event-level ACK column.
 
 DLQ promotion on NACK is a database transaction that stamps `dlq_at` and writes the `dlq_outbox` row; the dead-letter artifact is generated later by the outbox worker, so a NACK never fails on a DLQ file write. Outbox generation failures are recorded on the outbox row and reported through `/health` (see `eventbus_03_dlq_operations.md`).
 
-**NACK idempotency key scope.** Deduplication keeps only the latest key: the single `consumer_delivery.consumer_last_nack_attempt` value per `(consumer_id, event_id)` is stored and compared. A NACK whose key differs from that stored value counts as a new attempt and replaces it, so the key sequence A, B, A increments the failure count three times: the second A is no longer remembered. A client must therefore send the key of its current attempt on every retry of that attempt and must not resend an older key.
+**NACK idempotency key scope.** Deduplication keeps only the latest key: a single attempt key per `(consumer_id, event_id)` is stored and compared. A NACK whose key differs from that stored value counts as a new attempt and replaces it, so the key sequence A, B, A increments the failure count three times: the second A is no longer remembered. A client must therefore send the key of its current attempt on every retry of that attempt and must not resend an older key.
 
 ## Keywords
 
