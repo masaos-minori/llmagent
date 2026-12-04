@@ -45,21 +45,22 @@ Evidence confirmed against current source (2026-12-03):
     identity, and no unavailable state.
   - Agent-side: `scripts/agent/audit_event_emitter.py` uses a local event shape and writes through
     `ctx.services_required.audit_logger` (lines 71, 73, 135, 139); `scripts/agent/tool_audit.py` writes
-    its own shapes and skips silently at lines 132, 171, 196, 322; at lines 252-258 the guard is the audit-logger
-    check, the mandatory path already raises `AuditUnavailableError` (line 254, fail-closed implemented) and only
-    the non-mandatory branch returns silently (line 258); `scripts/agent/tool_approval.py`
+    its own shapes and skips silently at the five guards, re-measured 2026-12-04: lines 133, 172, 197, 258, 329
+    returning at 134, 173, 198, 264, 330; the mandatory path already raises `AuditUnavailableError` (line 260, fail-closed implemented) and only
+    the non-mandatory branch returns silently (line 264); `scripts/agent/tool_approval.py`
     and `scripts/agent/tool_result_audit.py` write their own shapes; `scripts/agent/commands/cmd_memory.py`
     (`_emit_memory_audit`, skip at line 56) and `scripts/agent/commands/session_title.py` (line 77)
     write audit records through the audit logger.
-  - Direct JSON-Lines writers outside the audit module: `scripts/mcp_servers/file/write_service.py:146`
-    (`write_audit.log`), `scripts/mcp_servers/file/delete_service.py:121` (`delete_audit.log`),
+  - Direct JSON-Lines writers outside the audit module: `scripts/mcp_servers/file/write_service.py:134`
+    (`_write_audit_log()`, `write_audit.log`; re-measured 2026-12-04), `scripts/mcp_servers/file/delete_service.py:91`
+    (`_write_audit_log()`, `delete_audit.log`; re-measured 2026-12-04),
     `scripts/mcp_servers/shell/shell_service.py:411`, `scripts/mcp_servers/github/github_service_security.py:218`.
   - Best-effort wrappers that swallow audit failure: `scripts/mcp_servers/file/write_server.py:170`,
     `scripts/mcp_servers/file/delete_server.py:179`, `scripts/mcp_servers/git/git_server.py:192`.
   - `scripts/shared/logger.py` line 13 is the structured-log example named in the issue; the Agent's
     audit logger is built in `scripts/agent/factory.py::_build_audit_logger()` (line 78) from
     `ctx.cfg.obs.audit_log_file`, whose default is `/opt/llm/logs/audit.log`
-    (`scripts/agent/config_dataclasses.py:341`, `scripts/agent/config_builders.py:204-205`).
+    (`scripts/agent/config_dataclasses.py:364`, re-measured 2026-12-04, was 341; `scripts/agent/config_builders.py:204-205`).
   - Additional consumers not named by the issue but confirmed in the dependency scan:
     `scripts/agent/repository_gateway.py` (audit logger passed at `scripts/agent/factory.py:380`),
     `scripts/agent/services/mcp_tool_discovery.py`, `scripts/agent/shared/models.py` (the record shapes),
@@ -83,7 +84,7 @@ Evidence confirmed against current source (2026-12-03):
   incremented at lines 318-323), not from persisted state.
 - Test layer: `tests/conftest.py` has no audit fixture. 131 test files contain audit-related assertions
   (recomputed 2026-12-03 as test files containing both `audit` and `assert`; the recorded figure of 65 was a
-  narrower scan definition that cannot be reproduced from the retained evidence); the
+  narrower scan definition that cannot be reproduced from the retained evidence; re-measured 2026-12-04 as 133); the
   highest-impact consumers are listed in `## Tests`. `tests/tools/test_check_workitem_structure.py` pins
   the Plan filename pattern, so the filename form of this Plan is part of the test surface.
 - Scan evidence retained per seed in `/tmp/opencode/scans/cycle3/` (one report per consumer scan seed:
@@ -174,12 +175,12 @@ file may be treated as a modification target.
 | `scripts/agent/shared/models.py` | Modify: the approval, request, execution, and readiness record shapes are replaced by the contract shape | The shape cannot have a local copy; `ToolApprovalEvent` is a definition, not an exception | REQ-005, REQ-007; AC-5, AC-7 | `scripts/agent/shared/models.py` `ToolApprovalEvent` carries both `task_linkage` and `turn_id` | `tests/agent/test_audit_log_format.py` | Verified |
 | `scripts/agent/context.py` | Modify: the `audit_logger` service slot becomes the client slot | Consumers resolve the sink through this slot, so the unavailable state must be representable | REQ-001, REQ-002; AC-1, AC-2 | `scripts/agent/context.py` lines 361, 378, 388 hold `audit_logger: Logger` | `tests/agent/test_context.py` | Verified |
 | `scripts/agent/factory.py` | Modify: build the client instead of the audit logger, and pass it to the gateway | `_build_audit_logger()` is the current sink construction and is the only place the file path is used | REQ-001, REQ-002, REQ-013; AC-1, AC-2, AC-13 | `scripts/agent/factory.py` line 78 `_build_audit_logger()`, line 361 call, line 380 `RepositoryGateway(audit_logger=...)` | `tests/agent/test_agent_factory.py` | Verified |
-| `scripts/agent/config_dataclasses.py` | Modify: retire the `audit_log_file` field, which named a file path the store does not use | A persisted-store consumer must not carry a log-file path key | REQ-013; AC-13 | `scripts/agent/config_dataclasses.py:341` default `/opt/llm/logs/audit.log` | `tests/agent/test_config_dataclasses.py` | Verified |
+| `scripts/agent/config_dataclasses.py` | Modify: retire the `audit_log_file` field, which named a file path the store does not use | A persisted-store consumer must not carry a log-file path key | REQ-013; AC-13 | `scripts/agent/config_dataclasses.py:364` default `/opt/llm/logs/audit.log` (re-measured 2026-12-04, was 341) | `tests/agent/test_config_dataclasses.py` | Verified |
 | `scripts/agent/config_builders.py` | Modify: remove the `audit_log_file` builder entry | The builder reads the key that is retired; leaving it keeps a stale config surface | REQ-013; AC-13 | `scripts/agent/config_builders.py` lines 204-205 | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/shared/logger.py` | Modify: the structured-log example no longer names an audit log file as an audit sink | Audit records move to the store; the example is the path the issue names | REQ-013; AC-13 | `scripts/shared/logger.py:13` example writes `/opt/llm/logs/audit.log` | `tests/shared/test_logger.py` | Verified |
 | `scripts/agent/repository_gateway.py` | Modify: read the client through the service slot instead of an injected audit logger | It is a consumer that takes its own audit logger, contrary to the single-entry rule | REQ-001, REQ-005; AC-1, AC-5 | `scripts/agent/repository_gateway.py` `audit_logger` parameter and `self._audit_logger` | `tests/agent/test_repository_gateway.py` | Verified |
 | `scripts/agent/audit_event_emitter.py` | Modify: emit through the client; `task_id` stops receiving a turn ID | It writes a local event shape and the wrong field meaning, and single-source events must not carry `ts` | REQ-005, REQ-007, REQ-008; AC-5, AC-7, AC-8 | lines 71-73 and 135-139 write through `audit_logger`; lines 77 and 88 put `current_turn_id` in `task_id` | `tests/agent/test_audit_log_format.py` | Verified |
-| `scripts/agent/tool_audit.py` | Modify: the four remaining silent-skip branches become the explicit failure state, the non-mandatory branch at line 252 is aligned with it, and emission goes through the client | A skipped emission is indistinguishable from success | REQ-002, REQ-003, REQ-005; AC-2, AC-3, AC-5 | `scripts/agent/tool_audit.py` skips at lines 132, 171, 196, 322; line 252 raises `AuditUnavailableError` for the mandatory path and returns silently only for non-mandatory calls | `tests/agent/test_tool_audit.py` | Verified |
+| `scripts/agent/tool_audit.py` | Modify: the four remaining silent-skip branches become the explicit failure state, the non-mandatory branch is aligned with it, and emission goes through the client | A skipped emission is indistinguishable from success | REQ-002, REQ-003, REQ-005; AC-2, AC-3, AC-5 | `scripts/agent/tool_audit.py` skip guards re-measured 2026-12-04 at lines 133, 172, 197, 329 (four pure skips) and the mandatory-path guard at 258 with the non-mandatory silent return at 264; `AuditUnavailableError` raised at 260; the `return` statements sit at 134, 173, 198, 330 | `tests/agent/test_tool_audit.py` | Verified |
 | `scripts/agent/tool_approval.py` | Modify: the approval record shape is replaced by the contract shape and the client | It builds its own shape | REQ-005, REQ-006, REQ-014; AC-5, AC-6, AC-14 | `scripts/agent/tool_approval.py` audit emission | `tests/agent/test_tool_approval_preflight.py` | Verified |
 | `scripts/agent/tool_result_audit.py` | Modify: `record_tool_exec()` and `record_transport_failure()` write through the client | It is an emitter with its own shape and its own failure handling | REQ-001, REQ-003, REQ-005, REQ-009; AC-1, AC-3, AC-5, AC-9 | `scripts/agent/tool_result_audit.py` lines 24 and 49, called from `scripts/agent/tool_runner.py:45` | `tests/agent/test_tool_runner.py` | Verified |
 | `scripts/agent/orchestrator.py` | Modify: audit failure inside exception handling is reported, not swallowed | Exception handling currently hides audit failure | REQ-011, REQ-014; AC-11, AC-14 | `scripts/agent/orchestrator.py` audit write in `finally` blocks (lines 219, 229) | `tests/agent/test_orchestrator.py` | Verified |
@@ -223,7 +224,7 @@ file may be treated as a modification target.
 | `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | Modify: record the single entry point, the unavailable state, and the retired file-based Agent sink | The doc states that no event is issued when no audit logger is configured and names the silent return as current behavior | REQ-002, REQ-015; AC-2, AC-15 | lines 54 and 62 state the silent-return behavior; line 46 names `agent/tool_audit.py` as the audit writer | docs gate (`tools/run_validation_gates.py`) | Verified |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify: the three-layer audit table is replaced by the store model, the inventory outcome is recorded, and the per-server vocabulary note is resolved | The table describes per-server dedicated audit log writers, which the migration removes | REQ-004, REQ-001, REQ-005, REQ-006, REQ-015; AC-4, AC-1, AC-5, AC-6, AC-15 | lines 22-28 name the three layers and the four dedicated writers; line 60 records the cicd counted-failure decision | docs gate | Verified |
 | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Modify: the reading procedure becomes the store query; the file paths are retired | Every documented reading command reads `<log_dir>/*.log` files | REQ-013, REQ-015; AC-13, AC-15 | lines 15-49 name `<log_dir>/audit.log`, `github_audit.log`, `shell_audit.log`, `delete_audit.log` | docs gate | Verified |
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: update the audit entry `NC-004` when the consumers write through the client. Its approval half is recorded (2026-12-03); its remaining question, the canonical audit query interface, is owned by Plan `auditsql005`, so this Plan changes only the entry's evidence and the delegated reference, and MUST NOT close the entry | The entry records that the Agent still writes JSON-lines records and that no `audit.sqlite` code path exists | REQ-015; AC-15 | `NC-004` (Part 2, lines 406-423) cites `scripts/agent/factory.py` (`_build_audit_logger()`) in its Evidence field at governance line 413. `docs/00_index.md` maps this doc at line 87 as the inventory of unconfirmed claims and at line 173 as `MCP known bugs / inconsistencies` (Part 1, Area: MCP); `NC-004` is a Part 2 entry and records no Area, so the doc-level mapping is the basis for the change, and the entry stays open until Plan `auditsql005` decides the query interface. `SHARED-009` (line 294, Part 1, Area: Shared/DB) is the audit entry created by the 2026-12-03 approval and is not a target of this Plan | docs gate | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: update the audit entry `NC-004` when the consumers write through the client. Its approval half is recorded (2026-12-03); its remaining question, the canonical audit query interface, is owned by Plan `auditsql005`, so this Plan changes only the entry's evidence and the delegated reference, and MUST NOT close the entry | The entry records that the Agent still writes JSON-lines records and that no `audit.sqlite` code path exists | REQ-015; AC-15 | `NC-004` (Part 2, lines 406-423) cites `scripts/agent/factory.py` (`_build_audit_logger()`) in its Evidence field at governance line 413. `docs/00_index.md` maps this doc at line 87 as the inventory of unconfirmed claims and at line 174 as `MCP known bugs / inconsistencies` (Part 1, Area: MCP) (re-measured 2026-12-04; line 173 is the `mdq-mcp specifics` mapping); `NC-004` is a Part 2 entry and records no Area, so the doc-level mapping is the basis for the change, and the entry stays open until Plan `auditsql005` decides the query interface. `SHARED-009` (line 294, Part 1, Area: Shared/DB) is the audit entry created by the 2026-12-03 approval and is not a target of this Plan | docs gate | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified. Same
@@ -496,6 +497,9 @@ Operational state (inspected 2026-12-03):
   named failure (`tests/tools/test_check_workitem_structure.py`, 5 tests) does not reproduce and passes on its own,
   so the stale failure is not a baseline condition for this Plan; use the suite result at the time of the change
   as the red line, not the recorded 1 failed.
+- Target-directory baseline, measured 2026-12-04: `tests/agent/workflow/`, `tests/mcp_servers/`, `tests/shared/`
+  plus `tests/agent/test_tool_runner.py`, `tests/agent/test_dedup_audit_correlation.py`,
+  `tests/agent/test_mcp_call_recovery.py`, `tests/agent/test_tool_preparation.py`: 6424 passed, 2 skipped, 0 failed.
 
 Quality baseline (measured on the target files, 2026-12-03):
 - radon, re-measured 2026-12-03 on the target rows: B for `scripts/mcp_servers/health_response.py` (7.5),
