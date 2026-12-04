@@ -257,7 +257,7 @@ Define the budget categories, reduction order, protected content and fail-closed
 | 4 | Phase 4: reduction stages — rows 12 to 15 | In Progress | — | — | Procedures generated (20261204-102028) |
 | 5 | Phase 5: diagnostics — rows 16 to 22 | In Progress | — | — | Procedures generated (20261204-102028) |
 | 6 | Phase 6: tests — new modules plus the existing test files (target row 4 is executed in Phase 1) | Pending | — | — | |
-| 7 | Phase 7: governance closure, generated references, deployment hand-off — row 23 | In Progress | — | — | Deploy is the user's decision Procedures generated (20261204-102028) |
+| 7 | Phase 7: governance closure, generated references, deployment hand-off — row 23 | In Progress | — | — | Deploy is the user's decision; procedures generated (20261204-102028) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
