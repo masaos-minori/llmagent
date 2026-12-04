@@ -30,6 +30,7 @@ DONE_DIR = REPO / "implementations" / "done"
 if __package__ in (None, ""):
     sys.path.insert(0, str(REPO))
 
+from tools._atomic_write import atomic_write_text
 from tools._workitem_items_table import WorkItemsError, set_status, status_map
 from tools._workitem_status_table import (
     NOT_APPLICABLE_STATUS,
@@ -91,7 +92,7 @@ def main(argv: list[str]) -> int:
         text, _ = set_status(text, items, outcome, only_from="Pending")
     print(f"{'dry-run: would change' if dry else 'updated'}: {changed} row(s)")
     if not dry and changed:
-        plan.write_text(text, encoding="utf-8")
+        atomic_write_text(plan, text)
     return 0
 
 

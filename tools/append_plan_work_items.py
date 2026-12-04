@@ -43,6 +43,7 @@ from typing import TypedDict
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools._atomic_write import atomic_write_text
 from tools._workitem_fields import release_unit, release_units, source_plan
 from tools._workitem_items_table import WorkItemsError, add_rows
 from tools._workitem_markdown import find_heading, render_row, target_rows
@@ -293,7 +294,7 @@ def main() -> int:
     except WorkItemsError as exc:
         raise SystemExit(f"plan Work Items Created table: {exc}") from exc
     if added:
-        plan_path.write_text(new_text, encoding="utf-8")
+        atomic_write_text(plan_path, new_text)
     print(f"wrote {len(added)} Work Items Created rows")
     return 0
 
