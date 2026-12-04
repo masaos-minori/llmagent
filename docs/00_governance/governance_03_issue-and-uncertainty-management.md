@@ -251,26 +251,6 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** The maintainer confirms the numeric values registered as NC-006 to NC-010 and writes them into the owning configuration files; the copies must then equal the owner, and this entry is removed once the values are confirmed.
 - **Resolution Target:** the numeric thresholds are confirmed and recorded in the owning configuration file for each store
 
-#### SHARED-007
-
-- **ID:** SHARED-007
-- **Title:** The failure contract when mandatory input exceeds the context budget is not defined
-- **Status**: open
-- **Severity:** Medium
-- **Area:** Shared/DB
-- **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Owner:** Repository owner
-- **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
-- **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** The Agent Memory and context-budget specifications leave the failure behavior undefined when mandatory Repository Context and other mandatory input exceed the context limit.
-- **Current Description:** The documents state that mandatory canonical Repository Context is never silently removed.
-- **Observed Implementation:** No overflow failure behavior is defined or implemented.
-- **Impact:** A turn whose mandatory input exceeds the limit has no specified outcome.
-- **Recommended Action:** Maintainer decides the failure contract and the specifications are updated; then this entry is removed.
-- **Resolution Target:** the failure contract is approved, documented, and tested
-
 #### SHARED-008
 
 - **ID:** SHARED-008
