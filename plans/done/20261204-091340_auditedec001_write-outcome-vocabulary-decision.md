@@ -31,14 +31,14 @@ Edit only the Plan `auditsql004` document: close its four Unknowns with the appr
 - `REQ-002`: Record the membership decision on `UNK-02`: each of the five candidate labels answered out, no outcome added, `NO_AUTO_RETRY_OUTCOMES` unchanged, `applied_postcondition_failed` answered separately as not a member.
 - `REQ-003`: Record the state decision on `UNK-03`: no `aborted` member and no persisted schema change, so `rules/persisted-schema-change.md` does not apply; a refused dispatch reuses the existing terminal state `failed`, confirmed by the owner on 2026-12-04 on the strength of the repository evidence (see Design and `UNK-01`).
 - `REQ-004`: Record the storage decision on `UNK-04`: the outcome lives only in the audit event, with no `tool_call_state` state or field and no outcome-to-state mapping.
-- `REQ-005`: Update the dependent rows and sections of Plan `auditsql004` (Freeze status note, rows whose Validation Status is `Needs confirmation`, Phase notes "Blocked by UNK-xx", the Execution Status blocker entries) to match the decisions, without reordering the Implementation Target Files table.
+- `REQ-005`: Update the dependent rows and sections of Plan `auditsql004` (Freeze status note, rows whose Validation Status is `Needs confirmation`, Phase notes "Blocked by UNK-xx", the Execution Status blocker entries) to match the decisions, and correct the stale transport-field claim (row 186 `scripts/mcp_servers/dispatch.py`, the Phase 5 and Blocker Log entries that wait for the open transport issue), without reordering the Implementation Target Files table.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | Modify: close `UNK-01` to `UNK-04` with the approved decisions, set the dependent rows to `Verified`, narrow the `scripts/shared/write_outcome.py`, `scripts/agent/workflow/models.py`, `scripts/db/schema_sql.py`, `scripts/shared/mcp_call_state_contract.py`, and `docs/41_db/db_02_architecture_and_schema-schema-reference.md` row descriptions to the decisions, and update the Freeze status note and the blocked Execution Status rows | The Plan is the owning entry for the decision record (`rules/coding.md` Explicit sign-off gates), and its rows still describe options the decisions removed | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5 | The Plan has `UNK-01` to `UNK-04` at lines 322-325 as `True`, a Draft Freeze status at line 163, and rows with `Needs confirmation` at lines 175, 177, 178, 184, and 202 (checked in Step 3) | `tools/check_workitem_structure.py` (structure check of the edited Plan) | Verified |
+| `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | Modify: close `UNK-01` to `UNK-04` with the approved decisions, set the dependent rows to `Verified`, narrow the `scripts/shared/write_outcome.py`, `scripts/agent/workflow/models.py`, `scripts/db/schema_sql.py`, `scripts/shared/mcp_call_state_contract.py`, and `docs/41_db/db_02_architecture_and_schema-schema-reference.md` row descriptions to the decisions, and update the Freeze status note and the blocked Execution Status rows | The Plan is the owning entry for the decision record (`rules/coding.md` Explicit sign-off gates), and its rows still describe options the decisions removed | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5 | The Plan has `UNK-01` to `UNK-04` at lines 322-325 as `True`, a Draft Freeze status at line 163, and rows with `Needs confirmation` at lines 175, 177, 178, 184, 186, and 202 (checked in Step 3; row 186 is blocked by a stale transport-field claim, not by `UNK-01` to `UNK-04`, see Assumptions) | `tools/check_workitem_structure.py` (structure check of the edited Plan) | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -62,7 +62,7 @@ Edit only the Plan `auditsql004` document: close its four Unknowns with the appr
 - AC-2 (REQ-002): `UNK-02` reads `False` and lists each of the five candidate labels as out, with `applied_postcondition_failed` answered separately.
 - AC-3 (REQ-003): `UNK-03` reads `False`, states that no CHECK member is added and `rules/persisted-schema-change.md` does not apply, and names `failed` as the reused state with the owner confirmation of 2026-12-04 cited.
 - AC-4 (REQ-004): `UNK-04` reads `False` and states the audit-event-only storage; the mapping row no longer extends the state mapping with outcomes.
-- AC-5 (REQ-005): no row of Plan `auditsql004` stays `Needs confirmation` because of `UNK-01` to `UNK-04`, the Implementation Target Files row order is unchanged, and `uv run python tools/check_workitem_structure.py --file plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` reports no new finding.
+- AC-5 (REQ-005): no row of Plan `auditsql004` stays `Needs confirmation` because of `UNK-01` to `UNK-04` or the stale transport-field claim, the Implementation Target Files row order is unchanged, and `uv run python tools/check_workitem_structure.py --file plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` reports no new finding.
 
 ## Tests
 - No code tests (documentation-only Plan). `REQ-001` to `REQ-005` are validated by `tools/check_workitem_structure.py`, `tools/finalize_plan.py` style checks of Plan `auditsql004`, and a read-back of the edited rows.
@@ -75,6 +75,7 @@ N/A: this Plan edits only a Plan document. The product docs that quote the old s
 - The 2026-12-04 session statement of the repository owner is the maintainer statement that `rules/coding.md` Explicit sign-off gates requires; the decider is not named, as in ADR-018's Approval Record.
 - "No new member" for `UNK-03` means no persisted CHECK member; the reused existing state is `failed`, confirmed by the owner on 2026-12-04 (see `UNK-01` below).
 - The persisted databases hold no value equal to the hyphenated outcome (carried from Plan `auditsql004` Assumptions), so the rename needs no data migration.
+- Step 3a finding (plan-to-implementation-procedure, 2026-12-04): Plan `auditsql004` row `scripts/mcp_servers/dispatch.py` says `CallToolResponse` has no write-outcome field and waits for the open transport issue, but the field already exists (`scripts/mcp_servers/models.py` line 85, set at `scripts/mcp_servers/dispatch.py` lines 257, 476, and 562; landed by commit `491371c1b`). That row's `Needs confirmation` is stale and its Phase 5 and Blocker Log entries are corrected in the same edit pass; the correction needs no owner decision.
 - This Plan's single target is an in-repository Plan document; it is Path A (1 file, no interface, no schema change).
 
 ## Unknowns
@@ -96,7 +97,7 @@ N/A: this Plan edits only a Plan document. The product docs that quote the old s
 
 ## Implementation steps
 1. **Phase 1: Record the decisions on Plan `auditsql004`**
-   - [ ] Close `UNK-01` to `UNK-04` in the Unknowns table with the approval cited, cite the owner confirmation of the `failed` reuse (2026-12-04), and update the Freeze status note, the Assumptions bullet about the spelling, the rows with `Needs confirmation`, the phase notes "Blocked by UNK-xx", and the Execution Status blocker entries in `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
+   - [ ] Close `UNK-01` to `UNK-04` in the Unknowns table with the approval cited, cite the owner confirmation of the `failed` reuse (2026-12-04), and update the Freeze status note, the Assumptions bullet about the spelling, the rows with `Needs confirmation`, the phase notes "Blocked by UNK-xx", and the Execution Status blocker entries, and correct the stale transport-field claim (row 186, Phase 5 note, Blocker Log row 5) in `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
 
 ### Release units
 N/A: no release unit
@@ -118,7 +119,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Record the decisions on Plan `auditsql004` | Pending | — | — | |
+| 1 | Phase 1: Record the decisions on Plan `auditsql004` | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -128,7 +129,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261204-093314_01_plans_20261203-094337_auditsql004_audit-intent-before-dispatch.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -137,7 +138,7 @@ N/A: no release unit
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261204-091340
-- **Evidence revision**: 85e9d8d9bf1006b2cf3e27b0f1d4fbcbbf00ccd8
+- **Evidence revision**: 4db99c48d4ba08b96c57cef10eff28902ef1fde5
 - **Related target files**: `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md`
 
 ### Requirement Traceability
@@ -148,3 +149,5 @@ N/A: no release unit
 | REQ-003 | Required Changes (state decision); `scripts/agent/workflow/models.py` lines 24-34, `scripts/agent/tool_runner.py` line 121 | `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | 1 | AC-3 | `tools/check_workitem_structure.py`; read-back of `UNK-03` | Derived from confirmed evidence |
 | REQ-004 | Required Changes (storage decision); `scripts/shared/mcp_call_state_contract.py` maps ledger statuses only | `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | 1 | AC-4 | `tools/check_workitem_structure.py`; read-back of `UNK-04` | Confirmed by repository evidence |
 | REQ-005 | Required Changes (update Unknowns and dependent rows); Plan `auditsql004` Freeze status note | `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | 1 | AC-5 | `rg -n "Needs confirmation"` on Plan `auditsql004`; structure check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261204-093314 -->

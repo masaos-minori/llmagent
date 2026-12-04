@@ -30,8 +30,8 @@ Edit only the Plan `auditsql003` document: close `UNK-02` with the approval cite
 ## Requirements
 - `REQ-001`: Record the policy decision on `UNK-02` of Plan `auditsql003` with date, decider, and reference: mandatory audit evidence under the fail-closed policy; `write_service` cannot report success on a failed append and reports `applied_audit_failed`; the decision sits inside ADR-018 INV-04 and INV-06.
 - `REQ-002`: State the classification of the dedicated file: audit evidence written through the single client to `audit.sqlite`; it is not non-evidence observability, so no second destination exists (INV-06). Record the open `NC-004` as unchanged (query interface owned by Plan `auditsql005`).
-- `REQ-003`: Update the dependent text of Plan `auditsql003` to match: the Freeze status note, the Scope and Assumptions lines that name `UNK-02` as open, the "gated on UNK-02" notes of Phase 2 and Unit A, the Execution Status row note, the Blocker Log entry (resolved with date), and the stale path `issues/20261130-093457_filemcp005_audit-docs-write-policy.md` (archived), without reordering the Implementation Target Files table.
-- `REQ-004`: Record in the `write_service.py` row and its validation line of Plan `auditsql003` that a new failed-append test (append failure returns `applied_audit_failed`, success is never reported) is required in `tests/mcp_servers/file/test_file_server_audit_records.py`, and that the existing delete tests stay green.
+- `REQ-003`: Update the dependent text of Plan `auditsql003` to match: the Freeze status note, the Assumptions bullet and the Risks bullet that name `UNK-02` as open (the Scope names no `UNK-02`), the "gated on UNK-02" notes of Phase 2 and Unit A, the Execution Status row note, the Blocker Log entry (resolved with date), and the stale path `issues/20261130-093457_filemcp005_audit-docs-write-policy.md` (archived), without reordering the Implementation Target Files table.
+- `REQ-004`: Record in the `Related Tests` cell of the `write_service.py` row and the `MCP consumers` line of the Validation plan of Plan `auditsql003` that a new failed-append test (append failure returns `applied_audit_failed`, success is never reported) is required in `tests/mcp_servers/file/test_file_server_audit_records.py`, and that the existing delete tests stay green.
 - `REQ-005`: Record the health and readiness impact: a dedicated-file failure is a failure of the single client path, so it is reported through the audit availability field owned by `UNK-05` of Plan `auditsql003`; the field name stays that Unknown's decision.
 
 ## Implementation Target Files
@@ -39,7 +39,7 @@ Edit only the Plan `auditsql003` document: close `UNK-02` with the approval cite
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `plans/20261203-092459_auditsql003_audit-emission-migration.md` | Modify: close `UNK-02` with the approved decision, remove the `UNK-02` blocker from the Freeze status note, Scope, Assumptions, Phase 2, Unit A, Execution Status and Blocker Log, correct the archived policy-issue path, and add the failed-append test requirement to the `write_service.py` row and validation line | The Plan is the owning entry for the decision record (`rules/coding.md` Explicit sign-off gates) and still names the decision as open | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5 | The Plan has `UNK-02` at line 367 as `True`, a Draft Freeze status at line 156, "gated on UNK-02" at lines 546, 610 and 665, and an open Blocker Log entry at line 678 (checked in Step 3) | `tools/check_workitem_structure.py` (structure check of the edited Plan) | Verified |
+| `plans/20261203-092459_auditsql003_audit-emission-migration.md` | Modify: close `UNK-02` with the approved decision, remove the `UNK-02` blocker from the Freeze status note, Assumptions, Risks, Phase 2, Unit A, Execution Status and Blocker Log, correct the archived policy-issue path, and add the failed-append test requirement to the `write_service.py` row's `Related Tests` cell and the Validation plan | The Plan is the owning entry for the decision record (`rules/coding.md` Explicit sign-off gates) and still names the decision as open | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5 | The Plan has `UNK-02` at line 371 as `True`, a Draft Freeze status at line 157, "gated on UNK-02" at lines 553, 618 and 673, an Assumptions bullet at lines 358-362 and a Risks bullet at lines 660-661 that name the decision as open, and an open Blocker Log entry at line 686 (re-measured 2026-12-04 after the READ-tool additions of the same day, checked in Step 3a of plan-to-implementation-procedure) | `tools/check_workitem_structure.py` (structure check of the edited Plan) | Verified |
 
 ## Reference Files
 | File Path | Why It Must Be Read | Related Target File or Requirement |
@@ -53,13 +53,13 @@ Edit only the Plan `auditsql003` document: close `UNK-02` with the approval cite
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Per-server decisions of 2026-11-27 apply to the legacy path and are superseded for a client consumer | REQ-003 |
 | `tests/mcp_servers/file/test_file_server_audit_records.py` | Existing dedicated-file tests; gains the failed-append test | REQ-004 |
 | `tests/mcp_servers/file/test_delete_service.py` | Existing delete tests that must stay green | REQ-004 |
-| `plans/20261204-091340_auditedec001_write-outcome-vocabulary-decision.md` | Precedent for recording an owner decision on the owning Plan | REQ-001 |
+| `plans/done/20261204-091340_auditedec001_write-outcome-vocabulary-decision.md` | Precedent for recording an owner decision on the owning Plan | REQ-001 |
 
 ## Acceptance Criteria
 - AC-1 (REQ-001): `UNK-02` of Plan `auditsql003` reads `False`, cites the 2026-12-04 approval, and states that `write_service` cannot report success on a failed append and reports `applied_audit_failed`.
 - AC-2 (REQ-002): The decision text classifies the dedicated file as audit evidence consistent with INV-06, and `NC-004` is stated as still open for the query interface.
 - AC-3 (REQ-003): No text of Plan `auditsql003` names `UNK-02` as open or gates a phase on it, the Blocker Log entry is resolved with the date, the Implementation Target Files row order is unchanged, and the archived policy-issue path is corrected.
-- AC-4 (REQ-004): The `write_service.py` row or its validation line names the new failed-append test and the delete tests that stay green.
+- AC-4 (REQ-004): The `Related Tests` cell of the `write_service.py` row or the Validation plan names the new failed-append test and the delete tests that stay green.
 - AC-5 (REQ-005): The health and readiness impact is recorded and points to `UNK-05` for the field name; `uv run python tools/check_workitem_structure.py --file plans/20261203-092459_auditsql003_audit-emission-migration.md` reports no new finding.
 
 ## Tests
@@ -93,7 +93,7 @@ N/A: this Plan edits only a Plan document. The audit docs that describe the dedi
 
 ## Implementation steps
 1. **Phase 1: Record the decision on Plan `auditsql003`**
-   - [ ] Close `UNK-02` in the Unknowns table with the approval cited, remove the `UNK-02` blocker from the Freeze status note, Scope, Assumptions, Phase 2 and Unit A text, the Execution Status note, and the Blocker Log, correct the archived policy-issue path, and add the failed-append test requirement and the health-impact pointer to `UNK-05` in `plans/20261203-092459_auditsql003_audit-emission-migration.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
+   - [ ] Close `UNK-02` in the Unknowns table with the approval cited, remove the `UNK-02` blocker from the Freeze status note, Assumptions, Risks, Phase 2 and Unit A text, the Execution Status note, and the Blocker Log, correct the archived policy-issue path, and add the failed-append test requirement and the health-impact pointer to `UNK-05` in `plans/20261203-092459_auditsql003_audit-emission-migration.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
 
 ### Release units
 N/A: no release unit
@@ -115,7 +115,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Record the decision on Plan `auditsql003` | Pending | — | — | |
+| 1 | Phase 1: Record the decision on Plan `auditsql003` | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -125,7 +125,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261204-093626_01_plans_20261203-092459_auditsql003_audit-emission-migration.md.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +145,5 @@ N/A: no release unit
 | REQ-003 | Required Changes (update the `UNK-02` row); Plan `auditsql003` Freeze status note | `plans/20261203-092459_auditsql003_audit-emission-migration.md` | 1 | AC-3 | `rg -n "UNK-02"` on Plan `auditsql003`; structure check | Explicit in issue |
 | REQ-004 | Testing Expectations (a mandatory classification requires a failed-append test) | `plans/20261203-092459_auditsql003_audit-emission-migration.md` | 1 | AC-4 | `tools/check_workitem_structure.py`; read-back of the `write_service.py` row | Explicit in issue |
 | REQ-005 | Required Changes (health and readiness impact); `UNK-05` of Plan `auditsql003` | `plans/20261203-092459_auditsql003_audit-emission-migration.md` | 1 | AC-5 | `tools/check_workitem_structure.py`; read-back of the health line | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261204-093626 -->
