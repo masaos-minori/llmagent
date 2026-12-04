@@ -143,10 +143,10 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrchk020 mandatoriness registry posture re-verification
 - **Target:** `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md`
-- **Related:** AAL-019, `registry/component_mandatoriness.yaml`
+- **Related:** ADR-004 Approval Record (RAG derived-index classification, approved 2026-12-04), `registry/component_mandatoriness.yaml`
 - **Summary:** All 10 registry entries carry `failure_category: safety-integrity`, while ADR-004 Decision Group 2 item 7 lists unavailability of an MCP server among availability failures; whether the field should follow item 7 has no recorded decision.
 - **Current Description:** ADR-004 Decision Group 7 records the repository owner instruction of 2026-11-10 (option B) that every registry component is classified `required`, and the registry rationale cites it; item 10's criteria decide only a non-mandatory classification (item 12 forbids assuming one). The `failure_category` values were not part of that instruction.
-- **Observed Implementation:** every server is classified `required` with `startup_consequence: abort_startup` and `failure_category: safety-integrity`; the startup outcome is abort either way (item 8), so the field affects classification wording, not behavior. Item 7's own classification of RAG derived-index results awaits approval as AAL-019.
+- **Observed Implementation:** every server is classified `required` with `startup_consequence: abort_startup` and `failure_category: safety-integrity`; the startup outcome is abort either way (item 8), so the field affects classification wording, not behavior. Item 7's own classification of RAG derived-index results was approved on 2026-12-04 (ADR-004 Approval Record).
 - **Impact:** the category of an MCP server's unavailability may be read two ways (safety/integrity versus availability) with no recorded decision; no startup behavior depends on it.
 - **Recommended Action:** the maintainer states whether `failure_category` stays uniform `safety-integrity` or follows ADR-004 Group 2 item 7 (`docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md:73`); recorded pending that decision, no value changes here and no approval is written.
 - **Resolution Target:** maintainer decision on `failure_category` recorded in the registry via an approved change
@@ -589,51 +589,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Active Items
 
-#### AAL-003
-
-- **ID:** AAL-003
-- **ADR:** ADR-004
-- **Decision:** INV-14 verification text citing the startup-abort and registry tests
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** INV-14 verification text
-
-#### AAL-004
-
-- **ID:** AAL-004
-- **ADR:** ADR-005
-- **Decision:** Decision 10 remediation, Decision 11 helper sentence, startup-check bullet reword
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decisions 10 and 11, Fail-Open or Degraded Conditions
-
-#### AAL-005
-
-- **ID:** AAL-005
-- **ADR:** ADR-005
-- **Decision:** Decision 8 and the `rebuild_fts()` note reference ADR-009
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision 8, Implementation Notes
-
-#### AAL-010
-
-- **ID:** AAL-010
-- **ADR:** ADR-008
-- **Decision:** `dlq_outbox` named among the `eventbus.sqlite` contents
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 4
-
-#### AAL-011
-
-- **ID:** AAL-011
-- **ADR:** ADR-008
-- **Decision:** `rag-pipeline-mcp` appended to the Target components
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Target components
-
 #### AAL-014
 
 - **ID:** AAL-014
@@ -651,24 +606,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail 9
-
-#### AAL-019
-
-- **ID:** AAL-019
-- **ADR:** ADR-004
-- **Decision:** RAG derived-index results classified as availability failures
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Group 2 item 7
-
-#### AAL-020
-
-- **ID:** AAL-020
-- **ADR:** ADR-005
-- **Decision:** The startup classification of the consistency check results is owned by ADR-004
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Fail-Open or Degraded Conditions
 
 #### AAL-021
 
@@ -696,15 +633,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #17
-
-#### AAL-028
-
-- **ID:** AAL-028
-- **ADR:** ADR-008
-- **Decision:** INV-04 names the dlq_outbox durable promotion record
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** INV-04
 
 ## Resolution Rules
 
