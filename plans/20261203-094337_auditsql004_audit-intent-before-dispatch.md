@@ -78,17 +78,22 @@ Verified against current source (2026-12-03, revision `2846ba7e21e04e9a678c79f49
   `scripts/agent/tool_runner.py` line 172; `_HEADER_MODES` is at line 26 of
   `scripts/mcp_servers/execution_context.py`.
 - `scripts/mcp_servers/models.py` `CallToolResponse` (line 62, re-measured 2026-12-04) has `result`, `is_error`, `dedup_state`,
-  `execution_mode`, `side_effect_applied` and no write-outcome field, so `applied_audit_failed` cannot reach the
-  Agent. The issue that adds the field is still open in `issues/`.
+  `execution_mode`, `side_effect_applied` and the write-outcome field at line 85, so `applied_audit_failed` reaches
+  the Agent. The issue's claim that the model has no write-outcome field, and the earlier statement that the issue
+  adding it was still open in `issues/`, are corrected: the field landed in `491371c1b` and
+  `issues/20261130-093455_filemcp003_applied-audit-failed-outcome.md` is archived in `issues/done/`.
 - The Agent's pre-dispatch audit today is `audit_approval` in `scripts/agent/tool_audit.py` (event name
   `audit_approval`), which is a best-effort silent skip for operation types outside `_MANDATORY_AUDIT_OP_TYPES`
-  (line 249); it is an approval record, not a committed intent. `AuditUnavailableError` is raised only for the
-  mandatory path (lines 254, 261).
+  (the set at line 37, the `mandatory` decision at line 254, re-measured 2026-12-04; the recorded line 249 is
+  superseded); it is an approval record, not a committed intent. `AuditUnavailableError` is raised only for the
+  mandatory path (re-measured 2026-12-04: raises at 260, 267, 273, 280; the recorded pair 254 and 261 is
+  superseded).
 
 Correction to the issue's claims:
 - The spelling change touches the definition, one test assertion
   (`tests/shared/test_write_outcome.py` line 25; the earlier record said line 23, re-measured 2026-12-04), and the docs that quote the hyphenated value
-  (`docs/22_mcp/mcp_04_05_git.md` lines 127 and 131). Git protection tests read the value through the constant
+  (`docs/22_mcp/mcp_04_05_git.md` lines 127 and 131, confirmed at HEAD 2026-12-04). Git protection tests read the value
+  through the constant
   (`tests/mcp_servers/git/test_git_write_postconditions.py` lines 41 and 109), so a value-only rename does not
   change them; they are reference files, not modification targets.
 - There is no `aborted` state in the persisted vocabulary, so the issue's "move to a terminal `aborted` state"
@@ -164,11 +169,14 @@ which defers naming to this issue.
   yet decided.
 
 ## Implementation Target Files
-**Freeze status**: Draft. `UNK-01`–`UNK-04` are closed by the owner decisions recorded on 2026-12-04 (see
-the Unknowns table); the dependent rows are `Verified`. The status stays `Draft` until `issue-to-plan`
-Step 8 re-validates the Implementation Target Files table — this recording procedure does not freeze it
-(`rules/workflow-lifecycle.md` Implementation Target Files Validation, Plan Freeze). ADR-018's approval of
-2026-12-03 did not cover these decisions; the decisions themselves are now recorded here.
+**Freeze status**: Frozen (2026-12-04, `issue-to-plan` Step 8). `UNK-01`–`UNK-04` are closed by the owner
+decisions recorded on 2026-12-04 (see the Unknowns table); all 29 rows are `Verified`, no path appears in both
+`Implementation Target Files` and `Reference Files`, and every row is a file path. Stale citations were
+re-measured at HEAD `dab39ffe8b2adf93ba039eaf952b56f08977d717` and the Evidence revision line re-recorded.
+Pre-freeze checks (`check_workitem_structure.py --file`, `check_plan_citations.py`,
+`check_plan_target_overlaps.py`) pass; target-row order matches the step sequence. The seven paths shared with
+Plan `auditsql003` are judged a sequencing dependency (see `Assumptions`), not a conflict, so this section is
+validated.
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -300,6 +308,15 @@ glob patterns, components, file groups, or vague phrases.
   REQ-001, REQ-002, REQ-003, REQ-005, REQ-006, REQ-012 drive them. No new doc file is created.
 
 ## Assumptions
+- Step 8b overlap judgment (2026-12-04): the seven paths shared with Plan `auditsql003`
+  (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`,
+  `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `scripts/agent/tool_result_audit.py`,
+  `scripts/mcp_servers/dispatch.py`, `tests/agent/test_dedup_audit_correlation.py`,
+  `tests/agent/test_tool_runner.py`, `tests/mcp_servers/test_mcp_dispatch.py`) are a sequencing dependency, not a
+  conflict: this Plan decides the intent-before-dispatch gate and the vocabulary, and Plan `auditsql003` applies
+  the decided vocabulary at the emission sites and moves the assertions that name a field as a unit. The designs
+  assign different responsibilities to the same files, so no row contradicts the other Plan. Recorded as the
+  `Depends on` bullet in `Scope`.
 - The intent event is committed through the single client entry point defined by the contract plan; this Plan does
   not define a second record path or a second failure behavior.
 - The logical call id already stored as `tool_call_state.idempotency_key` is the operation id, so the join needs no
@@ -312,7 +329,7 @@ glob patterns, components, file groups, or vague phrases.
 - The persisted databases hold no value equal to the hyphenated outcome today: `tool_call_state.state` accepts only
   its CHECK vocabulary and the dedup ledger stores acquisition states, so a value-only rename needs no data migration.
   `workflow.sqlite` is not held by any process at the time of inspection.
-- The gate tests pass (38 as recorded 2026-12-03; re-measured 2026-12-04 as `tests/tools/` 3183 passed, 0 failed, the recorded 38 cannot be reproduced as a standalone figure); the module-size gate is 32768 B after commit `8488752c6` (2026-12-03);
+- The gate tests pass (38 as recorded 2026-12-03; re-measured 2026-12-04 at HEAD as `tests/tools/` 3220 passed, 0 failed, which supersedes the earlier re-measurement of 3183 and the recorded 38 that cannot be reproduced as a standalone figure); the module-size gate is 32768 B after commit `8488752c6` (2026-12-03);
   `scripts/agent/tool_runner.py` has 8203 B of headroom (file 24565 B, re-measured 2026-12-04),
   which is the tightest target.
 - ADR-018 is `Accepted` (maintainer approval recorded 2026-12-03), so the process-boundary facts this Plan
@@ -366,7 +383,7 @@ separate scope-of-record.
 | `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md` | Modify | Low (the operational correlation reference) | 5 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` | Modify | Low (one doc) | 3 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | Modify | Low (one doc, line 78 restated) | 6 | High (100% single author) | not applicable (rsynced) |
-| `docs/22_mcp/mcp_04_05_git.md` | Modify | Low (one doc, lines 125 and 129 quote the value under decision) | 4 | High (100% single author) | not applicable (rsynced) |
+| `docs/22_mcp/mcp_04_05_git.md` | Modify | Low (one doc, lines 127 and 131 quote the value under decision; re-measured 2026-12-04, was 125 and 129) | 4 | High (100% single author) | not applicable (rsynced) |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Modify | Medium (owns the two-store contract the plan must not blur) | 4 | High (100% single author) | not applicable (rsynced) |
 | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | Modify | Medium (the schema reference the fingerprint rule is read from) | 11 | High (100% single author) | not applicable (rsynced) |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify | Medium (read by the docs consistency gate for stale claims and NC markers; shared row with the emission plan) | 40 | High (100% single author) | not applicable (rsynced) |
@@ -444,26 +461,28 @@ today, so the decided spelling needs no data migration, only the rename at the s
 Quality baseline (measured on the target files, 2026-12-03):
 - radon average complexity: `scripts/shared/write_outcome.py` A (5.0), `scripts/agent/tool_runner.py` A (4.389),
   `scripts/agent/tool_preparation.py` A (4.364), `scripts/agent/mcp_call_recovery.py` A (4.3), `scripts/mcp_servers/dispatch.py`
-  A (4.375), `scripts/mcp_servers/cicd/cicd_models.py` A (4.32), `scripts/mcp_servers/dedup_gate.py` A (2.857),
+  A (4.235, re-measured 2026-12-04, was 4.375), `scripts/mcp_servers/cicd/cicd_models.py` A (4.32), `scripts/mcp_servers/dedup_gate.py` A (2.857),
   `scripts/shared/mcp_call_state_contract.py` A (3.0), `scripts/agent/workflow/tool_call_state_ops.py` A (2.636);
   `scripts/shared/mcp_dedup_schema.py` has no functions. No F or D grade.
 - vulture at 80% confidence: no finding on a target file. At 60% confidence the findings are existing unused names
-  (`scripts/agent/mcp_call_recovery.py:163 reconcile`, `scripts/agent/tool_runner.py:532 execute_all_tool_calls`),
-  none created by this Plan.
+  (`scripts/agent/mcp_call_recovery.py:163 reconcile`, `scripts/agent/tool_runner.py:540 execute_all_tool_calls`,
+  re-measured 2026-12-04, was 532), none created by this Plan.
 - bandit on the target files: no new finding; the only report is the existing `nosec B608` annotation at
   `scripts/agent/workflow/tool_call_state_ops.py:145`, which the tester confirms is not a failed test.
 - vulture at 80% confidence, re-measured 2026-12-03: 10 findings on the target rows, all pre-existing unused
   function parameters — `scripts/agent/workflow/workflow_engine.py` (6, tracer stub `key`/`value`/`args` at lines
   52, 62, 72, 84), `scripts/shared/mcp_call_state_contract.py:105` (`tool_name`, `call_key`, `snapshot`), and
-  `scripts/mcp_servers/dedup_gate.py:172 'config'`. Including the reference row `scripts/mcp_servers/models.py`
+  `scripts/mcp_servers/dedup_gate.py:178 'config'` (re-measured 2026-12-04, was 172). Including the reference row `scripts/mcp_servers/models.py`
   (10 `cls` findings in protocol method signatures, not a target row) the cited files total 20. The recorded claim
-  of "no finding on a target file" is superseded by this measurement. At 60% confidence the existing unused names
-  include `scripts/agent/mcp_call_recovery.py:163 unused method 'reconcile'` and
-  `scripts/agent/tool_runner.py:532 unused function 'execute_all_tool_calls'`, none created by this Plan.
-- Module size: gate 32768 B after commit `8488752c6` (2026-12-03). Headroom, re-measured 2026-12-03:
-  `scripts/agent/tool_runner.py` 8781 B, `scripts/shared/write_outcome.py` 30289 B,
-  `scripts/agent/workflow/models.py` 29379 B, `scripts/mcp_servers/dispatch.py` 12930 B,
-  `scripts/shared/mcp_dedup_ledger.py` 17100 B, `scripts/mcp_servers/dedup_gate.py` 19064 B,
+  of "no finding on a target file" is superseded by this measurement. The 10-finding figure is a per-file
+  measurement; a project-wide run at 80% confidence reports 11 findings, none on the target rows. At 60%
+  confidence the existing unused names include `scripts/agent/mcp_call_recovery.py:163 unused method 'reconcile'`
+  and `scripts/agent/tool_runner.py:540 unused function 'execute_all_tool_calls'` (re-measured 2026-12-04, was
+  532), none created by this Plan.
+- Module size: gate 32768 B after commit `8488752c6` (2026-12-03). Headroom, re-measured 2026-12-04 at HEAD:
+  `scripts/agent/tool_runner.py` 8203 B (was 8781 B), `scripts/shared/write_outcome.py` 30289 B,
+  `scripts/agent/workflow/models.py` 29379 B, `scripts/mcp_servers/dispatch.py` 11410 B (was 12930 B),
+  `scripts/shared/mcp_dedup_ledger.py` 17100 B, `scripts/mcp_servers/dedup_gate.py` 18781 B (was 19064 B),
   `scripts/agent/workflow/tool_call_state_ops.py` 21476 B.
 - Test baseline for the directories this Plan touches: 800 passed, 0 failed (2026-12-03).
 - Assertion counts: the counts cited in `## Tests` and `## Affected areas` come from the emission plan's test-scan
@@ -550,7 +569,7 @@ match the table's row order.
 | Whole suite | Regression | `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_gate and not repo_scan"` then `diff-cover` | File delete and GitHub tests unchanged; diff coverage at or above the 90% threshold |
 | Import-layer contract | Static | `uv run lint-imports` | 9 contracts, 0 broken; no new cross-layer import |
 | Documentation | Docs gate | `git add -N` the changed docs, then `uv run python tools/run_validation_gates.py` | No stale claim, no unregistered Needs Confirmation marker, no doc-tool drift |
-| Module size | Static | `uv run python tools/check_module_size.py` | No target crosses the 32768 B gate; `scripts/agent/tool_runner.py` has 8781 B of headroom, see UNK-07 |
+| Module size | Static | `uv run python tools/check_module_size.py` | No target crosses the 32768 B gate; `scripts/agent/tool_runner.py` has 8203 B of headroom (re-measured 2026-12-04, was 8781 B), see UNK-07 |
 
 ## Risks
 - **Risk**: the recorded spelling decision renames a value that documentation and one pinned test quote, and the emission plan builds its closed vocabulary from the values current code emits, so the rename must be applied in the recorded order: decision (taken 2026-12-04, UNK-01, closed), then this Plan, then the emission plan's assertion rows. → **Mitigation**: the decision is recorded on this Plan entry; the emission plan reads the decided spelling and its assertion rows are executed after this Plan's rename row.
@@ -558,8 +577,8 @@ match the table's row order.
 - **Risk**: the Agent gate and the server-side intent records can produce two intents for one operation, which the issue's "preserve existing behavior" and "stop and report if it conflicts" both cover. → **Mitigation**: the recorded decision makes the Agent intent the authoritative gate and the server records phases of the same operation; if an implementation cannot express that without rewriting File or GitHub, stop and report rather than rewrite.
 - **Risk**: the no-auto-retry rule has no consumer today, so connecting it to the replay decision changes behavior that current tests do not cover, and a row can be replayed on the strength of `retry_class` alone. → **Mitigation**: the enforcement point is named in Phase 4, with tests that assert no directive for every member of the set.
 - **Risk**: a completion failure classified by state requires the state reached to be accurate; a post-send failure already leaves the row at a dispatch-stage state and is never finalized in the runner. → **Mitigation**: classification reads the persisted state, not the exception, and the classification rule is stated once in the design.
-- **Risk**: `scripts/agent/tool_runner.py` has 8781 B of headroom against the 32768 B module-size gate, so a split
-  is unlikely but still possible; a split is a scope decision. → **Mitigation**: measure after the change (UNK-07);
+- **Risk**: `scripts/agent/tool_runner.py` has 8203 B of headroom against the 32768 B module-size gate (re-measured
+  2026-12-04, was 8781 B), so a split is unlikely but still possible; a split is a scope decision. → **Mitigation**: measure after the change (UNK-07);
   a split needs owner confirmation.
 - **Risk**: the transport issue named here was assumed open; it landed in `491371c1b` (`scripts/mcp_servers/models.py` line 85), so the stale claim that the propagation phase cannot be validated before it lands is corrected, and what remains is a partial implementation that could leave the outcome invisible to the Agent. → **Mitigation**: Phase 5 is declared as its own release unit; no partial commit.
 
@@ -601,7 +620,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261203-094337
-- **Evidence revision**: c8afb2841e896262ad1b3ea9deb59deb6e649ea2
+- **Evidence revision**: dab39ffe8b2adf93ba039eaf952b56f08977d717 (re-recorded 2026-12-04; the claims re-verified at this revision are the `re-measured 2026-12-04` entries, the rest were verified at `c8afb2841e896262ad1b3ea9deb59deb6e649ea2`)
 - **Related target files**: `scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py`, `scripts/agent/workflow/models.py`, `scripts/db/schema_sql.py`, `scripts/agent/workflow/tool_call_state_ops.py`, `scripts/agent/tool_runner.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/mcp_call_recovery.py`, `scripts/agent/workflow/workflow_engine.py`, `scripts/shared/mcp_call_state_contract.py`, `scripts/mcp_servers/dedup_gate.py`, `scripts/mcp_servers/dispatch.py`, `tests/agent/test_tool_runner.py`, `tests/agent/workflow/test_workflow_state_store.py`, `tests/agent/test_mcp_call_recovery.py`, `tests/agent/test_tool_preparation.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/shared/test_mcp_call_state_contract.py`, `tests/agent/test_dedup_audit_correlation.py`, `tests/integration/test_call_state_crash_injection_across_processes.py`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, `docs/22_mcp/mcp_04_05_git.md`, `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md`, `docs/41_db/db_02_architecture_and_schema-schema-reference.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability
@@ -634,9 +653,9 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Implementation Intent (two crash windows); `reconstruct_replay_directives()` selects `state='interrupted' AND retry_class='retryable'` | `scripts/agent/workflow/workflow_engine.py` | 4 | AC-4, AC-6 | `tests/agent/workflow/test_workflow_engine.py` | Explicit in issue |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); `agent_state_for()` lines 57-70 maps ledger statuses only; the decision of 2026-12-04 (UNK-04, closed) adds no outcome mapping, so the row verifies the existing coverage | `scripts/shared/mcp_call_state_contract.py` | 5 | AC-4, AC-5 | `tests/shared/test_mcp_call_state_contract.py` | Confirmed by repository evidence |
 | REQ-006 | Implementation Intent (correlation by the logical call id); `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry | `scripts/shared/mcp_call_state_contract.py` | 5 | AC-4, AC-5 | `tests/shared/test_mcp_call_state_contract.py` | Explicit in issue |
-| REQ-003 | Problem (no-auto-retry rule has no consumer); `dedup_unreplayable` docstring lines 42-43 | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
-| REQ-007 | Implementation Intent (two crash windows); `outcome_unknown` handling lines 262-290 | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Explicit in issue |
-| REQ-009 | Required Changes (outcome reaches the Agent response); `GateDecision.outcome()` line 69; the stale claim that `CallToolResponse` has no write-outcome field is corrected (field at `scripts/mcp_servers/models.py` line 85, commit `491371c1b`) | `scripts/mcp_servers/dispatch.py` | 5, 7 | AC-4 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
+| REQ-003 | Problem (no-auto-retry rule has no consumer); `dedup_unreplayable` docstring lines 43-44 (re-measured 2026-12-04, was 42-43) | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
+| REQ-007 | Implementation Intent (two crash windows); `outcome_unknown` handling lines 268-297 (re-measured 2026-12-04, was 262-290) | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Explicit in issue |
+| REQ-009 | Required Changes (outcome reaches the Agent response); `GateDecision.outcome()` line 75 (re-measured 2026-12-04, was 69); the stale claim that `CallToolResponse` has no write-outcome field is corrected (field at `scripts/mcp_servers/models.py` line 85, commit `491371c1b`) | `scripts/mcp_servers/dispatch.py` | 5, 7 | AC-4 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
 | REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
 | REQ-005 | Problem (completion failure reported as ordinary failure) | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
 | REQ-008 | Implementation Intent (preview guarantee) | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
@@ -671,7 +690,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-012 | Documentation Impact | `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` | 7 | AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); line 78 states the rule for two values only | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | 7 | AC-4, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Confirmed by repository evidence |
 | REQ-012 | Documentation Impact | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | 7 | AC-4, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
-| REQ-001 | Required Changes (single write-outcome authority); lines 125 and 129 quote `confirmed-not-applied` | `docs/22_mcp/mcp_04_05_git.md` | 7 | AC-1, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Confirmed by repository evidence |
+| REQ-001 | Required Changes (single write-outcome authority); lines 127 and 131 quote `confirmed-not-applied` (re-measured 2026-12-04, was 125 and 129) | `docs/22_mcp/mcp_04_05_git.md` | 7 | AC-1, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Confirmed by repository evidence |
 | REQ-012 | Documentation Impact | `docs/22_mcp/mcp_04_05_git.md` | 7 | AC-1, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-006 | Implementation Intent (correlation by the logical call id); lines 25-35 name the two stores and their owners | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 7 | AC-5, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-012 | Documentation Impact | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 7 | AC-5, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |

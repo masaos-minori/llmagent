@@ -16,8 +16,7 @@ High
   between `/health`, tool discovery, and the health contract; the audit-log file path and reader
   migration; documentation of the migrated emission model; the governance stale-claim entry.
 - **Out-of-Scope**: the event DTO definition, canonical DDL, store identity, append-only store, and the
-  inventory/manifest registration already row-scoped by `plans/20261203-072812_auditsql002_audit-event-
-  store-contract.md`; the IPC protocol, Writer process, caller authentication, permission boundary, and
+  inventory/manifest registration already row-scoped by Plan `auditsql002`; the IPC protocol, Writer process, caller authentication, permission boundary, and
   fail-closed policy (Plan `auditsql002` Unit B; its approval gate closed by the recorded maintainer
   approval of 2026-12-03, and the implementation itself recorded as not implemented by `SHARED-009`); field
   naming and semantic decisions owned by issue 004 (`turn_started`/`turn_completed`, `error_type` versus
@@ -46,7 +45,8 @@ Evidence confirmed against current source (2026-12-03):
   - Agent-side: `scripts/agent/audit_event_emitter.py` uses a local event shape and writes through
     `ctx.services_required.audit_logger` (lines 71, 73, 135, 139); `scripts/agent/tool_audit.py` writes
     its own shapes and skips silently at the five guards, re-measured 2026-12-04: lines 133, 172, 197, 258, 329
-    returning at 134, 173, 198, 264, 330; the mandatory path already raises `AuditUnavailableError` (line 260, fail-closed implemented) and only
+    returning at 134, 173, 198, 264, 330; the mandatory path already raises `AuditUnavailableError` (re-measured
+    2026-12-04: raises at 260, 267, 273, 280; the recorded pair 254 and 261 is superseded; fail-closed implemented) and only
     the non-mandatory branch returns silently (line 264); `scripts/agent/tool_approval.py`
     and `scripts/agent/tool_result_audit.py` write their own shapes; `scripts/agent/commands/cmd_memory.py`
     (`_emit_memory_audit`, skip at line 56) and `scripts/agent/commands/session_title.py` (line 77)
@@ -60,7 +60,8 @@ Evidence confirmed against current source (2026-12-03):
   - `scripts/shared/logger.py` line 13 is the structured-log example named in the issue; the Agent's
     audit logger is built in `scripts/agent/factory.py::_build_audit_logger()` (line 78) from
     `ctx.cfg.obs.audit_log_file`, whose default is `/opt/llm/logs/audit.log`
-    (`scripts/agent/config_dataclasses.py:364`, re-measured 2026-12-04, was 341; `scripts/agent/config_builders.py:204-205`).
+    (`scripts/agent/config_dataclasses.py:364`, re-measured 2026-12-04, was 341; `scripts/agent/config_builders.py:212-213`,
+    re-measured 2026-12-04, was 204-205, where the `audit_log_file` key is read).
   - Additional consumers not named by the issue but confirmed in the dependency scan:
     `scripts/agent/repository_gateway.py` (audit logger passed at `scripts/agent/factory.py:380`),
     `scripts/agent/services/mcp_tool_discovery.py`, `scripts/agent/shared/models.py` (the record shapes),
@@ -154,12 +155,16 @@ current file-based model must change at the same time as the consumers.
 - `REQ-016`: ADR-018 states that an audit-required operation is a side-effecting operation (the `classify_operation_type` side-effecting classification), so READ tools are not audit-required and run without an audit event while the Writer is unavailable; the health wording reports the server `degraded` and side-effecting capabilities `unavailable`.
 
 ## Implementation Target Files
-**Freeze status**: Draft (not frozen. `UNK-01` and `UNK-03` closed on 2026-12-03: the maintainer approval
-recorded in ADR-018's Approval Record covers the transport, caller identity, permission boundary, and
-fail-closed decision set, the ADR Status is `Accepted`, and `AAL-043` is removed from the ledger; `UNK-02`
-closed on 2026-12-04 by the owner decision recorded on its row. Every row is `Verified`; the table stays
-`Draft` until `issue-to-plan` Step 8 re-validates it after the naming decisions of Plan `auditsql004` are
-frozen.)
+**Freeze status**: Frozen (2026-12-04, `issue-to-plan` Step 8). All 61 rows are `Verified`, no path appears in
+both `Implementation Target Files` and `Reference Files` (the three cross-section duplicates
+`docs/00_governance/governance_03_issue-and-uncertainty-management.md`,
+`docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, and
+`scripts/mcp_servers/mdq/mdq_server.py` were resolved by removing the reference rows, since each path is a
+modification target), and every row is a file path. The three `Create:` rows state New file and their containing
+directories exist. `UNK-01`, `UNK-02`, `UNK-03` and `UNK-06` are closed by the recorded decisions; every Unknown
+row is non-blocking. Stale citations were re-measured at HEAD `dab39ffe8b2adf93ba039eaf952b56f08977d717` and the
+Evidence revision line re-recorded. Pre-freeze checks (`check_workitem_structure.py --file`,
+`check_plan_citations.py`, `check_plan_target_overlaps.py`) pass; target-row order matches the step sequence.
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -169,22 +174,22 @@ file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `tests/conftest.py` | Create: the audit-client test fixture used by every release unit's test-first row | No audit fixture exists today, so each unit would otherwise build its own fake sink | REQ-014; AC-14 | `tests/conftest.py` exists and contains no audit fixture | itself | Verified |
-| `tests/audit_store/test_client.py` | Create: test-first red line for the client — one append path, explicit unavailable state, caller identity | The client contract must be asserted before any consumer is migrated | REQ-001, REQ-002, REQ-009; AC-1, AC-2, AC-9 | `scripts/audit_store/` exists as a package (`__init__.py`, `ddl.py`, `events.py`, `identity.py`, `store.py`) but has no `client.py`; `AuditUnavailableError` is defined only in `scripts/agent/tool_exceptions.py:41` | itself | Verified |
-| `scripts/audit_store/client.py` | Create: the consumer-facing client module, the only append path, the unavailable state, caller identity | No consumer-facing entry point exists; each consumer writes its own shape | REQ-001, REQ-002, REQ-009; AC-1, AC-2, AC-9 | `scripts/mcp_servers/audit.py` `AuditRecord` (56), `_audit_log()` (139), `AuditEmission` (272) has no store, identity, or unavailable state; `rules/persisted-schema-change.md` applies | `tests/audit_store/test_client.py` | Verified |
-| `scripts/shared/mcp_health_contract.py` | Modify: add the audit-availability field to the health body contract | Availability must reach the Agent through the contract, not through a per-server field | REQ-010; AC-10 | `scripts/mcp_servers/health_response.py:25` and `scripts/agent/shared/health_models.py:13` read the contract; no availability field exists | `tests/mcp_servers/test_server_logging_sinks.py` | Verified |
+| `tests/audit_store/test_client.py` | Create: test-first red line for the client — one append path, explicit unavailable state, caller identity | The client contract must be asserted before any consumer is migrated; New file (the path does not exist, `tests/audit_store/` exists) | REQ-001, REQ-002, REQ-009; AC-1, AC-2, AC-9 | `scripts/audit_store/` exists as a package (`__init__.py`, `ddl.py`, `events.py`, `identity.py`, `store.py`) but has no `client.py`; `AuditUnavailableError` is defined only in `scripts/agent/tool_exceptions.py:41` | itself | Verified |
+| `scripts/audit_store/client.py` | Create: the consumer-facing client module, the only append path, the unavailable state, caller identity | New file: no consumer-facing entry point exists; each consumer writes its own shape | REQ-001, REQ-002, REQ-009; AC-1, AC-2, AC-9 | `scripts/mcp_servers/audit.py` `AuditRecord` (56), `_audit_log()` (139), `AuditEmission` (272) has no store, identity, or unavailable state; `rules/persisted-schema-change.md` applies | `tests/audit_store/test_client.py` | Verified |
+| `scripts/shared/mcp_health_contract.py` | Modify: add the audit-availability field to the health body contract | Availability must reach the Agent through the contract, not through a per-server field | REQ-010; AC-10 | `scripts/mcp_servers/health_response.py` line 29 imports the contract (re-measured 2026-12-04; the earlier record read line 25, now a blank line) and `scripts/agent/shared/health_models.py:13` reads it; no availability field exists | `tests/mcp_servers/test_server_logging_sinks.py` | Verified |
 | `scripts/agent/shared/health_models.py` | Modify: read the audit-availability field from the contract instead of deriving readiness from the tool catalog only | The contract-guaranteed fields are parsed here, so a new field changes this reader | REQ-010; AC-10 | `parse_health_body()` import at `scripts/agent/shared/health_models.py:13`, documented behavior at line 191 | `tests/agent/shared/test_mcp_health_interpretation.py` | Verified |
 | `scripts/agent/services/mcp_tool_discovery.py` | Modify: the tool-readiness decision reads audit availability from the health contract | Readiness is decided from the tool catalog and the degraded-capability map only, so audit availability is invisible | REQ-010, REQ-011; AC-10, AC-11 | `scripts/agent/services/mcp_tool_discovery.py` lines 115-146 build the `degraded`/`unavailable` map; the doc states the fallback to `ready` (D-6) | `tests/agent/services/test_mcp_tool_discovery.py` | Verified |
 | `scripts/agent/shared/models.py` | Modify: the approval, request, execution, and readiness record shapes are replaced by the contract shape | The shape cannot have a local copy; `ToolApprovalEvent` is a definition, not an exception | REQ-005, REQ-007; AC-5, AC-7 | `scripts/agent/shared/models.py` `ToolApprovalEvent` carries both `task_linkage` and `turn_id` | `tests/agent/test_audit_log_format.py` | Verified |
 | `scripts/agent/context.py` | Modify: the `audit_logger` service slot becomes the client slot | Consumers resolve the sink through this slot, so the unavailable state must be representable | REQ-001, REQ-002; AC-1, AC-2 | `scripts/agent/context.py` lines 361, 378, 388 hold `audit_logger: Logger` | `tests/agent/test_context.py` | Verified |
 | `scripts/agent/factory.py` | Modify: build the client instead of the audit logger, and pass it to the gateway | `_build_audit_logger()` is the current sink construction and is the only place the file path is used | REQ-001, REQ-002, REQ-013; AC-1, AC-2, AC-13 | `scripts/agent/factory.py` line 78 `_build_audit_logger()`, line 361 call, line 380 `RepositoryGateway(audit_logger=...)` | `tests/agent/test_agent_factory.py` | Verified |
 | `scripts/agent/config_dataclasses.py` | Modify: retire the `audit_log_file` field, which named a file path the store does not use | A persisted-store consumer must not carry a log-file path key | REQ-013; AC-13 | `scripts/agent/config_dataclasses.py:364` default `/opt/llm/logs/audit.log` (re-measured 2026-12-04, was 341) | `tests/agent/test_config_dataclasses.py` | Verified |
-| `scripts/agent/config_builders.py` | Modify: remove the `audit_log_file` builder entry | The builder reads the key that is retired; leaving it keeps a stale config surface | REQ-013; AC-13 | `scripts/agent/config_builders.py` lines 204-205 | `tests/agent/test_config_builders.py` | Verified |
+| `scripts/agent/config_builders.py` | Modify: remove the `audit_log_file` builder entry | The builder reads the key that is retired; leaving it keeps a stale config surface | REQ-013; AC-13 | `scripts/agent/config_builders.py` lines 212-213 (re-measured 2026-12-04) | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/shared/logger.py` | Modify: the structured-log example no longer names an audit log file as an audit sink | Audit records move to the store; the example is the path the issue names | REQ-013; AC-13 | `scripts/shared/logger.py:13` example writes `/opt/llm/logs/audit.log` | `tests/shared/test_logger.py` | Verified |
 | `scripts/agent/repository_gateway.py` | Modify: read the client through the service slot instead of an injected audit logger | It is a consumer that takes its own audit logger, contrary to the single-entry rule | REQ-001, REQ-005; AC-1, AC-5 | `scripts/agent/repository_gateway.py` `audit_logger` parameter and `self._audit_logger` | `tests/agent/test_repository_gateway.py` | Verified |
 | `scripts/agent/audit_event_emitter.py` | Modify: emit through the client; `task_id` stops receiving a turn ID | It writes a local event shape and the wrong field meaning, and single-source events must not carry `ts` | REQ-005, REQ-007, REQ-008; AC-5, AC-7, AC-8 | lines 71-73 and 135-139 write through `audit_logger`; lines 77 and 88 put `current_turn_id` in `task_id` | `tests/agent/test_audit_log_format.py` | Verified |
 | `scripts/agent/tool_audit.py` | Modify: the four remaining silent-skip branches become the explicit failure state, the non-mandatory branch is aligned with it, and emission goes through the client | A skipped emission is indistinguishable from success | REQ-002, REQ-003, REQ-005; AC-2, AC-3, AC-5 | `scripts/agent/tool_audit.py` skip guards re-measured 2026-12-04 at lines 133, 172, 197, 329 (four pure skips) and the mandatory-path guard at 258 with the non-mandatory silent return at 264; `AuditUnavailableError` raised at 260; the `return` statements sit at 134, 173, 198, 330 | `tests/agent/test_tool_audit.py` | Verified |
 | `scripts/agent/tool_approval.py` | Modify: the approval record shape is replaced by the contract shape and the client | It builds its own shape | REQ-005, REQ-006, REQ-014; AC-5, AC-6, AC-14 | `scripts/agent/tool_approval.py` audit emission | `tests/agent/test_tool_approval_preflight.py` | Verified |
-| `scripts/agent/tool_result_audit.py` | Modify: `record_tool_exec()` and `record_transport_failure()` write through the client | It is an emitter with its own shape and its own failure handling | REQ-001, REQ-003, REQ-005, REQ-009; AC-1, AC-3, AC-5, AC-9 | `scripts/agent/tool_result_audit.py` lines 24 and 49, called from `scripts/agent/tool_runner.py:45` | `tests/agent/test_tool_runner.py` | Verified |
+| `scripts/agent/tool_result_audit.py` | Modify: `record_tool_exec()` and `record_transport_failure()` write through the client | It is an emitter with its own shape and its own failure handling | REQ-001, REQ-003, REQ-005, REQ-009; AC-1, AC-3, AC-5, AC-9 | `scripts/agent/tool_result_audit.py` lines 24 and 51 (`record_transport_failure()` at 51, re-measured 2026-12-04, was 49), called from `scripts/agent/tool_runner.py:45` | `tests/agent/test_tool_runner.py` | Verified |
 | `scripts/agent/orchestrator.py` | Modify: audit failure inside exception handling is reported, not swallowed | Exception handling currently hides audit failure | REQ-011, REQ-014; AC-11, AC-14 | `scripts/agent/orchestrator.py` audit write in `finally` blocks (lines 219, 229) | `tests/agent/test_orchestrator.py` | Verified |
 | `scripts/agent/commands/cmd_memory.py` | Modify: `_emit_memory_audit()` emits through the client and no longer skips on an unavailable service | It is an emitter with a silent skip at line 56 | REQ-002, REQ-005; AC-2, AC-5 | `scripts/agent/commands/cmd_memory.py` lines 54-56 | `tests/agent/commands/test_memory_consistency.py` | Verified |
 | `scripts/agent/commands/session_title.py` | Modify: emits through the client | It writes an audit record through the audit logger | REQ-001, REQ-005; AC-1, AC-5 | `scripts/agent/commands/session_title.py` lines 76-77 | `tests/agent/commands/test_agent_cmd_session.py` | Verified |
@@ -192,8 +197,8 @@ file may be treated as a modification target.
 | `scripts/mcp_servers/audit.py` | Modify: `AuditRecord` and `AuditEmission` become consumers of the client and the contract; `error_type` reads the shared vocabulary | The MCP-side shape and vocabulary must not be defined here | REQ-001, REQ-005, REQ-006, REQ-009; AC-1, AC-5, AC-6, AC-9 | `scripts/mcp_servers/audit.py` lines 56, 139, 272, 302 | `tests/mcp_servers/test_audit_redaction.py` | Verified |
 | `scripts/mcp_servers/dispatch.py` | Modify: the call boundary reports the explicit unavailable state instead of logging and continuing | The boundary is where the record is created for every server | REQ-002, REQ-009, REQ-011; AC-2, AC-9, AC-11 | `scripts/mcp_servers/dispatch.py` call boundary; 19838 B | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
 | `scripts/mcp_servers/server.py` | Modify: request and session identity are passed to the client as caller identity | Identity is re-derived per server today; the client must receive it once | REQ-009; AC-9 | `scripts/mcp_servers/server.py` reads `x-session-id`, `x-request-id`, `x-idempotency-key`; 21632 B | `tests/mcp_servers/test_mcp_server_base.py` | Verified |
-| `scripts/mcp_servers/health_response.py` | Modify: `/health` reports audit availability from the client state | Availability is decided here from nothing; the issue requires the coupling | REQ-010; AC-10 | `scripts/mcp_servers/health_response.py:25` reads the health contract; 47 importers within `max-bacon 2` | `tests/mcp_servers/test_server_logging_sinks.py` | Verified |
-| `scripts/mcp_servers/mdq/mdq_server.py` | Modify: `error_type` reports the shared vocabulary instead of exception class names | Vocabulary is decided by the consumer today | REQ-006; AC-6 | mdq reports exception class names; `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` states the closed snake-case set | `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` | Verified |
+| `scripts/mcp_servers/health_response.py` | Modify: `/health` reports audit availability from the client state | Availability is decided here from nothing; the issue requires the coupling | REQ-010; AC-10 | `scripts/mcp_servers/health_response.py` line 29 imports the health contract (re-measured 2026-12-04, was 25, which is now a blank line); 47 importers within `max-bacon 2` | `tests/mcp_servers/test_server_logging_sinks.py` | Verified |
+| `scripts/mcp_servers/mdq/mdq_server.py` | Modify: `error_type` reports the shared vocabulary instead of exception class names | Vocabulary is decided by the consumer today | REQ-006; AC-6 | mdq reports exception class names; `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` states the closed snake-case set; the exception-class-name vocabulary here is the set to register in the shared registry (`scripts/audit_store/events.py`) | `tests/mcp_servers/mdq/test_mdq_error_taxonomy.py` | Verified |
 | `scripts/mcp_servers/mdq/audit_target.py` | Modify: the target value builder emits the contract shape through the client | It builds its own record fields | REQ-005, REQ-006; AC-5, AC-6 | `scripts/mcp_servers/mdq/audit_target.py` imports the audit module | `tests/mcp_servers/mdq/test_audit_target.py` | Verified |
 | `scripts/mcp_servers/cicd/cicd_server.py` | Modify: `CICD_ERROR_CODES` values are registered in the shared vocabulary, and the counted-failure policy is stated against the fail-closed decision | The policy and the vocabulary are decided by this consumer | REQ-006, REQ-011, REQ-014; AC-6, AC-11, AC-14 | `CICD_ERROR_CODES`; `audit_failure_count` is a process-global counter at lines 274-275, 318-323 | `tests/mcp_servers/cicd/test_cicd_audit.py` | Verified |
 | `scripts/mcp_servers/web_search/web_search_server.py` | Modify: the duplicated vocabulary is read from the shared registry | The duplication is observable in `_classify_dispatch_error()`, not recorded in the file's docstring | REQ-006; AC-6 | `scripts/mcp_servers/web_search/web_search_server.py:181` returns values that are members of `ERROR_CODES` (`scripts/audit_store/events.py:61`), such as `validation_error`, `unknown_tool`, and `invalid_tool_name` | `tests/mcp_servers/web_search/test_web_search_audit.py` | Verified |
@@ -208,7 +213,7 @@ file may be treated as a modification target.
 | `scripts/mcp_servers/file/delete_service.py` | Modify: the dedicated JSON-Lines writer becomes a client append, with the intent phase owned by issue 004 | It writes `delete_audit.log` before the destructive call | REQ-001, REQ-003, REQ-013; AC-1, AC-3, AC-13 | `scripts/mcp_servers/file/delete_service.py:121` | `tests/mcp_servers/file/test_delete_service.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Modify: the call boundary reports the explicit unavailable state | It is one of the ten entry files and calls `_audit_log()` directly | REQ-002, REQ-009; AC-2, AC-9 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:263`; `deploy/build_binaries.sh` `ENTRIES` line 169 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
 | `tests/agent/test_audit_log_format.py` | Modify: the test-first red line for the Agent unit, asserted against the client rather than a logger | Existing assertions must change without weakening | REQ-014, REQ-007; AC-14, AC-7 | 28 audit assertions; `tests/agent/` has no audit fixture | itself | Verified |
-| `tests/agent/test_tool_audit.py` | Modify: assert the explicit failure state at each of the five sites instead of absence | The current tests already assert `AuditUnavailableError` for the mandatory path at line 252 (lines 659-727); the four pure skips (132, 171, 196, 322) and the non-mandatory branch at 252 are still accepted as behavior | REQ-002, REQ-014; AC-2, AC-14 | 36 audit assertions over the sites at lines 132, 171, 196, 252, 322; `pytest.raises` at lines 659, 673, 699, 710, 727 | itself | Verified |
+| `tests/agent/test_tool_audit.py` | Modify: assert the explicit failure state at each of the five sites instead of absence | The current tests assert `AuditUnavailableError` for the mandatory path only (`pytest.raises` at lines 707, 721, 747, 758, 775, re-measured 2026-12-04, was 659-727); the four pure skips (guards at 133, 172, 197, 329) and the non-mandatory branch under the mandatory-path guard at 258, which returns at 264, are still accepted as behavior | REQ-002, REQ-014; AC-2, AC-14 | 87 `assert` statements in the file, re-measured 2026-12-04 with the stated method (lines containing `assert`); the earlier figure of 36 audit assertions is not reproducible from the retained scan evidence; `pytest.raises` at lines 707, 721, 747, 758, 775 | itself | Verified |
 | `tests/agent/test_agent_factory.py` | Modify: assert the client is built in place of the audit logger | Sink construction changes | REQ-001, REQ-014; AC-1, AC-14 | 20 audit assertions | itself | Verified |
 | `tests/agent/test_tool_approval_preflight.py` | Modify: assert the contract shape for approval records | The approval shape moves to the contract | REQ-005, REQ-014; AC-5, AC-14 | 31 audit assertions | itself | Verified |
 | `tests/agent/test_orchestrator.py` | Modify: assert that an audit failure is reported inside exception handling | Failure is currently swallowed | REQ-011, REQ-014; AC-11, AC-14 | 72 audit assertions, the highest-impact consumer | itself | Verified |
@@ -222,12 +227,12 @@ file may be treated as a modification target.
 | `tests/mcp_servers/git/test_git_security_compliance.py` | Modify: assert no swallowed audit failure and the `details_json` condition fields | The failure policy and the shape change | REQ-005, REQ-011, REQ-014; AC-5, AC-11, AC-14 | 50 audit assertions, the highest-impact MCP test | itself | Verified |
 | `tests/agent/test_dedup_audit_correlation.py` | Modify: correlation is asserted through the client identity | Correlation fields move to the client identity | REQ-009, REQ-014; AC-9, AC-14 | 11 audit assertions | itself | Verified |
 | `tests/agent/commands/test_memory_consistency.py` | Modify: memory emission asserted through the client, no silent skip | The skip at `scripts/agent/commands/cmd_memory.py:56` becomes a failure state | REQ-002, REQ-014; AC-2, AC-14 | 28 audit assertions | itself | Verified |
-| `tests/integration/test_audit_emission_migration.py` | Create: one cross-layer integration test covering client, consumer, and store | No test covers the whole path today | REQ-014; AC-14 | `tests/integration/` exists; the marker `integration` is excluded from the default run | itself | Verified |
+| `tests/integration/test_audit_emission_migration.py` | Create: one cross-layer integration test covering client, consumer, and store | New file (`tests/integration/` exists): no test covers the whole path today | REQ-014; AC-14 | `tests/integration/` exists; the marker `integration` is excluded from the default run | itself | Verified |
 | `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | Modify: record the single entry point, the unavailable state, and the retired file-based Agent sink | The doc states that no event is issued when no audit logger is configured and names the silent return as current behavior | REQ-002, REQ-015; AC-2, AC-15 | lines 54 and 62 state the silent-return behavior; line 46 names `agent/tool_audit.py` as the audit writer | docs gate (`tools/run_validation_gates.py`) | Verified |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify: the three-layer audit table is replaced by the store model, the inventory outcome is recorded, and the per-server vocabulary note is resolved | The table describes per-server dedicated audit log writers, which the migration removes | REQ-004, REQ-001, REQ-005, REQ-006, REQ-015; AC-4, AC-1, AC-5, AC-6, AC-15 | lines 22-28 name the three layers and the four dedicated writers; line 60 records the cicd counted-failure decision | docs gate | Verified |
 | `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Modify: the reading procedure becomes the store query; the file paths are retired | Every documented reading command reads `<log_dir>/*.log` files | REQ-013, REQ-015; AC-13, AC-15 | lines 15-49 name `<log_dir>/audit.log`, `github_audit.log`, `shell_audit.log`, `delete_audit.log` | docs gate | Verified |
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: update the audit entry `NC-004` when the consumers write through the client. Its approval half is recorded (2026-12-03); its remaining question, the canonical audit query interface, is owned by Plan `auditsql005`, so this Plan changes only the entry's evidence and the delegated reference, and MUST NOT close the entry | The entry records that the Agent still writes JSON-lines records and that no `audit.sqlite` code path exists | REQ-015; AC-15 | `NC-004` (Part 2, lines 406-423) cites `scripts/agent/factory.py` (`_build_audit_logger()`) in its Evidence field at governance line 413. `docs/00_index.md` maps this doc at line 87 as the inventory of unconfirmed claims and at line 174 as `MCP known bugs / inconsistencies` (Part 1, Area: MCP) (re-measured 2026-12-04; line 173 is the `mdq-mcp specifics` mapping); `NC-004` is a Part 2 entry and records no Area, so the doc-level mapping is the basis for the change, and the entry stays open until Plan `auditsql005` decides the query interface. `SHARED-009` (line 294, Part 1, Area: Shared/DB) is the audit entry created by the 2026-12-03 approval and is not a target of this Plan | docs gate | Verified |
-| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Modify: add the definition that an audit-required operation is a side-effecting operation, so READ tools are not audit-required; recorded as an amendment with the owner approval of 2026-12-04 (option C) in the Approval Record | Decision 7, INV-04 and the Failure Policy say "audit-required operations" without defining the term; the rationale of Decision 4 derives the rule from the existing side-effecting denial | REQ-016; AC-16 | `scripts/agent/tool_audit.py` `_MANDATORY_AUDIT_OP_TYPES` (lines 37-44) and the `audit_tool_exec` docstring keep read-only calls best-effort; ADR-018 Decision 4 rationale (lines 146-151) names side-effecting calls (checked in Step 3) | docs gate | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: update the audit entry `NC-004` when the consumers write through the client. Its approval half is recorded (2026-12-03); its remaining question, the canonical audit query interface, is owned by Plan `auditsql005`, so this Plan changes only the entry's evidence and the delegated reference, and MUST NOT close the entry | The entry records that the Agent still writes JSON-lines records and that no `audit.sqlite` code path exists | REQ-015; AC-15 | `NC-004` (Part 2, lines 406-423) cites `scripts/agent/factory.py` (`_build_audit_logger()`) in its Evidence field at governance line 413. `docs/00_index.md` maps this doc at line 87 as the inventory of unconfirmed claims and at line 174 as `MCP known bugs / inconsistencies` (Part 1, Area: MCP) (re-measured 2026-12-04; line 173 is the `mdq-mcp specifics` mapping); `NC-004` is a Part 2 entry and records no Area, so the doc-level mapping is the basis for the change, and the entry stays open until Plan `auditsql005` decides the query interface. `SHARED-009` (line 294, Part 1, Area: Shared/DB) is the audit entry created by the 2026-12-03 approval and is not a target of this Plan; `AAL-043` is removed from the ledger because its approval is recorded in ADR-018 (read-side purpose kept in this row, since the path is a target and not in `Reference Files`) | docs gate | Verified |
+| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Modify: add the definition that an audit-required operation is a side-effecting operation, so READ tools are not audit-required; recorded as an amendment with the owner approval of 2026-12-04 (option C) in the Approval Record | Decision 7, INV-04 and the Failure Policy say "audit-required operations" without defining the term; the rationale of Decision 4 derives the rule from the existing side-effecting denial | REQ-016; AC-16 | `scripts/agent/tool_audit.py` `_MANDATORY_AUDIT_OP_TYPES` (lines 37-44) and the `audit_tool_exec` docstring keep read-only calls best-effort; ADR-018 Decision 4 rationale (lines 146-151) names side-effecting calls (checked in Step 3). Read-side purpose kept here (the row is a target, so it is not in `Reference Files`): INV-01 single write owner and INV-02 no client store path key decide the client shape and the config-key retirement; Decision 4 (frame, per-request timeout, bounded queue with the typed `queue_full` reply), Decision 5 (`SO_PEERCRED` identity), and INV-04 (typed refusal, no silent drop) are the contract the client must satisfy; the approval gate is closed by the Approval Record of 2026-12-03 | docs gate | Verified |
 | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Modify: state the READ-tool availability rule and the health wording (server `degraded`, side-effecting capabilities `unavailable`) that the document defers; also the audit boundary section that still names the JSON-lines carrier | The health-reason entry names `audit_log_file` as the record carrier and states no rule for a Writer outage | REQ-010, REQ-013, REQ-016; AC-16 | lines 222-233 (`Audit Boundary And Query Delegation`) describe the legacy file carrier (checked in Step 3) | docs gate | Verified |
 
 ## Reference Files
@@ -235,12 +240,17 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 one-file-per-row discipline as `Implementation Target Files` above — no directories,
 glob patterns, components, module names, file groups, or vague phrases.
 
+Three paths that were recorded in both tables are removed from this table (Step 8b, 2026-12-04) because they
+are modification targets: `scripts/mcp_servers/mdq/mdq_server.py`,
+`docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, and
+`docs/00_governance/governance_03_issue-and-uncertainty-management.md`. Their read-side purpose stays in the
+corresponding `Implementation Target Files` rows.
+
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/audit_store/events.py` | The typed event shape and the closed vocabularies Plan `auditsql002` defines; this Plan reads them and does not redefine or rename them | `scripts/audit_store/client.py`; REQ-005, REQ-006, REQ-007, REQ-008 |
 | `scripts/shared/write_outcome.py` | The closed outcome enum and `AUDIT_PHASES` the consumers must read instead of redefining; `build_write_audit_fields()` is the third shape to remove | `scripts/audit_store/events.py`, `scripts/mcp_servers/audit.py`; REQ-003, REQ-005 |
 | `scripts/agent/tool_exceptions.py` | The existing `AuditUnavailableError` definition (line 41) that the client state replaces | `scripts/audit_store/client.py`; REQ-002 |
-| `scripts/mcp_servers/mdq/mdq_server.py` | The exception-class-name vocabulary to register in the shared registry | `scripts/audit_store/events.py`; REQ-006 |
 | `scripts/mcp_servers/cicd/cicd_audit_codes.py` | `CICD_ERROR_CODES` values to register | `scripts/audit_store/events.py`; REQ-006 |
 | `scripts/mcp_servers/mdq/error_taxonomy.py` | The closed snake-case code set mdq already defines | `scripts/audit_store/events.py`; REQ-006 |
 | `scripts/mcp_servers/mdq/search.py` | An audit-module consumer whose values must be checked against the registry | `scripts/mcp_servers/mdq/audit_target.py`; REQ-006 |
@@ -253,8 +263,6 @@ glob patterns, components, module names, file groups, or vague phrases.
 | `scripts/agent/repl.py` | An audit consumer that reads audit-derived state, not an emitter | REQ-004 |
 | `deploy/build_binaries.sh` | The `ENTRIES` table that names the ten MCP entry files | REQ-004 |
 | `.importlinter` | The contract `scripts/audit_store/client.py` must satisfy; `shared` is a leaf and `audit_store` imports nothing from `agent`, `mcp_servers`, `rag`, or `db` | `scripts/audit_store/client.py`; REQ-001 |
-| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | INV-01 single write owner and INV-02 no client store path key, which decide the client's shape and the config-key retirement; Decision 4 (frame, per-request timeout, bounded queue with the typed `queue_full` reply), Decision 5 (`SO_PEERCRED` identity), and INV-04 (typed refusal, no silent drop) are the contract the client must satisfy | `scripts/agent/config_dataclasses.py`; REQ-001, REQ-013; the approval gate is closed by the Approval Record of 2026-12-03 |
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | `NC-004` (Part 2, lines 406-423) is open for the audit query interface; `AAL-043` is removed because its approval is recorded in ADR-018; `SHARED-009` (Part 1, line 294) records that the Writer and `audit.sqlite` are not implemented | Unknowns; the governance row in `Implementation Target Files` |
 | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | The audit-file retention statement that the path migration changes | `docs/22_mcp/mcp_06_05_reading-audit-logs.md`; REQ-013 |
 | `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` | The statement that the audit domain is describable only once approved | `docs/00_governance/governance_03_issue-and-uncertainty-management.md`; REQ-015 |
 | `skills/DESIGN.md` | The import-layer contract the client must satisfy | REQ-001 |
@@ -343,14 +351,28 @@ glob patterns, components, module names, file groups, or vague phrases.
   doc file is created by this Plan.
 
 ## Assumptions
+- Step 8b overlap judgment (2026-12-04), `scripts/agent/config_dataclasses.py`: compatible with Plan `amem007`
+  (context budget diagnostics), which adds the typed context-window, response-reserve, and safety-margin fields.
+  This Plan retires the `audit_log_file` field only; no field, default, or semantic is shared, so the two designs
+  do not contradict each other on that file.
+- Step 8b overlap judgment (2026-12-04), `docs/00_governance/governance_03_issue-and-uncertainty-management.md`:
+  compatible with Plan `amem007`, which removes `SHARED-007`; this Plan changes only the `NC-004` entry evidence
+  and its delegated reference. Different ledger entries, no shared claim.
 - Owner decision of 2026-12-04 (option C): a READ tool is not an audit-required operation. This Plan keeps the READ `tool_exec` best-effort path of `scripts/agent/tool_audit.py` (counted and reported, never a denial) and removes every other silent skip.
 - The client lives in `scripts/audit_store/`, the package Plan `auditsql002` declares as a leaf that
   imports nothing from `agent`, `mcp_servers`, `rag`, or `db`; `agent` and `mcp_servers` may both import it.
   `scripts/shared/` cannot host the client because `shared` may not import `db`, and the client's store side
   depends on the `audit_store` store.
-- Naming, spelling, and semantic decisions are taken by issue 004; this Plan only applies them at the
-  emission sites and does not rename a field, so the test assertions that name a field are moved as a unit
-  after issue 004's Plan is frozen.
+- Naming, spelling, and semantic decisions are taken by Plan `auditsql004`; this Plan only applies them at the
+  emission sites and does not rename a field, so the test assertions that name a field are moved as a unit.
+  Step 8b overlap judgment (2026-12-04): those decisions are now recorded and frozen in Plan `auditsql004`, so
+  this Plan is not waiting on it; the shared paths are compatible, not conflicting, because each Plan owns a
+  different responsibility on the same file — Plan `auditsql004` decides the intent-before-dispatch gate and the
+  vocabulary, this Plan applies the vocabulary at the emission sites and moves the assertions that name a field as
+  a unit (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `scripts/agent/tool_result_audit.py`,
+  `scripts/mcp_servers/dispatch.py`, `tests/agent/test_dedup_audit_correlation.py`,
+  `tests/agent/test_tool_runner.py`, `tests/mcp_servers/test_mcp_dispatch.py`). Plan `auditsql004` depends on this
+  Plan for the client entry point, so the direction stays one-way and no cycle is created.
 - The consumer inventory is complete for `scripts/`; values emitted outside `scripts/` are not assumed.
 - Test-first pairing per release unit is applied in the Validation plan, and the red line is expected to
   fail before each unit's production change.
@@ -408,7 +430,7 @@ table analyzes change-impact risk for those same files; it is not a separate sco
 | `scripts/mcp_servers/dispatch.py` | Modify | Medium (pydeps: 41 internal importers within max-bacon 2) | 8 | High (95% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/server.py` | Modify | High (pydeps: 62 internal importers within max-bacon 2; the ten entry files run through it) | 12 | High (97% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/health_response.py` | Modify | Medium (pydeps: 47 internal importers within max-bacon 2) | 2 | High (86% single author) | not applicable (rsynced) |
-| `scripts/mcp_servers/mdq/mdq_server.py` | Modify | Low (entry file; rebuild required, 1234 B headroom) | 8 | High (95% single author) | not applicable (rsynced) |
+| `scripts/mcp_servers/mdq/mdq_server.py` | Modify | Low (entry file; rebuild required, 9426 B headroom under the 32768 B gate, re-measured 2026-12-04; 1234 B was against the retired 24576 B gate) | 8 | High (95% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/mdq/audit_target.py` | Modify | Low (value builder for one server) | 1 | High (80% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/cicd/cicd_server.py` | Modify | Low (entry file; the counter behavior is process-local) | 6 | High (94% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/web_search/web_search_server.py` | Modify | Low (entry file, vocabulary read only) | 5 | High (96% single author) | not applicable (rsynced) |
@@ -514,7 +536,10 @@ Quality baseline (measured on the target files, 2026-12-03):
   `scripts/agent/tool_audit.py` (6.25), and C for `scripts/mcp_servers/mdq/audit_target.py` (13.0); every other
   target row is A, including `scripts/mcp_servers/dispatch.py` (4.375). Among the files cited as reference rows the
   non-A readings are `scripts/agent/http_lifecycle_health_checker.py` B (5.14), `scripts/audit_store/events.py`
-  B (5.67), `scripts/mcp_servers/mdq/search.py` B (5.5). No F or D grade.
+  B (5.67), `scripts/mcp_servers/mdq/search.py` B (5.5). No F or D grade. Re-measured 2026-12-04 at HEAD:
+  `scripts/mcp_servers/health_response.py` B (6.0), `scripts/agent/tool_audit.py` B (6.25),
+  `scripts/mcp_servers/mdq/audit_target.py` C (13.0), `scripts/mcp_servers/dispatch.py` A (4.235); the reference-row
+  readings are unchanged.
 - vulture on the target files, re-measured 2026-12-03 at `--min-confidence 80`: 21 findings, all pre-existing
   and none created by this Plan — unused imports of `McpTool`
   (`scripts/mcp_servers/cicd/cicd_server.py:82`, `scripts/mcp_servers/github/github_server.py:73`,
@@ -527,11 +552,25 @@ Quality baseline (measured on the target files, 2026-12-03):
   `scripts/mcp_servers/server.py` (89, 325, 327), `scripts/mcp_servers/github/github_server.py:138`,
   `scripts/mcp_servers/shell/shell_server.py:106`.
   The entry the plan names, `scripts/agent/context.py:316 unused variable 'retry_class'`, is one of them.
-- bandit on the target files: 1 Low-severity `B404` at `scripts/mcp_servers/shell/shell_service.py:48`;
-  0 Medium or High findings across the target files.
+  Re-measured 2026-12-04 at HEAD with the same per-file method: 21 findings, the same set. A project-wide run at
+  80% confidence reports 11 findings, of which only `scripts/mcp_servers/server.py:89` is on a target row, because
+  vulture treats a name used in another file as used; the 21-finding figure is a per-file measurement.
+- bandit on the target files, re-measured 2026-12-04 on the 37 script target rows (informational run, low
+  severity included): 7 findings, all Low and all pre-existing — `B404` at
+  `scripts/mcp_servers/shell/shell_service.py:48` (subprocess import), `B101` `assert_used` at
+  `scripts/agent/commands/cmd_memory.py:142`, `scripts/mcp_servers/file/delete_server.py:264`,
+  `scripts/mcp_servers/file/write_server.py:243`, `scripts/mcp_servers/git/git_server.py:392`, and `B105`
+  `hardcoded_password_string` at `scripts/mcp_servers/cicd/cicd_server.py:439` and
+  `scripts/mcp_servers/github/github_server.py:212`. 0 Medium or High findings across the target files, so the CI
+  gate (`uv run bandit -q -r scripts/ -c pyproject.toml -ll`) reports nothing on them. The recorded claim of
+  "1 Low-severity B404" counted only the B404 entry; the full informational run reports these seven.
 - Module size: the gate is 32768 B after commit `8488752c6` (2026-12-03); the smallest measured headroom on
   2026-12-03 is 8152 B (`scripts/agent/resource_shutdown_coordinator.py`), previously recorded as `-40 B` against
-  the retired 24576 B gate (see UNK-04).
+  the retired 24576 B gate (see UNK-04). Re-measured 2026-12-04 at HEAD under the 32768 B gate:
+  `scripts/agent/resource_shutdown_coordinator.py` 8152 B, `scripts/mcp_servers/mdq/mdq_server.py` 9426 B,
+  `scripts/mcp_servers/github/github_service_security.py` 8220 B, `scripts/mcp_servers/shell/shell_service.py`
+  11230 B; the 1234 B, 28 B, and 3038 B figures in `## Affected areas` were measured against the retired
+  24576 B gate and are corrected in those rows.
 - diff-cover: no covered diff lines at the time of this report; the threshold is 90 (`rules/toolchain.md` §7),
   so coverage must be measured after the first migrated consumer lands.
 - `git-fame` churn and bus factor are recorded in `## Affected areas`.
@@ -543,7 +582,17 @@ Quality baseline (measured on the target files, 2026-12-03):
   `test_audit_target.py` 35 (30), `test_cicd_audit.py` 51 (26), `test_web_search_audit.py` 81 (57),
   `test_file_server_audit_records.py` 36 (21), `test_git_security_compliance.py` 129 (19),
   `test_dedup_audit_correlation.py` 14 (12), `test_memory_consistency.py` 62 (1). The recorded counts must be
-  re-measured with a stated method before they are used as a red-line baseline.
+  re-measured with a stated method before they are used as a red-line baseline. Re-measured 2026-12-04 with the
+  stated method (lines containing `assert`; the parenthetical is the lines that also name `audit` on the same line):
+  `test_audit_log_format.py` 62 (4), `test_tool_audit.py` 87 (17), `test_agent_factory.py` 94 (1),
+  `test_tool_approval_preflight.py` 129 (6), `test_orchestrator.py` 348 (5), `test_tool_runner.py` 313 (2),
+  `test_audit_redaction.py` 41 (2), `test_audit_target.py` 35 (15), `test_cicd_audit.py` 52 (2),
+  `test_web_search_audit.py` 81 (31), `test_file_server_audit_records.py` 47 (1),
+  `test_git_security_compliance.py` 133 (4), `test_dedup_audit_correlation.py` 14 (9),
+  `test_memory_consistency.py` 78 (0). Eight totals drifted from the 2026-12-03 record; the parenthetical
+  sub-counts cannot be reproduced with this method, so only the per-file totals are usable as a baseline; the
+  counts quoted in `## Tests` and `## Affected areas` are the unreproducible scan counts and the re-measured
+  totals above supersede them.
 
 ## Implementation steps
 Each step description cites rows of `Implementation Target Files` in 1-indexed row order.
@@ -699,7 +748,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in `issue-to-plan`
-- **Evidence revision**: c8afb2841e896262ad1b3ea9deb59deb6e649ea2
+- **Evidence revision**: dab39ffe8b2adf93ba039eaf952b56f08977d717 (re-recorded 2026-12-04; the claims re-verified at this revision are the `re-measured 2026-12-04` entries, the rest were verified at `c8afb2841e896262ad1b3ea9deb59deb6e649ea2`)
 
 ### Requirement Traceability
 
