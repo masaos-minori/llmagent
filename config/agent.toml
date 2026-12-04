@@ -103,6 +103,13 @@ tool_concurrency_limits = {file_read = 4, file_write = 1, file_delete = 1, shell
 tool_result_max_llm_chars = 8000
 tool_results_turn_max_chars = 50000
 context_token_limit = 4000
+# Effective context budget for the enforcement point: the window is the model's context
+# window, and reserve and margin are the response and safety allowances subtracted from it.
+# When a key is absent here the builder derives it from the window, so an explicit value is
+# the deployment contract, not an inference.
+llm_context_window_tokens = 16000
+llm_response_reserve_tokens = 3200
+llm_safety_margin_tokens = 800
 tokenize_url = ""
 history_protect_turns = 3
 llm_max_tokens = 4096

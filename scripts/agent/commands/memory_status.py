@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from agent.config_dataclasses import AgentConfig
+    from agent.memory.models import ConsistencyReport
     from agent.memory.services import MemoryServices
 
 
@@ -30,6 +31,23 @@ class MemoryStatus:
     episodic_entries: int = 0
     embed_skip_count: int = 0
     by_source: dict[str, int] = field(default_factory=dict)
+    # Aggregate rows the operator view names (REQ-009). Counts and configured numbers
+    # only: no entry content, entry ID or path (REQ-010).
+    retention_days: int = 0
+    consistency_mismatches: int = 0
+    # None means the run has no counter to read at HEAD, not that the count is zero.
+    extraction_count: int | None = None
+    prune_count: int | None = None
+
+
+def _consistency_mismatches(report: ConsistencyReport) -> int:
+    """Number of aggregate counts that disagree with the `memories` row count."""
+    return sum(1 for value in (report.fts, report.vec) if value != report.memories)
+
+
+def _untracked_or_count(value: int | None) -> str:
+    """Render a counter that has no source at HEAD without inventing a number."""
+    return "not tracked" if value is None else str(value)
 
 
 def build_status_table(status: MemoryStatus) -> list[list[str]]:
@@ -71,6 +89,10 @@ def build_status_table(status: MemoryStatus) -> list[list[str]]:
     rows.append(["Embed skip count", str(status.embed_skip_count)])
     for src, cnt in status.by_source.items():
         rows.append([f"  source:{src}", str(cnt)])
+    rows.append(["Extraction count", _untracked_or_count(status.extraction_count)])
+    rows.append(["Prune count", _untracked_or_count(status.prune_count)])
+    rows.append(["Retention (days)", str(status.retention_days)])
+    rows.append(["Consistency mismatches", str(status.consistency_mismatches)])
     return rows
 
 
@@ -85,6 +107,10 @@ def build_memory_status(
     # the pin limit is evaluated against (REQ-005).
     pinned_count = mem.store.pinned_count()
     max_pinned = cfg.memory.memory_max_pinned
+    # The aggregate rows are read through the store accessor and the typed configuration,
+    # so the display path still opens no connection of its own.
+    mismatches = _consistency_mismatches(mem.store.check_consistency())
+    retention_days = cfg.memory.memory_retention_days
 
     embed_client = mem.retriever.embed_client
     if embed_client is None:
@@ -106,6 +132,8 @@ def build_memory_status(
             by_source=stats.get("by_source", {}),
             pinned_count=pinned_count,
             memory_max_pinned=max_pinned,
+            retention_days=retention_days,
+            consistency_mismatches=mismatches,
         )
 
     status_info = embed_client.get_status()
@@ -133,4 +161,6 @@ def build_memory_status(
         by_source=stats["by_source"],
         pinned_count=pinned_count,
         memory_max_pinned=max_pinned,
+        retention_days=retention_days,
+        consistency_mismatches=mismatches,
     )

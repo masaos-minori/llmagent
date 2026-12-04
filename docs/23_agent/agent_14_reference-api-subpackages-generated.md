@@ -85,8 +85,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `RepositoryContextSnapshot` | `class RepositoryContextSnapshot` | The swapped snapshot: the entries plus the aggregate counters the diagnostics read. |
 |  | `SelectionResult` | `class SelectionResult` | One turn's selection: selected sections in rank order plus the updated snapshot copy. |
 | `scripts/agent/repository_context/selector.py` | `rank_sections` | `def rank_sections(snapshot, query) -> list[SnapshotSection]` | Rank the snapshot sections with BM25; the minimum score of 0 drops non-matching ones. |
-|  | `fill_budget` | `def fill_budget(ranked, budget_tokens) -> tuple[list[SnapshotSection], int]` | Fill the per-turn token budget in rank order; count what does not fit (no merge). |
-|  | `select` | `def select(snapshot, query, budget_tokens) -> SelectionResult` | Run the two stages and record the turn's counters on a copy of the snapshot. |
+|  | `fill_budget` | `def fill_budget(ranked, budget_tokens, *, exact_count) -> tuple[list[SnapshotSection], int]` | Fill the per-turn token budget in rank order; count what does not fit (no merge). |
+|  | `select` | `def select(snapshot, query, budget_tokens, *, exact_count) -> SelectionResult` | Run the two stages and record the turn's counters on a copy of the snapshot. |
 | `scripts/agent/services/config_field_registry.py` | `ConfigFieldRegistry` | `class ConfigFieldRegistry` | A single entry in CONFIG_FIELD_REGISTRY. |
 |  | `registry_for` | `def registry_for(section_path) -> list[ConfigFieldRegistry]` | Return the hot-reloadable ConfigFieldRegistry entries for the given section path. |
 |  | `startup_only_for` | `def startup_only_for(section_path) -> list[ConfigFieldRegistry]` | Return the ConfigFieldRegistry entries the given section reads only at startup. |
@@ -116,6 +116,9 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_llm_sse_heartbeat_timeout` | `def validate_llm_sse_heartbeat_timeout(cfg) -> None` | Validate that sse_heartbeat_timeout is non-negative. |
 |  | `validate_llm_sse_malformed_retry` | `def validate_llm_sse_malformed_retry(cfg) -> None` | Validate that sse_malformed_retry is a non-negative int. |
 |  | `validate_llm_sse_reconnect_max` | `def validate_llm_sse_reconnect_max(cfg) -> None` | Validate that sse_reconnect_max is a non-negative int. |
+|  | `validate_llm_context_window_tokens` | `def validate_llm_context_window_tokens(cfg) -> None` | Validate that llm_context_window_tokens is a positive int when configured. |
+|  | `validate_llm_response_reserve_tokens` | `def validate_llm_response_reserve_tokens(cfg) -> None` | Validate the response reserve rule for llm_response_reserve_tokens. |
+|  | `validate_llm_safety_margin_tokens` | `def validate_llm_safety_margin_tokens(cfg) -> None` | Validate the safety margin rule for llm_safety_margin_tokens. |
 |  | `check_agent_refiner_keys` | `def check_agent_refiner_keys(raw_cfg) -> list[str]` | Return an error when config/agent.toml still carries refiner keys. |
 |  | `validate_tool_dedup_max_repeats` | `def validate_tool_dedup_max_repeats(cfg) -> None` | Validate that tool_dedup_max_repeats is at least 1. |
 |  | `validate_tool_cycle_detect_window` | `def validate_tool_cycle_detect_window(cfg) -> None` | Validate that tool_cycle_detect_window is a non-negative int. |
@@ -171,7 +174,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_capacity_thresholds` | `def validate_capacity_thresholds(cfg) -> None` | Validate that every configured capacity pair follows the severity direction. |
 | `scripts/agent/services/context_view.py` | `budget_breakdown` | `def budget_breakdown(messages) -> ContextBudget` | Compute per-category character counts (system / history / tool_messages). |
 |  | `format_repository_context_status` | `def format_repository_context_status(ctx) -> str` | Return a one-line summary of the Repository Context aggregate state. |
-|  | `collect_context_state` | `def collect_context_state(ctx) -> ContextStateView` | Aggregate runtime context data for /context display. |
+|  | `collect_context_state` | `def collect_context_state(ctx, *, window, reserve, margin) -> ContextStateView` | Aggregate runtime context data for /context display. |
 | `scripts/agent/services/conversation_service.py` | `clear_conversation` | `async def clear_conversation(ctx, *, new_session) -> ConversationActionResult` | Reset in-memory conversation history to the system prompt and clear stats. |
 | `scripts/agent/services/db_maintenance_service.py` | `DbMaintenanceService` | `class DbMaintenanceService` | Wraps maintenance operations on session.sqlite only. |
 | `scripts/agent/services/enums.py` | `McpTier` | `class McpTier` | Security tier classification for MCP servers. |

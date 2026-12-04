@@ -14,6 +14,8 @@ framed block through the existing `memory_injection` path.
 
 One public entry point, `frame`, so no consumer can call the selector and format the
 result itself (plan Risks, instruction-isolation mitigation); the helpers are private.
+The two boundary literals are public constants, so a consumer that classifies an injected
+block reads them through the package public API rather than this module.
 """
 
 from __future__ import annotations
@@ -23,9 +25,11 @@ import unicodedata
 
 from agent.repository_context.models import SnapshotSection
 
-# Fixed boundary literals, stable across consumers and testable as literals.
-_BLOCK_START = "[repository-context]"
-_BLOCK_END = "[/repository-context]"
+# Fixed boundary literals, stable across consumers and testable as literals. They are
+# public because a consumer that classifies an injected block needs them, and the package
+# public API is the only way a consumer may reach this module.
+BLOCK_START = "[repository-context]"
+BLOCK_END = "[/repository-context]"
 
 # Role names that must not survive as a tag or heading marker inside injected content:
 # the roles in `ROLE_KEY_WHITELIST` plus `developer` per Decision D4.
@@ -74,4 +78,4 @@ def frame(section: SnapshotSection) -> str:
         header = f"{section.path} | {heading} | {section.authority}"
     else:
         header = f"{section.path} | {section.authority}"
-    return f"{_BLOCK_START}\n{header}\n{content}\n{_BLOCK_END}"
+    return f"{BLOCK_START}\n{header}\n{content}\n{BLOCK_END}"

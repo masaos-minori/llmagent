@@ -14,15 +14,18 @@ No file access, no persistence, no framing here, and no merge in the first
 implementation (UNK-03): every selected section is handed to framing individually.
 The per-turn counters are recorded on a copy of the snapshot, never on the held one
 (Decision D3). Consumers import `select` through the package public API (`__init__.py`).
+
+The fill stage decides only on the exact token count it is given as a callback; the length
+estimate is display-only, so without the callback the stage fills nothing and records the
+fail-closed reason instead of deciding from an estimate.
 """
 
 from __future__ import annotations
 
 import math
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
-
-from shared.token_estimation import RATIO_TEXT
 
 from agent.repository_context.models import (
     RepositoryContextSnapshot,
@@ -40,6 +43,9 @@ B = 0.75
 # counts and stage names, never as content excerpts.
 _NO_MATCH = "no-match"
 _BUDGET = "budget"
+# Recorded when the fill stage had no exact count to decide on. The estimate path is
+# display-only, so the stage cannot name a `budget` drop it never measured.
+_EXACT_COUNT_UNAVAILABLE = "exact-count-unavailable"
 
 # Tie-break order on equal scores only (Decision D4). The approved authority set itself
 # is defined once by the validator that enforces it (row 2); this map orders the tie, it
@@ -51,11 +57,6 @@ _TIE_ORDER = {"canonical": 0, "observed": 1}
 def _tokenize(text: str) -> list[str]:
     """Return the ranking terms for one section: casefolded whitespace terms."""
     return text.casefold().split()
-
-
-def _token_count(text: str) -> int:
-    """Estimate tokens with the ratio convention /context reports through (RATIO_TEXT)."""
-    return int(len(text) / RATIO_TEXT)
 
 
 def rank_sections(
@@ -108,18 +109,27 @@ def rank_sections(
 
 
 def fill_budget(
-    ranked: list[SnapshotSection], budget_tokens: int
+    ranked: list[SnapshotSection],
+    budget_tokens: int,
+    *,
+    exact_count: Callable[[str], int] | None = None,
 ) -> tuple[list[SnapshotSection], int]:
     """Fill the per-turn token budget in rank order; count what does not fit (no merge).
 
     Returns the selected sections and the number of ranked candidates the budget dropped.
     A section is dropped whole, never truncated or merged with a neighbour (UNK-03).
+
+    The stage decides on *exact_count* only. When it is absent there is no exact count to
+    decide on, so the stage fills nothing and counts every ranked candidate as dropped: the
+    caller records the fail-closed reason rather than a fill measured from an estimate.
     """
+    if exact_count is None:
+        return [], len(ranked)
     selected: list[SnapshotSection] = []
     used = 0
     dropped = 0
     for section in ranked:
-        cost = _token_count(section.content)
+        cost = exact_count(section.content)
         if used + cost > budget_tokens:
             dropped += 1
             continue
@@ -129,22 +139,30 @@ def fill_budget(
 
 
 def select(
-    snapshot: RepositoryContextSnapshot, query: str, budget_tokens: int
+    snapshot: RepositoryContextSnapshot,
+    query: str,
+    budget_tokens: int,
+    *,
+    exact_count: Callable[[str], int] | None = None,
 ) -> SelectionResult:
     """Run the two stages and record the turn's counters on a copy of the snapshot.
 
     The held snapshot is never mutated (Decision D3); the copy carries `candidate_count`,
     `selected_count`, and `exclusion_reasons` for the diagnostics rows. Exclusion reasons
-    are stage names with counts, so no content excerpt reaches a diagnostic path.
+    are stage names with counts, so no content excerpt reaches a diagnostic path. Ranking is
+    unaffected by the missing callback: only the fill stage fails closed, and it names itself
+    `budget` when it dropped measured sections and `exact-count-unavailable` when it could
+    not measure any.
     """
     ranked = rank_sections(snapshot, query)
-    selected, budget_dropped = fill_budget(ranked, budget_tokens)
+    selected, dropped = fill_budget(ranked, budget_tokens, exact_count=exact_count)
     reasons: list[str] = []
     no_match = len(snapshot.sections) - len(ranked)
     if no_match:
         reasons.append(f"{_NO_MATCH}:{no_match}")
-    if budget_dropped:
-        reasons.append(f"{_BUDGET}:{budget_dropped}")
+    if dropped:
+        stage = _BUDGET if exact_count is not None else _EXACT_COUNT_UNAVAILABLE
+        reasons.append(f"{stage}:{dropped}")
     updated = replace(
         snapshot,
         candidate_count=len(ranked),

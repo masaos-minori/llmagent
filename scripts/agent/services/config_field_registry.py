@@ -32,9 +32,12 @@ from agent.services.config_validators import (
     validate_gitops_push_blocked,
     validate_llm_context_char_limit,
     validate_llm_context_token_limit,
+    validate_llm_context_window_tokens,
     validate_llm_http_timeout,
     validate_llm_max_tokens,
+    validate_llm_response_reserve_tokens,
     validate_llm_retry_base_delay,
+    validate_llm_safety_margin_tokens,
     validate_llm_sse_heartbeat_timeout,
     validate_llm_sse_malformed_retry,
     validate_llm_sse_reconnect_max,
@@ -109,6 +112,30 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         "llm",
         False,
         validate_llm_context_token_limit,
+        RULE_INT,
+    ),
+    # amem007: the budget inputs are resolved at startup, so a change stays pending
+    # until restart like the other context entries in this section. A configured value
+    # is validated; `None` is the automatic-value marker the validator returns early on.
+    ConfigFieldRegistry(
+        "llm_context_window_tokens",
+        "llm",
+        False,
+        validate_llm_context_window_tokens,
+        RULE_INT,
+    ),
+    ConfigFieldRegistry(
+        "llm_response_reserve_tokens",
+        "llm",
+        False,
+        validate_llm_response_reserve_tokens,
+        RULE_INT,
+    ),
+    ConfigFieldRegistry(
+        "llm_safety_margin_tokens",
+        "llm",
+        False,
+        validate_llm_safety_margin_tokens,
         RULE_INT,
     ),
     ConfigFieldRegistry(

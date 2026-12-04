@@ -2,7 +2,7 @@
 """scripts/agent/config_section_builders.py — Default-resolution helpers and per-section config builders.
 
 Owns the key-reading half of agent config construction: `_or_default`,
-`_get_or_default`, `_get_str_or_default`, `_get_entry_list`,
+`_get_or_default`, `_get_str_or_default`, `_get_entry_list`, `_derive_budget_values`,
 `_validate_dry_run_tools`, `_build_model`, and the `_build_*_config` functions for
 the llm, tool, memory, repository_context, approval, capacity and diagnostics sections.
 `agent.config_builders` delegates to them; the assembly entry point
@@ -38,6 +38,10 @@ from agent.constants import (
     _DEFAULT_PROTECTED_PATHS,
     _DEFAULT_SHELL_SAFE_PREFIXES,
 )
+from agent.services.config_validators import (
+    LLM_RESPONSE_RESERVE_MAX,
+    LLM_SAFETY_MARGIN_MIN,
+)
 from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import (
     _get_bool,
@@ -49,6 +53,13 @@ from agent.services.typed_validators import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Budget derivation ratios (amem007). They are the plan's recommendation, pending
+# maintainer confirmation (UNK-02), so the numbers are not a documented contract.
+# The cap and the minimum live in `agent.services.config_validators`, the module that
+# owns the value rules; this module only owns the presence read and the derivation.
+_DERIVED_RESERVE_RATIO = 0.20
+_DERIVED_MARGIN_RATIO = 0.05
 
 
 def _or_default[T](value: T | None, default: T) -> T:
@@ -119,8 +130,38 @@ def _build_model[T](model: type[T], **fields: Any) -> T:
         raise ConfigReloadValidationError(str(e)) from e
 
 
+def _derive_budget_values(
+    cfg: dict[str, Any],
+) -> tuple[int | None, int | None, int | None]:
+    """Resolve the window, reserve and margin as the effective values (amem007).
+
+    Presence is the automatic-value marker: an absent key reads as `None`, so no
+    numeric default is supplied here. A configured value is kept as it is; only an
+    absent reserve or margin is derived from the window. The window itself is never
+    invented, so an unset window stays `None` and the enforcement point fails closed
+    (REQ-003). A window below the recorded minimum is rejected rather than clamped,
+    because clamping would make the derived margin larger than the window.
+    """
+    window = _get_int(cfg, "llm_context_window_tokens")
+    reserve = _get_int(cfg, "llm_response_reserve_tokens")
+    margin = _get_int(cfg, "llm_safety_margin_tokens")
+    if window is None:
+        return window, reserve, margin
+    if reserve is None:
+        reserve = min(int(window * _DERIVED_RESERVE_RATIO), LLM_RESPONSE_RESERVE_MAX)
+    if margin is None:
+        if window < LLM_SAFETY_MARGIN_MIN:
+            raise ConfigReloadValidationError(
+                f"llm_context_window_tokens must be >= {LLM_SAFETY_MARGIN_MIN} to "
+                f"derive llm_safety_margin_tokens, got {window}"
+            )
+        margin = max(int(window * _DERIVED_MARGIN_RATIO), LLM_SAFETY_MARGIN_MIN)
+    return window, reserve, margin
+
+
 def _build_llm_config(cfg: dict[str, Any]) -> LLMConfig:
     """Build LLMConfig from a raw config dict."""
+    window, reserve, margin = _derive_budget_values(cfg)
     return _build_model(
         LLMConfig,
         llm_url=_get_str_or_default(cfg, "llm_url"),
@@ -153,6 +194,9 @@ def _build_llm_config(cfg: dict[str, Any]) -> LLMConfig:
         ),
         tokenize_url=_get_str_or_default(cfg, "tokenize_url"),
         context_token_limit=_get_or_default(cfg, "context_token_limit", _get_int, 0),
+        llm_context_window_tokens=window,
+        llm_response_reserve_tokens=reserve,
+        llm_safety_margin_tokens=margin,
         context_char_limit=_get_or_default(cfg, "context_char_limit", _get_int, 8000),
         context_compress_turns=_get_or_default(
             cfg, "context_compress_turns", _get_int, 4

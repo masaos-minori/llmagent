@@ -8,6 +8,7 @@ Replaces MemoryLayer as the AppServices.memory type.
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 
 from db.config import DbConfig
 
@@ -97,9 +98,21 @@ class MemoryServices:
         self,
         query: str,
         session_id: int | None,
+        *,
+        budget_allowance: int | None = None,
+        exact_count: Callable[[str], int] | None = None,
     ) -> list[MemorySnippet]:
-        """Return relevant snippets for the current user query."""
-        return await self.injection.on_user_prompt(query, session_id)
+        """Return relevant snippets for the current user query.
+
+        The budget inputs are forwarded to the injection stage unchanged: this facade
+        decides nothing about the budget, so an absent allowance performs no trimming.
+        """
+        return await self.injection.on_user_prompt(
+            query,
+            session_id,
+            budget_allowance=budget_allowance,
+            exact_count=exact_count,
+        )
 
     # ── Maintenance accessors ─────────────────────────────────────────────────
     #

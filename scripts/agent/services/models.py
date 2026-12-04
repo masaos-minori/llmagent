@@ -435,6 +435,12 @@ class ContextBudget:
     Token estimates are ``None`` when the source is exact (LLM usage or
     /tokenize endpoint); they are populated only when a category-aware fallback
     estimate is used.
+
+    ``token_reserve`` and ``token_margin`` are the budget values the view computed,
+    ``None`` when nothing was resolved for them. Keys of ``percentages`` are the
+    budget category names, so the same order the budget model defines is what a
+    reader prints. Every field here is a count: nothing in this model can carry
+    message text.
     """
 
     system: int
@@ -443,3 +449,6 @@ class ContextBudget:
     token_system: int | None = None
     token_history: int | None = None
     token_tool_messages: int | None = None
+    token_reserve: int | None = None
+    token_margin: int | None = None
+    percentages: Mapping[str, int] = field(default_factory=dict)

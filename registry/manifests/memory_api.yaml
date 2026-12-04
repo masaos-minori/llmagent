@@ -166,6 +166,17 @@ entries:
   summary: Extracts, deduplicates, and persists memory entries from session history.
 - file: scripts/agent/memory/injection.py
   kind: class
+  name: TrimResult
+  signature: class TrimResult
+  summary: 'What one Episodic Memory reduction stage decided: the kept set and one
+    aggregate count.'
+- file: scripts/agent/memory/injection.py
+  kind: function
+  name: trim_to_budget
+  signature: def trim_to_budget(snippets, allowance, *, exact_count) -> TrimResult
+  summary: Trim the lowest-scoring snippets until the measured total fits *allowance*.
+- file: scripts/agent/memory/injection.py
+  kind: class
   name: InjectionPolicy
   signature: class InjectionPolicy
   summary: Controls how many semantic/episodic memories are injected per turn.

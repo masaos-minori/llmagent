@@ -117,6 +117,23 @@ class _ContextMixin(MixinBase, TokenDisplay):
                 ]:
                     pct = n * 100 // total_tokens if total_tokens > 0 else 0
                     self._out.write(f"  {cat:<14}: {n:>8,} tokens ({pct:>3}%)")
+        # Reserve and margin are the rest of the budget, so the two values the view resolved are
+        # printed as they are; nothing is calculated here. An unresolved value keeps the empty form,
+        # because a zero would read as a zero-size budget.
+        reserve = breakdown.token_reserve
+        margin = breakdown.token_margin
+        self._out.write_kv(
+            [
+                (
+                    "Reserve         ",
+                    f"{reserve:,}" if reserve is not None else "not resolved",
+                ),
+                (
+                    "Margin          ",
+                    f"{margin:,}" if margin is not None else "not resolved",
+                ),
+            ]
+        )
 
     async def _cmd_clear(self, args: str = "") -> None:
         """Reset in-memory conversation history to the system prompt; clear stats.

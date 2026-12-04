@@ -70,7 +70,9 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 | `scripts/agent/memory/fts_query.py` | `build_fts_query` | `def build_fts_query(text) -> str` | Build FTS5 MATCH query with token quoting to escape reserved terms. |
 | `scripts/agent/memory/import_ops.py` | `import_from_jsonl` | `def import_from_jsonl(jsonl_store, *, dry_run, embed_dim, backup, allow_loss, db_config, db, stop) -> MemoryImportResult` | Import entries from a JSONL archive into SQLite memories/FTS/vec tables. |
 | `scripts/agent/memory/ingestion.py` | `MemoryIngestionService` | `class MemoryIngestionService` | Extracts, deduplicates, and persists memory entries from session history. |
-| `scripts/agent/memory/injection.py` | `InjectionPolicy` | `class InjectionPolicy` | Controls how many semantic/episodic memories are injected per turn. |
+| `scripts/agent/memory/injection.py` | `TrimResult` | `class TrimResult` | What one Episodic Memory reduction stage decided: the kept set and one aggregate count. |
+|  | `trim_to_budget` | `def trim_to_budget(snippets, allowance, *, exact_count) -> TrimResult` | Trim the lowest-scoring snippets until the measured total fits *allowance*. |
+|  | `InjectionPolicy` | `class InjectionPolicy` | Controls how many semantic/episodic memories are injected per turn. |
 |  | `MemoryInjectionService` | `class MemoryInjectionService` | Injects relevant memory snippets into the LLM context per lifecycle hook. |
 | `scripts/agent/memory/jsonl_store.py` | `JsonlMemoryStore` | `class JsonlMemoryStore` | Append-only JSONL store.  Thread-unsafe — use from a single asyncio event loop. |
 | `scripts/agent/memory/mapper.py` | `row_to_entry` | `def row_to_entry(row) -> MemoryEntry` | Convert a sqlite3.Row or dict to MemoryEntry. |

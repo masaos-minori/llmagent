@@ -15,7 +15,11 @@ from shared.llm_exceptions import LLMTransportError
 
 from agent.llm_turn_runner import LLMTurnRunner
 from agent.tool_loop_guard import ToolLoopGuard
-from agent.turn_result import TurnResult
+from agent.turn_result import (
+    ERROR_KIND_CONTEXT_BUDGET_EXCEEDED,
+    ContextBudgetExceededError,
+    TurnResult,
+)
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -104,6 +108,18 @@ class LlmTurnExecutor:
             )
             if result.exception is not None:
                 self.call_on_error(result.exception)
+        except ContextBudgetExceededError as exc:
+            # The enforcement point raised before any request was sent. Map the outcome to
+            # the typed error with no answer text; the aggregate metadata stays on the
+            # exception fields, so nothing from the payload enters the returned result.
+            self.call_on_error(exc)
+            result = TurnResult(
+                action="fail",
+                answer="",
+                error_kind=ERROR_KIND_CONTEXT_BUDGET_EXCEEDED,
+                reason=exc.reason,
+                exception=exc,
+            )
         finally:
             self.call_on_llm_wait_end()
         return result

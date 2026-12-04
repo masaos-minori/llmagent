@@ -7,9 +7,12 @@ Priority:
   2. POST /tokenize endpoint   (llamacpp standard API)      — exact
   3. Category-aware estimate                               — estimated
 
-When exact token counts are unavailable (sources 1 and 2), the fallback uses
-category-aware estimation with different character-to-token ratios per content
-type:
+The priority order above applies to the display path only. A budget decision reads the
+exact count through `get_exact_token_count()`, which fails closed instead of estimating,
+so the estimate below is never a decision source.
+
+The display path uses category-aware estimation with different character-to-token ratios
+per content type:
 
   - Natural language text (user/assistant/tool):   4.0 chars/token
   - Structured JSON (assistant tool_calls):        2.5 chars/token
@@ -22,6 +25,8 @@ counts.
 """
 
 import logging
+from collections.abc import Sequence
+from typing import Final
 
 import httpx
 
@@ -146,3 +151,83 @@ def _warn_tokenize_unavailable(
         warn_once.log(msg, exc)
     else:
         logger.warning(msg, exc)
+
+
+# Config field path named by the fail-closed message. The failure signal carries this
+# name and a count only, never the serialized text sent to the endpoint.
+TOKENIZE_URL_FIELD_PATH: Final = "llm.tokenize_url"
+
+
+class TokenizerUnavailableError(RuntimeError):
+    """Fail-closed signal for a budget decision that needs the exact count.
+
+    Aggregate fields only: the reason code, the configured field path, and the category
+    count that triggered the decision. The text being counted is not stored, so repository
+    content, Episodic contents, secrets, personal data and raw tool results cannot enter it.
+    """
+
+    def __init__(
+        self,
+        reason: str,
+        *,
+        category_count: int | None = None,
+        field_path: str = TOKENIZE_URL_FIELD_PATH,
+    ) -> None:
+        """Initialize with the reason code and the aggregate count."""
+        self.reason = reason
+        self.field_path = field_path
+        self.category_count = category_count
+        super().__init__(self._aggregate_message())
+
+    def _aggregate_message(self) -> str:
+        """Build the message from the reason code, the field path and the count only."""
+        parts = [
+            f"tokenizer unavailable: reason={self.reason}",
+            f"field={self.field_path}",
+            (
+                f"count={self.category_count}"
+                if self.category_count is not None
+                else "count=not counted"
+            ),
+        ]
+        return " ".join(parts)
+
+
+async def get_exact_token_count(
+    payload: Sequence[LLMMessage] | str,
+    tokenize_url: str,
+    http: httpx.AsyncClient,
+    timeout: float = 3.0,
+    *,
+    reason: str,
+    category_count: int | None = None,
+) -> int:
+    """Return an exact token count for a decision, or fail closed.
+
+    Unlike `get_token_count()` this never falls back to the display estimate: an empty
+    `tokenize_url`, an unreachable endpoint, or a zero and unusable response raises
+    `TokenizerUnavailableError`.
+
+    Args:
+        payload: Messages to count, or text already serialized, such as a tool schema.
+        tokenize_url: Configured tokenizer endpoint.
+        http: Shared HTTP client.
+        timeout: Request timeout in seconds.
+        reason: Fail-closed reason code supplied by the caller, so this leaf module does
+            not name the agent-layer codes.
+        category_count: Aggregate count of the category being measured.
+    """
+    if not tokenize_url:
+        raise TokenizerUnavailableError(reason, category_count=category_count)
+
+    text = (
+        payload if isinstance(payload, str) else _serialise_for_tokenize(list(payload))
+    )
+    try:
+        n_tokens = await _fetch_token_count(text, tokenize_url, http, timeout)
+    except (TimeoutError, httpx.HTTPStatusError, httpx.RequestError, ValueError) as exc:
+        raise TokenizerUnavailableError(reason, category_count=category_count) from exc
+
+    if n_tokens <= 0:
+        raise TokenizerUnavailableError(reason, category_count=category_count)
+    return n_tokens

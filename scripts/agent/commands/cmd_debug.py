@@ -50,6 +50,27 @@ class _DebugMixin(MixinBase):
                 self._out.write(f"  Repo context selected  : {snapshot.selected_count}")
                 reasons = ", ".join(snapshot.exclusion_reasons) or "none"
                 self._out.write(f"  Repo context exclusions: {reasons}")
+            # One line per reason group, in the order the requirement names them: selection and
+            # exclusion are the lines above, the remaining groups are here. A group with no
+            # aggregate source at HEAD prints "not tracked" instead of an unmeasured zero, because
+            # a scope count, a dedup count and the last budget evaluation result are not recorded
+            # anywhere at HEAD; printing a number for them would be invented. Fallback is the
+            # retrieval counters the memory service holds in memory, so this block still reads
+            # neither configuration, the database, nor content (REQ-010).
+            mem = ctx.services_required.memory
+            if mem is None:
+                fallback = "not tracked"
+            elif mem.retriever.fts_fallback_count == 0:
+                fallback = "none"
+            else:
+                fallback = f"{mem.retriever.last_retrieval_mode} x{mem.retriever.fts_fallback_count}"
+            for label, value in (
+                ("scope", "not tracked"),
+                ("duplicate", "not tracked"),
+                ("fallback", fallback),
+                ("budget", "not tracked"),
+            ):
+                self._out.write(f"  reason {label:<9}: {value}")
             return
 
         if sub == "normal":

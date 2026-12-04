@@ -8,7 +8,7 @@ Reads from the memory store and injects relevant snippets into the LLM context.
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from agent.memory.embedding_client import EmbeddingClient
@@ -37,6 +37,62 @@ def _exclude_current_session(
     if session_id is None:
         return list(hits)
     return [hit for hit in hits if hit.event.session_id != session_id]
+
+
+@dataclass(frozen=True)
+class TrimResult:
+    """What one Episodic Memory reduction stage decided: the kept set and one aggregate count."""
+
+    snippets: tuple[MemorySnippet, ...]
+    """The kept snippets, in the score order the retrieval produced."""
+    trimmed_count: int
+    """How many snippets this stage trimmed; the aggregate value diagnostics reads."""
+
+
+def trim_to_budget(
+    snippets: Sequence[MemorySnippet],
+    allowance: int | None,
+    *,
+    exact_count: Callable[[str], int] | None = None,
+) -> TrimResult:
+    """Trim the lowest-scoring snippets until the measured total fits *allowance*.
+
+    The stage decides; it does not measure on its own, so the exact count arrives as a
+    callback from the caller. When *allowance* or *exact_count* is absent there is no exact
+    count to decide on, and the stage trims nothing: the enforcement point fails closed
+    rather than choosing from an estimate.
+
+    Args:
+        snippets: Ranked snippets for this category, in score order.
+        allowance: Token allowance for this category.
+        exact_count: Exact token count for one snippet text.
+
+    Returns:
+        The kept snippets in score order and the aggregate number of trimmed snippets.
+
+    Raises:
+        InjectionValidationError: *allowance* is negative, which cannot describe a budget.
+    """
+    if allowance is None:
+        return TrimResult(snippets=tuple(snippets), trimmed_count=0)
+    if allowance < 0:
+        raise InjectionValidationError("trim_to_budget allowance must not be negative")
+    if exact_count is None:
+        return TrimResult(snippets=tuple(snippets), trimmed_count=0)
+
+    counts = [(snippet, exact_count(snippet.text)) for snippet in snippets]
+    total = sum(count for _, count in counts)
+    trimmed = 0
+    while total > allowance:
+        # Ties resolve to the first entry in the input order, so the same input always
+        # trims the same entry and the kept set stays in score order.
+        index = min(range(len(counts)), key=lambda position: counts[position][0].score)
+        total -= counts[index][1]
+        counts.pop(index)
+        trimmed += 1
+    return TrimResult(
+        snippets=tuple(snippet for snippet, _ in counts), trimmed_count=trimmed
+    )
 
 
 @dataclass(frozen=True)
@@ -141,7 +197,8 @@ class MemoryInjectionService:
         """Build MemorySnippet list from ranked canonical events.
 
         Canonical events are past observation, so the snippet carries the label the redaction
-        module owns instead of the policy prefix the legacy entry path uses.
+        module owns instead of the policy prefix the legacy entry path uses. The score is
+        carried too, because the reduction stage ranks on it.
         """
         return [
             MemorySnippet(
@@ -154,6 +211,7 @@ class MemoryInjectionService:
                     )
                 ),
                 source=source,
+                score=hit.score,
             )
             for hit in hits
         ]
@@ -162,11 +220,18 @@ class MemoryInjectionService:
         self,
         query: str,
         session_id: int | None,
+        *,
+        budget_allowance: int | None = None,
+        exact_count: Callable[[str], int] | None = None,
     ) -> list[MemorySnippet]:
         """Perform query-based hybrid retrieval for semantic memory injection.
 
         Memories whose provenance `session_id` equals the current session are
         excluded because that session's history is already in context.
+
+        The Episodic group is the reduction stage's candidate set; the semantic group is
+        not a candidate, so an absent `budget_allowance` or `exact_count` leaves both groups
+        untouched.
         """
         # Primary task-specific restoration path. Performs query-based hybrid retrieval.
         if not query.strip():
@@ -203,7 +268,13 @@ class MemoryInjectionService:
             _exclude_current_session(hits_e, session_id),
             "episodic",
         )
-        snippets = snippets_s + snippets_e
+        stage = trim_to_budget(snippets_e, budget_allowance, exact_count=exact_count)
+        if stage.trimmed_count:
+            logger.debug(
+                "MemoryInjectionService.on_user_prompt: trimmed %d episodic snippets for the budget",
+                stage.trimmed_count,
+            )
+        snippets = snippets_s + list(stage.snippets)
         if snippets:
             logger.debug(
                 "MemoryInjectionService.on_user_prompt: returning %d snippets",

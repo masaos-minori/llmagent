@@ -66,6 +66,12 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `WorkflowState` | `class WorkflowState` | Per-session workflow runtime state; transient, not persisted. |
 |  | `AppServices` | `class AppServices` | Fully-initialized service references built by factory.py. |
 |  | `AgentContext` | `class AgentContext` | Mutable runtime state shared between AgentREPL and CommandRegistry. |
+| `scripts/agent/context_budget.py` | `BudgetCategory` | `class BudgetCategory` | One aggregate-count category of the final payload. |
+|  | `ReductionStage` | `class ReductionStage` | One step of the deterministic reduction order. |
+|  | `BudgetCounts` | `class BudgetCounts` | Per-category aggregate counts, plus the protected sub-counts the caller knows. |
+|  | `StageReduction` | `class StageReduction` | What one stage contributed to fitting the payload. |
+|  | `BudgetResult` | `class BudgetResult` | Aggregate outcome of one budget evaluation. No content field. |
+|  | `evaluate_budget` | `def evaluate_budget(*, window, reserve, margin, counts, tokenizer_failed, model_limit_failed) -> BudgetResult` | Evaluate the final payload against the effective budget. |
 | `scripts/agent/conversation_state_manager.py` | `ConversationStateManager` | `class ConversationStateManager` | Manages conversation history state across turns. |
 | `scripts/agent/diagnostic_store.py` | `DiagnosticStore` | `class DiagnosticStore` | Dedicated store for diagnostic messages, separate from conversation history. |
 | `scripts/agent/error_injection_service.py` | `ErrorInjectionService` | `class ErrorInjectionService` | Service for handling synthetic error injection in agent turns. |
@@ -79,6 +85,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `CompressResult` | `class CompressResult` | Metadata returned by compress() and force_compress(). |
 |  | `HistoryManager` | `class HistoryManager` | Manages conversation history size via LLM-based compression. |
 | `scripts/agent/history_selection_policy.py` | `SelectionResult` | `class SelectionResult` | Typed result of select_turns_to_compress(). |
+|  | `ReductionCandidate` | `class ReductionCandidate` | One whole turn unit the reduction stage may drop, as counts and identity only. |
 |  | `HistorySelectionPolicy` | `class HistorySelectionPolicy` | Determines which messages to compress based on importance scoring. |
 | `scripts/agent/http_lifecycle.py` | `HttpServerLifecycleManager` | `class HttpServerLifecycleManager` | Manages HTTP subprocess MCP servers: start, health-poll, restart, shutdown. |
 | `scripts/agent/http_lifecycle_command_validator.py` | `CommandValidator` | `class CommandValidator` | Validates commands for HTTP subprocess MCP servers. |
@@ -241,7 +248,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/turn_persistence.py` | `CompensationStatus` | `class CompensationStatus` | Outcome of a turn's compensation, reported on the error and the result. |
 |  | `ConversationPersistenceError` | `class ConversationPersistenceError` | Raised when a turn's session-DB persistence fails and is compensated. |
 |  | `TurnPersistence` | `class TurnPersistence` | Owns all session-DB writes of one agent turn (all-or-nothing). |
-| `scripts/agent/turn_result.py` | `TurnResult` | `class TurnResult` | Typed result of one LLM turn. |
+| `scripts/agent/turn_result.py` | `ContextBudgetExceededError` | `class ContextBudgetExceededError` | Domain exception for a final payload that does not fit the context budget. |
+|  | `TurnResult` | `class TurnResult` | Typed result of one LLM turn. |
 | `scripts/agent/wal_checkpoint_manager.py` | `format_sqlite_error` | `def format_sqlite_error(exc) -> str` | Render a failure as the error type name plus a masked, path-reduced message. |
 |  | `wal_step_outcome` | `def wal_step_outcome(errors) -> ShutdownOutcome` | Map the error labels these steps record onto the shutdown outcome vocabulary. |
 |  | `WalCheckpointManager` | `class WalCheckpointManager` | WAL checkpoint and backup manager. |

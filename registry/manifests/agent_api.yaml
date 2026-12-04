@@ -359,6 +359,38 @@ entries:
   name: AgentContext
   signature: class AgentContext
   summary: Mutable runtime state shared between AgentREPL and CommandRegistry.
+- file: scripts/agent/context_budget.py
+  kind: class
+  name: BudgetCategory
+  signature: class BudgetCategory
+  summary: One aggregate-count category of the final payload.
+- file: scripts/agent/context_budget.py
+  kind: class
+  name: ReductionStage
+  signature: class ReductionStage
+  summary: One step of the deterministic reduction order.
+- file: scripts/agent/context_budget.py
+  kind: class
+  name: BudgetCounts
+  signature: class BudgetCounts
+  summary: Per-category aggregate counts, plus the protected sub-counts the caller
+    knows.
+- file: scripts/agent/context_budget.py
+  kind: class
+  name: StageReduction
+  signature: class StageReduction
+  summary: What one stage contributed to fitting the payload.
+- file: scripts/agent/context_budget.py
+  kind: class
+  name: BudgetResult
+  signature: class BudgetResult
+  summary: Aggregate outcome of one budget evaluation. No content field.
+- file: scripts/agent/context_budget.py
+  kind: function
+  name: evaluate_budget
+  signature: def evaluate_budget(*, window, reserve, margin, counts, tokenizer_failed,
+    model_limit_failed) -> BudgetResult
+  summary: Evaluate the final payload against the effective budget.
 - file: scripts/agent/conversation_state_manager.py
   kind: class
   name: ConversationStateManager
@@ -424,6 +456,12 @@ entries:
   name: SelectionResult
   signature: class SelectionResult
   summary: Typed result of select_turns_to_compress().
+- file: scripts/agent/history_selection_policy.py
+  kind: class
+  name: ReductionCandidate
+  signature: class ReductionCandidate
+  summary: One whole turn unit the reduction stage may drop, as counts and identity
+    only.
 - file: scripts/agent/history_selection_policy.py
   kind: class
   name: HistorySelectionPolicy
@@ -789,14 +827,14 @@ entries:
 - file: scripts/agent/repository_context/selector.py
   kind: function
   name: fill_budget
-  signature: def fill_budget(ranked, budget_tokens) -> tuple[list[SnapshotSection],
+  signature: def fill_budget(ranked, budget_tokens, *, exact_count) -> tuple[list[SnapshotSection],
     int]
   summary: Fill the per-turn token budget in rank order; count what does not fit (no
     merge).
 - file: scripts/agent/repository_context/selector.py
   kind: function
   name: select
-  signature: def select(snapshot, query, budget_tokens) -> SelectionResult
+  signature: def select(snapshot, query, budget_tokens, *, exact_count) -> SelectionResult
   summary: Run the two stages and record the turn's counters on a copy of the snapshot.
 - file: scripts/agent/repository_gateway.py
   kind: class
@@ -975,6 +1013,21 @@ entries:
   name: validate_llm_sse_reconnect_max
   signature: def validate_llm_sse_reconnect_max(cfg) -> None
   summary: Validate that sse_reconnect_max is a non-negative int.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_llm_context_window_tokens
+  signature: def validate_llm_context_window_tokens(cfg) -> None
+  summary: Validate that llm_context_window_tokens is a positive int when configured.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_llm_response_reserve_tokens
+  signature: def validate_llm_response_reserve_tokens(cfg) -> None
+  summary: Validate the response reserve rule for llm_response_reserve_tokens.
+- file: scripts/agent/services/config_validators.py
+  kind: function
+  name: validate_llm_safety_margin_tokens
+  signature: def validate_llm_safety_margin_tokens(cfg) -> None
+  summary: Validate the safety margin rule for llm_safety_margin_tokens.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: check_agent_refiner_keys
@@ -1259,7 +1312,7 @@ entries:
 - file: scripts/agent/services/context_view.py
   kind: function
   name: collect_context_state
-  signature: def collect_context_state(ctx) -> ContextStateView
+  signature: def collect_context_state(ctx, *, window, reserve, margin) -> ContextStateView
   summary: Aggregate runtime context data for /context display.
 - file: scripts/agent/services/conversation_service.py
   kind: async function
@@ -2315,6 +2368,11 @@ entries:
   name: TurnPersistence
   signature: class TurnPersistence
   summary: Owns all session-DB writes of one agent turn (all-or-nothing).
+- file: scripts/agent/turn_result.py
+  kind: class
+  name: ContextBudgetExceededError
+  signature: class ContextBudgetExceededError
+  summary: Domain exception for a final payload that does not fit the context budget.
 - file: scripts/agent/turn_result.py
   kind: class
   name: TurnResult

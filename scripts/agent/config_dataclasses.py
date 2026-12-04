@@ -53,10 +53,19 @@ from agent.services.config_validators import (
     validate_llm_context_char_limit as _v_llm_ccl,
 )
 from agent.services.config_validators import (
+    validate_llm_context_window_tokens as _v_llm_cwt,
+)
+from agent.services.config_validators import (
     validate_llm_max_tokens as _v_llm_mt,
 )
 from agent.services.config_validators import (
+    validate_llm_response_reserve_tokens as _v_llm_rrt,
+)
+from agent.services.config_validators import (
     validate_llm_retry_base_delay as _v_llm_rbd,
+)
+from agent.services.config_validators import (
+    validate_llm_safety_margin_tokens as _v_llm_smt,
 )
 from agent.services.config_validators import (
     validate_llm_sse_heartbeat_timeout as _v_llm_shrt,
@@ -131,6 +140,12 @@ class LLMConfig:
     llm_stream_retry_on_malformed_chunk: bool = False
     tokenize_url: str = ""
     context_token_limit: int = 0
+    # Budget model inputs. None is the automatic-value marker, meaning "derive from
+    # the window"; a configured value is validated as positive by the validators.
+    # The zero-as-disabled meaning of context_token_limit is not reused here.
+    llm_context_window_tokens: int | None = None
+    llm_response_reserve_tokens: int | None = None
+    llm_safety_margin_tokens: int | None = None
     context_char_limit: int = 8000
     context_compress_turns: int = 4
     history_protect_turns: int = 2
@@ -149,6 +164,9 @@ class LLMConfig:
         _v_llm_shrt(self)
         _v_llm_smr(self)
         _v_llm_srm(self)
+        _v_llm_cwt(self)
+        _v_llm_rrt(self)
+        _v_llm_smt(self)
 
 
 @dataclass

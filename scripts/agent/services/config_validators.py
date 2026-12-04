@@ -50,6 +50,11 @@ if TYPE_CHECKING:
 # Re-exported constant so validators can reference it without circular import
 LLM_TEMPERATURE_MAX = 2.0
 
+# Bounds for the derived budget values (the plan amem007 recommendation, pending
+# maintainer confirmation): the response reserve cap and the safety margin minimum.
+LLM_RESPONSE_RESERVE_MAX = 8192
+LLM_SAFETY_MARGIN_MIN = 512
+
 
 def _require_non_negative(name: str, value: float) -> None:
     """Require value >= 0."""
@@ -128,6 +133,54 @@ def validate_llm_sse_reconnect_max(cfg: LLMConfig) -> None:
     """Validate that sse_reconnect_max is a non-negative int."""
     _require_non_negative(
         "sse_reconnect_max", strict_int(cfg.sse_reconnect_max, "sse_reconnect_max")
+    )
+
+
+def validate_llm_context_window_tokens(cfg: LLMConfig) -> None:
+    """Validate that llm_context_window_tokens is a positive int when configured.
+
+    None is the automatic-value marker, so it is not a value to validate here; the
+    model context window is required by the budget model, which is where an unset
+    window becomes a fail-closed condition (REQ-003).
+    """
+    if cfg.llm_context_window_tokens is None:
+        return
+    _require_positive(
+        "llm_context_window_tokens",
+        strict_int(cfg.llm_context_window_tokens, "llm_context_window_tokens"),
+    )
+
+
+def validate_llm_response_reserve_tokens(cfg: LLMConfig) -> None:
+    """Validate the response reserve rule for llm_response_reserve_tokens.
+
+    None is the automatic-value marker; a configured value must be positive and
+    within the recorded cap (REQ-004).
+    """
+    if cfg.llm_response_reserve_tokens is None:
+        return
+    reserve = strict_int(cfg.llm_response_reserve_tokens, "llm_response_reserve_tokens")
+    _require_positive("llm_response_reserve_tokens", reserve)
+    if reserve > LLM_RESPONSE_RESERVE_MAX:
+        raise ValueError(
+            f"llm_response_reserve_tokens must be <= {LLM_RESPONSE_RESERVE_MAX}, "
+            f"got {reserve}"
+        )
+
+
+def validate_llm_safety_margin_tokens(cfg: LLMConfig) -> None:
+    """Validate the safety margin rule for llm_safety_margin_tokens.
+
+    None is the automatic-value marker; a configured value must be at least the
+    recorded minimum, which is positive, so no zero-as-disabled meaning is read
+    here (REQ-004).
+    """
+    if cfg.llm_safety_margin_tokens is None:
+        return
+    _require_at_least(
+        "llm_safety_margin_tokens",
+        strict_int(cfg.llm_safety_margin_tokens, "llm_safety_margin_tokens"),
+        LLM_SAFETY_MARGIN_MIN,
     )
 
 

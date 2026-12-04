@@ -8,7 +8,7 @@ when the character limit is exceeded.
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 import httpx
@@ -18,10 +18,16 @@ from shared.json_utils import (
     parse_http_json,
     tool_call_serialized_length,
 )
-from shared.token_counter import _WarnOnce, get_token_count
+from shared.token_counter import (
+    TokenizerUnavailableError,
+    _WarnOnce,
+    get_exact_token_count,
+    get_token_count,
+)
 from shared.token_estimation import estimate_tokens
 from shared.types import LLMMessage
 
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.history_selection_policy import (
     HistorySelectionPolicy,
     SelectionResult,
@@ -58,6 +64,10 @@ class CompressResult:
     is_fallback: bool = False
     error: str | None = None
     summary_chars: int = 0
+    token_count: int | None = None
+    """Token count measured after the stage, not before it; None when unmeasured."""
+    dropped_units: int = 0
+    """Whole turn units the stage dropped or summarised into the summary row."""
 
 
 class HistoryManager:
@@ -236,6 +246,9 @@ class HistoryManager:
     ) -> tuple[int, bool]:
         """Return (token_count, is_exact) using the best available source.
 
+        This is the display entry point: a caller that must decide uses
+        `_exact_token_count()`, which never falls back to the estimate.
+
         Priority:
           1. last_input_tokens (from LLM usage.prompt_tokens) — exact
           2. /tokenize endpoint (llamacpp)                    — exact
@@ -248,6 +261,30 @@ class HistoryManager:
         return await get_token_count(
             history, self._tokenize_url, self._http, warn_once=self._warn_once
         )
+
+    async def _exact_token_count(
+        self, history: list[LLMMessage]
+    ) -> tuple[int | None, str | None]:
+        """Measure *history* with the exact tokenizer for a decision or a recalculation.
+
+        Returns (count, None), or (None, reason) when the tokenizer is unavailable, so the
+        caller records the fail-closed reason rather than deciding on the estimate. The
+        estimate path in `count_tokens()` stays display-only and is never used here.
+
+        Cost: one tokenizer request per call, so a turn that reduces requests one for the
+        decision and one for the post-reduction recalculation.
+        """
+        try:
+            count = await get_exact_token_count(
+                history,
+                self._tokenize_url,
+                self._http,
+                reason=REASON_TOKENIZER_FAILURE,
+                category_count=len(history),
+            )
+        except TokenizerUnavailableError as exc:
+            return None, exc.reason
+        return count, None
 
     async def _call_compress_llm(self, history_text: str) -> str | None:
         """Send history_text to the chat LLM and return the summary string.
@@ -320,30 +357,34 @@ class HistoryManager:
         Returns (history, CompressResult). history may be unchanged when no compression
         was needed or possible. Leaves the system prompt and recent turns intact.
         Increments stat_compress_count on successful compression.
+
+        The token decision reads the exact count only, so an unavailable tokenizer records
+        the fail-closed reason rather than deciding on the estimate. The reported
+        `token_count` is measured after the stage, on the reduced history.
         """
         _no_op = CompressResult(
             compressed_count=0, protected_count=0, summary_added=False
         )
         over_char = self._is_over_char_limit(history)
-        token_count, over_token = await self._check_limits(history, over_char)
+        token_count, over_token, reason = await self._check_limits(history, over_char)
+        if reason is not None:
+            # Without an exact count the stage cannot decide, so nothing is reduced.
+            return history, replace(_no_op, error=reason)
         if not over_char and not over_token:
-            return history, _no_op
+            return history, replace(_no_op, token_count=token_count)
         split = self._selection_policy.select_turns_to_compress(history)
         if split is None:
             self._log_skip_warning(history, token_count)
-            return history, _no_op
+            return history, replace(_no_op, token_count=token_count)
         preserved_system, prior_summaries = self._split_system_msgs(split.system_msgs)
         summary_text = await self._get_summary_text(split.to_compress, prior_summaries)
         if summary_text is None:
             if over_char or over_token:
-                return self._fallback_truncate(history)
-            return history, CompressResult(
-                compressed_count=0,
-                protected_count=0,
-                summary_added=False,
-                error="compression returned None",
-            )
-        return self._build_compressed_result(split, summary_text, preserved_system)
+                return await self._fallback_truncate(history)
+            return history, replace(_no_op, error="compression returned None")
+        return await self._build_compressed_result(
+            split, summary_text, preserved_system
+        )
 
     def _is_over_char_limit(self, history: list[LLMMessage]) -> bool:
         """Return True when history exceeds the character limit."""
@@ -360,7 +401,7 @@ class HistoryManager:
             self._token_limit > 0 and self.count_tokens(history) > self._token_limit
         )
 
-    def _fallback_truncate(
+    async def _fallback_truncate(
         self, history: list[LLMMessage]
     ) -> tuple[list[LLMMessage], CompressResult]:
         """Drop whole turn units to bring context under char limit.
@@ -368,12 +409,21 @@ class HistoryManager:
         Lowest-importance units drop first; a unit holding a protected message is
         never split, so a tool row is never orphaned and the history is never
         emptied. Preserves system messages and the most-recent protect_turns pairs.
+
+        The reported token count is measured on the reduced history, so the diagnostics
+        read the value after the stage rather than before it. When the exact tokenizer is
+        unavailable the count is None and the fail-closed reason is recorded; the stage does
+        not decide on the estimate.
         """
         protected_ids = self._build_protected_ids(history)
         drop_candidates = self._drop_candidate_units(history, protected_ids)
         new_history = self._apply_unit_drops(history, drop_candidates)
         self.stat_fallback_truncate_count += 1
         dropped = len(history) - len(new_history)
+        kept_ids = {id(m) for m in new_history}
+        dropped_units = sum(
+            1 for unit in drop_candidates if not any(id(m) in kept_ids for m in unit)
+        )
         if self._is_over_any_limit(new_history):
             logger.warning(
                 "Fallback truncation could not bring context under limit: "
@@ -383,12 +433,16 @@ class HistoryManager:
                 self.count_tokens(new_history),
                 self._token_limit,
             )
+        token_count, reason = await self._exact_token_count(new_history)
         logger.info("Fallback truncation applied: dropped %d messages", dropped)
         return new_history, CompressResult(
             compressed_count=dropped,
             protected_count=len(protected_ids),
             summary_added=False,
             is_fallback=True,
+            error=reason,
+            token_count=token_count,
+            dropped_units=dropped_units,
         )
 
     def _drop_candidate_units(
@@ -472,14 +526,24 @@ class HistoryManager:
 
     async def _check_limits(
         self, history: list[LLMMessage], over_char: bool
-    ) -> tuple[int, bool]:
-        """Return (token_count, over_token). Returns (0, False) when char already exceeds."""
-        if not over_char and self._token_limit > 0:
-            token_count, _ = await self.count_tokens_async(history)
-            return token_count, token_count > self._token_limit
-        return 0, False
+    ) -> tuple[int | None, bool, str | None]:
+        """Return (token_count, over_token, fail_closed_reason).
 
-    def _log_skip_warning(self, history: list[LLMMessage], token_count: int) -> None:
+        The token decision reads the exact count only. Returns (None, False, None) when char
+        already exceeds, because the char path needs no measurement and the count is
+        reported as unmeasured, and (None, False, reason) when the tokenizer is unavailable:
+        the stage then records the fail-closed reason instead of deciding on the estimate.
+        """
+        if not over_char and self._token_limit > 0:
+            token_count, reason = await self._exact_token_count(history)
+            if token_count is None:
+                return None, False, reason
+            return token_count, token_count > self._token_limit, None
+        return None, False, None
+
+    def _log_skip_warning(
+        self, history: list[LLMMessage], token_count: int | None
+    ) -> None:
         """Log why compression was skipped."""
         logger.warning(
             "History compression skipped: protect_turns=%s"
@@ -515,7 +579,7 @@ class HistoryManager:
             logger.warning("History compression failed, returning original: %s", e)
             return None
 
-    def _build_compressed_result(
+    async def _build_compressed_result(
         self,
         split: SelectionResult,
         summary_text: str,
@@ -524,7 +588,10 @@ class HistoryManager:
         """Build the compressed history list and CompressResult.
 
         Replaces every prior summary row with a single new summary row and reports
-        the summary block size via summary_chars.
+        the summary block size via summary_chars. The reported token count is measured
+        on the reduced history, so the diagnostics read the value after the stage; when
+        the exact tokenizer is unavailable the count is None and the fail-closed reason is
+        recorded.
         """
         remaining = split.remaining
         n = len(split.to_compress)
@@ -547,10 +614,18 @@ class HistoryManager:
             )
         if self._on_compress:
             self._on_compress(n)
+        reduced = preserved_system + [summary_msg] + remaining
+        dropped_units = len(
+            self._selection_policy.group_turn_messages(split.to_compress)
+        )
+        token_count, reason = await self._exact_token_count(reduced)
         result = CompressResult(
             compressed_count=n,
             protected_count=protected,
             summary_added=True,
             summary_chars=summary_chars,
+            token_count=token_count,
+            dropped_units=dropped_units,
+            error=reason,
         )
-        return preserved_system + [summary_msg] + remaining, result
+        return reduced, result

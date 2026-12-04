@@ -8,6 +8,7 @@ separate from normal conversation messages.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -18,6 +19,7 @@ from db.helper import SQLiteHelper
 from shared.json_utils import dumps
 
 from agent.config_dataclasses import DiagnosticsConfig
+from agent.context_budget import BudgetCategory, StageReduction
 from agent.secrets_masker import detects_secrets
 
 logger = logging.getLogger(__name__)
@@ -286,3 +288,32 @@ class DiagnosticStore:
             }
         )
         self.save(session_id=session_id, kind="transport_failure", content=content)
+
+    def save_budget_reason(
+        self,
+        session_id: int | None,
+        *,
+        reason: str,
+        counts: Mapping[BudgetCategory, int],
+        reductions: Sequence[StageReduction] = (),
+    ) -> None:
+        """Persist one context-budget evaluation as aggregate content.
+
+        The record holds the reason code, the per-category counts and what each reduction
+        stage contributed. Nothing in the arguments can carry message text, a file path or a
+        raw tool result, and the payload is written through `save()`, so the redaction and
+        encryption policy applies to it exactly as it does to the other writers.
+        """
+        content = dumps(
+            {
+                "reason": reason,
+                "counts": {
+                    str(category): value for category, value in sorted(counts.items())
+                },
+                "reductions": [
+                    {"stage": stage.stage, "tokens_reduced": stage.tokens_reduced}
+                    for stage in reductions
+                ],
+            }
+        )
+        self.save(session_id=session_id, kind="budget_reason", content=content)

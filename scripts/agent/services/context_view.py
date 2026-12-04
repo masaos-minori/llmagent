@@ -5,7 +5,8 @@ Context state aggregation service for /context command.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import dataclasses
+from collections.abc import Iterator, Mapping
 from typing import TYPE_CHECKING, Any
 
 from shared.git_helper import get_repo_info
@@ -34,6 +35,16 @@ def _int_safe(obj: object | None, attr: str, default: int = 0) -> int:
     if not isinstance(val, int):
         return default
     return val
+
+
+def _int_or_none_safe(obj: object | None, attr: str) -> int | None:
+    """Return int(getattr(obj, attr)) when it is a real int, else None.
+
+    Used for the effective budget values, where an unresolved value is reported as
+    ``None`` rather than as zero, so a reader can tell that nothing was resolved.
+    """
+    val = _int_safe(obj, attr, -1)
+    return val if val >= 0 else None
 
 
 def _iter_message_parts(
@@ -67,17 +78,57 @@ def budget_breakdown(messages: list[LLMMessage]) -> ContextBudget:
     return ContextBudget(system=system, history=history, tool_messages=tool_messages)
 
 
-def _build_budget(messages: list[LLMMessage], token_is_exact: bool) -> ContextBudget:
+def _category_percentages(
+    counts: Mapping[str, int | None],
+    window: int | None,
+) -> dict[str, int]:
+    """Share of the effective window for each category the view has a count for.
+
+    Only the categories this module owns are reported: the view does not receive the
+    per-category counts of the memory stages, so nothing is invented for them, and a
+    category with no content contributes nothing. An empty ``counts`` or an unresolved
+    window yields an empty mapping, so an enabled section that has not run a turn yet
+    stays the empty form rather than raising.
+    """
+    if not window:
+        return {}
+    return {
+        name: round(count / window * 100)
+        for name, count in counts.items()
+        if count is not None
+    }
+
+
+def _build_budget(
+    messages: list[LLMMessage],
+    token_is_exact: bool,
+    *,
+    window: int | None = None,
+    reserve: int | None = None,
+    margin: int | None = None,
+) -> ContextBudget:
     """Build ContextBudget with optional token breakdown.
 
     When ``token_is_exact`` is True (LLM usage or /tokenize provided exact counts),
     only character breakdown is returned.  When False, category-aware token
     estimates are included alongside character counts.
+
+    ``reserve`` and ``margin`` are the effective values the caller resolved; this module
+    does not derive them. Percentages come from the counts available here, so they are
+    populated only on the estimate path, and the caller reports the exactness through
+    ``ContextStateView.token_is_exact``.
     """
     char_budget = budget_breakdown(messages)
     if token_is_exact:
-        return char_budget
+        return dataclasses.replace(
+            char_budget, token_reserve=reserve, token_margin=margin
+        )
     ts, th, tt = _token_breakdown(messages)
+    counts = {
+        "system": ts,
+        "history": th,
+        "tool_messages": tt,
+    }
     return ContextBudget(
         system=char_budget.system,
         history=char_budget.history,
@@ -85,6 +136,9 @@ def _build_budget(messages: list[LLMMessage], token_is_exact: bool) -> ContextBu
         token_system=ts,
         token_history=th,
         token_tool_messages=tt,
+        token_reserve=reserve,
+        token_margin=margin,
+        percentages=_category_percentages(counts, window),
     )
 
 
@@ -170,8 +224,18 @@ def _extract_sys_preview(messages: list[LLMMessage]) -> str:
     return ""
 
 
-def collect_context_state(ctx: AgentContext) -> ContextStateView:
+def collect_context_state(
+    ctx: AgentContext,
+    *,
+    window: int | None = None,
+    reserve: int | None = None,
+    margin: int | None = None,
+) -> ContextStateView:
     """Aggregate runtime context data for /context display.
+
+    The effective budget values come from the frozen snapshot on the context, which is
+    already resolved, or from the values the caller passes; this module does not resolve or
+    derive configuration itself.
 
     Raises ContextStateBuildError when hist_mgr is not configured.
     """
@@ -186,6 +250,21 @@ def collect_context_state(ctx: AgentContext) -> ContextStateView:
     token_is_exact = ctx.stats.stat_input_tokens is not None
     token_estimate = ctx.services_required.hist_mgr.count_tokens(
         history, ctx.stats.stat_input_tokens
+    )
+    effective_window = (
+        window
+        if window is not None
+        else _int_or_none_safe(ctx.cfg.llm, "llm_context_window_tokens")
+    )
+    effective_reserve = (
+        reserve
+        if reserve is not None
+        else _int_or_none_safe(ctx.cfg.llm, "llm_response_reserve_tokens")
+    )
+    effective_margin = (
+        margin
+        if margin is not None
+        else _int_or_none_safe(ctx.cfg.llm, "llm_safety_margin_tokens")
     )
     repo_result = get_repo_info()
     return ContextStateView(
@@ -208,5 +287,11 @@ def collect_context_state(ctx: AgentContext) -> ContextStateView:
         git_commit=repo_result.data["commit"]
         if (repo_result.success and repo_result.data)
         else None,
-        breakdown=_build_budget(history, token_is_exact),
+        breakdown=_build_budget(
+            history,
+            token_is_exact,
+            window=effective_window,
+            reserve=effective_reserve,
+            margin=effective_margin,
+        ),
     )

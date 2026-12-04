@@ -83,14 +83,26 @@ entries:
   hot_reloadable: true
   section: llm
   validator: validate_llm_http_timeout
+- field: llm_context_window_tokens
+  hot_reloadable: false
+  section: llm
+  validator: validate_llm_context_window_tokens
 - field: llm_max_tokens
   hot_reloadable: true
   section: llm
   validator: validate_llm_max_tokens
+- field: llm_response_reserve_tokens
+  hot_reloadable: false
+  section: llm
+  validator: validate_llm_response_reserve_tokens
 - field: llm_retry_base_delay
   hot_reloadable: true
   section: llm
   validator: validate_llm_retry_base_delay
+- field: llm_safety_margin_tokens
+  hot_reloadable: false
+  section: llm
+  validator: validate_llm_safety_margin_tokens
 - field: llm_stream_retry_on_heartbeat_timeout
   hot_reloadable: true
   section: llm

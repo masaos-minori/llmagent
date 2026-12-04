@@ -5,7 +5,9 @@ HistorySelectionPolicy — whole-turn-unit compression candidate selection.
 
 Turn units open at each user message and absorb the following assistant and
 tool rows; selection compresses whole oldest units in chronological order and
-never splits a unit. Importance scores only order the fallback path.
+never splits a unit. Importance scores only order the fallback path, and
+ordered_reduction_candidates() exposes that order to a caller that applies the
+stage in the model's stage order.
 """
 
 from __future__ import annotations
@@ -24,6 +26,20 @@ class SelectionResult:
     system_msgs: list[LLMMessage]
     to_compress: list[LLMMessage]
     remaining: list[LLMMessage]
+
+
+@dataclass(frozen=True)
+class ReductionCandidate:
+    """One whole turn unit the reduction stage may drop, as counts and identity only."""
+
+    index: int
+    """Chronological position of the unit among the turn units."""
+
+    size: int
+    """Number of messages in the unit."""
+
+    importance: float
+    """Unit score, taken from its most important member."""
 
 
 # Messages containing policy keywords get a higher importance score.
@@ -126,6 +142,37 @@ class HistorySelectionPolicy:
         to_compress, remaining = self._split_units(units, window)
         return SelectionResult(
             system_msgs=system_msgs, to_compress=to_compress, remaining=remaining
+        )
+
+    def ordered_reduction_candidates(
+        self, history: list[LLMMessage]
+    ) -> list[ReductionCandidate]:
+        """Return the compressible units, lowest importance first, oldest first on ties.
+
+        Units in the protected tail and units holding a pinned message are not candidates.
+        Each candidate is unit position and counts only, never message content, so a caller
+        can report candidate counts and apply the stage in the model's stage order. Returns
+        an empty list when there are not enough turns to compress.
+        """
+        turn_msgs = [m for m in history if m["role"] != "system"]
+        n_protect = self._protect_turns * 2
+        n_compress = self._compress_turns * 2
+        if len(turn_msgs) < n_compress + n_protect:
+            return []
+
+        units = self.group_turn_messages(turn_msgs)
+        protect_from = self._protect_tail_start(units, n_protect)
+        window = self._compressible_window(units, protect_from, n_compress)
+        return sorted(
+            (
+                ReductionCandidate(
+                    index=i,
+                    size=len(units[i]),
+                    importance=self.group_importance(units[i]),
+                )
+                for i in window
+            ),
+            key=lambda candidate: (candidate.importance, candidate.index),
         )
 
     @staticmethod
