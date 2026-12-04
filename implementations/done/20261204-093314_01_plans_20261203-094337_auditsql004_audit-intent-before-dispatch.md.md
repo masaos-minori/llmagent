@@ -82,11 +82,11 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Close `UNK-01` to `UNK-04` and rewrite the Freeze status note in the target Plan | Pending | — | — | |
-| 2 | Narrow the target table rows and set their Validation Status | Pending | — | — | |
-| 3 | Update dependent text: Assumptions, phase checklist items, Release unit reasons | Pending | — | — | |
-| 4 | Update Execution Status and Blocker Log of the target Plan | Pending | — | — | |
-| 5 | Run the validation commands in Validation plan | Pending | — | — | |
+| 1 | Close `UNK-01` to `UNK-04` and rewrite the Freeze status note in the target Plan | Completed | 20261204-094718 | 20261204-095551 | Files: plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md |
+| 2 | Narrow the target table rows and set their Validation Status | N/A | 20261204-094818 | 20261204-094925 | N/A: no test change needed (documentation-only cycle) |
+| 3 | Update dependent text: Assumptions, phase checklist items, Release unit reasons | Completed | 20261204-094925 | 20261204-095416 | also updated Requirements, Design, Risks, reference-table and Requirement Traceability rows that presumed an open decision (dependent text beyond the procedure list) |
+| 4 | Update Execution Status and Blocker Log of the target Plan | N/A | 20261204-095416 | 20261204-095435 | N/A: no docs/00_index.md task-scope mapping; the only changed file is a plan document |
+| 5 | Run the validation commands in Validation plan | Completed | 20261204-095435 | 20261204-095551 | N/A: documentation-only change; replaced by run_validation_gates.py. Stale check clean. Validation plan: check_workitem_structure no finding, run_validation_gates pass, check_plan_target_overlaps no findings, check_plan_citations exit 0, git diff shows no change to the target-table first column; rg Needs confirmation lists only the template vocabulary line. Row 3 of the template mapping maps to this document's row 5 by Description text. Evidence freshness re-verified: the two changed cited plans are the source decision plans; all procedure claims verified against HEAD 4db99c48d (models.py line 85, dispatch.py 257/476/562, test_write_outcome.py line 25, docs quotes 118/127/131, tool_runner.py 121, workflow_engine.py 193/223, commit 491371c1b). record refused: target uncommitted. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

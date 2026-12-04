@@ -77,10 +77,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Close `UNK-02` and rewrite the Freeze status note, Assumptions bullet, and Risks bullet in the target Plan | Pending | — | — | |
-| 2 | Drop the `UNK-02` gate from Phase 2, the Unit A reason, the Execution Status note, and the Blocker Log | Pending | — | — | |
-| 3 | Record the failed-append test requirement in the `write_service.py` row and the Validation plan | Pending | — | — | |
-| 4 | Run the validation commands in Validation plan | Pending | — | — | |
+| 1 | Close `UNK-02` and rewrite the Freeze status note, Assumptions bullet, and Risks bullet in the target Plan | Completed | — | 20261204-100027 | Step 1 gated check passed at cycle start: source plan ready, no Gated marker. Freshness: 2 changed citations are the two plan docs this cycle and procedure 1 edits; all claims re-verified at HEAD 4db99c48d (measured lines 157-161/358-362/371/553/618/660-661/673/686 confirmed, delete_service.py 163-165/176-184, write_service.py 134/146, NC-004 open for the query interface, ADR-018 INV-04/INV-06, archived issue under issues/done/). record refused: target uncommitted. No correction needed in the procedure. Files: plans/20261203-092459_auditsql003_audit-emission-migration.md |
+| 2 | Drop the `UNK-02` gate from Phase 2, the Unit A reason, the Execution Status note, and the Blocker Log | N/A | — | — | N/A: no test change needed (documentation-only cycle) |
+| 3 | Record the failed-append test requirement in the `write_service.py` row and the Validation plan | Completed | 20261204-100027 | 20261204-100036 | Validation plan: check_workitem_structure no finding; every UNK-02 hit reads closed and no 'gated on UNK-02' or 'remains True' remains; rg filemcp005 reports no open-decision-source hit; git diff -U0 shows no change to the target-table first column; check_plan_target_overlaps and run_validation_gates pass; check_plan_citations exit 0. Row 3 of the template mapping maps to this document's row 4 by Description text; rows 1,2,3 of this document map to the template rows 1,2,3. Row order and the 22 headings unchanged. |
+| 4 | Run the validation commands in Validation plan | N/A | — | — | N/A: no docs/00_index.md task-scope mapping; the only changed file is a plan document |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

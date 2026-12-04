@@ -154,11 +154,12 @@ current file-based model must change at the same time as the consumers.
 - `REQ-016`: ADR-018 states that an audit-required operation is a side-effecting operation (the `classify_operation_type` side-effecting classification), so READ tools are not audit-required and run without an audit event while the Writer is unavailable; the health wording reports the server `degraded` and side-effecting capabilities `unavailable`.
 
 ## Implementation Target Files
-**Freeze status**: Draft (not frozen: `UNK-02` remains `True`, the File write audit policy, an open owner
-decision in `issues/20261130-093457_filemcp005_audit-docs-write-policy.md`. `UNK-01` and `UNK-03` closed on
-2026-12-03: the maintainer approval recorded in ADR-018's Approval Record covers the transport, caller
-identity, permission boundary, and fail-closed decision set, the ADR Status is `Accepted`, and `AAL-043` is
-removed from the ledger. Every row is `Verified`; the table cannot be `Frozen` until `UNK-02` closes.)
+**Freeze status**: Draft (not frozen. `UNK-01` and `UNK-03` closed on 2026-12-03: the maintainer approval
+recorded in ADR-018's Approval Record covers the transport, caller identity, permission boundary, and
+fail-closed decision set, the ADR Status is `Accepted`, and `AAL-043` is removed from the ledger; `UNK-02`
+closed on 2026-12-04 by the owner decision recorded on its row. Every row is `Verified`; the table stays
+`Draft` until `issue-to-plan` Step 8 re-validates it after the naming decisions of Plan `auditsql004` are
+frozen.)
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -202,7 +203,7 @@ file may be treated as a modification target.
 | `scripts/mcp_servers/shell/shell_service.py` | Modify: the dedicated JSON-Lines writer is replaced by a client append | It writes its own audit file | REQ-001, REQ-003, REQ-013; AC-1, AC-3, AC-13 | `scripts/mcp_servers/shell/shell_service.py:411` | `tests/mcp_servers/shell/test_shell_mcp_service.py` | Verified |
 | `scripts/mcp_servers/git/git_server.py` | Modify: `_audit_log_safe()` no longer swallows audit failure, and the optional condition fields move to `details_json` | A swallowed failure is a missing record; the shape is decided here | REQ-002, REQ-005, REQ-011; AC-2, AC-5, AC-11 | `scripts/mcp_servers/git/git_server.py:192` | `tests/mcp_servers/git/test_git_security_compliance.py` | Verified |
 | `scripts/mcp_servers/file/write_server.py` | Modify: `_audit_log_safe()` no longer swallows audit failure | It is a consumer of the audit module with a swallowed failure | REQ-002, REQ-011, REQ-014; AC-2, AC-11, AC-14 | `scripts/mcp_servers/file/write_server.py:170` | `tests/mcp_servers/file/test_call_tool_validation.py` | Verified |
-| `scripts/mcp_servers/file/write_service.py` | Modify: the dedicated JSON-Lines writer becomes a client append, and `outcome_unknown` is retained | It writes `write_audit.log` after the write and the post-condition check | REQ-001, REQ-003, REQ-013; AC-1, AC-3, AC-13 | `scripts/mcp_servers/file/write_service.py:146` | `tests/mcp_servers/file/test_file_server_audit_records.py` | Verified |
+| `scripts/mcp_servers/file/write_service.py` | Modify: the dedicated JSON-Lines writer becomes a client append, and `outcome_unknown` is retained | It writes `write_audit.log` after the write and the post-condition check | REQ-001, REQ-003, REQ-013; AC-1, AC-3, AC-13 | `scripts/mcp_servers/file/write_service.py:146` | `tests/mcp_servers/file/test_file_server_audit_records.py`; new failed-append test: an append failure returns `applied_audit_failed` and never success (decision of 2026-12-04, UNK-02) | Verified |
 | `scripts/mcp_servers/file/delete_server.py` | Modify: `_audit_log_safe()` no longer swallows audit failure | It is a consumer of the audit module with a swallowed failure | REQ-002, REQ-011, REQ-014; AC-2, AC-11, AC-14 | `scripts/mcp_servers/file/delete_server.py:179` | `tests/mcp_servers/file/test_delete_service.py` | Verified |
 | `scripts/mcp_servers/file/delete_service.py` | Modify: the dedicated JSON-Lines writer becomes a client append, with the intent phase owned by issue 004 | It writes `delete_audit.log` before the destructive call | REQ-001, REQ-003, REQ-013; AC-1, AC-3, AC-13 | `scripts/mcp_servers/file/delete_service.py:121` | `tests/mcp_servers/file/test_delete_service.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Modify: the call boundary reports the explicit unavailable state | It is one of the ten entry files and calls `_audit_log()` directly | REQ-002, REQ-009; AC-2, AC-9 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:263`; `deploy/build_binaries.sh` `ENTRIES` line 169 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
@@ -355,11 +356,11 @@ glob patterns, components, module names, file groups, or vague phrases.
   fail before each unit's production change.
 - The module-size gate is checked per changed file against the recorded baseline; no target row is expected
   to cross the gate by this change alone, which is recorded as UNK-04.
-- The File write audit policy (mandatory versus best-effort) is an open owner decision recorded in
-  `issues/20261130-093457_filemcp005_audit-docs-write-policy.md`; this Plan does not decide it. The accepted
-  ADR-018 already fixes two parts of it: a failed audit-required append is refused (INV-04), and no second
-  destination for audit evidence exists, including a JSON-lines file (INV-06 and the Fallback Policy). Only
-  the classification of the dedicated file as non-evidence observability is still open.
+- The File write audit policy (mandatory versus best-effort) was decided on 2026-12-04 (UNK-02, closed):
+  mandatory fail-closed audit evidence, inside ADR-018 INV-04 (a failed audit-required append is refused) and
+  INV-06 with the Fallback Policy (no second destination for audit evidence, including a JSON-lines file); the
+  dedicated file is audit evidence, not non-evidence observability. The archived policy issue recorded no
+  approval and is not a decision source.
 - `SHARED-009` records that the Audit Writer and `audit.sqlite` are not implemented, so the approved decision
   set is design only: the client has no runtime Writer to reach, its assertions run against a stand-in, and
   the emission path becomes real only after that entry resolves.
@@ -368,7 +369,7 @@ glob patterns, components, module names, file groups, or vague phrases.
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Closed 2026-12-03: the transport (Unix domain stream socket, length-prefixed frames, bounded queue with a typed `queue_full` reply), caller identity (`SO_PEERCRED` checked against a configured allow-list), permission convention plus the enforced no-SQL API, and fail-closed availability are recorded in ADR-018, whose Status is `Accepted` | The maintainer approval is recorded in ADR-018's Approval Record (2026-12-03); `AAL-043` is removed from the ledger and `NC-004` is narrowed to the audit query interface, which this Plan does not decide. The alternative identity source (an explicit handshake) is closed by Decision 5 and INV-03 | Closed by the recorded approval; the Plan applies the accepted decisions at the emission sites and cannot restate them | False |
-| UNK-02 | The File write audit policy — mandatory audit write versus best-effort — is an open owner decision that decides whether `scripts/mcp_servers/file/write_service.py` and `delete_service.py` may report success when the append fails. The accepted ADR-018 already fixes part of it: INV-04 refuses a failed audit-required append, and the Fallback Policy plus INV-06 forbid a second destination for audit evidence, so only the classification of the dedicated file as non-evidence observability is still open | The decision is not recorded; the open issue names it and its Acceptance criteria require an approval that does not exist | Owner decision recorded in `issues/20261130-093457_filemcp005_audit-docs-write-policy.md`; the row cannot be executed before the decision | True |
+| UNK-02 | Closed 2026-12-04. The File write audit policy: the dedicated audit write is mandatory audit evidence under the fail-closed policy, written through the single client to `audit.sqlite`, not non-evidence observability, so no second destination exists (ADR-018 INV-06, Fallback Policy). `scripts/mcp_servers/file/write_service.py` cannot report success when the append fails: it reports `applied_audit_failed`, a member of `NO_AUTO_RETRY_OUTCOMES` (no automatic retry), as `delete_service.py` already does (lines 163-165 and 176-184). The decision sits inside INV-04 and INV-06 and does not narrow them. Health: a dedicated-file failure is reported as `unavailable` for the audit capability; `UNK-05` still decides the field and its name | The decision is recorded on this Plan entry; `NC-004` stays open for the audit query interface owned by Plan `auditsql005` | Owner approval of 2026-12-04 (decider: repository owner; reference: session statement of 2026-12-04 through the question dialog). The archived policy issue recorded no approval and is not a decision source | False |
 | UNK-03 | Closed 2026-12-03 for the migrated model: one fail-closed policy applies to every client, because a consumer writing through the single client cannot choose its failure behavior (ADR-018 Decision 7, INV-04, and the Failure Policy section, which records no fail-open or degraded condition for audit-required operations) | The per-server decisions recorded on 2026-11-27 (`docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 60) are not amended by the approval; they apply to the legacy JSON-lines path, which ADR-018 lists as out of scope, and they are superseded for a consumer once it writes through the client | Phase 7 updates the tests that assert the current per-server policies, and REQ-015 records the supersession in the audit doc; no further owner decision is needed for the migrated path | False |
 | UNK-04 | Whether the changed files stay inside the module-size gate: the gate is 32768 B after commit `8488752c6` (2026-12-03), and the smallest measured headroom on 2026-12-03 is `8152 B` (`scripts/agent/resource_shutdown_coordinator.py`), `8220 B` (`scripts/mcp_servers/github/github_service_security.py`), `8781 B` (`scripts/agent/tool_runner.py`), `9426 B` (`scripts/mcp_servers/mdq/mdq_server.py`) | No measurement of the post-change size; a split decision is a scope decision | Run `uv run python tools/check_module_size.py` after the change; if a file crosses the gate, the split decision needs owner confirmation | False |
 | UNK-05 | Whether the health contract gains one availability field or a per-server field, and which owner decides the field name | The contract has no audit field today; the health-reason doc names `audit_log_file` as the record carrier | Decision by the health-contract owner, recorded in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`; the generator source for the health manifest does not include an audit entry today | False |
@@ -550,7 +551,7 @@ Each step description cites rows of `Implementation Target Files` in 1-indexed r
 1. **Phase 1: Test-first red line for the client** (Unit A)
    - [ ] Add the client fixture and the failing assertions for one append path, the unavailable state, and
      caller identity (REQ-001, REQ-002, REQ-009; `tests/conftest.py`, `tests/audit_store/test_client.py`)
-2. **Phase 2: Client module** (Unit A, gated on UNK-02; `UNK-01` and `UNK-03` closed by the recorded approval of 2026-12-03)
+2. **Phase 2: Client module** (Unit A; `UNK-01` and `UNK-03` closed by the recorded approval of 2026-12-03, `UNK-02` closed 2026-12-04)
    - [ ] Implement the client as the only append path, with the explicit failure state and caller identity,
      reading the shape and vocabularies from the contract defined by Plan `auditsql002` (REQ-001, REQ-002,
      REQ-005, REQ-006, REQ-009; `scripts/audit_store/client.py`)
@@ -615,7 +616,7 @@ Each step description cites rows of `Implementation Target Files` in 1-indexed r
      the taxonomy gate, and the testmon suite recorded in the Validation plan (AC-14, AC-15)
 
 ### Release units
-**Unit**: A client | **Phases**: 1, 2 | **Reason**: the test-first row and the module it tests; releasable on its own, gated on UNK-02
+**Unit**: A client | **Phases**: 1, 2 | **Reason**: the test-first row and the module it tests; releasable on its own (`UNK-01`, `UNK-02` closed 2026-12-04, and `UNK-03` closed)
 **Unit**: B health coupling | **Phases**: 3 | **Reason**: the contract field, its reader, and the readiness decision move together; no store dependency
 **Unit**: C Agent emitters | **Phases**: 4, 5 | **Reason**: the Agent shape, service slot, config key, and emission sites move together; a shape change cannot release without its assertions
 **Unit**: D MCP consumers | **Phases**: 6 | **Reason**: the sink, the call boundary, the vocabularies, and the four file writers move together; each entry file must be rebuilt
@@ -629,7 +630,7 @@ Each step description cites rows of `Implementation Target Files` in 1-indexed r
 | `scripts/shared/mcp_health_contract.py`, `scripts/agent/shared/health_models.py`, `scripts/agent/services/mcp_tool_discovery.py` | Unit | `uv run pytest tests/mcp_servers/test_server_logging_sinks.py tests/agent/shared/test_mcp_health_interpretation.py -q` | Availability reported through one source |
 | Health manifest consistency | Gate | `uv run python tools/generate_reference_table.py --type health && uv run python tools/check_docs_quality.py` | No drift for the health-contracts manifest |
 | Agent consumers | Unit | `uv run pytest tests/agent/ -q` | Passes with no assertion weakened |
-| MCP consumers | Unit | `uv run pytest tests/mcp_servers/ -q` | Passes; no test asserts a dedicated audit file |
+| MCP consumers | Unit | `uv run pytest tests/mcp_servers/ -q` | Passes; no test asserts a dedicated audit file; `tests/mcp_servers/file/test_delete_service.py` stays green and the new failed-append test in `tests/mcp_servers/file/test_file_server_audit_records.py` passes (decision of 2026-12-04, UNK-02) |
 | Cross-layer path | Integration | `uv run pytest tests/integration/test_audit_emission_migration.py -q -m integration` | Client, consumer, and store agree in one run |
 | Import-layer contract | Architecture gate | `PYTHONPATH=scripts uv run lint-imports` | 10 or more contracts, 0 broken |
 | All changed files | Toolchain sequence | `uv run ruff format --check`, `uv run ruff check`, `uv run mypy scripts`, `uv run python tools/check_module_size.py`, `uv run python tools/check_architecture.py`, `uv run bandit -q -r scripts`, `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"`, `uv run diff-cover --compare-branch origin/main .coverage-report.xml --fail-under 90` | Pass; module-size gate re-checked for the five files with little headroom (UNK-04) |
@@ -658,8 +659,8 @@ Each step description cites rows of `Implementation Target Files` in 1-indexed r
   as the source and removing the retired file paths; query implementation is out of scope.
 - **Risk**: the client is in a package whose contract exists only on paper (no store, no Writer, recorded as
   `SHARED-009`), so Unit A cannot be executed as written against a real store → **Mitigation**: run Unit A's
-  assertions against a stand-in writer; the Plan stays `Draft` and is reported as blocked until `UNK-02`
-  closes and the naming decisions owned by issue 004 are frozen.
+  assertions against a stand-in writer; the Plan stays `Draft` and is reported as blocked until the naming
+  decisions owned by issue 004 are frozen.
 
 ## Execution Status
 
@@ -670,7 +671,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Test-first red line for the client: `tests/conftest.py`, `tests/audit_store/test_client.py` | Pending | — | — | |
-| 2 | Client module: `scripts/audit_store/client.py` | Pending | — | — | Gated on UNK-02; `UNK-01` and `UNK-03` closed 2026-12-03 |
+| 2 | Client module: `scripts/audit_store/client.py` | Pending | — | — | `UNK-01`, `UNK-02` (closed 2026-12-04), and `UNK-03` closed |
 | 3 | Health coupling: `scripts/shared/mcp_health_contract.py`, `scripts/agent/shared/health_models.py`, `scripts/agent/services/mcp_tool_discovery.py` | Pending | — | — | |
 | 4 | Agent shape, slot, config: `scripts/agent/shared/models.py`, `scripts/agent/context.py`, `scripts/agent/factory.py`, `scripts/agent/repository_gateway.py`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_builders.py`, `scripts/shared/logger.py` | Pending | — | — | |
 | 5 | Agent emitters: `scripts/agent/audit_event_emitter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_approval.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/orchestrator.py`, `scripts/agent/commands/cmd_memory.py`, `scripts/agent/commands/session_title.py`, `scripts/agent/resource_shutdown_coordinator.py` | Pending | — | — | |
@@ -683,7 +684,7 @@ Table structure, status/type vocabulary, and general guidance: see
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
 | — | UNK-01: the ADR-018 transport, caller authentication, permission, and fail-closed decisions were `Proposed` | Yes | 2026-12-03, maintainer approval recorded in ADR-018's Approval Record; `AAL-043` removed from the ledger |
-| — | UNK-02: the File write audit policy (mandatory versus best-effort) is an open owner decision in `issues/20261130-093457_filemcp005_audit-docs-write-policy.md`. ADR-018 fixes the failure behavior (INV-04) and forbids a second destination for audit evidence (INV-06, Fallback Policy), so only the classification of the dedicated file as non-evidence observability is still open | No | — |
+| — | UNK-02: the File write audit policy was an open owner decision. Decided 2026-12-04: mandatory fail-closed audit evidence written through the single client to `audit.sqlite`, not non-evidence observability; `write_service.py` reports `applied_audit_failed` on a failed append, never success; inside ADR-018 INV-04 and INV-06 | Yes | 2026-12-04, owner approval recorded in UNK-02 |
 | — | UNK-03: whether the counted-failure and raise-on-failure policies are replaced by one fail-closed policy | Yes | 2026-12-03, ADR-018 Decision 7 and INV-04 in the accepted decision set; the per-server decisions recorded on 2026-11-27 stay only for legacy JSON-lines code |
 | — | Dependency: the naming and semantic decisions owned by issue 004 and Plan `auditsql004` are not frozen, so this Plan cannot be executed before that Plan's rows freeze (`AUDIT-PLAN-TARGET-PATHS-001`) | No | — |
 

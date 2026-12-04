@@ -115,8 +115,9 @@ which defers naming to this issue.
   audit intent and receive the Writer acknowledgment; `tool_call_state=dispatch_starting`; dispatch; reconcile
   the result; commit the audit completion; move `tool_call_state` to a terminal state; return the response.
   Preview execution creates neither an intent event nor a side-effecting `tool_call_state` row.
-- Extend the existing `write_outcome` vocabulary rather than creating a parallel one; the spelling decision is
-  taken once here and applied at the consumers that read through the constants.
+- Extend the existing `write_outcome` vocabulary rather than creating a parallel one; the spelling decision was
+  taken once here on 2026-12-04 (UNK-01, closed: `confirmed_not_applied`) and is applied at the consumers that
+  read through the constants; no outcome is added (UNK-02, closed), so extension is limited to the rename.
 - Failure contract: intent commit failure prohibits dispatch, returns `audit_intent_persist_failed`, and is
   classified as the not-applied outcome; a Writer timeout before dispatch is the same case with a dispatch-gate
   timeout shorter than the tool timeout; completion failure is classified by the state reached — a response
@@ -131,12 +132,14 @@ which defers naming to this issue.
 
 ## Requirements
 - `REQ-001`: `scripts/shared/write_outcome.py` is the single write-outcome authority. The spelling of the
-  not-applied outcome is decided once, and every consumer reads the constant rather than a literal.
-- `REQ-002`: The vocabulary gains the memo's outcomes only where an owner decision approves them, and the audit
-  event vocabulary in the contract is extended from this definition rather than from a copy.
+  not-applied outcome was decided once on 2026-12-04 (UNK-01, closed): `confirmed_not_applied`, and every consumer
+  reads the constant rather than a literal.
+- `REQ-002`: The vocabulary gains the memo's outcomes only where an owner decision approves them; the decision of
+  2026-12-04 (UNK-02, closed) approves none, so the vocabulary keeps its three members and the audit event
+  vocabulary in the contract is read from this definition rather than from a copy.
 - `REQ-003`: `NO_AUTO_RETRY_OUTCOMES` gains a consumer: the replay decision refuses automatic retry for every
-  member, enforced at the replay-directive gate and the recovery service. Its membership is extended with the
-  approved outcomes.
+  member, enforced at the replay-directive gate and the recovery service. Its membership is not extended: the
+  decision of 2026-12-04 (UNK-02, closed) keeps it at `{outcome_unknown, applied_audit_failed}`.
 - `REQ-004`: A side-effecting tool call is not dispatched until the intent event is committed and acknowledged
   by the Writer. Intent failure, including a timeout before dispatch, prohibits dispatch, returns
   `audit_intent_persist_failed`, and moves the state row to a terminal non-replayable state.
@@ -150,7 +153,8 @@ which defers naming to this issue.
   never-dispatched row reuses the same operation id without producing a second intent.
 - `REQ-008`: Preview execution creates neither an intent event nor a side-effecting `tool_call_state` row.
 - `REQ-009`: Completion-audit failure reaches the Agent response through the single write-outcome field that the
-  open transport issue adds; this Plan maps the field, it does not create it, and it does not add a second field.
+  transport issue added (`491371c1b`); this Plan verifies the field and its attachment, it does not create it, and
+  it does not add a second field.
 - `REQ-010`: Existing File delete and GitHub intent-before-write behavior is preserved and not rewritten; the
   Agent gate is the dispatch gate, and the server-side phase records stay phases of the same operation.
 - `REQ-011`: Tests cover each failure-contract case, each outcome's retry behavior, preview, and the two crash
@@ -160,10 +164,11 @@ which defers naming to this issue.
   yet decided.
 
 ## Implementation Target Files
-**Freeze status**: Draft (not frozen: `UNK-01`–`UNK-04` remain `True`, all recorded-owner decisions not yet
-made. Rows that depend on them are `Needs confirmation`, so `issue-to-plan` Step 8's Implementation Target
-Files Validation cannot pass — see `rules/workflow-lifecycle.md` Implementation Target Files Validation
-(Plan Freeze). ADR-018's approval of 2026-12-03 does not cover these decisions.)
+**Freeze status**: Draft. `UNK-01`–`UNK-04` are closed by the owner decisions recorded on 2026-12-04 (see
+the Unknowns table); the dependent rows are `Verified`. The status stays `Draft` until `issue-to-plan`
+Step 8 re-validates the Implementation Target Files table — this recording procedure does not freeze it
+(`rules/workflow-lifecycle.md` Implementation Target Files Validation, Plan Freeze). ADR-018's approval of
+2026-12-03 did not cover these decisions; the decisions themselves are now recorded here.
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -172,18 +177,18 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/shared/write_outcome.py` | Modify: resolve the not-applied spelling once, extend `WriteOutcome` with the approved outcomes, and extend `NO_AUTO_RETRY_OUTCOMES` membership; keep `AUDIT_PHASES` and the field builder as the single contract | The vocabulary is the authority the Agent, the transport, the dedup gate, and the state store must share, and the spelling is unresolved here | REQ-001, REQ-002, REQ-003; AC-1, AC-2, AC-4 | `WriteOutcome` lines 21-23 has three members; `NO_AUTO_RETRY_OUTCOMES` lines 33-35 has two and no `scripts/` consumer; `build_write_audit_fields()` line 40 has no `operation_id` | `tests/shared/test_write_outcome.py` | Needs confirmation |
+| `scripts/shared/write_outcome.py` | Modify: rename the not-applied value to the decided spelling `confirmed_not_applied` (value and `WriteOutcome` literal) only; no new outcome, `NO_AUTO_RETRY_OUTCOMES` unchanged; keep `AUDIT_PHASES` and the field builder as the single contract | The vocabulary is the authority the Agent, the transport, the dedup gate, and the state store must share; the spelling and the membership are decided (UNK-01, UNK-02, closed 2026-12-04) | REQ-001, REQ-002, REQ-003; AC-1, AC-2, AC-4 | `WriteOutcome` lines 21-23 has three members; `NO_AUTO_RETRY_OUTCOMES` lines 33-35 has two and no `scripts/` consumer; `build_write_audit_fields()` line 40 has no `operation_id` | `tests/shared/test_write_outcome.py` | Verified |
 | `tests/shared/test_write_outcome.py` | Modify: assert the resolved value, the extended membership, and that the not-applied outcome stays retryable | The test pins the literal value at line 25, so a spelling decision changes it | REQ-001, REQ-003; AC-1, AC-4 | Line 25 asserts `CONFIRMED_NOT_APPLIED == "confirmed-not-applied"`; line 34 pins the exact `NO_AUTO_RETRY_OUTCOMES` set | itself | Verified |
-| `scripts/agent/workflow/models.py` | Modify: record the terminal state used when dispatch is refused after an intent failure, only if the vocabulary decision adds a state | `TOOL_CALL_STATES` has no `aborted` member; the issue's `aborted` is undecided | REQ-004, REQ-007; AC-3, AC-6 | `TOOL_CALL_STATES` lines 24-34 lists nine states and notes `reconciliation_required` is vocabulary-only until a writer exists | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Needs confirmation |
-| `scripts/db/schema_sql.py` | Modify: the `tool_call_state.state` CHECK only if the state decision adds a member; follow `rules/persisted-schema-change.md` including the fingerprint and existing-database handling | A CHECK change is a persisted schema change; `check_workflow_schema()` refuses a shape mismatch and the database must be archived and recreated | REQ-004, REQ-007; AC-3, AC-6 | Line 271 `CREATE TABLE IF NOT EXISTS tool_call_state`, the state CHECK at line 275; `docs/41_db/db_02_architecture_and_schema-schema-reference.md` line 46 records the fingerprint rule | `tests/deploy/test_init_db_schema_gate.py` | Needs confirmation |
+| `scripts/agent/workflow/models.py` | Comment only: record that a refused dispatch ends in the existing terminal state `failed`; `TOOL_CALL_STATES` is unchanged, no new member | `TOOL_CALL_STATES` has no `aborted` member; the state decision (UNK-03, closed 2026-12-04) reuses `failed` and adds no member | REQ-004, REQ-007; AC-3, AC-6 | `TOOL_CALL_STATES` lines 24-34 lists nine states and notes `reconciliation_required` is vocabulary-only until a writer exists | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Verified |
+| `scripts/db/schema_sql.py` | Verify only: the `tool_call_state.state` CHECK stays unchanged, because the state decision adds no member (`rules/persisted-schema-change.md` does not apply; decision UNK-03, closed 2026-12-04) | A CHECK change would be a persisted schema change, but the recorded decision adds no member, so no fingerprint or archive-and-recreate path is triggered | REQ-004, REQ-007; AC-3, AC-6 | Line 271 `CREATE TABLE IF NOT EXISTS tool_call_state`, the state CHECK at line 275; `docs/41_db/db_02_architecture_and_schema-schema-reference.md` line 46 records the fingerprint rule | `tests/deploy/test_init_db_schema_gate.py` | Verified |
 | `scripts/agent/workflow/tool_call_state_ops.py` | Modify: the intent gate writes the state row before the intent event, refuses dispatch without a committed intent, records the refused-dispatch terminal state, keeps the two crash windows distinct, and never replays a row whose outcome is in the no-auto-retry set | The stale scan already separates never-dispatched from dispatched rows, but nothing connects the committed intent to the replay decision | REQ-004, REQ-006, REQ-007; AC-1, AC-5, AC-6 | `_STALE_REPLAYABLE_STATES` line 141, `_STALE_OUTCOME_UNKNOWN_STATES` line 142, `classify_stale_pending()` lines 182-241, `reconstruct_replay_directives()` lines 244-265 | `tests/agent/workflow/test_workflow_state_store.py` | Verified |
 | `scripts/agent/tool_runner.py` | Modify: insert the intent commit between `pending` and `dispatch_starting`, await the Writer acknowledgment, map an intent failure to `audit_intent_persist_failed` with the not-applied outcome, and keep the preview path free of any intent or state row | The runner is the single writer of the agent-side state row and the only place that can refuse dispatch before the side effect | REQ-004, REQ-005, REQ-008, REQ-010; AC-1, AC-3, AC-7 | `_record_pending_state()` lines 157-203 (fail closed through `IntentRecordUnavailableError` for side-effecting tools), called at line 101, preview returns at line 173 (re-measured 2026-12-04) | `tests/agent/test_tool_runner.py` | Verified |
 | `scripts/agent/tool_result_audit.py` | Modify: emit the intent event for the call, emit the completion event after the result, and classify a completion-commit failure by the state reached | The bridge is where the audit record is written today and it already carries the logical call id | REQ-005, REQ-006, REQ-010; AC-4, AC-5, AC-6 | `record_tool_exec()` lines 24-46 passes `idempotency_key=call_id` and `dedup_state`; `record_transport_failure()` lines 49-62 | `tests/agent/test_dedup_audit_correlation.py` | Verified |
 | `scripts/agent/mcp_call_recovery.py` | Modify: consume the no-auto-retry set in the recovery decision, and reuse the operation id so a recovery after a Writer outage does not create a second intent for one operation | Recovery reads the shared mapping table today and never executes a handler, but it has no outcome-based rule | REQ-003, REQ-007; AC-4, AC-6 | Module docstring: "recovery of a side effect must not repeat it"; `_LEDGER_STATES` line 34; `_resolved_target` handling in the state ops | `tests/agent/test_mcp_call_recovery.py` | Verified |
 | `scripts/agent/workflow/workflow_engine.py` | Modify: the replay-directive gate must skip a row whose write outcome is in the no-auto-retry set, so `retry_class` alone cannot authorize a replay | The gate builds directives from `interrupted` retryable rows only; the outcome rule has no enforcement point today | REQ-003, REQ-007; AC-4, AC-6 | `build_turn_control_message()` lines 183-229, `_build_replay_directives()` lines 231-241, unreplayable condition at line 223 | `tests/agent/workflow/test_workflow_engine.py` | Verified |
-| `scripts/shared/mcp_call_state_contract.py` | Modify: extend the single authoritative ledger-state mapping so the approved write outcomes map to a stored state, keeping `in_progress` a recovery outcome only | The contract is the one shared closed vocabulary read by the ledger, the control API, and the recovery service; the write outcomes have no entry there | REQ-003, REQ-006; AC-4, AC-5 | `agent_state_for()` lines 57-70 is the only mapping; `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry | `tests/shared/test_mcp_call_state_contract.py` | Needs confirmation |
+| `scripts/shared/mcp_call_state_contract.py` | Verify only: no outcome mapping is added, because the write outcome is recorded only in the audit event (UNK-04, closed 2026-12-04); confirm the mapping still covers ledger statuses only | The contract is the one shared closed vocabulary read by the ledger, the control API, and the recovery service; the recorded decision leaves the write outcomes out of it | REQ-003, REQ-006; AC-4, AC-5 | `agent_state_for()` lines 57-70 is the only mapping; `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry | `tests/shared/test_mcp_call_state_contract.py` | Verified |
 | `scripts/mcp_servers/dedup_gate.py` | Modify: refuse dispatch for a call whose outcome is in the no-auto-retry set and route it to reconciliation instead of replay after a Writer outage | The gate already refuses terminal and uncertain outcomes, but its decision is shape-based, not outcome-based | REQ-003, REQ-007; AC-4, AC-6 | `dedup_unreplayable` docstring lines 42-43, `outcome_unknown` handling lines 262-290 | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
-| `scripts/mcp_servers/dispatch.py` | Modify: attach the write outcome to the dispatcher outcome so the response carries it, using the field the open transport issue adds | The dispatcher is the only place that knows the outcome of a call at the transport boundary | REQ-009; AC-4 | `dedup_gate` outcome is read through `GateDecision.outcome()` line 69; `CallToolResponse` in `scripts/mcp_servers/models.py` line 56 has no write-outcome field, so the row cannot be executed before the transport issue lands | `tests/mcp_servers/test_mcp_dispatch.py` | Needs confirmation |
+| `scripts/mcp_servers/dispatch.py` | Verify: the dispatcher already attaches `write_outcome` through the field that the transport issue added (`scripts/mcp_servers/models.py` line 85, set at `scripts/mcp_servers/dispatch.py` lines 257, 476, 562; commit `491371c1b`); the remaining change is to verify the attachment and any gap the tests find | The dispatcher is the only place that knows the outcome of a call at the transport boundary, and the stale claim that the field does not exist is corrected here: the transport issue landed, so this row no longer waits for it | REQ-009; AC-4 | `dedup_gate` outcome is read through `GateDecision.outcome()` line 69; the stale claim that `CallToolResponse` in `scripts/mcp_servers/models.py` has no write-outcome field is corrected: the field is at line 85 and the dispatcher attaches it at lines 257, 476, 562 | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
 | `tests/agent/test_tool_runner.py` | Modify: fault-injecting fake audit client — no transport call when the intent fails, `applied_audit_failed` when completion fails after `response_received`, zero client calls for a preview | The runner's failure contract is only observable through its tests | REQ-004, REQ-005, REQ-008, REQ-011; AC-1, AC-4, AC-7 | `tests/agent/test_tool_runner.py` exists and passes today (21 audit assertions recorded in the emission plan) | itself | Verified |
 | `tests/agent/workflow/test_workflow_state_store.py` | Modify: assert the refused-dispatch terminal state and the two crash windows, and that a no-auto-retry outcome produces no replay directive | The state store is where the crash windows are recorded | REQ-004, REQ-007, REQ-011; AC-3, AC-6 | `tests/agent/workflow/test_workflow_state_store.py` exists; `classify_stale_pending()` is its only writer of `interrupted` | itself | Verified |
 | `tests/agent/test_mcp_call_recovery.py` | Modify: assert recovery reuses the operation id and refuses replay for a no-auto-retry outcome | Recovery is the reconciliation path after a Writer outage | REQ-003, REQ-007, REQ-011; AC-6 | `tests/agent/test_mcp_call_recovery.py` exists | itself | Verified |
@@ -199,7 +204,7 @@ table — no other file may be treated as a modification target.
 | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | Modify: restate the no-auto-retry rule for `outcome_unknown` against the extended set | Line 78 states the rule today for two values only | REQ-003, REQ-012; AC-4, AC-8 | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` line 78 | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 | `docs/22_mcp/mcp_04_05_git.md` | Modify: replace the quoted hyphenated outcome value with the decided spelling, or record the decision if the value is not renamed | Lines 127 and 131 quote `confirmed-not-applied` (re-measured 2026-12-04, matching the Background correction); a vocabulary decision changes what a doc may quote | REQ-001, REQ-012; AC-1, AC-8 | Lines 127 and 131 of the doc name the value and the `WriteOutcomeError` path | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | Modify: record that `tool_call_state` is execution state correlated with audit events by the logical call id, not audit evidence | The doc owns the two-store contract and the column contract | REQ-006, REQ-012; AC-5, AC-8 | Lines 25-35 name the two stores and their owners; the store is never opened by the agent | `tests/docs/test_db_ownership_boundaries.py` | Verified |
-| `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | Modify: the `tool_call_state.state` CHECK vocabulary only if the state decision adds a member | The schema reference is the doc the fingerprint rule is read from | REQ-004, REQ-007, REQ-012; AC-3, AC-6 | Line 46 records the CHECK pattern for `tool_call_state.state` and the fingerprint refusal | `tests/docs/test_db_ownership_boundaries.py` | Needs confirmation |
+| `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | Verify only: the `tool_call_state.state` CHECK vocabulary is unchanged, because the state decision adds no member (UNK-03, closed 2026-12-04) | The schema reference is the doc the fingerprint rule is read from, and the recorded decision leaves its vocabulary unchanged | REQ-004, REQ-007, REQ-012; AC-3, AC-6 | Line 46 records the CHECK pattern for `tool_call_state.state` and the fingerprint refusal | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify: file the Needs Confirmation items for the reconciliation details that remain undecided | The governance doc is the inventory of unconfirmed claims and the docs gate reads it | REQ-012; AC-8 | `docs/00_index.md` MCP known-issues row maps the governance doc; `NC-004` is open there for the audit query interface, and `SHARED-009` (Part 1, line 294) records that the Writer and `audit.sqlite` are not implemented | `tests/docs/test_db_ownership_boundaries.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
@@ -232,8 +237,8 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/agent/tool_audit.py` | The approval event is not an intent event, and the mandatory-versus-best-effort rule decides whether a pre-dispatch record can be skipped | REQ-004, REQ-008; `_MANDATORY_AUDIT_OP_TYPES` line 249, `AuditUnavailableError` lines 254 and 261 |
 | `scripts/agent/tool_preparation.py` | Preview detection is the guard for the preview guarantee; no change is needed because `record_tool_exec` and the state row are already skipped for preview | REQ-008; `execution_mode` set at line 189, `resolve_execution_mode()` called at line 287 |
 | `scripts/mcp_servers/execution_context.py` | The resolved execution mode decides whether an intent is created; `_HEADER_MODES` line 26 and `resolve_execution_mode()` at lines 54, 63, 100 | REQ-008 |
-| `scripts/mcp_servers/models.py` | `CallToolResponse` line 56 shows the field this plan reuses and does not add | REQ-009; owned by the open transport issue |
-| `scripts/shared/transport_dto.py` | `ToolCallResult` carries `dedup_state` and `error_type` into the audit bridge; the outcome field is added by the open transport issue | REQ-009 |
+| `scripts/mcp_servers/models.py` | `CallToolResponse` shows the write-outcome field this plan reuses and does not add (line 85, re-measured 2026-12-04; the earlier claim that the field does not exist is corrected) | REQ-009; added by the transport issue (`491371c1b`) |
+| `scripts/shared/transport_dto.py` | `ToolCallResult` carries `dedup_state` and `error_type` into the audit bridge; the outcome field was added by the transport issue (`491371c1b`) | REQ-009 |
 | `scripts/mcp_servers/file/delete_service.py` | The reference intent-before-destructive-call behavior, reported as `applied_audit_failed` when completion cannot be written | REQ-010; lines 162-165 and 176 |
 | `scripts/mcp_servers/github/github_service_security.py` | The reference intent-before-API-call behavior, fail closed | REQ-010; `_write_intent_audit()` line 225, `applied_audit_failed` at line 249 |
 | `scripts/mcp_servers/git/write_protection_pipeline.py` | The consumer of `CONFIRMED_NOT_APPLIED` and `OUTCOME_UNKNOWN`; reads through the constants, so the spelling decision does not change its code | REQ-001; lines 231 and 256 |
@@ -245,7 +250,7 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/agent/tool_call_identity.py` | `_classify_retry_class()` lines 32-38 and the logical call id are the existing correlation basis | REQ-006, REQ-007 |
 | `scripts/agent/workflow/state_store.py` | The caller that owns the guarded update used by the turn-entry scan | REQ-007 |
 | `.importlinter` | No new package is created, so the existing contracts must stay satisfied; `agent` may import the audit package and `mcp_servers` cannot import an Agent-side client | REQ-004; 10 contracts, 0 broken, measured 2026-12-04 |
-| `rules/persisted-schema-change.md` | Applies only if the state decision adds a CHECK member | REQ-004, REQ-007 |
+| `rules/persisted-schema-change.md` | Does not apply: the state decision of 2026-12-04 (UNK-03, closed) adds no CHECK member | REQ-004, REQ-007 |
 | `skills/DESIGN.md` | Shared Vocabulary single-authority rule; the import-layer contract statement | REQ-001, REQ-003 |
 
 ## Acceptance Criteria
@@ -298,10 +303,11 @@ glob patterns, components, file groups, or vague phrases.
 - The intent event is committed through the single client entry point defined by the contract plan; this Plan does
   not define a second record path or a second failure behavior.
 - The logical call id already stored as `tool_call_state.idempotency_key` is the operation id, so the join needs no
-  new column and no schema change; `rules/persisted-schema-change.md` is applied only if the state decision adds a
-  CHECK member.
-- The spelling decision is not taken here: it is recorded as an open decision owned by this issue, and the target
-  rows that depend on it stay `Needs confirmation`.
+  new column and no schema change; `rules/persisted-schema-change.md` does not apply, because the state decision
+  recorded on 2026-12-04 (UNK-03, closed) adds no CHECK member.
+- The spelling decision is recorded on this Plan entry (UNK-01, closed 2026-12-04): the underscore spelling
+  `confirmed_not_applied` everywhere; the target rows that depended on it are `Verified` and the rename is applied
+  by this Plan's own procedure at the code, test, and doc sites named in the Unknowns row.
 - Values outside `scripts/` are not assumed; the consumer inventory is complete for `scripts/` and `tests/`.
 - The persisted databases hold no value equal to the hyphenated outcome today: `tool_call_state.state` accepts only
   its CHECK vocabulary and the dedup ledger stores acquisition states, so a value-only rename needs no data migration.
@@ -319,10 +325,10 @@ glob patterns, components, file groups, or vague phrases.
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The spelling of the not-applied outcome, `confirmed-not-applied` in the definition and `confirmed_not_applied` in the memo, and whether to rename it. This issue owns the decision | No recorded owner decision; the issue states the recommendation (underscore everywhere) but the rename changes one doc section and one pinned test assertion | Owner decision recorded on this Plan entry per `rules/coding.md` Explicit sign-off gates; the rows that depend on it cannot be frozen before it | True |
-| UNK-02 | Which of `rejected`, `denied`, `partially_applied`, `applied_postcondition_failed`, and `termination_unconfirmed` become write outcomes, and which join the no-auto-retry set. Only three outcomes exist today; `denied` exists only as the audit error type `_ERROR_TYPE_DENIED`, and `rejected` exists only as a per-server audit outcome value | The memo lists them as the outcome set; no code definition exists for any of the five, and the contract plan's closed vocabulary is built from what current code emits | Owner decision; `applied_postcondition_failed` in particular needs confirmation for no-auto-retry membership | True |
-| UNK-03 | Whether a refused dispatch uses an existing terminal state (`failed` or `reconciliation_required`) or adds `aborted`, which changes the `tool_call_state.state` CHECK on a persisted database | The vocabulary has no `aborted` member; the choice decides whether `rules/persisted-schema-change.md` applies, including the fingerprint mismatch and archive-and-recreate path for existing databases | Owner decision, recorded against this Plan entry; the schema and schema-reference rows cannot be executed before it | True |
-| UNK-04 | How `applied_audit_failed` and the not-applied outcome are stored in `tool_call_state`, which has no state for them, and whether the outcome is recorded as state, as a separate value, or only in the audit event | No mapping exists: the shared contract maps ledger statuses, not write outcomes | Owner decision at the vocabulary step; the mapping row stays `Needs confirmation` | True |
+| UNK-01 | Closed 2026-12-04. The spelling of the not-applied outcome, `confirmed-not-applied` in the definition and `confirmed_not_applied` in the memo, and whether to rename it. This issue owns the decision | Decision recorded on this Plan entry per `rules/coding.md` Explicit sign-off gates: underscore spelling `confirmed_not_applied`, everywhere. Sites that change when the rename is executed: the definition in `scripts/shared/write_outcome.py` (value and `WriteOutcome` literal), the pinned assertion in `tests/shared/test_write_outcome.py` line 25, the quote in `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 118, and the quotes in `docs/22_mcp/mcp_04_05_git.md` lines 127 and 131 | Closed by the owner decision of 2026-12-04 (decider: repository owner; reference: session statement of 2026-12-04); the rename itself stays with this Plan's own procedure | False |
+| UNK-02 | Closed 2026-12-04. Which of `rejected`, `denied`, `partially_applied`, `applied_postcondition_failed`, and `termination_unconfirmed` become write outcomes, and which join the no-auto-retry set. Only three outcomes exist today; `denied` exists only as the audit error type `_ERROR_TYPE_DENIED`, and `rejected` exists only as a per-server audit outcome value | Decision recorded on this Plan entry per `rules/coding.md` Explicit sign-off gates: no new write outcome is approved; all five labels are out, `applied_postcondition_failed` included | Closed by the owner decision of 2026-12-04 (decider: repository owner; reference: session statement of 2026-12-04); `NO_AUTO_RETRY_OUTCOMES` stays `{outcome_unknown, applied_audit_failed}` | False |
+| UNK-03 | Closed 2026-12-04. Whether a refused dispatch uses an existing terminal state (`failed` or `reconciliation_required`) or adds `aborted`, which changes the `tool_call_state.state` CHECK on a persisted database | Decision recorded on this Plan entry per `rules/coding.md` Explicit sign-off gates: `aborted` is not added and no persisted CHECK member is added, so `rules/persisted-schema-change.md` does not apply; a refused dispatch reuses the existing terminal state `failed` | Closed by the owner decision of 2026-12-04 (decider: repository owner; reference: session statement of 2026-12-04; evidence: `scripts/agent/tool_runner.py` line 121, replay directives only from `interrupted` rows in `scripts/agent/workflow/workflow_engine.py` lines 193 and 223, `reconciliation_required` vocabulary-only) | False |
+| UNK-04 | Closed 2026-12-04. How `applied_audit_failed` and the not-applied outcome are stored in `tool_call_state`, which has no state for them, and whether the outcome is recorded as state, as a separate value, or only in the audit event | Decision recorded on this Plan entry per `rules/coding.md` Explicit sign-off gates: the write outcome is recorded only in the audit event; `tool_call_state` gets no state and no field for it | Closed by the owner decision of 2026-12-04 (decider: repository owner; reference: session statement of 2026-12-04); no outcome-to-state mapping is added | False |
 | UNK-05 | Whether the recovery path skips the intent commit when an intent is already acknowledged for the `operation_id` or emits a distinct `replay` event. A replay of a never-dispatched row would otherwise create a second intent for one operation | The issue names this as a plan-time decision and the event vocabulary has no `replay` name; the plan decision recorded here is to reuse the same `operation_id` and skip the commit when an acknowledged intent exists, but the event name is owned by the contract plan | Plan decision, then contract-owner confirmation for the event name; the test that asserts one-intent-per-operation is the evidence | False |
 | UNK-06 | The reconciliation details for a Writer outage: what counts as evidence that a write landed when the Writer is unavailable and how a human reconciles it | No Writer exists, and the control contract has `not_reconcilable` and `reconciler_failed` codes without an audit-side rule | Needs Confirmation items filed in the governance doc per REQ-012 | False |
 | UNK-07 | Whether `scripts/agent/tool_runner.py` stays inside the module-size gate after the intent gate is added | 8781 B of headroom measured 2026-12-03 against the 32768 B gate (raised from 24576 B by commit `8488752c6`); re-measured 2026-12-04: file 24565 B, 8203 B headroom; the post-change size is unknown | Run `uv run python tools/check_module_size.py` after the change; a split decision is a scope decision | False |
@@ -338,7 +344,7 @@ separate scope-of-record.
 | `scripts/shared/write_outcome.py` | Modify | Medium (9 direct importers across `shared`, `agent`-adjacent, and four server packages; 26 within three hops; the contract plan reads the vocabulary through this definition) | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/shared/test_write_outcome.py` | Modify | Low (pins the vocabulary literal and the exact no-auto-retry set) | 2 | High (100% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/models.py` | Modify | Medium (the state vocabulary is read by the state ops, the engine, and the audit path; 19 modules within three hops) | 5 | High (95% single author) | not applicable (rsynced) |
-| `scripts/db/schema_sql.py` | Modify | Medium (DDL authority read by the schema fingerprint gate and the schema-reference doc; only if the state decision adds a CHECK member) | 14 | High (96% single author) | not applicable (rsynced) |
+| `scripts/db/schema_sql.py` | Verify | Medium (DDL authority read by the schema fingerprint gate and the schema-reference doc; the state decision of 2026-12-04 adds no CHECK member, so no change is expected) | 14 | High (96% single author) | not applicable (rsynced) |
 | `scripts/agent/workflow/tool_call_state_ops.py` | Modify | Medium (3 direct importers: the state store, the engine, and the recovery service; 19 within three hops) | 9 | High (100% single author) | not applicable (rsynced) |
 | `scripts/agent/tool_runner.py` | Modify | Medium (one direct importer, the turn runner, 8 within three hops; the single writer of the agent-side state row; 8203 B headroom, file 24565 B, re-measured 2026-12-04, see UNK-07) | 13 | High (94% single author) | not applicable (rsynced) |
 | `scripts/agent/tool_result_audit.py` | Modify | Low (leaf, one importer: `scripts/agent/tool_runner.py`; shared row with the emission plan, executed after it) | 1 | High (100% single author) | not applicable (rsynced) |
@@ -366,18 +372,21 @@ separate scope-of-record.
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify | Medium (read by the docs consistency gate for stale claims and NC markers; shared row with the emission plan) | 40 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-Path B classification. The change crosses `agent`, `mcp_servers`, and `shared`, decides a persisted
-vocabulary value, decides a CHECK-constraint member, and moves an enforcement point from one layer to
-another, so Path A is not applicable. The four Path B analyses were completed before this section.
+Path B classification. The change crosses `agent`, `mcp_servers`, and `shared`, applies a persisted
+vocabulary value decided on 2026-12-04 (UNK-01, closed; UNK-03, closed: no CHECK-constraint member is added), and
+moves an enforcement point from one layer to another, so Path A is not applicable. The four Path B analyses were
+completed before this section.
 
 Architecture:
 - One authority per vocabulary. `scripts/shared/write_outcome.py` owns the outcome values; the audit event
-  contract reads them as an opaque closed enum rather than copying them, so a spelling decision changes one
-  definition. `scripts/shared/mcp_call_state_contract.py` owns the state mapping. The two must not both decide
-  the same value.
+  contract reads them as an opaque closed enum rather than copying them, so the decided spelling changes one
+  definition. `scripts/shared/mcp_call_state_contract.py` owns the state mapping, and the decision of 2026-12-04
+  (UNK-04, closed) adds no write-outcome entry to it, so the mapping stays ledger statuses only. The two must not
+  both decide the same value.
 - The intent gate is a dispatch precondition, not a logging step: the call is refused when the intent cannot be
   committed, so the failure path returns a typed error and a classified outcome, and the state row is left at a
-  terminal non-replayable state.
+  terminal non-replayable state, which the decision of 2026-12-04 (UNK-03, closed) fixes as the existing `failed`
+  state.
 - The completion failure is classified by the state reached, not by exception type, per the issue's defect note:
   `response_received` means the server answered, so a completion failure is `applied_audit_failed`; any
   dispatch-stage state means `outcome_unknown`.
@@ -426,11 +435,11 @@ writer process exists yet, so the intent-acknowledgment path has no runtime coun
 does not exist; the dispatch-gate timeout named in the issue has no configuration file to read, which is the boundary
 the contract plan owns.
 
-Persisted schema check (`rules/persisted-schema-change.md`): applies only if the state decision adds a `tool_call_state.state`
-member. If it does, the CHECK in `scripts/db/schema_sql.py` line 275, the vocabulary in `scripts/agent/workflow/models.py`,
-the schema reference doc, and `check_workflow_schema()` behavior must change together, and existing databases whose shape
-does not match the canonical fingerprint are refused and must be archived and recreated by the operator. No persisted
-value equals the hyphenated outcome today, so the vocabulary decision itself needs no data migration.
+Persisted schema check (`rules/persisted-schema-change.md`): does not apply, because the state decision recorded
+on 2026-12-04 (UNK-03, closed) adds no `tool_call_state.state` member. The CHECK in `scripts/db/schema_sql.py`
+line 275, the vocabulary in `scripts/agent/workflow/models.py`, the schema reference doc, and
+`check_workflow_schema()` behavior therefore stay unchanged. No persisted value equals the hyphenated outcome
+today, so the decided spelling needs no data migration, only the rename at the sites named in UNK-01.
 
 Quality baseline (measured on the target files, 2026-12-03):
 - radon average complexity: `scripts/shared/write_outcome.py` A (5.0), `scripts/agent/tool_runner.py` A (4.389),
@@ -471,12 +480,12 @@ Cite rows of `Implementation Target Files` in 1-indexed row order; the step sequ
 match the table's row order.
 
 1. **Phase 1: Vocabulary decision and its consumers**
-   - [ ] Record the spelling decision for the not-applied outcome and the approved outcome additions, then apply them in `scripts/shared/write_outcome.py` (REQ-001, REQ-002, REQ-003; row 1). Blocked by UNK-01 and UNK-02.
-   - [ ] Update the pinned assertions in `tests/shared/test_write_outcome.py`, including the extended no-auto-retry membership (REQ-001, REQ-003, REQ-011; row 2).
+   - [ ] Apply the recorded decisions in `scripts/shared/write_outcome.py`: rename the not-applied value to the decided spelling `confirmed_not_applied` (UNK-01, closed 2026-12-04); no outcome is added (UNK-02, closed 2026-12-04), so `NO_AUTO_RETRY_OUTCOMES` membership is unchanged (REQ-001, REQ-002, REQ-003; row 1).
+   - [ ] Update the pinned assertions in `tests/shared/test_write_outcome.py`, including the decided no-auto-retry membership, which stays `{outcome_unknown, applied_audit_failed}` (REQ-001, REQ-003, REQ-011; row 2).
 
 2. **Phase 2: State vocabulary and the persisted schema decision**
-   - [ ] Decide whether a refused dispatch uses an existing terminal state or a new member, and apply it in `scripts/agent/workflow/models.py` (REQ-004, REQ-007; row 3). Blocked by UNK-03.
-   - [ ] Apply `rules/persisted-schema-change.md` and change the CHECK only if the decision adds a member, in `scripts/db/schema_sql.py` (REQ-004, REQ-007; row 4).
+   - [ ] Apply the recorded state decision (UNK-03, closed 2026-12-04) in `scripts/agent/workflow/models.py`: a refused dispatch reuses the existing terminal state `failed` and no member is added, so the row is comment only (REQ-004, REQ-007; row 3).
+   - [ ] Verify that the CHECK in `scripts/db/schema_sql.py` is unchanged, because the recorded decision adds no member and `rules/persisted-schema-change.md` does not apply (REQ-004, REQ-007; row 4).
 
 3. **Phase 3: Intent gate in the Agent execution path**
    - [ ] Extend the state operations in `scripts/agent/workflow/tool_call_state_ops.py`: write the row, commit the intent through the client, refuse dispatch when the intent is not acknowledged, record the terminal state, and keep the two crash windows distinct (REQ-004, REQ-006, REQ-007; row 5).
@@ -488,9 +497,9 @@ match the table's row order.
    - [ ] Make the turn-entry replay-directive gate skip a row whose outcome is in the no-auto-retry set in `scripts/agent/workflow/workflow_engine.py` (REQ-003, REQ-007; row 9).
 
 5. **Phase 5: Outcome propagation at the transport boundary**
-   - [ ] Extend the single authoritative mapping in `scripts/shared/mcp_call_state_contract.py` so the approved outcomes map to a stored state (REQ-003, REQ-006; row 10). Blocked by UNK-02 and UNK-04.
+   - [ ] Verify the single authoritative mapping in `scripts/shared/mcp_call_state_contract.py` covers ledger statuses only; no write-outcome mapping is added, because the decisions recorded on 2026-12-04 add no outcome (UNK-02, UNK-04, closed) and the outcome is recorded only in the audit event (REQ-003, REQ-006; row 10).
    - [ ] Refuse dispatch for a no-auto-retry outcome and route it to reconciliation after a Writer outage in `scripts/mcp_servers/dedup_gate.py` (REQ-003, REQ-007; row 11).
-   - [ ] Attach the outcome to the dispatcher outcome in `scripts/mcp_servers/dispatch.py`, using the field the open transport issue adds and adding no second field (REQ-009; row 12). Blocked until that issue lands.
+   - [ ] Verify the outcome attachment in `scripts/mcp_servers/dispatch.py` through the single field the transport issue added (`491371c1b`, re-measured 2026-12-04: `scripts/mcp_servers/models.py` line 85); the row no longer waits for that issue and adds no second field (REQ-009; row 12).
 
 6. **Phase 6: Tests**
    - [ ] Fault-injection tests in `tests/agent/test_tool_runner.py` for intent failure, timeout before dispatch, and completion failure after `response_received` (REQ-004, REQ-005, REQ-008, REQ-011; row 13).
@@ -510,17 +519,17 @@ match the table's row order.
    - [ ] Restate the no-auto-retry rule in `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` (REQ-003, REQ-012; row 25).
    - [ ] Replace the quoted hyphenated value in `docs/22_mcp/mcp_04_05_git.md` with the decided spelling (REQ-001, REQ-012; row 26).
    - [ ] Record the execution-state-versus-audit-evidence boundary in `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` (REQ-006, REQ-012; row 27).
-   - [ ] Update the `tool_call_state.state` vocabulary in `docs/41_db/db_02_architecture_and_schema-schema-reference.md` only if the state decision adds a member (REQ-004, REQ-007, REQ-012; row 28).
+   - [ ] Verify that the `tool_call_state.state` vocabulary in `docs/41_db/db_02_architecture_and_schema-schema-reference.md` is unchanged, because the state decision adds no member (REQ-004, REQ-007, REQ-012; row 28).
    - [ ] File the Needs Confirmation items for the reconciliation details in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (REQ-012; row 29).
    - [ ] Deployment check: no `deploy.sh` copy line changes; `scripts/`, `docs/`, `config/`, and `tools/` are rsynced, and the ten MCP binaries are rebuilt by `deploy/build_binaries.sh` because `scripts/mcp_servers/dispatch.py` and `scripts/mcp_servers/dedup_gate.py` change, so the rebuild and the service restart must be verified after Phase 5.
 
 ### Release units
-**Unit**: A vocabulary decision | **Phases**: 1 | **Reason**: the definition and its pinned test assertion change together; the value is read through constants by nine importers, so the unit is validatable alone only after the spelling decision is approved.
-**Unit**: B state vocabulary and intent gate | **Phases**: 2, 3 | **Reason**: Phase 3 refuses dispatch and writes the terminal state that only exists after Phase 2's decision, so the runner tests fail until both phases land, and Phase 3 cannot run before the client entry point exists.
-**Unit**: C replay and recovery gate | **Phases**: 4 | **Reason**: the gate consumes the extended no-auto-retry set, so its tests cannot pass before Phase 1.
-**Unit**: D transport propagation | **Phases**: 5 | **Reason**: the response field is added by the open transport issue; the mapping, the gate, and the dispatcher cannot be validated as a set until that field exists.
-**Unit**: E tests | **Phases**: 6 | **Reason**: the red lines name the values decided in Phase 1 and the state decided in Phase 2, so they cannot be written before those units land.
-**Unit**: F documentation | **Phases**: 7 | **Reason**: the documentation asserts the same values and cannot be validated against an undecided vocabulary; the Needs Confirmation items are filed with it.
+**Unit**: A vocabulary decision | **Phases**: 1 | **Reason**: the definition and its pinned test assertion change together; the value is read through constants by nine importers, so the unit is validatable alone only after the spelling decision is approved, which it was on 2026-12-04 (UNK-01, closed); no outcome addition is approved (UNK-02, closed).
+**Unit**: B state vocabulary and intent gate | **Phases**: 2, 3 | **Reason**: Phase 3 refuses dispatch and writes the terminal state that the recorded decision fixes as the existing `failed` state (UNK-03, closed 2026-12-04), so Phase 2 contributes a comment only, and Phase 3 cannot run before the client entry point exists.
+**Unit**: C replay and recovery gate | **Phases**: 4 | **Reason**: the gate consumes the no-auto-retry set, whose membership is decided (UNK-02, closed 2026-12-04) and unchanged, so its tests can be written once Phase 1 lands.
+**Unit**: D transport propagation | **Phases**: 5 | **Reason**: the response field was added by the transport issue (`491371c1b`); the mapping adds no outcome entry (UNK-04, closed 2026-12-04), so the unit validates the dispatcher attachment, the gate, and the mapping coverage as a set.
+**Unit**: E tests | **Phases**: 6 | **Reason**: the red lines name the values decided on 2026-12-04 (UNK-01, UNK-02) and the state decided by UNK-03, so they can be written once those units land.
+**Unit**: F documentation | **Phases**: 7 | **Reason**: the documentation asserts the values decided on 2026-12-04 and cannot be validated against an undecided vocabulary; the Needs Confirmation items are filed with it.
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -544,15 +553,15 @@ match the table's row order.
 | Module size | Static | `uv run python tools/check_module_size.py` | No target crosses the 32768 B gate; `scripts/agent/tool_runner.py` has 8781 B of headroom, see UNK-07 |
 
 ## Risks
-- **Risk**: the vocabulary decision renames a value that documentation and one pinned test quote, and the emission plan builds its closed vocabulary from the values current code emits, so a decision taken after that plan is frozen changes its assertions. → **Mitigation**: take the decision before either plan is frozen; the emission plan already records that naming is owned by this issue, so the two plans must be frozen in the order decision, then this Plan, then the emission plan's assertion rows.
-- **Risk**: adding a member to the `tool_call_state.state` CHECK breaks the schema fingerprint and every existing workflow database is refused. → **Mitigation**: prefer an existing terminal state; if a new member is approved, follow `rules/persisted-schema-change.md` including the archive-and-recreate path, and confirm no process holds `workflow.sqlite` before the change.
+- **Risk**: the recorded spelling decision renames a value that documentation and one pinned test quote, and the emission plan builds its closed vocabulary from the values current code emits, so the rename must be applied in the recorded order: decision (taken 2026-12-04, UNK-01, closed), then this Plan, then the emission plan's assertion rows. → **Mitigation**: the decision is recorded on this Plan entry; the emission plan reads the decided spelling and its assertion rows are executed after this Plan's rename row.
+- **Risk**: adding a member to the `tool_call_state.state` CHECK would break the schema fingerprint and every existing workflow database would be refused. → **Mitigation**: the decision of 2026-12-04 (UNK-03, closed) prefers the existing terminal state `failed` and adds no member, so `rules/persisted-schema-change.md` does not apply and no archive-and-recreate path is triggered.
 - **Risk**: the Agent gate and the server-side intent records can produce two intents for one operation, which the issue's "preserve existing behavior" and "stop and report if it conflicts" both cover. → **Mitigation**: the recorded decision makes the Agent intent the authoritative gate and the server records phases of the same operation; if an implementation cannot express that without rewriting File or GitHub, stop and report rather than rewrite.
 - **Risk**: the no-auto-retry rule has no consumer today, so connecting it to the replay decision changes behavior that current tests do not cover, and a row can be replayed on the strength of `retry_class` alone. → **Mitigation**: the enforcement point is named in Phase 4, with tests that assert no directive for every member of the set.
 - **Risk**: a completion failure classified by state requires the state reached to be accurate; a post-send failure already leaves the row at a dispatch-stage state and is never finalized in the runner. → **Mitigation**: classification reads the persisted state, not the exception, and the classification rule is stated once in the design.
 - **Risk**: `scripts/agent/tool_runner.py` has 8781 B of headroom against the 32768 B module-size gate, so a split
   is unlikely but still possible; a split is a scope decision. → **Mitigation**: measure after the change (UNK-07);
   a split needs owner confirmation.
-- **Risk**: the propagation phase cannot be validated before the open transport issue lands, so a partial implementation leaves the outcome invisible to the Agent. → **Mitigation**: Phase 5 is declared as its own release unit and stays blocked; no partial commit.
+- **Risk**: the transport issue named here was assumed open; it landed in `491371c1b` (`scripts/mcp_servers/models.py` line 85), so the stale claim that the propagation phase cannot be validated before it lands is corrected, and what remains is a partial implementation that could leave the outcome invisible to the Agent. → **Mitigation**: Phase 5 is declared as its own release unit; no partial commit.
 
 ## Execution Status
 
@@ -563,22 +572,22 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Vocabulary decision and its consumers | Blocked | 2026-12-03 | — | Blocked by UNK-01 and UNK-02; the issue is not archived |
-| 2 | Phase 2: State vocabulary and the persisted schema decision | Blocked | 2026-12-03 | — | Blocked by UNK-03 |
-| 3 | Phase 3: Intent gate in the Agent execution path | Blocked | 2026-12-03 | — | Blocked until the event contract and the emission client land |
-| 4 | Phase 4: Replay and recovery gate | Blocked | 2026-12-03 | — | Blocked until Phase 1 resolves the outcome set |
-| 5 | Phase 5: Outcome propagation at the transport boundary | Blocked | 2026-12-03 | — | Blocked until the open transport issue lands |
-| 6 | Phase 6: Tests | Blocked | 2026-12-03 | — | Red lines cannot be written against an undecided vocabulary |
-| 7 | Phase 7: Documentation | Blocked | 2026-12-03 | — | Needs Confirmation items are filed; the wording depends on the decisions |
+| 1 | Phase 1: Vocabulary decision and its consumers | Pending | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
+| 2 | Phase 2: State vocabulary and the persisted schema decision | Pending | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
+| 3 | Phase 3: Intent gate in the Agent execution path | Blocked | 2026-12-03 | — | Blocked by the Writer, the event contract, and the emission client |
+| 4 | Phase 4: Replay and recovery gate | Pending | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
+| 5 | Phase 5: Outcome propagation at the transport boundary | Blocked | 2026-12-03 | — | Blocked by the intent gate and mapping rows; the transport field landed in 491371c1b |
+| 6 | Phase 6: Tests | Pending | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
+| 7 | Phase 7: Documentation | Pending | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Spelling of the not-applied outcome and the approved outcome additions are owner decisions (UNK-01, UNK-02) | No | — |
-| 2 | Whether a refused dispatch adds a persisted CHECK member (UNK-03) | No | — |
+| 1 | Spelling of the not-applied outcome and the approved outcome additions are owner decisions (UNK-01, UNK-02) | Yes | 2026-12-04 |
+| 2 | Whether a refused dispatch adds a persisted CHECK member (UNK-03) | Yes | 2026-12-04 |
 | 3 | The Audit Writer, the event contract, and the emission client do not exist yet | No | — |
-| 4 | The no-auto-retry set has no consumer and its membership is undecided (UNK-04) | No | — |
-| 5 | The transport write-outcome field is added by the open transport issue (UNK-05 path) | No | — |
+| 4 | The no-auto-retry set has no consumer and its membership is undecided (UNK-04) | Yes | 2026-12-04 |
+| 5 | The transport write-outcome field is added by the open transport issue (UNK-05 path) | Yes | 2026-12-04 (the field landed in `491371c1b`; the stale claim that the issue was open is corrected) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
@@ -600,14 +609,14 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes (single write-outcome authority); `scripts/shared/write_outcome.py` lines 21-27 (three members, `CONFIRMED_NOT_APPLIED` hyphenated) | `scripts/shared/write_outcome.py` | 1 | AC-1, AC-2, AC-4 | `tests/shared/test_write_outcome.py` | Needs confirmation |
-| REQ-002 | Required Changes (vocabulary extension); `WriteOutcome` has three members; the five memo values have no code definition | `scripts/shared/write_outcome.py` | 1 | AC-1, AC-2, AC-4 | `tests/shared/test_write_outcome.py` | Needs confirmation |
+| REQ-001 | Required Changes (single write-outcome authority); `scripts/shared/write_outcome.py` lines 21-27 (three members, `CONFIRMED_NOT_APPLIED` hyphenated); spelling decided 2026-12-04 (UNK-01, closed) | `scripts/shared/write_outcome.py` | 1 | AC-1, AC-2, AC-4 | `tests/shared/test_write_outcome.py` | Confirmed by repository evidence |
+| REQ-002 | Required Changes (vocabulary extension); `WriteOutcome` has three members; the five memo values have no code definition; none approved (UNK-02, closed 2026-12-04) | `scripts/shared/write_outcome.py` | 1 | AC-1, AC-2, AC-4 | `tests/shared/test_write_outcome.py` | Confirmed by repository evidence |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); `NO_AUTO_RETRY_OUTCOMES` lines 33-35, no consumer in `scripts/` | `scripts/shared/write_outcome.py` | 1 | AC-1, AC-2, AC-4 | `tests/shared/test_write_outcome.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes (single write-outcome authority); line 25 pins the hyphenated value; line 34 pins the exact set | `tests/shared/test_write_outcome.py` | 1 | AC-1, AC-4 | N/A | Confirmed by repository evidence |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); line 34 asserts membership; the not-applied outcome stays outside the set | `tests/shared/test_write_outcome.py` | 1 | AC-1, AC-4 | N/A | Confirmed by repository evidence |
-| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; `TOOL_CALL_STATES` lines 24-34 has no `aborted` member | `scripts/agent/workflow/models.py` | 2 | AC-3, AC-6 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Needs confirmation |
+| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; `TOOL_CALL_STATES` lines 24-34 has no `aborted` member; the decision of 2026-12-04 (UNK-03, closed) reuses `failed` and adds no member | `scripts/agent/workflow/models.py` | 2 | AC-3, AC-6 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Confirmed by repository evidence |
 | REQ-007 | Implementation Intent (two crash windows); the vocabulary has nine states; `reconciliation_required` is documented as vocabulary-only | `scripts/agent/workflow/models.py` | 2 | AC-3, AC-6 | `tests/agent/workflow/test_workflow_status_vocabulary.py` | Explicit in issue |
-| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; line 275 `tool_call_state` state CHECK | `scripts/db/schema_sql.py` | 2 | AC-3, AC-6 | `tests/deploy/test_init_db_schema_gate.py` | Needs confirmation |
+| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; line 275 `tool_call_state` state CHECK; the decision of 2026-12-04 (UNK-03, closed) adds no member, so the CHECK is verified unchanged | `scripts/db/schema_sql.py` | 2 | AC-3, AC-6 | `tests/deploy/test_init_db_schema_gate.py` | Confirmed by repository evidence |
 | REQ-007 | Implementation Intent (two crash windows); the CHECK is the canonical fingerprint shape recorded in `docs/41_db/db_02_architecture_and_schema-schema-reference.md` line 46 | `scripts/db/schema_sql.py` | 2 | AC-3, AC-6 | `tests/deploy/test_init_db_schema_gate.py` | Explicit in issue |
 | REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; `_STALE_REPLAYABLE_STATES` line 141, `_STALE_OUTCOME_UNKNOWN_STATES` line 142 | `scripts/agent/workflow/tool_call_state_ops.py` | 3 | AC-1, AC-5, AC-6 | `tests/agent/workflow/test_workflow_state_store.py` | Explicit in issue |
 | REQ-006 | Implementation Intent (correlation by the logical call id); `args_hash` is stored in `tool_call_state` and is the integrity check | `scripts/agent/workflow/tool_call_state_ops.py` | 3 | AC-1, AC-5, AC-6 | `tests/agent/workflow/test_workflow_state_store.py` | Explicit in issue |
@@ -623,11 +632,11 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Implementation Intent (two crash windows); module docstring: recovery of a side effect must not repeat it | `scripts/agent/mcp_call_recovery.py` | 4 | AC-4, AC-6 | `tests/agent/test_mcp_call_recovery.py` | Explicit in issue |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); line 223 gates only `interrupted` plus a retryable `retry_class` | `scripts/agent/workflow/workflow_engine.py` | 4 | AC-4, AC-6 | `tests/agent/workflow/test_workflow_engine.py` | Confirmed by repository evidence |
 | REQ-007 | Implementation Intent (two crash windows); `reconstruct_replay_directives()` selects `state='interrupted' AND retry_class='retryable'` | `scripts/agent/workflow/workflow_engine.py` | 4 | AC-4, AC-6 | `tests/agent/workflow/test_workflow_engine.py` | Explicit in issue |
-| REQ-003 | Problem (no-auto-retry rule has no consumer); `agent_state_for()` lines 57-70 maps ledger statuses only | `scripts/shared/mcp_call_state_contract.py` | 5 | AC-4, AC-5 | `tests/shared/test_mcp_call_state_contract.py` | Needs confirmation |
+| REQ-003 | Problem (no-auto-retry rule has no consumer); `agent_state_for()` lines 57-70 maps ledger statuses only; the decision of 2026-12-04 (UNK-04, closed) adds no outcome mapping, so the row verifies the existing coverage | `scripts/shared/mcp_call_state_contract.py` | 5 | AC-4, AC-5 | `tests/shared/test_mcp_call_state_contract.py` | Confirmed by repository evidence |
 | REQ-006 | Implementation Intent (correlation by the logical call id); `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry | `scripts/shared/mcp_call_state_contract.py` | 5 | AC-4, AC-5 | `tests/shared/test_mcp_call_state_contract.py` | Explicit in issue |
 | REQ-003 | Problem (no-auto-retry rule has no consumer); `dedup_unreplayable` docstring lines 42-43 | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
 | REQ-007 | Implementation Intent (two crash windows); `outcome_unknown` handling lines 262-290 | `scripts/mcp_servers/dedup_gate.py` | 5, 7 | AC-4, AC-6 | `tests/mcp_servers/test_mcp_dispatch.py` | Explicit in issue |
-| REQ-009 | Required Changes (outcome reaches the Agent response); `GateDecision.outcome()` line 69; `CallToolResponse` has no write-outcome field | `scripts/mcp_servers/dispatch.py` | 5, 7 | AC-4 | `tests/mcp_servers/test_mcp_dispatch.py` | Needs confirmation |
+| REQ-009 | Required Changes (outcome reaches the Agent response); `GateDecision.outcome()` line 69; the stale claim that `CallToolResponse` has no write-outcome field is corrected (field at `scripts/mcp_servers/models.py` line 85, commit `491371c1b`) | `scripts/mcp_servers/dispatch.py` | 5, 7 | AC-4 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
 | REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
 | REQ-005 | Problem (completion failure reported as ordinary failure) | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
 | REQ-008 | Implementation Intent (preview guarantee) | `tests/agent/test_tool_runner.py` | 6 | AC-1, AC-4, AC-7 | N/A | Explicit in issue |
@@ -666,7 +675,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-012 | Documentation Impact | `docs/22_mcp/mcp_04_05_git.md` | 7 | AC-1, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-006 | Implementation Intent (correlation by the logical call id); lines 25-35 name the two stores and their owners | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 7 | AC-5, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-012 | Documentation Impact | `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md` | 7 | AC-5, AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
-| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; line 46 records the `tool_call_state.state` CHECK pattern | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Needs confirmation |
+| REQ-004 | Implementation Intent (standard flow) and Acceptance Criteria; line 46 records the `tool_call_state.state` CHECK pattern; the decision of 2026-12-04 (UNK-03, closed) adds no member, so the vocabulary is verified unchanged | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Confirmed by repository evidence |
 | REQ-007 | Implementation Intent (two crash windows) | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-012 | Documentation Impact | `docs/41_db/db_02_architecture_and_schema-schema-reference.md` | 7 | AC-3, AC-6 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
 | REQ-012 | Documentation Impact; `NC-004` is open there; `AAL-043` is removed from the ledger because its approval is recorded in ADR-018 (2026-12-03); `docs/00_index.md` MCP known-issues row maps the doc | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 7 | AC-8 | `tests/docs/test_db_ownership_boundaries.py` | Explicit in issue |
