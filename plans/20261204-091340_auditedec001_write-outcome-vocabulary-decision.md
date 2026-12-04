@@ -15,6 +15,7 @@ Plan `auditsql004` carries four `Blocking: True` Unknowns that need an owner dec
 - `UNK-02`: no new write outcome is added; `rejected`, `denied`, `partially_applied`, `applied_postcondition_failed`, and `termination_unconfirmed` are all out; `NO_AUTO_RETRY_OUTCOMES` stays `{outcome_unknown, applied_audit_failed}`, so `applied_postcondition_failed` is not a member.
 - `UNK-03`: `aborted` is not added; no persisted `tool_call_state` CHECK member is added.
 - `UNK-04`: the write outcome is recorded only in the audit event; `tool_call_state` gets no state and no field for it.
+- Follow-up (2026-12-04, same decider and reference): a refused dispatch reuses the existing terminal state `failed`, as the evidence-based recommendation proposed; `reconciliation_required` is not used.
 
 ## Problem
 Plan `auditsql004` stays `Draft` with rows marked `Needs confirmation`, and its rows still describe a vocabulary extension and a conditional schema change that the decisions remove. Without recording the decisions on the Plan, the implementation procedure documents cannot be generated and an implementer would have to choose the vocabulary.
@@ -28,7 +29,7 @@ Edit only the Plan `auditsql004` document: close its four Unknowns with the appr
 ## Requirements
 - `REQ-001`: Record the spelling decision (`confirmed_not_applied`) on `UNK-01` of Plan `auditsql004` with date, decider, and reference, and state which sites change: the definition and the pinned assertion at line 25 of `tests/shared/test_write_outcome.py`, line 118 of `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, and lines 127 and 131 of `docs/22_mcp/mcp_04_05_git.md`.
 - `REQ-002`: Record the membership decision on `UNK-02`: each of the five candidate labels answered out, no outcome added, `NO_AUTO_RETRY_OUTCOMES` unchanged, `applied_postcondition_failed` answered separately as not a member.
-- `REQ-003`: Record the state decision on `UNK-03`: no `aborted` member and no persisted schema change, so `rules/persisted-schema-change.md` does not apply; a refused dispatch reuses the existing terminal state `failed`, derived from repository evidence (see Design), and that derivation is recorded as a non-blocking Unknown awaiting owner confirmation.
+- `REQ-003`: Record the state decision on `UNK-03`: no `aborted` member and no persisted schema change, so `rules/persisted-schema-change.md` does not apply; a refused dispatch reuses the existing terminal state `failed`, confirmed by the owner on 2026-12-04 on the strength of the repository evidence (see Design and `UNK-01`).
 - `REQ-004`: Record the storage decision on `UNK-04`: the outcome lives only in the audit event, with no `tool_call_state` state or field and no outcome-to-state mapping.
 - `REQ-005`: Update the dependent rows and sections of Plan `auditsql004` (Freeze status note, rows whose Validation Status is `Needs confirmation`, Phase notes "Blocked by UNK-xx", the Execution Status blocker entries) to match the decisions, without reordering the Implementation Target Files table.
 
@@ -59,7 +60,7 @@ Edit only the Plan `auditsql004` document: close its four Unknowns with the appr
 ## Acceptance Criteria
 - AC-1 (REQ-001): `UNK-01` of Plan `auditsql004` reads `False`, cites the 2026-12-04 approval, and names the five sites that change.
 - AC-2 (REQ-002): `UNK-02` reads `False` and lists each of the five candidate labels as out, with `applied_postcondition_failed` answered separately.
-- AC-3 (REQ-003): `UNK-03` reads `False`, states that no CHECK member is added and `rules/persisted-schema-change.md` does not apply, and names `failed` as the reused state with the owner-confirmation Unknown recorded.
+- AC-3 (REQ-003): `UNK-03` reads `False`, states that no CHECK member is added and `rules/persisted-schema-change.md` does not apply, and names `failed` as the reused state with the owner confirmation of 2026-12-04 cited.
 - AC-4 (REQ-004): `UNK-04` reads `False` and states the audit-event-only storage; the mapping row no longer extends the state mapping with outcomes.
 - AC-5 (REQ-005): no row of Plan `auditsql004` stays `Needs confirmation` because of `UNK-01` to `UNK-04`, the Implementation Target Files row order is unchanged, and `uv run python tools/check_workitem_structure.py --file plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` reports no new finding.
 
@@ -72,14 +73,14 @@ N/A: this Plan edits only a Plan document. The product docs that quote the old s
 
 ## Assumptions
 - The 2026-12-04 session statement of the repository owner is the maintainer statement that `rules/coding.md` Explicit sign-off gates requires; the decider is not named, as in ADR-018's Approval Record.
-- "No new member" for `UNK-03` means no persisted CHECK member; the choice of the reused existing state is derived from evidence, not separately approved (see `UNK-01` below).
+- "No new member" for `UNK-03` means no persisted CHECK member; the reused existing state is `failed`, confirmed by the owner on 2026-12-04 (see `UNK-01` below).
 - The persisted databases hold no value equal to the hyphenated outcome (carried from Plan `auditsql004` Assumptions), so the rename needs no data migration.
 - This Plan's single target is an in-repository Plan document; it is Path A (1 file, no interface, no schema change).
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | The owner approved only "no new member" for the refused-dispatch state, not the choice between `failed` and `reconciliation_required`. Evidence favors `failed`: `scripts/agent/tool_runner.py` line 121 already finalizes a pre-dispatch failure as `failed`, replay directives are built only from `interrupted` rows, and `reconciliation_required` is vocabulary-only until a writer exists (`scripts/agent/workflow/models.py` line 23) | An explicit owner confirmation of `failed` | The decision row on Plan `auditsql004` names `failed` as derived from evidence; the owner confirms or redirects at the Plan `auditsql004` review, before that Plan's rows 3 and 5 are executed. The edit is one string in `scripts/agent/workflow/models.py` comments and the runner row, so a redirect does not change any file list | False |
+| UNK-01 | Closed 2026-12-04: the refused-dispatch state reuses the existing terminal state `failed`. The owner approved the evidence-based recommendation (decider: repository owner; reference: session statement of 2026-12-04). Evidence: `scripts/agent/tool_runner.py` line 121 already finalizes a pre-dispatch failure as `failed`, replay directives are built only from `interrupted` rows, and `reconciliation_required` is vocabulary-only until a writer exists (`scripts/agent/workflow/models.py` line 23) | Nothing missing | Closed by the recorded approval; Plan `auditsql004` names `failed` on its `UNK-03` decision row | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -95,7 +96,7 @@ N/A: this Plan edits only a Plan document. The product docs that quote the old s
 
 ## Implementation steps
 1. **Phase 1: Record the decisions on Plan `auditsql004`**
-   - [ ] Close `UNK-01` to `UNK-04` in the Unknowns table with the approval cited, add the owner-confirmation Unknown for the `failed` reuse, and update the Freeze status note, the Assumptions bullet about the spelling, the rows with `Needs confirmation`, the phase notes "Blocked by UNK-xx", and the Execution Status blocker entries in `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
+   - [ ] Close `UNK-01` to `UNK-04` in the Unknowns table with the approval cited, cite the owner confirmation of the `failed` reuse (2026-12-04), and update the Freeze status note, the Assumptions bullet about the spelling, the rows with `Needs confirmation`, the phase notes "Blocked by UNK-xx", and the Execution Status blocker entries in `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; row 1).
 
 ### Release units
 N/A: no release unit
@@ -107,7 +108,7 @@ N/A: no release unit
 | `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | Read-back that no `Needs confirmation` remains for `UNK-01` to `UNK-04` and the row order is unchanged | `rg -n "Needs confirmation" plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` | No row blocked by the four decisions |
 
 ## Risks
-- **Risk**: The `failed` reuse is derived from evidence, not approved, and the owner could prefer `reconciliation_required` → **Mitigation**: Recorded as a non-blocking Unknown with the one-string impact; confirmation is requested before Plan `auditsql004` rows 3 and 5 run.
+- **Risk**: The `failed` reuse could be redirected later → **Mitigation**: Closed by the owner confirmation of 2026-12-04 (`UNK-01`); a later change is a Plan amendment, and the impact stays one string in the `scripts/agent/workflow/models.py` comments and the runner row.
 - **Risk**: Editing a Plan whose target table is not yet frozen could be mistaken for reordering a frozen table → **Mitigation**: Row order is kept; rows are narrowed, not moved or removed.
 - **Risk**: The rename misses a literal that appears outside the five listed sites → **Mitigation**: The consumer scan (`rg "confirmed-not-applied"`, archived work items excluded) was run in Step 3; Plan `auditsql004` Phase 6 repeats the `rg` as a validation item.
 - **Risk**: Open issues and plans (`issues/20261202-145116_shellmcp002_shell-typed-outcome-contract.md`, `issues/20261201-182229_auditsql004_audit-intent-before-dispatch.md`) still quote the hyphenated value → **Mitigation**: They are inputs to other cycles and are corrected when those cycles run; the decision is recorded here and on Plan `auditsql004`.

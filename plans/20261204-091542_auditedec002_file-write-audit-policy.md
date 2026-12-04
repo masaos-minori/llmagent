@@ -78,7 +78,7 @@ N/A: this Plan edits only a Plan document. The audit docs that describe the dedi
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether a dedicated-file (client append) failure maps to health state `degraded` or `unavailable` for the File write server | The health contract has no audit field today; the approval did not state the health effect | Recommendation: `unavailable` for the audit capability, because ADR-018 Decision 7 and the Failure Policy deny the audit-required operation and `degraded` never permits a skipped write. The field and its name are decided by `UNK-05` of Plan `auditsql003` in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`; the owner confirms there | False |
+| UNK-01 | Closed 2026-12-04: a dedicated-file (client append) failure maps to health state `unavailable` for the audit capability of the File write server. The owner approved the recommendation (decider: repository owner; reference: session statement of 2026-12-04), consistent with ADR-018 Decision 7 and the Failure Policy: `degraded` never permits a skipped write | Nothing missing for the decision; the field and its name remain decided by `UNK-05` of Plan `auditsql003` in `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Closed by the recorded approval; Plan `auditsql003` `UNK-05` applies `unavailable` when it names the field | False |
 
 ## Affected areas
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
@@ -108,7 +108,7 @@ N/A: no release unit
 - **Risk**: The `applied_audit_failed` reuse for a failed write append is derived from the approved "cannot report success" plus the existing delete behavior, not separately named by the owner → **Mitigation**: It is the only existing outcome that is both a failure report and in `NO_AUTO_RETRY_OUTCOMES`; the companion Plan `auditedec001` approved no new outcome, so no other member exists.
 - **Risk**: Making the append mandatory changes production behavior of a currently best-effort writer (an applied write may now be reported as `applied_audit_failed`) → **Mitigation**: The behavior change is owned by Plan `auditsql003` Phase 6 and its deploy hand-off; the failed-append test is required before that row is executed.
 - **Risk**: Editing a Plan whose target table is `Draft` could be mistaken for reordering a frozen table → **Mitigation**: Row order is kept; only text is closed.
-- **Risk**: The health effect of a failed append is not stated in the approval → **Mitigation**: Recorded as non-blocking `UNK-01` with a recommendation; `UNK-05` of Plan `auditsql003` owns the field.
+- **Risk**: The health effect of a failed append could be mapped inconsistently by the field decision → **Mitigation**: Closed by the owner approval of 2026-12-04 (`unavailable`, `UNK-01`); `UNK-05` of Plan `auditsql003` owns only the field name.
 
 ## Execution Status
 
