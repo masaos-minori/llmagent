@@ -138,10 +138,10 @@ table — no other file may be treated as a modification target.
 | `tools/check_db_separation.py` | Modify | Remove the four legacy tables from the table-ownership inventory and the `memories_vec` allowlist | `REQ-006` / AC-06 | Step 3: `:70-73` enumerate the legacy tables beside the canonical ones; `:126` holds the `memories_vec` allowlist | `tests/db/test_schema_validation_per_database.py` | Verified |
 | `deploy/init_db.sh` | Modify | Remove the four legacy tables from the expected-table list of the shape gate | `REQ-006` / AC-06 | Step 3: `deploy/init_db.sh:48` lists `memories`, `memories_fts`, `memories_vec`, `memory_links` as expected | `tests/deploy/test_init_db_schema_gate.py` | Verified |
 | `config/agent.toml` | Modify | Remove `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned` | `REQ-002`, `REQ-004` / AC-02, AC-04 | Step 2: the three retired keys are still assigned | `tests/test_production_isolation.py`, `tests/shared/test_config_field_types.py` | Verified |
-| `scripts/agent/config_dataclasses.py` | Modify | Remove the `MemoryConfig` fields of the retired keys | `REQ-004` / AC-04 | Step 3: `:232` holds `memory_max_pinned`; the dataclass is pinned by its test | `tests/agent/test_config_dataclasses.py` | Verified |
+| `scripts/agent/config_dataclasses.py` | Modify | Remove the `MemoryConfig` fields of the retired keys | `REQ-004` / AC-04 | Step 3: `:252` holds `memory_max_pinned` (`memory_jsonl_dir` at `:235`, `memory_retention_days` at `:250`); the dataclass is pinned by its test | `tests/agent/test_config_dataclasses.py` | Verified |
 | `scripts/agent/config_section_builders.py` | Modify | Remove the reads of the retired keys | `REQ-002`, `REQ-004` / AC-02, AC-04 | Step 3: `:256` reads `memory_jsonl_dir`; `_build_memory_config` maps each retired key to a field | `tests/agent/test_config_builders.py` | Verified |
 | `scripts/agent/services/config_validators.py` | Modify | Remove the validators for the retired keys | `REQ-004` / AC-04 | Step 3: `:332` validates `memory_retention_days`, `:399` validates `memory_max_pinned` | `tests/agent/test_config_dataclasses.py` | Verified |
-| `scripts/agent/services/config_field_registry.py` | Modify | Remove the retired-key entries from `CONFIG_FIELD_REGISTRY` | `REQ-004` / AC-04 | Step 3: `:43`, `:250` register `memory_max_pinned` | `tests/agent/services/test_config_reload_parity.py` | Verified |
+| `scripts/agent/services/config_field_registry.py` | Modify | Remove the retired-key entries from `CONFIG_FIELD_REGISTRY` | `REQ-004` / AC-04 | Step 3: `:57`, `:58` import the retired-key validators; `:287-290` and `:294` are the two entries (`memory_retention_days`, `memory_max_pinned`); `memory_jsonl_dir` has no entry | `tests/agent/services/test_config_reload_parity.py` | Verified |
 | `tests/agent/_config_test_defaults.py` | Modify | Remove the retired-key defaults from the shared config test fixture | `REQ-004` / AC-04 | Step 3 consumer scan: amem001 classifies this fixture as Rewrite for the retired keys | `tests/agent/test_config_dataclasses.py` | Verified |
 | `tests/agent/test_config_dataclasses.py` | Modify | Drop the retired-key fields from the pinned `MemoryConfig` field set | `REQ-004` / AC-04 | Step 3 consumer scan: 17 retired-key and legacy references | `tests/agent/test_config_dataclasses.py` | Verified |
 | `tests/agent/test_config_builders.py` | Modify | Drop the retired-key builder assertions | `REQ-002`, `REQ-004` / AC-02, AC-04 | Step 3 consumer scan: 26 references, including `memory_jsonl_dir` | `tests/agent/test_config_builders.py` | Verified |
@@ -164,16 +164,16 @@ table — no other file may be treated as a modification target.
 | `scripts/agent/memory/types.py` | Modify | Remove the legacy DTOs `MemoryEntry`, `MemoryHit`, `MemoryQuery` and the entry `pinned` flag | `REQ-003`, `REQ-004` / AC-03, AC-04 | Step 3: amem003 states the legacy DTOs stay until the amem008 cutover; the importance-range check lives here | `tests/agent/memory/test_memory_types.py` | Verified |
 | `scripts/agent/memory/models.py` | Modify | Remove `JsonlRecord` and `MemoryImportResult` | `REQ-002`, `REQ-007` / AC-02, AC-07 | Step 3: `:101` and `:150` are the JSONL and import DTOs | `tests/agent/memory/test_memory_docs_examples.py` | Verified |
 | `scripts/agent/memory/mapper.py` | Modify | Stop mapping rows to the legacy DTOs | `REQ-003`, `REQ-012` / AC-03, AC-12 | Step 3 consumer scan: shared row-to-`MemoryEntry` conversion used by the read path | `tests/agent/memory/test_mapper.py` | Verified |
-| `scripts/agent/memory/extract.py` | Modify | Remove the Semantic/Q&A classification paths left by the canonical extraction | `REQ-003` / AC-03 | Step 3: amem003 replaced classification here; 1 legacy reference remains at `:102`-equivalent usage | `tests/agent/memory/test_memory_extract.py` | Verified |
+| `scripts/agent/memory/extract.py` | Modify | Remove the retired Semantic/Q&A references; at HEAD that is the docstring only | `REQ-003` / AC-03 | Step 3: amem003 replaced classification here, so no code path remains and the row is the docstring at `:9` only (the earlier `:102` citation does not reproduce) | `tests/agent/memory/test_memory_extract.py` | Verified |
 | `scripts/agent/memory/ingestion.py` | Modify | Remove JSONL persistence and the Semantic write path | `REQ-002`, `REQ-003` / AC-02, AC-03 | Step 3 consumer scan: 33 legacy references, including `write_semantic` | `tests/agent/memory/test_memory_layer.py` | Verified |
-| `scripts/agent/memory/injection.py` | Modify | Remove the Semantic injection policy fields and the pinned top-retrieval path | `REQ-003` / AC-03 | Step 3: `:100-105` hold `max_semantic` and `format_prefix_semantic`; `:131-142` retrieve pinned semantic entries | `tests/agent/memory/test_memory_injection_security.py` | Verified |
+| `scripts/agent/memory/injection.py` | Modify | Remove the Semantic injection policy fields and the pinned top-retrieval path | `REQ-003` / AC-03 | Step 3: `:102`, `:105` hold `max_semantic` and `format_prefix_semantic`; `:131-142` retrieve pinned semantic entries | `tests/agent/memory/test_memory_injection_security.py` | Verified |
 | `scripts/agent/memory/scoring.py` | Modify | Remove the legacy importance and pin scoring | `REQ-003`, `REQ-004` / AC-03, AC-04 | Step 3: `:11` imports the legacy DTO and `:51` scores a `MemoryEntry` | `tests/agent/memory/test_memory_retriever.py` | Verified |
 | `scripts/agent/memory/sql_constants.py` | Modify | Remove the legacy `memories`/`memories_fts` statements | `REQ-003`, `REQ-006` / AC-03, AC-06 | Step 3 consumer scan: 11 legacy references beside the canonical statements | `tests/db/test_db_store_impl.py` | Verified |
 | `scripts/agent/memory/retriever.py` | Modify | Remove the `FROM memories` read path | `REQ-003`, `REQ-006` / AC-03, AC-06 | Step 2 deviation: `scripts/agent/memory/retriever.py:332` still reads `FROM memories` | `tests/agent/memory/test_memory_retriever.py` | Verified |
-| `scripts/agent/memory/store.py` | Modify | Remove the legacy read path and the Memory half of `rebuild_fts` | `REQ-003`, `REQ-006`, `REQ-011` / AC-03, AC-06, AC-11 | Step 3: `:239` is the Memory half recorded by amem001; 60 legacy references | `tests/agent/memory/test_memory_store.py` | Verified |
+| `scripts/agent/memory/store.py` | Modify | Remove the legacy read path and the Memory half of `rebuild_fts` | `REQ-003`, `REQ-006`, `REQ-011` / AC-03, AC-06, AC-11 | Step 3: `:304` is the `rebuild_ops.rebuild_fts` call that amem001 recorded as `:239` (now the retired `pinned_count` docstring); 60 legacy references | `tests/agent/memory/test_memory_store.py` | Verified |
 | `scripts/agent/memory/write_ops.py` | Modify | Remove the manual-write APIs | `REQ-004` / AC-04 | Step 3 consumer scan: 29 legacy references, including the retired-surface writes | `tests/agent/commands/test_memory_data_ops.py` | Verified |
 | `scripts/agent/memory/count_ops.py` | Modify | Remove `count_pinned`, `count_prunable` and the per-type legacy counters | `REQ-004` / AC-04 | Step 3: `:24`, `:33`, `:61` count the retired shape; `scripts/agent/services/context_view.py:186` calls two of them | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
-| `scripts/agent/memory/services.py` | Modify | Remove `MemoryServices` construction state, statistics and the retired shutdown behavior | `REQ-007`, `REQ-010`, `REQ-012` / AC-07, AC-10, AC-12 | Step 3: 19 legacy references; `on_session_stop` at `:87` is the only lifecycle method and no `close` or `shutdown` exists | `tests/agent/memory/test_memory_layer.py` | Verified |
+| `scripts/agent/memory/services.py` | Modify | Remove `MemoryServices` construction state, statistics and the retired shutdown behavior | `REQ-007`, `REQ-010`, `REQ-012` / AC-07, AC-10, AC-12 | Step 3: 19 legacy references; `on_session_stop` at `:88` is the only lifecycle method and no `close` or `shutdown` exists | `tests/agent/memory/test_memory_layer.py` | Verified |
 | `tests/agent/memory/test_memory_retriever.py` | Modify | Drop the legacy-shape assertions and the semantic-group cases | `REQ-003`, `REQ-009` / AC-03, AC-09 | Step 3 consumer scan: 63 measured legacy references | `tests/agent/memory/test_memory_retriever.py` | Verified |
 | `tests/agent/memory/test_memory_store.py` | Modify | Drop the legacy `memories*` fixtures | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: 75 measured legacy references | `tests/agent/memory/test_memory_store.py` | Verified |
 | `tests/agent/memory/test_memory_layer.py` | Modify | Drop `write_semantic` and the JSONL persistence assertions | `REQ-002`, `REQ-003`, `REQ-009` / AC-02, AC-03, AC-09 | Step 3 consumer scan: 75 measured legacy references | `tests/agent/memory/test_memory_layer.py` | Verified |
@@ -190,23 +190,23 @@ table — no other file may be treated as a modification target.
 | `scripts/agent/repl.py` | Modify | Remove the memory-disabled warning shown after startup | `REQ-008`, `REQ-010` / AC-08, AC-10 | Step 3 consumer scan: `:125` and `:180-187` read the retired state and the session-end persist path | `tests/agent/test_agent_repl_tool_exec.py` | Verified |
 | `scripts/agent/startup_prompt_setup.py` | Modify | Remove the memory startup path and its failure classification | `REQ-008`, `REQ-010` / AC-08, AC-10 | Step 3 consumer scan: `:12`, `:37`, `:52`, `:72-78` — startup still injects the memory block and marks `memory_disabled` | `tests/agent/test_startup_prompt_setup.py` | Verified |
 | `scripts/agent/startup_validation.py` | Modify | Remove the mirrored memory-failure classification comment and its severity case | `REQ-008`, `REQ-010` / AC-08, AC-10 | Step 3 consumer scan: `:44` mirrors `PromptSetup._classify_memory_failure()` | `tests/agent/test_startup_severity_classification.py` | Verified |
-| `scripts/agent/session_persister.py` | Modify | Remove the session-end memory persist call so write success depends only on the SQLite commit | `REQ-008`, `REQ-012` / AC-08, AC-12 | Step 3 consumer scan: `:45` and `:125` route session-end persistence through the retired services | `tests/agent/test_session_memory_boundary.py` | Verified |
+| `scripts/agent/session_persister.py` | Modify | Remove the session-end memory persist call so write success depends only on the SQLite commit | `REQ-008`, `REQ-012` / AC-08, AC-12 | Step 3 consumer scan: `:45` imports the retired model and `:448-456` route session-end persistence through the retired services | `tests/agent/test_session_memory_boundary.py` | Verified |
 | `scripts/agent/services/context_view.py` | Modify | Remove the memory status formatting that calls the retired counters | `REQ-004`, `REQ-008` / AC-04, AC-08 | Step 3 consumer scan: `:184-190` and `:282` format the memory status line from `count_by_type` and `count_entries` | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
 | `tests/agent/test_agent_factory.py` | Modify | Remove the legacy service construction assertions | `REQ-008`, `REQ-009` / AC-08, AC-09 | Step 3 consumer scan: 30 measured legacy references | `tests/agent/test_agent_factory.py` | Verified |
 | `tests/agent/test_context.py` | Modify | Remove the retired services slot and memory-state defaults | `REQ-008`, `REQ-009` / AC-08, AC-09 | Step 3 consumer scan: the fixture builds `memory_disabled`; only prose otherwise | `tests/agent/test_context.py` | Verified |
 | `tests/agent/test_conversation_state_manager.py` | Modify | Remove the `memory_disabled` assertion at `tests/agent/test_conversation_state_manager.py:236` | `REQ-008`, `REQ-009` / AC-08, AC-09 | Step 3 consumer scan: executable reference to the retired state field | `tests/agent/test_conversation_state_manager.py` | Verified |
 | `tests/agent/test_agent_repl_tool_exec.py` | Modify | Remove the memory-warning dispatch path covered by the REPL session flow | `REQ-008`, `REQ-010` / AC-08, AC-10 | Step 3 consumer scan: the session-start and session-end flow is exercised here | `tests/agent/test_agent_repl_tool_exec.py` | Verified |
-| `tests/agent/test_startup.py` | Modify | Remove the pinned-notes injection regression that asserts the retired memory block | `REQ-003`, `REQ-009`, `REQ-010` / AC-03, AC-09, AC-10 | Step 3 consumer scan: `:64-67` assert that the pinned-notes block is not injected | `tests/agent/test_startup.py` | Verified |
-| `tests/agent/test_startup_prompt_setup.py` | Modify | Remove the memory-setup fixture and the pinned-notes regression | `REQ-003`, `REQ-008`, `REQ-009` / AC-03, AC-08, AC-09 | Step 3 consumer scan: `:18`, `:48`, `:62`, `:133` build the retired state | `tests/agent/test_startup_prompt_setup.py` | Verified |
+| `tests/agent/test_startup.py` | Modify | Remove the pinned-notes injection regression that asserts the retired memory block | `REQ-003`, `REQ-009`, `REQ-010` / AC-03, AC-09, AC-10 | Step 3 consumer scan: `:67-78` assert that the pinned-notes block is not injected | `tests/agent/test_startup.py` | Verified |
+| `tests/agent/test_startup_prompt_setup.py` | Modify | Remove the memory-setup fixture and the pinned-notes regression | `REQ-003`, `REQ-008`, `REQ-009` / AC-03, AC-08, AC-09 | Step 3 consumer scan: `:44`, `:48`, `:62` build the retired state, `:136` is the pinned-notes regression, and `:18` imports the retained `snippet_filter` constants and stays | `tests/agent/test_startup_prompt_setup.py` | Verified |
 | `tests/agent/test_startup_severity_classification.py` | Modify | Remove the memory-failure severity case | `REQ-008`, `REQ-009`, `REQ-010` / AC-08, AC-09, AC-10 | Step 3 consumer scan: 2 measured references, the mirrored classification | `tests/agent/test_startup_severity_classification.py` | Verified |
-| `tests/agent/test_session_memory_boundary.py` | Modify | Rebuild the boundary test on the canonical shape and remove the manual-write assertions | `REQ-004`, `REQ-008`, `REQ-009`, `REQ-012` / AC-04, AC-08, AC-09, AC-12 | Step 3 consumer scan: `:21-24` import the retired enums, store and write functions | `tests/agent/test_session_memory_boundary.py` | Verified |
+| `tests/agent/test_session_memory_boundary.py` | Modify | Rebuild the boundary test on the canonical shape and remove the manual-write assertions | `REQ-004`, `REQ-008`, `REQ-009`, `REQ-012` / AC-04, AC-08, AC-09, AC-12 | Step 3 consumer scan: `:22-24` import the retired store, types and write functions; `:21` imports the canonical `RelationType` and stays | `tests/agent/test_session_memory_boundary.py` | Verified |
 | `scripts/agent/commands/registry.py` | Modify | Remove the `/memory` dispatch so the name dispatches as an unknown command | `REQ-005` / AC-05 | Step 3 consumer scan: `:17`, `:36`, `:61` route `/memory` to `cmd_memory.py` | `tests/agent/commands/test_command_registry_dispatch.py` | Verified |
 | `scripts/agent/commands/cmd_memory.py` | Delete | Remove the `/memory` handler and its help category contribution | `REQ-005` / AC-05 | Step 2: a named command file of the legacy route; 16 legacy references | `tests/agent/commands/test_cmd_memory.py` | Verified |
 | `scripts/agent/commands/memory_status.py` | Delete | Remove the command half; the diagnostics content belongs to amem007 | `REQ-005` / AC-05 | Step 2: a named command file; amem001 classifies the embedding and circuit half as move-to-diagnostics owned by amem007 | `tests/agent/commands/test_memory_status.py` | Verified |
 | `scripts/agent/commands/memory_data_ops.py` | Delete | Remove the manual CRUD handlers | `REQ-004`, `REQ-005` / AC-04, AC-05 | Step 2: a named command file; 43 legacy references | `tests/agent/commands/test_memory_data_ops.py` | Verified |
 | `scripts/agent/commands/memory_rebuild_ops.py` | Delete | Remove the legacy rebuild handlers | `REQ-002`, `REQ-005` / AC-02, AC-05 | Step 2: a named command file; consumer of `rebuild_ops` | `tests/agent/commands/test_memory_rebuild_guard.py` | Verified |
 | `scripts/agent/commands/command_defs_list.py` | Modify | Remove the `/memory` `CommandDef` block, which also removes its completion entry | `REQ-005` / AC-05 | Step 2: `:165` registers `name="/memory"`; completion is derived from this file per amem001 | `tests/agent/commands/test_command_def_sync.py` | Verified |
-| `scripts/agent/commands/enums.py` | Modify | Remove `CommandKind.MEMORY` and `MemoryAction` | `REQ-005` / AC-05 | Step 2: `:13` declares `MEMORY = "memory"`, `:24` declares `MemoryAction` | `tests/agent/commands/test_command_defs.py` | Verified |
+| `scripts/agent/commands/enums.py` | Modify | Remove `CommandKind.MEMORY` and `MemoryAction` | `REQ-005` / AC-05 | Step 2: `:14` declares `MEMORY = "memory"`, `:24` declares `MemoryAction` | `tests/agent/commands/test_command_defs.py` | Verified |
 | `tests/agent/commands/test_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 24 measured occurrences | `tests/agent/commands/test_cmd_memory.py` | Verified |
 | `tests/agent/commands/test_agent_cmd_memory.py` | Delete | The test targets the deleted route and handlers | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 41 measured occurrences | `tests/agent/commands/test_agent_cmd_memory.py` | Verified |
 | `tests/agent/commands/test_memory_status.py` | Delete | The test targets the deleted status handler | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Remove classification, 23 measured occurrences | `tests/agent/commands/test_memory_status.py` | Verified |
@@ -219,19 +219,19 @@ table — no other file may be treated as a modification target.
 | `tests/agent/commands/test_command_defs.py` | Modify | Remove the command-kind assertion for the retired category | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 consumer scan: amem001 Rewrite classification | `tests/agent/commands/test_command_defs.py` | Verified |
 | `tests/agent/commands/test_command_arg_parsing.py` | Modify | Remove the retired action parsing cases | `REQ-004`, `REQ-005`, `REQ-009` / AC-04, AC-05, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 2 measured occurrences | `tests/agent/commands/test_command_arg_parsing.py` | Verified |
 | `tests/agent/commands/test_agent_cmd_config.py` | Modify | Remove the retired-key display assertion | `REQ-004`, `REQ-009` / AC-04, AC-09 | Step 3 consumer scan: 9 measured references, including the display of `memory_jsonl_dir` | `tests/agent/commands/test_agent_cmd_config.py` | Verified |
-| `tests/agent/commands/test_agent_cmd_context.py` | Modify | Remove the patched `agent.memory.count_ops` targets and the memory status line | `REQ-004`, `REQ-008`, `REQ-009` / AC-04, AC-08, AC-09 | Step 3 consumer scan: `:14-16` patch `agent.memory.count_ops` functions that are removed | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
+| `tests/agent/commands/test_agent_cmd_context.py` | Modify | Remove the patched `agent.memory.count_ops` targets and the memory status line | `REQ-004`, `REQ-008`, `REQ-009` / AC-04, AC-08, AC-09 | Step 3 consumer scan: `:18` imports `_format_memory_status` and `:572-575`, `:724-725` patch the removed `agent.memory.count_ops` functions | `tests/agent/commands/test_agent_cmd_context.py` | Verified |
 | `tests/agent/services/test_config_reload_parity.py` | Modify | Remove the retired-key parity cases | `REQ-004`, `REQ-009` / AC-04, AC-09 | Step 3 consumer scan: 5 measured references through the field registry | `tests/agent/services/test_config_reload_parity.py` | Verified |
 | `tests/db/test_db_store_impl.py` | Modify | Remove the `MemoryDeleteStore` and legacy-table fixture assertions | `REQ-006`, `REQ-007`, `REQ-009` / AC-06, AC-07, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 19 measured references | `tests/db/test_db_store_impl.py` | Verified |
 | `tests/db/test_db_maintenance.py` | Modify | Remove the `prune_old_memories` cases | `REQ-004`, `REQ-007`, `REQ-009` / AC-04, AC-07, AC-09 | Step 3 consumer scan: `:32` imports the removed function; amem001 Rewrite classification | `tests/db/test_db_maintenance.py` | Verified |
 | `tests/db/test_create_schema.py` | Modify | Assert the canonical shape without the four legacy tables | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 3 measured references | `tests/db/test_create_schema.py` | Verified |
 | `tests/db/test_schema_validation_per_database.py` | Modify | Replace the pinned `CHECK(memory_type IN ('semantic','episodic'))` snippet | `REQ-003`, `REQ-006`, `REQ-009` / AC-03, AC-06, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, the drift matrix for the session database | `tests/db/test_schema_validation_per_database.py` | Verified |
-| `tests/db/test_session_consistency.py` | Modify | Remove the orphan `memory_links` case | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: `tests/db/test_session_consistency.py:184` inserts into `memory_links` | `tests/db/test_session_consistency.py` | Verified |
+| `tests/db/test_session_consistency.py` | Modify | Remove the orphan `memory_links` case | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: `tests/db/test_session_consistency.py:280`, `:372` insert into `memory_links` | `tests/db/test_session_consistency.py` | Verified |
 | `tests/db/test_recovery_drill.py` | Modify | Remove the `memories_vec` fixture assertion | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 1 measured reference | `tests/db/test_recovery_drill.py` | Verified |
 | `tests/integration/test_session_sqlite.py` | Modify | Remove the legacy-table assertions from the integration fixtures | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 8 measured references | `tests/integration/test_session_sqlite.py` | Verified |
 | `tests/integration/test_session_recovery.py` | Modify | Remove the orphan-relation and backup fixtures built on `memory_links`; this run is also the gate evidence that no recovery path depends on Memory JSONL (`REQ-001`) | `REQ-001`, `REQ-006`, `REQ-009`, `REQ-011` / AC-01, AC-06, AC-09, AC-11 | Step 3 consumer scan: amem001 Rewrite classification, 3 measured references | `tests/integration/test_session_recovery.py` | Verified |
 | `tests/integration/test_standard_config_integration.py` | Modify | Remove the retired-key assertions | `REQ-002`, `REQ-004`, `REQ-009` / AC-02, AC-04, AC-09 | Step 3 consumer scan: amem001 Rewrite classification, 3 measured references | `tests/integration/test_standard_config_integration.py` | Verified |
 | `tests/integration/test_rag_llm_integration.py` | Modify | Remove the semantic-scoring assertions while keeping the retained RAG half | `REQ-003`, `REQ-009`, `REQ-011` / AC-03, AC-09, AC-11 | Step 3 consumer scan: 8 measured references, of which the RAG usage is retained | `tests/integration/test_rag_llm_integration.py` | Verified |
-| `tests/deploy/test_init_db_schema_gate.py` | Modify | Remove the `memory_links` entry from the expected-table assertion | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3: `tests/deploy/test_init_db_schema_gate.py:184` asserts the legacy table | `tests/deploy/test_init_db_schema_gate.py` | Verified |
+| `tests/deploy/test_init_db_schema_gate.py` | Modify | Remove the legacy `memories` and `memory_links` fixture inserts; the expected-table names come from the DDL and the `deploy/init_db.sh` expectation comment, so this file has no literal legacy entry to remove | `REQ-006`, `REQ-009` / AC-06, AC-09 | Step 3: `:165-166` and `:184` insert into the legacy tables in the fixture; the expected-table assertion at `:344-346` reads the expectation comment through `:305-316` | `tests/deploy/test_init_db_schema_gate.py` | Verified |
 | `tests/tools/test_check_command_contracts.py` | Modify | Keep the contract check active for the removed name instead of asserting the exemption table | `REQ-005`, `REQ-009` / AC-05, AC-09 | Step 3 predictable fallout check: `tests/tools/test_check_command_contracts.py:155` asserts `/memory` is not contract-exempt | `tests/tools/test_check_command_contracts.py` | Verified |
 | `registry/manifests/memory_api.yaml` | Modify | Remove the manifest entries of the deleted modules | `REQ-013` / AC-13 | Step 3 predictable fallout check: the manifest lists 80 files, so a module deletion drifts `generate_reference_table.py --check`; amem009 owns the generated block itself | `tests/tools/test_generate_reference_table.py` | Verified |
 | `tests/tools/test_removed_memory_surface_scan.py` | Create | New removed-name repository scan that asserts absence of the retired names outside historical records, replacing the fence test's presence assertion | `REQ-009`, `REQ-010` / AC-09, AC-10 | Step 3 deviation: the issue's Testing Expectations name a removed-name repository scan, and no such test exists in `tests/`; the fence test asserts presence only and cannot be INV-22 Agent-half evidence | `tests/tools/test_removed_memory_surface_scan.py` | Verified |
@@ -250,12 +250,12 @@ glob patterns, components, file names, or vague phrases.
 | `scripts/agent/memory/rrf.py` | Consumer-scan candidate with zero retired-symbol references; recorded as `not affected` | `REQ-011` |
 | `scripts/agent/memory/snippet_filter.py` | Holds `build_memory_block`, called from `scripts/agent/startup_prompt_setup.py:12`, `scripts/agent/conversation_state_manager.py:21` and `scripts/agent/llm_turn_runner.py:31`; recorded as `not affected` and retained | `REQ-008`, `REQ-011` |
 | `scripts/agent/llm_turn_runner.py` | Uses `MEMORY_BLOCK_HEADER` for budget attribution and is not a retired-path consumer; recorded as `not affected` | `REQ-008`, `REQ-011` |
-| `scripts/agent/memory/history_selection_policy.py` | The `pinned` hits there are the history-compression message flag, which amem001 retains as a feature outside Memory | `REQ-011` |
+| `scripts/agent/history_selection_policy.py` | The `pinned` hits there (`:68`, `:152`, `:214`) are the history-compression message flag, which amem001 retains as a feature outside Memory | `REQ-011` |
 | `scripts/shared/types.py` | The message-level `pinned` flag at `:27` is retained; it must not be read as the retired column | `REQ-011` |
 | `scripts/agent/message_schema.py` | Carries the retained message `pinned` flag at `:31-34` | `REQ-011` |
 | `scripts/agent/services/rag_maintenance_service.py` | `:50` is the retained RAG half of `rebuild_fts` | `REQ-011` |
 | `scripts/db/rag_consistency.py` | `:214`, `:232` are the retained RAG half of `rebuild_fts` | `REQ-011` |
-| `scripts/agent/commands/cmd_session.py` | `:178`, `:184`, `:441` are the retained RAG half of `rebuild_fts` | `REQ-011` |
+| `scripts/agent/commands/cmd_session.py` | `:178`, `:184`, `:446` are the retained RAG half of `rebuild_fts` | `REQ-011` |
 | `scripts/db/episodic_retention.py` | The canonical retention owner from amem005; it shows that `prune_old_memories` is not the retention path | `REQ-004`, `REQ-011` |
 | `scripts/agent/repository_context/framing.py` | The canonical replacement for the retired injection path; the caller rewiring must not re-create a second framing owner | `REQ-008` |
 | `scripts/agent/commands/cmd_config_display.py` | Records `memory_jsonl_dir` as a fence legacy-token owner; it prints only the fields it lists, so it is `not affected` once the key is removed | `REQ-002`, `REQ-011` |
@@ -301,7 +301,7 @@ glob patterns, components, file names, or vague phrases.
   which is the only test today that pins a removed-name tuple.
 - `REQ-009`, `REQ-006`: the pinned-count and pinned-snippet tests named in the target table
   (`tests/agent/commands/test_cmd_registry_note_removal.py:158`,
-  `tests/db/test_schema_validation_per_database.py`, `tests/deploy/test_init_db_schema_gate.py:184`,
+  `tests/db/test_schema_validation_per_database.py:242`, `tests/deploy/test_init_db_schema_gate.py:344-346`,
   `tests/test_production_isolation.py:52`, `tests/shared/test_config_field_types.py:110`) are the
   assertions that fail first, so each is a target row.
 - `REQ-011`: the Retain classification is preserved unchanged:
@@ -370,6 +370,12 @@ glob patterns, components, file names, or vague phrases.
   required by `rules/persisted-schema-change.md` item 7.
 - The fence test is designed to be deleted in the same commit as the four layers it enumerates, so its
   replacement scan test is the only removed-name evidence after the cutover.
+- Companion coverage deviation recorded during the procedure pass: `tools/append_plan_work_items.py` allows at
+  most one companion per document, so the second qualifying companion test row of an owner gets its own
+  document. Rows 20 and 21 (named only by row 10) and rows 27 and 29 (named only by row 22) qualify under
+  `plan-to-implementation-procedure` condition (2) but are generated as standalone documents, so the pass is
+  84 documents rather than 80 and rows 10 and 22 carry no companion. This is the tool's cap, not a change to
+  the frozen rows.
 - `Blast Radius` values in `Affected areas` come from the dependency graphing recorded in `Design`.
 - `Churn (30d)` and `Bus Factor` were measured over the last 30 days and over six months at the
   evidence revision; single-author files are reported as `High`.
@@ -579,9 +585,9 @@ name itself and is not an inventory owner.
 | `JsonlMemoryStore` | 162 `scripts/`, 275 `tests/` across the whole surface at the cycle pass; 16 `scripts/`, 98 `tests/`, 8 testmon for this seed | Target rows: `scripts/agent/memory/jsonl_store.py`, `import_ops.py`, `factory.py`, `__init__.py` |
 | `import_from_jsonl` | 3 `scripts/`, 6 `tests/` | Target rows: `scripts/agent/memory/import_ops.py`, `tests/agent/memory/test_import_ops.py` |
 | `count_pinned` | 5 `scripts/`, 4 `tests/` | Target row: `scripts/agent/memory/count_ops.py` |
-| `memory_links` | 59 candidates across 26 files; no defining Python module, so patch/import and testmon categories skipped | Target rows: `scripts/db/schema_sql.py`, `scripts/db/session_consistency.py`, `tools/check_db_separation.py`, `deploy/init_db.sh`, `tests/db/test_session_consistency.py:184`, `tests/deploy/test_init_db_schema_gate.py:166` |
-| `pinned` | 111-plus candidates; no defining Python module | Target rows: the retired column and entry flag; `not affected`: `scripts/shared/types.py:27`, `scripts/agent/message_schema.py:31-34`, `scripts/agent/history_selection_policy.py:48-52`, the connection pinning in `scripts/mcp_servers/bounded_fetch.py` and `scripts/mcp_servers/web_search/search_provider.py`, `scripts/rag/ingestion/crawler_utils.py`, `scripts/agent/workflow/state_store.py:271` |
-| `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned` | no defining Python module, patch/import and testmon skipped | Target rows: `config/agent.toml`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `tests/test_production_isolation.py:52`, `tests/shared/test_config_field_types.py:104` |
+| `memory_links` | 59 candidates across 26 files; no defining Python module, so patch/import and testmon categories skipped | Target rows: `scripts/db/schema_sql.py`, `scripts/db/session_consistency.py`, `tools/check_db_separation.py`, `deploy/init_db.sh`, `tests/db/test_session_consistency.py:280` and `tests/db/test_session_consistency.py:372`, `tests/deploy/test_init_db_schema_gate.py:184` |
+| `pinned` | 111-plus candidates; no defining Python module | Target rows: the retired column and entry flag; `not affected`: `scripts/shared/types.py:27`, `scripts/agent/message_schema.py:31-34`, `scripts/agent/history_selection_policy.py:68`, the connection pinning in `scripts/mcp_servers/bounded_fetch.py` and `scripts/mcp_servers/web_search/search_provider.py`, `scripts/rag/ingestion/crawler_utils.py`, `scripts/agent/workflow/state_store.py:271` |
+| `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned` | no defining Python module, patch/import and testmon skipped | Target rows: `config/agent.toml`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_section_builders.py`, `scripts/agent/services/config_validators.py`, `scripts/agent/services/config_field_registry.py`, `tests/test_production_isolation.py:52`, `tests/shared/test_config_field_types.py:110` |
 | `prune_old_memories` | 6 `scripts/`, 16 `tests/`, 46 testmon | Target row: `scripts/db/maintenance.py` — zero production callers, only the re-export and the test import |
 | `build_memory_block` | 5 `scripts/`, 12 `tests/`, 10 testmon | `not affected`: `scripts/agent/memory/snippet_filter.py` is retained, so `scripts/agent/startup_prompt_setup.py:12` and `scripts/agent/conversation_state_manager.py:21` keep the import; the retired group is the Semantic grouping in `scripts/agent/memory/injection.py`, not the framing |
 | `MemoryServices` | 36 `scripts/`, 12 `tests/`, 2 testmon | Target rows: `scripts/agent/memory/services.py`, `scripts/agent/context.py`, `scripts/agent/factory.py` |
@@ -596,8 +602,8 @@ name itself and is not an inventory owner.
 - Skill size: `not affected`: this Plan writes no covered instruction file.
 - Pinned counts: `tests/agent/commands/test_cmd_registry_note_removal.py:158` pins
   `len(memory_cmds) == 1` and is the first failing assertion; `tests/agent/commands/test_removed_commands.py:129-135`
-  pins the removed-name tuple and lacks `/memory`; `tests/deploy/test_init_db_schema_gate.py:166`,
-  `tests/test_production_isolation.py:52`, `tests/shared/test_config_field_types.py:104`,
+  pins the removed-name tuple and lacks `/memory`; `tests/deploy/test_init_db_schema_gate.py:184`,
+  `tests/test_production_isolation.py:52`, `tests/shared/test_config_field_types.py:110`,
   `tests/tools/test_check_command_contracts.py:155` and the fence test's four enumerations each pin the
   old inventory. Every one is a target row.
 - Tool inventory: `not affected`: no `tools/*.py` is added or removed, so `tools/TOOL_DESCRIPTIONS.md`
@@ -887,15 +893,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Gate evidence read-back and the persisted DDL layer | Pending | — | — | Rows 1, 2; the fence test lands in the same commit as rows 1, 15-19, 30 |
-| 2 | Shared storage access and table-ownership inventory | Pending | — | — | Rows 3-9 |
-| 3 | Retired configuration keys | Pending | — | — | Rows 10-21 |
-| 4 | Legacy-only Agent Memory modules and their tests | Pending | — | — | Rows 22-32 |
-| 5 | Remaining legacy usage in the shared Memory package | Pending | — | — | Rows 33-56 |
-| 6 | Runtime call sites | Pending | — | — | Rows 57-72 |
-| 7 | Command layer | Pending | — | — | Rows 73-93 |
-| 8 | Schema, deploy and inventory tests and the manifest | Pending | — | — | Rows 94-106 |
-| 9 | Removed-name scan test | Pending | — | — | Row 107 |
+| 1 | Gate evidence read-back and the persisted DDL layer | In Progress | — | — | Rows 1, 2; the fence test lands in the same commit as rows 1, 15-19, 30 |
+| 2 | Shared storage access and table-ownership inventory | In Progress | — | — | Rows 3-9 |
+| 3 | Retired configuration keys | In Progress | — | — | Rows 10-21 |
+| 4 | Legacy-only Agent Memory modules and their tests | In Progress | — | — | Rows 22-32 |
+| 5 | Remaining legacy usage in the shared Memory package | In Progress | — | — | Rows 33-56 |
+| 6 | Runtime call sites | In Progress | — | — | Rows 57-72 |
+| 7 | Command layer | In Progress | — | — | Rows 73-93 |
+| 8 | Schema, deploy and inventory tests and the manifest | In Progress | — | — | Rows 94-106 |
+| 9 | Removed-name scan test | In Progress | — | — | Row 107 |
 | 10 | Deployment & Verification hand-off | Pending | — | — | Approval gate; requires the commit and push first |
 
 ### Blocker Log
@@ -906,7 +912,90 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261204-233016_01_scripts_db_schema_sql.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261204-233016_02_tests_tools_test_legacy_memory_surface_inventory.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261204-233016_03_scripts_db_store_protocols.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_04_scripts_db_store_impl.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_05_scripts_db_maintenance.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_06_scripts_db___init__.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_07_scripts_db_session_consistency.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_08_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_09_deploy_init_db.sh.md | 2 | Procedure | Pending | — | — |
+| implementations/20261204-233016_10_config_agent.toml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_11_scripts_agent_config_dataclasses.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_12_scripts_agent_config_section_builders.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_13_scripts_agent_services_config_validators.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_14_scripts_agent_services_config_field_registry.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_15_tests_agent__config_test_defaults.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_16_tests_agent_test_config_dataclasses.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_18_tests_agent_test_removed_config_keys_rejected.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_19_tests_agent_test_regression_jsonl_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_20_tests_shared_test_config_field_types.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_21_tests_test_production_isolation.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261204-233016_22_scripts_agent_memory_jsonl_store.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_23_scripts_agent_memory_import_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_24_scripts_agent_memory_pin_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_25_scripts_agent_memory_rebuild_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_26_scripts_agent_memory_config_path.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_27_tests_agent_memory_test_jsonl_store.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_28_tests_agent_memory_test_import_ops.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_29_tests_agent_memory_test_memory_jsonl.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_31_scripts_agent_memory_exceptions.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_32_scripts_agent_memory___init__.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261204-233016_33_scripts_agent_memory_enums.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_34_scripts_agent_memory_types.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_35_scripts_agent_memory_models.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_36_scripts_agent_memory_mapper.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_37_scripts_agent_memory_extract.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_38_scripts_agent_memory_ingestion.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_39_scripts_agent_memory_injection.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_40_scripts_agent_memory_scoring.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_41_scripts_agent_memory_sql_constants.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_42_scripts_agent_memory_retriever.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_43_scripts_agent_memory_store.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_44_scripts_agent_memory_write_ops.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_45_scripts_agent_memory_count_ops.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_46_scripts_agent_memory_services.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_47_tests_agent_memory_test_memory_retriever.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_49_tests_agent_memory_test_memory_layer.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_50_tests_agent_memory_test_memory_types.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_51_tests_agent_memory_test_regression_memory_branch.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_53_tests_agent_memory_test_memory_vec_session.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_56_tests_agent_memory_test_injection.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261204-233016_57_scripts_agent_factory.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_58_scripts_agent_context.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_59_scripts_agent_conversation_state_manager.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_60_scripts_agent_repl.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_61_scripts_agent_startup_prompt_setup.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_62_scripts_agent_startup_validation.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_63_scripts_agent_session_persister.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_64_scripts_agent_services_context_view.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_69_tests_agent_test_startup.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261204-233016_73_scripts_agent_commands_registry.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_74_scripts_agent_commands_cmd_memory.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_75_scripts_agent_commands_memory_status.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_76_scripts_agent_commands_memory_data_ops.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_77_scripts_agent_commands_memory_rebuild_ops.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_78_scripts_agent_commands_command_defs_list.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_79_scripts_agent_commands_enums.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_81_tests_agent_commands_test_agent_cmd_memory.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_83_tests_agent_commands_test_memory_data_ops.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_84_tests_agent_commands_test_memory_rebuild_guard.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_86_tests_agent_commands_test_removed_commands.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_87_tests_agent_commands_test_cmd_registry_note_removal.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_90_tests_agent_commands_test_command_arg_parsing.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_91_tests_agent_commands_test_agent_cmd_config.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_92_tests_agent_commands_test_agent_cmd_context.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-233016_94_tests_db_test_db_store_impl.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_97_tests_db_test_schema_validation_per_database.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_99_tests_db_test_recovery_drill.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_100_tests_integration_test_session_sqlite.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_101_tests_integration_test_session_recovery.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_102_tests_integration_test_standard_config_integration.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_103_tests_integration_test_rag_llm_integration.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_105_tests_tools_test_check_command_contracts.py.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_106_registry_manifests_memory_api.yaml.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-233016_107_tests_tools_test_removed_memory_surface_scan.py.md | 9 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -1117,3 +1206,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-013 | Issue `Documentation Impact` (issue:47) | `registry/manifests/memory_api.yaml` | 8 | AC-13 | `tests/tools/test_generate_reference_table.py` | Explicit in issue |
 | REQ-009 | Issue `Testing Expectations` (issue:44); amem001 Remove/Rewrite/Retain classification (`plans/done/20261201-092430_amem001_memory-impact-cutover-map.md:411-474`) | `tests/tools/test_removed_memory_surface_scan.py` | 9 | AC-09, AC-10 | `tests/tools/test_removed_memory_surface_scan.py` | Derived from confirmed evidence |
 | REQ-010 | Issue `Testing Expectations` (issue:44) | `tests/tools/test_removed_memory_surface_scan.py` | 9 | AC-09, AC-10 | `tests/tools/test_removed_memory_surface_scan.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261204-233016 -->
