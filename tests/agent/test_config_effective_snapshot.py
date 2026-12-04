@@ -2,9 +2,12 @@
 
 Pins the deployment contract for the registered configuration fields: the
 inventory measured at execution time is 29 explicit values equal to their code
-defaults, 12 differing, and 15 registered fields absent from the file
+defaults, 15 differing, and 15 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
 ``approval.approval_medium_preview_fallback``, and the twelve ``capacity`` fields).
+The three amem007 keys (``llm_context_window_tokens``, ``llm_response_reserve_tokens``,
+``llm_safety_margin_tokens``) are explicit in the file and therefore in the differing group,
+because their code default is the ``None`` automatic-value marker, not a number.
 The five ``repository_context`` values are among the equal ones. An explicit value that
 equals its code default must stay in the file (REQ-005), so the test fails if such a value
 is dropped. The precedence case proves an explicit value wins over the code default.
@@ -41,7 +44,7 @@ from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
 RECORDED_EQUAL_COUNT = 29
-RECORDED_DIFFERING_COUNT = 12
+RECORDED_DIFFERING_COUNT = 15
 RECORDED_DIFFERING_FIELDS = frozenset(
     {
         "approval.allowed_root",
@@ -49,7 +52,10 @@ RECORDED_DIFFERING_FIELDS = frozenset(
         "approval.approval_shell_safe_prefixes",
         "llm.context_token_limit",
         "llm.http_timeout",
+        "llm.llm_context_window_tokens",
         "llm.llm_max_tokens",
+        "llm.llm_response_reserve_tokens",
+        "llm.llm_safety_margin_tokens",
         "llm.llm_url",
         "llm.sse_heartbeat_timeout",
         "llm.sse_reconnect_max",

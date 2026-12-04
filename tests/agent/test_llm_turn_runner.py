@@ -17,14 +17,26 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from agent.context import ConversationState
+from agent.context_budget import (
+    REASON_IRREDUCIBLE_OVERFLOW,
+    REASON_MODEL_LIMIT_FAILURE,
+    REASON_TOKENIZER_FAILURE,
+    REDUCTION_ORDER,
+    BudgetCategory,
+)
 from agent.llm_turn_runner import LLMTurnRunner
+from agent.memory.snippet_filter import MEMORY_BLOCK_HEADER
+from agent.repository_context import BLOCK_END, BLOCK_START
 from agent.session import AgentSession
 from agent.session_message_repo import SessionMessageRepository
 from agent.tool_loop_guard import ToolLoopGuard
 from agent.turn_persistence import ConversationPersistenceError
+from agent.turn_result import ContextBudgetExceededError
+from shared.json_utils import dumps
 from shared.llm_exceptions import LLMTransportError
 from shared.llm_types import LLMResponse
 from shared.mcp_health import McpServerHealthState
+from shared.token_counter import TokenizerUnavailableError
 from shared.token_estimation import RATIO_TEXT, estimate_tokens
 from shared.transport_dto import DynamicAvailabilityHint, ToolCallResult
 from shared.types import LLMMessage
@@ -43,6 +55,17 @@ def _make_ctx() -> MagicMock:
     ctx.stats.stat_tool_errors = 0
     ctx.services_required.llm = AsyncMock()
     ctx.services_required.llm.stream = AsyncMock()
+    # The enforcement point reads the effective budget at every llm.stream() call. The
+    # streaming tests below are not budget decisions, so the fixture gives it a resolved
+    # budget and the length-based stub from the autouse `exact_token_counts` fixture.
+    ctx.cfg.llm.llm_context_window_tokens = 8192
+    ctx.cfg.llm.llm_response_reserve_tokens = 1638
+    ctx.cfg.llm.llm_safety_margin_tokens = 410
+    ctx.cfg.llm.tokenize_url = "http://tokenizer.invalid/tokenize"
+    ctx.services_required.http = AsyncMock()
+    # The enforcement point serializes the tool definitions it is given, so the default
+    # registry stub returns a JSON-serializable list; tests that check the shape set their own.
+    ctx.services_required.runtime_tools.llm_tool_definitions.return_value = []
     # Per-round assistant persist routes through the turn's atomic boundary (SEQ-07);
     # expose an awaitable handle so runner.run()'s tool-call path resolves it.
     ctx.turn.persistence_boundary = _persistence_boundary_mock()
@@ -72,6 +95,49 @@ def _make_guard() -> MagicMock:
     # blockio001 REQ-002: run() awaits flush_guard_hints() after each guard check.
     guard.flush_guard_hints = AsyncMock(return_value=None)
     return guard
+
+
+def _measured_length(payload: list[LLMMessage] | str) -> int:
+    """The stub tokenizer's count: the length of what the enforcement point serialized."""
+    if isinstance(payload, str):
+        return len(payload)
+    total = 0
+    for message in payload:
+        content = message.get("content")
+        total += len(content) if isinstance(content, str) else 0
+        total += sum(
+            len(str(tool_call)) for tool_call in message.get("tool_calls") or []
+        )
+    return total
+
+
+@pytest.fixture(autouse=True)
+def exact_token_counts():
+    """Stub the exact tokenizer for the tests that are not about the budget decision.
+
+    The stub keeps the deterministic shape of the real function, so a test can read the
+    per-call payloads it received. A budget test replaces it when it needs a failure.
+    """
+
+    calls: list[list[LLMMessage] | str] = []
+
+    async def _count(
+        payload: list[LLMMessage] | str,
+        tokenize_url: str,
+        http: Any,
+        timeout: float = 3.0,
+        *,
+        reason: str,
+        category_count: int | None = None,
+    ) -> int:
+        calls.append(payload)
+        return _measured_length(payload)
+
+    with patch(
+        "agent.llm_turn_runner.get_exact_token_count", side_effect=_count
+    ) as mock:
+        mock.calls = calls
+        yield mock
 
 
 @pytest.fixture
@@ -1409,3 +1475,233 @@ class TestDiagnosticWritesOffEventLoop:
         assert len(recorded) == 1
         assert recorded[0] is not threading.main_thread()
         assert ticks >= 3
+
+
+class TestPayloadBudgetEnforcement:
+    """amem007 REQ-006, REQ-007 / AC-1: the single enforcement point before llm.stream()."""
+
+    def _set_budget(
+        self, runner: LLMTurnRunner, window: int | None, reserve: int, margin: int
+    ) -> None:
+        llm = runner._ctx.cfg.llm
+        llm.llm_context_window_tokens = window
+        llm.llm_response_reserve_tokens = reserve
+        llm.llm_safety_margin_tokens = margin
+        # A tool-definition mock is not serializable, so the schema group is set per test.
+        runner._ctx.services_required.runtime_tools.llm_tool_definitions.return_value = []
+
+    @pytest.mark.asyncio
+    async def test_oversized_payload_raises_before_the_client_is_called(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert exc_info.value.effective_limit == 70
+        assert exc_info.value.counts[BudgetCategory.SYSTEM] == 80
+
+    @pytest.mark.asyncio
+    async def test_the_final_answer_path_is_guarded_by_the_same_point(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 80})
+
+        with pytest.raises(ContextBudgetExceededError):
+            await runner._stream_llm_final_answer()
+
+        runner._ctx.services_required.llm.stream.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_payload_that_fits_reaches_the_client(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+
+        await runner._stream_llm("http://llm.invalid", 0)
+
+        runner._ctx.services_required.llm.stream.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_injected_blocks_are_attributed_by_their_block_markers(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 40, 20, 10)
+        memory = f"{MEMORY_BLOCK_HEADER}\nbullet"
+        reference = f"{BLOCK_START}\npath | canonical\nbody\n{BLOCK_END}"
+        runner._ctx.conv.history.extend(
+            [
+                {"role": "system", "content": "instructions"},
+                {"role": "system", "content": memory, "_memory_injected": True},
+                {"role": "system", "content": reference, "_memory_injected": True},
+                {"role": "user", "content": "question"},
+            ]
+        )
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        counts = exc_info.value.counts
+        assert counts[BudgetCategory.SYSTEM] == len("instructions")
+        assert counts[BudgetCategory.EPISODIC_MEMORY] == len(memory)
+        assert counts[BudgetCategory.REPOSITORY_CONTEXT] == len(reference)
+        assert counts[BudgetCategory.CURRENT_USER_INPUT] == len("question")
+
+    @pytest.mark.asyncio
+    async def test_tool_schemas_and_tool_results_are_counted(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 40, 20, 10)
+        tool_defs = [{"name": "search", "description": "d"}]
+        runner._ctx.services_required.runtime_tools.llm_tool_definitions.return_value = tool_defs
+        runner._ctx.conv.history.append({"role": "tool", "content": "result text"})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        counts = exc_info.value.counts
+        assert counts[BudgetCategory.TOOL_SCHEMAS] == len(dumps(tool_defs))
+        assert counts[BudgetCategory.TOOL_RESULTS] == len("result text")
+
+    @pytest.mark.asyncio
+    async def test_the_decision_uses_the_payload_added_during_the_loop(
+        self, runner: LLMTurnRunner, exact_token_counts: Any
+    ) -> None:
+        """No cached decision survives: the tool result appended mid-loop is measured again."""
+
+        self._set_budget(runner, 60, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+
+        await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+        first_calls = len(exact_token_counts.calls)
+
+        runner._ctx.conv.history.append({"role": "tool", "content": "t" * 40})
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert len(exact_token_counts.calls) > first_calls
+        assert exc_info.value.counts[BudgetCategory.TOOL_RESULTS] == len("t" * 40)
+
+    @pytest.mark.asyncio
+    async def test_a_payload_that_would_need_a_reduction_does_not_fit(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        """The enforcement point performs no reduction, so a needed stage is a failure."""
+
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.extend(
+            [
+                {"role": "system", "content": "s" * 40},
+                {"role": "assistant", "content": "a" * 60},
+            ]
+        )
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert dict(exc_info.value.stages)["old_conversation_history"] == 30
+
+    @pytest.mark.asyncio
+    async def test_the_point_fails_closed_when_the_tokenizer_is_unavailable(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+
+        def _unavailable(*args: Any, **kwargs: Any) -> Any:
+            raise TokenizerUnavailableError(REASON_TOKENIZER_FAILURE, category_count=1)
+
+        with patch(
+            "agent.llm_turn_runner.get_exact_token_count", side_effect=_unavailable
+        ):
+            with pytest.raises(ContextBudgetExceededError) as exc_info:
+                await runner._stream_llm("http://llm.invalid", 0)
+
+        assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
+        runner._ctx.services_required.llm.stream.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_an_unresolved_window_fails_closed_without_measuring(
+        self, runner: LLMTurnRunner, exact_token_counts: Any
+    ) -> None:
+        self._set_budget(runner, None, 20, 10)
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert exc_info.value.reason == REASON_MODEL_LIMIT_FAILURE
+        assert exact_token_counts.calls == []
+
+    @pytest.mark.asyncio
+    async def test_the_error_carries_aggregate_values_only(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 40, 20, 10)
+        secret_line = "assistant: secret-token-value"
+        runner._ctx.conv.history.append({"role": "assistant", "content": secret_line})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert secret_line not in str(exc_info.value)
+        assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(
+            secret_line
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_developer_message_is_its_own_category(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        """Developer instructions are a protected category, so nothing of them is reducible."""
+
+        self._set_budget(runner, 40, 20, 10)
+        runner._ctx.conv.history.append({"role": "developer", "content": "d" * 30})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert dict(exc_info.value.stages) == {
+            stage.stage: 0 for stage in REDUCTION_ORDER
+        }
+        assert exc_info.value.counts[BudgetCategory.DEVELOPER] == len("d" * 30)
+
+    @pytest.mark.asyncio
+    async def test_an_injected_block_without_an_owners_marker_stays_in_history(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        """A block that carries neither owner's marker cannot be attributed, so it is not moved."""
+
+        self._set_budget(runner, 40, 20, 10)
+        block = "unmarked injected text"
+        runner._ctx.conv.history.append(
+            {"role": "system", "content": block, "_memory_injected": True}
+        )
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert exc_info.value.counts[BudgetCategory.CONVERSATION_HISTORY] == len(block)
+        assert BudgetCategory.EPISODIC_MEMORY not in exc_info.value.counts
+
+    @pytest.mark.asyncio
+    async def test_a_missing_http_client_fails_closed_without_measuring(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.services_required.http = None
+        runner._ctx.conv.history.append({"role": "system", "content": "s" * 20})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        assert exc_info.value.reason == REASON_TOKENIZER_FAILURE
+        runner._ctx.services_required.llm.stream.assert_not_awaited()

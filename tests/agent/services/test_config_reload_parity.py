@@ -198,6 +198,12 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
 # that `/reload` must report as pending instead of writing into live state (REQ-003).
 _STARTUP_ONLY_ROWS: list[tuple[str, str, Any]] = [
     ("llm", "context_token_limit", 4096),
+    # amem007: the three budget inputs are startup-only entries (row 3), so they run
+    # through the startup group. Each value is a configured value inside its rule, not
+    # the `None` marker, because the marker is not a value to validate.
+    ("llm", "llm_context_window_tokens", 32768),
+    ("llm", "llm_response_reserve_tokens", 4096),
+    ("llm", "llm_safety_margin_tokens", 512),
     ("llm", "context_char_limit", 12000),
     ("llm", "context_compress_turns", 6),
     ("approval", "approval_medium_preview_fallback", False),

@@ -134,6 +134,34 @@ class TestLLMConfigValidation:
         with pytest.raises(ValueError, match="sse_reconnect_max"):
             LLMConfig(sse_reconnect_max=-1)
 
+    # amem007 row 01: the budget fields hold the configured value; None is the
+    # automatic-value marker, not a value to validate (REQ-004).
+    def test_budget_fields_default_to_none(self) -> None:
+        cfg = LLMConfig()
+        assert cfg.llm_context_window_tokens is None
+        assert cfg.llm_response_reserve_tokens is None
+        assert cfg.llm_safety_margin_tokens is None
+
+    def test_configured_window_is_kept_not_derived(self) -> None:
+        cfg = LLMConfig(llm_context_window_tokens=32768)
+        assert cfg.llm_context_window_tokens == 32768
+        assert cfg.llm_response_reserve_tokens is None
+        assert cfg.llm_safety_margin_tokens is None
+
+    # The rejection cases are the validators' rules (row 2); the construction path runs
+    # them through __post_init__, which is what the startup build uses.
+    def test_window_below_the_positive_rule_raises_at_construction(self) -> None:
+        with pytest.raises(ValueError, match="llm_context_window_tokens"):
+            LLMConfig(llm_context_window_tokens=-1)
+
+    def test_reserve_above_the_cap_raises_at_construction(self) -> None:
+        with pytest.raises(ValueError, match="llm_response_reserve_tokens"):
+            LLMConfig(llm_response_reserve_tokens=8193)
+
+    def test_margin_below_the_minimum_raises_at_construction(self) -> None:
+        with pytest.raises(ValueError, match="llm_safety_margin_tokens"):
+            LLMConfig(llm_safety_margin_tokens=0)
+
 
 # ── ToolConfig ────────────────────────────────────────────────────────────────
 

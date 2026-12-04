@@ -37,6 +37,7 @@ from agent.config_section_builders import (
     _get_or_default,
     _get_str_or_default,
 )
+from agent.services.config_validators import LLM_RESPONSE_RESERVE_MAX
 from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import _get_int, _get_str
 from cryptography.fernet import Fernet
@@ -135,6 +136,44 @@ class TestBuildLLMConfig:
         cfg = _build_llm_config(overrides)
         for key, value in overrides.items():
             assert getattr(cfg, key) == value, key
+
+    # amem007: presence is the automatic-value marker, so an absent budget key stays
+    # `None` here and only an absent reserve or margin is derived from the window.
+    def test_absent_budget_keys_stay_none(self) -> None:
+        cfg = _build_llm_config({})
+        assert cfg.llm_context_window_tokens is None
+        assert cfg.llm_response_reserve_tokens is None
+        assert cfg.llm_safety_margin_tokens is None
+
+    def test_budget_keys_are_read_from_the_window_when_absent(self) -> None:
+        cfg = _build_llm_config({"llm_context_window_tokens": 32768})
+        assert cfg.llm_context_window_tokens == 32768
+        assert cfg.llm_response_reserve_tokens == 6553  # 20% of the window
+        assert cfg.llm_safety_margin_tokens == 1638  # 5% of the window
+
+    def test_derived_reserve_uses_the_recorded_cap(self) -> None:
+        cfg = _build_llm_config({"llm_context_window_tokens": 131072})
+        assert cfg.llm_response_reserve_tokens == LLM_RESPONSE_RESERVE_MAX
+        assert cfg.llm_safety_margin_tokens == 6553
+
+    def test_configured_budget_keys_are_not_derived(self) -> None:
+        cfg = _build_llm_config(
+            {
+                "llm_context_window_tokens": 32768,
+                "llm_response_reserve_tokens": 4096,
+                "llm_safety_margin_tokens": 512,
+            }
+        )
+        assert cfg.llm_response_reserve_tokens == 4096
+        assert cfg.llm_safety_margin_tokens == 512
+
+    def test_window_below_the_recorded_minimum_is_rejected(self) -> None:
+        # Clamping to the minimum would make the margin larger than the window, so the
+        # window is rejected instead of silently clamped.
+        with pytest.raises(
+            ConfigReloadValidationError, match="llm_context_window_tokens"
+        ):
+            _build_llm_config({"llm_context_window_tokens": 256})
 
 
 # ── _build_tool_config ────────────────────────────────────────────────────────

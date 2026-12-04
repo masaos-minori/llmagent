@@ -89,6 +89,7 @@ def _make_mixin():
                 memory_embed_enabled=True,
                 memory_max_pinned=10,
                 memory_jsonl_dir=_TMP_JSONL_DIR,
+                memory_retention_days=90,
             ),
         ),
         services=SimpleNamespace(
@@ -224,9 +225,13 @@ class TestMemoryDispatch:
             retriever=SimpleNamespace(
                 embed_client=None, fts_fallback_count=0, last_retrieval_mode=""
             ),
-            # Status reads the pinned figure through the store accessor (row 8), so the
-            # stand-in supplies it rather than a connection.
-            store=SimpleNamespace(pinned_count=lambda: 0),
+            # Status reads the pinned figure and the consistency counts through the store
+            # accessor (row 8, row 18), so the stand-in supplies them rather than a
+            # connection.
+            store=SimpleNamespace(
+                pinned_count=lambda: 0,
+                check_consistency=lambda: SimpleNamespace(memories=0, fts=0, vec=0),
+            ),
             get_stats=lambda: {
                 "total": 0,
                 "semantic": 0,

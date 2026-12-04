@@ -5,14 +5,27 @@ Tests for scripts/agent/llm_turn_executor.py callback invocation.
 
 from __future__ import annotations
 
+import dataclasses
+import inspect
 from collections.abc import Callable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.context_budget import (
+    REASON_INCONSISTENT_CALCULATION,
+    REASON_IRREDUCIBLE_OVERFLOW,
+    REASON_MODEL_LIMIT_FAILURE,
+    REASON_TOKENIZER_FAILURE,
+    BudgetCategory,
+)
 from agent.llm_turn_executor import LlmTurnExecutor
 from agent.turn_persistence import CompensationStatus
-from agent.turn_result import TurnResult
+from agent.turn_result import (
+    ERROR_KIND_CONTEXT_BUDGET_EXCEEDED,
+    ContextBudgetExceededError,
+    TurnResult,
+)
 
 
 def _make_executor(
@@ -93,3 +106,144 @@ class TestTurnResultCompensationField:
         assert TurnResult(action="continue", answer="ok") == TurnResult(
             action="continue", answer="ok"
         )
+
+
+class TestContextBudgetDomainException:
+    """amem007 REQ-003, REQ-010 (AC-3): the domain exception and its aggregate-only payload."""
+
+    def _exception(self) -> ContextBudgetExceededError:
+        return ContextBudgetExceededError(
+            REASON_IRREDUCIBLE_OVERFLOW,
+            window=1024,
+            effective_limit=640,
+            counts={BudgetCategory.SYSTEM: 200, BudgetCategory.EPISODIC_MEMORY: 100},
+            stages=(("low_ranked_episodic_memory", 100),),
+        )
+
+    def test_the_exception_carries_the_aggregate_fields(self) -> None:
+        exc = self._exception()
+        assert exc.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert exc.window == 1024
+        assert exc.effective_limit == 640
+        assert exc.counts == {
+            BudgetCategory.SYSTEM: 200,
+            BudgetCategory.EPISODIC_MEMORY: 100,
+        }
+        assert exc.stages == (("low_ranked_episodic_memory", 100),)
+
+    def test_the_message_is_field_names_and_counts_only(self) -> None:
+        # Nothing in the message comes from a category's content: only the field-path
+        # names and the counts the caller passed in.
+        assert str(self._exception()) == (
+            "context budget exceeded: reason=irreducible_mandatory_overflow "
+            "window=1024 limit=640 episodic_memory=100 system=200 "
+            "low_ranked_episodic_memory=100"
+        )
+
+    def test_no_constructor_parameter_can_hold_content(self) -> None:
+        params = set(inspect.signature(ContextBudgetExceededError.__init__).parameters)
+        assert not params & {"content", "text", "excerpt", "preview", "path", "secret"}
+
+    def test_an_unresolved_value_is_named_as_unresolved_not_invented(self) -> None:
+        exc = ContextBudgetExceededError(REASON_MODEL_LIMIT_FAILURE)
+        assert exc.window is None
+        assert str(exc) == (
+            "context budget exceeded: reason=model_limit_failure window=unresolved limit=unresolved"
+        )
+
+    def test_the_outcome_travels_on_the_existing_fields(self) -> None:
+        # No new TurnResult field: the exception and error_kind carry it. The field count
+        # is pinned so an added field is caught here.
+        assert len(dataclasses.fields(TurnResult)) == 7
+        exc = self._exception()
+        result = TurnResult(
+            action="fail", error_kind=ERROR_KIND_CONTEXT_BUDGET_EXCEEDED, exception=exc
+        )
+        assert result.exception is exc
+        assert result.error_kind == "context_budget_exceeded"
+
+    def test_process_turn_result_reports_the_documented_kind_with_no_partial_text(
+        self,
+    ) -> None:
+        # Only an LLMTransportError carries partial text, so the domain exception yields
+        # is_partial False (llm_turn_executor.py:122).
+        executor = _make_executor()
+        answer, error_kind, is_partial = executor.process_turn_result(
+            TurnResult(
+                action="fail",
+                error_kind=ERROR_KIND_CONTEXT_BUDGET_EXCEEDED,
+                exception=self._exception(),
+            )
+        )
+        assert answer == ""
+        assert error_kind == "context_budget_exceeded"
+        assert is_partial is False
+
+
+class TestBudgetOutcomeMapping:
+    """amem007 REQ-003, REQ-007 (AC-3): the executor maps the enforcement outcome."""
+
+    async def _run_raising(
+        self,
+        exc: ContextBudgetExceededError,
+        on_error: Callable[[Exception], None] | None,
+    ) -> TurnResult:
+        runner = AsyncMock()
+        runner.run.side_effect = exc
+        executor = LlmTurnExecutor(MagicMock(), on_error=on_error)
+        with (
+            patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
+            patch("agent.llm_turn_executor.ToolLoopGuard"),
+        ):
+            return await executor.handle_llm_turn("http://llm.invalid")
+
+    @pytest.mark.asyncio
+    async def test_the_branch_builds_a_fail_result_with_the_documented_kind(
+        self,
+    ) -> None:
+        exc = ContextBudgetExceededError(
+            REASON_IRREDUCIBLE_OVERFLOW, window=1024, effective_limit=640
+        )
+        result = await self._run_raising(exc, None)
+        assert result.action == "fail"
+        assert result.answer == ""
+        assert result.error_kind == ERROR_KIND_CONTEXT_BUDGET_EXCEEDED
+        assert result.reason == REASON_IRREDUCIBLE_OVERFLOW
+        assert result.exception is exc
+
+    @pytest.mark.asyncio
+    async def test_the_error_callback_receives_the_same_exception(self) -> None:
+        exc = ContextBudgetExceededError(REASON_TOKENIZER_FAILURE)
+        seen: list[Exception] = []
+        result = await self._run_raising(exc, seen.append)
+        assert seen == [exc]
+        assert result.exception is exc
+
+    @pytest.mark.asyncio
+    async def test_only_aggregate_values_are_string_fields(self) -> None:
+        # No payload text can appear in the result: the string fields hold the reason code
+        # and the documented error kind only, and the answer stays empty.
+        exc = ContextBudgetExceededError(REASON_INCONSISTENT_CALCULATION)
+        result = await self._run_raising(exc, None)
+        assert result.answer == ""
+        assert result.reason == REASON_INCONSISTENT_CALCULATION
+        assert result.error_kind == ERROR_KIND_CONTEXT_BUDGET_EXCEEDED
+        assert isinstance(result.exception, ContextBudgetExceededError)
+
+    @pytest.mark.asyncio
+    async def test_the_wait_end_callback_still_runs_after_the_branch(self) -> None:
+        calls: list[str] = []
+        exc = ContextBudgetExceededError(REASON_TOKENIZER_FAILURE)
+        executor = LlmTurnExecutor(
+            MagicMock(),
+            on_llm_wait_start=lambda msg: calls.append(msg),
+            on_llm_wait_end=lambda: calls.append("end"),
+        )
+        runner = AsyncMock()
+        runner.run.side_effect = exc
+        with (
+            patch("agent.llm_turn_executor.LLMTurnRunner", return_value=runner),
+            patch("agent.llm_turn_executor.ToolLoopGuard"),
+        ):
+            await executor.handle_llm_turn("http://llm.invalid")
+        assert calls == ["Thinking", "end"]

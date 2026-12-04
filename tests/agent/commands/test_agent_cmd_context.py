@@ -792,6 +792,93 @@ class TestCmdContext:
         assert "system" in out
         assert "history" in out
 
+    def _value_line(self, out: str, label: str) -> str:
+        """Return the printed line for a write_kv label, including the aligned key column."""
+        return next(
+            line for line in out.splitlines() if line.lstrip().startswith(label)
+        )
+
+    def test_cmd_context_prints_reserve_and_margin_lines(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.cfg.llm.llm_context_window_tokens = 8192
+        ctx.cfg.llm.llm_response_reserve_tokens = 1638
+        ctx.cfg.llm.llm_safety_margin_tokens = 410
+        ctx.conv.history = [_system_msg("sys"), _user_msg("hello")]
+        self._add_hist_mgr(ctx)
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        # The values are the ones the view resolved, printed after the percentage lines.
+        assert self._value_line(out, "Reserve").split(": ", 1)[1] == "1,638"
+        assert self._value_line(out, "Margin").split(": ", 1)[1] == "410"
+
+    def test_reserve_and_margin_print_the_empty_form_when_not_resolved(
+        self, capsys: Any
+    ) -> None:
+        ctx = _make_ctx()
+        ctx.conv.history = [_system_msg("sys")]
+        self._add_hist_mgr(ctx)
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        # The view reports None for a value nothing was resolved for, so the line keeps the
+        # empty form instead of reading as a zero-size budget.
+        assert self._value_line(out, "Reserve").split(": ", 1)[1] == "not resolved"
+        assert self._value_line(out, "Margin").split(": ", 1)[1] == "not resolved"
+
+    def test_percentage_lines_are_unchanged_by_the_new_lines(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.cfg.llm.llm_context_window_tokens = 8192
+        ctx.conv.history = [_system_msg("sys"), _user_msg("hello")]
+        self._add_hist_mgr(ctx)
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        lines = out.splitlines()
+        pct_lines = [line for line in lines if " chars (" in line]
+        assert len(pct_lines) == 3, pct_lines
+        # The percentage rows come from the breakdown, so the new lines do not change them, and
+        # the label column width they use is the existing one the new lines follow: two spaces of
+        # indent plus the 14-wide category column.
+        assert all(len(line.split(": ", 1)[0]) == 16 for line in pct_lines), pct_lines
+        assert lines.index(self._value_line(out, "Reserve")) > lines.index(
+            pct_lines[-1]
+        )
+
+    def test_an_estimate_derived_percentage_stays_distinguishable_from_an_exact_count(
+        self, capsys: Any
+    ) -> None:
+        ctx = _make_ctx()
+        ctx.cfg.llm.llm_context_window_tokens = 8192
+        ctx.cfg.llm.tokenize_url = ""
+        ctx.conv.history = [_system_msg("sys"), _user_msg("hello")]
+        self._add_hist_mgr(ctx)
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        assert "category-aware estimate" in out
+
+        ctx.stats.stat_input_tokens = 100
+        cmd._cmd_context()
+        exact = capsys.readouterr().out
+        assert "LLM usage" in exact
+        assert "category-aware estimate" not in exact
+
+    def test_reserve_and_margin_lines_carry_counts_only(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.cfg.llm.llm_context_window_tokens = 8192
+        ctx.cfg.llm.llm_response_reserve_tokens = 1638
+        ctx.cfg.llm.llm_safety_margin_tokens = 410
+        ctx.conv.history = [_system_msg("episodic content"), _user_msg("hello")]
+        self._add_hist_mgr(ctx)
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_context()
+        out = capsys.readouterr().out
+        for label in ("Reserve", "Margin"):
+            value = self._value_line(out, label).split(": ", 1)[1]
+            assert value.replace(",", "").isdigit(), value
+            assert "episodic content" not in value
+
     def test_cmd_context_with_token_limit(self, capsys: Any) -> None:
         ctx = _make_ctx()
         ctx.cfg.llm.context_token_limit = 4096

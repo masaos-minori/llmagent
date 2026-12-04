@@ -9,6 +9,9 @@ document frequency, so the fixture is meaningful for the FTS5 comparison. The ex
 is SQLite FTS5's own `bm25` order measured on the same fixture; the recorded alternative is
 the order the Lucene idf variant produced before the alignment, kept as the fixture's
 discriminativeness check. Asserted values are orders and counts, not score arithmetic.
+
+Section costs are the exact counts the test supplies as the callback, not the length estimate:
+the estimate is display-only, so the fill stage must not decide from it.
 """
 
 from __future__ import annotations
@@ -80,6 +83,23 @@ SMOKE_PARTIAL_BUDGET = 25
 # same budget read in fixture order would have taken positions 0 and 1 instead.
 SMOKE_RANK_SELECTED = (3, 5)
 
+# The costs the exact-count callback reports for the fixture contents, in fixture order. The
+# recorded alternative is the length estimate, which agrees with these numbers on the fixture;
+# the case that separates the two paths overrides one cost rather than changing these.
+SMOKE_EXACT_COSTS = {
+    entry[3]: cost for entry, cost in zip(SMOKE, (6, 17, 8, 4, 7, 21, 4), strict=True)
+}
+
+
+def _exact_count(content: str) -> int:
+    """Return the exact cost the callback reports for one fixture content.
+
+    Contents outside the recorded map, such as the small fixtures the ranking cases build,
+    cost their length: the recorded numbers exist to keep the budget assertions readable.
+    """
+    recorded = SMOKE_EXACT_COSTS.get(content)
+    return recorded if recorded is not None else len(content)
+
 
 def _snapshot(entries: tuple[_Entry, ...]) -> RepositoryContextSnapshot:
     """Return the snapshot a turn holds, built from fixture entries without file access."""
@@ -135,7 +155,9 @@ class TestRanking:
 
     def test_rank_order_matches_fts5_bm25_on_the_smoke_fixture(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET, exact_count=_exact_count
+        )
         assert _order(snapshot, result.selected) == list(SMOKE_FTS_ORDER)
         assert _order(snapshot, result.selected) == _fts_order(SMOKE, SMOKE_QUERY)
 
@@ -145,7 +167,10 @@ class TestRanking:
         assert SMOKE_FTS_ORDER != SMOKE_LUCENE_ORDER
         snapshot = _snapshot(SMOKE)
         assert _order(
-            snapshot, select(snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET).selected
+            snapshot,
+            select(
+                snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET, exact_count=_exact_count
+            ).selected,
         ) == list(SMOKE_FTS_ORDER)
 
     def test_a_term_carried_by_every_section_contributes_nothing(self) -> None:
@@ -158,7 +183,9 @@ class TestRanking:
             ("docs/d.md", "Four", "observed", "snapshot zeta eta theta"),
         )
         snapshot = _snapshot(entries)
-        result = select(snapshot, "snapshot", SMOKE_ALL_BUDGET)
+        result = select(
+            snapshot, "snapshot", SMOKE_ALL_BUDGET, exact_count=_exact_count
+        )
         assert result.selected == ()
         assert result.snapshot.candidate_count == 0
         assert result.snapshot.exclusion_reasons == ("no-match:4",)
@@ -168,13 +195,17 @@ class TestRanking:
 
     def test_terms_are_casefolded(self) -> None:
         snapshot = _snapshot(SMOKE)
-        lowered = select(snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET)
-        raised = select(snapshot, SMOKE_QUERY.upper(), SMOKE_ALL_BUDGET)
+        lowered = select(
+            snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET, exact_count=_exact_count
+        )
+        raised = select(
+            snapshot, SMOKE_QUERY.upper(), SMOKE_ALL_BUDGET, exact_count=_exact_count
+        )
         assert _order(snapshot, lowered.selected) == _order(snapshot, raised.selected)
 
     def test_an_empty_query_produces_no_candidates(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, "", SMOKE_ALL_BUDGET)
+        result = select(snapshot, "", SMOKE_ALL_BUDGET, exact_count=_exact_count)
         assert result.selected == ()
         assert result.snapshot.candidate_count == 0
 
@@ -199,7 +230,10 @@ class TestAuthorityTieBreak:
         )
         snapshot = _snapshot(entries)
         assert _order(
-            snapshot, select(snapshot, "alpha", SMOKE_ALL_BUDGET).selected
+            snapshot,
+            select(
+                snapshot, "alpha", SMOKE_ALL_BUDGET, exact_count=_exact_count
+            ).selected,
         ) == [1, 0]
 
     def test_equal_scores_and_equal_authority_use_snapshot_position(self) -> None:
@@ -213,7 +247,10 @@ class TestAuthorityTieBreak:
         )
         snapshot = _snapshot(entries)
         assert _order(
-            snapshot, select(snapshot, "alpha", SMOKE_ALL_BUDGET).selected
+            snapshot,
+            select(
+                snapshot, "alpha", SMOKE_ALL_BUDGET, exact_count=_exact_count
+            ).selected,
         ) == [0, 1]
 
     def test_authority_does_not_promote_a_lower_score(self) -> None:
@@ -221,7 +258,10 @@ class TestAuthorityTieBreak:
         # tie-break must not lift the canonical candidate above it.
         snapshot = _snapshot(SMOKE)
         ranked = _order(
-            snapshot, select(snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET).selected
+            snapshot,
+            select(
+                snapshot, SMOKE_QUERY, SMOKE_ALL_BUDGET, exact_count=_exact_count
+            ).selected,
         )
         assert ranked.index(1) < ranked.index(0)
 
@@ -234,14 +274,18 @@ class TestBudgetFilling:
 
     def test_the_budget_is_filled_in_rank_order(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         assert _order(snapshot, result.selected) == list(SMOKE_RANK_SELECTED)
         assert result.snapshot.selected_count == 2
         assert result.snapshot.candidate_count == 4
 
     def test_a_section_that_does_not_fit_is_dropped_whole(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         # No truncation: every selected section is the fixture entry unchanged, so a
         # dropped section leaves no partial block behind.
         for position in SMOKE_RANK_SELECTED:
@@ -254,7 +298,9 @@ class TestBudgetFilling:
 
     def test_no_merge_keeps_each_selected_section_separate(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         assert len(result.selected) == 2
         positions = _order(snapshot, result.selected)
         # Two neighbours in rank order are still two entries, never one joined block.
@@ -264,19 +310,64 @@ class TestBudgetFilling:
 
     def test_a_zero_budget_selects_nothing_and_counts_every_candidate(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, 0)
+        result = select(snapshot, SMOKE_QUERY, 0, exact_count=_exact_count)
         assert result.selected == ()
         assert result.snapshot.selected_count == 0
         assert result.snapshot.candidate_count == 4
         assert result.snapshot.exclusion_reasons == ("no-match:3", "budget:4")
 
-    def test_exclusion_reasons_name_the_stage_and_the_count(self) -> None:
+    def test_the_fill_decision_follows_the_callback_not_the_length_estimate(
+        self,
+    ) -> None:
+        # One recorded cost is changed so it disagrees with the length ratio for the top-ranked
+        # section: that section no longer fits the same budget, so a result that still selected
+        # it could only have come from the estimate path.
+        costs = dict(SMOKE_EXACT_COSTS)
+        costs[SMOKE[3][3]] = 30
+        snapshot = _snapshot(SMOKE)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=costs.__getitem__
+        )
+        assert _order(snapshot, result.selected) == [5]
+        assert result.snapshot.selected_count == 1
+        assert result.snapshot.exclusion_reasons == ("no-match:3", "budget:3")
+
+    def test_without_the_callback_the_stage_fills_nothing_and_records_the_fail_closed_reason(
+        self,
+    ) -> None:
         snapshot = _snapshot(SMOKE)
         result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        assert result.selected == ()
+        # Ranking is unchanged: the candidates are still counted, only the fill fails closed.
+        assert result.snapshot.candidate_count == 4
+        assert result.snapshot.selected_count == 0
+        assert result.snapshot.exclusion_reasons == (
+            "no-match:3",
+            "exact-count-unavailable:4",
+        )
+
+    def test_the_fail_closed_reason_needs_a_candidate_to_report_on(self) -> None:
+        # A term carried by every section has an idf at the FTS5 zero floor, so no candidate
+        # reaches the fill stage and the stage has nothing to decide on: it records nothing.
+        entries = (
+            ("docs/a.md", "One", "canonical", "snapshot alpha"),
+            ("docs/b.md", "Two", "observed", "snapshot beta"),
+        )
+        snapshot = _snapshot(entries)
+        result = select(snapshot, "snapshot", SMOKE_PARTIAL_BUDGET)
+        assert result.selected == ()
+        assert result.snapshot.candidate_count == 0
+        assert result.snapshot.exclusion_reasons == ("no-match:2",)
+
+    def test_exclusion_reasons_name_the_stage_and_the_count(self) -> None:
+        snapshot = _snapshot(SMOKE)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         assert result.snapshot.exclusion_reasons == ("no-match:3", "budget:2")
         for reason in result.snapshot.exclusion_reasons:
             stage, count = reason.split(":")
-            assert stage in ("no-match", "budget")
+            assert stage in ("no-match", "budget", "exact-count-unavailable")
             assert count.isdigit()
         # The two stages together account for what was dropped; the selected sections are the
         # remainder, so the counts do not add up to the fixture size.
@@ -297,7 +388,9 @@ class TestCountersOnACopy:
 
     def test_the_held_snapshot_keeps_its_counters(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         assert result.snapshot is not snapshot
         assert snapshot.candidate_count == 0
         assert snapshot.selected_count == 0
@@ -307,7 +400,9 @@ class TestCountersOnACopy:
 
     def test_the_copy_carries_the_same_sections_as_the_held_snapshot(self) -> None:
         snapshot = _snapshot(SMOKE)
-        result = select(snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET)
+        result = select(
+            snapshot, SMOKE_QUERY, SMOKE_PARTIAL_BUDGET, exact_count=_exact_count
+        )
         assert result.snapshot.sections == snapshot.sections
 
 
@@ -333,15 +428,17 @@ class TestModuleBoundary:
             "agent.db",
             "agent.repository_context.loader",
             "agent.repository_context.framing",
+            # The estimate path is display-only, so the selector must not read it here.
+            "shared.token_estimation",
         }
         assert sorted(set(modules) & forbidden) == []
         assert sorted(modules) == [
             "__future__",
             "agent.repository_context.models",
             "collections",
+            "collections.abc",
             "dataclasses",
             "math",
-            "shared.token_estimation",
         ]
 
     def test_the_parameters_are_module_level_constants_not_configuration_keys(

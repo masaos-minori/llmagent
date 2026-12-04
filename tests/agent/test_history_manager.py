@@ -13,8 +13,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import orjson
 import pytest
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.history import HistoryManager, is_conversation_summary
 from agent.history_selection_policy import _POLICY_KEYWORDS, HistorySelectionPolicy
+from shared.token_counter import TokenizerUnavailableError
 from shared.types import LLMMessage
 
 _classify_importance = HistorySelectionPolicy.classify_importance
@@ -30,6 +32,7 @@ def _make_manager(
     http: httpx.AsyncClient | None = None,
     protect_turns: int = 0,
     token_limit: int = 0,
+    tokenize_url: str = "",
 ) -> HistoryManager:
     return HistoryManager(
         http=http or AsyncMock(spec=httpx.AsyncClient),
@@ -41,12 +44,36 @@ def _make_manager(
         on_compress=on_compress,
         protect_turns=protect_turns,
         token_limit=token_limit,
+        tokenize_url=tokenize_url,
     )
 
 
 def _history(*pairs: tuple[str, str]) -> list[LLMMessage]:
     """Build a message list from (role, content) pairs."""
     return [{"role": r, "content": c} for r, c in pairs]
+
+
+def _exact_count_stub(count: int) -> AsyncMock:
+    """Stand in for the exact-token decision path with a recorded count.
+
+    The stage decides and recalculates only on an exact count, so a test that expects a
+    reduction supplies one here. A test that asserts the fail-closed outcome keeps
+    `tokenize_url` empty and supplies no stub.
+    """
+    stub = AsyncMock()
+    stub.return_value = count
+    return stub
+
+
+def _exact_count_sequence(*counts: int) -> AsyncMock:
+    """Return the exact counts in call order: the decision reading, then the post-stage one.
+
+    A test that asserts the reported count comes from the reduced history supplies two
+    different values so the two readings cannot be confused.
+    """
+    stub = AsyncMock()
+    stub.side_effect = list(counts)
+    return stub
 
 
 # ── is_conversation_summary() predicate (new) ─────────────────────────────────
@@ -461,12 +488,18 @@ class TestCompressTokenLimit:
 
     @pytest.mark.asyncio
     async def test_token_limit_triggers_compression(self) -> None:
-        # token_limit=10; 10 msgs × 100 tokens each >> 10 → should compress
+        # token_limit=10; an exact count above it triggers the stage, which cannot decide
+        # on the estimate (REQ-006).
         mgr = _make_manager(
-            char_limit=0, compress_turns=2, http=self._mock_http(), token_limit=10
+            char_limit=0,
+            compress_turns=2,
+            http=self._mock_http(),
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = self._over_token_history()
-        result, _ = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(1000)):
+            result, _ = await mgr.compress(h)
         roles = [m["role"] for m in result]
         assert "system" in roles
         assert len(result) < len(h)
@@ -494,14 +527,41 @@ class TestCompressTokenLimit:
 
     @pytest.mark.asyncio
     async def test_token_only_over_limit_triggers_compression(self) -> None:
-        # char_limit=0 (disabled), token_limit=10 → token trigger fires
+        # char_limit=0 (disabled), token_limit=10 → token trigger fires on an exact count
         mgr = _make_manager(
-            char_limit=0, compress_turns=2, http=self._mock_http(), token_limit=10
+            char_limit=0,
+            compress_turns=2,
+            http=self._mock_http(),
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = self._over_token_history()
-        result, _ = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(1000)):
+            result, _ = await mgr.compress(h)
         roles = [m["role"] for m in result]
         assert "system" in roles
+
+    @pytest.mark.asyncio
+    async def test_token_decision_fails_closed_without_an_exact_count(self) -> None:
+        """No exact count means no token decision and no reduction, only the reason code."""
+        mgr = _make_manager(
+            char_limit=0,
+            compress_turns=2,
+            http=self._mock_http(),
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
+        )
+        h = self._over_token_history()
+        with patch(
+            "agent.history.get_exact_token_count",
+            AsyncMock(side_effect=TokenizerUnavailableError("tokenizer_failure")),
+        ):
+            result, cr = await mgr.compress(h)
+        assert result == h
+        assert cr.error == REASON_TOKENIZER_FAILURE
+        assert cr.token_count is None
+        assert cr.compressed_count == 0
+        assert mgr.stat_compress_count == 0
 
 
 # ── split is None warning log ─────────────────────────────────────────────────
@@ -713,6 +773,72 @@ class TestCompressResult:
         assert any(m["role"] == "system" for m in new_history)
         assert result.compressed_count > 0
 
+    @pytest.mark.asyncio
+    async def test_token_count_reported_after_the_stage(self) -> None:
+        """The reported count is measured on the reduced history, not before it (AC-2)."""
+        mock_http = AsyncMock(spec=httpx.AsyncClient)
+        mock_resp = MagicMock()
+        mock_resp.content = orjson.dumps(
+            {"choices": [{"message": {"content": "Summary."}}]}
+        )
+        mock_resp.raise_for_status = MagicMock()
+        mock_http.post.return_value = mock_resp
+
+        # char_limit large so the decision path is the token one and reads the exact count.
+        mgr = _make_manager(
+            char_limit=999999,
+            compress_turns=2,
+            http=mock_http,
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
+        )
+        h = _history(
+            ("user", "q1"),
+            ("assistant", "a1"),
+            ("user", "q2"),
+            ("assistant", "a2"),
+            ("user", "q3"),
+            ("assistant", "a3"),
+        )
+        with patch(
+            "agent.history.get_exact_token_count", _exact_count_sequence(1000, 240)
+        ):
+            _, result = await mgr.compress(h)
+        assert result.summary_added is True
+        assert result.token_count == 240
+        assert result.error is None
+
+    @pytest.mark.asyncio
+    async def test_dropped_units_counts_whole_turn_units(self) -> None:
+        """Six turn messages make three units; the stage summarises the two oldest (REQ-002)."""
+        mock_http = AsyncMock(spec=httpx.AsyncClient)
+        mock_resp = MagicMock()
+        mock_resp.content = orjson.dumps(
+            {"choices": [{"message": {"content": "Summary."}}]}
+        )
+        mock_resp.raise_for_status = MagicMock()
+        mock_http.post.return_value = mock_resp
+
+        mgr = _make_manager(
+            char_limit=1,
+            compress_turns=2,
+            http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
+        )
+        h = _history(
+            ("user", "q1"),
+            ("assistant", "a1"),
+            ("user", "q2"),
+            ("assistant", "a2"),
+            ("user", "q3"),
+            ("assistant", "a3"),
+        )
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(1000)):
+            _, result = await mgr.compress(h)
+        assert result.compressed_count == 4
+        assert result.dropped_units == 2
+        assert result.token_count == 1000
+
 
 # ── compress() — LLM returns None / raises HistoryCompressionError ─────────────
 
@@ -733,10 +859,15 @@ class TestCompressLLMFailurePaths:
         # char_limit large (under limit), but token_limit small to trigger compression via token path
         # Each message 400 chars → ~100 tokens → 2 msgs × 100 = 200 tokens >> 10 token_limit
         mgr = _make_manager(
-            char_limit=999999, compress_turns=1, http=mock_http, token_limit=10
+            char_limit=999999,
+            compress_turns=1,
+            http=mock_http,
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(("user", "x" * 400), ("assistant", "y" * 400))
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(200)):
+            result, cr = await mgr.compress(h)
         assert cr.is_fallback is True
         assert cr.error is None
         assert mgr.stat_fallback_truncate_count == 1
@@ -751,10 +882,15 @@ class TestCompressLLMFailurePaths:
 
         # char_limit large (under limit), but token_limit small to trigger compression via token path
         mgr = _make_manager(
-            char_limit=999999, compress_turns=1, http=mock_http, token_limit=10
+            char_limit=999999,
+            compress_turns=1,
+            http=mock_http,
+            token_limit=10,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(("user", "x" * 400), ("assistant", "y" * 400))
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(200)):
+            result, cr = await mgr.compress(h)
         assert cr.is_fallback is True
         assert cr.error is None
         assert mgr.stat_fallback_truncate_count == 1
@@ -828,20 +964,22 @@ class TestFallbackTruncate:
     def _msg(self, role: str, content: str = "") -> LLMMessage:
         return {"role": role, "content": content}
 
-    def test_drops_tool_messages_first(self) -> None:
+    @pytest.mark.asyncio
+    async def test_drops_tool_messages_first(self) -> None:
         mgr = self._mgr(char_limit=40, protect_turns=0)
         tool_msg = self._msg("tool", "x" * 20)
         user_msg = self._msg("user", "x" * 20)
         assistant_msg = self._msg("assistant", "x" * 20)
         # The orphan tool row is a turn unit of its own (REQ-001).
         h = [tool_msg, user_msg, assistant_msg]
-        result, cr = mgr._fallback_truncate(h)
+        result, cr = await mgr._fallback_truncate(h)
         assert cr.is_fallback is True
         assert cr.compressed_count == 1
         assert tool_msg not in result
         assert result == [user_msg, assistant_msg]
 
-    def test_drops_whole_units_and_leaves_no_partial_unit(self) -> None:
+    @pytest.mark.asyncio
+    async def test_drops_whole_units_and_leaves_no_partial_unit(self) -> None:
         # A drop removes whole turn units only; no unit is split mid-way (AC-6).
         mgr = self._mgr(char_limit=40, protect_turns=0)
         u0 = self._msg("user", "x" * 20)
@@ -850,11 +988,12 @@ class TestFallbackTruncate:
         recent = self._msg("user", "recent")
         newest = self._msg("assistant", "newest")
         h = [u0, a0, t0, recent, newest]
-        result, cr = mgr._fallback_truncate(h)
+        result, cr = await mgr._fallback_truncate(h)
         assert cr.compressed_count == 3
         assert result == [recent, newest]
 
-    def test_protected_tail_is_never_split(self) -> None:
+    @pytest.mark.asyncio
+    async def test_protected_tail_is_never_split(self) -> None:
         # The protected tail rounds outward to whole units, so it is never split
         # (REQ-006 first clause).
         tool_call = {
@@ -873,13 +1012,14 @@ class TestFallbackTruncate:
         }
         recent_tool = self._msg("tool", "OK: done")
         h = [old_user, old_asst, recent_user, recent_asst, recent_tool]
-        result, cr = mgr._fallback_truncate(h)
+        result, cr = await mgr._fallback_truncate(h)
         assert len(result) == 3
         assert [m["role"] for m in result] == ["user", "assistant", "tool"]
         assert cr.compressed_count == 2
         assert cr.protected_count == 3
 
-    def test_never_leaves_an_orphan_tool_row(
+    @pytest.mark.asyncio
+    async def test_never_leaves_an_orphan_tool_row(
         self,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
@@ -907,7 +1047,7 @@ class TestFallbackTruncate:
         t_ok2["tool_call_id"] = "call_1"
         h = [q0, a1, q2, a2, t_ok, t_ok2]
         with caplog.at_level(logging.WARNING, logger="history_manager"):
-            result, cr = mgr._fallback_truncate(h)
+            result, cr = await mgr._fallback_truncate(h)
         assert result == h[2:]
         assert cr.compressed_count == 2
         assert cr.summary_chars == 0
@@ -923,39 +1063,44 @@ class TestFallbackTruncate:
             "soft-limit WARNING must still fire when a unit cannot reach the limit"
         )
 
-    def test_preserves_system_messages(self) -> None:
+    @pytest.mark.asyncio
+    async def test_preserves_system_messages(self) -> None:
         mgr = self._mgr(char_limit=1, protect_turns=0)
         sys_msg = self._msg("system", "sys")
         user_msg = self._msg("user", "x" * 10)
         h = [sys_msg, user_msg]
-        result, _ = mgr._fallback_truncate(h)
+        result, _ = await mgr._fallback_truncate(h)
         assert sys_msg in result
 
-    def test_preserves_protected_tail(self) -> None:
+    @pytest.mark.asyncio
+    async def test_preserves_protected_tail(self) -> None:
         mgr = self._mgr(char_limit=1, protect_turns=1)
         old_user = self._msg("user", "x" * 20)
         old_asst = self._msg("assistant", "x" * 20)
         new_user = self._msg("user", "recent")
         new_asst = self._msg("assistant", "recent2")
         h = [old_user, old_asst, new_user, new_asst]
-        result, _ = mgr._fallback_truncate(h)
+        result, _ = await mgr._fallback_truncate(h)
         assert new_user in result
         assert new_asst in result
 
-    def test_increments_stat_fallback_truncate_count(self) -> None:
+    @pytest.mark.asyncio
+    async def test_increments_stat_fallback_truncate_count(self) -> None:
         mgr = self._mgr(char_limit=1, protect_turns=0)
         h = [self._msg("user", "x" * 10)]
-        mgr._fallback_truncate(h)
-        mgr._fallback_truncate(h)
+        await mgr._fallback_truncate(h)
+        await mgr._fallback_truncate(h)
         assert mgr.stat_fallback_truncate_count == 2
 
-    def test_compress_result_is_fallback_true(self) -> None:
+    @pytest.mark.asyncio
+    async def test_compress_result_is_fallback_true(self) -> None:
         mgr = self._mgr(char_limit=1, protect_turns=0)
         h = [self._msg("user", "x" * 5)]
-        _, cr = mgr._fallback_truncate(h)
+        _, cr = await mgr._fallback_truncate(h)
         assert cr.is_fallback is True
 
-    def test_reset_for_testing_clears_counters(self) -> None:
+    @pytest.mark.asyncio
+    async def test_reset_for_testing_clears_counters(self) -> None:
         mgr = self._mgr(char_limit=1)
         mgr.stat_compress_count = 3
         mgr.stat_fallback_truncate_count = 5
@@ -989,7 +1134,11 @@ class TestFallbackTruncate:
         mock_http.post.side_effect = httpx.RequestError("fail")
         # Under char_limit, over token_limit -> token-only overflow triggers fallback
         mgr = _make_manager(
-            char_limit=999999, token_limit=5, compress_turns=1, http=mock_http
+            char_limit=999999,
+            token_limit=5,
+            compress_turns=1,
+            http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(
             ("user", "x" * 400),
@@ -999,7 +1148,8 @@ class TestFallbackTruncate:
             ("user", "a" * 400),
             ("assistant", "b" * 400),
         )
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            result, cr = await mgr.compress(h)
         assert cr.is_fallback is True
         assert cr.error is None
         assert mgr.stat_fallback_truncate_count == 1
@@ -1012,7 +1162,11 @@ class TestFallbackTruncate:
         # Under char_limit, but over token_limit to trigger compression attempt
         # Each message 400 chars → ~100 tokens; 6 msgs × 100 = 600 >> 5 token_limit
         mgr = _make_manager(
-            char_limit=999999, token_limit=5, compress_turns=1, http=mock_http
+            char_limit=999999,
+            token_limit=5,
+            compress_turns=1,
+            http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(
             ("user", "x" * 400),
@@ -1022,7 +1176,8 @@ class TestFallbackTruncate:
             ("user", "a" * 400),
             ("assistant", "b" * 400),
         )
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            result, cr = await mgr.compress(h)
 
         assert cr.is_fallback is True
         assert cr.error is None
@@ -1042,7 +1197,11 @@ class TestFallbackTruncate:
         # Under char_limit, but over token_limit to trigger compression attempt
         # Each message 400 chars → ~100 tokens; 6 msgs × 100 = 600 >> 5 token_limit
         mgr = _make_manager(
-            char_limit=999999, token_limit=5, compress_turns=1, http=mock_http
+            char_limit=999999,
+            token_limit=5,
+            compress_turns=1,
+            http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(
             ("user", "x" * 400),
@@ -1052,7 +1211,8 @@ class TestFallbackTruncate:
             ("user", "a" * 400),
             ("assistant", "b" * 400),
         )
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            result, cr = await mgr.compress(h)
 
         assert cr.is_fallback is True
         assert cr.error is None
@@ -1078,8 +1238,10 @@ class TestFallbackTruncate:
             compress_turns=1,
             protect_turns=1,
             http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
-        result, cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            result, cr = await mgr.compress(h)
 
         assert cr.is_fallback is True
         assert len(result) < len(h)
@@ -1100,7 +1262,11 @@ class TestFallbackTruncate:
         mock_http = AsyncMock(spec=httpx.AsyncClient)
         mock_http.post.side_effect = httpx.RequestError("fail")
         mgr = _make_manager(
-            char_limit=999999, token_limit=5, compress_turns=1, http=mock_http
+            char_limit=999999,
+            token_limit=5,
+            compress_turns=1,
+            http=mock_http,
+            tokenize_url="http://tokenizer.invalid/tokenize",
         )
         h = _history(
             ("user", "x" * 400),
@@ -1110,9 +1276,11 @@ class TestFallbackTruncate:
             ("user", "a" * 400),
             ("assistant", "b" * 400),
         )
-        first_result, first_cr = await mgr.compress(h)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            first_result, first_cr = await mgr.compress(h)
         assert first_cr.is_fallback is True
-        second_result, second_cr = await mgr.compress(first_result)
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(600)):
+            second_result, second_cr = await mgr.compress(first_result)
         assert second_cr.is_fallback is True
         assert len(second_result) <= len(first_result)
         # Either it shrank further, or it hit the minimal floor and logged the
@@ -1179,7 +1347,8 @@ class TestFallbackTruncate:
             {"role": "assistant", "content": f"answer {i} " + "a" * 20},
         ]
 
-    def test_apply_unit_drops_matches_reference_nested_scan(self) -> None:
+    @pytest.mark.asyncio
+    async def test_apply_unit_drops_matches_reference_nested_scan(self) -> None:
         # The single-pass rewrite must produce byte-, identity-, and order-
         # identical output to the nested scan across every scenario, including
         # heavy truncation where most units are dropped.
@@ -1280,6 +1449,65 @@ class TestFallbackTruncate:
         assert got == ref
         assert len(got) >= 1
         assert len(got) < len(h)
+
+    @pytest.mark.asyncio
+    async def test_reports_post_reduction_count_on_reduced_history(self) -> None:
+        """The count the diagnostics see is measured after the drops, not before (AC-2)."""
+        mgr = _make_manager(
+            char_limit=40,
+            protect_turns=1,
+            tokenize_url="http://tokenizer.invalid/tokenize",
+        )
+        h = [
+            self._msg("user", "q0 " + "x" * 17),
+            self._msg("assistant", "a0 " + "x" * 17),
+            self._msg("user", "q1 " + "x" * 17),
+            self._msg("assistant", "a1 " + "x" * 17),
+            self._msg("user", "q2 " + "x" * 17),
+            self._msg("assistant", "a2 " + "x" * 17),
+        ]
+        with patch("agent.history.get_exact_token_count", _exact_count_stub(120)):
+            result, cr = await mgr._fallback_truncate(h)
+        assert cr.is_fallback is True
+        assert cr.token_count == 120
+        assert cr.error is None
+
+    @pytest.mark.asyncio
+    async def test_dropped_units_counts_whole_units_and_excludes_the_protected_tail(
+        self,
+    ) -> None:
+        """Six turn messages make three units; two drop, the protected tail stays whole."""
+        mgr = _make_manager(char_limit=40, protect_turns=1)
+        h = [
+            self._msg("user", "q0 " + "x" * 17),
+            self._msg("assistant", "a0 " + "x" * 17),
+            self._msg("user", "q1 " + "x" * 17),
+            self._msg("assistant", "a1 " + "x" * 17),
+            self._msg("user", "q2 " + "x" * 17),
+            self._msg("assistant", "a2 " + "x" * 17),
+        ]
+        result, cr = await mgr._fallback_truncate(h)
+        assert cr.compressed_count == 4
+        assert cr.dropped_units == 2
+        assert cr.protected_count == 2
+        assert result == h[4:]
+
+    @pytest.mark.asyncio
+    async def test_records_fail_closed_reason_when_tokenizer_unavailable(self) -> None:
+        """The char path reduces without a measurement; the count stays unmeasured (REQ-006)."""
+        mgr = _make_manager(char_limit=40, protect_turns=1)
+        h = [
+            self._msg("user", "q0 " + "x" * 17),
+            self._msg("assistant", "a0 " + "x" * 17),
+            self._msg("user", "q1 " + "x" * 17),
+            self._msg("assistant", "a1 " + "x" * 17),
+            self._msg("user", "q2 " + "x" * 17),
+            self._msg("assistant", "a2 " + "x" * 17),
+        ]
+        result, cr = await mgr._fallback_truncate(h)
+        assert result == h[4:]
+        assert cr.token_count is None
+        assert cr.error == REASON_TOKENIZER_FAILURE
 
 
 # ── summary contract (REQ-005, REQ-007) ────────────────────────────────────

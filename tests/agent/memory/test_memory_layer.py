@@ -1074,7 +1074,11 @@ class TestMemoryServicesFacade:
             return_value=[MemorySnippet(text="hit")]
         )
         result = await svc.on_user_prompt(query="test query", session_id=1)
-        svc.injection.on_user_prompt.assert_called_once_with("test query", 1)
+        # The facade forwards the budget inputs it received, and both are absent here, so
+        # the delegation call carries them as None.
+        svc.injection.on_user_prompt.assert_called_once_with(
+            "test query", 1, budget_allowance=None, exact_count=None
+        )
         assert result == [MemorySnippet(text="hit")]
 
     def test_maintenance_accessors_delegate_to_the_store(self) -> None:

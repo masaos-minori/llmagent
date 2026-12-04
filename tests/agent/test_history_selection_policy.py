@@ -7,7 +7,12 @@ protection by unit, and position-based accounting.
 
 from __future__ import annotations
 
-from agent.history_selection_policy import HistorySelectionPolicy
+import dataclasses
+
+from agent.history_selection_policy import (
+    HistorySelectionPolicy,
+    ReductionCandidate,
+)
 from shared.types import LLMMessage
 
 
@@ -385,3 +390,96 @@ class TestPositionBasedAccounting:
         result = policy.select_turns_to_compress(history)
         assert result is not None
         assert result.remaining.count({"role": "user", "content": "same"}) == 2
+
+
+# ── ordered_reduction_candidates() (REQ-002 deterministic stage order) ─────────
+
+
+class TestOrderedReductionCandidates:
+    def test_candidates_ordered_by_importance_lowest_first(self) -> None:
+        # The unit score is the highest member score, so every member carries an explicit
+        # value to keep the unit score predictable.
+        policy = HistorySelectionPolicy(compress_turns=3, protect_turns=0)
+        history = [
+            _msg("user", "q0", importance=0.2),
+            _msg("assistant", "a0", importance=0.2),
+            _msg("user", "q1", importance=0.9),
+            _msg("assistant", "a1", importance=0.9),
+            _msg("user", "q2", importance=0.5),
+            _msg("assistant", "a2", importance=0.5),
+        ]
+        candidates = policy.ordered_reduction_candidates(history)
+        assert [c.index for c in candidates] == [0, 2, 1]
+        assert [c.importance for c in candidates] == [0.2, 0.5, 0.9]
+        assert [c.size for c in candidates] == [2, 2, 2]
+
+    def test_equal_scores_keep_chronological_order(self) -> None:
+        # The tie-break is input position, so equal scores order oldest first and the
+        # result is stable across runs.
+        policy = HistorySelectionPolicy(compress_turns=3, protect_turns=0)
+        history = [
+            _msg("user", "q0", importance=0.4),
+            _msg("assistant", "a0", importance=0.4),
+            _msg("user", "q1", importance=0.4),
+            _msg("assistant", "a1", importance=0.4),
+            _msg("user", "q2", importance=0.4),
+            _msg("assistant", "a2", importance=0.4),
+        ]
+        candidates = policy.ordered_reduction_candidates(history)
+        assert [c.index for c in candidates] == [0, 1, 2]
+
+    def test_protected_tail_is_never_a_candidate(self) -> None:
+        # Ordering alone must not make the protected tail a candidate: the lowest score
+        # sits in the protected unit here and is excluded by the window.
+        policy = HistorySelectionPolicy(compress_turns=2, protect_turns=1)
+        history = [
+            _msg("user", "q0", importance=0.9),
+            _msg("assistant", "a0"),
+            _msg("user", "q1", importance=0.1),
+            _msg("assistant", "a1"),
+            _msg("user", "q2", importance=0.05),
+            _msg("assistant", "a2"),
+        ]
+        candidates = policy.ordered_reduction_candidates(history)
+        assert [c.index for c in candidates] == [1, 0]
+
+    def test_pinned_unit_is_not_a_candidate(self) -> None:
+        policy = HistorySelectionPolicy(compress_turns=3, protect_turns=0)
+        history = [
+            _msg("user", "q0", importance=0.3),
+            _msg("assistant", "a0"),
+            _msg("user", "pinned question", pinned=True),
+            _msg("assistant", "a1"),
+            _msg("user", "q2", importance=0.6),
+            _msg("assistant", "a2"),
+        ]
+        candidates = policy.ordered_reduction_candidates(history)
+        assert [c.index for c in candidates] == [0, 2]
+
+    def test_system_rows_are_never_candidates(self) -> None:
+        # The system row is pulled out before units are formed, so it can never be a
+        # candidate even when its score would be the lowest.
+        policy = HistorySelectionPolicy(compress_turns=2, protect_turns=0)
+        history = [
+            _msg("system", "You are helpful."),
+            _msg("user", "q0", importance=0.2),
+            _msg("assistant", "a0", importance=0.2),
+            _msg("user", "q1", importance=0.7),
+            _msg("assistant", "a1", importance=0.7),
+        ]
+        candidates = policy.ordered_reduction_candidates(history)
+        assert [c.index for c in candidates] == [0, 1]
+        assert [c.size for c in candidates] == [2, 2]
+
+    def test_returns_empty_when_not_enough_turns(self) -> None:
+        policy = HistorySelectionPolicy(compress_turns=2, protect_turns=0)
+        history = [_msg("user", "q1"), _msg("assistant", "a1")]
+        assert policy.ordered_reduction_candidates(history) == []
+
+    def test_candidate_shape_is_counts_and_identity_only(self) -> None:
+        """No message field exists on the candidate, so it cannot carry content (REQ-010)."""
+        assert [field.name for field in dataclasses.fields(ReductionCandidate)] == [
+            "index",
+            "size",
+            "importance",
+        ]

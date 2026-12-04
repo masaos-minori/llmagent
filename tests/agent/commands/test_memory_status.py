@@ -7,15 +7,22 @@ Tests for /memory status command and supporting infrastructure:
 
 from __future__ import annotations
 
+import dataclasses
 import time
 from unittest.mock import MagicMock
 
 import pytest
+from agent.commands.memory_status import (
+    MemoryStatus,
+    build_memory_status,
+    build_status_table,
+)
 from agent.memory.embedding_client import (
     EmbeddingClient,
     EmbeddingClientConfig,
     EmbeddingClientStatus,
 )
+from agent.memory.models import ConsistencyReport
 from agent.memory.retriever import HybridRetriever
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -119,6 +126,7 @@ def _make_mixin() -> object:
     # supplies no DB path: a status path that opened its own connection would have
     # nothing to read here and the test would fail.
     mixin._ctx.cfg.memory.memory_max_pinned = 20
+    mixin._ctx.cfg.memory.memory_retention_days = 90
     return mixin
 
 
@@ -274,3 +282,82 @@ class TestPinnedRow:
         rows = build_status_table(status)
         pinned_row = next(r for r in rows if r[0] == "Pinned")
         assert pinned_row[1] == "0 / 0"
+
+
+# ── Aggregate Memory rows (REQ-009) ───────────────────────────────────────────
+
+
+class TestAggregateMemoryRows:
+    """The rows REQ-009 names carry counts and configured numbers only (REQ-010)."""
+
+    def _status(self, *, report: ConsistencyReport) -> MemoryStatus:
+        mem = MagicMock()
+        mem.retriever.embed_client = None
+        mem.retriever.fts_fallback_count = 0
+        mem.retriever.last_retrieval_mode = "fts_only"
+        mem.get_activation_mode.return_value = "fts_only"
+        mem.get_stats.return_value = {
+            "total": 10,
+            "semantic": 6,
+            "episodic": 4,
+            "by_source": {},
+            "embed_skip": 0,
+        }
+        mem.store.pinned_count.return_value = 1
+        # The aggregate rows are read through the store accessor, so the fixture supplies
+        # the report here and the display path still opens no connection of its own.
+        mem.store.check_consistency.return_value = report
+        cfg = MagicMock()
+        cfg.memory.memory_max_pinned = 20
+        cfg.memory.memory_retention_days = 45
+        return build_memory_status(mem, cfg)
+
+    def _values(self, status: MemoryStatus) -> dict[str, str]:
+        return {row[0]: row[1] for row in build_status_table(status)}
+
+    def test_retention_and_consistency_rows_render_the_read_values(self) -> None:
+        values = self._values(
+            self._status(report=ConsistencyReport(memories=10, fts=10, vec=9))
+        )
+        assert values["Retention (days)"] == "45"
+        assert values["Consistency mismatches"] == "1"
+
+    def test_all_three_counts_agree_renders_zero(self) -> None:
+        values = self._values(
+            self._status(report=ConsistencyReport(memories=10, fts=10, vec=10))
+        )
+        assert values["Consistency mismatches"] == "0"
+
+    def test_search_mode_row_still_renders_the_degraded_label(self) -> None:
+        values = self._values(
+            self._status(report=ConsistencyReport(memories=10, fts=10, vec=10))
+        )
+        assert (
+            values["Last retrieval mode"]
+            == "fts_only  [DEGRADED — embedding unavailable]"
+        )
+
+    def test_counters_with_no_source_at_head_are_not_fabricated(self) -> None:
+        # No extraction or prune counter exists at HEAD, so the row says the value is not
+        # tracked rather than showing a zero that was never measured.
+        values = self._values(
+            self._status(report=ConsistencyReport(memories=10, fts=10, vec=10))
+        )
+        assert values["Extraction count"] == "not tracked"
+        assert values["Prune count"] == "not tracked"
+
+    def test_populated_counters_render_the_number(self) -> None:
+        status = MemoryStatus(extraction_count=7, prune_count=3)
+        values = self._values(status)
+        assert values["Extraction count"] == "7"
+        assert values["Prune count"] == "3"
+
+    def test_new_fields_can_hold_counts_only(self) -> None:
+        fields = {f.name: str(f.type) for f in dataclasses.fields(MemoryStatus)}
+        for name in (
+            "retention_days",
+            "consistency_mismatches",
+            "extraction_count",
+            "prune_count",
+        ):
+            assert "int" in fields[name], name

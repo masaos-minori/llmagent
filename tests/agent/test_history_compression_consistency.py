@@ -272,20 +272,20 @@ def test_undo_empty_session_returns_zero(
 # --- Fallback truncation (in-memory only) ---
 
 
-def test_fallback_truncation_reduces_history_size() -> None:
+async def test_fallback_truncation_reduces_history_size() -> None:
     """_fallback_truncate() returns a shorter history; operates in-memory only."""
     mgr = _make_manager(char_limit=100)
     history = _make_history(10)  # 20 messages, well over 100 chars
-    new_history, result = mgr._fallback_truncate(history)
+    new_history, result = await mgr._fallback_truncate(history)
     assert len(new_history) < len(history)
     assert result.is_fallback is True
 
 
-def test_fallback_truncation_result_flags() -> None:
+async def test_fallback_truncation_result_flags() -> None:
     """_fallback_truncate() returns is_fallback=True and summary_added=False."""
     mgr = _make_manager(char_limit=100)
     history = _make_history(5)
-    _, result = mgr._fallback_truncate(history)
+    _, result = await mgr._fallback_truncate(history)
     assert result.is_fallback is True
     assert result.summary_added is False
 

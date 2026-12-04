@@ -6,6 +6,7 @@ Security properties of agent/diagnostic_store.py DiagnosticStore.save():
   - sensitive data is Fernet-encrypted by policy when a key is configured
   - the refusal guard tracks agent.secrets_masker.detects_secrets exactly
   - a _filter_sensitive_fields failure fails closed (raises, persists nothing)
+  - save_budget_reason() persists aggregate content through the same filter and guard
 
 The store consumes an injected DiagnosticsConfig snapshot, so every test builds
 a DiagnosticsConfig rather than mocking ConfigLoader / _load_diagnostics_config,
@@ -22,6 +23,7 @@ from unittest.mock import patch
 
 import pytest
 from agent.config_dataclasses import DiagnosticsConfig
+from agent.context_budget import BudgetCategory, StageReduction
 from agent.diagnostic_store import DiagnosticStore
 from agent.secrets_masker import detects_secrets
 from cryptography.fernet import Fernet
@@ -323,3 +325,128 @@ class TestSharedDetectorGuard:
             ):
                 _save(store, conn, '{"api_key": "abcdefghijklmnop"}')
         assert conn.executed_calls == []
+
+
+# ── Aggregate budget reason writer (procedure 19) ─────────────────────────────
+
+
+def _save_budget_reason(
+    store: DiagnosticStore,
+    conn: MockConnection,
+    *,
+    reason: str,
+    counts: dict[BudgetCategory, int],
+    reductions: list[StageReduction] | None = None,
+) -> None:
+    _run_save(
+        store,
+        conn,
+        lambda: store.save_budget_reason(
+            1,
+            reason=reason,
+            counts=counts,
+            reductions=reductions or [],
+        ),
+    )
+
+
+def _stored_row(conn: MockConnection) -> tuple[Any, ...]:
+    """Return the params of the single recorded INSERT."""
+    assert len(conn.executed_calls) == 1
+    return conn.executed_calls[0][1]
+
+
+def _stored_payload(conn: MockConnection) -> dict[str, Any]:
+    payload: dict[str, Any] = json.loads(_stored_content(conn))
+    return payload
+
+
+class TestBudgetReasonAggregateShape:
+    """The stored record holds the reason code and aggregate counts only."""
+
+    def test_record_carries_counts_and_labels_only(self) -> None:
+        store = _make_store()
+        conn = MockConnection()
+        _save_budget_reason(
+            store,
+            conn,
+            reason="irreducible_mandatory_overflow",
+            counts={
+                BudgetCategory.SYSTEM: 120,
+                BudgetCategory.CONVERSATION_HISTORY: 300,
+            },
+            reductions=[
+                StageReduction(stage="old_conversation_history", tokens_reduced=40)
+            ],
+        )
+        assert _stored_row(conn)[1] == "budget_reason"
+        assert _stored_payload(conn) == {
+            "reason": "irreducible_mandatory_overflow",
+            "counts": {"system": 120, "conversation_history": 300},
+            "reductions": [{"stage": "old_conversation_history", "tokens_reduced": 40}],
+        }
+
+    def test_no_content_fields_are_written(self) -> None:
+        store = _make_store()
+        conn = MockConnection()
+        _save_budget_reason(
+            store, conn, reason="model_limit_failure", counts={}, reductions=[]
+        )
+        payload = _stored_payload(conn)
+        assert set(payload) == {"reason", "counts", "reductions"}
+        assert all(isinstance(value, int) for value in payload["counts"].values())
+        assert payload["reductions"] == []
+
+    def test_writer_routes_the_payload_through_the_existing_filter(self) -> None:
+        # The guard and the field filter are applied to this writer exactly as they are to
+        # the existing ones, so a configured sensitive field is redacted here too.
+        store = _make_store(sensitive_fields=frozenset({"reductions"}))
+        conn = MockConnection()
+        _save_budget_reason(
+            store,
+            conn,
+            reason="model_limit_failure",
+            counts={},
+            reductions=[
+                StageReduction(stage="low_ranked_episodic_memory", tokens_reduced=40)
+            ],
+        )
+        assert _stored_payload(conn) == {
+            "reason": "model_limit_failure",
+            "counts": {},
+            "reductions": {"_redacted": True, "count": 1},
+        }
+
+    def test_secret_shaped_label_is_refused_without_a_key(self) -> None:
+        store = _make_store()
+        conn = MockConnection()
+        with pytest.raises(RuntimeError, match="Sensitive information detected"):
+            _save_budget_reason(
+                store,
+                conn,
+                reason="api_key=topsecretxyz",
+                counts={},
+            )
+        assert conn.executed_calls == []
+
+    def test_secret_shaped_label_is_stored_as_ciphertext_with_a_key(self) -> None:
+        key = Fernet.generate_key().decode("utf-8")
+        store = _make_store(encryption_key=key)
+        conn = MockConnection()
+        _save_budget_reason(
+            store,
+            conn,
+            reason="api_key=topsecretxyz",
+            counts={},
+        )
+        stored = _stored_content(conn)
+        assert "topsecretxyz" not in stored
+        assert _stored_row(conn)[1] == "budget_reason"
+
+    def test_existing_writers_are_unchanged(self) -> None:
+        """Regression: the new method does not alter the existing save() path."""
+        store = _make_store()
+        conn = MockConnection()
+        _save(store, conn, '{"tool_name": "search"}', kind="llm_call")
+        assert _stored_row(conn)[1] == "llm_call"
+        assert _stored_content(conn) == '{"tool_name": "search"}'

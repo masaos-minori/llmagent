@@ -37,6 +37,14 @@ def _make_ctx() -> MagicMock:
     ctx.cfg.llm.context_char_limit = 0
     ctx.cfg.llm.context_token_limit = 0
     ctx.cfg.llm.budget_warn_ratio = 0.8
+    # The context-budget enforcement point reads the effective budget at every
+    # llm.stream() call. These tests are not budget decisions, so the fixture gives it a
+    # resolved budget, a serializable tool-definition list, and the length-based count from
+    # the autouse `exact_token_counts` fixture below.
+    ctx.cfg.llm.llm_context_window_tokens = 8192
+    ctx.cfg.llm.llm_response_reserve_tokens = 1638
+    ctx.cfg.llm.llm_safety_margin_tokens = 410
+    ctx.services_required.runtime_tools.llm_tool_definitions.return_value = []
     ctx.cfg.tool.tool_definitions = []
     ctx.cfg.tool.tool_dedup_max_repeats = 3
     ctx.cfg.tool.tool_error_retry_max = 0
@@ -84,6 +92,43 @@ def _make_ctx() -> MagicMock:
     ctx.services_required.memory = None
     ctx.services_required.tools = None
     return ctx
+
+
+def _measured_length(payload: Any) -> int:
+    """The stub tokenizer's count: the length of what the enforcement point serialized."""
+    if isinstance(payload, str):
+        return len(payload)
+    total = 0
+    for message in payload:
+        content = message.get("content")
+        total += len(content) if isinstance(content, str) else 0
+        total += sum(
+            len(str(tool_call)) for tool_call in message.get("tool_calls") or []
+        )
+    return total
+
+
+@pytest.fixture(autouse=True)
+def exact_token_counts():
+    """Stub the exact tokenizer for the tests that are not about the budget decision.
+
+    The stub keeps the shape of the real function, so the enforcement point still runs
+    and measures each category; a budget test replaces it when it needs a failure.
+    """
+
+    async def _count(
+        payload: Any,
+        tokenize_url: str,
+        http: Any,
+        timeout: float = 3.0,
+        *,
+        reason: str,
+        category_count: int | None = None,
+    ) -> int:
+        return _measured_length(payload)
+
+    with patch("agent.llm_turn_runner.get_exact_token_count", side_effect=_count):
+        yield
 
 
 @pytest.fixture(autouse=True)

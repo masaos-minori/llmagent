@@ -2,10 +2,16 @@
 
 Per-turn repository reference injection, the caller path in
 `agent/conversation_state_manager.py` (REQ-003, REQ-005): the first turn builds the snapshot,
-the framed block is appended through the existing memory-injection shape, the per-turn counters
-are recorded on the copy the selector returns, and injected content does not accumulate in
-history. The memory path's own degraded-state cases stay in
+the per-turn counters are recorded on the copy the selector returns, and injected content does not
+accumulate in history. The memory path's own degraded-state cases stay in
 `tests/agent/test_memory_injection_recovery.py`, which is unchanged by this row.
+
+The caller supplies no exact-token callback, so the selection stage fails closed and appends
+nothing: the cases below assert the recorded counters and the empty history, not an appended
+block. The appended-block shape (role, trusted source key, block prefix) is asserted in
+`tests/agent/repository_context/test_framing.py` and the memory injection tests; the caller path
+coverage returns when the caller supplies the callback, which is the open item in
+`issues/20261204-153744_amem012_selector-exact-count-supply.md`.
 
 The fixtures keep three sections with every query term carried by one of them, so the ranking
 reaches the selection stage: a term carried by every section falls to the FTS5 idf zero floor,
@@ -88,10 +94,11 @@ def _write_sections(tmp_path) -> None:
 
 
 class TestRepositoryReferenceInjection:
-    """The caller's turn step: first-use build, the framed block, and the recorded counters."""
+    """The caller's turn step: first-use build, the fail-closed fill, and the recorded
+    counters."""
 
     @pytest.mark.asyncio
-    async def test_first_turn_builds_the_snapshot_and_appends_the_block(
+    async def test_first_turn_fails_closed_without_an_exact_count(
         self, tmp_path
     ) -> None:
         _write_sections(tmp_path)
@@ -102,13 +109,13 @@ class TestRepositoryReferenceInjection:
             await _manager(ctx).handle_memory_injection("reference term alpha")
 
         assert ctx.services.repository_context is not None
-        assert len(ctx.conv.history) == 1
-        message = ctx.conv.history[0]
-        # The stored message keeps no source field, so the ephemeral key surviving
-        # validation is what proves the trusted `memory_injection` source was used.
-        assert message["_memory_injected"] is True
-        assert message["role"] == "system"
-        assert message["content"].startswith("[repository-context]")
+        stored = ctx.services.repository_context
+        # Ranking still reaches the selection stage; only the fill fails closed, so the
+        # candidate is counted and nothing is appended.
+        assert stored.candidate_count == 1
+        assert stored.selected_count == 0
+        assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
+        assert ctx.conv.history == []
 
     @pytest.mark.asyncio
     async def test_counters_are_recorded_on_the_copy_not_the_held_snapshot(
@@ -165,13 +172,17 @@ class TestRepositoryReferenceInjection:
         stored = ctx.services.repository_context
         assert stored is not held
         assert stored.candidate_count == 1
-        assert stored.selected_count == 1
+        # The fill fails closed on this caller path, so no section is selected and nothing
+        # is appended; the copy still carries what ranking produced.
+        assert stored.selected_count == 0
+        assert stored.exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")
         assert held.candidate_count == 0
         assert held.selected_count == 0
-        assert len(ctx.conv.history) == 1
+        assert held.exclusion_reasons == ()
+        assert ctx.conv.history == []
 
     @pytest.mark.asyncio
-    async def test_injected_content_does_not_accumulate_across_turns(
+    async def test_nothing_accumulates_across_turns_while_the_fill_fails_closed(
         self, tmp_path
     ) -> None:
         _write_sections(tmp_path)
@@ -184,8 +195,9 @@ class TestRepositoryReferenceInjection:
             manager.clear_previous_turn_ephemeral_messages()
             await manager.handle_memory_injection("reference term alpha")
 
-        assert len(ctx.conv.history) == 1
-        assert ctx.services.repository_context.selected_count == 1
+        assert len(ctx.conv.history) == 0
+        assert ctx.services.repository_context.selected_count == 0
+        assert ctx.services.repository_context.candidate_count == 1
 
     @pytest.mark.asyncio
     async def test_disabled_section_appends_nothing(self, tmp_path) -> None:

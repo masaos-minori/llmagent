@@ -10,15 +10,22 @@ contract (REQ-001, REQ-011).
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
 from agent.config_dataclasses import (
+    LLMConfig,
     RepositoryContextConfig,
     RepositoryContextSourceConfig,
 )
 from agent.services.config_validators import (
+    LLM_RESPONSE_RESERVE_MAX,
+    LLM_SAFETY_MARGIN_MIN,
     REPOSITORY_CONTEXT_AUTHORITIES,
+    validate_llm_context_window_tokens,
+    validate_llm_response_reserve_tokens,
+    validate_llm_safety_margin_tokens,
     validate_repository_context_enabled,
     validate_repository_context_max_files,
     validate_repository_context_max_total_chars,
@@ -487,3 +494,80 @@ class TestRepositoryContextValidators:
         cfg = _repository_context(reload_behavior="merge")
         with pytest.raises(ValueError, match="must be 'atomic_candidate'"):
             validate_repository_context_reload_behavior(cfg)
+
+
+class TestLLMBudgetValidators:
+    """The rules for the three budget keys (REQ-004).
+
+    `None` is the automatic-value marker, so it is accepted and not validated; a
+    configured value is checked by the type rule first, then by its numeric rule.
+    The cap and the minimum are the plan's recorded numbers, not a confirmed
+    contract.
+    """
+
+    def _llm(self, **values: object) -> LLMConfig:
+        return LLMConfig(**values)
+
+    def test_unset_marker_is_accepted_by_every_rule(self) -> None:
+        cfg = LLMConfig()
+        validate_llm_context_window_tokens(cfg)
+        validate_llm_response_reserve_tokens(cfg)
+        validate_llm_safety_margin_tokens(cfg)
+
+    def test_configured_values_inside_the_rules_are_accepted(self) -> None:
+        cfg = LLMConfig(
+            llm_context_window_tokens=32768,
+            llm_response_reserve_tokens=4096,
+            llm_safety_margin_tokens=512,
+        )
+        validate_llm_context_window_tokens(cfg)
+        validate_llm_response_reserve_tokens(cfg)
+        validate_llm_safety_margin_tokens(cfg)
+
+    def test_window_below_the_positive_rule_is_rejected(self) -> None:
+        with pytest.raises(
+            ValueError, match="llm_context_window_tokens must be > 0, got 0"
+        ):
+            validate_llm_context_window_tokens(LLMConfig(llm_context_window_tokens=0))
+
+    def test_zero_is_not_read_as_disabled_for_the_reserve(self) -> None:
+        # `context_token_limit`'s zero-as-disabled meaning must not be reused here.
+        with pytest.raises(
+            ValueError, match="llm_response_reserve_tokens must be > 0, got 0"
+        ):
+            validate_llm_response_reserve_tokens(
+                LLMConfig(llm_response_reserve_tokens=0)
+            )
+
+    def test_reserve_above_the_recorded_cap_is_rejected(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=f"llm_response_reserve_tokens must be <= {LLM_RESPONSE_RESERVE_MAX}",
+        ):
+            validate_llm_response_reserve_tokens(
+                LLMConfig(llm_response_reserve_tokens=LLM_RESPONSE_RESERVE_MAX + 1)
+            )
+
+    def test_margin_below_the_recorded_minimum_is_rejected(self) -> None:
+        with pytest.raises(
+            ValueError,
+            match=f"llm_safety_margin_tokens must be >= {LLM_SAFETY_MARGIN_MIN}",
+        ):
+            validate_llm_safety_margin_tokens(
+                LLMConfig(llm_safety_margin_tokens=LLM_SAFETY_MARGIN_MIN - 1)
+            )
+
+    def test_wrong_typed_value_is_rejected_by_the_type_rule_first(self) -> None:
+        # REQ-001: the same message the startup builders produce, naming the key.
+        for key, validator in (
+            ("llm_context_window_tokens", validate_llm_context_window_tokens),
+            ("llm_response_reserve_tokens", validate_llm_response_reserve_tokens),
+            ("llm_safety_margin_tokens", validate_llm_safety_margin_tokens),
+        ):
+            cfg = LLMConfig.__new__(LLMConfig)
+            setattr(cfg, key, "1024")
+            with pytest.raises(
+                ValueError,
+                match=re.escape(f"config key '{key}' must be int, got str"),
+            ):
+                validator(cfg)

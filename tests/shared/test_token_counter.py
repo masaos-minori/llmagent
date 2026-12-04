@@ -13,10 +13,13 @@ import httpx
 import orjson
 import pytest
 from shared.token_counter import (
+    TOKENIZE_URL_FIELD_PATH,
+    TokenizerUnavailableError,
     _estimate_chars,
     _extract_n_tokens,
     _serialise_for_tokenize,
     _WarnOnce,
+    get_exact_token_count,
     get_token_count,
 )
 from shared.token_estimation import estimate_tokens as _estimate_tokens
@@ -362,3 +365,108 @@ async def test_get_token_count_uses_estimate_tokens() -> None:
     expected_total, _ = _estimate_tokens(msgs)
     assert count == expected_total
     http.post.assert_not_called()
+
+
+# ── get_exact_token_count — fail closed for a budget decision ──────────────────
+
+# The reason code is supplied by the caller, so the leaf module does not name the
+# agent-layer codes; this is the code the enforcement point passes.
+_REASON = "tokenizer_failure"
+_TEXT_WITH_CONTENT = "assistant: secret-token-value"
+
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_empty_url() -> None:
+    http = AsyncMock(spec=httpx.AsyncClient)
+    with pytest.raises(TokenizerUnavailableError) as exc_info:
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT, "", http, timeout=1.0, reason=_REASON, category_count=2
+        )
+    assert exc_info.value.reason == _REASON
+    assert exc_info.value.field_path == TOKENIZE_URL_FIELD_PATH
+    assert exc_info.value.category_count == 2
+    http.post.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_unreachable_endpoint() -> None:
+    http = AsyncMock(spec=httpx.AsyncClient)
+    http.post.side_effect = httpx.ConnectError("unreachable")
+    with pytest.raises(TokenizerUnavailableError) as exc_info:
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT,
+            "http://host/tokenize",
+            http,
+            timeout=1.0,
+            reason=_REASON,
+            category_count=7,
+        )
+    assert exc_info.value.reason == _REASON
+    assert isinstance(exc_info.value.__cause__, httpx.ConnectError)
+
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_status_error() -> None:
+    http = _make_http(status=503)
+    with pytest.raises(TokenizerUnavailableError):
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT,
+            "http://host/tokenize",
+            http,
+            timeout=1.0,
+            reason=_REASON,
+        )
+
+
+@pytest.mark.asyncio
+async def test_exact_count_fails_closed_for_unusable_response() -> None:
+    """n_tokens=0 with no usable tokens list cannot support a decision."""
+
+    http = _make_http(body={"n_tokens": 0, "tokens": []})
+    with pytest.raises(TokenizerUnavailableError):
+        await get_exact_token_count(
+            _TEXT_WITH_CONTENT,
+            "http://host/tokenize",
+            http,
+            timeout=1.0,
+            reason=_REASON,
+        )
+
+
+@pytest.mark.asyncio
+async def test_exact_count_returns_the_exact_value() -> None:
+    http = _make_http(body={"n_tokens": 42, "tokens": list(range(42))})
+    count = await get_exact_token_count(
+        _TEXT_WITH_CONTENT, "http://host/tokenize", http, timeout=1.0, reason=_REASON
+    )
+    assert count == 42
+
+
+@pytest.mark.asyncio
+async def test_the_failure_signal_holds_aggregate_values_only() -> None:
+    """No counted text enters the exception: fields are the code, path and count."""
+
+    exc = TokenizerUnavailableError(_REASON, category_count=3)
+    assert {name for name in vars(exc) if not name.startswith("_")} == {
+        "reason",
+        "field_path",
+        "category_count",
+    }
+    message = str(exc)
+    assert "secret-token-value" not in message
+    assert message == (
+        "tokenizer unavailable: reason=tokenizer_failure field=llm.tokenize_url count=3"
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_display_path_still_falls_back_to_the_estimate() -> None:
+    """The same empty URL is a display fallback and a decision failure: two contracts."""
+
+    http = AsyncMock(spec=httpx.AsyncClient)
+    msgs = _history(("user", "abcd"))
+    count, is_exact = await get_token_count(msgs, "", http, timeout=1.0)
+    assert is_exact is False
+    assert count == _estimate_tokens(msgs)[0]
+    with pytest.raises(TokenizerUnavailableError):
+        await get_exact_token_count("", "", http, timeout=1.0, reason=_REASON)

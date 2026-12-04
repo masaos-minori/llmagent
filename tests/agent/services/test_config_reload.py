@@ -1034,6 +1034,11 @@ class TestRegistryFieldClassification:
             "sse_reconnect_max",
             "llm_stream_retry_on_heartbeat_timeout",
             "llm_stream_retry_on_malformed_chunk",
+            # amem007: the three budget keys are startup-only entries, so they belong to
+            # this section's pinned set.
+            "llm_context_window_tokens",
+            "llm_response_reserve_tokens",
+            "llm_safety_margin_tokens",
         }
         assert set(llm_fields) == expected
 
@@ -1251,6 +1256,11 @@ class TestConfigFieldRegistrySectionCategorization:
             "use_memory_layer",
             "memory_embed_enabled",
             "memory_max_events_per_session",
+            # amem007: the budget keys are resolved at startup, so they stay pending
+            # until restart like the other context entries.
+            "llm_context_window_tokens",
+            "llm_response_reserve_tokens",
+            "llm_safety_margin_tokens",
         }
 
     def test_mcp_has_no_reloadable_field_entries(self) -> None:

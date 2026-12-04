@@ -1,6 +1,7 @@
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.history import (
     HistoryManager,
 )
@@ -42,12 +43,40 @@ async def test_compress_token_overflow_fallback_on_none(history_manager, mock_ht
     history_manager._char_limit = 1000
     history_manager._token_limit = 1
 
-    result_history, result = await history_manager.compress(history)
+    # The decision reads the exact count only, so this fixture has to supply it;
+    # two values so the decision reading and the post-stage reading stay distinct.
+    stub = AsyncMock(side_effect=[1000, 120])
+    with patch("agent.history.get_exact_token_count", stub):
+        result_history, result = await history_manager.compress(history)
 
     assert result.is_fallback is True
     assert result.error is None
     assert result.compressed_count > 0
     assert len(result_history) < len(history)
+
+
+@pytest.mark.asyncio
+async def test_compress_token_overflow_records_fail_closed_reason_without_exact_count(
+    history_manager, mock_http
+):
+    # With no exact count the stage cannot decide, so the fail-closed reason is recorded
+    # and nothing is reduced; the estimate is never used for the decision.
+    history = []
+    for i in range(5):
+        history.append({"role": "user", "content": f"msg {i}"})
+        history.append({"role": "assistant", "content": f"resp {i}"})
+
+    history_manager._call_compress_llm = AsyncMock(return_value=None)
+    history_manager._char_limit = 1000
+    history_manager._token_limit = 1
+
+    # mock_http returns no usable response, so the tokenizer is unavailable here.
+    result_history, result = await history_manager.compress(history)
+
+    assert result.error == REASON_TOKENIZER_FAILURE
+    assert result.is_fallback is False
+    assert result.compressed_count == 0
+    assert len(result_history) == len(history)
 
 
 @pytest.mark.asyncio

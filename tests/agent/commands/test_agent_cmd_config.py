@@ -9,12 +9,14 @@ from __future__ import annotations
 import os
 import re
 import tempfile
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.commands.cmd_config import _ConfigMixin
 from agent.commands.command_defs_list import _COMMANDS
+from agent.commands.memory_status import MemoryStatus
 from agent.prompt_source import load_prompt_source
 from agent.services.config_pending_state import PendingConfigState
 from agent.services.config_reload import ConfigReloadOutcome, ConfigReloadService
@@ -62,6 +64,10 @@ def _make_ctx(**overrides: Any) -> MagicMock:
     ctx.services_required.rag = None
     ctx.services_required.hist_mgr = None
     ctx.services_required.llm = None
+    # Memory is left None explicitly so the aggregate rows take the disabled form: a
+    # MagicMock memory would reach the display model's embedding branch with mock values
+    # that are not counts, so a case that wants aggregate rows supplies its own stand-in.
+    ctx.services_required.memory = None
     return ctx
 
 
@@ -207,6 +213,114 @@ class TestCmdStats:
             f"/stats hint references {command_token!r}, which is not a registered command"
             f" in _COMMANDS: {sorted(registered_names)}"
         )
+
+
+# ── Aggregate Memory rows in /stats ───────────────────────────────────────────
+
+_AGGREGATE_ROW_LABELS = (
+    "Memory retention",
+    "Memory consistency",
+    "Memory extraction",
+    "Memory prune",
+)
+
+
+def _make_memory_standin(*, report: SimpleNamespace) -> SimpleNamespace:
+    """The memory service as the display model receives it.
+
+    `build_memory_status()` owns the configuration read and the store access, so the stand-in
+    supplies those results and nothing else: the command opens no connection and reads no
+    configuration itself, which is this row's completion criterion.
+    """
+    return SimpleNamespace(
+        retriever=SimpleNamespace(
+            embed_client=None, fts_fallback_count=2, last_retrieval_mode="fts_only"
+        ),
+        store=SimpleNamespace(pinned_count=lambda: 1, check_consistency=lambda: report),
+        get_stats=lambda: {
+            "total": 4,
+            "semantic": 2,
+            "episodic": 2,
+            "by_source": {"conversation": 4},
+            "embed_skip": 0,
+        },
+        get_activation_mode=lambda: "fts_only",
+    )
+
+
+def _aggregate_rows(out: str) -> dict[str, str]:
+    """Return the printed aggregate Memory rows as label to rendered value."""
+    rows: dict[str, str] = {}
+    for line in out.splitlines():
+        label, _, value = line.strip().partition(":")
+        if label in _AGGREGATE_ROW_LABELS:
+            rows[label] = value.strip()
+    return rows
+
+
+class TestStatsAggregateMemoryRows:
+    def test_rows_print_the_values_the_display_model_reads(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.services_required.memory = _make_memory_standin(
+            report=SimpleNamespace(memories=4, fts=4, vec=3)
+        )
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_stats()
+        assert _aggregate_rows(capsys.readouterr().out) == {
+            # retention is the configured value the display model reads, and the two counters
+            # have no source at HEAD, so they render as not tracked.
+            "Memory retention": "90",
+            "Memory consistency": "1",
+            "Memory extraction": "not tracked",
+            "Memory prune": "not tracked",
+        }
+
+    def test_populated_counters_print_the_number(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        cmd = _FakeCmd(ctx)
+        status = MemoryStatus(
+            retention_days=45,
+            consistency_mismatches=2,
+            extraction_count=7,
+            prune_count=3,
+        )
+        with patch(
+            "agent.commands.cmd_config_stats.build_memory_status", return_value=status
+        ):
+            cmd._cmd_stats()
+        assert _aggregate_rows(capsys.readouterr().out) == {
+            "Memory retention": "45",
+            "Memory consistency": "2",
+            "Memory extraction": "7",
+            "Memory prune": "3",
+        }
+
+    def test_disabled_memory_layer_prints_no_aggregate_rows(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.services_required.memory = None
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_stats()
+        # The display model returns no status for a disabled layer, so the rows print nothing
+        # rather than a zero: the existing empty form is unchanged.
+        assert _aggregate_rows(capsys.readouterr().out) == {}
+
+    def test_rows_carry_counts_only(self, capsys: Any) -> None:
+        ctx = _make_ctx()
+        ctx.services_required.memory = _make_memory_standin(
+            report=SimpleNamespace(memories=4, fts=4, vec=3)
+        )
+        cmd = _FakeCmd(ctx)
+        cmd._cmd_stats()
+        out = capsys.readouterr().out
+        values = _aggregate_rows(out).values()
+        assert len(values) == 4
+        for value in values:
+            assert re.fullmatch(r"\d+|not tracked", value), value
+        # The stand-in carries a source name and the JSONL directory that the aggregate rows do
+        # not print, so prohibited content would appear here if the rows read it.
+        assert "conversation" not in out
+        assert "/opt/llm/memory" not in out
+        assert "semantic" not in out
 
 
 # ── _print_config_values ──────────────────────────────────────────────────────
