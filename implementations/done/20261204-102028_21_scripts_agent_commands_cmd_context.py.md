@@ -10,6 +10,7 @@
 - The percentage lines already print (`scripts/agent/commands/cmd_context.py:105` for characters and `:119` for tokens), so this row adds lines only and does not reimplement the percentage calculation (plan Evidence, re-verified in Step 3a).
 - The command reads the view through `collect_context_state()` (`scripts/agent/services/context_view.py:173`), so the new values come from the view and the display model (rows 16, 17), not from a calculation in the command.
 - Output is written through `self._out.write_kv()` and `self._out.write()`, which is the existing single-source pattern for this command.
+- Confirmed at implementation (20261204): the percentage lines that print are the share of the breakdown total, while `state.breakdown.percentages` from row 17 is the share of the effective window and has no printing consumer yet. The plan row asks for the lines that already print, so this row adds the two lines only and does not change the base of the existing percentages.
 
 ## Design decisions
 - Add two `write_kv` entries for reserve and margin after the existing breakdown block, using the fields added by row 16.
@@ -58,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the reserve and margin lines from the extended display model | Pending | — | — | Needs rows 16 and 17 |
-| 2 | Extend `tests/agent/commands/test_agent_cmd_context.py` with the new lines and the estimate-label case | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the reserve and margin lines from the extended display model | Completed | — | 20261204-172000 | Two `write_kv` entries after the existing breakdown block, reading `breakdown.token_reserve` and `token_margin` from the view; no calculation in the command. A `None` value prints the empty form `not resolved`, not a computed zero, which is the wording the display model documents for a value nothing was resolved for. The existing percentage lines and the label column width are unchanged, and the no-data path is unchanged: `ContextStateBuildError` still surfaces only through the existing `write_no_data` return. The estimate label is not reimplemented here, because `_print_token_line` already prints it only when `token_is_exact` is false. `_cmd_context()` is C (15) under `radon cc -s -n B`, up from B: the two empty-form guards are the added branches; radon is an extras check, not a gate (`rules/toolchain-extras.md`). |
+| 2 | Extend `tests/agent/commands/test_agent_cmd_context.py` with the new lines and the estimate-label case | Completed | — | 20261204-172200 | Five cases in `TestCmdContext`: the two lines print the values the view resolved, an unresolved value prints the empty form rather than zero, the percentage lines and their label column width are unchanged and print before the new lines, an estimate-derived percentage stays distinguishable from an exact count (estimate label present, absent on the exact path), and each new line is a label plus a count with no content. The module stays characterization, so no citation is added. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261204-172500 | Targeted run: tests/agent/commands/test_agent_cmd_context.py 72 passed (67 existing unchanged + 5 new), including test_cmd_context_refactor.py 18 passed; tests/agent/commands 621 passed. Fast gates pass on the changed files: format, ruff, test taxonomy, docstring and frontmatter checks, mock patch targets, module size, reference table --check (no drift). Batch close (rows 12-23, 20261204): full suite 18116 passed and 6 skipped with no failure, diff coverage 99 percent over 439 diff lines against the 90 percent threshold, the single uncovered line being scripts/agent/history.py line 384, the defensive branch compress() cannot reach because the overflow guard returns before it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

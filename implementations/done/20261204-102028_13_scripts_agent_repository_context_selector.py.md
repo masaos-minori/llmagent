@@ -14,6 +14,10 @@
 ## Design decisions
 - `select()` and `fill_budget()` take the exact-token allowance for this category as an argument, unchanged in shape, supplied by the enforcement point (row 10).
 - Add an optional exact-count callback argument, `exact_count` (new), to `fill_budget` (`scripts/agent/repository_context/selector.py:110`): when it is supplied the fill decision uses it; when it is absent the stage records the fail-closed reason and does not fill from an estimate.
+- Deviation, executed: the reason code for the absent-callback case is a new selector-local stage constant, `_EXACT_COUNT_UNAVAILABLE` ("exact-count-unavailable"), kept in the same `stage:count` shape as `_NO_MATCH` and `_BUDGET`; the selector cannot import `agent.context_budget` (pinned import list), so the name lives here. Maintainer chose this on 2026-12-04 over recording the undecidable stage as `_BUDGET:0`.
+- Deviation, executed: `_token_count` is removed and the `shared.token_estimation` import is dropped, because the estimate path is display-only under row 11 and the fill decision now reads the callback only; the pinned import list gains `collections.abc` for the callback type. Both changes are recorded in `tests/agent/repository_context/test_selector.py`, whose import list is pinned by exact match.
+- Deviation, executed: `exact_count` is keyword-only on `fill_budget` and `select()`, matching the shape row 12 uses, so existing positional calls stay valid.
+- Gap, reported: `scripts/agent/conversation_state_manager.py:207` is the only production caller and passes no callback, so the stage fails closed there and no block is appended. That caller is not in the plan's target files, so the supply path is filed as `issues/20261204-154038_amem012_selector-exact-count-supply.md`. Three cases in `tests/agent/test_conversation_state_manager.py` that asserted an appended block were updated to the fail-closed outcome; the caller-path block-shape coverage returns when the supply path is decided.
 
 ## Alternatives considered
 - Importing the budget model inside the selector: rejected by the pinned import list and by the data-only model boundary.
@@ -59,9 +63,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `exact_count` (new) argument to `fill_budget` and pass the allowance through `select()` | Pending | — | — | Needs rows 7 and 11 first |
-| 2 | Extend `tests/agent/repository_context/test_selector.py` with the exact-allowance and fail-closed cases | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the `exact_count` (new) argument to `fill_budget` and pass the allowance through `select()` | Completed | — | 20261204-154500 | Needs rows 7 and 11 first Implemented as keyword-only `exact_count` on `fill_budget` and `select()`. Without the callback the stage selects nothing and counts every ranked candidate as dropped, so the caller records the fail-closed reason. `_token_count` and the `shared.token_estimation` import were removed because the estimate is display-only under row 11. |
+| 2 | Extend `tests/agent/repository_context/test_selector.py` with the exact-allowance and fail-closed cases | Completed | — | 20261204-154600 | Existing budget cases now pass the callback with the recorded fixture costs; four cases added: the decision follows the callback when it disagrees with the length estimate, the fail-closed reason with no callback, no reason recorded when no candidate reaches the stage, and the stage-name set extended. Pinned import list updated for `collections.abc` and the removed estimate import, which is now in the forbidden set. Test work outside this row target file: three cases in `tests/agent/test_conversation_state_manager.py` updated to the fail-closed outcome. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261204-154800 | Targeted run: tests/agent/repository_context 79 passed, tests/agent/test_conversation_state_manager.py 6 passed. Fast gates pass on the changed files: format, ruff, mypy, bandit, test taxonomy, lint-imports 10 kept, docstring and frontmatter checks, reference table --check after the manifest regeneration for the two changed public signatures. Batch close (rows 12-23, 20261204): full suite 18116 passed and 6 skipped with no failure, diff coverage 99 percent over 439 diff lines against the 90 percent threshold, the single uncovered line being scripts/agent/history.py line 384, the defensive branch compress() cannot reach because the overflow guard returns before it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

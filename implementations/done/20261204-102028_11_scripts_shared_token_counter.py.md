@@ -62,10 +62,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define `TokenizerUnavailableError` (new) with aggregate-only fields | Pending | — | — | |
-| 2 | Add `get_exact_token_count` (new) for the enforcement path | Pending | — | — | |
-| 3 | Add the failure cases in `tests/shared/test_token_counter.py` (empty URL, unreachable endpoint, unusable response) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Define `TokenizerUnavailableError` (new) with aggregate-only fields | Completed | 20261204-132212 | 20261204-132212 | RuntimeError subclass in scripts/shared/token_counter.py with reason, field path and category count only; message built from those three values. Field path is the module constant TOKENIZE_URL_FIELD_PATH; the reason code is supplied by the caller so the leaf module does not name agent-layer codes. |
+| 2 | Add `get_exact_token_count` (new) for the enforcement path | Completed | 20261204-132212 | 20261204-132212 | get_exact_token_count added over the existing _fetch_token_count helper; empty URL, transport error, and zero or unusable response all raise. _WarnOnce stays on the display path only. Module docstring now states the priority order applies to display only. |
+| 3 | Add the failure cases in `tests/shared/test_token_counter.py` (empty URL, unreachable endpoint, unusable response) | Completed | 20261204-132212 | 20261204-132212 | 7 cases added to tests/shared/test_token_counter.py: empty URL, unreachable endpoint, status error, unusable response, exact value, aggregate-only field set and message, display path still falls back. Targeted run 35 passed. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-132212 | — | Fast gates pass (module size, docs policy, stale references, mock patch targets, reference table, docstrings, taxonomy); mypy 692 files, lint-imports 10 kept, bandit clean on the file. Full suite deferred to the end of the release unit. Deviation: executed before procedure 10, which calls this function, so the seq order was swapped for this pair. Release-unit close numbers: full suite 18065 passed, 6 skipped, 1 flaky failure outside this plan (tests/mcp_servers/test_mcp_dispatch_concurrency.py TestLeaseHeartbeat test_lease_renewed_while_the_handler_runs, passes on isolated and module re-run), diff coverage 100 percent over 319 diff lines against the 90 percent threshold. Fast gates pass on the target files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

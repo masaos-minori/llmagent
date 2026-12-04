@@ -55,13 +55,13 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three paths to `RECORDED_DIFFERING_FIELDS` and update `RECORDED_DIFFERING_COUNT` | Pending | — | — | Execute after rows 1, 3 and 6 land |
-| 2 | Run the validation commands (`rules/tool-gates.md`, `rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the three paths to `RECORDED_DIFFERING_FIELDS` and update `RECORDED_DIFFERING_COUNT` | Completed | 20261204-124242 | 20261204-143054 | Execute after rows 1, 3 and 6 land Blocked on the concrete values: the recorded counts depend on the numbers written into config/agent.toml (row 6), and no governed source registers a window value (UNK-02). Ask the user for the three integers; execute after rows 1, 3 and 6 land. Unblocked: the maintainer supplied the three integers on 2026-12-04 (window 16000, reserve 3200, margin 800). Measured inventory confirms 15 differing, 29 equal, 15 absent unchanged; the three keys land in the differing group because their code default is the None automatic-value marker. Deviation: executed after procedure 06, which writes the keys, per this row's Details. |
+| 2 | Run the validation commands (`rules/tool-gates.md`, `rules/toolchain.md`) | Completed | 20261204-124242 | 20261204-143054 | Cannot run: the recorded inventory cannot be measured until row 1 is executed. pytest tests/agent/test_config_effective_snapshot.py -m integration: 2 passed with the updated constants. Fast gates pass. Module docstring updated to the measured counts, which is the same contract this file pins. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | The recorded counts cannot be set without the values written into `config/agent.toml` (row 6). No governed source registers a window value: the plan holds only the ratios (UNK-02), `config/` has no window key, and `docs/` has no context-window statement. The three integers must come from the maintainer. | Yes | 20261204-143054 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

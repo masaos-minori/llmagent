@@ -9,7 +9,7 @@
 ## Assumptions
 - `None` is the automatic-value marker, not a value to validate: each new validator returns early for `None` and applies the numeric rule only to a configured value (`rules/coding.md` style, plan Assumptions).
 - The cap (8,192 tokens for the derived reserve) and the minimum (512 tokens for the derived margin) are the plan's recommendation and are not confirmed by the maintainer (UNK-02). Needs confirmation, non-blocking: until confirmation the numbers stay the plan's recommendation, and they must not be presented as a contract in prose.
-- Error text names the field path and never echoes the configured value (`scripts/agent/services/config_validators.py` docstring, REQ-011 of the repository rules).
+- Error text: the type rule names the field path and the rule and never includes the configured value (`scripts/agent/services/config_validators.py` docstring lines 11-14, REQ-011 of the repository rules); the range rules keep their numeric wording, which echoes the number, and the module states that exception in the same docstring. The new range messages follow the existing numeric wording.
 
 ## Design decisions
 - One validator per field, following the existing shape of `validate_llm_max_tokens` (`scripts/agent/services/config_validators.py:104`) and `validate_llm_context_token_limit` (`scripts/agent/services/config_validators.py:416`): compose the declared type rule with `strict_int`, then the range rule.
@@ -45,7 +45,7 @@
 
 ## Validation plan
 - `uv run pytest tests/agent/services/test_typed_validators.py` — cap, minimum and positive rules are enforced, and no zero-as-disabled overload (plan Validation plan).
-- Add parity rows for the three fields in `tests/agent/services/test_config_reload_parity.py` (test work per plan Phase 6, not a target row); the drift guard `test_every_registry_entry_is_covered_by_the_table` at `tests/agent/services/test_config_reload_parity.py:558` fails until each new entry joins a row group, so the rows must be added in the same pass.
+- Add parity rows for the three fields in `tests/agent/services/test_config_reload_parity.py` (test work per plan Phase 6, not a target row); the drift guard `test_every_registry_entry_is_covered_by_the_table` at `tests/agent/services/test_config_reload_parity.py:558` compares the table with the registry, so rows added before the registry entries (row 3) exist would make the guard fail. The rows therefore land in cycle 3 with the registry entries, not in this cycle. `hot_reloadable` must be decided there: the budget values are read once at startup by the derivation, so the entries are not hot-reloadable.
 
 ## Completion criteria
 - A configured negative or zero value, and a wrong-typed value, are rejected by each new validator with the field-path message; `None` is accepted as the automatic marker.
@@ -59,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three validators | Pending | — | — | |
-| 2 | Add the typed-validator cases and the parity table rows for the three fields | Pending | — | — | Cap and minimum numbers stay unconfirmed (UNK-02) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the three validators | Completed | 20261204-115856 | 20261204-115856 | Files: scripts/agent/services/config_validators.py; three validators added with the LLM validators; constants LLM_RESPONSE_RESERVE_MAX/LLM_SAFETY_MARGIN_MIN; doc 01 row 2 calls landed in this cycle (config_dataclasses.py __post_init__) |
+| 2 | Add the typed-validator cases and the parity table rows for the three fields | Completed | 20261204-115856 | 20261204-115856 | Cap and minimum numbers stay unconfirmed (UNK-02) cases in tests/agent/services/test_typed_validators.py (TestLLMBudgetValidators); parity rows deferred to cycle 3 because the drift guard compares the table with the registry entries that row 3 creates; cap and minimum stay unconfirmed (UNK-02) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-124122 | 20261204-124122 | fast gates pass incl. generate_reference_table_check after refreshing registry/manifests/agent_api.yaml and docs/23_agent/agent_14_reference-api-subpackages-generated.md for the new public symbols; mypy, lint-imports, bandit on changed files pass; targeted tests 394 passed; full-suite run per run unit pending at end of the release unit status corrected: the run unit's full-suite run and diff-cover are still pending |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

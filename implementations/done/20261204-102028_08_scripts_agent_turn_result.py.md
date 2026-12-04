@@ -62,10 +62,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Define `ContextBudgetExceededError` (new) with aggregate-only fields | Pending | — | — | Needs row 7's reason codes |
-| 2 | Widen `TurnResult.exception` to the union | Pending | — | — | |
-| 3 | Add the exception cases in `tests/agent/test_llm_turn_executor.py` (aggregate-only payload, no content in the message) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Define `ContextBudgetExceededError` (new) with aggregate-only fields | Completed | 20261204-125827 | 20261204-125827 | Needs row 7's reason codes Applied in scripts/agent/turn_result.py: RuntimeError subclass, aggregate-only fields, message built from field-path names and counts. The documented error_kind value is the module constant ERROR_KIND_CONTEXT_BUDGET_EXCEEDED, which row 9 uses. |
+| 2 | Widen `TurnResult.exception` to the union | Completed | 20261204-125827 | 20261204-125827 | Annotation widened to the union of LLMTransportError and ContextBudgetExceededError with None; default None and compare=False kept, so TurnResult equality is unchanged. |
+| 3 | Add the exception cases in `tests/agent/test_llm_turn_executor.py` (aggregate-only payload, no content in the message) | Completed | 20261204-125849 | 20261204-125849 | TestContextBudgetDomainException in tests/agent/test_llm_turn_executor.py (6 cases): aggregate fields, message is names and counts only, no content parameter, unresolved value naming, no new field, process_turn_result behavior. Targeted run 16 passed. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-125857 | — | Fast gates pass (module size, docs policy, workitem structure, stale references, mock patch targets, reference table, docstrings, taxonomy); mypy 692 files, lint-imports 10 kept, bandit clean on the file. Full suite deferred to the end of the release unit per batch mode. Release-unit close numbers: full suite 18065 passed, 6 skipped, 1 flaky failure outside this plan (tests/mcp_servers/test_mcp_dispatch_concurrency.py TestLeaseHeartbeat test_lease_renewed_while_the_handler_runs, passes on isolated and module re-run), diff coverage 100 percent over 319 diff lines against the 90 percent threshold. Fast gates pass on the target files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

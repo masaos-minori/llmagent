@@ -58,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `save_budget_reason` (new) writing through `save()` | Pending | — | — | Needs row 7's reason codes |
-| 2 | Extend `tests/agent/test_diagnostic_store_security.py` with the aggregate-content case | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `save_budget_reason` (new) writing through `save()` | Completed | — | 20261204-170000 | Keyword-only `reason`/`counts`/`reductions`, `session_id` positional as in the other writers; kind is `budget_reason`. Arguments are codes and counts only, so nothing in the signature can carry content, and the payload is written through `save()`, which keeps the redaction, the refusal guard and the encryption policy unchanged. Line citations in this procedure were against the pre-change file: `_filter_sensitive_fields()` is at `scripts/agent/diagnostic_store.py:54`, `_encrypt_content()` at `:85`, `save()` at `:125`. |
+| 2 | Extend `tests/agent/test_diagnostic_store_security.py` with the aggregate-content case | Completed | — | 20261204-170200 | Six cases in `TestBudgetReasonAggregateShape`: the record holds reason plus per-category counts plus stage contributions only; no field beyond the three is written; a configured sensitive field is redacted in this payload, which shows the writer goes through the existing filter; a secret-shaped label is refused without a key (zero INSERTs) and stored as ciphertext with one; the existing writers are unchanged (regression). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261204-170400 | Targeted run: tests/agent/test_diagnostic_store_security.py 49 passed (43 existing unchanged + 6 new). Fast gates pass on the changed files: format, ruff, bandit (no finding in this file), test taxonomy, docstring and frontmatter checks, reference table --check (no drift), import-linter 10 kept. Batch close (rows 12-23, 20261204): full suite 18116 passed and 6 skipped with no failure, diff coverage 99 percent over 439 diff lines against the 90 percent threshold, the single uncovered line being scripts/agent/history.py line 384, the defensive branch compress() cannot reach because the overflow guard returns before it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

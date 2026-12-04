@@ -30,10 +30,12 @@
 
 ### Method
 - Change only `_build_llm_config`; do not add a new module or a new helper beyond one small local helper for the optional read, because the module already owns the key-reading half of config construction.
+- Verified against source: the existing `_get_int(cfg, key)` already returns `None` for an absent key, so no extra "optional read" helper is needed; the single helper that was added is `_derive_budget_values`, which does the presence read and the derivation together. `test_typed_validators.py` pins that contract (`test_missing_key_without_required_returns_none`).
 
 ### Details
 - Keep line length under 88 characters (`rules/coding.md`).
-- The derived numbers must satisfy the validators from row 2 (positive, cap, minimum), so a window smaller than the minimum-derived margin must be rejected rather than clamped silently.
+- The derived numbers must satisfy the validators from row 2 (positive, cap, minimum), so a window smaller than the minimum-derived margin must be rejected rather than clamped silently. Implemented as an explicit rejection in `_derive_budget_values` raising `ConfigReloadValidationError`, the exception the module uses for a rejected value, because `max(5% of window, 512)` clamps upward and a clamp is not caught by the row 2 validator when the window itself is below 512.
+- The cap and the minimum are read from `agent.services.config_validators` (`LLM_RESPONSE_RESERVE_MAX`, `LLM_SAFETY_MARGIN_MIN`) rather than re-declared here, so the derivation and the value rules use the same numbers. The two ratios are local constants in this module.
 
 ## Compatibility considerations
 - `agent.config_builders` delegates to this module, so no caller signature changes; existing keys keep their behavior.
@@ -62,9 +64,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the three keys as optional and derive the effective values in `_build_llm_config` | Pending | — | — | Percentages unconfirmed (UNK-02) |
-| 2 | Add the builder cases in `tests/agent/test_config_builders.py` (absent key, configured value, window too small for the minimum) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Read the three keys as optional and derive the effective values in `_build_llm_config` | Completed | 20261204-121342 | 20261204-121342 | Percentages unconfirmed (UNK-02) Files: scripts/agent/config_section_builders.py; _derive_budget_values + two ratio constants; cap and minimum imported from agent.services.config_validators; module docstring helper list updated |
+| 2 | Add the builder cases in `tests/agent/test_config_builders.py` (absent key, configured value, window too small for the minimum) | Completed | 20261204-121342 | 20261204-121342 | cases added to tests/agent/test_config_builders.py (absent key, derived from window, cap, configured value kept, window below the minimum rejected); the reject case raises ConfigReloadValidationError |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-124122 | 20261204-124122 | fast gates pass; mypy, lint-imports, bandit pass; targeted run tests/agent/test_config_builders.py + tests/agent/services/test_config_reload_parity.py = 335 passed; --full not run per batch mode (one full-suite run per release unit); end-of-unit run pending |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

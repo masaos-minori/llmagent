@@ -22,10 +22,10 @@
 
 ## Implementation
 ### Target file
-`scripts/agent/context_budget.py` (new)
+`scripts/agent/context_budget.py` (created by this procedure)
 
 ### Procedure
-1. Define `BudgetCategory` (new) as a frozen dataclass holding one aggregate count, and `BudgetCounts` (new) as the frozen mapping of the plan's categories to counts.
+1. Define `BudgetCategory` (new) as a frozen dataclass holding one aggregate count, and `BudgetCounts` (new) as the frozen mapping of the plan's categories to counts. Verified against source: the plan's categories have no numeric payload, only identity, so `BudgetCategory` is a `StrEnum` of the ten names and `BudgetCounts` is the frozen dataclass that holds the counts; the frozen shape is kept on `BudgetCounts`, `ReductionStage`, `StageReduction` and `BudgetResult`. `BudgetCounts` also carries `mandatory_parts`, the protected sub-count the caller supplies, because REQ-002 protects only the mandatory canonical part of Repository Context and a counts-only model cannot see which entries are mandatory.
 2. Define the protected set as a constant tuple of category names that no stage may reduce.
 3. Define `ReductionStage` (new) with the stage name and its category, in the plan's order, and the deterministic order as module-level data.
 4. Define `BudgetResult` (new) as a frozen dataclass with the effective window, the effective limit, the per-category counts, the reductions applied per stage, and the reason codes; no content field.
@@ -39,6 +39,8 @@
 ### Details
 - No string field may hold text from a category; reason codes are short constants, not excerpts.
 - The evaluation must be pure: same input, same result, so the retry-recalculation test in row 10 can assert determinism.
+- Verified during implementation and added: the fail-closed checks run in the order tokenizer failure, model-limit failure, inconsistent calculation, then the reduction evaluation, so a decision is never made on an untrusted count. An unresolved window (the `None` automatic-value marker from row 1) is reported as `model_limit_failure`, because there is no ceiling to enforce and the model must not invent one. `evaluate_budget` is keyword-only; a fail-closed result carries no reductions.
+- A category count reported for the response reserve or the safety margin is an inconsistent calculation: the effective limit already accounts for them, so counting them as content would double-count.
 
 ## Compatibility considerations
 - No existing caller changes; the new readers are row 10 (`scripts/agent/llm_turn_runner.py`), row 17 (`scripts/agent/services/context_view.py`) and the command rows that display the reason codes.
@@ -66,9 +68,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create `scripts/agent/context_budget.py` with the categories, order, protected set, result and evaluation | Pending | — | — | Category set unconfirmed (UNK-01) |
-| 2 | Add `tests/agent/test_context_budget.py` (new) with the stage and overflow tests | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create `scripts/agent/context_budget.py` with the categories, order, protected set, result and evaluation | Completed | 20261204-123815 | 20261204-123815 | Category set unconfirmed (UNK-01) File: scripts/agent/context_budget.py (new, 11 KB). BudgetCategory is a StrEnum of the ten plan categories (identity data); BudgetCounts is the frozen mapping plus mandatory_parts for the partially protected Repository Context. Stage names, protected set, order and reason codes are module-level data. Category set still unconfirmed (UNK-01). |
+| 2 | Add `tests/agent/test_context_budget.py` (new) with the stage and overflow tests | Completed | 20261204-123815 | 20261204-123815 | tests/agent/test_context_budget.py (new, 25 tests, contract marker): one case per stage asserting the order and that protected categories contribute nothing, the protected-total overflow case, the four fail-closed conditions, the no-content-field shape assertion, determinism. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-123822 | — | Fast gates pass (module size OK, lint-imports 10 kept, mypy, bandit, reference-table check after --manifests regenerated agent_api.yaml and the generated API doc for the new public symbols); targeted run 25 passed. --full not run per batch mode: one full-suite run at the end of the release unit. Release-unit close numbers: full suite 18065 passed, 6 skipped, 1 flaky failure outside this plan (tests/mcp_servers/test_mcp_dispatch_concurrency.py TestLeaseHeartbeat test_lease_renewed_while_the_handler_runs, passes on isolated and module re-run), diff coverage 100 percent over 319 diff lines against the 90 percent threshold. Fast gates pass on the target files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

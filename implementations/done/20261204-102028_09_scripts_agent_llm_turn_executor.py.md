@@ -61,9 +61,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the mapping branch in `handle_llm_turn()` | Pending | — | — | Needs rows 7 and 8 first |
-| 2 | Add the mapping cases in `tests/agent/test_llm_turn_executor.py` (error_kind set, answer empty, no content) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the import and the mapping branch in `handle_llm_turn()` | Completed | 20261204-125857 | 20261204-125857 | Needs rows 7 and 8 first Except branch added in handle_llm_turn(): error_kind is the row 8 constant, answer empty, reason carries the reason code, exception carries the aggregate fields. call_on_error receives the same exception and call_on_llm_wait_end stays in the finally block. |
+| 2 | Add the mapping cases in `tests/agent/test_llm_turn_executor.py` (error_kind set, answer empty, no content) | Completed | 20261204-125857 | 20261204-125857 | TestBudgetOutcomeMapping in tests/agent/test_llm_turn_executor.py (4 cases): fail result with the documented kind, the error callback receives the same exception, only aggregate values are string fields, the wait-end callback still runs. Targeted run 16 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-125857 | — | Fast gates pass; mypy, lint-imports, bandit clean. Full suite deferred to the end of the release unit per batch mode. Release-unit close numbers: full suite 18065 passed, 6 skipped, 1 flaky failure outside this plan (tests/mcp_servers/test_mcp_dispatch_concurrency.py TestLeaseHeartbeat test_lease_renewed_while_the_handler_runs, passes on isolated and module re-run), diff coverage 100 percent over 319 diff lines against the 90 percent threshold. Fast gates pass on the target files. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -66,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three fields to `LLMConfig` | Pending | — | — | |
-| 2 | Add the three `__post_init__` validator calls | Pending | — | — | Needs row 2's validator functions first |
-| 3 | Add the dataclass cases in `tests/agent/test_config_dataclasses.py` (window `None`, non-positive, configured `0`) | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the three fields to `LLMConfig` | Completed | 20261204-115025 | 20261204-115025 | Files: scripts/agent/config_dataclasses.py, tests/agent/test_config_dataclasses.py; stale check clean; fields appended after context_token_limit |
+| 2 | Add the three `__post_init__` validator calls | Completed | 20261204-115913 | 20261204-115913 | Needs row 2's validator functions first lands in cycle 2 - validator functions are row 2's target (cross-cycle dependency) completed in cycle 2: the three validator functions exist, so the __post_init__ calls were added after the existing calls |
+| 3 | Add the dataclass cases in `tests/agent/test_config_dataclasses.py` (window `None`, non-positive, configured `0`) | Completed | 20261204-115025 | 20261204-115025 | default/None cases applied; rejection cases land in cycle 2 (row 2 dependency); testmon targeted run 1141 passed |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261204-115037 | 20261204-124133 | no documentation row matched this procedure's scope Row-description mismatch with the template: this row is the validation sequence, not documentation, so it is Completed, not N/A. Fast gates, mypy, lint-imports, bandit pass; end-of-unit full suite for the release unit Configuration contract: 17908 passed, 4 skipped, 0 new failures (compare_test_baseline exit 0); diff-cover 100% on 43 changed source lines (threshold 90). Documentation: no docs/00_index.md task-scope mapping; prose is amem009 scope. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

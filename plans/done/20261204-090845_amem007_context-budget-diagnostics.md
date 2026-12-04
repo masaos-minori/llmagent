@@ -251,12 +251,12 @@ Define the budget categories, reduction order, protected content and fail-closed
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: configuration contract — rows 1 to 6 | In Progress | — | — | Procedures generated (20261204-102028) |
-| 2 | Phase 2: budget model and typed error contract — rows 7 to 8 | In Progress | — | — | Procedures generated (20261204-102028) |
-| 3 | Phase 3: contract ownership and enforcement — rows 9 to 11 | In Progress | — | — | Procedures generated (20261204-102028) |
-| 4 | Phase 4: reduction stages — rows 12 to 15 | In Progress | — | — | Procedures generated (20261204-102028) |
-| 5 | Phase 5: diagnostics — rows 16 to 22 | In Progress | — | — | Procedures generated (20261204-102028) |
-| 6 | Phase 6: tests — new modules plus the existing test files (target row 4 is executed in Phase 1) | Pending | — | — | |
+| 1 | Phase 1: configuration contract — rows 1 to 6 | Completed | — | 20261204-152311 | Procedures generated (20261204-102028) |
+| 2 | Phase 2: budget model and typed error contract — rows 7 to 8 | Completed | — | 20261204-152311 | Procedures generated (20261204-102028) |
+| 3 | Phase 3: contract ownership and enforcement — rows 9 to 11 | Completed | — | 20261204-152311 | Procedures generated (20261204-102028) |
+| 4 | Phase 4: reduction stages — rows 12 to 15 | Completed | — | 20261204-184458 | Procedures generated (20261204-102028) |
+| 5 | Phase 5: diagnostics — rows 16 to 22 | Completed | — | 20261204-184458 | Procedures generated (20261204-102028) |
+| 6 | Phase 6: tests — new modules plus the existing test files (target row 4 is executed in Phase 1) | Completed | — | — | Phase 6 test work is complete: the new modules tests/agent/test_context_budget.py (28 cases) and tests/agent/memory/test_injection.py (14 cases) plus the extended existing modules named by the step. The batch full-suite run closed the phase with 18116 passed and 6 skipped, diff coverage 99 percent over 439 diff lines. |
 | 7 | Phase 7: governance closure, generated references, deployment hand-off — row 23 | In Progress | — | — | Deploy is the user's decision; procedures generated (20261204-102028) |
 
 ### Blocker Log
@@ -267,29 +267,29 @@ Define the budget categories, reduction order, protected content and fail-closed
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261204-102028_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-102028_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-102028_03_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-102028_04_tests_agent_test_config_effective_snapshot.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-102028_05_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-102028_06_config_agent.toml.md | 1,7 | Procedure | Pending | — | — |
-| implementations/20261204-102028_07_scripts_agent_context_budget.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261204-102028_08_scripts_agent_turn_result.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261204-102028_09_scripts_agent_llm_turn_executor.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-102028_10_scripts_agent_llm_turn_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-102028_11_scripts_shared_token_counter.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-102028_12_scripts_agent_memory_injection.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-102028_13_scripts_agent_repository_context_selector.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-102028_14_scripts_agent_history.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-102028_15_scripts_agent_history_selection_policy.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-102028_16_scripts_agent_services_models.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_17_scripts_agent_services_context_view.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_18_scripts_agent_commands_memory_status.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_19_scripts_agent_diagnostic_store.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_20_scripts_agent_commands_cmd_config_stats.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_21_scripts_agent_commands_cmd_context.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_22_scripts_agent_commands_cmd_debug.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-102028_23_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-102028_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-102028_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-102028_03_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-102028_04_tests_agent_test_config_effective_snapshot.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-102028_05_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-102028_06_config_agent.toml.md | 1,7 | Procedure | Completed | — | — |
+| implementations/20261204-102028_07_scripts_agent_context_budget.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261204-102028_08_scripts_agent_turn_result.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261204-102028_09_scripts_agent_llm_turn_executor.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-102028_10_scripts_agent_llm_turn_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-102028_11_scripts_shared_token_counter.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-102028_12_scripts_agent_memory_injection.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-102028_13_scripts_agent_repository_context_selector.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-102028_14_scripts_agent_history.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-102028_15_scripts_agent_history_selection_policy.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-102028_16_scripts_agent_services_models.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_17_scripts_agent_services_context_view.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_18_scripts_agent_commands_memory_status.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_19_scripts_agent_diagnostic_store.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_20_scripts_agent_commands_cmd_config_stats.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_21_scripts_agent_commands_cmd_context.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_22_scripts_agent_commands_cmd_debug.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-102028_23_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

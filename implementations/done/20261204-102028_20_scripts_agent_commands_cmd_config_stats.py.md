@@ -14,7 +14,7 @@
 
 ## Design decisions
 - Add the rows by printing the fields that row 18 populates; do not read `MemoryConfig` or the store from this file, since the display model is the only source the command reads.
-- Keep the display behavior for a section that has not run yet: the existing block prints the disabled or empty form before the first turn, so no new raise path is introduced.
+- Keep the display behavior for a section that has not run yet: the existing block prints the disabled or empty form before the first turn, so no new raise path is introduced. Confirmed (20261204): the guard is the `None` the display model returns for a disabled layer. Reading the aggregate values through that model means `/stats` now reaches `check_consistency()`, which can raise `MemoryConsistencyError` when the FTS count cannot be determined; that surfaces as the command-boundary error in `scripts/agent/commands/registry.py`, which is the same surface `/memory status` already has.
 
 ## Alternatives considered
 - Computing retention or consistency values inside the command: rejected, the display model and the store accessor already own those values, and computing here would duplicate the source.
@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Print the Memory aggregate rows from the row 18 fields | Pending | — | — | Needs rows 16 and 18 |
-| 2 | Extend `tests/agent/commands/test_agent_cmd_config.py` with the new rows and the no-content assertion | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Print the Memory aggregate rows from the row 18 fields | Completed | — | 20261204-171000 | Four rows, one label per value, printed after the existing Memory degraded lines. Confirmed with the user before implementing: `StatsViewModel` (`scripts/agent/commands/models.py`) has no aggregate fields and is not one of the plan's 23 target rows, so the command reads the values through row 18's display model, `build_memory_status()`, which owns the configuration read and the store access; the command itself reads no configuration and opens no connection, so the completion criterion holds. The "no new import" clause is relaxed by that one import, which follows the file's existing pattern of importing a helper from another module (`_int_safe`). `_cmd_stats()` moved from B (10) to C (11): the disabled form needs one guard for the `None` the model returns. |
+| 2 | Extend `tests/agent/commands/test_agent_cmd_config.py` with the new rows and the no-content assertion | Completed | — | 20261204-171200 | Four cases in `TestStatsAggregateMemoryRows`: the values the model reads render, a populated counter renders the number, a disabled layer prints no aggregate rows (the empty form is unchanged, because the model returns `None`), and every row is a label plus a count or `not tracked` with no source name, path or content in the output. Caller fallout in the shared fixture, not this row's validation target: `_make_ctx()` now sets `services_required.memory` to `None` explicitly, so the aggregate rows take the disabled form; with the MagicMock service the model reached its embedding branch and formatted mock status values. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261204-171400 | Targeted run: tests/agent/commands/test_agent_cmd_config.py 55 passed (51 existing unchanged + 4 new), tests/agent/commands 616 passed. Fast gates pass on the changed files: format, ruff, test taxonomy (the module stays characterization, so no citation is added to it), docstring and frontmatter checks, mock patch targets, module size, reference table --check (no drift). `check_docs_consistency --domain agent` reports one pre-existing warning about `/db`, unrelated to this row. Batch close (rows 12-23, 20261204): full suite 18116 passed and 6 skipped with no failure, diff coverage 99 percent over 439 diff lines against the 90 percent threshold, the single uncovered line being scripts/agent/history.py line 384, the defensive branch compress() cannot reach because the overflow guard returns before it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

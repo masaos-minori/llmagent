@@ -58,9 +58,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `token_reserve` (new), `token_margin` (new) and `percentages` (new) to `ContextBudget` | Pending | — | — | Category names come from row 7 (UNK-01) |
-| 2 | Extend `tests/agent/commands/test_cmd_context_refactor.py` with the populated-field cases | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add `token_reserve` (new), `token_margin` (new) and `percentages` (new) to `ContextBudget` | Completed | — | 20261204-163000 | Added as defaulted fields after `token_tool_messages`, so `context_view.budget_breakdown()` construction sites keep working unchanged. `percentages` is `Mapping[str, int]` with `field(default_factory=dict)`. Deviation: the keys are the category-name strings rather than an imported `BudgetCategory`, because `scripts/agent/services/models.py` declares imports only from `agent.services.enums` (module docstring contract); `BudgetCategory` is a `StrEnum`, so its values are these strings and no import is needed. No computation added. |
+| 2 | Extend `tests/agent/commands/test_cmd_context_refactor.py` with the populated-field cases | Completed | — | 20261204-163200 | Three cases added in `TestContextBudgetDisplayFields`: the fields are populated when supplied, they default so an existing construction site still works, and the field order and shape stay counts only. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261204-163500 | Targeted run: tests/agent/commands/test_cmd_context_refactor.py 14 passed, tests/agent/services/test_typed_validators.py 73 passed. Fast gates pass on the changed files: format, ruff, mypy, bandit, test taxonomy, docstring and frontmatter checks, reference table --check (no drift: the generated description reads the first docstring line). Batch close (rows 12-23, 20261204): full suite 18116 passed and 6 skipped with no failure, diff coverage 99 percent over 439 diff lines against the 90 percent threshold, the single uncovered line being scripts/agent/history.py line 384, the defensive branch compress() cannot reach because the overflow guard returns before it. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
