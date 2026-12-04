@@ -1,7 +1,7 @@
 """tests/test_create_schema.py
 Unit tests for create_schema: create_rag_schema, create_session_schema, idempotency.
 
-vec0 virtual tables (chunks_vec, memories_vec, episodic_events_vec) require the
+vec0 virtual tables (chunks_vec, episodic_events_vec) require the
 sqlite-vec extension. Those DDL statements are excluded by patching build_*_schema_sql
 so the tests run without the extension installed.
 
@@ -63,10 +63,10 @@ _RAG_SCHEMA_NO_VEC0 = """
     );
 """
 
-# Session schema without the vec0 virtual tables (memories_vec and episodic_events_vec
-# require sqlite-vec). The legacy block stays declared because the canonical builder still
-# declares it; the canonical block is the additive shape.
-_SESSION_SCHEMA_LEGACY_NO_VEC0 = """
+# Session schema without the vec0 virtual tables (episodic_events_vec requires sqlite-vec).
+# The base tables the builder declares plus the canonical block: after the amem008 cutover
+# this is the whole session shape.
+_SESSION_SCHEMA_BASE_NO_VEC0 = """
     CREATE TABLE IF NOT EXISTS sessions (
   session_id INTEGER PRIMARY KEY AUTOINCREMENT,
         created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
@@ -81,23 +81,6 @@ _SESSION_SCHEMA_LEGACY_NO_VEC0 = """
   tool_call_id TEXT,
         created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
      );
-   CREATE TABLE IF NOT EXISTS memories (
-        memory_id   TEXT PRIMARY KEY,
-        memory_type TEXT NOT NULL CHECK(memory_type IN ('semantic','episodic')),
-        source_type TEXT NOT NULL DEFAULT 'conversation',
-        session_id  INTEGER,
-        turn_id     TEXT,
-        project     TEXT NOT NULL DEFAULT '',
-        repo        TEXT NOT NULL DEFAULT '',
-        branch      TEXT NOT NULL DEFAULT '',
-        content     TEXT NOT NULL,
-        summary     TEXT NOT NULL DEFAULT '',
-        tags        TEXT NOT NULL DEFAULT '[]',
-        importance  REAL NOT NULL DEFAULT 0.5,
-       pinned      INTEGER NOT NULL DEFAULT 0,
-        created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-        updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-     );
     CREATE TABLE IF NOT EXISTS session_diagnostics (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         session_id  INTEGER REFERENCES sessions(session_id) ON DELETE CASCADE,
@@ -109,20 +92,9 @@ _SESSION_SCHEMA_LEGACY_NO_VEC0 = """
     );
     CREATE INDEX IF NOT EXISTS idx_session_diagnostics_session
         ON session_diagnostics(session_id);
-    CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
-        memory_id UNINDEXED,
-        content,
-        summary,
-        tags
-    );
-    CREATE TABLE IF NOT EXISTS memory_links (
-        src_id  TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
-        dst_id  TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
-        PRIMARY KEY (src_id, dst_id)
-    );
 """
 
-# The canonical additions the session fixture carries beside the legacy block.
+# The canonical additions the session fixture carries beside the base block.
 _SESSION_SCHEMA_CANONICAL_NO_VEC0 = """
     CREATE TABLE IF NOT EXISTS episodic_events (
         event_id         TEXT PRIMARY KEY,
@@ -161,12 +133,12 @@ _SESSION_SCHEMA_CANONICAL_NO_VEC0 = """
 """
 
 _SESSION_SCHEMA_NO_VEC0 = (
-    _SESSION_SCHEMA_LEGACY_NO_VEC0 + _SESSION_SCHEMA_CANONICAL_NO_VEC0
+    _SESSION_SCHEMA_BASE_NO_VEC0 + _SESSION_SCHEMA_CANONICAL_NO_VEC0
 )
 
-# The session domain's vec0 tables are the only canonical entries this fixture cannot
-# carry, because they need the extension.
-_SESSION_VEC0_TABLES = {"memories_vec", "episodic_events_vec"}
+# The session domain's vec0 table is the only canonical entry this fixture cannot
+# carry, because it needs the extension.
+_SESSION_VEC0_TABLES = {"episodic_events_vec"}
 
 # Canonical session tables asserted by name, so the assertion follows whatever names the
 # DDL source declares.
@@ -315,13 +287,6 @@ class TestCreateSessionSchema:
         tables = _table_names(session_tmp_db)
         assert "memory_entries" not in tables
         assert "memory_vec" not in tables
-
-    def test_session_schema_has_new_memory_tables(
-        self, session_tmp_db: sqlite3.Connection
-    ) -> None:
-        tables = _table_names(session_tmp_db)
-        assert "memories" in tables
-        assert "memory_links" in tables
 
     def test_session_schema_has_canonical_tables(
         self, session_tmp_db: sqlite3.Connection
@@ -1035,7 +1000,6 @@ class TestTimestampDefaults:
         for table in (
             "sessions",
             "messages",
-            "memories",
             "session_diagnostics",
         ):
             info = conn.execute(f"PRAGMA table_info({table})").fetchall()
@@ -1472,16 +1436,14 @@ class TestValidateFirstGate:
         finally:
             conn.close()
 
-    def test_session_legacy_only_shape_is_refused_unchanged(
-        self, tmp_path: Path
-    ) -> None:
-        """A persisted database matching only the legacy shape is refused, not migrated: the
+    def test_session_base_only_shape_is_refused_unchanged(self, tmp_path: Path) -> None:
+        """A persisted database matching only the base shape is refused, not migrated: the
         canonical tables are part of the current shape, so their absence is drift, and the file
         is left as it was for archive-and-recreate."""
-        db_file = tmp_path / "session_legacy_gate.sqlite"
+        db_file = tmp_path / "session_base_gate.sqlite"
         cfg = _make_db_config(db_file, "session")
         conn = sqlite3.connect(str(db_file))
-        conn.executescript(_SESSION_SCHEMA_LEGACY_NO_VEC0)
+        conn.executescript(_SESSION_SCHEMA_BASE_NO_VEC0)
         conn.commit()
         conn.close()
 

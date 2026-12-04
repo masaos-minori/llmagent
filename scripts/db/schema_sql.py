@@ -77,10 +77,9 @@ _RAG_SCHEMA_TEMPLATE: str = """
 """
 
 # session.sqlite uses create-only DDL (CREATE TABLE IF NOT EXISTS). Its data
-# (conversation history, semantic/episodic memory) is not re-derivable from an
+# (conversation history and episodic memory) is not re-derivable from an
 # external source, so ADR-008 Decision Detail #22 requires the operator to export
-# conversations with /session export before archiving and recreating the file;
-# memory is recovered from the JSONL archive with /memory rebuild.
+# conversations with /session export before archiving and recreating the file.
 _SESSION_SCHEMA_TEMPLATE: str = """
     CREATE TABLE IF NOT EXISTS sessions (
         session_id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,36 +96,6 @@ _SESSION_SCHEMA_TEMPLATE: str = """
         tool_call_id TEXT,
         created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
-    CREATE TABLE IF NOT EXISTS memories (
-        memory_id   TEXT PRIMARY KEY,
-        memory_type TEXT NOT NULL CHECK(memory_type IN ('semantic','episodic')),
-        source_type TEXT NOT NULL DEFAULT 'conversation',
-        -- Provenance only. This value may refer to a session that has been deleted.
-        -- It does not establish ownership and has no foreign-key constraint.
-        session_id  INTEGER,
-        turn_id     TEXT,
-        project     TEXT NOT NULL DEFAULT '',
-        repo        TEXT NOT NULL DEFAULT '',
-        branch      TEXT NOT NULL DEFAULT '',
-        content     TEXT NOT NULL,
-        summary     TEXT NOT NULL DEFAULT '',
-        tags        TEXT NOT NULL DEFAULT '[]',
-        importance  REAL NOT NULL DEFAULT 0.5,
-        pinned      INTEGER NOT NULL DEFAULT 0,
-        created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-        updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-    );
-    CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
-        memory_id UNINDEXED,
-        content,
-        summary,
-        tags
-    );
-    CREATE TABLE IF NOT EXISTS memory_links (
-        src_id  TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
-        dst_id  TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
-        PRIMARY KEY (src_id, dst_id)
-    );
     CREATE TABLE IF NOT EXISTS session_diagnostics (
         id           INTEGER PRIMARY KEY AUTOINCREMENT,
         session_id   INTEGER REFERENCES sessions(session_id) ON DELETE CASCADE,
@@ -139,13 +108,7 @@ _SESSION_SCHEMA_TEMPLATE: str = """
     );
     CREATE INDEX IF NOT EXISTS idx_session_diagnostics_session
         ON session_diagnostics(session_id);
-    CREATE VIRTUAL TABLE IF NOT EXISTS memories_vec USING vec0(
-        memory_id TEXT PRIMARY KEY,
-        -- distance_metric is a column-level option, not a separate constructor arg (no comma)
-        embedding float[DIMS] distance_metric=L2
-    );
-    -- Canonical Episodic shape (amem003 REQ-001). Additive: the legacy statements above
-    -- stay declared until the amem008 cutover, so the fence enumeration still resolves.
+    -- Canonical Episodic shape (amem003 REQ-001).
     CREATE TABLE IF NOT EXISTS episodic_events (
         event_id         TEXT PRIMARY KEY,
         event_type       TEXT NOT NULL CHECK (event_type IN ('failure', 'resolution', 'review_finding', 'investigation_result', 'work_result', 'decision_history')),
