@@ -4,7 +4,7 @@
 Covers eligibility by event type, protection precedence, recurrence extension, relation
 protection, fail-closed unmapped types, the batch and per-cycle bounds, interrupted runs,
 and post-run consistency (REQ-003 to REQ-010, REQ-015; AC-02, AC-03, AC-04, AC-05, AC-10)
-against `docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md`.
+against `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`.
 
 Structure follows tests/db/test_session_consistency.py: a real in-memory connection behind
 the helper wrapper, the schema derived from the canonical DDL SSOT with vec0 replaced by

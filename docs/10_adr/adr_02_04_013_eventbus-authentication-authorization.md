@@ -237,7 +237,7 @@ Not applicable — a rejected request MUST be reported as rejected, not silently
 
 ## Data Ownership and Persistence
 
-There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. The audit record (JSON lines, per-call) remains the relevant persisted artifact and is covered by INV-05's requirement for no secret logging.
+There is no persistent authorization database: this ADR governs a control-flow and validation boundary, not persisted state. `config/eventbus.toml` is the baseline system of record. The EventBus authorization subsystem owns the effective `AuthzGeneration` in process memory. Runtime overrides are not persisted and are discarded on expiry or restart; restart reconstruction uses only the baseline configuration. Audit records are evidence, not a reconstruction source; the full lifecycle is described in `Restart semantics`. In the current implementation each audit record is one structured JSON line emitted per call through the EventBus process logger (`scripts/eventbus/audit.py`); it is an operational log record, not EventBus data (ADR-006 INV-18), and INV-05's requirement for no secret logging covers it. The Audit Writer boundary of ADR-018 is not implemented and does not change how these records are produced.
 
 ## Verification
 

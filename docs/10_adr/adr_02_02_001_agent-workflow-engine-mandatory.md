@@ -11,6 +11,7 @@ related:
   - agent_03_03_turn-processing-flow-workflow-engine.md
   - agent_10_04_operations-and-observability-validation-and-troubleshooting.md
   - adr_02_01_004_platform-environment-failure-handling-policy.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
   - governance_01_documentation-policy.md
 ---
 
@@ -221,6 +222,7 @@ An approval stage placed after the `execute` stage cannot prevent anything: when
 - `Orchestrator` construction raises when the workflow definition fails to load, so no fallback mode exists; turns are routed only through the `WorkflowEngine` built from that definition (Explicit in code — `scripts/agent/orchestrator.py`; verified by `tests/agent/test_orchestrator.py::TestWorkflowLoadFailureIsFatal`).
 - The workflow has no approval stage and `workflow.sqlite` has no `approvals` table. A task is complete only after its `verify` stage runs (Explicit in code — `scripts/db/schema_sql.py` workflow schema DDL).
 - The `tool_approval` audit event is written only inside a workflow context, which guarantees INV-11's workflow linkage (Explicit in code — `scripts/agent/tool_audit.py`).
+- "The audit log" in Decision Detail 10 and INV-11 is the current audit logging path. ADR-018 (`Accepted`, not implemented) defines a future Audit Writer boundary for audit evidence; until it is implemented it does not change where these events are written, and the content rule of INV-11 stays as stated here.
 - Invariant IDs are not contiguous: `INV-04`, `INV-09`, and `INV-12` are absent from the list. The present IDs are stable and referenced by the invariant verification matrix in `adr_01_index.md`; do not renumber them.
 
 See Implementation References for the file/symbol list.
@@ -260,6 +262,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Approval Date**: Not recorded (individual approval dates are not recorded for a task-level approval decision)
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-14; individual reviewer names are not recorded.
+- **Current Decision Approval (amendment, 2026-12-04)**: Adding ADR-018 (Audit Writer Process Boundary) to this ADR's Related ADRs and front matter `related`, together with the matching ADR authority model edge, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. No decision text of this ADR changes.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
@@ -267,6 +270,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 - ADR-004: Failure Handling Policy Across Environments
 - ADR-014: Responsibility Boundaries of the Agent Control Plane
+- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, not implemented)
 
 ## Implementation References
 

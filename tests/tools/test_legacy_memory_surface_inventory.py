@@ -6,7 +6,7 @@ implemented: the Session DDL keeps the `semantic` memory type and the `pinned` c
 `scripts/agent/memory/` keeps the JSONL store and pin operations, `config/agent.toml`
 keeps `memory_jsonl_dir`, `memory_retention_days`, and `memory_max_pinned`, and the
 `/memory` command is still registered. ADR-008 Decision Detail #27
-(docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md:143) blocks the destructive
+(docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:143) blocks the destructive
 removal, so this fence makes a partial or silent removal fail CI instead of passing it.
 Retention and shape questions stay open in `SHARED-003`, `SHARED-004`, and `SHARED-005`
 (docs/00_governance/governance_03_issue-and-uncertainty-management.md). Delete this file

@@ -92,7 +92,7 @@ Boundary examples with `earliest_available_seq = 100`:
 
 Consequently the event at exactly the floor can be reached through `/subscribe` but not through `/replay`, whose smallest accepted cursor is the floor itself. A literal `since_seq=0` is accepted on `/replay` only while the floor is `0`; on `/subscribe` it starts at `seq` 1 (unless a resume position or `Last-Event-ID` applies) and is accepted only while the floor is at most 1.
 
-Open item: ADR-006 describes `since_seq=0` on `/replay` as the earliest retained event, which differs from the `/replay` behavior above once the floor is above `0`. The behavior above is what the route does today; it is not a confirmed contract, and which side changes is an unresolved design and implementation decision.
+The `/replay` behavior above is the approved contract (ADR-006, Replay Contract): once the floor is above `0`, `since_seq=0` is expired.
 
 A 410 is a retention condition, not a parameter error, so it is not part of the HTTP 422 cases above. The check runs before any fetch, count, delivery, or offset write, so a rejected request has no side effect and the whole response body is exactly `{"error": "replay_position_expired", "requested_seq": <n>, "earliest_available_seq": <floor>}`. Neither route advances a consumer offset to the floor. A consumer whose position is below the floor must re-establish it from the reported `earliest_available_seq`. A position above the current maximum `seq` on `/subscribe` through `Last-Event-ID` is HTTP 412, not 410.
 

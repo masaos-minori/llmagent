@@ -13,7 +13,7 @@ related:
   - agent_03_01_turn-processing-flow-overview.md
   - agent_03_03_turn-processing-flow-workflow-engine.md
   - agent_09_01_data-layer-session-db.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
   - db_01_architecture_and_schema-overview-and-config.md
   - db_02_architecture_and_schema-schema-reference.md
   - db_06_api_and_operations-maintenance-and-rotation.md
@@ -35,7 +35,7 @@ To document the Agent layer's persistence access boundaries: which store each Ag
 
 ## Agent-facing persistence domains
 
-The Agent runtime directly or indirectly participates in four persistence domains: Session, RAG, Workflow, and Event Bus. The scoped term `platform database` names the four databases that have path keys in the DB-layer configuration, as defined by [db_08](../41_db/db_08_active_databases.md); the full store inventory, including the stores outside these four domains, and the separation rationale are owned by that document, [db_01](../41_db/db_01_architecture_and_schema-overview-and-config.md), and [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md). Event Bus is out of scope for this document.
+The Agent runtime directly or indirectly participates in four persistence domains: Session, RAG, Workflow, and Event Bus. The scoped term `platform database` names the four databases that have path keys in the DB-layer configuration, as defined by [db_08](../41_db/db_08_active_databases.md); the full store inventory, including the stores outside these four domains, and the separation rationale are owned by that document, [db_01](../41_db/db_01_architecture_and_schema-overview-and-config.md), and [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md). Event Bus is out of scope for this document.
 
 ## Direct and indirect access paths
 
@@ -82,7 +82,7 @@ Once an `audit.sqlite` domain is approved, this document may describe only the A
 ## Canonical DB documentation references
 
 - Store inventory and the scoped count vocabulary: [db_08](../41_db/db_08_active_databases.md)
-- Separation rationale, `DbConfig`, and connection behavior: [db_01](../41_db/db_01_architecture_and_schema-overview-and-config.md) and [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md)
+- Separation rationale, `DbConfig`, and connection behavior: [db_01](../41_db/db_01_architecture_and_schema-overview-and-config.md) and [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md)
 - Schema and table detail: [db_02](../41_db/db_02_architecture_and_schema-schema-reference.md)
 - Archive-and-recreate and corruption recovery: [db_07](../41_db/db_07_api_and_operations-recovery-and-reference.md)
 - Configuration keys, backup, and rotation: [db_08](../41_db/db_08_active_databases.md) and [db_06](../41_db/db_06_api_and_operations-maintenance-and-rotation.md)

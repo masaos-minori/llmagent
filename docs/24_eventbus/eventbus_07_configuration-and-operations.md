@@ -40,12 +40,12 @@ related:
   - eventbus_05_dlq_offsets_and_delivery_semantics.md
   - eventbus_10_health_endpoint.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
 ---
 
 # EventBus: Configuration and Operations
 
-This document is the operator view of EventBus configuration and operation. The decisions behind it are owned by the ADRs: persistence, retention, and the loopback bind by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md), authentication and authorization by [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md), and database recovery separation by [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md). This document does not redefine them.
+This document is the operator view of EventBus configuration and operation. The decisions behind it are owned by the ADRs: persistence, retention, and the loopback bind by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md), authentication and authorization by [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md), and database recovery separation by [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md). This document does not redefine them.
 
 ## Configuration
 

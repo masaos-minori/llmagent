@@ -16,7 +16,7 @@ related:
   - governance_03_issue-and-uncertainty-management.md
   - adr_02_01_004_platform-environment-failure-handling-policy.md
   - adr_02_04_013_eventbus-authentication-authorization.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
   - governance_01_documentation-policy.md
 ---
 
@@ -37,7 +37,7 @@ Accepted
 
 ## Summary
 
-Canonicalizes SQLite (`eventbus.sqlite`) as the sole persistent store and system of record of Events and SSE as the Live delivery channel, with At-Least-Once Delivery (duplicates tolerated, losses not, except under the ADR-008 schema-mismatch rule), offset monotonicity, Consumer ID conflict detection, state-aware bounded retention, and explicit replay expiration (see Decision).
+Canonicalizes SQLite (`eventbus.sqlite`) as the sole persistent store and system of record of Events and SSE as the Live delivery channel, with At-Least-Once Delivery (duplicates tolerated, losses not, when the Consumer starts from a start position it selected itself; Events not carried over under the ADR-008 schema-mismatch rule are outside the guarantee), offset monotonicity, Consumer ID conflict detection, state-aware bounded retention, and explicit replay expiration (see Decision).
 
 ## Context
 
@@ -55,7 +55,7 @@ The EventBus has one system of record, `eventbus.sqlite`, plus derived DLQ artif
 
 ## Assumptions
 
-- Single host; the EventBus owns `eventbus.sqlite` among the six per-process SQLite databases defined by ADR-008
+- Single host; the EventBus owns `eventbus.sqlite` among the seven SQLite stores defined by ADR-008
 - Limited concurrency
 - Privileges are enforced at the EventBus HTTP authentication layer defined by ADR-013, not within SQLite
 - No external dependencies (SQLite is local)
@@ -94,8 +94,8 @@ The EventBus has one system of record, `eventbus.sqlite`, plus derived DLQ artif
 ### Replay Contract
 
 - **`/replay` is Operator-only.** Only a caller holding the `Operator` role may read through `/replay` (`scripts/eventbus/replay_route.py`). It reads any `seq` range and advances no Consumer offset: a replay is a read-only view, so repeated replays never move a stored position.
-- **`/subscribe` start position.** The start `seq` is `since_seq` when it is non-zero, then the Consumer's stored resume position, then the `Last-Event-ID` header (`scripts/eventbus/subscribe_route.py`). `since_seq=0` means unspecified, so a `consumer_id` with a stored offset resumes from that offset and cannot replay from the start through `/subscribe`; `since_seq` greater than zero overrides the stored position. Reading from the earliest retained Event uses `/replay` with `since_seq=0`.
-- **Retained history bounds.** `earliest_available_seq` is the lowest `seq` still retained and `latest_available_seq` is the highest. On `/replay`, `since_seq=0` means the earliest retained Event.
+- **`/subscribe` start position.** The start `seq` is `since_seq` when it is non-zero, then the Consumer's stored resume position, then the `Last-Event-ID` header (`scripts/eventbus/subscribe_route.py`). `since_seq=0` means unspecified, so a `consumer_id` with a stored offset resumes from that offset and cannot replay from the start through `/subscribe`; `since_seq` greater than zero overrides the stored position. While no Event has been purged, reading from the start uses `/replay` with `since_seq=0`.
+- **Retained history bounds.** `earliest_available_seq` is the lowest `seq` still retained and `latest_available_seq` is the highest. `/replay` takes `since_seq` as an exclusive cursor and rejects a request whose `since_seq` is below `earliest_available_seq`; before the first purge `earliest_available_seq` is zero, so `since_seq=0` reads from the beginning, and once a purge has moved it above zero, `since_seq=0` is expired.
 - **Expired position.** A `/replay` request or a `/subscribe` resume whose start position is before `earliest_available_seq` fails with HTTP 410 and the error code `replay_position_expired`. The EventBus never advances a Consumer offset silently to the retention floor.
 - **Open decision.** Whether `/subscribe` should support replay from the start for a Consumer with a stored offset is not decided; this ADR records the current behavior and `/replay` as the alternative.
 
@@ -352,12 +352,12 @@ Not applicable. No open decision, gap, or pending approval is recorded as a devi
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner) covers the current decision (2026-10-15).
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-11-09, including the keep decision and the producer/consumer model stated as not yet defined; individual reviewer names are not recorded.
-- **Current Decision Approval (pending)**: The addition of the `dlq_outbox` durable promotion record to the Scope and Data Ownership is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-006. No approval is recorded here.
-- **Current Decision Approval (pending)**: The Replay Contract (`/replay` Operator-only and offset-preserving; `/subscribe` start position order) is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-007. No approval is recorded here.
-- **Current Decision Approval (pending)**: The INV-13 wording (`>= max_retry`), the re-mapping of the INV-04, INV-06, and INV-07 verification rows, and the requeue error text are decision-text changes awaiting maintainer approval; the approver, date, and scope are not recorded, and they are tracked by AAL-008. No approval is recorded here.
-- **Current Decision Approval (pending)**: Adding ADR-008 to the front matter `related` and Related ADRs and stating in INV-15 that ADR-006 owns the loopback-binding decision (ADR-013 layers authentication on top) is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-009. No approval is recorded here.
-- **Current Decision Approval (pending)**: Stating the no-loss claims (Decision Detail 9, INV-07, and the Rationale and Consequences statements) as holding under the ADR-008 schema-mismatch rule is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-029. No approval is recorded here.
-- **Current Decision Approval (pending)**: Stating the start position of the At-Least-Once delivery guarantee as a start position the Consumer itself selected (`since_seq` greater than zero or a `Last-Event-ID` header) in Decision Detail 9 and INV-07 is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-037. No approval is recorded here.
+- **Current Decision Approval (amendment, 2026-12-04)**: The addition of the `dlq_outbox` durable promotion record to the Scope and Data Ownership. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-006.
+- **Current Decision Approval (amendment, 2026-12-04)**: The Replay Contract (`/replay` Operator-only and offset-preserving; `/subscribe` start position order), with the `/replay` retained-history statement aligned to the implemented behavior: a `/replay` cursor below `earliest_available_seq` is expired, so `since_seq=0` is expired once a purge has moved the floor above zero, and no code change is made. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-007.
+- **Current Decision Approval (amendment, 2026-12-04)**: The INV-13 wording (`>= max_retry`), the re-mapping of the INV-04, INV-06, and INV-07 verification rows, and the requeue error text. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-008.
+- **Current Decision Approval (amendment, 2026-12-04)**: Adding ADR-008 to the front matter `related` and Related ADRs and stating in INV-15 that ADR-006 owns the loopback-binding decision (ADR-013 layers authentication on top). Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-009.
+- **Current Decision Approval (amendment, 2026-12-04)**: Stating the no-loss claims (Decision Detail 9, INV-07, and the Rationale and Consequences statements) as holding under the ADR-008 schema-mismatch rule. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-029.
+- **Current Decision Approval (amendment, 2026-12-04)**: Stating the start position of the At-Least-Once delivery guarantee as a start position the Consumer itself selected (`since_seq` greater than zero or a `Last-Event-ID` header) in Decision Detail 9 and INV-07; and stating the ADR-008 store count as seven stores in Assumptions and Related ADRs. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-037.
 - **Current Decision Approval**: Task-level approval decision by the repository owner acting as `@lead`, given in the task `memo-issue.md` (Part 1, AAL-040), covers Decision Details 15 to 17 and INV-17, INV-18, INV-21: `eventbus.sqlite` is the sole EventBus system of record; publish success is determined by the SQLite transaction commit; broker notification is a best-effort side effect after the commit; the EventBus does not create `events.jsonl`; structured security audit records are not EventBus replicas, backups, replay sources, or recovery sources; Deadletter JSON files are derived artifacts reconstructable from SQLite. No approval date is recorded because the task context gives none; individual reviewer names are not recorded.
 - **Current Decision Approval**: Task-level approval decision by the repository owner acting as `@lead`, given in the task `memo-issue.md` (Part 1, first approval unit split from AAL-041), covers the retention and replay principles: Event age alone never authorizes deletion; incomplete DLQ work, `pending` or `failed` outbox state, a legal hold, and required requeue lineage block purge; Events and dependent state are deleted as one referentially consistent purge unit; a replay or subscribe before the retention floor returns HTTP 410 with `replay_position_expired`; Consumer offsets are never silently advanced; a critical disk shortage or a retention-invariant failure makes readiness false. No approval date is recorded because the task context gives none; individual reviewer names are not recorded.
 - **Current Decision Approval**: Task-level approval decision by the repository owner acting as approver, given 2026-11-29, covers the persistent retention-participant registry (Decision Detail 18), the participant acknowledgement and decommission clause of Decision Detail 19 and INV-19, and the dedicated-task and capacity-signal-list wording of Decision Detail 20 and INV-22: the registry table shape, registration at the first successful ACK, the ADMIN decommission procedure, ownership, the legal-hold flag, and requeue lineage judged from the `dlq_at` and `dlq_outbox` status columns. Was AAL-042; individual reviewer names are not recorded.
@@ -368,7 +368,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 
 - ADR-002: Per-Process Configuration Ownership and Config Isolation
 - ADR-004: Failure Handling Policy Across Environments
-- ADR-008: Separation and Lifecycle Policy for Six SQLite Stores
+- ADR-008: Separation and Lifecycle Policy for Seven SQLite Stores
 - ADR-013: EventBus Authentication and Authorization
 
 ## Implementation References

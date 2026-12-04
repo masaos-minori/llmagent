@@ -13,7 +13,7 @@ related:
   - db_08_active_databases.md
   - db_07_api_and_operations-recovery-and-reference.md
   - db_03_architecture_and_schema-migration-and-scaling.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
   - adr_01_index.md
   - adr_02_01_018_platform-audit-writer-process-boundary.md
   - governance_03_issue-and-uncertainty-management.md

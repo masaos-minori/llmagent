@@ -164,7 +164,7 @@ Because the indexes can be rebuilt even if FTS5 or the Vector Engine is replaced
 
 - INV-01: Canonical data is not updated from derived indexes.
 - INV-02: When a document is deleted, rows are deleted in the order `chunks_vec` → `documents`.
-- INV-03: Normal FTS5 synchronization and manual rebuilds use the same generation rule.
+- INV-03: Normal FTS5 synchronization and manual rebuilds use the same generation rule, the text-selection rule owned by ADR-009 (INV-03, INV-07).
 - INV-04: Consistency checks detect differences using `chunks` as the reference.
 - INV-05: The ingestion path and the MCP deletion path use the same deletion order (`chunks_vec` before `documents`).
 
@@ -285,6 +285,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval (pending)**: Approver not recorded; date not recorded; scope: the Decision 10 remediation for `orphan_vec_count > 0`, the Decision 11 shared-helper sentence, and the startup-check bullet reword under Fail-Open or Degraded Conditions. Pending maintainer approval, tracked by AAL-004; no approval or reviewer name is recorded here.
 - **Current Decision Approval (pending)**: Rewriting Decision 8 and the `RagMaintenanceService.rebuild_fts()` Implementation Note to reference ADR-009 (INV-03, INV-07) instead of restating the text-selection expression is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-005. No approval is recorded here.
 - **Current Decision Approval (pending)**: Moving the startup classification of the consistency check results from the RAG guide to ADR-004 in Fail-Open or Degraded Conditions awaits maintainer approval; it is tracked by AAL-020.
+- **Current Decision Approval (amendment, 2026-12-04)**: Referencing the ADR-009 text-selection invariants (INV-03, INV-07) from INV-03. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

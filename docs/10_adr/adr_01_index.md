@@ -14,7 +14,7 @@ related:
   - adr_02_06_005_rag-source-derived-index-relationships.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
   - adr_02_03_007_mcp-http-adoption-and-stdio-non-support.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
   - adr_02_06_009_rag-fts5-text-separation.md
   - adr_02_06_010_rag-fallback.md
   - adr_02_03_012_mcp-git-server-side-write-enforcement.md
@@ -51,7 +51,7 @@ This index records no deviations of its own. Open deviations are recorded in the
 | ADR-005 | Relationship Between RAG Canonical Data and Derived Indexes | Accepted | 06 rag | `10_adr/adr_02_06_005_rag-source-derived-index-relationships.md` |
 | ADR-006 | EventBus SQLite Persistence and SSE Delivery | Accepted | 04 eventbus | `10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` |
 | ADR-007 | Adoption of HTTP MCP and Non-Support of stdio | Accepted | 03 mcp | `10_adr/adr_02_03_007_mcp-http-adoption-and-stdio-non-support.md` |
-| ADR-008 | Separation and Lifecycle Policy for Seven SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_008_db-six-sqlite-store-separation.md` |
+| ADR-008 | Separation and Lifecycle Policy for Seven SQLite Stores | Accepted | 05 db | `10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` |
 | ADR-009 | Separating RAG FTS5 Search Text from LLM Presentation Text | Accepted | 06 rag | `10_adr/adr_02_06_009_rag-fts5-text-separation.md` |
 | ADR-010 | In-Process Fallback When External RAG Execution Fails | Withdrawn | 06 rag | `10_adr/adr_02_06_010_rag-fallback.md` |
 | ADR-012 | Git MCP Server-Side Write Enforcement | Accepted | 03 mcp | `10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md` |
@@ -67,14 +67,16 @@ The number ADR-011 is unassigned: no ADR file carries it, and it is not referenc
 ## ADR Dependency Graph
 
 `A → B` names a model edge from ADR-A to ADR-B. Normative edges point from the dependent ADR to the decision-owner ADR; `Reference` is informational and carries no direction claim. Normative references must appear as a model edge and in the citing ADR's front matter `related` list; model-only `Reference` edges are permitted (ADR-016 Decision 7).
+
 This graph is generated from `config/adr_authority.toml`; normative and informational edges both appear here.
-ADR-015 references no other ADR.
+
+ADR-015 references no other ADR. ADR-018 is registered in the model (maintainer approval of 2026-12-04; see ADR-018 Approval Record) and appears in the graphs below.
 
 <!-- AUTO-GENERATED: generate_adr_authority.py adr-reference-graph -->
 Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`. Do not hand-edit between the guard comments; run `python tools/generate_adr_authority.py` to refresh.
 
 ```text
-ADR-001 → ADR-004, ADR-014
+ADR-001 → ADR-004, ADR-014, ADR-018
 ADR-002 → ADR-001, ADR-004
 ADR-003 → ADR-001, ADR-002, ADR-004
 ADR-004 → ADR-001, ADR-002, ADR-003, ADR-006, ADR-008
@@ -83,11 +85,12 @@ ADR-006 → ADR-002, ADR-004, ADR-008, ADR-013
 ADR-007 → ADR-002, ADR-004, ADR-017
 ADR-008 → ADR-002, ADR-004, ADR-005, ADR-006, ADR-013
 ADR-009 → ADR-002, ADR-004, ADR-005
-ADR-012 → ADR-007
+ADR-012 → ADR-007, ADR-018
 ADR-013 → ADR-002, ADR-006
 ADR-014 → ADR-001, ADR-002, ADR-003, ADR-004
 ADR-016 → ADR-015
 ADR-017 → ADR-007
+ADR-018 → ADR-004, ADR-008, ADR-016
 ```
 <!-- END AUTO-GENERATED -->
 
@@ -120,11 +123,12 @@ ADR-017 --Specializes--> ADR-007
 | `agent.tool-approval` | ADR-003 | ADR-001 — workflow-level approval gate mandatoriness only; tool-level approval semantics stay under ADR-003; ADR-012 — Git MCP server-side write enforcement only; client-side approval stays under ADR-003 |
 | `agent.tool-routing` | ADR-003 | ADR-004 — failure classification only |
 | `agent.workflow-control` | ADR-001 | ADR-004 — failure classification of missing or invalid workflows only |
+| `audit.writer-process-boundary` | ADR-018 | ADR-004 — fail-closed boundary and component-mandatoriness criteria only; ADR-008 — separation, lifecycle, and recovery classification of audit.sqlite as one of the separated SQLite stores |
 | `db.recovery-separation` | ADR-008 | ADR-006 — EventBus retention, replay-floor, and DLQ state semantics within eventbus.sqlite |
 | `docs.reference-generation` | ADR-015 | — |
 | `eventbus.authorization` | ADR-013 | ADR-006 — persistence and SSE delivery contract |
 | `eventbus.network-binding` | ADR-006 | ADR-013 — authentication layered on top of the loopback binding |
-| `eventbus.persistence` | ADR-006 | ADR-013 — authentication and authorization semantics only; ADR-008 — separation and lifecycle policy of eventbus.sqlite as one of six stores |
+| `eventbus.persistence` | ADR-006 | ADR-013 — authentication and authorization semantics only; ADR-008 — separation and lifecycle policy of eventbus.sqlite as one of the separated SQLite stores |
 | `mcp.authentication` | ADR-017 | — |
 | `mcp.technical-safety` | ADR-012 | ADR-007 — transport and health-check responsibilities |
 | `mcp.transport` | ADR-007 | — |

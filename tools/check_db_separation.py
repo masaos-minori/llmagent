@@ -26,7 +26,7 @@ Markdown-derived mdq store — stay physically and logically separated:
   6. Table-name overlap: no table name is created by two stores outside the
      `SHARED_TABLE_NAMES` allowlist (the legitimate rag/mdq shared-name pair).
 
-Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md).
+Rule: ADR-008 INV-01 to INV-05 and INV-08 (docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md).
 mcp_dedup is ADR-008's disposable store: registered here for ownership and path
 coverage without changing the four-DB contract.
 

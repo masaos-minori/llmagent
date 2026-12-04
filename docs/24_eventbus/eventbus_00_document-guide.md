@@ -72,7 +72,7 @@ Document-level canonical sources are defined in the [Canonical Source Registry](
 |---|---|
 | Persistence, `eventbus.sqlite` as the only system of record, publish success, DLQ state, retention, replay floor, loopback bind | [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md) |
 | Authentication and consumer authorization | [ADR-013](../10_adr/adr_02_04_013_eventbus-authentication-authorization.md) |
-| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) |
+| Database store separation and the recovery policy of the EventBus database | [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) |
 
 Structured security audit logs are separate operational logs, and dead-letter JSON files are derived artifacts reconstructable from SQLite (ADR-006).
 

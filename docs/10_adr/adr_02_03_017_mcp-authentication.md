@@ -44,14 +44,14 @@ ADR-007 Decision 9 requires a non-empty authentication token and a matching Bear
 ## Assumptions
 
 - Single-operator, loopback deployment; re-evaluate if a server is ever exposed beyond localhost (see Review Triggers).
-- Token values are supplied only through environment variables referenced from `config/agent.toml`; the repository never stores token values.
+- Token values are supplied only through environment variables referenced from `config/agent.toml` and from each server's own configuration file; the repository never stores token values.
 
 ## Decision
 
 ### Decision Details
 
-1. Each MCP server has exactly one dedicated environment variable, `MCP_<SERVER_KEY>_AUTH_TOKEN`, as its shared secret (for example `MCP_GIT_AUTH_TOKEN` for `git-mcp`).
-2. The same variable is resolved on both sides: the Agent reads it through the `${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}` reference in `config/agent.toml`, and each server module reads the same variable for its own middleware configuration. One value, two resolution points, no separate server-side secret.
+1. Each MCP server has exactly one dedicated environment variable for its tool API, `MCP_<SERVER_KEY>_AUTH_TOKEN`, as its shared secret (for example `MCP_GIT_AUTH_TOKEN` for `git-mcp`). A separate Agent-only control credential, `MCP_<SERVER_KEY>_CONTROL_TOKEN` (the `control_auth_token` field and the server `[control]` table), protects only the call-state control paths and is never accepted on a tool path; the Bearer contract below covers the tool token.
+2. The same variable is resolved on both sides: the Agent reads it through the `${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}` reference in `config/agent.toml`, and each server resolves the same variable through the `${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}` reference in its own configuration file for its middleware configuration. One value, two resolution points, no separate server-side secret for the tool API.
 3. An empty token fails closed on both sides. Server side: `require_auth_token()` raises `RuntimeError` naming only the server label and the variable, and the server does not start. Agent side: `scripts/agent/startup_validation.py` records a fatal `mcp_auth` finding naming every enabled server whose `auth_token` is empty, and Agent startup stops. A disabled server is exempt from the Agent-side check.
 4. The middleware is fail-closed: `attach_auth_middleware()` rejects every request with 401 when the configured token is empty, and no accept-all opt-out exists; no bypass mode is supported.
 5. Token changes take effect only on restart: the token is read once at server startup and once at Agent config resolution, so rotation requires restarting the Agent and every affected MCP server.
@@ -176,6 +176,7 @@ Not applicable
 - **Approval Date**: 2026-11-12 (date the maintainer statement was given)
 - **Approval Reference**: Reviewed and approved by the repository owner through a task-level approval decision issued 2026-11-12 as part of the MCP audit and authentication documentation task (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard)
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text; individual reviewer names are not recorded.
+- **Current Decision Approval (amendment, 2026-12-04)**: Decision Details 1 and 2 and the Assumptions line state that the Agent-only control credential is a separate variable outside the tool-token contract and that each side resolves the shared tool variable through the reference in its own configuration file; INV-05 is unchanged. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision of 2026-11-12 defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names was created.
 

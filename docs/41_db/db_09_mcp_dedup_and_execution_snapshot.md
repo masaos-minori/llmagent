@@ -16,7 +16,7 @@ related:
   - db_02_architecture_and_schema-schema-reference.md
   - db_03_architecture_and_schema-migration-and-scaling.md
   - db_08_active_databases.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
   - mcp_03_03_transport-and-health.md
   - agent_04_03_state-and-persistence-platform-databases.md
 ---
@@ -37,9 +37,9 @@ The SQLite-store inventory and its per-store attributes are maintained by
 
 ## Purpose and ownership
 
-- `mcp_dedup.sqlite` is one of the six SQLite stores: a store outside the four platform
+- `mcp_dedup.sqlite` is one of the seven SQLite stores: a store outside the four platform
   databases in the scope [db_08](db_08_active_databases.md) defines.
-  [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) separates stores by
+  [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) separates stores by
   owner: this file is owned by the shared MCP dispatcher layer
   (`scripts/shared/mcp_dedup.py`, `DedupStore`) and is never opened by the agent, the RAG
   pipeline, or the MDQ index. The dispatcher never writes into `mdq.sqlite` or `rag.sqlite`.

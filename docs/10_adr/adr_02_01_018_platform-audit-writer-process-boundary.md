@@ -10,6 +10,9 @@ tags:
   - fail-closed
 related:
   - db_10_audit_store.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
+  - adr_02_01_004_platform-environment-failure-handling-policy.md
+  - adr_02_07_016_adr-authority-model.md
   - governance_01_documentation-policy.md
   - governance_03_issue-and-uncertainty-management.md
 ---
@@ -181,7 +184,8 @@ consistent: an audit-required operation is denied when its evidence cannot be wr
 - **Advantages:** The relationship to ADR-008 would be machine-checkable.
 - **Disadvantages:** The model file is not part of this change set.
 - **Reason for Rejection:** Deferred by the owner (2026-12-02) as later work; the front matter names
-  no other ADR body until the model row is added.
+  no other ADR body until the model row is added. Superseded: the model row was added by the maintainer
+  approval of 2026-12-04 (see Approval Record).
 
 ## Consequences
 
@@ -300,12 +304,13 @@ See Implementation References for the current file/symbol list.
 - **Approval Date**: 2026-12-03 (date the maintainer statement was given)
 - **Approval Reference**: Maintainer statement, session of 2026-12-03 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard)
 - **Current Decision Approval (2026-12-03)**: The decision set recorded above (single write owner, IPC contract, kernel-supplied caller identity, permission convention plus the enforced no-SQL API, fail-closed availability, and logging separation). Same approver and reference. Was AAL-043.
+- **Current Decision Approval (amendment, 2026-12-04)**: Registering this ADR in the ADR authority model (primary authority for the decision target `audit.writer-process-boundary`, with ADR-004 and ADR-008 as limited supplemental authorities and Reference edges to ADR-004, ADR-008 and ADR-016), together with the matching front matter `related` entries and the Related ADRs update, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. The decisions recorded above do not change.
 
 ## Related ADRs
 
 - ADR-008: store separation, recovery policy, and the `audit.sqlite` recovery row
 - ADR-004: fail-closed boundary and component-mandatoriness criteria
-- ADR-016: the authority model that this ADR is not yet registered in
+- ADR-016: the authority model in which this ADR is registered (decision target `audit.writer-process-boundary`)
 
 ## Implementation References
 

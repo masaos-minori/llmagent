@@ -17,12 +17,12 @@ related:
   - governance_03_issue-and-uncertainty-management.md
   - eventbus_11_replay_endpoint.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
-  - adr_02_05_008_db-six-sqlite-store-separation.md
+  - adr_02_05_008_db-seven-sqlite-store-separation.md
 ---
 
 # EventBus: Persistence, Schema, and Replay
 
-The persistence decisions (single system of record, publish success is the SQLite commit, no `events.jsonl`, retention and replay-floor rules) are owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md). EventBus DB recovery separation is owned by [ADR-008](../10_adr/adr_02_05_008_db-six-sqlite-store-separation.md). This document describes the current table roles and the operating constraints that follow from them.
+The persistence decisions (single system of record, publish success is the SQLite commit, no `events.jsonl`, retention and replay-floor rules) are owned by [ADR-006](../10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md). EventBus DB recovery separation is owned by [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md). This document describes the current table roles and the operating constraints that follow from them.
 
 ## SQLite Database
 

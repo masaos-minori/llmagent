@@ -10,6 +10,7 @@ related:
   - security_02_high-risk-tool-common-policy.md
   - mcp_05_03_fail-open-fail-closed-and-risk-tiers.md
   - adr_02_03_007_mcp-http-adoption-and-stdio-non-support.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
   - governance_03_issue-and-uncertainty-management.md
   - governance_01_documentation-policy.md
 ---
@@ -155,7 +156,7 @@ Not applicable — a rejected write MUST be reported as rejected, not silently d
 
 ## Data Ownership and Persistence
 
-Not applicable in the DB sense — this ADR governs a control-flow/validation boundary, not persisted state. The audit record (JSON lines, per-call) is the relevant persisted artifact and is governed by Decision Details #7 and #10.
+Not applicable in the DB sense — this ADR governs a control-flow/validation boundary, not persisted state. The audit record is the relevant persisted artifact, and Decision Details #7 and #10 govern its content (repository identity and the pre- and post-condition snapshots). In the current implementation each call produces one JSON-lines record through the shared MCP audit helper (`scripts/mcp_servers/audit.py`). Where audit evidence is stored beyond that is owned by ADR-018, which is `Accepted` but not implemented; it does not change the content rules of this ADR.
 
 ## Verification
 
@@ -202,12 +203,14 @@ Not applicable.
 - **Current Decision Approval (pending)**: Defining the documented safe exception (`dry_run`) and the Detached HEAD policy in Decision Detail #5 is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-014. No approval is recorded here.
 - **Current Decision Approval (pending)**: Defining Stages 1 to 3 (repository path validation, write guard, authorization) in Decision Detail #9 is a decision-text change awaiting maintainer approval; the approver, date, and scope are not recorded, and it is tracked by AAL-015. No approval is recorded here.
 - **Current Decision Approval**: Extending INV-03 so that its protected-branch rule covers `git_add` and `git_commit` on the branch they change — the current HEAD — is a decision recorded as a task-level approval decision (repository owner) given on 2026-11-30 as part of the documented task `adrr018_mcp005-head-protection-scope`. No individual reviewer name or approval date is recorded.
+- **Current Decision Approval (amendment, 2026-12-04)**: Adding ADR-018 (Audit Writer Process Boundary) to this ADR's Related ADRs and front matter `related`, together with the matching ADR authority model edge, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. No decision text of this ADR changes.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
 ## Related ADRs
 
 - ADR-007: Adoption of HTTP MCP and Non-Support of stdio
+- ADR-018: Audit Writer Process Boundary (audit evidence storage; `Accepted`, not implemented)
 
 ## Implementation References
 

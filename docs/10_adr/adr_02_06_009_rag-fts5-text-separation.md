@@ -104,7 +104,7 @@ Presenting normalized text to the LLM loses meaning and reduces its comprehensio
 
 ### 3. Third Reason for Adoption — Data Integrity
 
-Keeping `content` as a separate, never-replaced field guarantees that every stored chunk carries its original text (INV-05, INV-06). A file whose normalization fails is skipped as a whole rather than indexed with altered or partial text, so a stored chunk is never a lossy copy and `content` is always a reliable source of information.
+Keeping `content` as a separate, never-replaced field guarantees that every stored chunk carries its original text (INV-05, INV-06). A file whose normalization fails is left out of indexing as a whole (and counted as failed) rather than indexed with altered or partial text, so a stored chunk is never a lossy copy and `content` is always a reliable source of information.
 
 ## Alternatives Considered
 
@@ -129,13 +129,20 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 - **Reason for Rejection:** Rejected to prioritize Search Quality and enable search in all languages.
 - **Reconsideration Conditions:** English/code search is no longer needed; normalization becomes mandatory
 
+### Alternative D: Store the stopword-stripped projection as `content` for English (Shape A)
+
+- **Advantages:** FTS5 would index the stripped text directly
+- **Disadvantages:** `content` would no longer be the original text, which requires amending INV-04; no FTS quality measurement favors keeping the projection
+- **Reason for Rejection:** Rejected to keep `content` the original readable text and to follow INV-04 without an exception.
+- **Reconsideration Conditions:** An FTS quality measurement favors the stripped projection
+
 ## Consequences
 
 ### Positive Consequences
 
 - Japanese search accuracy improves
 - The quality of context presented to the LLM improves
-- A stored chunk never loses its original text to normalization (INV-05, INV-08); a file whose normalization fails is skipped and must be re-chunked after the cause is fixed
+- A stored chunk never loses its original text to normalization (INV-05, INV-08); a file whose normalization fails is left out and counted as failed, and must be re-chunked after the cause is fixed
 
 ### Negative Consequences
 
@@ -173,11 +180,9 @@ INV-09 is not used.
 - **Decision.** For English, `chunks.normalized_content` is `NULL` and `chunks.content`
   is the original crawled text region (every word retained, including stopwords).
   English therefore follows INV-04 exactly; no exception is made.
-- **Basis.** Resolved by the owner on 2026-11-19: INV-04 already dictates
-  `NULL` for English, so this restores the documented invariant without an exception.
-  Shape A — storing the stopword-stripped projection as `content` so FTS5 indexes the
-  stripped text — was considered and rejected because no FTS quality measurement favors
-  keeping the projection and it would require amending INV-04.
+- **Basis.** INV-04 already dictates `NULL` for English, so Shape B follows the documented
+  invariant without an exception. The rejected alternative (Shape A) is recorded in
+  Alternative D.
 - **Tradeoff.** Under Shape B, FTS5 indexes the original `content` via
   `COALESCE(normalized_content, content)` (INV-03); search-time tokenization no longer
   drops stopwords, which may change English BM25 ranking but preserves the
@@ -187,7 +192,7 @@ INV-09 is not used.
 
 ### Failure Conditions
 
-- When Japanese normalization fails (`TokenizationError`), chunking of that source file stops and no chunk is written for it; the failure is logged, the remaining source files are still processed, and chunks already stored for that file are left unchanged. This is a file-level skip, not a Fail-Fast abort of the ingestion run (Explicit in code — `scripts/rag/ingestion/chunk_japanese.py` `_normalize_ja_sentence()`, `scripts/rag/ingestion/chunk_splitter.py` `ChunkSplitter.process_all()`)
+- When Japanese normalization fails (`TokenizationError`), chunking of that source file stops and no chunk is written for it; the failure is logged, the remaining source files are still processed, and chunks already stored for that file are left unchanged. The file is counted in `ChunkRunResult.failed`, not in `skipped`; this is a file-level failure that does not abort the run, not a Fail-Fast abort of the ingestion run (Explicit in code — `scripts/rag/ingestion/chunk_japanese.py` `_normalize_ja_sentence()`, `scripts/rag/ingestion/chunk_splitter.py` `ChunkSplitter.process_all()`)
 - When an FTS Trigger fails, the statement on `chunks` that fired it fails with it (SQLite trigger semantics)
 
 ### Fail-Open or Degraded Conditions
@@ -299,7 +304,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Approval Date**: Not recorded (individual approval dates are not recorded for a task-level approval decision)
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-08; individual reviewer names are not recorded.
-- **Current Decision Approval (pending)**: Approver not recorded; date not recorded; scope: folding INV-09 into INV-04 and the Failure Conditions relabel and normalization-failure and existing-chunk reword. Pending maintainer approval, tracked by AAL-012; no approval or reviewer name is recorded here.
+- **Current Decision Approval (amendment, 2026-12-04)**: Folding INV-09 into INV-04, the Failure Conditions relabel, and the normalization-failure and existing-chunk reword, stating that a file whose normalization fails is counted as failed (`ChunkRunResult.failed`) and not as skipped. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-012.
 - **Current Decision Approval (Shape B, English normalization)**: Approved as of 2026-11-19 under the task-level approval decision (repository owner). Scope: English `chunks.normalized_content` is `NULL` and `chunks.content` is the original crawled text (Shape B); records the rejected Shape-A tradeoff. Individual reviewer names are not recorded.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.

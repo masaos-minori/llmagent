@@ -121,7 +121,7 @@ class ResourceShutdownCoordinator:
     running when the settle window ends is recorded outcome_unknown, and the
     checkpoint is then recorded not_started rather than racing it (OD-02). The
     backup step still runs on that branch, so checkpoint-before-backup
-    (docs/10_adr/adr_02_05_008_db-six-sqlite-store-separation.md) is preserved.
+    (docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) is preserved.
 
     Among the settled tasks there is no defined order: the registry is an
     unordered set, so cancellation order is arbitrary. No artificial settlement
