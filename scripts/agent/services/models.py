@@ -189,7 +189,6 @@ class ContextStateView:
     token_estimate: int | None
     token_limit: int
     tokenize_configured: bool
-    mem_status: str
     git_branch: str | None
     git_commit: str | None
     breakdown: ContextBudget

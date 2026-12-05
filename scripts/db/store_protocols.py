@@ -6,7 +6,6 @@ Public storage-layer contracts for the RAG pipeline and session/memory layers.
 Protocol → SQLite implementation mapping (all in db/store_impl.py):
   VectorStore        → SQLiteVectorStore
   DocumentStore      → SQLiteDocumentStore
-  MemoryDeleteStore  → SQLiteMemoryDeleteStore
 
 Embedding helpers (used by implementations and callers):
   get_embedding_dims()     — return Qwen3 embedding dimension count (1024)
@@ -16,7 +15,6 @@ Embedding helpers (used by implementations and callers):
 Stable import surface: use db/store.py for all imports.
 """
 
-from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from db.models import DocumentRow
@@ -135,36 +133,4 @@ class DocumentStore(Protocol):
 
     def chunk_count(self) -> int:
         """Return the total number of chunks."""
-        ...
-
-
-# ── Memory deletion store ──────────────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class MemoryDeleteResult:
-    """Result of an atomic cross-table memory deletion operation.
-
-    `deleted_ids` is the authoritative record of the rows removed by the
-    delete transaction; a store that does not populate it reports an empty
-    tuple.
-    """
-
-    deleted: int
-    deleted_ids: tuple[str, ...] = ()
-
-
-@runtime_checkable
-class MemoryDeleteStore(Protocol):
-    """Atomic cross-table deletion for memories / memories_fts / memories_vec.
-
-    Implementation: SQLiteMemoryDeleteStore (db/store_impl.py)
-    """
-
-    def delete_memories_before(self, older_than_days: int) -> MemoryDeleteResult:
-        """Delete memories older than older_than_days; return deletion summary.
-
-        `MemoryDeleteResult.deleted_ids` is the authoritative record of the ids
-        removed by the delete transaction.
-        """
         ...

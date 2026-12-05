@@ -22,11 +22,10 @@ from db.helper import SQLiteHelper
 
 from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.fts_query import build_fts_query
-from agent.memory.mapper import _floats_to_blob, row_to_entry, row_to_event
+from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicHit
 from agent.memory.rrf import RRF_K, rrf_merge
 from agent.memory.scoring import score
-from agent.memory.types import MemoryEntry, MemoryQuery
 
 logger = logging.getLogger(__name__)
 
@@ -97,22 +96,22 @@ class FtsRetriever:
 
     def search(
         self,
-        query: MemoryQuery,
+        query: str,
+        limit: int = 10,
         project: str = "",
         repo: str = "",
         branch: str = "",
+        session_id: int | None = None,
     ) -> list[EpisodicHit]:
         """FTS5 BM25 search; returns [] on error or empty query."""
-        fts_query = build_fts_query(query.query)
+        fts_query = build_fts_query(query)
         if not fts_query or fts_query == '""':
             return []
 
-        sql, params = self._build_search_query(
-            fts_query, repo, branch, query.session_id
-        )
-        hits = self._fetch_hits(sql, tuple(params), query.query, project, repo, branch)
+        sql, params = self._build_search_query(fts_query, repo, branch, session_id)
+        hits = self._fetch_hits(sql, tuple(params), query, project, repo, branch)
         hits.sort(key=lambda h: h.score, reverse=True)
-        return hits[: query.limit]
+        return hits[:limit]
 
     def _build_search_query(
         self, fts_query: str, repo: str, branch: str, session_id: int | None
@@ -180,8 +179,8 @@ class VectorRetriever:
     ) -> list[EpisodicHit]:
         """KNN search on episodic_events_vec; raises OperationalError when the table is missing.
 
-        `memory_type` is accepted for the caller shape this row does not change; the canonical
-        event table has no such column, so the type is not applied as a filter here.
+        `memory_type` is accepted for the caller shape this row keeps; the canonical event table
+        has no such column, so the type is not applied as a filter here.
         """
         params, repo_filter, branch_filter, exclusion = _build_query_params(
             _floats_to_blob(embedding), limit, repo, branch, session_id
@@ -252,11 +251,13 @@ class HybridRetriever:
 
     def search(
         self,
-        query: MemoryQuery,
+        query: str,
+        limit: int = 10,
         embedding: list[float] | None = None,
         project: str = "",
         repo: str = "",
         branch: str = "",
+        session_id: int | None = None,
     ) -> list[EpisodicHit]:
         """Run FTS5 search (and optionally KNN) and return ranked EpisodicHit list.
 
@@ -264,7 +265,7 @@ class HybridRetriever:
         When embedding is supplied, merges FTS5 and KNN results via RRF.
         """
 
-        fts_hits = self._fts.search(query, project, repo, branch)
+        fts_hits = self._fts.search(query, limit, project, repo, branch, session_id)
         if embedding is None:
             logger.info("retrieval: fts_only (reason=embedding_disabled_or_none)")
             self.last_retrieval_mode = "fts_only"
@@ -272,13 +273,15 @@ class HybridRetriever:
             return fts_hits
 
         try:
+            # The retired search DTO carried the memory type; the canonical event table has no such
+            # column, so the parameter stays a value the caller cannot resolve to a canonical field.
             vec_hits = self._vec.knn_search(
                 embedding,
-                query.memory_type,
+                None,
                 self._fts.candidate_limit,
                 branch,
                 repo,
-                query.session_id,
+                session_id,
             )
         except sqlite3.OperationalError as e:
             logger.warning("Vector KNN failed, falling back to FTS-only: %s", e)
@@ -295,7 +298,7 @@ class HybridRetriever:
         self.last_retrieval_mode = "hybrid"
         merged = rrf_merge([fts_hits, vec_hits], k=self._rrf_k)
         # hit.score is set to the RRF score by rrf_merge; already sorted by rrf_merge.
-        return merged[: query.limit]
+        return merged[:limit]
 
     def knn_search(
         self,
@@ -307,34 +310,3 @@ class HybridRetriever:
     ) -> list[EpisodicHit]:
         """Delegate KNN search to VectorRetriever (used by the canonical ingestion path)."""
         return self._vec.knn_search(embedding, memory_type, limit, branch, repo)
-
-    def top_semantic(
-        self,
-        limit: int = 5,
-        min_importance: float = 0.0,
-        project: str = "",
-        repo: str = "",
-        branch: str = "",
-    ) -> list[MemoryEntry]:
-        """Return top semantic entries by importance + pin, no FTS needed.
-
-        Pinned entries bypass ``min_importance`` so they reach every session. This is the legacy
-        path: it reads the legacy entry table, so its permissive branch clause stays until the
-        amem008 cutover.
-        """
-        with SQLiteHelper("session", db_config=self._db_config).open(
-            row_factory=True
-        ) as db:
-            rows = db.fetchall(
-                """SELECT memory_id, memory_type, source_type, session_id, turn_id,
-                          project, repo, branch, content, summary, tags,
-                          importance, pinned, created_at, updated_at
-                   FROM memories
-                   WHERE memory_type = 'semantic'
-                   AND (importance >= ? OR pinned = 1)
-                   AND (? = '' OR branch = '' OR branch = ?)
-                   ORDER BY pinned DESC, importance DESC, created_at DESC
-                   LIMIT ?""",
-                (min_importance, branch, branch, limit),
-            )
-            return [row_to_entry(dict(r)) for r in rows]

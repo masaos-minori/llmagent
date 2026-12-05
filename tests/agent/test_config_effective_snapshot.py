@@ -1,7 +1,7 @@
 """Effective-configuration snapshot of the real ``config/agent.toml`` (agentcfg005 row 13).
 
 Pins the deployment contract for the registered configuration fields: the
-inventory measured at execution time is 29 explicit values equal to their code
+inventory measured at HEAD is 27 explicit values equal to their code
 defaults, 15 differing, and 15 registered fields absent from the file
 (``tool.disabled_tools``, ``approval.gitops_push_blocked``,
 ``approval.approval_medium_preview_fallback``, and the twelve ``capacity`` fields).
@@ -12,22 +12,21 @@ The five ``repository_context`` values are among the equal ones. An explicit val
 equals its code default must stay in the file (REQ-005), so the test fails if such a value
 is dropped. The precedence case proves an explicit value wins over the code default.
 
-The equal count is 29, not the 23 recorded before amem003 and amem005: the six fields those
-plans registered (``memory_max_events_per_session`` and the five
-``memory_episodic_retention_*`` fields) are explicit in the file and equal to their code
-defaults, and neither plan re-measured this contract, so the recorded count was stale on
-``origin/master`` before this change. The count here is a re-measurement, not an inference.
+The equal count is 27 at amem008 HEAD, not the 29 recorded before it: the two registered
+fields amem008 removed (``memory_retention_days`` and ``memory_max_pinned``) were explicit in
+the file and equal to their code defaults, so they left the equal group. The differing group (15)
+and the absent group (15) are unchanged. The count here is a re-measurement, not an inference.
 
 The twelve ``capacity`` fields are absent because no numeric threshold is approved yet
 (UNK-01, SHARED-006): the file carries the key names as a comment block only, so every
 capacity value resolves to ``None``.
 
 Inventory scope: the values registered in ``scripts/agent/services/config_field_registry.py``
-(56 entries after amem006 registered the twelve ``capacity`` fields, following the 44 after
-amem003 and amem005, the 38 after cliplc001 registered ``approval_medium_preview_fallback``,
-the removal of the two prompt entries by row 07, and the five ``repository_context`` fields
-registered by amem002). Counts were re-measured against the current source on 2026-12-04 and
-match the recorded contract.
+(57 entries at amem008 HEAD: amem006 registered the twelve ``capacity`` fields, following the 44
+after amem003 and amem005, the 38 after cliplc001 registered ``approval_medium_preview_fallback``,
+the removal of the two prompt entries by row 07, the five ``repository_context`` fields registered
+by amem002, and the two memory fields removed by amem008 rows 10-14). Counts were re-measured
+against the current source at amem008 HEAD and match the recorded contract.
 """
 
 from __future__ import annotations
@@ -43,7 +42,7 @@ from db.config import CapacityThresholds
 from shared.config_loader import ConfigLoader
 
 # Recorded inventory (contract, not the pre-change measurement).
-RECORDED_EQUAL_COUNT = 29
+RECORDED_EQUAL_COUNT = 27
 RECORDED_DIFFERING_COUNT = 15
 RECORDED_DIFFERING_FIELDS = frozenset(
     {

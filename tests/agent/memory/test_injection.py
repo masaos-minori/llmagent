@@ -1,9 +1,10 @@
 """tests/agent/memory/test_injection.py
 
-Contract tests for the Episodic Memory reduction stage in `agent/memory/injection.py`
+Contract tests for the memory reduction stage in `agent/memory/injection.py`
 (amem007 REQ-002, REQ-006 / AC-2): the stage trims lowest score first within the
-allowance, never reduces the semantic group, keeps the entry-count cap, and performs no
-trimming when no exact count is available.
+allowance, keeps the entry-count cap as the retrieval limit, and performs no trimming
+when no exact count is available. After amem008 the canonical event set is the stage's
+candidate set, so there is no semantic group to keep intact.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from collections.abc import Callable
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from agent.memory.enums import EventType, MemoryType
+from agent.memory.enums import EventType
 from agent.memory.exceptions import InjectionValidationError
 from agent.memory.injection import (
     InjectionPolicy,
@@ -67,12 +68,10 @@ def _snippet(text: str, score: float, source: str = "episodic") -> MemorySnippet
     return MemorySnippet(text=text, source=source, score=score)
 
 
-def _retriever(hits: dict[MemoryType, list[EpisodicHit]]) -> MagicMock:
-    """A retriever that returns the prepared hits for each memory type."""
+def _retriever(hits: list[EpisodicHit]) -> MagicMock:
+    """A retriever that returns the prepared hits for the canonical retrieval."""
     retriever = MagicMock()
-    retriever.search.side_effect = lambda query, embedding=None, **kwargs: hits[
-        query.memory_type
-    ]
+    retriever.search.side_effect = lambda query, embedding=None, **kwargs: hits
     return retriever
 
 
@@ -85,7 +84,7 @@ def _embed_client() -> MagicMock:
     return client
 
 
-def _service(hits: dict[MemoryType, list[EpisodicHit]]) -> MemoryInjectionService:
+def _service(hits: list[EpisodicHit]) -> MemoryInjectionService:
     return MemoryInjectionService(InjectionPolicy(), _retriever(hits), _embed_client())
 
 
@@ -153,89 +152,55 @@ class TestTrimToBudget:
 
 
 class TestStageAtTheCallSite:
-    """The stage runs on the Episodic group only, after the current session is excluded."""
+    """The stage runs on the canonical event set, after the current session is excluded."""
 
-    async def test_the_episodic_group_is_trimmed_by_score(self) -> None:
-        hits = {
-            MemoryType.SEMANTIC: [_hit("s1", "semantic note", 0.4)],
-            MemoryType.EPISODIC: [
-                _hit("e1", "episodic high", 0.9),
-                _hit("e2", "episodic low", 0.2),
-            ],
-        }
-        # The allowance holds exactly the highest-scoring episodic snippet.
+    async def test_the_canonical_set_is_trimmed_by_score(self) -> None:
+        hits = [
+            _hit("e1", "episodic high", 0.9),
+            _hit("e2", "episodic low", 0.2),
+        ]
+        # The allowance holds exactly the highest-scoring snippet.
         allowance = len(_labelled("episodic high"))
         snippets = await _service(hits).on_user_prompt(
             "question", 7, budget_allowance=allowance, exact_count=COUNT
         )
 
-        assert [snippet.text for snippet in snippets] == [
-            _labelled("semantic note"),
-            _labelled("episodic high"),
-        ]
-
-    async def test_the_semantic_group_is_not_a_candidate(self) -> None:
-        """The stage's category is Episodic Memory, so the semantic group stays intact."""
-        hits = {
-            MemoryType.SEMANTIC: [
-                _hit("s1", "semantic a", 0.4),
-                _hit("s2", "semantic b", 0.3),
-            ],
-            MemoryType.EPISODIC: [_hit("e1", "episodic", 0.9)],
-        }
-        snippets = await _service(hits).on_user_prompt(
-            "question",
-            7,
-            budget_allowance=len(_labelled("episodic")),
-            exact_count=COUNT,
-        )
-
-        semantic = [snippet for snippet in snippets if snippet.source == "semantic"]
-        episodic = [snippet for snippet in snippets if snippet.source == "episodic"]
-        assert len(semantic) == 2
-        assert len(episodic) == 1
+        assert [snippet.text for snippet in snippets] == [_labelled("episodic high")]
 
     async def test_scores_reach_the_snippets_the_stage_ranks_on(self) -> None:
-        hits = {
-            MemoryType.SEMANTIC: [],
-            MemoryType.EPISODIC: [_hit("e1", "episodic", 0.75)],
-        }
-        snippets = await _service(hits).on_user_prompt("question", 7)
+        snippets = await _service([_hit("e1", "episodic", 0.75)]).on_user_prompt(
+            "question", 7
+        )
 
         assert snippets[0].score == 0.75
 
     async def test_the_entry_count_cap_still_applies(self) -> None:
-        """The allowance is a budget cap, not the entry-count cap: both inputs are used."""
-        policy = InjectionPolicy(max_semantic=2, max_episodic=3)
-        hits = {
-            MemoryType.SEMANTIC: [_hit("s1", "a", 0.4), _hit("s2", "b", 0.3)],
-            MemoryType.EPISODIC: [
-                _hit("e1", "e1", 0.9),
-                _hit("e2", "e2", 0.7),
-                _hit("e3", "e3", 0.5),
-            ],
-        }
+        """The allowance is a budget cap, not the entry-count cap: both inputs are used.
+
+        On the canonical shape the entry-count cap is the retrieval limit the policy carries.
+        """
+        policy = InjectionPolicy(max_episodic=3)
+        hits = [
+            _hit("e1", "e1", 0.9),
+            _hit("e2", "e2", 0.7),
+            _hit("e3", "e3", 0.5),
+        ]
         retriever = _retriever(hits)
-        limits: dict[MemoryType, int] = {}
+        limits: list[int] = []
         retriever.search.side_effect = lambda query, embedding=None, **kwargs: (
-            limits.update({query.memory_type: query.limit}) or hits[query.memory_type]
+            limits.append(kwargs["limit"]) or hits
         )
         service = MemoryInjectionService(policy, retriever, _embed_client())
-        # An allowance no group can satisfy: the stage removes every episodic entry it was
-        # given, and the semantic group is not a candidate.
+        # An allowance no snippet can satisfy, so the stage removes every hit it was given.
         snippets = await service.on_user_prompt(
             "question", 7, budget_allowance=1, exact_count=COUNT
         )
 
-        assert limits == {MemoryType.SEMANTIC: 2, MemoryType.EPISODIC: 3}
-        assert len(snippets) == 2
-        assert all(snippet.source == "semantic" for snippet in snippets)
+        assert limits == [3]
+        assert len(snippets) == 0
 
     async def test_no_trimming_when_no_allowance_is_passed(self) -> None:
-        hits = {
-            MemoryType.SEMANTIC: [],
-            MemoryType.EPISODIC: [_hit("e1", "a", 0.9), _hit("e2", "b", 0.2)],
-        }
+        hits = [_hit("e1", "a", 0.9), _hit("e2", "b", 0.2)]
         snippets = await _service(hits).on_user_prompt("question", 7)
 
         assert len(snippets) == 2
@@ -244,13 +209,10 @@ class TestStageAtTheCallSite:
         self,
     ) -> None:
         """Exclusion happens first, so a trimmed entry is never counted from the current session."""
-        hits = {
-            MemoryType.SEMANTIC: [],
-            MemoryType.EPISODIC: [
-                _hit("e1", "kept", 0.9, 8),
-                _hit("e2", "current", 0.2, 7),
-            ],
-        }
+        hits = [
+            _hit("e1", "kept", 0.9, 8),
+            _hit("e2", "current", 0.2, 7),
+        ]
         snippets = await _service(hits).on_user_prompt(
             "question", 7, budget_allowance=len(_labelled("kept")), exact_count=COUNT
         )

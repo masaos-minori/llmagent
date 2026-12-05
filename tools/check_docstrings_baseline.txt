@@ -9,7 +9,6 @@ agent/commands/cmd_config_display.py	empty description
 agent/commands/cmd_config_stats.py	empty description
 agent/commands/cmd_context.py	empty description
 agent/commands/cmd_mcp.py	empty description
-agent/commands/cmd_memory.py	empty description
 agent/commands/cmd_session.py	empty description
 agent/commands/command_defs.py	empty description
 agent/commands/command_defs_list.py	empty description

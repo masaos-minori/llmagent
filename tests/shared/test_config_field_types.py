@@ -107,7 +107,7 @@ class TestStrictInt:
 
     def test_bool_is_rejected_although_it_is_an_int(self) -> None:
         with pytest.raises(ConfigFieldTypeError, match="must be int, got bool"):
-            strict_int(True, "memory.memory_max_pinned")
+            strict_int(True, "memory.memory_fts_limit")
 
     def test_message_excludes_the_value(self) -> None:
         with pytest.raises(ConfigFieldTypeError) as excinfo:

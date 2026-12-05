@@ -6,7 +6,6 @@ SQLite-backed implementations for the RAG pipeline store Protocols.
 Classes:
   SQLiteVectorStore       — embedding CRUD over chunks_vec (sqlite-vec)
   SQLiteDocumentStore     — document + chunk metadata CRUD over documents + chunks
-  SQLiteMemoryDeleteStore — atomic cross-table deletion for memories tables
 
 Protocols are defined in db/store_protocols.py.
 """
@@ -15,10 +14,7 @@ from typing import Any
 
 from db.helper import SQLiteHelper, coalesce_str
 from db.models import DocumentRow
-from db.store_protocols import (
-    MemoryDeleteResult,
-    validate_embedding_blob,
-)
+from db.store_protocols import validate_embedding_blob
 
 
 def _scalar_count(db: SQLiteHelper, sql: str) -> int:
@@ -165,64 +161,3 @@ class SQLiteDocumentStore:
     def chunk_count(self) -> int:
         """Return the number of chunks stored."""
         return _scalar_count(self._db, "SELECT count(*) FROM chunks")
-
-
-class SQLiteMemoryDeleteStore:
-    """SQLite-backed MemoryDeleteStore; all deletions are atomic."""
-
-    def __init__(self, db: SQLiteHelper) -> None:
-        """Initialize with a database helper instance."""
-        self._db = db
-
-    def delete_memories_before(self, older_than_days: int) -> MemoryDeleteResult:
-        """Delete memories not updated for N days atomically across all memory tables.
-
-        ``older_than_days`` must be >= 0; 0 means the cutoff is now. A negative
-        value raises ValueError before any SQL runs.
-        """
-        if older_than_days < 0:
-            raise ValueError(f"older_than_days must be >= 0, got {older_than_days}")
-        # Fast path only; the guards are re-applied by the DELETE below.
-        rows = self._db.fetchall(
-            "SELECT memory_id FROM memories "
-            "WHERE updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?) AND pinned = 0",
-            (f"-{older_than_days} days",),
-        )
-        if not rows:
-            return MemoryDeleteResult(deleted=0)
-
-        param = f"-{older_than_days} days"
-        with self._db.begin_immediate():
-            cur = self._db.execute(
-                "DELETE FROM memories "
-                "WHERE updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?) AND pinned = 0 "
-                "RETURNING memory_id",
-                (param,),
-            )
-            deleted_ids = [row[0] for row in cur.fetchall()]
-            for mid in deleted_ids:
-                self._db.execute("DELETE FROM memories_fts WHERE memory_id=?", (mid,))
-            for mid in deleted_ids:
-                self._db.execute("DELETE FROM memories_vec WHERE memory_id=?", (mid,))
-            for mid in deleted_ids:
-                self._db.execute("DELETE FROM memory_links WHERE src_id=?", (mid,))
-            for mid in deleted_ids:
-                self._db.execute("DELETE FROM memory_links WHERE dst_id=?", (mid,))
-        return MemoryDeleteResult(
-            deleted=len(deleted_ids), deleted_ids=tuple(deleted_ids)
-        )
-
-    def collect_prunable_ids(self, older_than_days: int) -> list[str]:
-        """Return memory_ids not updated for older_than_days days that are not pinned.
-
-        ``older_than_days`` must be >= 0; 0 means the cutoff is now. A negative
-        value raises ValueError before any SQL runs.
-        """
-        if older_than_days < 0:
-            raise ValueError(f"older_than_days must be >= 0, got {older_than_days}")
-        rows = self._db.fetchall(
-            "SELECT memory_id FROM memories "
-            "WHERE updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?) AND pinned = 0",
-            (f"-{older_than_days} days",),
-        )
-        return [row[0] for row in rows]

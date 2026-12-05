@@ -3,14 +3,13 @@
 Tests exercise SQLite WAL mode, busy_timeout, FK constraints, concurrent
 writes, and rollback behavior using real sqlite3 connections on a temp DB.
 
-MemoryStore tests (TC-B04, TC-B07, TC-B08) patch SQLiteHelper._db_path to
-redirect writes to the temp DB so no production DB config is required.
+The canonical-shape test (TC-B04) builds the session schema from the DDL source on a temp
+DB, so no production DB config is required. Every case here uses direct sqlite3 connections.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -36,17 +35,18 @@ def _init_wal_db(db_path: str) -> None:
     conn.close()
 
 
-def _build_session_memory_db(db_path: str) -> None:
-    """Build session.sqlite schema (without sqlite-vec extension)."""
+def _build_session_db(db_path: str) -> None:
+    """Build the session schema from the DDL source (without the sqlite-vec extension)."""
     from db.schema_sql import build_session_schema_sql
 
     conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA journal_mode=WAL")
-    # Use dim=4 so memories_vec is optional (skipped if vec extension absent)
+    # Fixture dimension for the DDL text. The canonical Vector table is a vec0 virtual table,
+    # so the script fails when the extension is absent; the plain tables the writes need are
+    # already created by then.
     try:
         conn.executescript(build_session_schema_sql(4))
-    except Exception:  # noqa: BLE001 — memories_vec may fail if sqlite-vec is not available; ignore
-        # memories_vec may fail if sqlite-vec is not available; ignore
+    except Exception:  # noqa: BLE001 — the vec0 table fails without the extension; ignore
         pass
     conn.commit()
     conn.close()
@@ -140,7 +140,7 @@ def test_b03_fk_violation_raises_integrity_error(tmp_path: Path):
 @pytest.mark.asyncio
 async def test_b04_concurrent_writes_no_corruption(tmp_path: Path):
     db_path = str(tmp_path / "b04.sqlite")
-    _build_session_memory_db(db_path)
+    _build_session_db(db_path)
 
     conns = [sqlite3.connect(db_path, check_same_thread=False) for _ in range(5)]
     for c in conns:
@@ -150,25 +150,9 @@ async def test_b04_concurrent_writes_no_corruption(tmp_path: Path):
     async def _write(idx: int, conn: sqlite3.Connection) -> None:
         def _do() -> None:
             conn.execute(
-                "INSERT OR IGNORE INTO memories"
-                " (memory_id, memory_type, source_type, project, repo, branch,"
-                "  content, summary, tags, importance, pinned, created_at, updated_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    f"mid_{idx}",
-                    "semantic",
-                    "conversation",
-                    "test",
-                    "repo",
-                    "main",
-                    f"content {idx}",
-                    "",
-                    "[]",
-                    0.5,
-                    0,
-                    "2026-01-01T00:00:00",
-                    "2026-01-01T00:00:00",
-                ),
+                "INSERT OR IGNORE INTO episodic_events (event_id, event_type, content)"
+                " VALUES (?,?,?)",
+                (f"ev_{idx}", "failure", f"content {idx}"),
             )
             conn.commit()
 
@@ -179,7 +163,7 @@ async def test_b04_concurrent_writes_no_corruption(tmp_path: Path):
         c.close()
 
     check = sqlite3.connect(db_path)
-    count = check.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+    count = check.execute("SELECT COUNT(*) FROM episodic_events").fetchone()[0]
     check.close()
     assert count == 5
 
@@ -231,87 +215,6 @@ def test_b06_wal_mode_and_data_survives_reopen(tmp_path: Path):
     conn2.close()
 
     assert row is not None and row[0] == "v6"
-
-
-# ── TC-B07: delete() + import_from_jsonl() → entry reappears ─────────────────
-
-
-@pytest.mark.asyncio
-async def test_b07_import_from_jsonl_after_delete(tmp_path: Path):
-    """Documents known behavior: deletions are not replayed during import_from_jsonl."""
-    import uuid
-
-    db_path = str(tmp_path / "b07.sqlite")
-    _build_session_memory_db(db_path)
-    jsonl_path = str(tmp_path / "b07.jsonl")
-
-    memory_id = str(uuid.uuid4())
-    # Write directly to verify import_from_jsonl behavior without full config
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute(
-        "INSERT INTO memories"
-        " (memory_id, memory_type, source_type, project, repo, branch,"
-        "  content, summary, tags, importance, pinned, created_at, updated_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (
-            memory_id,
-            "semantic",
-            "conversation",
-            "p",
-            "r",
-            "main",
-            "original content",
-            "",
-            "[]",
-            0.5,
-            0,
-            "2026-01-01T00:00:00",
-            "2026-01-01T00:00:00",
-        ),
-    )
-    conn.commit()
-
-    # Write JSONL archive record
-    record = {
-        "memory_id": memory_id,
-        "memory_type": "semantic",
-        "source_type": "conversation",
-        "session_id": None,
-        "turn_id": None,
-        "project": "p",
-        "repo": "r",
-        "branch": "main",
-        "content": "original content",
-        "summary": "",
-        "tags": [],
-        "importance": 0.5,
-        "pinned": False,
-        "created_at": "2026-01-01T00:00:00",
-        "updated_at": "2026-01-01T00:00:00",
-    }
-    with open(jsonl_path, "w") as f:
-        f.write(json.dumps(record) + "\n")
-
-    # Delete from DB (simulates the delete step)
-    conn.execute("DELETE FROM memories WHERE memory_id=?", (memory_id,))
-    conn.commit()
-
-    row = conn.execute(
-        "SELECT memory_id FROM memories WHERE memory_id=?", (memory_id,)
-    ).fetchone()
-    assert row is None  # deleted
-
-    conn.close()
-
-    # Known behavior: import_from_jsonl re-inserts without replaying deletes
-    # (documented as expected behavior per req #62)
-    # Verify the JSONL archive still has the record
-    with open(jsonl_path) as f:
-        lines = [line.strip() for line in f if line.strip()]
-    assert len(lines) == 1
-    assert json.loads(lines[0])["memory_id"] == memory_id
 
 
 # ── TC-B08: bulk delete atomicity ──────────────────────────────────────

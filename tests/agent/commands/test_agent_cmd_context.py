@@ -15,7 +15,7 @@ from agent.commands.output_port import CliOutputPort
 from agent.commands.registry import CommandRegistry
 from agent.commands.token_display import _token_source_label
 from agent.repl import completion_command_names
-from agent.services.context_view import _build_budget, _format_memory_status
+from agent.services.context_view import _build_budget
 from agent.services.context_view import budget_breakdown as _budget_breakdown
 from agent.services.models import DeletedRow, UndoResult
 from shared.types import LLMMessage
@@ -43,7 +43,6 @@ def _make_ctx() -> MagicMock:
     ctx.conv.history = []
     ctx.session.session_id = 1
     ctx.services_required.hist_mgr = None
-    ctx.services_required.memory = None
     ctx.services_required.llm = None
     ctx.cfg.llm.context_char_limit = 8000
     ctx.cfg.llm.context_token_limit = 0
@@ -552,33 +551,6 @@ class TestTokenBreakdown:
         assert result.token_tool_messages == 50
 
 
-# ── _format_memory_status ─────────────────────────────────────────────────────
-
-
-class TestFormatMemoryStatus:
-    def test_format_memory_status_disabled(self) -> None:
-        ctx = _make_ctx()
-        ctx.services_required.memory = None
-        result = _format_memory_status(ctx)
-        assert result == "disabled"
-
-    def test_format_memory_status_enabled(self) -> None:
-        ctx = _make_ctx()
-        mem = MagicMock()
-        mem.store.count_vec.return_value = 5
-        ctx.services_required.memory = mem
-        with (
-            patch(
-                "agent.memory.count_ops.count_by_type",
-                return_value={"semantic": 3, "episodic": 7},
-            ),
-            patch("agent.memory.count_ops.count_entries", return_value=10),
-        ):
-            result = _format_memory_status(ctx)
-            assert "enabled" in result
-            assert "entries=10" in result
-
-
 # ── _token_source_label ───────────────────────────────────────────────────────
 
 
@@ -707,25 +679,6 @@ class TestCollectContextState:
         ctx.services_required.hist_mgr = None
         with pytest.raises(ContextStateBuildError, match="hist_mgr"):
             collect_context_state(ctx)
-
-    def test_collect_context_state_with_memory(self) -> None:
-        from agent.services.context_view import collect_context_state
-
-        ctx = _make_ctx()
-        hist_mgr = MagicMock()
-        hist_mgr.count_chars.return_value = 0
-        hist_mgr.stat_compress_count = 0
-        hist_mgr.count_tokens.return_value = None
-        ctx.services_required.hist_mgr = hist_mgr
-        mem = MagicMock()
-        mem.store.count_vec.return_value = 5
-        ctx.services_required.memory = mem
-        with (
-            patch("agent.memory.count_ops.count_by_type", return_value={"semantic": 3}),
-            patch("agent.memory.count_ops.count_entries", return_value=10),
-        ):
-            result = collect_context_state(ctx)
-            assert "enabled" in result.mem_status
 
     def test_collect_context_state_carries_the_repository_context_line(self) -> None:
         """The row 30 field is the only path that carries the aggregate string to the handler,

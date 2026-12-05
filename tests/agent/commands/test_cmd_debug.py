@@ -24,9 +24,6 @@ def _make_mixin():
         # The verbose block reads the read-only accessor, so the fixture carries the
         # value; None keeps the block skipped in the existing cases.
         repository_context=None,
-        # The reason block reads the memory service through the same accessor, so the fixture
-        # carries it; None keeps the fallback group in the not-tracked form.
-        services_required=SimpleNamespace(memory=None),
     )
     messages: list[str] = []
 
@@ -178,15 +175,6 @@ class TestDebugVerboseReasonGroups:
     """REQ-009, REQ-010 / AC-4: each reason group prints a code and a count, never content."""
 
     @staticmethod
-    def _memory(mode: str, count: int) -> SimpleNamespace:
-        """The memory service as the verbose block receives it: the retrieval counters only."""
-        return SimpleNamespace(
-            retriever=SimpleNamespace(
-                last_retrieval_mode=mode, fts_fallback_count=count
-            )
-        )
-
-    @staticmethod
     def _snapshot() -> RepositoryContextSnapshot:
         """A snapshot that carries content the printed lines must not show."""
         return RepositoryContextSnapshot(
@@ -206,7 +194,6 @@ class TestDebugVerboseReasonGroups:
     def test_all_six_reason_groups_print(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
-        mixin._ctx.services_required.memory = self._memory("fts_only", 2)
         _run_verbose(mixin, msgs)
         # Selection and exclusion are the existing lines; the other four groups are the added ones.
         assert any("Repo context candidates: 7" in m for m in msgs), msgs
@@ -216,29 +203,33 @@ class TestDebugVerboseReasonGroups:
         assert [
             _reason_value(msgs, label)
             for label in ("scope", "duplicate", "fallback", "budget")
-        ] == ["not tracked", "not tracked", "fts_only x2", "not tracked"]
+        ] == ["not tracked"] * 4
 
     def test_a_group_with_no_source_prints_not_tracked_not_a_zero(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
-        mixin._ctx.services_required.memory = self._memory("fts_only", 2)
         _run_verbose(mixin, msgs)
-        for label in ("scope", "duplicate", "budget"):
+        for label in ("scope", "duplicate", "fallback", "budget"):
             value = _reason_value(msgs, label)
             assert value == "not tracked", value
             assert "0" not in value, value
 
     def test_an_empty_group_prints_none(self) -> None:
         mixin, msgs = _make_mixin()
-        mixin._ctx.repository_context = self._snapshot()
-        mixin._ctx.services_required.memory = self._memory("hybrid", 0)
+        mixin._ctx.repository_context = RepositoryContextSnapshot(
+            sources=self._snapshot().sources,
+            candidate_count=7,
+            selected_count=3,
+            exclusion_reasons=(),
+        )
         _run_verbose(mixin, msgs)
-        assert _reason_value(msgs, "fallback") == "none"
+        # The group with no entries prints "none"; a group with no aggregate source prints
+        # "not tracked", so this case still pins the empty form.
+        assert any("Repo context exclusions: none" in m for m in msgs), msgs
 
     def test_reason_values_are_codes_and_counts_only(self) -> None:
         mixin, msgs = _make_mixin()
         mixin._ctx.repository_context = self._snapshot()
-        mixin._ctx.services_required.memory = self._memory("fts_only", 2)
         _run_verbose(mixin, msgs)
         for label in ("scope", "duplicate", "fallback", "budget"):
             value = _reason_value(msgs, label)

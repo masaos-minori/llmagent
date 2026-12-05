@@ -231,33 +231,6 @@ def _make_orphaned_message_db(tmp_path: Path) -> str:
     return db_path
 
 
-def _make_orphaned_memory_link_db(tmp_path: Path) -> str:
-    """Create a session.sqlite with an orphaned memory_links row, return path."""
-
-    db_path = str(tmp_path / "orphan_memlink.sqlite")
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL")
-    apply_session_schema(conn)
-    conn.execute(
-        "INSERT OR IGNORE INTO memories(memory_id, memory_type, content, summary) VALUES ('valid_src', 'semantic', 'src_content', 'src')"
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO memories(memory_id, memory_type, content, summary) VALUES ('valid_dst', 'semantic', 'dst_content', 'dst')"
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO memories(memory_id, memory_type, content, summary) VALUES ('orph_src', 'semantic', 'osrc', 'osrc')"
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO memories(memory_id, memory_type, content, summary) VALUES ('orph_dst', 'semantic', 'odst', 'odst')"
-    )
-    conn.execute(
-        "INSERT INTO memory_links(src_id, dst_id) VALUES ('orph_src', 'orph_dst')"
-    )
-    conn.commit()
-    conn.close()
-    return db_path
-
-
 def test_e07_session_logical_verify_failed_on_missing_table(tmp_path: Path) -> None:
     """Recovering from a backup missing the canonical event table fails the domain identity check."""
     from db.recovery import DbCondition, recover_corruption

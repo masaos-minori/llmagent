@@ -80,9 +80,7 @@ _ACCEPT_ROWS: list[tuple[str, str, Any]] = [
     ("approval", "approval_github_allowed_repos", ["owner/repo"]),
     # memory section
     ("memory", "memory_embed_url", "http://127.0.0.1:9000"),
-    ("memory", "memory_max_pinned", 5),
     ("memory", "memory_local_only", True),
-    ("memory", "memory_retention_days", 45),
     # Episodic retention fields (amem005, Plan row 20). The mapping runs through the
     # generic table because its item rule is `strict_int`, so the equality assertion
     # holds for it; only its `allow_empty` decision needs the dedicated case.
@@ -167,12 +165,8 @@ _REJECT_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "memory_embed_url", "   "),
     ("memory", "memory_embed_enabled", 1),
     ("memory", "memory_embed_enabled", "false"),
-    ("memory", "memory_max_pinned", "10"),
-    ("memory", "memory_max_pinned", True),
     ("memory", "memory_local_only", 1),
     ("memory", "memory_local_only", "false"),
-    ("memory", "memory_retention_days", "30"),
-    ("memory", "memory_retention_days", True),
     ("memory", "use_memory_layer", "true"),
     ("memory", "use_memory_layer", 1),
     ("memory", "memory_max_events_per_session", 0),
@@ -291,8 +285,6 @@ _MEMORY_LIVE: dict[str, Any] = {
     "use_memory_layer": True,
     "memory_embed_url": "http://127.0.0.1:8100",
     "memory_embed_enabled": True,
-    "memory_retention_days": 90,
-    "memory_max_pinned": 10,
     "memory_local_only": False,
     # Episodic retention fields (amem005, Plan row 20): the approved defaults, which the
     # accept rows below change so an accepted value stays observable.

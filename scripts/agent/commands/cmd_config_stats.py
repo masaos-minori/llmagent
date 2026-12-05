@@ -12,40 +12,16 @@ Import from here:  from agent.commands.cmd_config_stats import _ConfigStatsMixin
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from agent.commands.memory_status import _untracked_or_count, build_memory_status
 from agent.commands.mixin_base import MixinBase
 from agent.commands.models import LatencySnapshot, StatsViewModel
 from agent.services.context_view import _int_safe, format_repository_context_status
-
-if TYPE_CHECKING:
-    from agent.context import AgentContext
 
 
 def _safe[T](obj: object | None, attr: str, default: T) -> T:
     """Return getattr(obj, attr) if obj is not None, else default."""
     return getattr(obj, attr) if obj is not None else default
-
-
-def _get_mem_circuit_open(ctx: AgentContext) -> bool:
-    """Return True if the memory embedding circuit breaker is open."""
-    mem = ctx.services_required.memory
-    if mem is None:
-        return False
-    embed_client = mem.retriever.embed_client
-    if embed_client is None:
-        return False
-    status = embed_client.get_status()
-    return bool(status.circuit_open)
-
-
-def _get_mem_fts_fallback(ctx: AgentContext) -> int:
-    """Return the FTS fallback count from the memory retriever."""
-    mem = ctx.services_required.memory
-    if mem is None:
-        return 0
-    return getattr(mem.retriever, "fts_fallback_count", 0)
 
 
 def _get_rag_db_configured(ctx) -> bool:
@@ -93,8 +69,10 @@ class _ConfigStatsMixin(MixinBase):
             memory_consistency_failures=_safe(
                 ctx.stats, "stat_memory_consistency_failures", 0
             ),
-            memory_circuit_open=_get_mem_circuit_open(ctx),
-            memory_fts_fallback_count=_get_mem_fts_fallback(ctx),
+            memory_circuit_open=_safe(ctx.stats, "stat_memory_circuit_open", False),
+            memory_fts_fallback_count=_safe(
+                ctx.stats, "stat_memory_fts_fallback_count", 0
+            ),
             input_tokens=ctx.stats.stat_input_tokens,
             output_tokens=ctx.stats.stat_output_tokens,
             debug_mode=ctx.conv.debug_mode,
@@ -135,25 +113,6 @@ class _ConfigStatsMixin(MixinBase):
         elif stats.memory_fts_fallback_count > 0:
             self._out.write(
                 f"  Memory embed: fts_only x{stats.memory_fts_fallback_count} [degraded]"
-            )
-        # The aggregate Memory rows come from the Memory display model, so this command reads
-        # no configuration and opens no connection of its own: the model owns those reads. A
-        # counter with no source is reported as None by the model and printed as "not tracked"
-        # rather than as an unmeasured zero, and a disabled memory layer has no status to read,
-        # which is the existing empty form.
-        mem_status = build_memory_status(
-            self._ctx.services_required.memory, self._ctx.cfg
-        )
-        if mem_status is not None:
-            self._out.write(f"  Memory retention: {mem_status.retention_days}")
-            self._out.write(
-                f"  Memory consistency: {mem_status.consistency_mismatches}"
-            )
-            self._out.write(
-                f"  Memory extraction: {_untracked_or_count(mem_status.extraction_count)}"
-            )
-            self._out.write(
-                f"  Memory prune: {_untracked_or_count(mem_status.prune_count)}"
             )
         # Aggregate state only: the formatter reads the read-only accessor, so the
         # line prints counts and sizes and never a path, content, or secret value

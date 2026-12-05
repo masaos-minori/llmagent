@@ -7,7 +7,8 @@ Mirrors rag_consistency.py's three-part shape:
   - is_consistent(report) predicate
 
 Canonical group: _check_canonical_relations and _check_canonical_values
-are added beside the existing groups, so the legacy orphan memory_links count stays reported.
+are added beside the referential group. The legacy memories and memory_links
+counts are no longer read; the report fields they fed stay at their defaults.
 """
 
 import math
@@ -59,18 +60,17 @@ _CANONICAL_FINDING_FIELDS: tuple[str, ...] = (
 )
 
 
-def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int, int]:
-    """Return (sessions_count, messages_count, memories_count)."""
+def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int]:
+    """Return (sessions_count, messages_count)."""
     sessions = db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
     messages = db.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
-    memories = db.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
-    return sessions, messages, memories
+    return sessions, messages
 
 
 def _collect_referential_validity(
     db: SQLiteHelper,
-) -> tuple[int, int, tuple[int, ...] | None, tuple[tuple[str, str], ...] | None]:
-    """Return (orphaned_message_count, orphaned_memory_link_count, affected_msg_ids, affected_mem_links)."""
+) -> tuple[int, tuple[int, ...] | None]:
+    """Return (orphaned_message_count, affected_msg_ids)."""
     orphaned_message_count = db.execute(
         "SELECT COUNT(*) FROM messages WHERE session_id NOT IN (SELECT session_id FROM sessions)"
     ).fetchone()[0]
@@ -81,22 +81,7 @@ def _collect_referential_validity(
         ).fetchall()
         affected_msg_ids = tuple(r[0] for r in rows)
 
-    orphaned_memory_link_count = db.execute(
-        "SELECT COUNT(*) FROM memory_links WHERE src_id NOT IN (SELECT memory_id FROM memories) OR dst_id NOT IN (SELECT memory_id FROM memories)"
-    ).fetchone()[0]
-    affected_mem_links: tuple[tuple[str, str], ...] | None = None
-    if orphaned_memory_link_count > 0:
-        rows = db.execute(
-            "SELECT src_id, dst_id FROM memory_links WHERE src_id NOT IN (SELECT memory_id FROM memories) OR dst_id NOT IN (SELECT memory_id FROM memories) LIMIT 10"
-        ).fetchall()
-        affected_mem_links = tuple((r[0], r[1]) for r in rows)
-
-    return (
-        orphaned_message_count,
-        orphaned_memory_link_count,
-        affected_msg_ids,
-        affected_mem_links,
-    )
+    return orphaned_message_count, affected_msg_ids
 
 
 def _check_canonical_relations(
@@ -104,8 +89,7 @@ def _check_canonical_relations(
 ) -> tuple[int, int, int, int, int, int, int, int]:
     """Return (events, fts, vec, relations, fts_gap, fts_orphan, vec_orphan, relation_orphan).
 
-    Canonical entries are counted beside the legacy referential group, so the orphan
-    memory_links count stays part of the report until the amem008 cutover. Orphans are
+    Canonical entries are counted beside the referential group. Orphans are
     index or relation rows that do not resolve to a canonical event.
 
     There is no Vector gap counter: an event with no embedding is a valid canonical
@@ -193,11 +177,7 @@ def _check_read_smoke_test(db: SQLiteHelper) -> bool:
     required_tables = [
         "sessions",
         "messages",
-        "memories",
-        "memories_fts",
-        "memory_links",
         "session_diagnostics",
-        "memories_vec",
     ]
     for table in required_tables:
         try:
@@ -213,8 +193,8 @@ def _check_schema_fingerprint(db: SQLiteHelper) -> None:
     Replaces the existence-only required_tables check: any column, index,
     constraint, foreign-key, or trigger deviation raises the fingerprint
     refusal (RuntimeError), which carries the archive-and-recreate guidance.
-    Virtual tables (``memories_vec``, ``memories_fts``) are required by name
-    only; their shape is excluded (UNK-01). The database is only inspected.
+    Virtual tables are required by name only for the ``vec0`` module; an FTS5
+    definition is compared by text (UNK-01). The database is only inspected.
     """
     conn = db.conn
     if conn is None:
@@ -232,14 +212,15 @@ def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
     passing an existence-only check. Orphan detection uses the same pattern as
     check_rag_consistency(): per-group try/except isolation so one failing check
     group does not abort the others. The canonical groups are added beside the
-    existing ones; the existing groups and the predicate are unchanged.
+    referential group, which now covers messages only; the predicate is unchanged.
     """
     diagnostic_errors: list[str] = []
 
     # Shape gate first: drift raises, it is not reportable.
     _check_schema_fingerprint(db)
 
-    # Initialize default values
+    # Initialize default values. The legacy memories and memory_links report fields
+    # are not collected any more; the report shape keeps them, so they stay at 0.
     sessions = messages = memories = 0
     orphaned_message_count = orphaned_memory_link_count = 0
     session_diagnostics_readable = False
@@ -269,18 +250,15 @@ def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
 
     # Collect basic counts
     try:
-        sessions, messages, memories = _collect_basic_counts(db)
+        sessions, messages = _collect_basic_counts(db)
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Basic counts collection failed: {e}")
 
     # Check referential validity
     try:
-        (
-            orphaned_message_count,
-            orphaned_memory_link_count,
-            affected_orphaned_message_ids,
-            affected_orphaned_memory_link_pairs,
-        ) = _collect_referential_validity(db)
+        orphaned_message_count, affected_orphaned_message_ids = (
+            _collect_referential_validity(db)
+        )
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Referential validity check failed: {e}")
 

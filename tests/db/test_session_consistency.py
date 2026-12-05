@@ -43,9 +43,6 @@ class _FakeSQLiteHelper:
 EMBED_DIMS = 1024
 
 _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
-    "memories_vec": (
-        "CREATE TABLE memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
-    ),
     # Canonical Vector stand-in (amem003 REQ-011). The shape gate compares vec0 tables by
     # name only, so a plain BLOB column is enough to read dimension and finite values.
     "episodic_events_vec": (
@@ -270,25 +267,6 @@ class TestSessionConsistencyHealthy:
         assert 9999 in report.affected_orphaned_message_ids
         assert is_consistent(report) is False
 
-    def test_orphaned_memory_links_detected(self):
-        """Inserting a memory_links row without matching memories should be detected."""
-        db = _make_session_db()
-        db.execute(
-            "INSERT OR IGNORE INTO memories(memory_id, memory_type, content, summary) VALUES ('valid_mem', 'semantic', 'valid_content', 'valid_summary')"
-        )
-        db.execute(
-            "INSERT INTO memory_links(src_id, dst_id) VALUES ('nonexistent_src', 'nonexistent_dst')"
-        )
-        db.commit()
-        report = check_session_consistency(db)
-        assert report.orphaned_memory_link_count == 1
-        assert report.affected_orphaned_memory_link_pairs is not None
-        assert (
-            "nonexistent_src",
-            "nonexistent_dst",
-        ) in report.affected_orphaned_memory_link_pairs
-        assert is_consistent(report) is False
-
     def test_extra_table_raises_fingerprint_refusal(self):
         """A table not defined by the canonical schema is a fingerprint finding."""
         db = _make_session_db()
@@ -361,19 +339,6 @@ class TestCanonicalRelationChecks:
         _insert_relation(db, "event_1", "missing_event")
         report = check_session_consistency(db)
         assert report.canonical_relations == 1
-        assert report.canonical_relation_orphan_count == 1
-
-    def test_legacy_orphan_memory_link_still_reported(self):
-        """The canonical group is added beside the existing one, so the legacy count stays."""
-        db = _make_session_db()
-        _insert_event(db, "event_1")
-        _insert_relation(db, "event_1", "missing_event")
-        db.execute(
-            "INSERT INTO memory_links(src_id, dst_id) VALUES ('nonexistent_src', 'nonexistent_dst')"
-        )
-        db.commit()
-        report = check_session_consistency(db)
-        assert report.orphaned_memory_link_count == 1
         assert report.canonical_relation_orphan_count == 1
 
     def test_canonical_finding_makes_the_report_inconsistent(self):

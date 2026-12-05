@@ -202,45 +202,28 @@ class TestOversizedSnippetTruncation:
 class TestSystemMessagePriority:
     """Characterize current message priority ordering in injected snippets."""
 
-    def test_semantic_memory_has_prefix(self) -> None:
-        prefix = "[Semantic memory]"
-        assert prefix in ("[Semantic memory]", "[Episodic memory]")
-
-    def test_episodic_memory_has_different_prefix(self) -> None:
+    def test_episodic_memory_has_the_canonical_prefix(self) -> None:
         prefix = "[Episodic memory]"
-        assert prefix in ("[Semantic memory]", "[Episodic memory]")
-
-    def test_prefixes_are_distinguishable(self) -> None:
-        semantic_prefix = "[Semantic memory]"
-        episodic_prefix = "[Episodic memory]"
-        assert semantic_prefix != episodic_prefix
-
-    def test_prefix_format_consistency(self) -> None:
-        """All prefixes follow [Type memory] format."""
-        for prefix_name in ["[Semantic memory]", "[Episodic memory]"]:
-            assert prefix_name.startswith("[")
-            assert prefix_name.endswith("]")
-            assert "memory" in prefix_name.lower()
+        assert prefix.startswith("[")
+        assert prefix.endswith("]")
+        assert "memory" in prefix.lower()
 
     def test_no_system_priority_marker_exists(self) -> None:
         """Current implementation does not use a 'system' priority marker."""
-        for prefix_name in ["[Semantic memory]", "[Episodic memory]"]:
-            assert "system" not in prefix_name.lower()
+        assert "system" not in "[Episodic memory]".lower()
 
     def test_injection_policy_defaults(self) -> None:
         from agent.memory.injection import InjectionPolicy
 
         policy = InjectionPolicy()
-        assert policy.max_semantic == 5
         assert policy.max_episodic == 3
         assert policy.min_importance == 0.3
         assert policy.max_snippet_length == 500
 
-    def test_injection_policy_format_prefixes_match_constants(self) -> None:
+    def test_injection_policy_format_prefix_matches_constant(self) -> None:
         from agent.memory.injection import InjectionPolicy
 
         policy = InjectionPolicy()
-        assert policy.format_prefix_semantic == "[Semantic memory]"
         assert policy.format_prefix_episodic == "[Episodic memory]"
 
     def test_injection_policy_fields_are_frozen(self) -> None:
@@ -248,7 +231,7 @@ class TestSystemMessagePriority:
 
         policy = InjectionPolicy()
         with pytest.raises(Exception):  # frozen dataclass raises on assignment
-            policy.max_semantic = 10
+            policy.max_snippet_length = 10
 
 
 # ── Content Truncation Impact ──────────────────────────────────────────────────
@@ -257,177 +240,73 @@ class TestSystemMessagePriority:
 class TestContentTruncationImpact:
     """Characterize what happens when summary differs from content[:100]."""
 
-    def test_summary_used_when_available(self) -> None:
-        """When entry.summary exists, it is used instead of content[:100]."""
-        from agent.memory.types import MemoryEntry
-
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
+    @staticmethod
+    def _event(content: str, summary: str) -> EpisodicEvent:
+        """Build one canonical event with the shape the snippet builder reads."""
+        return EpisodicEvent(
+            event_id="test-id",
+            event_type=EventType.FAILURE,
+            content=content,
+            summary=summary,
             branch="main",
-            content="This is the full content that would be truncated to 100 chars if no summary existed.",
-            summary="This is the summary that takes precedence over content[:100].",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
         )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
+
+    def test_summary_used_when_available(self) -> None:
+        """When the event summary exists, it is used instead of content[:100]."""
+        event = self._event(
+            "This is the full content that would be truncated to 100 chars if no summary existed.",
+            "This is the summary that takes precedence over content[:100].",
+        )
+        snippet_text = event.summary if event.summary else event.content[:100]
         assert (
             snippet_text
             == "This is the summary that takes precedence over content[:100]."
         )
 
     def test_content_first_100_chars_used_when_summary_missing(self) -> None:
-        """When entry.summary is empty/None, content[:100] is used as fallback."""
-        from agent.memory.types import MemoryEntry
-
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content="This is the full content that would be truncated to 100 chars if no summary existed. It contains important details beyond the first hundred characters that might be lost.",
-            summary="",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
+        """When the event summary is empty/None, content[:100] is used as fallback."""
+        event = self._event(
+            "This is the full content that would be truncated to 100 chars if no summary existed. It contains important details beyond the first hundred characters that might be lost.",
+            "",
         )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
-        assert snippet_text == entry.content[:100]
+        snippet_text = event.summary if event.summary else event.content[:100]
+        assert snippet_text == event.content[:100]
 
     def test_content_shorter_than_100_chars_returns_full_content(self) -> None:
         """When content is shorter than 100 chars and no summary, full content is returned."""
-        from agent.memory.types import MemoryEntry
-
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content="Short content under 100 chars.",
-            summary="",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
-        )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
-        assert snippet_text == entry.content
+        event = self._event("Short content under 100 chars.", "")
+        snippet_text = event.summary if event.summary else event.content[:100]
+        assert snippet_text == event.content
 
     def test_empty_string_summary_treated_as_missing(self) -> None:
         """Empty string summary is falsy, so content[:100] is used instead."""
-        from agent.memory.types import MemoryEntry
-
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content="Fallback content used because summary is empty string.",
-            summary="",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
+        event = self._event(
+            "Fallback content used because summary is empty string.", ""
         )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
-        assert snippet_text == entry.content[:100]
+        snippet_text = event.summary if event.summary else event.content[:100]
+        assert snippet_text == event.content[:100]
 
     def test_whitespace_only_summary_used_instead_of_content(self) -> None:
         """Whitespace-only summary is truthy in Python, so it is used instead of content[:100]."""
-        from agent.memory.types import MemoryEntry
-
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content="Fallback content used because summary is whitespace only.",
-            summary="   ",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
+        event = self._event(
+            "Fallback content used because summary is whitespace only.", "   "
         )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
+        snippet_text = event.summary if event.summary else event.content[:100]
         assert snippet_text == "   "
 
     def test_critical_info_can_be_lost_with_content_truncation(self) -> None:
         """Information after position 100 in content is lost when summary is empty."""
-        from agent.memory.types import MemoryEntry
-
-        long_content = "A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content=long_content,
-            summary="",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
-        )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
+        event = self._event("A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100, "")
+        snippet_text = event.summary if event.summary else event.content[:100]
         assert "CRITICAL_INFO_AFTER_100" not in snippet_text
 
     def test_summary_prevents_information_loss(self) -> None:
         """When summary exists, critical info can be preserved via summary rather than truncation."""
-        from agent.memory.types import MemoryEntry
-
-        long_content = "A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100
-        entry = MemoryEntry(
-            memory_id="test-id",
-            memory_type="semantic",
-            source_type="rule",
-            session_id=None,
-            turn_id=None,
-            project="",
-            repo="",
-            branch="main",
-            content=long_content,
-            summary="CRITICAL_INFO_AFTER_100",
-            tags="[]",
-            importance=0.5,
-            pinned=0,
-            created_at="2025-01-01T00:00:00Z",
-            updated_at="2025-01-01T00:00:00Z",
+        event = self._event(
+            "A" * 100 + "CRITICAL_INFO_AFTER_100" + "B" * 100,
+            "CRITICAL_INFO_AFTER_100",
         )
-        snippet_text = entry.summary if entry.summary else entry.content[:100]
+        snippet_text = event.summary if event.summary else event.content[:100]
         assert "CRITICAL_INFO_AFTER_100" in snippet_text
 
 
@@ -581,10 +460,11 @@ class TestCanonicalInjectionPath:
         """The per-turn budget is the count the canonical read is asked for."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
         hits = [self._hit(f"event number {index}") for index in range(1, 4)]
-        retriever.search.side_effect = [[], hits]
+        retriever.search.side_effect = [hits]
         snippets = await service.on_user_prompt("failed deploy", session_id=1)
-        queries = [call[0][0] for call in retriever.search.call_args_list]
-        assert [query.limit for query in queries] == [5, 3]
+        call = retriever.search.call_args
+        assert call.args[0] == "failed deploy"
+        assert call.kwargs["limit"] == 3
         assert len(snippets) == 3
 
     @pytest.mark.asyncio
@@ -593,8 +473,7 @@ class TestCanonicalInjectionPath:
         service, retriever = self._service(max_episodic=3, max_snippet_length=50)
         long_content = "note " * 80
         retriever.search.side_effect = [
-            [],
-            [self._hit(long_content), self._hit("short note")],
+            [self._hit(long_content), self._hit("short note")]
         ]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert len(snippets) == 2
@@ -608,7 +487,7 @@ class TestCanonicalInjectionPath:
     async def test_canonical_snippets_carry_the_past_observation_label(self) -> None:
         """An injected event reads as a past observation, not as current policy."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
-        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        retriever.search.side_effect = [[self._hit("the deploy failed")]]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert snippets[0].text == f"{PAST_OBSERVATION_LABEL} the deploy failed"
         assert snippets[0].source == "episodic"
@@ -618,7 +497,7 @@ class TestCanonicalInjectionPath:
         """The label is the canonical prefix, so the legacy policy prefix is not composed here."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
         policy = service._policy
-        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        retriever.search.side_effect = [[self._hit("the deploy failed")]]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert policy.format_prefix_episodic not in snippets[0].text
 
@@ -626,7 +505,7 @@ class TestCanonicalInjectionPath:
     async def test_injected_events_do_not_enter_conversation_history(self) -> None:
         """Injection returns snippets; the caller's conversation history is not written."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
-        retriever.search.side_effect = [[], [self._hit("the deploy failed")]]
+        retriever.search.side_effect = [[self._hit("the deploy failed")]]
         history: list[str] = ["user: why did the deploy fail?"]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert len(snippets) == 1
@@ -637,11 +516,10 @@ class TestCanonicalInjectionPath:
         """An event from the session already in context is not injected again."""
         service, retriever = self._service(max_episodic=3, max_snippet_length=500)
         retriever.search.side_effect = [
-            [],
             [
                 self._hit("same session note", session_id=1),
                 self._hit("other session note"),
-            ],
+            ]
         ]
         snippets = await service.on_user_prompt("query", session_id=1)
         assert len(snippets) == 1

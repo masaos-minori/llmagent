@@ -2,12 +2,9 @@
 Unit tests for memory_local_only configuration passthrough:
 - MemoryConfig has memory_local_only field (default False)
 - _build_memory_config reads memory_local_only from config
-- factory.py passes local_only to EmbeddingClientConfig
 """
 
 from __future__ import annotations
-
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -44,77 +41,6 @@ class TestMemoryLocalOnlyConfig:
 
         cfg = _build_memory_config({"memory_embed_url": "http://localhost:8080"})
         assert cfg.memory_local_only is False
-
-
-class TestFactoryLocalOnlyPassthrough:
-    def test_factory_passes_local_only_to_embedding_client(self) -> None:
-        """factory.py passes memory_local_only to EmbeddingClientConfig."""
-        from agent.factory import _build_embedding_client
-
-        ctx = MagicMock()
-        ctx.cfg.memory.memory_embed_url = "http://localhost:8080/embed"
-        ctx.cfg.memory.memory_embed_timeout_sec = 5.0
-        ctx.cfg.memory.memory_local_only = True
-
-        captured: list[object] = []
-
-        class FakeConfig:
-            def __init__(self, **kwargs: object) -> None:
-                captured.append(kwargs)
-
-        class FakeClient:
-            def __init__(self, cfg: object, http: object, *, enabled: bool) -> None:
-                pass
-
-        _build_embedding_client(ctx, MagicMock(), FakeClient, FakeConfig)
-        assert len(captured) == 1
-        assert captured[0].get("local_only") is True  # type: ignore[attr-defined]
-
-    def test_factory_passes_local_only_false(self) -> None:
-        """factory.py passes memory_local_only=False when disabled."""
-        from agent.factory import _build_embedding_client
-
-        ctx = MagicMock()
-        ctx.cfg.memory.memory_embed_url = "http://localhost:8080/embed"
-        ctx.cfg.memory.memory_embed_timeout_sec = 5.0
-        ctx.cfg.memory.memory_local_only = False
-
-        captured: list[object] = []
-
-        class FakeConfig:
-            def __init__(self, **kwargs: object) -> None:
-                captured.append(kwargs)
-
-        class FakeClient:
-            def __init__(self, cfg: object, http: object, *, enabled: bool) -> None:
-                pass
-
-        _build_embedding_client(ctx, MagicMock(), FakeClient, FakeConfig)
-        assert len(captured) == 1
-        assert captured[0].get("local_only") is False  # type: ignore[attr-defined]
-
-    def test_factory_default_false_when_not_set(self) -> None:
-        """factory.py uses local_only=False when memory_local_only not set (explicit config)."""
-        from agent.factory import _build_embedding_client
-
-        ctx = MagicMock()
-        ctx.cfg.memory.memory_embed_url = "http://localhost:8080/embed"
-        ctx.cfg.memory.memory_embed_timeout_sec = 5.0
-        ctx.cfg.memory.memory_local_only = False  # explicitly set to False
-
-        captured: list[object] = []
-
-        class FakeConfig:
-            def __init__(self, **kwargs: object) -> None:
-                captured.append(kwargs)
-
-        class FakeClient:
-            def __init__(self, cfg: object, http: object, *, enabled: bool) -> None:
-                pass
-
-        _build_embedding_client(ctx, MagicMock(), FakeClient, FakeConfig)
-        assert len(captured) == 1
-        assert captured[0].get("local_only") is False  # type: ignore[attr-defined]
 
 
 class TestLocalOnlyRejectsNonLocalUrl:

@@ -6,7 +6,7 @@ tool argument parsing at the integration boundary with mocked dependencies.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from agent.memory.types import EmbeddingResult
@@ -75,14 +75,11 @@ async def test_c02_rag_null_bytes_sanitized():
 async def test_c03_embedding_failure_increments_stat_embed_skip():
     from agent.memory.embedding_client import EmbeddingClient
     from agent.memory.ingestion import MemoryIngestionService
-    from agent.memory.jsonl_store import JsonlMemoryStore
     from agent.memory.retriever import HybridRetriever
     from agent.memory.store import MemoryStore
 
     store = MagicMock(spec=MemoryStore)
     store.embed_dim = 0
-    jsonl = MagicMock(spec=JsonlMemoryStore)
-    jsonl.write = AsyncMock()
     retriever = MagicMock(spec=HybridRetriever)
     retriever.knn_search.return_value = []
 
@@ -97,7 +94,6 @@ async def test_c03_embedding_failure_increments_stat_embed_skip():
 
     service = MemoryIngestionService(
         store=store,
-        jsonl=jsonl,
         retriever=retriever,
         embed_client=embed_client,
         project="p",
@@ -106,26 +102,11 @@ async def test_c03_embedding_failure_increments_stat_embed_skip():
         db_config=MIN_DB_CONFIG,
     )
 
-    from agent.memory.types import MemoryEntry, MemoryType, SourceType
+    # The tracked fetch is the retained half of this path: it is where the stat is recorded.
+    result = await service._fetch_embed_result_tracked("some content", "test-id-c03")
 
-    entry = MemoryEntry(
-        memory_id="test-id-c03",
-        memory_type=MemoryType.SEMANTIC,
-        source_type=SourceType.CONVERSATION,
-        session_id=None,
-        turn_id=None,
-        project="p",
-        repo="r",
-        branch="main",
-        content="some content about important facts",
-        summary="",
-    )
-
-    with patch("agent.memory.ingestion.write_upsert") as mock_write:
-        await service._persist_entry(entry)
-
+    assert result.success is False
     assert service.stat_embed_skip == 1
-    mock_write.assert_called_once()
 
 
 # ── TC-C04: LLM SSE stream disconnects → stat_partial_completions incremented ─

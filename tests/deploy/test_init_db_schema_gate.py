@@ -161,13 +161,9 @@ def _provision_canonical_vec_db(name: str, path: pathlib.Path) -> None:
                 "INSERT INTO messages (session_id, role, content, created_at) "
                 "VALUES (1, 'user', 'hi', '2026-01-01T00:00:00Z')"
             )
-            helper.execute(
-                "INSERT INTO memories (memory_id, memory_type, content) "
-                "VALUES ('m1', 'semantic', 'mem content')"
-            )
             # Canonical seed: one event with its required FTS entry and one relation that
             # resolves to it, so the additive shape is exercised by the fixture, not only
-            # declared by the DDL. The legacy link insertion stays.
+            # declared by the DDL.
             helper.execute(
                 "INSERT INTO episodic_events (event_id, event_type, content) "
                 "VALUES ('e1', 'failure', 'event content')"
@@ -179,9 +175,6 @@ def _provision_canonical_vec_db(name: str, path: pathlib.Path) -> None:
             helper.execute(
                 "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type) "
                 "VALUES ('e1', 'e1', 'duplicate_of')"
-            )
-            helper.execute(
-                "INSERT INTO memory_links (src_id, dst_id) VALUES ('m1', 'm1')"
             )
         helper.commit()
     finally:

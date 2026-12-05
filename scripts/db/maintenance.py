@@ -53,7 +53,6 @@ from db.helper import SQLiteHelper
 from db.models import WalCheckpointCounts
 from db.recovery import run_integrity_check
 from db.recovery_classification import DbCondition
-from db.store_impl import SQLiteMemoryDeleteStore
 
 logger = logging.getLogger(__name__)
 
@@ -616,42 +615,6 @@ def purge_corrupt_archives(
             extra_data={"age_deleted": age_deleted, "count_deleted": count_deleted},
         )
 
-
-def prune_old_memories(
-    db: SQLiteHelper,
-    older_than_days: int,
-    mode: MaintenanceMode = MaintenanceMode.STRICT,
-    *,
-    stop: threading.Event | None = None,
-) -> MaintenanceResult:
-    """Delete memories older than older_than_days via SQLiteMemoryDeleteStore.
-
-    In STRICT mode (default), raises on DB errors.
-    In BEST_EFFORT mode, returns MaintenanceResult(success=False, detail=str(exc)).
-    This function performs no config loading; elsewhere in this module
-    config-load failures propagate in both modes.
-
-    `stop` is the job's cancellation event: an interrupt is reported as a stopped
-    run, not as a completed prune (REQ-002).
-    """
-    _install_stop(db, stop)
-    try:
-        store = SQLiteMemoryDeleteStore(db)
-        delete_result = store.delete_memories_before(older_than_days)
-        logger.info(
-            "prune_old_memories: removed %s entries older than %s days",
-            delete_result.deleted,
-            older_than_days,
-        )
-        return MaintenanceResult(
-            success=True,
-            action="prune",
-            mode=mode,
-            data={
-                "deleted": delete_result.deleted,
-                "pruned_ids": list(delete_result.deleted_ids),
-            },
-        )
     except sqlite3.Error as e:
         return _stopped_or_error("prune", mode, e)
 

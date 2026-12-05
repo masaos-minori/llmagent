@@ -29,7 +29,6 @@ from db.maintenance import (
     StoreMeasurement,
     _handle_maintenance_error,
     checkpoint_wal,
-    prune_old_memories,
     purge_corrupt_archives,
     purge_old_sessions,
     vacuum_db,
@@ -44,7 +43,6 @@ from db.rotation import (
     rotate_session_db,
     rotate_workflow_db,
 )
-from db.store_impl import SQLiteMemoryDeleteStore
 from shared.capacity_metrics import (
     METRIC_RETENTION_LAG,
     CapacityLevel,
@@ -439,61 +437,6 @@ class TestCheckpointAndVacuum:
         mock_db.vacuum.assert_called_once()
         assert result.success is True
         assert result.action == "vacuum"
-
-
-# ── prune_old_memories ────────────────────────────────────────────────────────
-
-
-class TestPruneOldMemories:
-    def _make_db(
-        self,
-        fetchall_return: list,
-    ) -> MagicMock:
-        mock = MagicMock(spec=SQLiteHelper)
-        mock.fetchall.return_value = fetchall_return
-        cur_mock = MagicMock()
-        cur_mock.fetchall.return_value = fetchall_return  # DELETE ... RETURNING rows
-        mock.execute.return_value = cur_mock
-        return mock
-
-    def test_no_old_memories_returns_zero(self) -> None:
-        mock_db = self._make_db(fetchall_return=[])
-        result = prune_old_memories(mock_db, older_than_days=30)
-        assert result.success is True
-        assert result.data is not None
-        assert result.data["deleted"] == 0
-        mock_db.execute.assert_not_called()
-
-    def test_deletes_old_memories_and_fts(self) -> None:
-        mid = "abc-uuid"
-        mock_db = self._make_db(
-            fetchall_return=[(mid,)],
-        )
-        result = prune_old_memories(mock_db, older_than_days=30)
-
-        assert result.success is True
-        assert result.data is not None
-        assert result.data["deleted"] == 1
-        assert result.data["pruned_ids"] == [mid]
-        # memories テーブルと memories_fts テーブルから削除されること
-        calls = [str(c) for c in mock_db.execute.call_args_list]
-        assert any("DELETE FROM memories WHERE" in c for c in calls)
-        assert any("DELETE FROM memories_fts" in c for c in calls)
-        mock_db.begin_immediate.assert_called_once()
-
-    def test_memories_vec_exception_raises(self) -> None:
-        mid = "abc-uuid"
-        mock_db = self._make_db(
-            fetchall_return=[(mid,)],
-        )
-        # memories_vec deletion failure propagates in STRICT mode (default)
-        mock_db.execute.side_effect = [
-            MagicMock(fetchall=lambda: [(mid,)]),  # DELETE FROM memories ... RETURNING
-            MagicMock(),  # DELETE FROM memories_fts
-            Exception("no vec table"),  # DELETE FROM memories_vec — must raise
-        ]
-        with pytest.raises(Exception, match="no vec table"):
-            prune_old_memories(mock_db, older_than_days=30)
 
 
 # ── recover_corruption ─────────────────────────────────────────────────────────
@@ -1053,27 +996,6 @@ class TestMaintenanceMode:
                 mode=MaintenanceMode.STRICT,
             )
 
-    def test_prune_best_effort_returns_failure_on_error(self) -> None:
-        mock_db = MagicMock(spec=SQLiteHelper)
-        mock_db.fetchall.return_value = [("uuid-1",)]
-        mock_db.execute.side_effect = sqlite3.OperationalError("no vec table")
-        result = prune_old_memories(
-            mock_db, older_than_days=30, mode=MaintenanceMode.BEST_EFFORT
-        )
-        assert isinstance(result, MaintenanceResult)
-        assert result.success is False
-        assert result.action == "prune_failed"
-        assert result.detail is not None
-        assert "no vec table" in result.detail
-        assert result.mode == MaintenanceMode.BEST_EFFORT
-
-    def test_prune_strict_raises_on_error(self) -> None:
-        mock_db = MagicMock(spec=SQLiteHelper)
-        mock_db.fetchall.return_value = [("uuid-1",)]
-        mock_db.execute.side_effect = sqlite3.OperationalError("no vec table")
-        with pytest.raises(Exception, match="no vec table"):
-            prune_old_memories(mock_db, older_than_days=30, mode=MaintenanceMode.STRICT)
-
 
 # ── rotate_workflow_db / rotate_all_dbs ────────────────────────────────────────
 
@@ -1559,51 +1481,6 @@ class TestHandleMaintenanceErrorReraise:
         with pytest.raises(ValueError) as caught:
             _handle_maintenance_error(exc, "op", MaintenanceMode.STRICT)
         assert caught.value is exc
-
-
-class TestPruneIdsSource:
-    """AC-5: data["pruned_ids"] is exactly the ids removed by the delete
-    transaction; maintenance no longer pre-selects via collect_prunable_ids (REQ-005)."""
-
-    def test_pruned_ids_equal_deleted_ids_and_no_preselect(self) -> None:
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(
-            """
-            CREATE TABLE memories (memory_id TEXT PRIMARY KEY, updated_at TEXT,
-                pinned INTEGER DEFAULT 0);
-            CREATE TABLE memories_fts (memory_id TEXT);
-            CREATE TABLE memories_vec (memory_id TEXT);
-            CREATE TABLE memory_links (src_id TEXT, dst_id TEXT);
-            """
-        )
-        conn.executemany(
-            "INSERT INTO memories VALUES (?, datetime('now', ?), ?)",
-            [("m1", "-90 days", 0), ("m2", "-90 days", 1), ("m3", "-1 days", 0)],
-        )
-        conn.executemany("INSERT INTO memories_fts VALUES (?)", [("m1",)])
-        conn.executemany("INSERT INTO memories_vec VALUES (?)", [("m1",)])
-        conn.executemany(
-            "INSERT INTO memory_links VALUES (?, ?)", [("m1", "x"), ("y", "m1")]
-        )
-        conn.commit()
-
-        db = _FakeDB(conn)
-        with patch.object(
-            SQLiteMemoryDeleteStore, "collect_prunable_ids", autospec=True
-        ) as spy:
-            result = prune_old_memories(db, older_than_days=30)  # type: ignore[arg-type]
-
-        assert result.success is True
-        assert result.data is not None
-        pruned_ids = result.data["pruned_ids"]
-        assert pruned_ids == ["m1"]
-        assert result.data["deleted"] == len(pruned_ids)
-        remaining = {row[0] for row in conn.execute("SELECT memory_id FROM memories")}
-        assert remaining == {"m2", "m3"}
-        assert conn.execute("SELECT COUNT(*) FROM memories_fts").fetchone()[0] == 0
-        assert conn.execute("SELECT COUNT(*) FROM memories_vec").fetchone()[0] == 0
-        assert conn.execute("SELECT COUNT(*) FROM memory_links").fetchone()[0] == 0
-        spy.assert_not_called()
 
 
 class TestRetentionConfigBoundary:
@@ -2156,14 +2033,6 @@ class TestCancellationIsHonored:
             "count_deleted": 0,
             "kept_active_session": None,
         }
-        db.interrupt_when.assert_called_once_with(stop)
-
-    def test_prune_installs_the_event_and_reports_stopped(self) -> None:
-        stop = self._stopped_event()
-        db = self._refusing_db()
-        result = prune_old_memories(db, older_than_days=30, stop=stop)  # type: ignore[arg-type]
-        assert result.success is False
-        assert result.interrupted is True
         db.interrupt_when.assert_called_once_with(stop)
 
     def test_archive_retention_is_honored_at_the_database_boundary(

@@ -1,42 +1,4 @@
 entries:
-- file: scripts/agent/memory/config_path.py
-  kind: function
-  name: resolve_memory_jsonl_dir
-  signature: def resolve_memory_jsonl_dir() -> str
-  summary: Return the flat ``memory_jsonl_dir`` path using the builder default.
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_pinned
-  signature: def count_pinned(db) -> int
-  summary: Return the number of currently pinned memories on the caller's connection.
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_by_type
-  signature: def count_by_type(*, db_config) -> dict[str, int]
-  summary: 'Return {memory_type: count} for all rows in memories. Diagnostic use only.'
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_by_source_type
-  signature: def count_by_source_type(*, db_config) -> dict[str, int]
-  summary: 'Return {source_type: count} for all rows in memories. Diagnostic use only.'
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_vec
-  signature: def count_vec(*, db_config) -> int
-  summary: Return total entry count in memories_vec. Raises sqlite3.OperationalError
-    if unavailable.
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_entries
-  signature: def count_entries(*, db_config) -> int
-  summary: Return total entry count across all types. Raises sqlite3.OperationalError
-    on DB error.
-- file: scripts/agent/memory/count_ops.py
-  kind: function
-  name: count_prunable
-  signature: def count_prunable(days, *, db_config) -> int
-  summary: Return count of entries older than `days` days. Raises sqlite3.OperationalError
-    on DB error.
 - file: scripts/agent/memory/embedding_client.py
   kind: class
   name: EmbeddingClientConfig
@@ -52,11 +14,6 @@ entries:
   name: EmbeddingClient
   signature: class EmbeddingClient
   summary: Async HTTP client for embedding generation.
-- file: scripts/agent/memory/enums.py
-  kind: class
-  name: MemoryType
-  signature: class MemoryType
-  summary: Types of persistent memory supported by the agent.
 - file: scripts/agent/memory/enums.py
   kind: class
   name: RetrievalMode
@@ -99,24 +56,9 @@ entries:
   summary: Raised when a memory row or field fails schema validation.
 - file: scripts/agent/memory/exceptions.py
   kind: class
-  name: UnknownMemoryTypeError
-  signature: class UnknownMemoryTypeError
-  summary: Raised when an unrecognized memory_type value is encountered.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
   name: MemoryStorageError
   signature: class MemoryStorageError
   summary: Raised when a DB write operation fails.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
-  name: JsonlFormatError
-  signature: class JsonlFormatError
-  summary: Raised when a JSONL line cannot be parsed or fails schema validation.
-- file: scripts/agent/memory/exceptions.py
-  kind: class
-  name: MemoryConsistencyError
-  signature: class MemoryConsistencyError
-  summary: Raised when memories / memories_fts / memories_vec counts are inconsistent.
 - file: scripts/agent/memory/exceptions.py
   kind: class
   name: EmbeddingTransportError
@@ -153,17 +95,11 @@ entries:
   name: build_fts_query
   signature: def build_fts_query(text) -> str
   summary: Build FTS5 MATCH query with token quoting to escape reserved terms.
-- file: scripts/agent/memory/import_ops.py
-  kind: function
-  name: import_from_jsonl
-  signature: def import_from_jsonl(jsonl_store, *, dry_run, embed_dim, backup, allow_loss,
-    db_config, db, stop) -> MemoryImportResult
-  summary: Import entries from a JSONL archive into SQLite memories/FTS/vec tables.
 - file: scripts/agent/memory/ingestion.py
   kind: class
   name: MemoryIngestionService
   signature: class MemoryIngestionService
-  summary: Extracts, deduplicates, and persists memory entries from session history.
+  summary: Extracts, deduplicates, and persists canonical events from session history.
 - file: scripts/agent/memory/injection.py
   kind: class
   name: TrimResult
@@ -179,23 +115,12 @@ entries:
   kind: class
   name: InjectionPolicy
   signature: class InjectionPolicy
-  summary: Controls how many semantic/episodic memories are injected per turn.
+  summary: Controls how many canonical events are injected per turn.
 - file: scripts/agent/memory/injection.py
   kind: class
   name: MemoryInjectionService
   signature: class MemoryInjectionService
   summary: Injects relevant memory snippets into the LLM context per lifecycle hook.
-- file: scripts/agent/memory/jsonl_store.py
-  kind: class
-  name: JsonlMemoryStore
-  signature: class JsonlMemoryStore
-  summary: "Append-only JSONL store.  Thread-unsafe \u2014 use from a single asyncio\
-    \ event loop."
-- file: scripts/agent/memory/mapper.py
-  kind: function
-  name: row_to_entry
-  signature: def row_to_entry(row) -> MemoryEntry
-  summary: Convert a sqlite3.Row or dict to MemoryEntry.
 - file: scripts/agent/memory/mapper.py
   kind: function
   name: row_to_event
@@ -218,11 +143,6 @@ entries:
   summary: Memory-local representation of one conversation message.
 - file: scripts/agent/memory/models.py
   kind: class
-  name: JsonlRecord
-  signature: class JsonlRecord
-  summary: One deserialized record from the JSONL memory store.
-- file: scripts/agent/memory/models.py
-  kind: class
   name: ConsistencyReport
   signature: class ConsistencyReport
   summary: Row counts across memories / memories_fts / memories_vec tables.
@@ -233,41 +153,9 @@ entries:
   summary: Outcome of one Memory maintenance run through a `MemoryStore` accessor.
 - file: scripts/agent/memory/models.py
   kind: class
-  name: MemoryImportResult
-  signature: class MemoryImportResult
-  summary: 'Outcome of one JSONL replay: the archive counts and the verified post-import
-    state.'
-- file: scripts/agent/memory/models.py
-  kind: class
   name: MemorySnippet
   signature: class MemorySnippet
   summary: One memory snippet ready for LLM context injection.
-- file: scripts/agent/memory/pin_ops.py
-  kind: function
-  name: pin
-  signature: def pin(memory_id, *, db_config, db, stop, max_pinned) -> MemoryMaintenanceResult
-  summary: Set pinned=1 for memory_id and return the measured outcome.
-- file: scripts/agent/memory/pin_ops.py
-  kind: function
-  name: unpin
-  signature: def unpin(memory_id, *, db_config, db, stop) -> MemoryMaintenanceResult
-  summary: Set pinned=0 for memory_id and return the measured outcome.
-- file: scripts/agent/memory/rebuild_ops.py
-  kind: function
-  name: rebuild_fts
-  signature: def rebuild_fts(db, *, db_config, stop) -> MemoryMaintenanceResult
-  summary: Rebuild memories_fts from the memories table inside one transaction.
-- file: scripts/agent/memory/rebuild_ops.py
-  kind: function
-  name: rebuild_vec
-  signature: def rebuild_vec(db, *, db_config, stop) -> MemoryMaintenanceResult
-  summary: Remove memories_vec rows that have no matching memories row, inside one
-    transaction.
-- file: scripts/agent/memory/rebuild_ops.py
-  kind: function
-  name: reindex
-  signature: def reindex(index_type, *, db_config, db, stop) -> MemoryMaintenanceResult
-  summary: Rebuild a single memory index ('fts' or 'vec'); return the measured outcome.
 - file: scripts/agent/memory/retriever.py
   kind: class
   name: FtsRetriever
@@ -293,11 +181,6 @@ entries:
   name: recency_boost
   signature: def recency_boost(created_at, recency_days) -> float
   summary: "Return 0.0\u2013_RECENCY_MAX_BOOST based on age in days (newer = higher)."
-- file: scripts/agent/memory/scoring.py
-  kind: function
-  name: context_boost
-  signature: def context_boost(entry, project, repo, branch) -> float
-  summary: Return a context match boost based on branch, project, or repo match.
 - file: scripts/agent/memory/scoring.py
   kind: function
   name: score
@@ -348,7 +231,7 @@ entries:
   kind: class
   name: MemoryStore
   signature: class MemoryStore
-  summary: CRUD operations for memories, memories_fts, and memories_vec tables.
+  summary: Canonical event read accessors on the store's connection.
 - file: scripts/agent/memory/types.py
   kind: class
   name: SourceType
@@ -361,35 +244,9 @@ entries:
   summary: Enumeration of embedding failure reasons.
 - file: scripts/agent/memory/types.py
   kind: class
-  name: MemoryEntry
-  signature: class MemoryEntry
-  summary: One persistent memory unit stored in JSONL and indexed in SQLite.
-- file: scripts/agent/memory/types.py
-  kind: class
-  name: MemoryQuery
-  signature: class MemoryQuery
-  summary: Search parameters for memory retrieval.
-- file: scripts/agent/memory/types.py
-  kind: class
-  name: MemoryHit
-  signature: class MemoryHit
-  summary: One ranked result from memory retrieval.
-- file: scripts/agent/memory/types.py
-  kind: class
   name: EmbeddingResult
   signature: class EmbeddingResult
   summary: Result of an embedding generation attempt.
-- file: scripts/agent/memory/write_ops.py
-  kind: function
-  name: add
-  signature: def add(entry, embedding, embed_dim, *, db_config, db, capacity) -> None
-  summary: Insert a new MemoryEntry; sets created_at/updated_at if empty.
-- file: scripts/agent/memory/write_ops.py
-  kind: function
-  name: upsert
-  signature: def upsert(entry, embedding, embed_dim, *, db_config, db, capacity) ->
-    None
-  summary: Insert or replace a MemoryEntry; updates updated_at.
 - file: scripts/agent/memory/write_ops.py
   kind: function
   name: save_event
@@ -407,11 +264,6 @@ entries:
   name: increment_recurrence
   signature: def increment_recurrence(event_id, *, db_config, db) -> None
   summary: Increment the recurrence counter of one canonical event.
-- file: scripts/agent/memory/write_ops.py
-  kind: function
-  name: delete
-  signature: def delete(memory_id, *, db_config, db, stop) -> MemoryMaintenanceResult
-  summary: Delete one entry by memory_id and return the measured outcome.
 generated_by: tools/generate_reference_table.py
 manifest: memory_api
 sources:

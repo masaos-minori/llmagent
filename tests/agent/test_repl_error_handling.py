@@ -57,8 +57,6 @@ async def test_repl_handles_diagnostic_save_error():
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
     ctx.conv.is_processing = False
-    ctx.conv.memory_disabled = False
-    ctx.conv.memory_warning_shown = False
     ctx.conv.history = []
 
     view = MagicMock(spec=CLIView)
@@ -89,8 +87,6 @@ async def test_repl_contains_non_runtime_error_turn_exception(monkeypatch):
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
     ctx.conv.is_processing = False
-    ctx.conv.memory_disabled = False
-    ctx.conv.memory_warning_shown = False
     ctx.stats = MagicMock()
     ctx.stats.stat_partial_completions = 0
     # The turn-entry check reads the session's degraded state (AC-3).
@@ -131,8 +127,6 @@ async def test_repl_surfaces_persistence_error_distinctly(monkeypatch):
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
     ctx.conv.is_processing = False
-    ctx.conv.memory_disabled = False
-    ctx.conv.memory_warning_shown = False
     ctx.stats = MagicMock()
     ctx.stats.stat_partial_completions = 0
     ctx.session = MagicMock()
@@ -182,8 +176,6 @@ async def test_degraded_session_refuses_next_turn(monkeypatch):
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
     ctx.conv.is_processing = False
-    ctx.conv.memory_disabled = False
-    ctx.conv.memory_warning_shown = False
     ctx.stats = MagicMock()
     ctx.stats.stat_partial_completions = 0
     # The degraded state is held on the session object, not a local flag.

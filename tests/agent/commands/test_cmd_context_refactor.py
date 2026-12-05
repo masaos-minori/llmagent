@@ -41,7 +41,6 @@ def _make_state(
         token_estimate=token_estimate,
         token_limit=token_limit,
         tokenize_configured=tokenize_configured,
-        mem_status="",
         git_branch=None,
         git_commit=None,
         breakdown={},

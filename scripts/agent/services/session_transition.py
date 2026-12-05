@@ -3,8 +3,8 @@
 Atomic session transitions — one pipeline for ``/clear new`` and ``/session load``.
 
 One pipeline serves both: refuse when a turn is running, snapshot the live session,
-build the new state off to the side, finalize the old session (Memory and
-diagnostics), then commit every field together. Any failure before or during the
+build the new state off to the side, finalize the old session (diagnostics), then
+commit every field together. Any failure before or during the
 commit restores the snapshot, so a transition either completes or leaves the old
 session intact.
 
@@ -13,11 +13,9 @@ never cleared, so it cannot tell an idle session from a running turn. A turn is
 active while ``ctx.turn.current_turn_id`` is set (cleared by the turn-end audit
 event) or a workflow runs; slash commands run between turns, so both are clear then.
 
-Finalization (UNK-02, UNK-03): a failed old-session finalization only warns, because
-the old session's rows are already persisted. Memory extraction creates fresh entries
-on every run, so ``AgentSession`` records the finalized history length and the
-persister skips an unchanged history; a transition that fails after finalizing
-therefore cannot duplicate Memory entries at exit.
+Finalization (UNK-02): a failed old-session finalization only warns, because the old
+session's rows are already persisted. The duplicate-entry guard (UNK-03) belonged to
+the retired memory persist step, so this module no longer applies it.
 """
 
 from __future__ import annotations
@@ -147,7 +145,7 @@ class SessionTransitionService:
             )
 
     async def _finalize_old_session(self) -> None:
-        """Persist the old session's Memory and diagnostics from one snapshot.
+        """Persist the old session's diagnostics from one snapshot.
 
         A failure only warns: the old session's rows are already persisted.
         """
@@ -155,7 +153,6 @@ class SessionTransitionService:
             return
         try:
             snapshot = self._persister.capture_snapshot()
-            await self._persister.persist_session_memories(snapshot)
             await self._persister.persist_session_diagnostics(snapshot)
         except Exception as exc:  # noqa: BLE001 — finalization is best effort; the transition must not abort on it
             logger.warning(

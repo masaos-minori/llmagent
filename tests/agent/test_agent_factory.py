@@ -3,7 +3,6 @@ tests/test_agent_factory.py
 Unit tests for agent/factory.py and the lifecycle router (agent/lifecycle_router.py):
   - build_agent_context: ctx.services.* にすべてのサービスが注入されること
   - init_tracer: build_tracer を正しく呼ぶこと
-  - use_memory_layer フラグによる MemoryServices の有無
 """
 
 from __future__ import annotations
@@ -70,8 +69,6 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.llm.history_protect_turns = 2
     ctx.cfg.llm.context_token_limit = 0
     ctx.cfg.llm.tokenize_url = ""
-    ctx.cfg.memory.memory_jsonl_dir = "/tmp/test_memories"
-    ctx.cfg.memory.memory_max_inject_semantic = 5
     ctx.cfg.memory.memory_max_inject_episodic = 5
     ctx.cfg.memory.memory_min_importance = 0.5
     ctx.cfg.memory.memory_embed_url = ""
@@ -86,7 +83,6 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.services.tools = None
     ctx.services.lifecycle = None
     ctx.services.hist_mgr = None
-    ctx.services.memory = None
     ctx.services.audit_logger = None
     return ctx
 
@@ -184,7 +180,7 @@ class TestBuildAgentContext:
         assert ctx.services.hist_mgr is not None
 
     def test_memory_layer_not_set_when_disabled(self, monkeypatch: Any) -> None:
-        # use_memory_layer=False → ctx.services.memory は None のまま
+        # use_memory_layer=False（既定）: factory は memory services を構築しない
         _apply_patches(monkeypatch)
         ctx = _make_ctx(use_memory_layer=False)
         view = _make_view()
@@ -192,14 +188,6 @@ class TestBuildAgentContext:
         build_agent_context(ctx, view)
 
         assert ctx.cfg.memory.use_memory_layer is False
-
-    def test_memory_layer_set_when_enabled(self, monkeypatch: Any) -> None:
-        # use_memory_layer=True → MemoryServices が作成されて ctx.services.memory にセットされること
-        _apply_patches(monkeypatch)
-        ctx = _make_ctx(use_memory_layer=True)
-        view = _make_view()
-        build_agent_context(ctx, view)
-        assert ctx.services.memory is not None
 
     def test_build_agent_context_has_health_registry(self, monkeypatch: Any) -> None:
         _apply_patches(monkeypatch)
@@ -323,121 +311,6 @@ class TestBuildAgentContext:
             build_agent_context(ctx, view, on_client_created=hook)
 
         hook.assert_called_once_with(client)
-
-
-# ── _build_jsonl_store ────────────────────────────────────────────────────────
-
-
-class TestBuildJsonlStore:
-    def test_uses_path_based_construction(self, monkeypatch: Any) -> None:
-        from pathlib import Path
-
-        from agent.factory import _build_jsonl_store
-
-        jsonl_cls_mock = MagicMock()
-        ctx = _make_ctx()
-        ctx.cfg.memory.memory_jsonl_dir = "/opt/llm/memory"
-
-        result = _build_jsonl_store(ctx, jsonl_cls_mock)
-
-        expected_path = Path("/opt/llm/memory") / "memories.jsonl"
-        jsonl_cls_mock.assert_called_once_with(expected_path)
-        assert result is not None
-
-    def test_does_not_use_hardcoded_fstring(self, monkeypatch: Any) -> None:
-        from pathlib import Path
-
-        from agent.factory import _build_jsonl_store
-
-        jsonl_cls_mock = MagicMock()
-        ctx = _make_ctx()
-        ctx.cfg.memory.memory_jsonl_dir = "/tmp/test_memories"
-
-        _build_jsonl_store(ctx, jsonl_cls_mock)
-
-        # Verify the path does not start with "/memories.jsonl" (no hardcoded root)
-        call_arg = jsonl_cls_mock.call_args[0][0]
-        assert not str(call_arg).startswith("/memories.jsonl")
-        assert call_arg == Path("/tmp/test_memories") / "memories.jsonl"
-
-    def test_path_join_with_trailing_slash(self, monkeypatch: Any) -> None:
-        from pathlib import Path
-
-        from agent.factory import _build_jsonl_store
-
-        jsonl_cls_mock = MagicMock()
-        ctx = _make_ctx()
-        ctx.cfg.memory.memory_jsonl_dir = "/opt/llm/memory/"
-
-        _build_jsonl_store(ctx, jsonl_cls_mock)
-
-        # Path / handles trailing slashes correctly
-        expected_path = Path("/opt/llm/memory") / "memories.jsonl"
-        jsonl_cls_mock.assert_called_once_with(expected_path)
-
-
-# ── _build_ingestion_service: extraction policy from configuration ────────────
-
-
-class TestBuildIngestionServiceExtractionPolicy:
-    """REQ-004: the configured per-session event limit reaches the extraction policy."""
-
-    def _build_policy(self, configured: int) -> Any:
-        """Call the factory helper and return the policy it passed to the service."""
-        from agent.factory import _build_ingestion_service
-        from agent.memory.extract import ExtractionPolicy
-
-        ctx = _make_ctx()
-        ctx.cfg.memory.memory_max_events_per_session = configured
-        service_cls_mock = MagicMock()
-
-        _build_ingestion_service(
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            ctx,
-            MagicMock(),
-            ExtractionPolicy,
-            service_cls_mock,
-        )
-        return service_cls_mock.call_args.kwargs["extraction_policy"]
-
-    def test_configured_limit_reaches_the_extraction_policy(self) -> None:
-        """The fixture-set limit reaches the policy the factory builds."""
-        policy = self._build_policy(20)
-        assert policy.max_events_per_session == 20
-
-    def test_policy_is_built_from_configuration_not_the_module_default(self) -> None:
-        """The policy is the configured value, not the module-level default."""
-        from agent.memory.extract import MAX_EVENTS_PER_SESSION
-
-        policy = self._build_policy(7)
-        assert policy.max_events_per_session == 7
-        assert policy.max_events_per_session != MAX_EVENTS_PER_SESSION
-
-    def test_dedup_policy_construction_is_unchanged(self, monkeypatch: Any) -> None:
-        """The dedup policy still carries the configured threshold value."""
-        from agent.factory import _build_ingestion_service
-        from agent.memory.enums import DedupPolicy
-
-        ctx = _make_ctx()
-        service_cls_mock = MagicMock()
-
-        _build_ingestion_service(
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            MagicMock(),
-            ctx,
-            DedupPolicy,
-            MagicMock(),
-            service_cls_mock,
-        )
-
-        dedup_policy = service_cls_mock.call_args.kwargs["dedup_policy"]
-        assert isinstance(dedup_policy, DedupPolicy)
-        assert dedup_policy.threshold == 0.9
 
 
 # ── init_tracer ───────────────────────────────────────────────────────────────

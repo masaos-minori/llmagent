@@ -316,15 +316,6 @@ class TestAgentConfigValidation:
             "workflow_require_approval",
         )
 
-    def test_memory_layer_without_jsonl_dir_raises(self) -> None:
-        mem = MemoryConfig(
-            use_memory_layer=True,
-            memory_jsonl_dir="",
-            memory_embed_enabled=False,
-        )
-        with pytest.raises(ValueError, match="memory_jsonl_dir"):
-            _agent_config(memory=mem)
-
     def test_default_diagnostics_config(self) -> None:
         cfg = _agent_config(
             memory=MemoryConfig(memory_embed_url="http://localhost:8080")
@@ -540,25 +531,6 @@ class TestMemoryConfigValidation:
             ValueError, match=re.escape("memory_embed_timeout_sec must be > 0, got 0.0")
         ):
             MemoryConfig(memory_embed_timeout_sec=0.0)
-
-    def test_memory_retention_days_zero_raises(self) -> None:
-        with pytest.raises(
-            ValueError, match=re.escape("memory_retention_days must be >= 1, got 0")
-        ):
-            MemoryConfig(memory_retention_days=0)
-
-    def test_memory_max_pinned_zero_raises(self) -> None:
-        with pytest.raises(
-            ValueError, match=re.escape("memory_max_pinned must be >= 1, got 0")
-        ):
-            MemoryConfig(memory_max_pinned=0)
-
-    def test_memory_max_pinned_default_and_one_passes(self) -> None:
-        # memory_embed_enabled defaults to True, so the enabled-gated check runs;
-        # disable it to test the max_pinned default in isolation.
-        cfg = MemoryConfig(memory_embed_enabled=False)
-        assert cfg.memory_max_pinned == 10
-        MemoryConfig(memory_max_pinned=1, memory_embed_enabled=False)
 
 
 # ── Repository Context models (amem002 row 17) ────────────────────────────────

@@ -239,7 +239,10 @@ _DOMAINS: tuple[_Domain, ...] = (
         entry=_entry_session,
         canonical=lambda: _SESSION_CANONICAL,
         primary_table="messages",
-        check_snippet="CHECK(memory_type IN ('semantic','episodic'))",
+        # The retired memory table carried this CHECK, so the substitute is a CHECK the canonical
+        # DDL still declares, on the canonical event row. The trailing comma is dropped because the
+        # CHECK is inline in the column definition; keeping it would make the mutant invalid SQL.
+        check_snippet="CHECK (recurrence >= 1)",
         index_snippet="idx_session_diagnostics_session",
     ),
     _Domain(

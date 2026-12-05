@@ -68,7 +68,7 @@ class TestCommandsList:
 
     def test_known_commands_present(self) -> None:
         names = {cmd.name for cmd in _COMMANDS}
-        for expected in ("/help", "/config", "/mcp", "/memory", "/jobs"):
+        for expected in ("/help", "/config", "/mcp", "/jobs"):
             assert expected in names, f"Expected {expected} in _COMMANDS"
 
     def test_job_command_subcommand_contract(self) -> None:

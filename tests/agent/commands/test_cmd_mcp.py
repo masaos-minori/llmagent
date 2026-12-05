@@ -985,24 +985,6 @@ class TestCmdMcpStatusToolDiagnostics:
         assert "github_list_issues: posture" in out
         assert "requires a restart" not in out
 
-    def test_memory_is_none_when_not_enabled(self) -> None:
-        from unittest.mock import MagicMock
-
-        from agent.context import AppServices
-
-        svc = AppServices(
-            http=MagicMock(),
-            llm=MagicMock(),
-            tools=MagicMock(),
-            lifecycle=MagicMock(),
-            hist_mgr=MagicMock(),
-            audit_logger=MagicMock(),
-            job_registry=object(),
-            memory=None,
-        )
-        assert svc.memory is None
-        assert svc.lifecycle is not None
-
 
 # ── /mcp status pending-restart rows (row 21, row 22) ──────────────────────────
 

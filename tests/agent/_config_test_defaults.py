@@ -164,8 +164,6 @@ RELOAD_FIXTURE_PAYLOAD: dict[str, object] = {
     "use_memory_layer": True,
     "memory_embed_enabled": True,
     "memory_embed_url": SHIPPED_MEMORY_EMBED_URL,
-    "memory_retention_days": 90,
-    "memory_max_pinned": 10,
     "memory_local_only": False,
     **MEMORY_RETENTION_DEFAULTS,
     "mcp_servers": MIN_MCP_SERVERS,

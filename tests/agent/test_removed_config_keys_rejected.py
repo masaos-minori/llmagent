@@ -3,7 +3,9 @@
 Regression coverage for REQ-009/AC-7: the Agent config-loading path rejects
 removed SemanticCache-related keys (use_semantic_cache, semantic_cache_threshold,
 semantic_cache_max_size) with the REQ-003 migration error, individually and in
-combination.
+combination, and the three retired Memory keys (memory_jsonl_dir,
+memory_retention_days, memory_max_pinned), which are no longer fields of any
+sub-config and are therefore unknown production keys rather than fields.
 
 AC-6 extends the same rejection to the reload path: the reload candidate is built
 through `build_agent_config`, so a removed or moved key is rejected by both paths
@@ -19,8 +21,9 @@ from agent.config_builders import build_agent_config
 from agent.services.exceptions import ConfigReloadValidationError
 
 # Minimal config satisfying _build_mcp_servers (needs at least one HTTP server
-# with url) and AgentConfig.__post_init__'s memory_embed_enabled cross-field
-# check (now defaults to True, so embed_url must be non-empty).
+# with url). Every case here builds a payload that carries a retired key, so the
+# production key check refuses it before MemoryConfig.__post_init__ runs; the
+# memory_embed_enabled check is not what makes these builds raise.
 _MIN_CFG_EQUIVALENT: dict = {
     "mcp_servers": {
         "test-server": {
@@ -36,6 +39,12 @@ REMOVED_KEYS = frozenset(
     ("use_semantic_cache", "semantic_cache_threshold", "semantic_cache_max_size")
 )
 
+# The retired Memory keys (amem008 REQ-004): their fields are gone, so the valid
+# production-key set no longer contains them and both paths refuse them.
+RETIRED_MEMORY_KEYS = frozenset(
+    ("memory_jsonl_dir", "memory_retention_days", "memory_max_pinned")
+)
+
 # Keys the per-tool maps were replaced by the declared tool metadata (agentcfg003
 # REQ-005); they are no longer read by any section builder, so they are unknown
 # production keys rather than fields.
@@ -47,6 +56,9 @@ _REJECTED_VALUES: dict[str, Any] = {
     "semantic_cache_max_size": 50,
     "tool_safety_tiers": {"read_text_file": "SUPERUSER"},
     "approval_risk_rules": {"write_file": "extreme"},
+    "memory_jsonl_dir": "/opt/llm/memory",
+    "memory_retention_days": 90,
+    "memory_max_pinned": 10,
 }
 
 for _k in REMOVED_KEYS | MOVED_MAP_KEYS:
@@ -61,6 +73,9 @@ for _k in REMOVED_KEYS | MOVED_MAP_KEYS:
         ("semantic_cache_max_size", 50),
         ("tool_safety_tiers", {"read_text_file": "SUPERUSER"}),
         ("approval_risk_rules", {"write_file": "extreme"}),
+        ("memory_jsonl_dir", "/opt/llm/memory"),
+        ("memory_retention_days", 90),
+        ("memory_max_pinned", 10),
     ],
 )
 def test_individual_removed_key_rejected(key: str, value: object) -> None:
@@ -79,6 +94,15 @@ def test_all_three_removed_keys_rejected() -> None:
         build_agent_config(merged)
 
 
+def test_all_retired_memory_keys_rejected_together() -> None:
+    """The three retired Memory keys present together also raise ValueError."""
+    merged = {**_MIN_CFG_EQUIVALENT}
+    for k in RETIRED_MEMORY_KEYS:
+        merged[k] = _REJECTED_VALUES[k]
+    with pytest.raises(ValueError):
+        build_agent_config(merged)
+
+
 @pytest.mark.parametrize(
     "key,value",
     [
@@ -87,6 +111,9 @@ def test_all_three_removed_keys_rejected() -> None:
         ("semantic_cache_max_size", 50),
         ("tool_safety_tiers", {"read_text_file": "SUPERUSER"}),
         ("approval_risk_rules", {"write_file": "extreme"}),
+        ("memory_jsonl_dir", "/opt/llm/memory"),
+        ("memory_retention_days", 90),
+        ("memory_max_pinned", 10),
     ],
 )
 def test_removed_key_rejected_by_reload_path(key: str, value: object) -> None:
@@ -107,3 +134,4 @@ def test_removed_key_rejected_by_reload_path(key: str, value: object) -> None:
     assert ctx.conv.system_prompt_content == live_prompt
     assert not hasattr(ctx.cfg.approval, key)
     assert not hasattr(ctx.cfg.tool, key)
+    assert not hasattr(ctx.cfg.memory, key)

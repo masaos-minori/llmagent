@@ -23,7 +23,6 @@ from agent.services.session_transition import (
     SessionTransitionService,
 )
 from agent.session import AgentSession
-from agent.session_persister import SessionPersister
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 from tests.agent.test_session_restore import _SCHEMA_SQL, _FakeSQLiteHelper
@@ -87,9 +86,6 @@ def _persister(order: list[str], ctx: SimpleNamespace) -> MagicMock:
     p.capture_snapshot.side_effect = lambda: order.append(
         f"capture:{ctx.session.session_id}"
     )
-    p.persist_session_memories = AsyncMock(
-        side_effect=lambda snap: order.append(f"memories:{ctx.session.session_id}")
-    )
     p.persist_session_diagnostics = AsyncMock(
         side_effect=lambda snap: order.append(f"diagnostics:{ctx.session.session_id}")
     )
@@ -146,11 +142,10 @@ class TestLoad:
 
         assert order == [
             f"capture:{old_id}",
-            f"memories:{old_id}",
             f"diagnostics:{old_id}",
         ]
 
-    async def test_same_snapshot_feeds_both_finalization_steps(
+    async def test_the_same_snapshot_feeds_the_finalization_step(
         self, ctx: SimpleNamespace
     ) -> None:
         service, persister, _ = _service(ctx)
@@ -160,7 +155,6 @@ class TestLoad:
         await service.load(200)
 
         persister.capture_snapshot.assert_called_once_with()
-        persister.persist_session_memories.assert_awaited_once_with("one-snapshot")
         persister.persist_session_diagnostics.assert_awaited_once_with("one-snapshot")
 
     async def test_unknown_session_leaves_everything_and_skips_finalization(
@@ -173,7 +167,7 @@ class TestLoad:
             await service.load(999)
 
         assert _state_of(ctx) == before
-        persister.persist_session_memories.assert_not_called()
+        persister.persist_session_diagnostics.assert_not_called()
 
     async def test_build_failure_leaves_the_old_session_unchanged(
         self, ctx: SimpleNamespace
@@ -190,13 +184,15 @@ class TestLoad:
             await service.load(200)
 
         assert _state_of(ctx) == before
-        persister.persist_session_memories.assert_not_called()
+        persister.persist_session_diagnostics.assert_not_called()
 
     async def test_finalization_failure_only_warns_and_the_load_completes(
         self, ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
     ) -> None:
         service, persister, _ = _service(ctx)
-        persister.persist_session_memories.side_effect = RuntimeError("memory down")
+        persister.persist_session_diagnostics.side_effect = RuntimeError(
+            "diagnostics down"
+        )
 
         with caplog.at_level(logging.WARNING):
             result = await service.load(200)
@@ -204,7 +200,7 @@ class TestLoad:
         assert result.session_id == 200
         assert ctx.session.session_id == 200
         assert "finalization failed (RuntimeError)" in caplog.text
-        assert "memory down" not in caplog.text
+        assert "diagnostics down" not in caplog.text
 
     @pytest.mark.parametrize(
         "failing_step",
@@ -289,7 +285,7 @@ class TestIdleCheck:
             await (service.load(200) if operation == "load" else service.clear_new())
 
         assert _state_of(ctx) == before
-        persister.persist_session_memories.assert_not_called()
+        persister.persist_session_diagnostics.assert_not_called()
 
     async def test_running_workflow_is_refused(self, ctx: SimpleNamespace) -> None:
         ctx.workflow.active = True
@@ -322,7 +318,6 @@ class TestClearNew:
 
         assert order == [
             f"capture:{old_id}",
-            f"memories:{old_id}",
             f"diagnostics:{old_id}",
         ]
         assert new_id == ctx.session.session_id
@@ -369,30 +364,3 @@ class TestClearNew:
             await service.clear_new()
 
         assert _state_of(ctx) == before
-
-
-class TestFinalizationIsNotRepeated:
-    """UNK-03: Memory extraction is not idempotent, so a finalized session is marked."""
-
-    async def test_exit_after_a_transition_does_not_finalize_the_same_history_again(
-        self, ctx: SimpleNamespace
-    ) -> None:
-        ctx.cfg = SimpleNamespace(db=MIN_DB_CONFIG)
-        ctx.services = SimpleNamespace(
-            tools=ctx.services.tools,
-            memory=MagicMock(on_session_stop=AsyncMock()),
-            llm=None,
-            hist_mgr=None,
-        )
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())  # type: ignore[arg-type] — SimpleNamespace stands in for AgentContext
-        service = SessionTransitionService(ctx, persister)  # type: ignore[arg-type] — SimpleNamespace stands in for AgentContext
-        old_id = ctx.session.session_id
-
-        await service.load(200)
-        ctx.session.restore_identity(
-            old_id, ctx.session.generation
-        )  # back on the old id
-        ctx.conv.history = [dict(m) for m in OLD_HISTORY]
-        await persister.persist_session_memories()
-
-        assert ctx.services.memory.on_session_stop.await_count == 1

@@ -5,16 +5,15 @@ SessionPersister — session data persistence at shutdown.
 
 Responsibilities:
   - Persisting session diagnostics summary
-  - Persisting session memories via memory layer
 
-Both steps skip (logging the reason) when ctx.session.session_id is None, i.e. no
-session was started; otherwise they write before resource close. Failures are
+The step skips (logging the reason) when ctx.session.session_id is None, i.e. no
+session was started; otherwise it writes before resource close. Failures are
 contained and reported as non-fatal.
 
-Both steps accept one ``SessionPersistenceSnapshot`` so shutdown and the
+The step accepts one ``SessionPersistenceSnapshot`` so shutdown and the
 pre-transition finalization evaluate the same state; a snapshot whose generation no
 longer matches the live session is rejected without any write. When a snapshot is
-supplied it is never re-captured: the persist calls read only from it.
+supplied it is never re-captured: the persist call reads only from it.
 
 The synchronous store reads take an optional monotonic deadline. A read group that
 cannot start before the deadline is skipped and named in the result, so a bounded
@@ -42,8 +41,6 @@ if TYPE_CHECKING:
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 
 from agent.diagnostic_store import DiagnosticStore
-from agent.memory.models import HistoryMessage
-from agent.message_schema import unexpected_message_keys
 from agent.output_tags import OutputTag
 from agent.wal_checkpoint_manager import format_sqlite_error
 
@@ -116,9 +113,9 @@ def _latency_summary(
 class SessionPersister:
     """Handles persistence of session-level data at shutdown.
 
-    Encapsulates ``_persist_session_diagnostics`` and ``_persist_session_memories``
-    extracted from AgentREPL. Each skips when no session was started
-    (``ctx.session.session_id is None``) and otherwise writes before resource close.
+    Encapsulates ``_persist_session_diagnostics``, extracted from AgentREPL. It skips
+    when no session was started (``ctx.session.session_id is None``) and otherwise
+    writes before resource close.
     """
 
     def __init__(
@@ -378,85 +375,3 @@ class SessionPersister:
             self._view.write_warning(
                 f"{OutputTag.NON_FATAL} Session persistence failed: {format_sqlite_error(e)}"
             )
-
-    @staticmethod
-    def _history_messages(snap: SessionPersistenceSnapshot) -> list[HistoryMessage]:
-        """Convert snapshot history to memory-layer messages, warning on odd keys."""
-        history: list[HistoryMessage] = []
-        for m in snap.history:
-            unexpected = unexpected_message_keys(dict(m))
-            if unexpected:
-                logger.warning(
-                    "Unexpected keys in history message for role '%s': %s",
-                    m.get("role"),
-                    sorted(unexpected),
-                )
-            history.append(
-                HistoryMessage(role=m["role"], content=m.get("content") or "")
-            )
-        return history
-
-    def _already_finalized(self, snap: SessionPersistenceSnapshot) -> bool:
-        """Return True when this session's unchanged history was already finalized."""
-        if snap.session_id is None:
-            return False
-        finalized = self._ctx.session.memory_finalized_count(snap.session_id)
-        if finalized and len(snap.history) <= finalized:
-            logger.info(
-                "Skipping session memories: session %s already finalized",
-                snap.session_id,
-            )
-            return True
-        return False
-
-    async def persist_session_memories(
-        self,
-        snapshot: SessionPersistenceSnapshot | None = None,
-        *,
-        deadline: float | None = None,
-    ) -> None:
-        """Extract and persist session memories before compression or resource close.
-
-        Reads session id, history and turn id from ``snapshot``, which is never
-        re-captured when one is supplied (REQ-007). Skips (logging the reason) when
-        no session was started, the snapshot generation is stale, the same history
-        was already finalized, or ``deadline`` — a monotonic instant — has already
-        passed, in which case the memory write is reported rather than started. The
-        write is refused when the Session store reports `critical` capacity (REQ-005),
-        reported as a non-fatal failure rather than a completed persist.
-        """
-        snap = snapshot if snapshot is not None else self.capture_snapshot()
-        if snap.session_id is None:
-            logger.info("Skipping session memories: no started session")
-            return
-        if not self._snapshot_is_live(snap, "session memories"):
-            return
-        if _deadline_spent(deadline):
-            logger.warning(
-                "Skipping session memories: the persist step deadline of %s is spent",
-                deadline,
-            )
-            self._view.write_warning(
-                f"{OutputTag.NON_FATAL} Session memories were not persisted: "
-                "the shutdown deadline was spent"
-            )
-            return
-        if self._already_finalized(snap):
-            return
-        if self._capacity_refuses_write("memories"):
-            return
-        if self._ctx.services is not None and self._ctx.services.memory is not None:
-            try:
-                history = self._history_messages(snap)
-                await self._ctx.services.memory.on_session_stop(
-                    session_id=snap.session_id,
-                    history=history,
-                    turn_id=snap.turn_id,
-                )
-                self._ctx.session.record_memory_finalized(
-                    snap.session_id, len(snap.history)
-                )
-            except (RuntimeError, sqlite3.Error, OSError):
-                logger.exception(
-                    "Memory on_session_stop failed; session data may be incomplete"
-                )

@@ -18,7 +18,6 @@ from shared.runtime_paths import resolve_repo_root
 from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
-from agent.memory.snippet_filter import build_memory_block
 from agent.message_schema import validate_message
 from agent.repository_context import build_candidate, frame, select, swap
 
@@ -135,46 +134,12 @@ class ConversationStateManager:
         await boundary.save("user", line)
 
     async def handle_memory_injection(self, line: str) -> None:
-        """Inject memory-based context into the conversation."""
-        ctx = self._ctx
-        if ctx.services_required.memory is not None:
-            previously_degraded = ctx.conv.memory_disabled
-            try:
-                memory_snippets = await ctx.services_required.memory.on_user_prompt(
-                    query=line,
-                    session_id=ctx.session.session_id,
-                )
-                if memory_snippets:
-                    memory_block = build_memory_block(
-                        [snippet.text for snippet in memory_snippets]
-                    )
-                    if memory_block:
-                        await ctx.conv.append_message(
-                            {
-                                "role": "system",
-                                "content": memory_block,
-                                "_memory_injected": True,
-                            },
-                            source="memory_injection",
-                        )
-            except Exception as e:  # noqa: BLE001 — catching all exceptions during memory injection to avoid blocking the turn
-                # Warn only on the healthy-to-degraded transition; a persistent
-                # failure retries every turn and logs at debug level.
-                if previously_degraded:
-                    logger.debug("Memory injection failed: %s", e)
-                else:
-                    logger.warning("Memory injection failed: %s", e)
-                ctx.conv.memory_disabled = True
-                if not ctx.conv.memory_warning_shown:
-                    ctx.conv.memory_warning_shown = True
-            else:
-                # A successful attempt clears the degraded state and re-arms the
-                # one-shot warning flag for the next degradation period.
-                if previously_degraded:
-                    ctx.conv.memory_disabled = False
-                    ctx.conv.memory_warning_shown = False
-                    logger.warning("Memory injection recovered; degraded state cleared")
+        """Run the per-turn injection step: the Repository Context reference block.
 
+        The memory-injection half is removed with the retired memory services (row 59);
+        the name stays because the workflow engine caller and the orchestrator patch
+        targets name it.
+        """
         await self._inject_repository_reference(line)
 
     async def _inject_repository_reference(self, line: str) -> None:
@@ -184,11 +149,10 @@ class ConversationStateManager:
         initial candidate here, which is what keeps Decision D1's no-signature-change rule
         for `AppServices`. Selection and framing are reached only through the package public
         API, so the role decision stays inside the framing module and this step passes the
-        same source and ephemeral key the memory block uses.
+        the same source and ephemeral key retained for injected system blocks.
 
-        Its own failure boundary, not the memory one: a rejected or unsafe candidate appends
-        nothing and must not set the memory degraded flag, so the memory path's recovery
-        behavior stays unchanged. Nothing is appended when the section is disabled, when the
+        Its own failure boundary: a rejected or unsafe candidate appends nothing.
+        Nothing is appended when the section is disabled, when the
         turn budget is not configured (0), or when the selection is empty.
         """
         ctx = self._ctx

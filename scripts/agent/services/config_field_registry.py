@@ -54,8 +54,6 @@ from agent.services.config_validators import (
     validate_memory_episodic_retention_recurrence_step,
     validate_memory_local_only,
     validate_memory_max_events_per_session,
-    validate_memory_max_pinned,
-    validate_memory_retention_days,
     validate_plan_blocked_tools,
     validate_repository_context_enabled,
     validate_repository_context_max_files,
@@ -283,16 +281,6 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         RULE_BOOL,
     ),
     # Memory section
-    ConfigFieldRegistry(
-        "memory_retention_days",
-        "memory",
-        True,
-        validate_memory_retention_days,
-        RULE_INT,
-    ),
-    ConfigFieldRegistry(
-        "memory_max_pinned", "memory", True, validate_memory_max_pinned, RULE_INT
-    ),
     ConfigFieldRegistry(
         "memory_max_events_per_session",
         "memory",

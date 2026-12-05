@@ -49,7 +49,6 @@ def test_config_loader_paths_are_redirected() -> None:
             assert cfg[key].startswith(root), f"{key} = {cfg[key]}"
             checked += 1
     assert checked >= 2
-    assert cfg["memory_jsonl_dir"].startswith(root)
     assert cfg["sqlite_vec_so"] == "/opt/llm/sqlite-vec/vec0.so"
 
 

@@ -162,50 +162,6 @@ _COMMANDS: list[CommandDef] = [
         args=(ArgSpec("n", default="5"),),
     ),
     CommandDef(
-        name="/memory",
-        prefix=True,
-        is_async=True,
-        handler="_cmd_memory",
-        help="status|list|delete|pin|unpin|prune|reindex|rebuild  Manage long-term memory entries",
-        subcommands=[
-            SubcommandSpec("status", "Embedding, circuit state, retrieval mode"),
-            SubcommandSpec(
-                "list",
-                "List entries",
-                (
-                    ArgSpec("n", default="20"),
-                    ArgSpec("--type semantic|episodic"),
-                    ArgSpec("--pinned"),
-                    ArgSpec("--query <text>"),
-                ),
-            ),
-            SubcommandSpec(
-                "pin", "Pin an entry", (ArgSpec("memory_id", required=True),)
-            ),
-            SubcommandSpec(
-                "unpin", "Unpin an entry", (ArgSpec("memory_id", required=True),)
-            ),
-            SubcommandSpec(
-                "delete", "Delete one entry", (ArgSpec("memory_id", required=True),)
-            ),
-            SubcommandSpec(
-                "prune",
-                "Delete old entries after confirmation",
-                (ArgSpec("--days <n>"),),
-            ),
-            SubcommandSpec(
-                "reindex",
-                "Rebuild FTS/vec indexes only",
-                (ArgSpec("--fts|--vec"),),
-            ),
-            SubcommandSpec(
-                "rebuild",
-                "Rebuild from the JSONL archive",
-                (ArgSpec("--confirm"), ArgSpec("--allow-loss")),
-            ),
-        ],
-    ),
-    CommandDef(
         name="/jobs",
         prefix=True,
         is_async=False,

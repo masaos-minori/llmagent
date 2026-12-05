@@ -1,7 +1,6 @@
 """scripts/agent/memory/mapper.py
 
-Shared SQLite row → MemoryEntry conversion helper, plus the canonical event row →
-EpisodicEvent conversion, and shared utilities.
+Shared SQLite row → EpisodicEvent conversion helper, and shared utilities.
 
 Used by both store.py (Row objects) and retriever.py (dict rows).
 """
@@ -11,27 +10,12 @@ from __future__ import annotations
 import sqlite3
 import struct
 from collections.abc import Mapping
-from dataclasses import replace
 
 import orjson
 
-from agent.memory.enums import EventType, MemoryType, ResolutionState
+from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
 from agent.memory.models import EpisodicEvent
-from agent.memory.types import MemoryEntry, SourceType
-
-
-def _stamp_entry(entry: MemoryEntry, now: str) -> MemoryEntry:
-    """Return entry with created_at/updated_at filled if empty (frozen-safe)."""
-    need_created = not entry.created_at
-    need_updated = not entry.updated_at
-    if need_created and need_updated:
-        return replace(entry, created_at=now, updated_at=now)
-    if need_created:
-        return replace(entry, created_at=now)
-    if need_updated:
-        return replace(entry, updated_at=now)
-    return entry
 
 
 def _floats_to_blob(values: list[float], expected_dim: int | None = None) -> bytes:
@@ -122,14 +106,6 @@ def _parse_importance(d: Mapping[str, object]) -> float:
         ) from e
 
 
-def _parse_memory_type(d: Mapping[str, object]) -> MemoryType:
-    """Parse and validate the memory_type field."""
-    try:
-        return MemoryType(str(_require(d, "memory_type")))
-    except ValueError as e:
-        raise MemorySchemaError(str(e)) from e
-
-
 def _parse_event_type(d: Mapping[str, object]) -> EventType:
     """Parse and validate the canonical event_type field."""
     try:
@@ -158,49 +134,6 @@ def _parse_recurrence(d: Mapping[str, object]) -> int:
             f"Field 'recurrence' must be int or None, got {type(val).__name__}"
         )
     return val
-
-
-def _parse_source_type(raw: object | None) -> SourceType:
-    """Parse source_type with CONVERSATION as default."""
-    if raw is None:
-        return SourceType.CONVERSATION
-    try:
-        return SourceType(str(raw))
-    except ValueError as e:
-        raise MemorySchemaError(f"Invalid source_type: {e}") from e
-
-
-def row_to_entry(row: sqlite3.Row | Mapping[str, object]) -> MemoryEntry:
-    """Convert a sqlite3.Row or dict to MemoryEntry.
-
-    Required fields (NOT NULL in schema): memory_id, memory_type, content.
-    Optional fields with defaults: source_type → CONVERSATION, importance → 0.5.
-    Other optional fields (nullable): session_id, turn_id, project, repo, branch, summary, tags, pinned.
-    """
-    d = dict(row)
-    _mid = _require(d, "memory_id")
-    _mid = str(_mid) if not isinstance(_mid, str) else _mid
-    _content = _require(d, "content")
-    if not isinstance(_content, str):
-        raise MemorySchemaError(f"content must be str, got {type(_content).__name__}")
-
-    return MemoryEntry(
-        memory_id=_mid,
-        memory_type=_parse_memory_type(d),
-        source_type=_parse_source_type(d.get("source_type")),
-        session_id=_opt_int(d, "session_id"),
-        turn_id=_opt_str_or_none(d, "turn_id"),
-        project=_opt_str(d, "project"),
-        repo=_opt_str(d, "repo"),
-        branch=_opt_str(d, "branch"),
-        content=_content,
-        summary=_opt_str(d, "summary"),
-        tags=_parse_tags(d.get("tags", "[]")),
-        importance=_parse_importance(d),
-        pinned=bool(d["pinned"]) if d.get("pinned") is not None else False,
-        created_at=_opt_str(d, "created_at"),
-        updated_at=_opt_str(d, "updated_at"),
-    )
 
 
 def row_to_event(row: sqlite3.Row | Mapping[str, object]) -> EpisodicEvent:

@@ -132,11 +132,13 @@ def test_get_handler_exact_match() -> None:
 
 
 def test_get_handler_prefix_command() -> None:
+    """A prefix command resolves to its handler. `/memory` was the example here; `/mcp` is
+    the retained prefix command the lookup is now asserted on."""
     registry = _make_registry()
-    memory_cmd = next((c for c in _COMMANDS if c.name == "/memory"), None)
-    assert memory_cmd is not None, "/memory not found in _COMMANDS"
-    assert memory_cmd.prefix is True
-    handler = registry._get_handler(memory_cmd)
+    mcp_cmd = next((c for c in _COMMANDS if c.name == "/mcp"), None)
+    assert mcp_cmd is not None, "/mcp not found in _COMMANDS"
+    assert mcp_cmd.prefix is True
+    handler = registry._get_handler(mcp_cmd)
     assert callable(handler)
 
 
@@ -224,20 +226,6 @@ def test_mcp_registered_subcommands_equal_the_handler_valid_set() -> None:
         asyncio.run(registry._cmd_mcp("no-such-subcommand"))
     mcp = next(c for c in _COMMANDS if c.name == "/mcp")
     assert set(exc_info.value.valid) == {s.name for s in mcp.subcommands}
-
-
-async def test_memory_registered_subcommands_equal_the_handler_valid_set() -> None:
-    import pytest
-    from agent.commands.exceptions import UnknownSubcommandError
-
-    registry = _make_registry()
-    registry._ctx.services_required.memory = MagicMock()
-    with pytest.raises(UnknownSubcommandError) as exc_info:
-        await registry._cmd_memory("no-such-subcommand")
-    memory = next(c for c in _COMMANDS if c.name == "/memory")
-    # "status" is handled before the dispatch table, so it is not in `valid`.
-    registered = {s.name for s in memory.subcommands} - {"status"}
-    assert set(exc_info.value.valid) == registered
 
 
 def test_job_registered_subcommands_equal_the_handler_valid_set() -> None:

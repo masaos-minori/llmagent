@@ -41,9 +41,7 @@ RAG_CONSISTENCY_TIMEOUT_SEC: float = 30.0
 def _classify_rag_failure(exc: Exception) -> str:
     """Classify a RAG consistency failure by root cause.
 
-    Mirrors ``PromptSetup._classify_memory_failure()`` in startup_prompt_setup.py;
-    re-declared here so this module does not depend on that module's private
-    exception tuple. ``ConnectionError`` is an ``OSError``, so it is tested first.
+    ``ConnectionError`` is an ``OSError``, so it is tested first.
     """
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return "NETWORK_TRANSIENT"

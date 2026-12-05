@@ -1089,8 +1089,6 @@ class TestRegistryFieldClassification:
             if entry.section_path == "memory"
         ]
         expected = {
-            "memory_retention_days",
-            "memory_max_pinned",
             "memory_max_events_per_session",
             "memory_local_only",
             "use_memory_layer",

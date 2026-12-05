@@ -79,7 +79,6 @@ class TestFlowRefresh:
         ctx.session.memory_finalized_count.return_value = 0
         tools = ctx.services_required.tools
         persister = MagicMock()
-        persister.persist_session_memories = AsyncMock()
         persister.persist_session_diagnostics = AsyncMock()
 
         await SessionTransitionService(ctx, persister).load(7)
@@ -99,7 +98,6 @@ class TestFlowRefresh:
         ctx.session.start.side_effect = _start
         tools = ctx.services_required.tools
         persister = MagicMock()
-        persister.persist_session_memories = AsyncMock()
         persister.persist_session_diagnostics = AsyncMock()
         service = SessionTransitionService(ctx, persister)
         with patch(

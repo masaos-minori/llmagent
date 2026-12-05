@@ -24,7 +24,6 @@ from typing import Any
 import pytest
 from agent.config_builders import build_agent_config, load_config
 from agent.config_dataclasses import LLMConfig, MemoryConfig
-from agent.memory.config_path import resolve_memory_jsonl_dir
 from agent.production_config_validator import ProductionConfigValidator
 from agent.services.config_validators import check_agent_refiner_keys
 from agent.tool_enums import RiskLevel
@@ -35,7 +34,6 @@ from db.maintenance import (
     DbMaintenanceConfig,
     MaintenanceMode,
     RetentionConfig,
-    prune_old_memories,
     purge_old_sessions,
 )
 from db.schema_sql import build_session_schema_sql
@@ -125,21 +123,13 @@ def _fixture_registry(tool_name: str, tier: str, **kwargs: Any) -> RuntimeToolRe
 def _session_db(tmp_path: Path, db_config: Any) -> Path:
     """Create a session database from the real DDL and return its path.
 
-    sqlite-vec is not present on every runner, so the vec0 table may be absent; the
-    memory delete store clears that table too, so a plain stand-in with the same name is
-    created when it is missing (the convention the memory tests already use).
+    sqlite-vec is not present on every runner, so the canonical Vector table is skipped by the
+    shared fixture; the retained paths here read only the plain tables.
     """
     db_path = Path(db_config.session_db_path)
     conn = sqlite3.connect(str(db_path))
     try:
         apply_session_schema(conn, build_session_schema_sql(get_embedding_dims()))
-        row = conn.execute(
-            "SELECT name FROM sqlite_master WHERE name = 'memories_vec'"
-        ).fetchone()
-        if row is None:
-            conn.execute(
-                "CREATE TABLE memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
-            )
         conn.commit()
     finally:
         conn.close()
@@ -362,50 +352,6 @@ def test_config_loader_has_no_cache_and_the_reload_path_rebuilds_from_the_values
 
     runtime = build_agent_config(cfg_override=_db_paths_in_tmp(second, tmp_path))
     assert runtime.tool.max_tool_turns == 7
-
-
-# ---------------------------------------------------------------------------
-# Memory path
-# ---------------------------------------------------------------------------
-
-
-def test_memory_path_uses_the_real_memory_section(tmp_path: Path) -> None:
-    """The typed memory configuration and the JSONL resolver read the same file through the
-    same loader path, and the shipped retention value is the window the prune applies."""
-    cfg = _startup_mapping()
-    runtime = build_agent_config(cfg_override=_db_paths_in_tmp(cfg, tmp_path))
-
-    _assert_from_file(
-        runtime.memory.memory_min_importance,
-        cfg["memory_min_importance"],
-        _field_default(MemoryConfig, "memory_min_importance"),
-        "memory_min_importance",
-    )
-    # The resolver resolves the same key through the same helper the builder uses.
-    assert resolve_memory_jsonl_dir() == runtime.memory.memory_jsonl_dir
-
-    db_path = _session_db(tmp_path, runtime.db)
-    with sqlite3.connect(str(db_path)) as conn:
-        for memory_id, age_days in (("recent", 1), ("expired", 120)):
-            conn.execute(
-                "INSERT INTO memories (memory_id, memory_type, content, importance, updated_at) "
-                "VALUES (?, 'semantic', 'entry', 0.6, strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?))",
-                (memory_id, f"-{age_days} days"),
-            )
-        conn.commit()
-
-    with SQLiteHelper("session", db_config=runtime.db).open(write_mode=True) as db:
-        result = prune_old_memories(db, runtime.memory.memory_retention_days)
-
-    assert result.success is True
-    assert cfg["memory_retention_days"] == 90, (
-        "the shipped window is the value the prune applies"
-    )
-    data = result.data
-    assert data is not None, "the prune reports its counts"
-    # Only the entry older than that window is removed.
-    assert data["deleted"] == 1
-    assert data["pruned_ids"] == ["expired"]
 
 
 # ---------------------------------------------------------------------------

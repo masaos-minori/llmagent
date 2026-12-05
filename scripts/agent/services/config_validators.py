@@ -329,15 +329,6 @@ def validate_memory_embed_timeout_sec(cfg: MemoryConfig) -> None:
     )
 
 
-def validate_memory_retention_days(cfg: MemoryConfig) -> None:
-    """Validate that memory_retention_days is at least 1."""
-    _require_at_least(
-        "memory_retention_days",
-        strict_int(cfg.memory_retention_days, "memory_retention_days"),
-        1,
-    )
-
-
 def validate_memory_episodic_retention_periods(cfg: MemoryConfig) -> None:
     """Validate that each retention period is an int of at least 1."""
     field_path = "memory_episodic_retention_periods"
@@ -393,15 +384,6 @@ def validate_memory_episodic_retention_recurrence_step(cfg: MemoryConfig) -> Non
             cfg.memory_episodic_retention_recurrence_step,
             "memory_episodic_retention_recurrence_step",
         ),
-    )
-
-
-def validate_memory_max_pinned(cfg: MemoryConfig) -> None:
-    """Validate that memory_max_pinned is at least 1."""
-    _require_at_least(
-        "memory_max_pinned",
-        strict_int(cfg.memory_max_pinned, "memory_max_pinned"),
-        1,
     )
 
 

@@ -5,8 +5,7 @@ Rule-based extraction of canonical episodic events from conversation history.
 
 Event types are decided from evidence in the message text: an event is emitted only from
 text that states it, so an unknown root cause is never inferred. Every evidence group
-that matches contributes one event, so a message can support several events. The
-keyword-scored Semantic path and the generic Q&A path are gone with the classification.
+that matches contributes one event, so a message can support several events.
 
 Role and turn structure:
   - user and assistant messages are the only event sources; tool output is not one

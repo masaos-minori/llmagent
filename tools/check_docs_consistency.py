@@ -302,8 +302,8 @@ def check_command_coverage(docs_dir: Path, repo_root: Path) -> list[Issue]:
 
 # Commands whose documented contract is known to differ from the registry; each is
 # tracked as a Known Issue and excluded until it is resolved (remove the entry then).
-# The table is currently empty: every command, including /memory, is checked like any
-# other once its registry, handler, and chapter agree.
+# The table is currently empty: every registered command is checked like any other
+# once its registry, handler, and chapter agree.
 _CONTRACT_EXEMPT_COMMANDS: dict[str, str] = {}
 _CODE_SPAN_RE = re.compile(r"`([^`\n]+)`")
 

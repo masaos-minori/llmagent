@@ -14,7 +14,6 @@ Mixins (keep in sync with CommandRegistry base class list):
    cmd_context.py    — _ContextMixin:    /context, /clear, /undo, /history, /compact
    cmd_tooling.py    — _ToolingMixin:    /plan
   cmd_debug.py      — _DebugMixin:      /debug
-  cmd_memory.py     — _MemoryMixin:     /memory
 
 _COMMANDS ownership:
   _COMMANDS is IMPORTED from agent.commands.command_defs_list.
@@ -33,7 +32,6 @@ from agent.commands.cmd_config import _ConfigMixin
 from agent.commands.cmd_context import _ContextMixin
 from agent.commands.cmd_debug import _DebugMixin
 from agent.commands.cmd_mcp import _McpMixin
-from agent.commands.cmd_memory import _MemoryMixin
 from agent.commands.cmd_session import _SessionMixin
 from agent.commands.cmd_tooling import _ToolingMixin
 from agent.commands.command_defs import CommandDef
@@ -58,7 +56,6 @@ class CommandRegistry(
     _ContextMixin,
     _ToolingMixin,
     _DebugMixin,
-    _MemoryMixin,
 ):
     """Slash-command dispatcher for AgentREPL.
 

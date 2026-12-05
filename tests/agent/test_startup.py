@@ -61,66 +61,12 @@ def prompt_source_env(tmp_path, monkeypatch) -> None:
 
 @pytest.mark.usefixtures("prompt_source_env")
 class TestStartupOrchestratorSetupPrompt:
-    """Regression tests for _setup_prompt() — pinned notes must NOT be injected."""
-
-    @pytest.mark.asyncio
-    async def test_no_pinned_notes_block_injected(self) -> None:
-        """[Pinned Notes] block must NOT appear in system prompt."""
-        ctx = MagicMock()
-        ctx.services_required.memory = None  # memory disabled
-        ctx.conv = ConversationState()
-        ctx.conv.system_prompt_name = "default"
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        await startup._setup_prompt()
-
-        assert "[Pinned Notes]" not in ctx.conv.system_prompt_content
-        assert ctx.conv.history == [{"role": "system", "content": "Initial prompt"}]
-
-    @pytest.mark.asyncio
-    async def test_memory_snippets_are_injected_when_enabled(self) -> None:
-        """Memory snippets ARE injected when memory is enabled."""
-        snippet = MagicMock()
-        snippet.text = "test memory"
-        ctx = MagicMock()
-        ctx.conv = ConversationState()
-        mock_mem = MagicMock()
-        mock_mem.on_session_start.return_value = [snippet]
-        ctx.services_required.memory = mock_mem
-        ctx.session.session_id = 1
-        ctx.conv = ConversationState()
-        ctx.conv.system_prompt_name = "default"
-        ctx.cfg.agent_memory_max_startup_snippets = 10
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        await startup._setup_prompt()
-
-        assert "--- USER MEMORY ---" in ctx.conv.system_prompt_content
-        assert "test memory" in ctx.conv.system_prompt_content
-
-    @pytest.mark.asyncio
-    async def test_no_memory_injection_when_disabled(self) -> None:
-        """System prompt is unchanged when memory is disabled."""
-        ctx = MagicMock()
-        ctx.conv = ConversationState()
-        ctx.services_required.memory = None
-        ctx.conv = ConversationState()
-        ctx.conv.system_prompt_name = "default"
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        await startup._setup_prompt()
-
-        assert "[Relevant memories]" not in ctx.conv.system_prompt_content
-        assert ctx.conv.system_prompt_content == "Initial prompt"
+    """Regression tests for _setup_prompt(): the prompt is the typed source content."""
 
     @pytest.mark.asyncio
     async def test_history_set_to_system_message(self) -> None:
         """conv.history is set to [system message] after _setup_prompt."""
         ctx = MagicMock()
-        ctx.services_required.memory = None
         ctx.conv = ConversationState()
         ctx.conv.system_prompt_name = "default"
         view = MagicMock()
@@ -130,28 +76,6 @@ class TestStartupOrchestratorSetupPrompt:
 
         assert len(ctx.conv.history) == 1
         assert ctx.conv.history[0] == {"role": "system", "content": "Initial prompt"}
-
-    @pytest.mark.asyncio
-    async def test_memory_snippets_truncated_when_exceeds_limit(self) -> None:
-        """Memory snippets are truncated when exceeding the configured limit."""
-        snippets = [MagicMock(text=f"memory {i}") for i in range(15)]
-        ctx = MagicMock()
-        ctx.conv = ConversationState()
-        mock_mem = MagicMock()
-        mock_mem.on_session_start.return_value = snippets
-        ctx.services_required.memory = mock_mem
-        ctx.session.session_id = 1
-        ctx.conv = ConversationState()
-        ctx.conv.system_prompt_name = "default"
-        ctx.cfg.agent_memory_max_startup_snippets = 10
-        view = MagicMock()
-        startup = StartupOrchestrator(ctx, view)
-
-        await startup._setup_prompt()
-
-        assert "--- USER MEMORY ---" in ctx.conv.system_prompt_content
-        assert "memory 9" in ctx.conv.system_prompt_content
-        assert "memory 10" not in ctx.conv.system_prompt_content
 
 
 # ── StartupOrchestrator._check_services() severity classification ───────────
@@ -634,16 +558,13 @@ class TestRagConsistencySeverityStartup:
 
 
 class TestStartupMemoryFailures:
-    """Tests for StartupOrchestrator._setup_prompt() categorized logging on memory failure.
+    """Tests for StartupOrchestrator._report_readiness() warning content.
 
-    test_memory_injection_categorized_logging (the exception-class -> log-level
-    matrix) was migrated verbatim to
-    tests/agent/test_startup_prompt_setup.py::TestPromptSetupMemoryFailures once
-    _setup_prompt()'s implementation moved into PromptSetup.setup_prompt()
-    (REQ-006) — this copy patched the now-unused agent.startup.logger (the real
-    logger lives in agent.startup_prompt_setup, constructed locally inside
-    setup_prompt(), so it isn't even patchable via a module-level attribute
-    path) and is removed here as a stale duplicate rather than fixed in place.
+    The file's former memory-failure cases (the exception-class -> log-level matrix)
+    were migrated to tests/agent/test_startup_prompt_setup.py when _setup_prompt()
+    moved into PromptSetup (REQ-006) and then removed with the memory startup path
+    (amem008 row 69); the readiness cases that stayed in this class are what it now
+    covers.
     """
 
     @pytest.mark.asyncio

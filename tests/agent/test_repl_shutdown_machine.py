@@ -44,8 +44,6 @@ def _make_loop(
     ctx.conv = MagicMock()
     ctx.conv.shutdown_requested = False
     ctx.conv.is_processing = False
-    ctx.conv.memory_disabled = False
-    ctx.conv.memory_warning_shown = False
     ctx.stats = MagicMock()
     ctx.stats.stat_partial_completions = 0
     # The turn-entry check reads the session's degraded state (cliplc010 AC-3);

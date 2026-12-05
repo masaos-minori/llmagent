@@ -23,30 +23,9 @@ from agent.memory.rrf import rrf_merge
 from agent.memory.types import (
     EmbeddingErrorKind,
     EmbeddingResult,
-    MemoryEntry,
 )
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
-
-
-def _make_entry(memory_id: str = "test-id") -> MemoryEntry:
-    return MemoryEntry(
-        memory_id=memory_id,
-        memory_type="semantic",
-        source_type="rule",
-        session_id=None,
-        turn_id=None,
-        project="proj",
-        repo="repo",
-        branch="main",
-        content="test content",
-        summary="summary",
-        tags=[],
-        importance=0.5,
-        pinned=False,
-        created_at="2026-01-01T00:00:00Z",
-        updated_at="2026-01-01T00:00:00Z",
-    )
 
 
 def _make_event(event_id: str) -> EpisodicEvent:
@@ -64,52 +43,6 @@ def _make_hit(event_id: str, score: float = 0.5) -> EpisodicHit:
 
 
 # ── Data model schema verification ────────────────────────────────────────────
-
-
-class TestMemoryEntrySchema:
-    """Documented MemoryEntry fields match the actual dataclass."""
-
-    def test_required_fields_present(self):
-        required = {
-            "memory_id",
-            "memory_type",
-            "source_type",
-            "session_id",
-            "turn_id",
-            "project",
-            "repo",
-            "branch",
-            "content",
-            "summary",
-        }
-        field_names = {f.name for f in dataclasses.fields(MemoryEntry)}
-        assert required <= field_names
-
-    def test_optional_fields_with_defaults_present(self):
-        optional = {"tags", "importance", "pinned", "created_at", "updated_at"}
-        field_names = {f.name for f in dataclasses.fields(MemoryEntry)}
-        assert optional <= field_names
-
-    def test_importance_range_validated(self):
-        with pytest.raises(ValueError, match="importance"):
-            _make_entry().__class__(
-                memory_id="x",
-                memory_type="semantic",
-                source_type="rule",
-                session_id=None,
-                turn_id=None,
-                project="",
-                repo="",
-                branch="",
-                content="c",
-                summary="s",
-                importance=1.5,
-            )
-
-    def test_is_frozen_dataclass(self):
-        entry = _make_entry()
-        with pytest.raises((dataclasses.FrozenInstanceError, AttributeError)):
-            entry.content = "mutated"  # type: ignore[misc]
 
 
 class TestEpisodicEventSchema:

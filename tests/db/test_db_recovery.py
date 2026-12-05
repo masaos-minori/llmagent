@@ -1559,12 +1559,17 @@ def _make_vec_session_db(path: Path) -> None:
             (1, "user", "hello"),
         )
         db.execute(
-            "INSERT INTO memories (memory_id, memory_type, content) VALUES (?, ?, ?)",
-            ("m1", "semantic", "test memory"),
+            "INSERT INTO episodic_events (event_id, event_type, content) VALUES (?, ?, ?)",
+            ("e1", "failure", "test event"),
         )
         db.execute(
-            "INSERT INTO memories_vec (memory_id, embedding) VALUES (?, ?)",
-            ("m1", zero_vec),
+            "INSERT INTO episodic_events_fts (event_id, content, summary, entities) "
+            "VALUES (?, ?, ?, ?)",
+            ("e1", "test event", "", "[]"),
+        )
+        db.execute(
+            "INSERT INTO episodic_events_vec (event_id, embedding) VALUES (?, ?)",
+            ("e1", zero_vec),
         )
         db.commit()
 
@@ -1602,7 +1607,7 @@ def test_restore_rag_vec0_candidate_reaches_restored(
 def test_restore_session_vec0_candidate_reaches_restored(
     tmp_path: Path, mock_db_cfg
 ) -> None:
-    """AC-2: the memories_vec-requiring session stage passes with the extension."""
+    """AC-2: the canonical episodic_events_vec-requiring session stage passes with the extension."""
     db_dir = tmp_path / "db_dir"
     db_dir.mkdir()
     db_path = db_dir / "session.sqlite"

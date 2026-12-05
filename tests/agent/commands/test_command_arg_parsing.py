@@ -49,8 +49,8 @@ class _Raises:
         ),
         (
             "201",
-            {"usage": "/memory list [n]", "maximum": 200},
-            _Raises("/memory list [n]"),
+            {"usage": "/history [n]", "maximum": 200},
+            _Raises("/history [n]"),
         ),
         (
             True,

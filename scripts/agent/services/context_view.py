@@ -181,22 +181,6 @@ def _token_breakdown(
     return sys_tokens or None, hist_tokens or None, tool_tokens or None
 
 
-def _format_memory_status(ctx: AgentContext) -> str:
-    """Return a one-line summary of the memory layer state."""
-    from agent.memory.count_ops import count_by_type, count_entries
-
-    if ctx.services_required.memory is None:
-        return "disabled"
-    store = ctx.services_required.memory.store
-    by_type = count_by_type(db_config=ctx.cfg.db)
-    return (
-        f"enabled (entries={count_entries(db_config=ctx.cfg.db)},"
-        f" semantic={by_type.get('semantic', 0)},"
-        f" episodic={by_type.get('episodic', 0)},"
-        f" vec_entries={store.count_vec()})"
-    )
-
-
 def format_repository_context_status(ctx: AgentContext) -> str:
     """Return a one-line summary of the Repository Context aggregate state.
 
@@ -204,8 +188,7 @@ def format_repository_context_status(ctx: AgentContext) -> str:
     snapshot is read through the read-only accessor on `AgentContext`, so this module never
     rebuilds it and never reads package internals. A section that is enabled but has not
     run a turn yet has no snapshot, so the formatter reports the empty form rather than
-    raising; the value is the same shape as `mem_status` because the print block writes one
-    string per label.
+    raising; the print block writes one string per label.
     """
     if not ctx.cfg.repository_context.repository_context_enabled:
         return "disabled"
@@ -279,7 +262,6 @@ def collect_context_state(
         token_estimate=token_estimate,
         token_limit=ctx.cfg.llm.context_token_limit,
         tokenize_configured=bool(ctx.cfg.llm.tokenize_url),
-        mem_status=_format_memory_status(ctx),
         repo_status=format_repository_context_status(ctx),
         git_branch=repo_result.data["branch"]
         if (repo_result.success and repo_result.data)

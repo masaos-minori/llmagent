@@ -101,7 +101,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=object(),
                 audit_logger=object(),
-                memory=None,
                 job_registry=object(),
             )
 
@@ -115,7 +114,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=object(),
                 audit_logger=object(),
-                memory=None,
                 job_registry=object(),
             )
 
@@ -129,7 +127,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=object(),
                 audit_logger=object(),
-                memory=None,
                 job_registry=object(),
             )
 
@@ -143,7 +140,6 @@ class TestAppServicesValidation:
                 lifecycle=None,
                 hist_mgr=object(),
                 audit_logger=object(),
-                memory=None,
                 job_registry=object(),
             )
 
@@ -157,7 +153,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=None,
                 audit_logger=object(),
-                memory=None,
                 job_registry=object(),
             )
 
@@ -173,7 +168,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=object(),
                 audit_logger=None,
-                memory=None,
                 job_registry=object(),
             )
 
@@ -189,7 +183,6 @@ class TestAppServicesValidation:
                 lifecycle=object(),
                 hist_mgr=object(),
                 audit_logger=object(),
-                memory=None,
                 job_registry=None,
             )
 
@@ -203,24 +196,9 @@ class TestAppServicesValidation:
             lifecycle=object(),
             hist_mgr=object(),
             audit_logger=object(),
-            memory=None,
             job_registry=registry,
         )
         assert svc.job_registry is registry
-
-    def test_allows_none_memory_service(self) -> None:
-        """memory is optional — no error when None."""
-        svc = AppServices(
-            http=object(),
-            llm=object(),
-            tools=object(),
-            lifecycle=object(),
-            hist_mgr=object(),
-            audit_logger=object(),
-            memory=None,
-            job_registry=object(),
-        )
-        assert svc.memory is None
 
 
 class TestSnapshotMessages:

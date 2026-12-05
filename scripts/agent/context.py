@@ -48,7 +48,6 @@ if TYPE_CHECKING:
     from agent.diagnostic_store import DiagnosticStore
     from agent.history import HistoryManager
     from agent.lifecycle_protocol import LifecycleManagerProtocol
-    from agent.memory.services import MemoryServices
     from agent.repository_context import RepositoryContextSnapshot
     from agent.repository_gateway import RepositoryGateway
     from agent.services.maintenance_jobs import MaintenanceJobRegistry
@@ -113,8 +112,6 @@ class ConversationState:
     system_prompt_content: str = ""
     shutdown_requested: bool = False
     is_processing: bool = False  # True while handle_turn() is executing
-    memory_disabled: bool = False  # True when a memory-injection attempt failed; cleared on the next successful attempt
-    memory_warning_shown: bool = False  # Whether the "memory degraded" warning was shown; reset on recovery so a later degradation re-warns once
     undo_floor: int = (
         0  # index into history of the /undo compression boundary; 0 = none
     )
@@ -339,8 +336,7 @@ class WorkflowState:
 class AppServices:
     """Fully-initialized service references built by factory.py.
 
-    All required services are non-None.  memory is None when
-    use_memory_layer=False (intentionally absent, not uninitialised).
+    All required services are non-None.
     job_registry is the single MaintenanceJobRegistry instance the command
     mixins reach, so the one-writer-per-store guard is process-global.
     gateway is None until factory.py constructs and injects RepositoryGateway.
@@ -359,7 +355,6 @@ class AppServices:
         lifecycle: LifecycleManagerProtocol,
         hist_mgr: HistoryManager,
         audit_logger: Logger,
-        memory: MemoryServices | None,
         job_registry: MaintenanceJobRegistry,
         health_registry: McpServerHealthRegistry | None = None,
         gateway: RepositoryGateway | None = None,
@@ -386,7 +381,6 @@ class AppServices:
         self.lifecycle = lifecycle
         self.hist_mgr = hist_mgr
         self.audit_logger = audit_logger
-        self.memory = memory
         self.job_registry = job_registry
         self.health_registry = health_registry
         self.gateway: RepositoryGateway | None = gateway

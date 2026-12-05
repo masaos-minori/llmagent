@@ -98,27 +98,6 @@ class HistoryMessage:
 
 
 @dataclass(frozen=True)
-class JsonlRecord:
-    """One deserialized record from the JSONL memory store."""
-
-    memory_id: str
-    memory_type: str
-    source_type: str
-    session_id: int | None
-    turn_id: str | None
-    project: str
-    repo: str
-    branch: str
-    content: str
-    summary: str
-    tags: list[str]
-    importance: float
-    pinned: bool
-    created_at: str
-    updated_at: str
-
-
-@dataclass(frozen=True)
 class ConsistencyReport:
     """Row counts across memories / memories_fts / memories_vec tables."""
 
@@ -144,17 +123,6 @@ class MemoryMaintenanceResult:
     # A run the transaction itself refused (the pin limit) changed nothing.
     refused: bool = False
     ids: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class MemoryImportResult:
-    """Outcome of one JSONL replay: the archive counts and the verified post-import state."""
-
-    jsonl_count: int
-    inserted: int = 0
-    skipped: int = 0
-    verified: bool = False
-    interrupted: bool = False
 
 
 @dataclass(frozen=True)

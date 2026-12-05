@@ -50,11 +50,6 @@ entries:
   signature: class CLIView
   summary: 'Manages terminal output: readline history, tab completion, and progress
     status line.'
-- file: scripts/agent/commands/cmd_memory.py
-  kind: class
-  name: MemoryOpResult
-  signature: class MemoryOpResult
-  summary: Structured result of a memory state-changing operation.
 - file: scripts/agent/commands/command_defs.py
   kind: class
   name: ArgSpec
@@ -86,11 +81,6 @@ entries:
   name: CommandKind
   signature: class CommandKind
   summary: Categories of slash commands available in the agent REPL.
-- file: scripts/agent/commands/enums.py
-  kind: class
-  name: MemoryAction
-  signature: class MemoryAction
-  summary: Actions available under the /memory command group.
 - file: scripts/agent/commands/enums.py
   kind: class
   name: DbAction
@@ -141,36 +131,6 @@ entries:
   name: UnknownTierError
   signature: class UnknownTierError
   summary: Raised when a tool safety tier name is not recognized.
-- file: scripts/agent/commands/memory_data_ops.py
-  kind: class
-  name: MemoryDataOps
-  signature: class MemoryDataOps
-  summary: 'Handles memory data operations: list, search, show, pin, delete, prune.'
-- file: scripts/agent/commands/memory_rebuild_ops.py
-  kind: class
-  name: RebuildResult
-  signature: class RebuildResult
-  summary: Result of a memory rebuild operation.
-- file: scripts/agent/commands/memory_rebuild_ops.py
-  kind: class
-  name: MemoryRebuildOps
-  signature: class MemoryRebuildOps
-  summary: Handles memory rebuild/reindex operations (rebuild, reindex, check-consistency).
-- file: scripts/agent/commands/memory_status.py
-  kind: class
-  name: MemoryStatus
-  signature: class MemoryStatus
-  summary: Structured representation of memory layer status for display.
-- file: scripts/agent/commands/memory_status.py
-  kind: function
-  name: build_status_table
-  signature: def build_status_table(status) -> list[list[str]]
-  summary: Build a table of rows for display.
-- file: scripts/agent/commands/memory_status.py
-  kind: function
-  name: build_memory_status
-  signature: def build_memory_status(mem, cfg) -> MemoryStatus | None
-  summary: Build a MemoryStatus from a MemoryServices instance.
 - file: scripts/agent/commands/mixin_base.py
   kind: function
   name: reset_session_stats
@@ -1105,11 +1065,6 @@ entries:
   summary: Validate that memory_embed_timeout_sec is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
-  name: validate_memory_retention_days
-  signature: def validate_memory_retention_days(cfg) -> None
-  summary: Validate that memory_retention_days is at least 1.
-- file: scripts/agent/services/config_validators.py
-  kind: function
   name: validate_memory_episodic_retention_periods
   signature: def validate_memory_episodic_retention_periods(cfg) -> None
   summary: Validate that each retention period is an int of at least 1.
@@ -1134,11 +1089,6 @@ entries:
   name: validate_memory_episodic_retention_recurrence_step
   signature: def validate_memory_episodic_retention_recurrence_step(cfg) -> None
   summary: Validate that the recurrence step is an int of at least 0 (0 extends nothing).
-- file: scripts/agent/services/config_validators.py
-  kind: function
-  name: validate_memory_max_pinned
-  signature: def validate_memory_max_pinned(cfg) -> None
-  summary: Validate that memory_max_pinned is at least 1.
 - file: scripts/agent/services/config_validators.py
   kind: function
   name: validate_memory_max_events_per_session
@@ -1964,7 +1914,7 @@ entries:
   kind: class
   name: PromptSetup
   signature: class PromptSetup
-  summary: Owns system prompt and memory setup.
+  summary: Owns the initial system prompt.
 - file: scripts/agent/startup_reporter.py
   kind: class
   name: ReadinessReporter

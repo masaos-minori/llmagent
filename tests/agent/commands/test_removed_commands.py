@@ -128,6 +128,7 @@ class TestRemovedRagVectorSubcommand:
 # /help, alongside the existing registry-membership assertions above.
 _REMOVED_REJECTION_NAMES: tuple[str, ...] = (
     "/db",
+    "/memory",
     "/note",
     "/skill",
     "/mdq",

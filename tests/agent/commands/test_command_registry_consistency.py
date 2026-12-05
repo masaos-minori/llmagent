@@ -169,8 +169,9 @@ class TestCompletionDriftGuard:
 
 class TestCommandRegistryMixinCount:
     """Regression coverage for requires/20260716_16_require.md: the
-    documented CommandRegistry mixin count (7 direct + 2 nested via
-    _ConfigMixin = 9 total) must stay in sync with the actual MRO.
+    documented CommandRegistry mixin count (6 direct + 2 nested via
+    _ConfigMixin = 8 total) must stay in sync with the actual MRO. The `/memory`
+    mixin is removed by amem008 row 73, so the pin follows the reduced MRO.
 
     Limitation: this counts classes whose name ends in "Mixin" via
     inspect.getmro() -- if a future mixin is renamed without the "Mixin"
@@ -201,19 +202,19 @@ class TestCommandRegistryMixinCount:
             for cls in inspect.getmro(CommandRegistry)
             if cls.__name__.endswith("Mixin")
         ]
-        assert len(mixin_classes) == 9, (
-            f"Expected 9 *Mixin classes in CommandRegistry's MRO, found "
+        assert len(mixin_classes) == 8, (
+            f"Expected 8 *Mixin classes in CommandRegistry's MRO, found "
             f"{len(mixin_classes)}: {[c.__name__ for c in mixin_classes]}"
         )
 
-    def test_direct_base_mixin_count_is_7(self) -> None:
+    def test_direct_base_mixin_count_is_6(self) -> None:
         direct_mixins = [
             base
             for base in CommandRegistry.__bases__
             if base.__name__.endswith("Mixin")
         ]
-        assert len(direct_mixins) == 7, (
-            f"Expected 7 direct *Mixin base classes, found {len(direct_mixins)}: {[c.__name__ for c in direct_mixins]}"
+        assert len(direct_mixins) == 6, (
+            f"Expected 6 direct *Mixin base classes, found {len(direct_mixins)}: {[c.__name__ for c in direct_mixins]}"
         )
 
 

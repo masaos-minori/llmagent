@@ -92,13 +92,7 @@ from agent.services.config_validators import (
     validate_memory_max_inject_semantic as _v_mem_mis,
 )
 from agent.services.config_validators import (
-    validate_memory_max_pinned as _v_mem_mmp,
-)
-from agent.services.config_validators import (
     validate_memory_recency_days as _v_mem_rec,
-)
-from agent.services.config_validators import (
-    validate_memory_retention_days as _v_mem_rtd,
 )
 from agent.services.config_validators import (
     validate_memory_rrf_k as _v_mem_rrf,
@@ -232,7 +226,6 @@ class MemoryConfig:
     """Persistent semantic memory layer settings."""
 
     use_memory_layer: bool = True
-    memory_jsonl_dir: str = "/opt/llm/memory"
     memory_max_inject_semantic: int = 5
     memory_max_inject_episodic: int = 3
     memory_min_importance: float = 0.3
@@ -246,10 +239,6 @@ class MemoryConfig:
     memory_max_content_chars: int = 500
     # Timeout per embedding HTTP call
     memory_embed_timeout_sec: float = 5.0
-    # Entries older than this are pruned
-    memory_retention_days: int = 90
-    # Max entries that may be pinned at once
-    memory_max_pinned: int = 10
     # FTS5 candidate limit before rescoring
     memory_fts_limit: int = 50
     # RRF fusion constant
@@ -292,8 +281,6 @@ class MemoryConfig:
         _v_mem_mis(self)
         _v_mem_mie(self)
         _v_mem_met(self)
-        _v_mem_rtd(self)
-        _v_mem_mmp(self)
         if self.memory_embed_enabled and not self.memory_embed_url:
             raise ValueError(
                 "memory_embed_enabled=True requires memory_embed_url to be non-empty",
@@ -493,20 +480,8 @@ class AgentConfig:
     shutdown_force_exit_on_second_sigint: bool = False
 
     def __post_init__(self) -> None:
-        """Validate cross-field dependencies between sub-configs."""
-        self._validate_cross_field()
+        """Validate the retained post-construction invariant (startup snippet count)."""
         self._validate_memory_max_startup_snippets()
-
-    def _validate_cross_field(self) -> None:
-        """Validate interdependent settings that span sub-config boundaries."""
-        self._validate_memory_jsonl_dir()
-
-    def _validate_memory_jsonl_dir(self) -> None:
-        """Raise ValueError when memory layer is enabled but memory_jsonl_dir is missing."""
-        if self.memory.use_memory_layer and not self.memory.memory_jsonl_dir:
-            raise ValueError(
-                "use_memory_layer=True requires memory_jsonl_dir to be non-empty",
-            )
 
     def _validate_memory_max_startup_snippets(self) -> None:
         """Raise ValueError when agent_memory_max_startup_snippets is not positive."""

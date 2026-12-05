@@ -89,7 +89,6 @@ def _make_ctx() -> MagicMock:
     )
     ctx.services_required.llm = llm_svc
     ctx.services_required.audit_logger = None
-    ctx.services_required.memory = None
     ctx.services_required.tools = None
     return ctx
 
@@ -701,65 +700,11 @@ class TestToolCallFlow:
         assert result.answer == ""
 
     @pytest.mark.asyncio
-    async def test_tool_call_ephemeral_and_memory_injected_in_same_payload(
-        self,
-    ) -> None:
-        """Ephemeral mode hint and memory-injected snippets appear together in the LLM payload."""
-        ctx = _make_ctx()
-        ctx.cfg.mdq_rag_mode = "rag"
-        ctx.conv.system_prompt_content = ""
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
-        ctx.workflow.workflow_id = "wf-test"
-        ctx.workflow.current_task_id = "task-test"
-        ctx.turn.current_turn_id = "turn-test"
-        orch = _make_orchestrator(ctx)
-
-        seen_payloads: list[list[dict]] = []
-
-        async def _mock_stream(
-            _url: str, history: list, _tool_defs: list
-        ) -> LLMResponse:
-            seen_payloads.append(list(history))
-            return LLMResponse(
-                message={"role": "assistant", "content": "ok"}, finish_reason="stop"
-            )
-
-        ctx.services_required.llm.stream = _mock_stream
-
-        adapter = orch._workflow_adapter
-        await adapter._prepare_turn_input("what headings are here?", ctx)
-        _answer, error_kind, _is_partial = await adapter._run_execute_stage(
-            ctx,
-            ctx.workflow.workflow_id,
-            ctx.session.session_id,
-            ctx.workflow.current_task_id,
-            0.0,
-        )
-
-        assert error_kind is None
-        assert len(seen_payloads) == 1
-        payload = seen_payloads[0]
-        ephemeral_msgs = [m for m in payload if m.get("_ephemeral")]
-        memory_msgs = [m for m in payload if m.get("_memory_injected")]
-        assert len(ephemeral_msgs) == 1
-        assert len(memory_msgs) == 1
-        assert "remembered fact" in memory_msgs[0]["content"]
-
-    @pytest.mark.asyncio
     async def test_tool_call_ephemeral_not_duplicated_across_turns(self) -> None:
-        """Turn 2 gets fresh ephemeral/memory-injected messages; no accumulation."""
+        """Turn 2 gets a fresh ephemeral message; no accumulation."""
         ctx = _make_ctx()
         ctx.cfg.mdq_rag_mode = "rag"
         ctx.conv.system_prompt_content = ""
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
         ctx.workflow.workflow_id = "wf-test"
         ctx.workflow.current_task_id = "task-test"
         ctx.turn.current_turn_id = "turn-test"
@@ -798,7 +743,6 @@ class TestToolCallFlow:
         assert len(seen_payloads) == 2
         second_payload = seen_payloads[1]
         assert sum(1 for m in second_payload if m.get("_ephemeral")) == 1
-        assert sum(1 for m in second_payload if m.get("_memory_injected")) == 1
 
 
 class TestWorkflowResumeWithRealDB:
@@ -885,11 +829,6 @@ class TestWorkflowResumeWithRealDB:
         ctx = _make_ctx()
         ctx.cfg.mdq_rag_mode = "rag"
         ctx.conv.system_prompt_content = ""
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
         ctx.turn.current_turn_id = "turn-test"
         ctx.services_required.llm.stream = AsyncMock(
             return_value=LLMResponse(
@@ -943,11 +882,6 @@ class TestWorkflowResumeWithRealDB:
         ctx = _make_ctx()
         ctx.cfg.mdq_rag_mode = "rag"
         ctx.conv.system_prompt_content = ""
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
         # Empty current_turn_id forces the real LLM half to raise RuntimeError on
         # every attempt, so the execute stage retries before halting.
         ctx.turn.current_turn_id = None
@@ -1023,27 +957,6 @@ class TestWorkflowResumeWithRealDB:
 
         assert len(captured_calls) >= 1
         mock_engine_instance.run.assert_called()
-
-    @pytest.mark.asyncio
-    async def test_validate_message_appends_unchanged_via_append_message(self) -> None:
-        """Memory injection appends via ConversationState.append_message."""
-        ctx = _make_ctx()
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
-        orch = _make_orchestrator(ctx)
-
-        await orch._conversation_manager.handle_memory_injection(
-            "what headings are here?"
-        )
-
-        assert len(ctx.conv.history) == 1
-        msg = ctx.conv.history[0]
-        assert msg["role"] == "system"
-        assert msg["_memory_injected"] is True
-        assert "remembered fact" in msg["content"]
 
     @pytest.mark.asyncio
     async def test_append_user_message_appends_unchanged_via_append_message(

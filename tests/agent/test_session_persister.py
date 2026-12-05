@@ -11,8 +11,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import orjson
 import pytest
@@ -84,7 +83,6 @@ def _ctx(session_id: int | None) -> MagicMock:
     ctx = MagicMock()
     ctx.session.session_id = session_id
     ctx.session.generation = 4
-    ctx.session.memory_finalized_count.return_value = 0
     ctx.turn.current_turn_id = "turn-1"
     ctx.stats.stat_latency = {}
     ctx.stats.stat_turns = 3
@@ -375,86 +373,6 @@ class TestPersistSessionDiagnosticsRoundTrip:
         }
 
 
-class TestPersistSessionMemoriesGate:
-    @pytest.mark.asyncio
-    async def test_skips_ingestion_when_no_session(self, caplog) -> None:
-        ctx = _ctx(None)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        with caplog.at_level(logging.INFO, logger="agent.session_persister"):
-            await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_not_called()
-        assert "no started session" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_writes_when_session_exists(self) -> None:
-        ctx = _ctx(1)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_tool_and_ephemeral_history_logs_no_warning_and_no_content(
-        self, caplog
-    ) -> None:
-        secret = "sk-live-deadbeefcafe"
-        ctx = _ctx(1)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        ctx.conv.history = [
-            {"role": "user", "content": "what is the weather?"},
-            {
-                "role": "assistant",
-                "content": "checking",
-                "tool_calls": [
-                    {
-                        "id": "tc1",
-                        "function": {"name": "weather", "arguments": "{}"},
-                    }
-                ],
-            },
-            {"role": "tool", "content": secret, "tool_call_id": "tc1"},
-            {"role": "system", "content": "produce a final answer", "_ephemeral": True},
-        ]
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories()
-
-        assert not any(record.levelname == "WARNING" for record in caplog.records), (
-            f"unexpected warning: {caplog.text}"
-        )
-        assert secret not in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_unexpected_key_logs_role_and_key_without_content(
-        self, caplog
-    ) -> None:
-        secret = "sk-live-deadbeefcafe"
-        ctx = _ctx(1)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        ctx.conv.history = [
-            {"role": "user", "content": "hello"},
-            {"role": "user", "content": secret, "rogue_key": "value"},
-        ]
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories()
-
-        assert "user" in caplog.text
-        assert "rogue_key" in caplog.text
-        assert secret not in caplog.text
-
-
 class TestSessionPersistenceSnapshot:
     def test_capture_copies_state_once(self) -> None:
         ctx = _ctx(7)
@@ -493,11 +411,8 @@ class TestSessionPersistenceSnapshot:
             snap.stats.latency["x"] = ()  # type: ignore[index] — read-only mapping write is the assertion
 
     @pytest.mark.asyncio
-    async def test_both_steps_use_the_same_snapshot_state(self, db) -> None:
+    async def test_persist_step_uses_the_snapshot_state(self, db) -> None:
         ctx = _ctx(7)
-        ctx.services = SimpleNamespace(
-            memory=MagicMock(on_session_stop=AsyncMock()), llm=None, hist_mgr=None
-        )
         ctx.conv.history = [{"role": "user", "content": "hello"}]
         persister = SessionPersister(
             ctx,
@@ -507,25 +422,18 @@ class TestSessionPersistenceSnapshot:
             MagicMock(),
         )
         snap = persister.capture_snapshot()
-        # Live state moves on after capture: the steps must still read the snapshot.
+        # Live state moves on after capture: the step must still read the snapshot.
         ctx.conv.history = [{"role": "user", "content": "later"}]
         ctx.stats.stat_turns = 50
 
-        await persister.persist_session_memories(snap)
         await persister.persist_session_diagnostics(snap)
 
-        kwargs = ctx.services.memory.on_session_stop.await_args.kwargs
-        assert kwargs["session_id"] == 7
-        assert kwargs["turn_id"] == "turn-1"
-        assert [m.content for m in kwargs["history"]] == ["hello"]
         row = db.conn.execute("SELECT content FROM session_diagnostics").fetchone()
         assert orjson.loads(row[0])["turns"] == 3
 
     @pytest.mark.asyncio
     async def test_stale_generation_rejected_without_writes(self, db, caplog) -> None:
         ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
         persister = SessionPersister(
             ctx,
             DiagnosticStore(
@@ -537,19 +445,14 @@ class TestSessionPersistenceSnapshot:
         ctx.session.generation = 5  # a transition advanced the generation
 
         with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories(snap)
             await persister.persist_session_diagnostics(snap)
 
-        ctx.services.memory.on_session_stop.assert_not_called()
         assert db.count() == 0
-        assert caplog.text.count("no longer matches the live session") == 2
+        assert "no longer matches the live session" in caplog.text
 
     @pytest.mark.asyncio
     async def test_snapshot_without_session_skips(self, db) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
+        persister = SessionPersister(_ctx(7), MagicMock(), MagicMock())
         empty = SessionPersistenceSnapshot(
             session_id=None,
             generation=4,
@@ -558,55 +461,9 @@ class TestSessionPersistenceSnapshot:
             stats=persister.capture_snapshot().stats,
         )
 
-        await persister.persist_session_memories(empty)
         await persister.persist_session_diagnostics(empty)
 
-        ctx.services.memory.on_session_stop.assert_not_called()
         assert db.count() == 0
-
-
-class TestMemoryFinalizationGuard:
-    @pytest.mark.asyncio
-    async def test_second_finalization_of_same_history_is_skipped(self, caplog) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        ctx.conv.history = [{"role": "user", "content": "hello"}]
-        ctx.session.memory_finalized_count.return_value = 1
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        with caplog.at_level(logging.INFO, logger="agent.session_persister"):
-            await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_not_called()
-        assert "already finalized" in caplog.text
-
-    @pytest.mark.asyncio
-    async def test_success_records_the_finalized_message_count(self) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        ctx.conv.history = [
-            {"role": "user", "content": "a"},
-            {"role": "assistant", "content": "b"},
-        ]
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        await persister.persist_session_memories()
-
-        ctx.session.record_memory_finalized.assert_called_once_with(7, 2)
-
-    @pytest.mark.asyncio
-    async def test_failure_does_not_record(self) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock(side_effect=RuntimeError("x"))
-        ctx.conv.history = [{"role": "user", "content": "a"}]
-        persister = SessionPersister(ctx, MagicMock(), MagicMock())
-
-        await persister.persist_session_memories()
-
-        ctx.session.record_memory_finalized.assert_not_called()
 
 
 class TestSingleSnapshotAndBoundedReads:
@@ -623,7 +480,6 @@ class TestSingleSnapshotAndBoundedReads:
         snap = persister.capture_snapshot()
 
         with patch.object(persister, "capture_snapshot") as capture:
-            await persister.persist_session_memories(snap)
             await persister.persist_session_diagnostics(snap)
 
         capture.assert_not_called()
@@ -717,77 +573,18 @@ class TestSingleSnapshotAndBoundedReads:
         assert rag.call_args.args[1] == deadline
         assert db.count() == 1  # the shortened summary is still written, labeled
 
-    @pytest.mark.asyncio
-    async def test_memories_are_skipped_and_reported_when_the_deadline_is_spent(
-        self, caplog
-    ) -> None:
-        """No memory write is started past the deadline; the skip is visible."""
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        view = MagicMock()
-        persister = SessionPersister(ctx, MagicMock(), view)
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories(deadline=time.monotonic() - 0.1)
-
-        ctx.services.memory.on_session_stop.assert_not_called()
-        assert "deadline" in caplog.text
-        assert "not persisted" in view.write_warning.call_args.args[0]
-
-    @pytest.mark.asyncio
-    async def test_memories_run_when_the_deadline_has_not_passed(self) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        ctx.conv.history = [{"role": "user", "content": "hello"}]
-        view = MagicMock()
-        persister = SessionPersister(ctx, MagicMock(), view)
-
-        await persister.persist_session_memories(deadline=time.monotonic() + 5.0)
-
-        ctx.services.memory.on_session_stop.assert_awaited_once()
-        view.write_warning.assert_not_called()
-
 
 class TestCapacityAdmission:
-    """REQ-005, AC-4: the Session write path refuses at critical, diagnostics stays writable."""
+    """REQ-005, AC-4: the Session write path refuses at critical, diagnostics stays writable.
+
+    The admission rule is consulted before the stale-generation skip, so the order is still
+    asserted on the remaining write path; the guard itself has no remaining caller after row 63.
+    """
 
     def _critical_tracker(self) -> RevalidationTracker:
         tracker = RevalidationTracker()
         tracker.record("session", CapacityLevel.CRITICAL, integrity_ok=False)
         return tracker
-
-    @pytest.mark.asyncio
-    async def test_memory_write_is_refused_at_critical(self, caplog) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        view = MagicMock()
-        persister = SessionPersister(
-            ctx, MagicMock(), view, capacity=self._critical_tracker()
-        )
-
-        with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_not_called()
-        assert "critical" in caplog.text
-        assert "not persisted" in view.write_warning.call_args.args[0]
-
-    @pytest.mark.asyncio
-    async def test_refusal_is_reported_and_not_recorded_as_finalized(self) -> None:
-        """A refused persist cannot be read as a completed one."""
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        persister = SessionPersister(
-            ctx, MagicMock(), MagicMock(), capacity=self._critical_tracker()
-        )
-
-        await persister.persist_session_memories()
-
-        ctx.session.record_memory_finalized.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_diagnostics_are_still_written_at_critical(self, db) -> None:
@@ -802,68 +599,24 @@ class TestCapacityAdmission:
         assert db.count() == 1
 
     @pytest.mark.asyncio
-    async def test_warning_level_does_not_refuse_the_write(self) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        tracker = RevalidationTracker()
-        tracker.record("session", CapacityLevel.WARNING, integrity_ok=True)
-        persister = SessionPersister(ctx, MagicMock(), MagicMock(), capacity=tracker)
-
-        await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_write_resumes_after_the_store_revalidates(self) -> None:
-        """The guard reads the tracker, so a revalidated store admits the write (REQ-008)."""
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        tracker = RevalidationTracker()
-        tracker.record("session", CapacityLevel.CRITICAL, integrity_ok=False)
-        persister = SessionPersister(ctx, MagicMock(), MagicMock(), capacity=tracker)
-
-        await persister.persist_session_memories()
-        ctx.services.memory.on_session_stop.assert_not_called()
-
-        for _ in range(2):
-            tracker.record("session", CapacityLevel.OK, integrity_ok=True)
-
-        await persister.persist_session_memories()
-        ctx.services.memory.on_session_stop.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_no_refusal_when_no_capacity_state_is_available(self) -> None:
-        ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
-        view = MagicMock()
-        persister = SessionPersister(ctx, MagicMock(), view)
-
-        await persister.persist_session_memories()
-
-        ctx.services.memory.on_session_stop.assert_awaited_once()
-        view.write_warning.assert_not_called()
-
-    @pytest.mark.asyncio
     async def test_existing_skip_behavior_is_unchanged_at_critical(
-        self, caplog
+        self, db, caplog
     ) -> None:
         """A stale generation is skipped before the admission rule is consulted."""
         ctx = _ctx(7)
-        ctx.services = MagicMock()
-        ctx.services.memory.on_session_stop = AsyncMock()
         view = MagicMock()
         persister = SessionPersister(
-            ctx, MagicMock(), view, capacity=self._critical_tracker()
+            ctx,
+            DiagnosticStore(DiagnosticsConfig(), db_config=MIN_DB_CONFIG),
+            view,
+            capacity=self._critical_tracker(),
         )
         snap = persister.capture_snapshot()
         ctx.session.generation = 5
 
         with caplog.at_level(logging.WARNING, logger="agent.session_persister"):
-            await persister.persist_session_memories(snap)
+            await persister.persist_session_diagnostics(snap)
 
-        ctx.services.memory.on_session_stop.assert_not_called()
+        assert db.count() == 0
         assert "generation" in caplog.text
         view.write_warning.assert_not_called()

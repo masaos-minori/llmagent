@@ -114,15 +114,13 @@ class AgentREPL:
     async def _persist_session_state(self, window: float | None = None) -> None:
         """Persist session state as the shutdown sequence's persist_snapshot step.
 
-        One snapshot feeds both steps, so Memory and diagnostics describe the same
-        session state even when a transition races the shutdown. ``window`` is the
+        The snapshot is the session state the persist step reads. ``window`` is the
         seconds the coordinator says this step may take; it becomes one monotonic
-        deadline shared by both persist calls, so a step that runs out of time stops
-        reading instead of being cut off mid-write.
+        deadline for the persist call, so a step that runs out of time stops reading
+        instead of being cut off mid-write.
         """
         snapshot = self._persister.capture_snapshot()
         deadline = None if window is None else time.monotonic() + window
-        await self._persister.persist_session_memories(snapshot, deadline=deadline)
         await self._persister.persist_session_diagnostics(snapshot, deadline=deadline)
 
     async def run(self) -> None:
@@ -176,16 +174,6 @@ class AgentREPL:
             )
 
             self._input_loop.bind(self._cmds, self._orchestrator)
-
-            # Show memory disabled warning immediately after startup if applicable
-            if (
-                self._ctx.conv.memory_disabled
-                and not self._ctx.conv.memory_warning_shown
-            ):
-                self._ctx.conv.memory_warning_shown = True
-                self._view.write_warning(
-                    f"{OutputTag.NON_FATAL} Memory is disabled for this session."
-                )
 
             # Delegate to input loop
             await self._input_loop.run(

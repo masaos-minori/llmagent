@@ -159,14 +159,6 @@ entries:
   hot_reloadable: false
   section: memory
   validator: validate_memory_max_events_per_session
-- field: memory_max_pinned
-  hot_reloadable: true
-  section: memory
-  validator: validate_memory_max_pinned
-- field: memory_retention_days
-  hot_reloadable: true
-  section: memory
-  validator: validate_memory_retention_days
 - field: plan_blocked_tools
   hot_reloadable: true
   section: tool

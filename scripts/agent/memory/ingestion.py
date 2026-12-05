@@ -1,28 +1,18 @@
 """scripts/agent/memory/ingestion.py
 
-MemoryIngestionService — on_session_stop / write_* / dedup policy.
-
-Extracts memory from conversation history, deduplicates via embedding KNN,
-and persists to JSONL + SQLite.
-
-DedupAction.SKIP_NEW: if a near-duplicate embedding exists in the store,
-the new entry is discarded instead of stored.
+MemoryIngestionService — on_session_stop and the dedup policy.
 
 Canonical path (REQ-008): exact-hash dedup runs before the similarity check, a repeated event
-increments recurrence on the existing row instead of creating a second one, the near-duplicate
-link is recorded through the relation write, and no canonical event is written to JSONL.
+increments recurrence on the existing row instead of creating a second one, and the near-duplicate
+link is recorded through the relation write.
 """
 
 from __future__ import annotations
 
 import hashlib
 import logging
-import sqlite3
-import uuid
 
 from db.config import DbConfig
-from db.helper import SQLiteHelper
-from shared.json_utils import now_iso
 
 from agent.memory.embedding_client import (
     EmbeddingClient,
@@ -31,25 +21,18 @@ from agent.memory.embedding_client import (
 )
 from agent.memory.enums import (
     DEDUP_THRESHOLDS,
-    DedupAction,
     DedupPolicy,
-    MemoryType,
     RelationType,
 )
-from agent.memory.exceptions import MemoryConsistencyError
+from agent.memory.exceptions import MemoryStorageError
 from agent.memory.extract import ExtractionPolicy, extract_memories
-from agent.memory.jsonl_store import JsonlMemoryStore
 from agent.memory.models import EpisodicEvent, HistoryMessage
 from agent.memory.retriever import HybridRetriever
 from agent.memory.store import MemoryStore
-from agent.memory.types import MemoryEntry, SourceType
 from agent.memory.write_ops import (
     increment_recurrence,
     save_event,
     write_relation,
-)
-from agent.memory.write_ops import (
-    upsert as write_upsert,
 )
 
 logger = logging.getLogger(__name__)
@@ -67,12 +50,11 @@ def _normalized_hash(content: str) -> str:
 
 
 class MemoryIngestionService:
-    """Extracts, deduplicates, and persists memory entries from session history."""
+    """Extracts, deduplicates, and persists canonical events from session history."""
 
     def __init__(
         self,
         store: MemoryStore,
-        jsonl: JsonlMemoryStore,
         retriever: HybridRetriever,
         embed_client: EmbeddingClient,
         dedup_policy: DedupPolicy | None = None,
@@ -87,7 +69,6 @@ class MemoryIngestionService:
         """Initialize the memory extraction and persistence pipeline."""
         self._db_config = db_config
         self._store = store
-        self._jsonl = jsonl
         self._retriever = retriever
         self._embed_client = embed_client
         self._dedup_policy = dedup_policy or DedupPolicy()
@@ -108,8 +89,7 @@ class MemoryIngestionService:
     ) -> None:
         """Extract canonical events from history and persist them with dedup.
 
-        Exact-hash dedup runs before the embedding similarity check. Manual writes via
-        write_semantic/write_episodic bypass dedup intentionally.
+        Exact-hash dedup runs before the embedding similarity check.
         """
         events = extract_memories(
             history=history,
@@ -131,15 +111,6 @@ class MemoryIngestionService:
             len(events),
             self.stat_embed_skip,
         )
-
-    async def _persist_entry_with_dedup(self, entry: MemoryEntry) -> None:
-        """Embed, dedup-check, and persist a single memory entry."""
-        embed_result = await self._fetch_embed_result_tracked(
-            entry.content, entry.memory_id
-        )
-        if self._should_skip_dedup(embed_result, entry.memory_id, entry):
-            return
-        await self._persist_entry_with_embedding(entry, embed_result)
 
     # ── Canonical pipeline (REQ-008) ──────────────────────────────────────────
 
@@ -166,7 +137,7 @@ class MemoryIngestionService:
     async def _persist_event_with_embedding(
         self, event: EpisodicEvent, embed_result: EmbeddingResult
     ) -> None:
-        """Persist one canonical event to SQLite with no JSONL write and record its duplicate links."""
+        """Persist one canonical event to SQLite and record its duplicate links."""
         embedding = embed_result.embedding if embed_result.success else None
         save_event(
             event,
@@ -186,7 +157,7 @@ class MemoryIngestionService:
     def _find_exact_hash_duplicate(self, event: EpisodicEvent) -> EpisodicEvent | None:
         """Return the in-scope canonical event whose normalized content hashes identically.
 
-        The candidate rows come from the store read path, so this row owns only the hash comparison;
+        The candidate rows come from the store read path, so this method owns only the hash comparison;
         the candidate window is that accessor's default limit.
         """
         key = _normalized_hash(event.content)
@@ -203,8 +174,7 @@ class MemoryIngestionService:
     def _canonical_dedup_threshold(self) -> float:
         """Return the near-duplicate threshold the canonical path uses.
 
-        The canonical DTO has no source_type field, so the canonical path reads the conversation key of
-        the existing threshold table; `_get_dedup_threshold` stays the legacy source-type lookup.
+        The canonical path reads the conversation key of the existing threshold table.
         """
         return DEDUP_THRESHOLDS.get("CONVERSATION", self._dedup_policy.threshold)
 
@@ -213,8 +183,7 @@ class MemoryIngestionService:
     ) -> list[str]:
         """Return the near-duplicate neighbor ids below the canonical threshold.
 
-        Isolated in this helper because it is the only place the canonical path reads the hit shape,
-        which the retrieval row moves to `EpisodicHit`. The hard repository and branch filters apply
+        This is the place the canonical path reads the hit shape. The hard repository and branch filters apply
         here as they do at retrieval, so the comparison stays inside the current repository and
         branch; no session value is passed, so events from the current session remain candidates.
         """
@@ -238,7 +207,7 @@ class MemoryIngestionService:
         """Record one DUPLICATE_OF relation per canonical near-duplicate neighbor.
 
         The event row is persisted before the relation, so both sides of the pair resolve; a relation
-        failure is reported through `MemoryConsistencyError`, which carries the relation kind and pair.
+        failure is reported through `MemoryStorageError`, which carries the relation kind and pair.
         """
         for neighbor_id in self._canonical_neighbor_ids(embedding, event.event_id):
             try:
@@ -248,27 +217,15 @@ class MemoryIngestionService:
                     RelationType.DUPLICATE_OF,
                     db_config=self._db_config,
                 )
-            except MemoryConsistencyError as e:
+            except MemoryStorageError as e:
                 logger.warning("episodic_relations insert failed: %s", e)
-
-    async def _persist_entry(self, entry: MemoryEntry) -> None:
-        """Persist one entry directly without dedup or duplicate-link checks.
-
-        Used by write_semantic() and write_episodic() (manual writes).
-        Automatic session extraction uses on_session_stop() which applies dedup.
-        """
-        embed_result = await self._fetch_embed_result_tracked(
-            entry.content, entry.memory_id
-        )
-        await self._persist_entry_with_embedding(entry, embed_result)
 
     async def _fetch_embed_result_tracked(
         self, content: str, identifier: str
     ) -> EmbeddingResult:
         """Fetch the embedding for content; on failure, record the skip stat and log the identifier.
 
-        Both the legacy entry id and the canonical event id reach this helper, so the stat and the log
-        line are shared instead of duplicated on the canonical path.
+        The canonical event id reaches this helper, so the stat and the log line stay in one place.
         """
         embed_result = await self._fetch_embed_result(content)
         if not embed_result.success:
@@ -291,163 +248,4 @@ class MemoryIngestionService:
                 embedding=None,
             )
 
-    async def _persist_entry_with_embedding(
-        self, entry: MemoryEntry, embed_result: EmbeddingResult
-    ) -> None:
-        """Persist an entry to SQLite and JSONL with the given embedding result."""
-        embedding = embed_result.embedding if embed_result.success else None
-        write_upsert(
-            entry,
-            embedding=embedding,
-            embed_dim=self._store.embed_dim,
-            db_config=self._db_config,
-        )
-        try:
-            await self._jsonl.write(entry)
-        except OSError as e:
-            logger.warning(
-                "memory.jsonl_write_failed memory_id=%r — entry saved in SQLite only: %s",
-                entry.memory_id,
-                e,
-            )
-        if embed_result.success and embed_result.embedding is not None:
-            self._link_duplicates(entry.memory_id, embed_result.embedding)
-        logger.info(
-            "memory.persist memory_id=%r type=%s importance=%.2f",
-            entry.memory_id,
-            entry.memory_type,
-            entry.importance,
-        )
-
-    def _should_skip_dedup(
-        self, embed_result: EmbeddingResult, memory_id: str, entry: MemoryEntry
-    ) -> bool:
-        """Return True when dedup skips this entry."""
-        if (
-            self._dedup_policy.action == DedupAction.SKIP_NEW
-            and embed_result.success
-            and embed_result.embedding is not None
-            and self._has_near_duplicate(memory_id, embed_result.embedding, entry)
-        ):
-            logger.debug("memory.skip_dup memory_id=%r", memory_id)
-            return True
-        return False
-
-    # ── Dedup helpers ─────────────────────────────────────────────────────────
-
-    def _get_dedup_threshold(self, entry: MemoryEntry) -> float:
-        """Return the dedup similarity threshold for this entry's source type."""
-        source_key = str(entry.source_type).upper()
-        threshold: float = DEDUP_THRESHOLDS.get(
-            source_key, self._dedup_policy.threshold
-        )
-        return threshold
-
-    def _has_near_duplicate(
-        self, memory_id: str, embedding: list[float], entry: MemoryEntry
-    ) -> bool:
-        """Return True if a near-duplicate entry exists within source-type dedup threshold.
-
-        The retriever applies repository and branch as hard filters, so the comparison is scoped to
-        the service's current values.
-        """
-        threshold = self._get_dedup_threshold(entry)
-        neighbors = self._retriever.knn_search(
-            embedding,
-            memory_type=None,
-            limit=5,
-            branch=self._branch,
-            repo=self._repo,
-        )
-        return any(
-            -h.score < threshold and h.event.event_id != memory_id for h in neighbors
-        )
-
-    def _link_duplicates(self, memory_id: str, embedding: list[float]) -> None:
-        """Find near-duplicate entries and record links in memory_links.
-
-        The same hard filters scope the neighbor lookup, and the hit shape carries the row id as
-        `event.event_id` after the retrieval row.
-        """
-        neighbors = self._retriever.knn_search(
-            embedding,
-            memory_type=None,
-            limit=5,
-            branch=self._branch,
-            repo=self._repo,
-        )
-        for hit in neighbors:
-            if hit.event.event_id == memory_id:
-                continue
-            distance = -hit.score
-            if distance < self._dedup_policy.threshold:
-                try:
-                    with SQLiteHelper("session", db_config=self._db_config).open(
-                        write_mode=True
-                    ) as db:
-                        db.execute(
-                            "INSERT OR IGNORE INTO memory_links(src_id, dst_id) VALUES (?,?)",
-                            (memory_id, hit.event.event_id),
-                        )
-                        db.commit()
-                    logger.debug(
-                        "memory_links: %r → %r distance=%.3f",
-                        memory_id,
-                        hit.event.event_id,
-                        distance,
-                    )
-                except (sqlite3.OperationalError, sqlite3.IntegrityError) as e:
-                    logger.warning("memory_links insert failed: %s", e)
-
     # ── Manual write ──────────────────────────────────────────────────────────
-
-    def _build_manual_entry(
-        self,
-        *,
-        memory_type: MemoryType,
-        source_type: SourceType,
-        content: str,
-        session_id: int | None,
-        importance: float,
-    ) -> MemoryEntry:
-        """Build a MemoryEntry for manually injected memory."""
-        now = now_iso()
-        return MemoryEntry(
-            memory_id=str(uuid.uuid4()),
-            memory_type=memory_type,
-            source_type=source_type,
-            session_id=session_id,
-            turn_id=None,
-            project=self._project,
-            repo=self._repo,
-            branch=self._branch,
-            content=content,
-            summary=content[:120],
-            tags=["manual"],
-            importance=importance,
-            pinned=False,
-            created_at=now,
-            updated_at=now,
-        )
-
-    async def write_semantic(self, session_id: int | None, content: str) -> None:
-        """Persist a semantic memory entry manually."""
-        entry = self._build_manual_entry(
-            memory_type=MemoryType.SEMANTIC,
-            source_type=SourceType.RULE,
-            content=content,
-            session_id=session_id,
-            importance=0.7,
-        )
-        await self._persist_entry(entry)
-
-    async def write_episodic(self, session_id: int | None, content: str) -> None:
-        """Persist an episodic memory entry manually."""
-        entry = self._build_manual_entry(
-            memory_type=MemoryType.EPISODIC,
-            source_type=SourceType.CONVERSATION,
-            content=content,
-            session_id=session_id,
-            importance=0.5,
-        )
-        await self._persist_entry(entry)

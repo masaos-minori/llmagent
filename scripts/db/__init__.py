@@ -31,7 +31,6 @@ from db.maintenance import (
     CorruptArchiveRetentionConfig,
     RetentionConfig,
     checkpoint_wal,
-    prune_old_memories,
     purge_corrupt_archives,
     purge_old_sessions,
     vacuum_db,
@@ -60,13 +59,10 @@ from db.rotation import (
 )
 from db.store_impl import (
     SQLiteDocumentStore,
-    SQLiteMemoryDeleteStore,
     SQLiteVectorStore,
 )
 from db.store_protocols import (
     DocumentStore,
-    MemoryDeleteResult,
-    MemoryDeleteStore,
     VectorStore,
     get_embedding_bytes,
     get_embedding_dims,
@@ -84,8 +80,6 @@ __all__ = [
     "EpisodicRetentionPolicy",
     "EpisodicRetentionResult",
     "MessageRow",
-    "MemoryDeleteResult",
-    "MemoryDeleteStore",
     "PurgeCounts",
     "RagConsistencyReport",
     "RecoveryResult",
@@ -93,7 +87,6 @@ __all__ = [
     "SessionRow",
     "SQLiteDocumentStore",
     "SQLiteHelper",
-    "SQLiteMemoryDeleteStore",
     "SQLiteVectorStore",
     "VectorStore",
     "WalCheckpointCounts",
@@ -107,7 +100,6 @@ __all__ = [
     "get_embedding_dims",
     "get_write_gate",
     "is_consistent",
-    "prune_old_memories",
     "purge_archive_artifacts",
     "purge_corrupt_archives",
     "purge_old_sessions",

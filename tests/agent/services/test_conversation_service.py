@@ -176,11 +176,6 @@ class TestClearNewFinalizesAndRollsBack:
         persister.capture_snapshot.side_effect = lambda: order.append(
             f"capture:{real_ctx.session.session_id}"
         )
-        persister.persist_session_memories = AsyncMock(
-            side_effect=lambda snap: order.append(
-                f"memories:{real_ctx.session.session_id}"
-            )
-        )
         persister.persist_session_diagnostics = AsyncMock(
             side_effect=lambda snap: order.append(
                 f"diagnostics:{real_ctx.session.session_id}"
@@ -201,7 +196,6 @@ class TestClearNewFinalizesAndRollsBack:
 
         assert order == [
             f"capture:{old_id}",
-            f"memories:{old_id}",
             f"diagnostics:{old_id}",
         ]
         assert real_ctx.session.session_id != old_id

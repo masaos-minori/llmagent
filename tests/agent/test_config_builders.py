@@ -233,7 +233,6 @@ class TestBuildToolConfig:
 
 _MEMORY_DEFAULTS = {
     "use_memory_layer": True,
-    "memory_jsonl_dir": "/opt/llm/memory",
     "memory_max_inject_semantic": 5,
     "memory_max_inject_episodic": 3,
     "memory_min_importance": 0.3,
@@ -241,7 +240,6 @@ _MEMORY_DEFAULTS = {
     "memory_dedup_threshold": 0.3,
     "memory_max_content_chars": 500,
     "memory_embed_timeout_sec": 5.0,
-    "memory_retention_days": 90,
     "memory_fts_limit": 50,
     "memory_rrf_k": 60,
     "memory_recency_days": 7.0,
@@ -287,20 +285,14 @@ class TestBuildMemoryConfig:
 
     def test_overrides_are_applied(self) -> None:
         cfg = _build_memory_config(
-            {
-                "use_memory_layer": False,
-                "memory_embed_enabled": False,
-                "memory_jsonl_dir": "/tmp/custom_memory_dir",
-            }
+            {"use_memory_layer": False, "memory_embed_enabled": False}
         )
         assert cfg.use_memory_layer is False
         assert cfg.memory_embed_enabled is False
-        assert cfg.memory_jsonl_dir == "/tmp/custom_memory_dir"
 
     def test_every_field_override_is_independently_reflected(self) -> None:
         overrides = {
             "use_memory_layer": False,
-            "memory_jsonl_dir": "/tmp/custom_memory_dir",
             "memory_max_inject_semantic": 9,
             "memory_max_inject_episodic": 9,
             "memory_min_importance": 0.9,
@@ -308,7 +300,6 @@ class TestBuildMemoryConfig:
             "memory_dedup_threshold": 0.9,
             "memory_max_content_chars": 9,
             "memory_embed_timeout_sec": 9.0,
-            "memory_retention_days": 9,
             "memory_fts_limit": 9,
             "memory_rrf_k": 9,
             "memory_recency_days": 9.0,
@@ -765,16 +756,6 @@ class TestLoadConfig:
 class TestBusinessRuleValidations:
     """Tests for business rule validations added via typed validators."""
 
-    def test_memory_retention_days_zero_rejected(self) -> None:
-        cfg = {**_MIN_CFG, "memory_retention_days": 0}
-        with pytest.raises(ConfigReloadValidationError, match="memory_retention_days"):
-            _build_memory_config(cfg)
-
-    def test_memory_retention_days_negative_rejected(self) -> None:
-        cfg = {**_MIN_CFG, "memory_retention_days": -1}
-        with pytest.raises(ConfigReloadValidationError, match="memory_retention_days"):
-            _build_memory_config(cfg)
-
     def test_memory_embed_timeout_sec_zero_rejected(self) -> None:
         cfg = {**_MIN_CFG, "memory_embed_timeout_sec": 0}
         with pytest.raises(
@@ -926,13 +907,11 @@ class TestEmptyStringFallbackIdioms:
                 **_MIN_CFG,
                 "otel_service_name": "",
                 "audit_log_file": "",
-                "memory_jsonl_dir": "",
             }
         )
 
         assert cfg.obs.otel_service_name == "llm-agent"
         assert cfg.obs.audit_log_file == "/opt/llm/logs/audit.log"
-        assert cfg.memory.memory_jsonl_dir == "/opt/llm/memory"
 
     @pytest.mark.characterization
     def test_get_str_or_default_treats_empty_string_as_unset(self) -> None:
@@ -993,8 +972,6 @@ class TestStartupRejectsNewlyRejectedInputs:
             (_build_llm_config, "http_timeout", True, "must be float, got bool"),
             (_build_llm_config, "context_compress_turns", "4", "must be int"),
             (_build_llm_config, "context_compress_turns", False, "must be int"),
-            (_build_memory_config, "memory_max_pinned", "10", "must be int"),
-            (_build_memory_config, "memory_max_pinned", True, "must be int"),
             (_build_tool_config, "max_tool_turns", "5", "must be int"),
             (_build_tool_config, "max_tool_turns", True, "must be int"),
             (_build_tool_config, "tool_result_max_llm_chars", "8000", "must be int"),

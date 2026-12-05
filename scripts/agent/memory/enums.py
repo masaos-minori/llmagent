@@ -9,13 +9,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
-class MemoryType(StrEnum):
-    """Types of persistent memory supported by the agent."""
-
-    SEMANTIC = "semantic"
-    EPISODIC = "episodic"
-
-
 class RetrievalMode(StrEnum):
     """Modes for retrieving memory entries."""
 

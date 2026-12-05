@@ -1,7 +1,7 @@
 """tests/test_cmd_registry_note_removal.py
 
 Tests that the removed `/note` command is no longer dispatched,
-while `/memory` remains functional.
+and that the retired `/memory` name now behaves like an unknown command.
 """
 
 from __future__ import annotations
@@ -27,9 +27,7 @@ class _Ctx:
         self.services = SimpleNamespace()
         self.services.stdio_procs = {}
         self.services.health_registry = None
-        self.services.memory = None
         self.services_required = SimpleNamespace()
-        self.services_required.memory = None
         self.stats = SimpleNamespace()
         self.stats.stat_serialization_events = []
         self.session = SimpleNamespace()
@@ -116,15 +114,20 @@ class TestNoteDispatchReturnsUnknown:
 
 
 class TestMemoryCommandGuard:
-    """Tests that /memory remains functional after /note removal."""
+    """Tests that the retired /memory name dispatches like an unknown command.
+
+    The guard asserted that /memory stayed functional while /note was removed; the route is
+    retired by this plan, so the same shape asserts the removal, matching the removed-name
+    cases in `tests/agent/commands/test_removed_commands.py`.
+    """
 
     @pytest.mark.asyncio
-    async def test_memory_list_dispatch_returns_true(self) -> None:
-        """dispatch('/memory list') returns True."""
+    async def test_memory_dispatch_returns_false(self) -> None:
+        """dispatch('/memory list') returns False, as an unknown command does."""
         ctx = _Ctx()
         registry = _PatchedCommandRegistry(ctx)
         result = await registry.dispatch("/memory list")
-        assert result is True
+        assert result is False
 
 
 class TestNoteCommandRemoved:
@@ -150,10 +153,11 @@ class TestNoteCommandRemoved:
         )
 
     @pytest.mark.asyncio
-    async def test_memory_still_registered(self) -> None:
-        """Verify /memory is still in _COMMANDS."""
+    async def test_memory_no_longer_registered(self) -> None:
+        """Verify /memory is not in _COMMANDS, the same shape as the /note case above."""
         from agent.commands.registry import _COMMANDS
 
         memory_cmds = [c for c in _COMMANDS if c.name == "/memory"]
-        assert len(memory_cmds) == 1, "/memory should still be registered"
-        assert memory_cmds[0].prefix is True
+        assert len(memory_cmds) == 0, (
+            "/memory should not be registered as a built-in command"
+        )

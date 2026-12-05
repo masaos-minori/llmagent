@@ -5,8 +5,8 @@ Behavior-lock tests for the canonical HybridRetriever (FTS5 search + scoring).
 SQLiteHelper is patched with _FakeSQLiteHelper backed by in-memory SQLite. The fixture DDL is the
 session DDL read from `db.schema_sql` with one plain stand-in per vec0 table, so the names the
 fixture creates are the names the DDL declares and the FTS-only cases run without the sqlite-vec
-extension. The legacy entry tables stay declared in the DDL, so the legacy path's cases keep the
-shape they read.
+extension. The DDL declares only the canonical tables, so every case here reads the canonical
+shape.
 """
 
 from __future__ import annotations
@@ -16,13 +16,11 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
-from agent.memory.embedding_client import EmbeddingClient
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.fts_query import build_fts_query
-from agent.memory.injection import InjectionPolicy, MemoryInjectionService
 from agent.memory.models import EpisodicEvent, EpisodicHit
 from agent.memory.retriever import (
     HybridRetriever,
@@ -33,7 +31,6 @@ from agent.memory.retriever import (
 from agent.memory.rrf import rrf_merge
 from agent.memory.scoring import recency_boost as _recency_boost
 from agent.memory.scoring import score as _score
-from agent.memory.types import MemoryQuery
 from db.schema_sql import build_session_schema_sql
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
@@ -46,9 +43,6 @@ MemoryRetriever = HybridRetriever
 _EMBED_DIM = 384
 
 _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
-    "memories_vec": (
-        "CREATE TABLE IF NOT EXISTS memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
-    ),
     # Canonical Vector stand-in. The shape is not compared here, so the DDL's name with a plain
     # BLOB column is enough to keep the fixture buildable without the extension.
     "episodic_events_vec": (
@@ -418,7 +412,7 @@ class TestSearch:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="unique keyword match")
-        hits = retriever.search(MemoryQuery(query="unique keyword"))
+        hits = retriever.search("unique keyword")
         assert len(hits) >= 1
         assert hits[0].event.event_id == "id-1"
 
@@ -426,25 +420,15 @@ class TestSearch:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="some random text")
-        hits = retriever.search(MemoryQuery(query="zzznomatch"))
+        hits = retriever.search("zzznomatch")
         assert hits == []
-
-    def test_caller_memory_type_does_not_filter_the_canonical_path(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        """The canonical event shape has no type column, so the caller's value is not a filter."""
-        _insert(db_conn, event_id="id-1", content="policy rule")
-        hits = retriever.search(
-            MemoryQuery(query="policy rule", memory_type="semantic")
-        )
-        assert [h.event.event_id for h in hits] == ["id-1"]
 
     def test_respects_limit(
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         for i in range(5):
             _insert(db_conn, event_id=f"id-{i}", content=f"common keyword entry {i}")
-        hits = retriever.search(MemoryQuery(query="common keyword", limit=2))
+        hits = retriever.search("common keyword", limit=2)
         assert len(hits) <= 2
 
     def test_resolution_state_ranks_first_for_equal_relevance(
@@ -464,7 +448,7 @@ class TestSearch:
             content="important decision entry",
             resolution_state=ResolutionState.RESOLVED,
         )
-        hits = retriever.search(MemoryQuery(query="important decision", limit=10))
+        hits = retriever.search("important decision", limit=10)
         ids = [h.event.event_id for h in hits]
         assert ids == ["resolved", "repeated", "plain"]
 
@@ -474,11 +458,14 @@ class TestSearch:
         ):
             ret = MemoryRetriever(db_config=MIN_DB_CONFIG)
             with pytest.raises(Exception, match="db error"):
-                ret.search(MemoryQuery(query="anything"))
+                ret.search("anything")
 
-    def test_empty_query_raises(self, retriever: MemoryRetriever) -> None:
-        with pytest.raises(ValueError, match="must not be empty"):
-            MemoryQuery(query="")
+    def test_empty_query_returns_no_hits(
+        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
+    ) -> None:
+        """The canonical path has no query validation rule, so an empty query returns []."""
+        _insert(db_conn, event_id="id-1", content="test keyword")
+        assert retriever.search("") == []
 
 
 class TestCurrentSessionExclusion:
@@ -491,7 +478,7 @@ class TestCurrentSessionExclusion:
         _insert(
             db_conn, event_id="other", session_id=8, content="current session keyword"
         )
-        hits = retriever.search(MemoryQuery(query="current session", session_id=7))
+        hits = retriever.search("current session", session_id=7)
         ids = [h.event.event_id for h in hits]
         assert "current" not in ids
         assert "other" in ids
@@ -505,7 +492,7 @@ class TestCurrentSessionExclusion:
             session_id=None,
             content="no session keyword",
         )
-        hits = retriever.search(MemoryQuery(query="no session", session_id=7))
+        hits = retriever.search("no session", session_id=7)
         assert [h.event.event_id for h in hits] == ["no-session"]
 
     def test_nothing_is_excluded_without_a_current_session(
@@ -514,195 +501,8 @@ class TestCurrentSessionExclusion:
         _insert(
             db_conn, event_id="current", session_id=7, content="current session keyword"
         )
-        hits = retriever.search(MemoryQuery(query="current session"))
+        hits = retriever.search("current session")
         assert [h.event.event_id for h in hits] == ["current"]
-
-
-# ── MemoryRetriever.top_semantic() — the legacy path ──────────────────────────
-
-
-class TestTopSemantic:
-    def test_returns_semantic_entries_only(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn, memory_id="sem-1", memory_type="semantic", importance=0.8
-        )
-        _insert_legacy(
-            db_conn, memory_id="epi-1", memory_type="episodic", importance=0.9
-        )
-        entries = retriever.top_semantic()
-        ids = [e.memory_id for e in entries]
-        assert "sem-1" in ids
-        assert "epi-1" not in ids
-
-    def test_respects_min_importance(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(db_conn, memory_id="low", memory_type="semantic", importance=0.2)
-        _insert_legacy(
-            db_conn, memory_id="high", memory_type="semantic", importance=0.8
-        )
-        entries = retriever.top_semantic(min_importance=0.5)
-        ids = [e.memory_id for e in entries]
-        assert "high" in ids
-        assert "low" not in ids
-
-    def test_respects_limit(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        for i in range(10):
-            _insert_legacy(
-                db_conn, memory_id=f"sem-{i}", memory_type="semantic", importance=0.5
-            )
-        entries = retriever.top_semantic(limit=3)
-        assert len(entries) <= 3
-
-    def test_returns_empty_when_no_semantic(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(db_conn, memory_id="epi-1", memory_type="episodic")
-        assert retriever.top_semantic() == []
-
-    def test_raises_on_db_error(self) -> None:
-        with patch(
-            "agent.memory.retriever.SQLiteHelper", side_effect=Exception("db error")
-        ):
-            ret = MemoryRetriever(db_config=MIN_DB_CONFIG)
-            with pytest.raises(Exception, match="db error"):
-                ret.top_semantic()
-
-    def test_pinned_entry_ordered_first(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="unpinned",
-            memory_type="semantic",
-            importance=0.9,
-            pinned=0,
-        )
-        _insert_legacy(
-            db_conn,
-            memory_id="pinned",
-            memory_type="semantic",
-            importance=0.5,
-            pinned=1,
-        )
-        entries = retriever.top_semantic()
-        assert entries[0].memory_id == "pinned"
-
-    def test_pinned_below_threshold_is_returned(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="pinned-low",
-            memory_type="semantic",
-            importance=0.2,
-            pinned=1,
-        )
-        entries = retriever.top_semantic(min_importance=0.5)
-        assert [e.memory_id for e in entries] == ["pinned-low"]
-
-    def test_unpinned_below_threshold_is_excluded(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="unpinned-low",
-            memory_type="semantic",
-            importance=0.2,
-            pinned=0,
-        )
-        assert retriever.top_semantic(min_importance=0.5) == []
-
-    def test_pinned_returned_first_under_limit(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        for i in range(3):
-            _insert_legacy(
-                db_conn,
-                memory_id=f"unpinned-{i}",
-                memory_type="semantic",
-                importance=0.9,
-                pinned=0,
-            )
-        _insert_legacy(
-            db_conn,
-            memory_id="pinned-low",
-            memory_type="semantic",
-            importance=0.2,
-            pinned=1,
-        )
-        entries = retriever.top_semantic(limit=2, min_importance=0.5)
-        assert len(entries) == 2
-        assert entries[0].memory_id == "pinned-low"
-
-
-def _insert_legacy(conn: sqlite3.Connection, **kwargs) -> None:
-    """Insert into the legacy entry table, which the DDL still declares until the amem008 cutover."""
-    defaults = dict(
-        memory_id="test-id",
-        memory_type="semantic",
-        source_type="rule",
-        session_id=None,
-        turn_id=None,
-        project="",
-        repo="",
-        branch="main",
-        content="test content",
-        summary="test summary",
-        tags='["test"]',
-        importance=0.5,
-        pinned=0,
-        created_at="2020-01-01T00:00:00Z",
-        updated_at="2020-01-01T00:00:00Z",
-    )
-    defaults.update(kwargs)
-    conn.execute(
-        """INSERT INTO memories VALUES (
-            :memory_id,:memory_type,:source_type,:session_id,:turn_id,
-            :project,:repo,:branch,:content,:summary,:tags,
-            :importance,:pinned,:created_at,:updated_at
-        )""",
-        defaults,
-    )
-    conn.execute(
-        "INSERT INTO memories_fts(memory_id,content,summary,tags) VALUES (?,?,?,?)",
-        (
-            defaults["memory_id"],
-            defaults["content"],
-            defaults["summary"],
-            defaults["tags"],
-        ),
-    )
-    conn.commit()
-
-
-class TestSessionStartPinnedInjection:
-    def test_pinned_low_importance_memory_is_injected(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="pinned-low",
-            memory_type="semantic",
-            summary="always remember this rule",
-            importance=0.2,
-            pinned=1,
-        )
-        svc = MemoryInjectionService(
-            policy=InjectionPolicy(min_importance=0.5),
-            retriever=retriever,
-            embed_client=MagicMock(spec=EmbeddingClient),
-        )
-        snippets = svc.on_session_start()
-        assert len(snippets) == 1
-        assert "always remember this rule" in snippets[0].text
-
-
-# ── rrf_merge() ──────────────────────────────────────────────────────────────
 
 
 class TestRrfMerge:
@@ -801,7 +601,7 @@ class TestMissingVectorTable:
             db_conn_without_vec, event_id="fts-fallback", content="fallback keyword xyz"
         )
         hits = retriever_without_vec.search(
-            MemoryQuery(query="fallback keyword", limit=5), embedding=[0.1] * _EMBED_DIM
+            "fallback keyword", limit=5, embedding=[0.1] * _EMBED_DIM
         )
         assert [h.event.event_id for h in hits] == ["fts-fallback"]
         assert retriever_without_vec.last_retrieval_mode == "fts_only"
@@ -816,9 +616,7 @@ class TestHybridSearch:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="fts-only", content="unique keyword abc")
-        hits = retriever.search(
-            MemoryQuery(query="unique keyword", limit=5), embedding=None
-        )
+        hits = retriever.search("unique keyword", limit=5, embedding=None)
         assert [h.event.event_id for h in hits] == ["fts-only"]
 
     def test_search_with_embedding_falls_back_to_fts_when_vec_empty(
@@ -827,9 +625,7 @@ class TestHybridSearch:
         """When knn_search returns [], RRF is skipped and FTS results are used."""
         _insert(db_conn, event_id="fts-fallback", content="fallback keyword xyz")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            hits = retriever.search(
-                MemoryQuery(query="fallback keyword", limit=5), embedding=[0.1] * 3
-            )
+            hits = retriever.search("fallback keyword", limit=5, embedding=[0.1] * 3)
         assert [h.event.event_id for h in hits] == ["fts-fallback"]
 
     def test_search_with_both_fts_and_vec_results_uses_rrf_merge(
@@ -839,9 +635,7 @@ class TestHybridSearch:
         _insert(db_conn, event_id="fts-entry", content="hybrid search term")
         vec_hit = _make_hit("vec-entry", score=0.9)
         with patch.object(retriever._vec, "knn_search", return_value=[vec_hit]):
-            hits = retriever.search(
-                MemoryQuery(query="hybrid search", limit=5), embedding=[0.1] * 3
-            )
+            hits = retriever.search("hybrid search", limit=5, embedding=[0.1] * 3)
         assert len(hits) > 0
         # All hits carry the RRF score assigned by rrf_merge.
         assert all(isinstance(h.score, float) for h in hits)
@@ -878,9 +672,7 @@ class TestHybridRetrieverFallbackCount:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
-        hits = retriever.search(
-            MemoryQuery(query="test keyword", limit=5), embedding=None
-        )
+        hits = retriever.search("test keyword", limit=5, embedding=None)
         assert len(hits) >= 1
         assert retriever.fts_fallback_count == 1
 
@@ -889,9 +681,7 @@ class TestHybridRetrieverFallbackCount:
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            hits = retriever.search(
-                MemoryQuery(query="test keyword", limit=5), embedding=[0.1] * 3
-            )
+            hits = retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
         assert len(hits) >= 1
         assert retriever.fts_fallback_count == 1
 
@@ -899,25 +689,22 @@ class TestHybridRetrieverFallbackCount:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
-        query = MemoryQuery(query="test keyword", limit=5)
-
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search(query, embedding=[0.1] * 3)
+            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
         assert retriever.fts_fallback_count == 1
 
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search(query, embedding=[0.1] * 3)
+            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
         assert retriever.fts_fallback_count == 2
 
     def test_counter_not_incremented_when_hybrid_works(
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
-        query = MemoryQuery(query="test keyword", limit=5)
         vec_hit = _make_hit("vec-entry", score=0.9)
 
         with patch.object(retriever._vec, "knn_search", return_value=[vec_hit]):
-            hits = retriever.search(query, embedding=[0.1] * 3)
+            hits = retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
 
         assert len(hits) > 0
         assert retriever.fts_fallback_count == 0
@@ -926,7 +713,7 @@ class TestHybridRetrieverFallbackCount:
         self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
-        retriever.search(MemoryQuery(query="test keyword", limit=5), embedding=None)
+        retriever.search("test keyword", limit=5, embedding=None)
         assert retriever.last_retrieval_mode == "fts_only"
 
     def test_last_retrieval_mode_set_to_fts_only_on_vec_empty(
@@ -934,9 +721,7 @@ class TestHybridRetrieverFallbackCount:
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search(
-                MemoryQuery(query="test keyword", limit=5), embedding=[0.1] * 3
-            )
+            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
         assert retriever.last_retrieval_mode == "fts_only"
 
     def test_vector_operational_error_falls_back_to_fts(
@@ -949,9 +734,7 @@ class TestHybridRetrieverFallbackCount:
             "knn_search",
             side_effect=sqlite3.OperationalError("no such table: episodic_events_vec"),
         ):
-            hits = retriever.search(
-                MemoryQuery(query="fallback keyword", limit=5), embedding=[0.1] * 3
-            )
+            hits = retriever.search("fallback keyword", limit=5, embedding=[0.1] * 3)
 
         assert "fts-fallback" in [h.event.event_id for h in hits]
         assert retriever.last_retrieval_mode == "fts_only"
@@ -974,9 +757,7 @@ class TestHardFilters:
             branch="feat/a",
             content="other repo keyword",
         )
-        hits = retriever.search(
-            MemoryQuery(query="other repo"), repo="llmagent", branch="feat/a"
-        )
+        hits = retriever.search("other repo", repo="llmagent", branch="feat/a")
         assert not any(h.event.event_id == "other-repo" for h in hits)
 
     def test_excludes_another_branch(
@@ -988,7 +769,7 @@ class TestHardFilters:
             branch="feat/b",
             content="feat-b specific keyword",
         )
-        hits = retriever.search(MemoryQuery(query="feat-b specific"), branch="feat/a")
+        hits = retriever.search("feat-b specific", branch="feat/a")
         assert not any(h.event.event_id == "feat-b" for h in hits)
 
     def test_empty_caller_value_matches_only_empty_rows(
@@ -999,9 +780,7 @@ class TestHardFilters:
             db_conn, event_id="named-branch", branch="feat/a", content="shared keyword"
         )
         _insert(db_conn, event_id="empty-branch", branch="", content="shared keyword")
-        hits = retriever.search(
-            MemoryQuery(query="shared keyword", limit=10), branch=""
-        )
+        hits = retriever.search("shared keyword", limit=10, branch="")
         ids = [h.event.event_id for h in hits]
         assert ids == ["empty-branch"]
 
@@ -1015,9 +794,7 @@ class TestHardFilters:
             branch="feat/a",
             content="feat-a specific keyword",
         )
-        hits = retriever.search(
-            MemoryQuery(query="feat-a specific"), repo="llmagent", branch="feat/a"
-        )
+        hits = retriever.search("feat-a specific", repo="llmagent", branch="feat/a")
         assert [h.event.event_id for h in hits] == ["feat-a"]
 
     def test_knn_path_applies_the_same_hard_clauses(
@@ -1037,7 +814,7 @@ class TestHardFilters:
         assert params[2] == "feat/a"
         with patch.object(retriever._vec, "knn_search", return_value=[]):
             hits = retriever.search(
-                MemoryQuery(query="feat-b knn"),
+                "feat-b knn",
                 embedding=[0.1] * _EMBED_DIM,
                 branch="feat/a",
             )
@@ -1060,59 +837,13 @@ class TestHardFilters:
         )
         with patch.object(retriever._vec, "knn_search", return_value=[]):
             hits = retriever.search(
-                MemoryQuery(query="hybrid"),
+                "hybrid",
                 embedding=[0.1] * _EMBED_DIM,
                 branch="feat/a",
             )
         ids = [h.event.event_id for h in hits]
         assert "feat-a-hybrid" in ids
         assert "feat-b-hybrid" not in ids
-
-
-class TestBranchBoundary:
-    """Branch boundary tests for the legacy top_semantic path, whose permissive clause stays."""
-
-    def test_top_semantic_excludes_other_branch(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="feat-x-id",
-            memory_type="semantic",
-            branch="feat/x",
-            importance=0.9,
-            content="feat-x content",
-        )
-        entries = retriever.top_semantic(branch="feat/y", limit=10)
-        assert not any(e.memory_id == "feat-x-id" for e in entries)
-
-    def test_top_semantic_includes_global_memory(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="global-id",
-            memory_type="semantic",
-            branch="",
-            importance=0.9,
-            content="global rule content",
-        )
-        entries = retriever.top_semantic(branch="feat/x", limit=10)
-        assert any(e.memory_id == "global-id" for e in entries)
-
-    def test_top_semantic_includes_same_branch(
-        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
-    ) -> None:
-        _insert_legacy(
-            db_conn,
-            memory_id="feat-x-id2",
-            memory_type="semantic",
-            branch="feat/x",
-            importance=0.9,
-            content="feat-x content",
-        )
-        entries = retriever.top_semantic(branch="feat/x", limit=10)
-        assert any(e.memory_id == "feat-x-id2" for e in entries)
 
 
 class TestFixtureShape:
@@ -1135,7 +866,7 @@ class TestFixtureShape:
             turn_id="turn-1",
             tool_call_id="call-1",
         )
-        hits = retriever.search(MemoryQuery(query="mapper keyword"))
+        hits = retriever.search("mapper keyword")
         assert hits
         event = hits[0].event
         assert event.event_id == "id-1"

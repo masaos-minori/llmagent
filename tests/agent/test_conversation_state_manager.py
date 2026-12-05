@@ -3,8 +3,7 @@
 Per-turn repository reference injection, the caller path in
 `agent/conversation_state_manager.py` (REQ-003, REQ-005): the first turn builds the snapshot,
 the per-turn counters are recorded on the copy the selector returns, and injected content does not
-accumulate in history. The memory path's own degraded-state cases stay in
-`tests/agent/test_memory_injection_recovery.py`, which is unchanged by this row.
+accumulate in history.
 
 The caller supplies no exact-token callback, so the selection stage fails closed and appends
 nothing: the cases below assert the recorded counters and the empty history, not an appended
@@ -66,7 +65,7 @@ class _StubCtx:
         self.conv = ConversationState()
         self.session = SimpleNamespace(session_id="test-session")
         self.cfg = cfg
-        self.services = SimpleNamespace(memory=None, repository_context=None)
+        self.services = SimpleNamespace(repository_context=None)
 
     @property
     def services_required(self) -> SimpleNamespace:
@@ -222,9 +221,7 @@ class TestRepositoryReferenceInjection:
         assert len(ctx.conv.history) == 0
 
     @pytest.mark.asyncio
-    async def test_rejected_candidate_appends_nothing_and_keeps_the_memory_flag(
-        self, tmp_path
-    ) -> None:
+    async def test_rejected_candidate_appends_nothing(self, tmp_path) -> None:
         (tmp_path / "docs").mkdir()
         (tmp_path / "docs" / "note.csv").write_text("a,b,c", encoding="utf-8")
         ctx = _StubCtx(_config("docs/note.csv"))
@@ -232,7 +229,5 @@ class TestRepositoryReferenceInjection:
             "agent.conversation_state_manager.resolve_repo_root", return_value=tmp_path
         ):
             await _manager(ctx).handle_memory_injection("reference term alpha")
-
-        assert ctx.conv.memory_disabled is False
         assert ctx.services.repository_context is None
         assert len(ctx.conv.history) == 0

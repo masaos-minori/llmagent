@@ -315,9 +315,10 @@ def _make_err(
 
 
 def _wire_entry_services(ctx: MagicMock) -> MagicMock:
-    """Wire memory + MDQ/RAG mode so the real _prepare_turn_input runs cleanly.
+    """Wire MDQ/RAG mode so the real _prepare_turn_input runs cleanly.
 
-    Returns the injected memory mock so tests can assert on_user_prompt counts.
+    The memory mock stays as the services fixture; the per-turn injection step no longer
+    reaches a memory service after amem008 row 59, so no case asserts on it.
     """
     ctx.cfg.mdq_rag_mode = "rag"  # deterministic hint, bypasses classifier heuristics
     ctx.conv.system_prompt_content = ""  # no system-prompt sync noise in this test
@@ -648,7 +649,7 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
             "agent.workflow_engine_adapter.WorkflowEngine", WorkflowEngine
         )
         ctx = _make_ctx()
-        memory = _wire_entry_services(ctx)
+        _wire_entry_services(ctx)
 
         # Classify-and-inject-mode runs during the prepared step; count invocations.
         classify_mock = AsyncMock()
@@ -704,7 +705,6 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
 
         # Entry preparation ran exactly once despite three execute-stage attempts.
         assert classify_mock.await_count == 1
-        assert memory.on_user_prompt.await_count == 1
         assert clear_spy.call_count == 1
         assert ctx.stats.stat_turns == start_turns + 1
 
@@ -2444,118 +2444,6 @@ class TestInitWorkflowTaskResumeReuse:
             store.create_task.assert_not_called()
 
 
-class TestEphemeralMessageLifecycle:
-    """Regression coverage for requires/20260716_15_require.md /
-    plans/20260717-001758_plan.md: _ephemeral (mode-classification hint) and
-    _memory_injected (memory snippet) system messages must reach the LLM call
-    for the turn they were created in, and be cleared before the *next*
-    turn's LLM call -- not stripped by _sync_system_prompt() before the same
-    turn's LLM call ever runs.
-    """
-
-    def _wire_memory_and_mode(self, ctx: MagicMock) -> None:
-        ctx.cfg.mdq_rag_mode = (
-            "rag"  # deterministic hint, bypasses classifier heuristics
-        )
-        ctx.conv.system_prompt_content = ""  # no system-prompt sync noise in this test
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
-        # LLMTurnRunner.run() requires non-empty workflow context.
-        ctx.workflow.workflow_id = "wf-test"
-        ctx.workflow.current_task_id = "task-test"
-        ctx.turn.current_turn_id = "turn-test"
-
-    @pytest.mark.asyncio
-    async def test_ephemeral_and_memory_injected_present_in_same_turn_payload(
-        self,
-    ) -> None:
-        ctx = _make_ctx()
-        self._wire_memory_and_mode(ctx)
-        orch = _make_orchestrator(ctx)
-
-        seen_payloads: list[list[dict]] = []
-
-        async def _mock_stream(
-            _url: str, history: list, _tool_defs: list
-        ) -> LLMResponse:
-            seen_payloads.append(list(history))
-            return LLMResponse(
-                message={"role": "assistant", "content": "ok"}, finish_reason="stop"
-            )
-
-        ctx.services_required.llm.stream = _mock_stream
-
-        adapter = orch._workflow_adapter
-        await adapter._prepare_turn_input("what headings are here?", ctx)
-        _answer, error_kind, _is_partial = await adapter._run_execute_stage(
-            ctx,
-            ctx.workflow.workflow_id,
-            ctx.session.session_id,
-            ctx.workflow.current_task_id,
-            0.0,
-        )
-
-        assert error_kind is None
-        assert len(seen_payloads) == 1
-        payload = seen_payloads[0]
-        ephemeral_msgs = [m for m in payload if m.get("_ephemeral")]
-        memory_msgs = [m for m in payload if m.get("_memory_injected")]
-        assert len(ephemeral_msgs) == 1
-        assert len(memory_msgs) == 1
-        assert "remembered fact" in memory_msgs[0]["content"]
-
-    @pytest.mark.asyncio
-    async def test_ephemeral_and_memory_injected_not_duplicated_across_turns(
-        self,
-    ) -> None:
-        """Turn 2 gets its own fresh ephemeral/memory-injected messages (the
-        memory/mode mocks fire every turn) -- the invariant under test is
-        that turn 1's leftovers are cleared first, so turn 2's payload has
-        exactly one of each (no accumulation), not turn 1's plus turn 2's.
-        """
-        ctx = _make_ctx()
-        self._wire_memory_and_mode(ctx)
-        orch = _make_orchestrator(ctx)
-
-        seen_payloads: list[list[dict]] = []
-
-        async def _mock_stream(
-            _url: str, history: list, _tool_defs: list
-        ) -> LLMResponse:
-            seen_payloads.append(list(history))
-            return LLMResponse(
-                message={"role": "assistant", "content": "ok"}, finish_reason="stop"
-            )
-
-        ctx.services_required.llm.stream = _mock_stream
-
-        adapter = orch._workflow_adapter
-        await adapter._prepare_turn_input("what headings are here?", ctx)
-        _answer, error_kind, _is_partial = await adapter._run_execute_stage(
-            ctx,
-            ctx.workflow.workflow_id,
-            ctx.session.session_id,
-            ctx.workflow.current_task_id,
-            0.0,
-        )
-        await adapter._prepare_turn_input("second turn", ctx)
-        _answer, error_kind, _is_partial = await adapter._run_execute_stage(
-            ctx,
-            ctx.workflow.workflow_id,
-            ctx.session.session_id,
-            ctx.workflow.current_task_id,
-            0.0,
-        )
-
-        assert len(seen_payloads) == 2
-        second_payload = seen_payloads[1]
-        assert sum(1 for m in second_payload if m.get("_ephemeral")) == 1
-        assert sum(1 for m in second_payload if m.get("_memory_injected")) == 1
-
-
 class TestClearPreviousTurnEphemeralMessages:
     """Direct unit coverage for Orchestrator._clear_previous_turn_ephemeral_messages()."""
 
@@ -2612,34 +2500,12 @@ class TestClearPreviousTurnEphemeralMessages:
 class TestHistoryConstructionRoutedThroughAppendMessage:
     """Regression coverage for plans/20260726-093008_plan.md: the three
     history-construction call sites in orchestrator.py --
-    _handle_memory_injection(), _append_user_message(), and
+    the per-turn injection step, _append_user_message(), and
     _sync_system_prompt()'s insert branch -- route through
     ConversationState.append_message() / message_schema.validate_message()
     instead of raw ctx.conv.history.append()/.insert() calls, and produce the
     same message content as before for well-formed input.
     """
-
-    @pytest.mark.asyncio
-    async def test_handle_memory_injection_appends_unchanged_via_append_message(
-        self,
-    ) -> None:
-        ctx = _make_ctx()
-        memory = AsyncMock()
-        snippet = MagicMock()
-        snippet.text = "remembered fact"
-        memory.on_user_prompt = AsyncMock(return_value=[snippet])
-        ctx.services_required.memory = memory
-        orch = _make_orchestrator(ctx)
-
-        await orch._conversation_manager.handle_memory_injection(
-            "what headings are here?"
-        )
-
-        assert len(ctx.conv.history) == 1
-        msg = ctx.conv.history[0]
-        assert msg["role"] == "system"
-        assert msg["_memory_injected"] is True
-        assert "remembered fact" in msg["content"]
 
     @pytest.mark.asyncio
     async def test_append_user_message_appends_unchanged_via_append_message(

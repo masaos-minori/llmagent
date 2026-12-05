@@ -50,9 +50,6 @@ EMBED_DIMS = 1024
 
 _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
     "chunks_vec": "CREATE TABLE chunks_vec (chunk_id INTEGER PRIMARY KEY, embedding BLOB)",
-    "memories_vec": (
-        "CREATE TABLE memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
-    ),
     # Canonical Vector stand-in. The shape gate compares a vec0 table by name only, so the
     # stand-in keeps the DDL's name and a plain BLOB column is enough for the fixture.
     "episodic_events_vec": (
@@ -570,7 +567,7 @@ def _seed_healthy_rag(path: Path) -> int:
 
 
 def _seed_healthy_session(path: Path) -> None:
-    """Insert one session/message and one memory/link into an already-built session fixture."""
+    """Insert one session/message into an already-built session fixture."""
     conn = _connect(path)
     try:
         sid = conn.execute(
@@ -581,11 +578,6 @@ def _seed_healthy_session(path: Path) -> None:
             "VALUES (?, 'user', 'hi', '2026-01-01T00:00:00Z')",
             (sid,),
         )
-        conn.execute(
-            "INSERT INTO memories (memory_id, memory_type, content) "
-            "VALUES ('m1', 'semantic', 'mem content')"
-        )
-        conn.execute("INSERT INTO memory_links (src_id, dst_id) VALUES ('m1', 'm1')")
         conn.commit()
     finally:
         conn.close()
@@ -654,14 +646,24 @@ def test_session_orphaned_message_fails_drill_with_integrity_ok(_domain_dbs, tmp
     assert art["verification"]["session_consistent"] is False
 
 
-def test_session_orphaned_memory_link_fails_drill_with_integrity_ok(
-    _domain_dbs, tmp_path
-):
-    """A memory link referencing a deleted memory fails the session drill; integrity holds."""
+def test_session_orphaned_relation_fails_drill_with_integrity_ok(_domain_dbs, tmp_path):
+    """A canonical relation referencing a deleted event fails the session drill; integrity holds.
+
+    The retired memory link group is the same shape: an orphan row that does not resolve to its
+    parent is a finding, so the case keeps the finding-by-orphan pattern on the canonical group.
+    """
     _seed_healthy_session(_domain_dbs["session"])
     conn = _connect(_domain_dbs["session"])
     try:
-        conn.execute("DELETE FROM memories WHERE memory_id = 'm1'")
+        conn.execute(
+            "INSERT INTO episodic_events (event_id, event_type, content) "
+            "VALUES ('e1', 'failure', 'the cache lookup failed')"
+        )
+        conn.execute(
+            "INSERT INTO episodic_relations (source_event_id, target_event_id, relation_type) "
+            "VALUES ('e1', 'e1', 'duplicate_of')"
+        )
+        conn.execute("DELETE FROM episodic_events WHERE event_id = 'e1'")
         conn.commit()
     finally:
         conn.close()

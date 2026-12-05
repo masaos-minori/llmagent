@@ -151,5 +151,6 @@ def test_job_usage_lines_are_documented_in_the_chapter() -> None:
     assert not missing, f"job usage lines missing from {chapter.name}: {missing}"
 
 
-def test_memory_command_is_not_exempt() -> None:
-    assert "/memory" not in mod._CONTRACT_EXEMPT_COMMANDS
+def test_no_command_is_exempt_in_the_live_table() -> None:
+    """The table is empty, so the live-docs check covers every registered command."""
+    assert mod._CONTRACT_EXEMPT_COMMANDS == {}

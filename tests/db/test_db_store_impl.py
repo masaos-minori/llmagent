@@ -1,6 +1,6 @@
 """tests/test_db_store_impl.py
 Unit tests for db/store_impl.py:
-SQLiteDocumentStore, SQLiteVectorStore, SQLiteMemoryDeleteStore.
+SQLiteDocumentStore, SQLiteVectorStore.
 
 The canonical-shape tests build the session fixture from the DDL source with a plain stand-in for
 each vec0 table, so they run without the sqlite-vec extension while the names stay the ones the
@@ -11,31 +11,26 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from collections.abc import Callable
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.memory.enums import EventType, RelationType, ResolutionState
-from agent.memory.exceptions import MemoryConsistencyError
+from agent.memory.exceptions import MemoryStorageError
 from agent.memory.mapper import row_to_event
 from agent.memory.models import EpisodicEvent
 from agent.memory.sql_constants import (
     _EPISODIC_FTS_INSERT_SQL,
     _EPISODIC_UPSERT_SQL,
     _EPISODIC_VEC_INSERT_SQL,
-    _INSERT_SQL,
     _RELATION_INSERT_SQL,
-    _UPSERT_SQL,
 )
 from agent.memory.write_ops import increment_recurrence, save_event, write_relation
 from db.config import DbConfig
 from db.schema_sql import build_session_schema_sql
 from db.store_impl import (
     SQLiteDocumentStore,
-    SQLiteMemoryDeleteStore,
     SQLiteVectorStore,
 )
 
@@ -411,108 +406,8 @@ class TestSQLiteVectorStore:
         mock_db.fetchall.assert_called_once()
 
 
-# ── SQLiteMemoryDeleteStore ───────────────────────────────────────────────────
-
-
-class TestSQLiteMemoryDeleteStore:
-    def test_no_old_entries_returns_deleted_zero(self) -> None:
-        mock_db = MagicMock()
-        mock_db.fetchall.return_value = []
-        store = SQLiteMemoryDeleteStore(mock_db)
-        result = store.delete_memories_before(30)
-        assert result.deleted == 0
-        mock_db.execute.assert_not_called()
-        mock_db.commit.assert_not_called()
-
-    def test_old_entries_trigger_delete_and_commit(self) -> None:
-        mock_db = MagicMock()
-        mock_cur = MagicMock()
-        mock_cur.fetchall.return_value = [("uuid-1",), ("uuid-2",)]
-        mock_db.fetchall.return_value = [("uuid-1",), ("uuid-2",)]
-        mock_db.execute.return_value = mock_cur
-        mock_cm = MagicMock()
-        mock_cm.__enter__ = MagicMock(return_value=mock_cm)
-        mock_cm.__exit__ = MagicMock(return_value=False)
-        mock_db.begin_immediate.return_value = mock_cm
-        store = SQLiteMemoryDeleteStore(mock_db)
-        result = store.delete_memories_before(30)
-        assert result.deleted == 2
-        mock_db.begin_immediate.assert_called_once()
-
-    def test_fts_and_vec_cleanup_called_per_deleted_entry(self) -> None:
-        mock_db = MagicMock()
-        mock_cur = MagicMock()
-        mock_cur.fetchall.return_value = [("uuid-abc",)]
-        mock_db.fetchall.return_value = [("uuid-abc",)]
-        mock_db.execute.return_value = mock_cur
-        store = SQLiteMemoryDeleteStore(mock_db)
-        store.delete_memories_before(7)
-        calls = [str(c) for c in mock_db.execute.call_args_list]
-        assert any("DELETE FROM memories WHERE" in c for c in calls)
-        assert any("memories_fts" in c for c in calls)
-        assert any("memories_vec" in c for c in calls)
-        assert any("memory_links" in c for c in calls)
-
-    def test_delete_statement_reapplies_guards_and_returns_ids(self) -> None:
-        mock_db = MagicMock()
-        mock_cur = MagicMock()
-        mock_cur.fetchall.return_value = [("uuid-1",)]
-        mock_db.fetchall.return_value = [("uuid-1",)]
-        mock_db.execute.return_value = mock_cur
-        store = SQLiteMemoryDeleteStore(mock_db)
-        result = store.delete_memories_before(30)
-        sql, params = mock_db.execute.call_args_list[0][0]
-        assert "DELETE FROM memories" in sql
-        assert "updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)" in sql
-        assert "pinned = 0" in sql
-        assert "RETURNING memory_id" in sql
-        assert params == ("-30 days",)
-        assert result.deleted == 1
-
-    def test_collect_prunable_ids_filters_pinned(self) -> None:
-        mock_db = MagicMock()
-        mock_db.fetchall.return_value = [
-            ("old-1",),
-            ("old-2",),
-        ]
-        store = SQLiteMemoryDeleteStore(mock_db)
-        ids = store.collect_prunable_ids(30)
-        assert ids == ["old-1", "old-2"]
-        sql, args = mock_db.fetchall.call_args[0]
-        assert "pinned = 0" in sql
-        assert args == ("-30 days",)
-
-    def test_collect_prunable_ids_empty(self) -> None:
-        mock_db = MagicMock()
-        mock_db.fetchall.return_value = []
-        store = SQLiteMemoryDeleteStore(mock_db)
-        assert store.collect_prunable_ids(30) == []
-
-    def test_collect_prunable_ids_uses_updated_at(self) -> None:
-        mock_db = MagicMock()
-        mock_db.fetchall.return_value = []
-        store = SQLiteMemoryDeleteStore(mock_db)
-        store.collect_prunable_ids(30)
-        sql, args = mock_db.fetchall.call_args[0]
-        assert "updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)" in sql
-        assert "pinned = 0" in sql
-        assert "created_at" not in sql
-        assert args == ("-30 days",)
-
-    def test_delete_memories_before_selects_by_updated_at(self) -> None:
-        mock_db = MagicMock()
-        mock_db.fetchall.return_value = []
-        store = SQLiteMemoryDeleteStore(mock_db)
-        store.delete_memories_before(30)
-        sql, args = mock_db.fetchall.call_args[0]
-        assert "updated_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?)" in sql
-        assert "pinned = 0" in sql
-        assert "created_at" not in sql
-        assert args == ("-30 days",)
-
-
-class _RealDeleteDB(_FakeDB):
-    """_FakeDB plus the ``begin_immediate`` context manager the delete store uses."""
+class _RealTransactionDB(_FakeDB):
+    """_FakeDB plus the ``begin_immediate`` context manager the canonical write path uses."""
 
     @contextmanager
     def begin_immediate(self):
@@ -526,204 +421,6 @@ class _RealDeleteDB(_FakeDB):
             self.conn.commit()
 
 
-class _RaceDeleteDB(_RealDeleteDB):
-    """Runs an injected committed mutation right after the fast-path selection."""
-
-    def __init__(self, conn: sqlite3.Connection, inject: Callable[[], None]) -> None:
-        super().__init__(conn)
-        self._inject = inject
-        self._armed = True
-
-    def fetchall(self, sql: str, params: tuple = ()) -> list:
-        rows = super().fetchall(sql, params)
-        if self._armed and sql.startswith("SELECT memory_id FROM memories"):
-            self._armed = False
-            self._inject()
-            self.conn.commit()
-        return rows
-
-
-def _seed_delete_tables(conn: sqlite3.Connection) -> None:
-    """Create the minimal memory tables and seed m1..m4 with auxiliary rows."""
-    conn.executescript(
-        """
-        CREATE TABLE memories (
-            memory_id  TEXT PRIMARY KEY,
-            created_at TEXT,
-            updated_at TEXT,
-            pinned     INTEGER DEFAULT 0
-        );
-        CREATE TABLE memories_fts (memory_id TEXT);
-        CREATE TABLE memories_vec (memory_id TEXT);
-        CREATE TABLE memory_links (src_id TEXT, dst_id TEXT);
-        """
-    )
-
-    def _iso(days_ago: int) -> str:
-        return (datetime.now() - timedelta(days=days_ago)).strftime("%Y-%m-%d %H:%M:%S")
-
-    conn.executemany(
-        "INSERT INTO memories VALUES (?, ?, ?, ?)",
-        [
-            ("m1", _iso(90), _iso(90), 0),  # old update + old create -> prune
-            ("m2", _iso(90), _iso(1), 0),  # old create, recent update -> keep
-            ("m3", _iso(90), _iso(90), 1),  # old but pinned -> keep
-            ("m4", _iso(1), _iso(1), 0),  # recent -> keep
-        ],
-    )
-    conn.commit()
-    conn.executemany("INSERT INTO memories_fts VALUES (?)", [("m1",), ("m2",)])
-    conn.executemany("INSERT INTO memories_vec VALUES (?)", [("m1",), ("m2",)])
-    conn.executemany(
-        "INSERT INTO memory_links VALUES (?, ?)", [("m1", "x"), ("y", "m1")]
-    )
-    conn.commit()
-
-
-class TestMemoryDeleteStoreRealSqlite:
-    def test_prunes_only_old_unpinned_by_updated_at(self) -> None:
-        conn = sqlite3.connect(":memory:")
-        _seed_delete_tables(conn)
-
-        store = SQLiteMemoryDeleteStore(_RealDeleteDB(conn))  # type: ignore[arg-type]
-        ids = store.collect_prunable_ids(30)
-        result = store.delete_memories_before(30)
-
-        assert ids == ["m1"]
-        assert result.deleted == 1
-
-        remaining = {row[0] for row in conn.execute("SELECT memory_id FROM memories")}
-        assert remaining == {"m2", "m3", "m4"}
-
-        assert conn.execute("SELECT memory_id FROM memories_fts").fetchall() == [
-            ("m2",)
-        ]
-        assert conn.execute("SELECT memory_id FROM memories_vec").fetchall() == [
-            ("m2",)
-        ]
-        link_rows = conn.execute(
-            "SELECT * FROM memory_links WHERE src_id = ? OR dst_id = ?",
-            ("m1", "m1"),
-        ).fetchall()
-        assert link_rows == []
-
-    def test_repin_between_selection_and_delete_is_retained(self) -> None:
-        conn = sqlite3.connect(":memory:")
-        _seed_delete_tables(conn)
-
-        def _inject() -> None:
-            conn.execute("UPDATE memories SET pinned = 1 WHERE memory_id = 'm1'")
-
-        store = SQLiteMemoryDeleteStore(_RaceDeleteDB(conn, _inject))  # type: ignore[arg-type]
-        result = store.delete_memories_before(30)
-
-        assert result.deleted == 0
-        assert conn.execute(
-            "SELECT pinned FROM memories WHERE memory_id = 'm1'"
-        ).fetchone() == (1,)
-        assert conn.execute(
-            "SELECT memory_id FROM memories_fts WHERE memory_id='m1'"
-        ).fetchall() == [("m1",)]
-        assert conn.execute(
-            "SELECT memory_id FROM memories_vec WHERE memory_id='m1'"
-        ).fetchall() == [("m1",)]
-        assert (
-            conn.execute(
-                "SELECT * FROM memory_links WHERE src_id='m1' OR dst_id='m1'"
-            ).fetchall()
-            != []
-        )
-
-    def test_updated_at_refresh_between_selection_and_delete_is_retained(self) -> None:
-        conn = sqlite3.connect(":memory:")
-        _seed_delete_tables(conn)
-
-        def _inject() -> None:
-            conn.execute(
-                "UPDATE memories SET updated_at = datetime('now') "
-                "WHERE memory_id = 'm1'"
-            )
-
-        store = SQLiteMemoryDeleteStore(_RaceDeleteDB(conn, _inject))  # type: ignore[arg-type]
-        result = store.delete_memories_before(30)
-
-        assert result.deleted == 0
-        assert conn.execute(
-            "SELECT memory_id FROM memories WHERE memory_id = 'm1'"
-        ).fetchone() == ("m1",)
-        assert conn.execute(
-            "SELECT memory_id FROM memories_fts WHERE memory_id='m1'"
-        ).fetchall() == [("m1",)]
-        assert conn.execute(
-            "SELECT memory_id FROM memories_vec WHERE memory_id='m1'"
-        ).fetchall() == [("m1",)]
-        assert (
-            conn.execute(
-                "SELECT * FROM memory_links WHERE src_id='m1' OR dst_id='m1'"
-            ).fetchall()
-            != []
-        )
-
-
-class TestMemoryDeleteStoreRetentionValidation:
-    """Negative older_than_days guard and the days=0 cutoff-now boundary (REQ-004/REQ-005)."""
-
-    def test_delete_memories_before_negative_raises_before_sql(self) -> None:
-        mock_db = MagicMock()
-        store = SQLiteMemoryDeleteStore(mock_db)
-        with pytest.raises(ValueError, match=r"older_than_days must be >= 0, got -1"):
-            store.delete_memories_before(-1)
-        mock_db.fetchall.assert_not_called()
-        mock_db.execute.assert_not_called()
-        mock_db.begin_immediate.assert_not_called()
-
-    def test_collect_prunable_ids_negative_raises_before_sql(self) -> None:
-        mock_db = MagicMock()
-        store = SQLiteMemoryDeleteStore(mock_db)
-        with pytest.raises(ValueError, match=r"older_than_days must be >= 0, got -1"):
-            store.collect_prunable_ids(-1)
-        mock_db.fetchall.assert_not_called()
-
-    def test_delete_zero_days_deletes_only_row_older_than_now(self) -> None:
-        conn = sqlite3.connect(":memory:")
-        conn.executescript(
-            """
-            CREATE TABLE memories (
-                memory_id  TEXT PRIMARY KEY,
-                created_at TEXT,
-                updated_at TEXT,
-                pinned     INTEGER DEFAULT 0
-            );
-            CREATE TABLE memories_fts (memory_id TEXT);
-            CREATE TABLE memories_vec (memory_id TEXT);
-            CREATE TABLE memory_links (src_id TEXT, dst_id TEXT);
-            """
-        )
-        now = datetime.now(UTC)
-
-        def _tz(seconds_offset: int) -> str:
-            return (now + timedelta(seconds=seconds_offset)).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            )
-
-        conn.executemany(
-            "INSERT INTO memories VALUES (?, ?, ?, ?)",
-            [
-                ("old", _tz(-5), _tz(-5), 0),
-                ("new", _tz(5), _tz(5), 0),
-            ],
-        )
-        conn.commit()
-
-        store = SQLiteMemoryDeleteStore(_RealDeleteDB(conn))  # type: ignore[arg-type]
-        result = store.delete_memories_before(0)
-
-        assert result.deleted == 1
-        assert set(result.deleted_ids or ()) == {"old"}
-        remaining = {row[0] for row in conn.execute("SELECT memory_id FROM memories")}
-        assert remaining == {"new"}
-
-
 # ── Canonical shape (episodic_events) ─────────────────────────────────────────
 
 # Fixture dimension for the DDL text the canonical fixture is built from. The plain stand-in
@@ -731,9 +428,6 @@ class TestMemoryDeleteStoreRetentionValidation:
 _EMBED_DIM = 1024
 
 _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
-    "memories_vec": (
-        "CREATE TABLE memories_vec (memory_id TEXT PRIMARY KEY, embedding BLOB)"
-    ),
     # Canonical Vector stand-in. The shape gate compares a vec0 table by name only, so the
     # stand-in keeps the DDL's name and a plain BLOB column is enough for the write path.
     "episodic_events_vec": (
@@ -797,7 +491,7 @@ def _canonical_session_ddl() -> str:
 
 
 def _make_canonical_db() -> _FakeDB:
-    """Build the additive session shape in memory: the legacy entries plus the canonical ones."""
+    """Build the session shape in memory from the DDL source, with plain stand-ins for the vec0 tables."""
     conn = sqlite3.connect(":memory:")
     conn.executescript(_canonical_session_ddl())
     return _FakeDB(conn)
@@ -862,11 +556,10 @@ class TestCanonicalShape:
             for suffix in _FTS5_SHADOW_SUFFIXES
         }
 
-    def test_canonical_and_legacy_statements_resolve_against_the_ddl_shape(
-        self,
-    ) -> None:
-        """The additive shape: both statement sets name tables the DDL declares, and they name
-        different tables, so a rename in either source is visible here."""
+    def test_canonical_statements_resolve_against_the_ddl_shape(self) -> None:
+        """The statement constants name tables the DDL declares, so a rename in either source is
+        visible here. The retired memory statement set is not part of the shape anymore, so the
+        cross-set assertion is gone with it."""
         declared = _ddl_table_names(build_session_schema_sql(_EMBED_DIM))
         canonical_used = _statement_table_names(
             [
@@ -876,10 +569,7 @@ class TestCanonicalShape:
                 _RELATION_INSERT_SQL,
             ]
         )
-        legacy_used = _statement_table_names([_INSERT_SQL, _UPSERT_SQL])
         assert canonical_used <= declared
-        assert legacy_used <= declared
-        assert canonical_used & legacy_used == set()
 
 
 class TestCanonicalWritePath:
@@ -941,7 +631,7 @@ class TestCanonicalWritePath:
     ) -> None:
         """Without a caller-supplied connection the write path opens its own transaction and the
         canonical entries land on that connection."""
-        db = _RealDeleteDB(sqlite3.connect(":memory:"))
+        db = _RealTransactionDB(sqlite3.connect(":memory:"))
         db.conn.executescript(_canonical_session_ddl())
         with patch(
             "agent.memory.write_ops.SQLiteHelper",
@@ -960,11 +650,11 @@ class TestCanonicalWritePath:
         self, tmp_path: Path
     ) -> None:
         """A write whose measured committed state does not hold the row it reported is refused as a
-        consistency error rather than reported as saved."""
+        write failure rather than reported as saved."""
         db = _PostconditionMismatchDB(sqlite3.connect(":memory:"))
         db.conn.executescript(_canonical_session_ddl())
         with pytest.raises(
-            MemoryConsistencyError,
+            MemoryStorageError,
             match="event e1 is not in episodic_events after the write",
         ):
             save_event(
@@ -1001,7 +691,7 @@ class TestCanonicalWritePath:
         )
         db.conn.execute("DROP TABLE episodic_relations")
         with pytest.raises(
-            MemoryConsistencyError,
+            MemoryStorageError,
             match=r"relation write failed \(duplicate_of\): e1 -> e2",
         ):
             write_relation(
@@ -1020,7 +710,7 @@ class TestCanonicalWritePath:
     ) -> None:
         """Without a caller-supplied connection the relation statement runs on the connection the
         function opens itself."""
-        db = _RealDeleteDB(sqlite3.connect(":memory:"))
+        db = _RealTransactionDB(sqlite3.connect(":memory:"))
         db.conn.executescript(_canonical_session_ddl())
         with patch(
             "agent.memory.write_ops.SQLiteHelper",

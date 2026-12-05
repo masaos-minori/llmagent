@@ -253,7 +253,6 @@ def _build_tool_config(cfg: dict[str, Any]) -> ToolConfig:
 def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     """Build MemoryConfig from a raw config dict."""
     use_memory_layer = _get_or_default(cfg, "use_memory_layer", _get_bool, True)
-    memory_jsonl_dir = _get_str_or_default(cfg, "memory_jsonl_dir", "/opt/llm/memory")
     memory_max_inject_semantic = _get_or_default(
         cfg, "memory_max_inject_semantic", _get_int, 5
     )
@@ -274,8 +273,6 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     memory_embed_timeout_sec = _get_or_default(
         cfg, "memory_embed_timeout_sec", _get_float, 5.0
     )
-    memory_retention_days = _get_or_default(cfg, "memory_retention_days", _get_int, 90)
-    memory_max_pinned = _get_or_default(cfg, "memory_max_pinned", _get_int, 10)
     memory_fts_limit = _get_or_default(cfg, "memory_fts_limit", _get_int, 50)
     memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, 60)
     memory_recency_days = _get_or_default(cfg, "memory_recency_days", _get_float, 7.0)
@@ -314,7 +311,6 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     return _build_model(
         MemoryConfig,
         use_memory_layer=use_memory_layer,
-        memory_jsonl_dir=memory_jsonl_dir,
         memory_max_inject_semantic=memory_max_inject_semantic,
         memory_max_inject_episodic=memory_max_inject_episodic,
         memory_min_importance=memory_min_importance,
@@ -323,8 +319,6 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         memory_embed_url=memory_embed_url,
         memory_dedup_threshold=memory_dedup_threshold,
         memory_embed_timeout_sec=memory_embed_timeout_sec,
-        memory_retention_days=memory_retention_days,
-        memory_max_pinned=memory_max_pinned,
         memory_fts_limit=memory_fts_limit,
         memory_rrf_k=memory_rrf_k,
         memory_recency_days=memory_recency_days,

@@ -11,7 +11,6 @@ from enum import StrEnum
 class CommandKind(StrEnum):
     """Categories of slash commands available in the agent REPL."""
 
-    MEMORY = "memory"
     SESSION = "session"
     CONTEXT = "context"
     DB = "db"
@@ -19,19 +18,6 @@ class CommandKind(StrEnum):
     MCP = "mcp"
     TOOLING = "tooling"
     CONFIG = "config"
-
-
-class MemoryAction(StrEnum):
-    """Actions available under the /memory command group."""
-
-    LIST = "list"
-    SEARCH = "search"
-    SHOW = "show"
-    ADD = "add"
-    DELETE = "delete"
-    PIN = "pin"
-    UNPIN = "unpin"
-    PRUNE = "prune"
 
 
 class DbAction(StrEnum):

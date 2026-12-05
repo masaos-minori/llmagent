@@ -14,7 +14,6 @@ from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, cast
 
-from agent.output_tags import OutputTag
 from agent.repl_input_controller import (
     InputOutcome,
     InputRequest,
@@ -439,12 +438,6 @@ class ReplInputLoop:
                 continue
             if self._should_exit(line, ctx):
                 break
-            # Warn once about disabled memory
-            if ctx.conv.memory_disabled and not ctx.conv.memory_warning_shown:
-                ctx.conv.memory_warning_shown = True
-                self._view.write_warning(
-                    f"{OutputTag.NON_FATAL} Memory is disabled for this session."
-                )
             if ctx.session.is_degraded:
                 flow = self._report_degraded_refusal(ctx)
             else:

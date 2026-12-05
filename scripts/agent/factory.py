@@ -18,13 +18,9 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, cast
 
 import httpx
-from db.store_protocols import get_embedding_dims
-from shared.git_helper import get_repo_info
-from shared.llm_client import LLMClient, build_embed_url, build_llm_url
+from shared.llm_client import LLMClient, build_llm_url
 from shared.logger import Logger
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import build_tracer
@@ -40,13 +36,6 @@ from agent.repository_gateway import RepositoryGateway
 from agent.services.config_pending_state import PendingConfigState
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.workflow.state_store import StateStore
-
-if TYPE_CHECKING:
-    from agent.memory.embedding_client import EmbeddingClient
-    from agent.memory.jsonl_store import JsonlMemoryStore
-    from agent.memory.retriever import HybridRetriever
-    from agent.memory.services import MemoryServices
-    from agent.memory.store import MemoryStore
 
 _logger = logging.getLogger(__name__)
 
@@ -165,174 +154,6 @@ def _build_history_manager(
     )
 
 
-def _resolve_branch_for_memory() -> str:
-    """Resolve git branch for memory layer; returns "" (global) on any failure."""
-    _git = get_repo_info()
-    if _git.success and _git.data:
-        _raw = _git.data.get("branch", "")
-        return "" if _raw == "HEAD (detached)" else _raw
-    _logger.warning(
-        "Memory branch resolution failed: %s; falling back to global scope",
-        _git.failure_reason if _git.failure_reason else "unknown",
-    )
-    return ""
-
-
-def _build_memory_services(
-    ctx: AgentContext,
-    http: httpx.AsyncClient,
-) -> MemoryServices | None:
-    """Build and return MemoryServices when use_memory_layer=True, else None."""
-    if not ctx.cfg.memory.use_memory_layer:
-        return None
-
-    # Deferred imports to reduce startup cost when memory is disabled
-    from agent.memory.embedding_client import (  # lazy
-        EmbeddingClient,
-        EmbeddingClientConfig,
-    )
-    from agent.memory.enums import DedupPolicy  # lazy
-    from agent.memory.extract import ExtractionPolicy  # lazy
-    from agent.memory.ingestion import (  # lazy
-        MemoryIngestionService,
-    )
-    from agent.memory.injection import (  # lazy
-        InjectionPolicy,
-        MemoryInjectionService,
-    )
-    from agent.memory.jsonl_store import JsonlMemoryStore  # lazy
-    from agent.memory.retriever import HybridRetriever  # lazy
-    from agent.memory.services import MemoryServices  # lazy
-    from agent.memory.store import MemoryStore  # lazy
-
-    embed_client = _build_embedding_client(
-        ctx, http, EmbeddingClient, EmbeddingClientConfig
-    )
-    retriever = _build_retriever(ctx, HybridRetriever, embed_client=embed_client)
-    store = MemoryStore(embed_dim=get_embedding_dims(), db_config=ctx.cfg.db)
-    jsonl = _build_jsonl_store(ctx, JsonlMemoryStore)
-
-    _branch = _resolve_branch_for_memory()
-
-    injection = _build_injection_service(
-        embed_client,
-        retriever,
-        ctx,
-        InjectionPolicy,
-        MemoryInjectionService,
-        branch=_branch,
-    )
-    ingestion = _build_ingestion_service(
-        store,
-        jsonl,
-        retriever,
-        embed_client,
-        ctx,
-        DedupPolicy,
-        ExtractionPolicy,
-        MemoryIngestionService,
-        branch=_branch,
-    )
-
-    _build_audit_logger(ctx).info("MemoryServices initialised (use_memory_layer=True)")
-    return MemoryServices(
-        injection=injection,
-        ingestion=ingestion,
-        store=store,
-        retriever=retriever,
-        db_config=ctx.cfg.db,
-    )
-
-
-def _build_embedding_client(
-    ctx: AgentContext,
-    http: httpx.AsyncClient,
-    client_cls: type[EmbeddingClient],
-    config_cls: type,
-) -> EmbeddingClient:
-    """Build and return the embedding client instance."""
-    cfg = config_cls(
-        embed_url=build_embed_url(ctx.cfg.memory.memory_embed_url),
-        timeout=ctx.cfg.memory.memory_embed_timeout_sec,
-        local_only=ctx.cfg.memory.memory_local_only,
-    )
-    return client_cls(cfg, http, enabled=ctx.cfg.memory.memory_embed_enabled)
-
-
-def _build_retriever[T](
-    ctx: AgentContext, retriever_cls: type[T], *, embed_client: EmbeddingClient
-) -> T:
-    """Build and return the hybrid retriever instance."""
-    ctor = cast("Callable[..., T]", retriever_cls)
-    return ctor(
-        fts_limit=ctx.cfg.memory.memory_fts_limit,
-        rrf_k=ctx.cfg.memory.memory_rrf_k,
-        recency_days=ctx.cfg.memory.memory_recency_days,
-        embed_client=embed_client,
-        db_config=ctx.cfg.db,
-    )
-
-
-def _build_jsonl_store(
-    ctx: AgentContext, jsonl_cls: type[JsonlMemoryStore]
-) -> JsonlMemoryStore:
-    """Build and return the JSONL memory store instance."""
-    return jsonl_cls(Path(ctx.cfg.memory.memory_jsonl_dir) / "memories.jsonl")
-
-
-def _build_injection_service[T](
-    embed_client: EmbeddingClient,
-    retriever: HybridRetriever,
-    ctx: AgentContext,
-    policy_cls: type,
-    service_cls: type[T],
-    branch: str = "",
-) -> T:
-    """Build and return the memory injection service."""
-    policy = policy_cls(
-        max_semantic=ctx.cfg.memory.memory_max_inject_semantic,
-        max_episodic=ctx.cfg.memory.memory_max_inject_episodic,
-        min_importance=ctx.cfg.memory.memory_min_importance,
-    )
-    ctor = cast("Callable[..., T]", service_cls)
-    return ctor(
-        policy=policy,
-        retriever=retriever,
-        embed_client=embed_client,
-        branch=branch,
-    )
-
-
-def _build_ingestion_service[T](
-    store: MemoryStore,
-    jsonl: JsonlMemoryStore,
-    retriever: HybridRetriever,
-    embed_client: EmbeddingClient,
-    ctx: AgentContext,
-    dedup_cls: type,
-    extraction_cls: type,
-    service_cls: type[T],
-    branch: str = "",
-) -> T:
-    """Build and return the memory ingestion service."""
-    dedup_policy = dedup_cls(threshold=ctx.cfg.memory.memory_dedup_threshold)
-    extraction_policy = extraction_cls(
-        max_events_per_session=ctx.cfg.memory.memory_max_events_per_session
-    )
-    ctor = cast("Callable[..., T]", service_cls)
-    return ctor(
-        store=store,
-        jsonl=jsonl,
-        retriever=retriever,
-        embed_client=embed_client,
-        dedup_policy=dedup_policy,
-        max_content_chars=ctx.cfg.memory.memory_max_content_chars,
-        branch=branch,
-        db_config=ctx.cfg.db,
-        extraction_policy=extraction_policy,
-    )
-
-
 def init_tracer(ctx: AgentContext) -> object:
     """Build and return an OTel tracer; returns a NoOp stub when otel_enabled=False."""
     return build_tracer(
@@ -363,7 +184,6 @@ def build_agent_context(
     http = llm_result.http
     tools_result = _build_tool_executor(ctx, http)
     hist_result = _build_history_manager(ctx, view, http)
-    memory = _build_memory_services(ctx, http)
     job_registry = MaintenanceJobRegistry()
     pending_config = PendingConfigState()
 
@@ -374,7 +194,6 @@ def build_agent_context(
         lifecycle=tools_result.lifecycle,
         hist_mgr=hist_result.history_manager,
         audit_logger=audit_logger,
-        memory=memory,
         job_registry=job_registry,
         gateway=RepositoryGateway(
             executor=tools_result.tools, cfg=ctx.cfg, audit_logger=audit_logger

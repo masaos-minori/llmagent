@@ -112,7 +112,6 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
     repl._banner = StartupBanner(ctx, view)
     repl._persister = SessionPersister(ctx, MagicMock(), view)
     repl._persister.persist_session_diagnostics = AsyncMock()
-    repl._persister.persist_session_memories = AsyncMock()
     repl._input_loop = ReplInputLoop(
         ctx, view, repl._shutdown_event, budget=repl._shutdown_budget
     )
@@ -130,7 +129,7 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
 
 class TestPersistSessionStateSnapshot:
     @pytest.mark.asyncio
-    async def test_both_steps_receive_the_one_captured_snapshot(self) -> None:
+    async def test_the_persist_call_receives_the_one_captured_snapshot(self) -> None:
         repl = _make_bare_repl()
         snapshot = MagicMock(name="snapshot")
         repl._persister.capture_snapshot = MagicMock(return_value=snapshot)
@@ -138,31 +137,25 @@ class TestPersistSessionStateSnapshot:
         await repl._persist_session_state()
 
         repl._persister.capture_snapshot.assert_called_once_with()
-        repl._persister.persist_session_memories.assert_awaited_once_with(
-            snapshot, deadline=None
-        )
         repl._persister.persist_session_diagnostics.assert_awaited_once_with(
             snapshot, deadline=None
         )
 
     @pytest.mark.asyncio
-    async def test_the_window_becomes_one_deadline_shared_by_both_persist_calls(
+    async def test_the_window_becomes_the_deadline_the_persist_call_receives(
         self,
     ) -> None:
-        """REQ-008: the coordinator's window is converted once, so both reads stop together."""
+        """REQ-008: the window is converted once, so the persist step reads against one deadline."""
         repl = _make_bare_repl()
-        repl._persister.persist_session_memories = AsyncMock()
         repl._persister.persist_session_diagnostics = AsyncMock()
 
         before = time.monotonic()
         await repl._persist_session_state(window=5.0)
 
-        first = repl._persister.persist_session_memories.await_args.kwargs["deadline"]
-        second = repl._persister.persist_session_diagnostics.await_args.kwargs[
+        deadline = repl._persister.persist_session_diagnostics.await_args.kwargs[
             "deadline"
         ]
-        assert first == second
-        assert before < first <= time.monotonic() + 5.0
+        assert before < deadline <= time.monotonic() + 5.0
 
     @pytest.mark.asyncio
     async def test_stale_generation_since_capture_writes_nothing(self) -> None:
@@ -904,7 +897,6 @@ def _make_real_wired_repl(deadline_seconds: float = 30.0) -> AgentREPL:
     ctx = MagicMock()
     ctx.cfg.shutdown_deadline_seconds = deadline_seconds
     ctx.cfg.shutdown_settle_seconds = 1.0
-    ctx.conv.memory_disabled = False
     ctx.services.lifecycle.shutdown_all = AsyncMock(return_value=[])
     ctx.services.http.aclose = AsyncMock()
     with (
@@ -1938,13 +1930,10 @@ class TestRunResourceCleanup:
             if loop_error is not None:
                 raise loop_error
 
-        async def spy_memories(snapshot, *, deadline=None) -> None:
-            calls.append("persist_memories")
-            if persist_error is not None:
-                raise persist_error
-
         async def spy_diagnostics(snapshot, *, deadline=None) -> None:
             calls.append("persist_diagnostics")
+            if persist_error is not None:
+                raise persist_error
 
         real_close = repl._shutdown.close_resources
 
@@ -1953,7 +1942,6 @@ class TestRunResourceCleanup:
             await real_close()
             calls.append("close_resources_done")
 
-        repl._persister.persist_session_memories = spy_memories
         repl._persister.persist_session_diagnostics = spy_diagnostics
         repl._shutdown.close_resources = spy_close
         # The WAL work has its own tests; here it is stubbed so the records show the
@@ -1983,7 +1971,6 @@ class TestRunResourceCleanup:
         assert calls == [
             "input_loop.run",
             "close_resources_start",
-            "persist_memories",
             "persist_diagnostics",
             "close_resources_done",
         ], calls
@@ -2009,7 +1996,6 @@ class TestRunResourceCleanup:
         # the post-startup registration still persists.
         assert calls == [
             "close_resources_start",
-            "persist_memories",
             "persist_diagnostics",
             "close_resources_done",
         ], calls
@@ -2032,7 +2018,6 @@ class TestRunResourceCleanup:
         assert calls == [
             "input_loop.run",
             "close_resources_start",
-            "persist_memories",
             "persist_diagnostics",
             "close_resources_done",
         ], calls
@@ -2054,11 +2039,10 @@ class TestRunResourceCleanup:
             with pytest.raises(RuntimeError, match="loop failed"):
                 await repl.run()
 
-        # The persist step stops at the failing call: the second read is not attempted.
         assert calls == [
             "input_loop.run",
             "close_resources_start",
-            "persist_memories",
+            "persist_diagnostics",
             "close_resources_done",
         ], calls
         persist = _step_record(repl._shutdown, STEP_PERSIST_SNAPSHOT)

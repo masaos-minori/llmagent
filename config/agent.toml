@@ -125,7 +125,6 @@ llm_stream_retry_on_malformed_chunk = false
 # (memory_embed_url), which is not an infrastructure key.
 
 use_memory_layer = true
-memory_jsonl_dir = "/opt/llm/memory"
 memory_max_inject_semantic = 5
 memory_max_inject_episodic = 3
 memory_min_importance = 0.5
@@ -135,8 +134,6 @@ memory_dedup_threshold = 0.3
 memory_local_only = false
 memory_embed_timeout_sec = 5.0
 memory_max_content_chars = 500
-memory_retention_days = 90
-memory_max_pinned = 10
 memory_max_events_per_session = 20
 memory_episodic_retention_periods = { failure = 180, resolution = 180, review_finding = 180, investigation_result = 90, work_result = 90, decision_history = 365 }
 memory_episodic_retention_batch_size = 500

@@ -8,7 +8,6 @@ import re
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
 from agent.memory.models import EpisodicHit
-from agent.memory.types import MemoryEntry
 
 # Boost amounts
 _RESOLUTION_BOOST = 0.15
@@ -45,17 +44,6 @@ def recency_boost(created_at: str, recency_days: float = _RECENCY_DAYS) -> float
         raise MemorySchemaError(
             f"recency_boost: invalid created_at {created_at!r}: {e}"
         ) from e
-
-
-def context_boost(
-    entry: MemoryEntry, project: str, repo: str, branch: str = ""
-) -> float:
-    """Return a context match boost based on branch, project, or repo match."""
-    if branch and entry.branch == branch:
-        return _CONTEXT_MATCH_BOOST + 0.05
-    if (project and entry.project == project) or (repo and entry.repo == repo):
-        return _CONTEXT_MATCH_BOOST
-    return 0.0
 
 
 def score(
