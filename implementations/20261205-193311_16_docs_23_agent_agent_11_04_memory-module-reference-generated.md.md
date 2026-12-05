@@ -1,0 +1,106 @@
+## Goal
+
+Bring the guarded reference block for the memory module back in step with its manifest by running the generator.
+
+## Scope
+**Release unit**: documentation symbol references
+
+Plan step 7 (Phase 7) of Plan `plans/20261205-193311_amem009_docs-manifests-sync.md`. Change Responsibility
+(frozen row 16): Modify — regenerate the guarded `AUTO-GENERATED` block from `registry/manifests/memory_api.yaml`.
+
+## Assumptions
+
+- `registry/manifests/memory_api.yaml` is clean at HEAD, so the drift is in the committed copy of the block, not in
+  the manifest (Plan `Design`).
+- The generator reads `scripts/` docstrings, so the regenerated block can still print the retired-table claim from
+  `scripts/agent/memory/models.py:102` (A7, `UNK-04`). AC-004 requires the block to match the manifest, not to be
+  semantically current.
+- No allowance entry is added to `check_compat_shims.py` and no name is removed from the manifest: the row's change
+  is generator output only.
+
+## Design decisions
+
+- ADR-015 INV-01: the block is changed only by the generator, so no hand edit inside the `AUTO-GENERATED` block is
+  permitted in this row.
+
+## Alternatives considered
+
+- Hand-editing the block to drop the retired module names: rejected, because it re-introduces drift against the
+  manifest and breaks the generator contract that `tests/tools/test_generate_reference_table.py` guards.
+
+## Implementation
+### Target file
+`docs/23_agent/agent_11_04_memory-module-reference-generated.md`
+
+### Procedure
+
+Run `uv run python tools/generate_reference_table.py --type memory` and commit the regenerated block.
+
+### Method
+
+Preview with `--dry-run` to see the block the generator produces, then regenerate in place and verify with `--check`.
+
+### Details
+
+The current block names `config_path.py`, `count_ops.py`, `import_ops.py`, `jsonl_store.py`, `pin_ops.py`,
+`rebuild_ops.py`, none of which exists at HEAD. After regeneration the block must contain no `DRIFT` line for this
+file. If the regenerated block still prints the docstring claim from `scripts/agent/memory/models.py:102`, that is
+recorded as `UNK-04` and is not fixed here.
+
+## Compatibility considerations
+
+Read by `tools/generate_reference_table.py` and cited by 3 files in `docs/`. The whole `docs/` set is evaluated by
+`tests/tools/test_check_compat_shims.py::TestProductionCategoryZero`, so the release unit changes state only when
+rows 2, 6, 7, 10, 11, 12, 14-18 are complete.
+
+## Security considerations
+
+N/A: documentation.
+
+## Rollback considerations
+
+N/A: revert the commit.
+
+## Validation plan
+
+- `uv run python tools/generate_reference_table.py --check`: exit 0, no `DRIFT` line (AC-004).
+- `uv run pytest tests/tools/test_generate_reference_table.py -q`.
+- `uv run python tools/run_validation_gates.py` after `git add -N` for the changed file.
+
+## Completion criteria
+
+The committed block equals the generator output for `registry/manifests/memory_api.yaml` and the drift check exits
+0 (AC-004, AC-007).
+
+## Out of Scope
+
+`scripts/agent/memory/models.py:102` (reference row, `UNK-04`); `registry/manifests/memory_api.yaml`, which is not
+modified by this Plan; the other two guarded blocks (rows 17, 18).
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Run `uv run python tools/generate_reference_table.py --type memory` and commit the regenerated block | Pending | — | — | Plan step 7, frozen row 16; generator-only change |
+| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` generated-reference row |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-003` (the guarded blocks match their manifests and are produced by the generator); `AC-004`, `AC-007`
+- **Source issue**: `issues/20261127-085937_amem009_docs-manifests-sync.md`
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: `plans/20261205-193311_amem009_docs-manifests-sync.md`
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261205-193311
+- **Related target files**: `docs/23_agent/agent_11_04_memory-module-reference-generated.md`

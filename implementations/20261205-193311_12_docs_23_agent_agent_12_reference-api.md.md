@@ -1,0 +1,100 @@
+## Goal
+
+Remove the API entry for a method that does not exist at HEAD.
+
+## Scope
+**Release unit**: documentation symbol references
+
+Plan step 6 (Phase 6) of Plan `plans/20261205-193311_amem009_docs-manifests-sync.md`. Change Responsibility
+(frozen row 12): Modify — remove the `on_session_start()` entry.
+
+## Assumptions
+
+- `scripts/agent/memory/services.py` exposes `__init__`, `get_activation_mode`, `on_session_stop`,
+  `on_user_prompt`, so the Primary API line must list only those.
+- The activation-mode accessor is implemented, so the rest of the file's description stays (Plan A4).
+
+## Design decisions
+
+- A backticked symbol in an API reference must resolve under `scripts/`; an entry for a removed method is deleted
+  rather than re-marked, because the reference section lists current API surface.
+
+## Alternatives considered
+
+- Keeping the entry with a `retired` marker: rejected, because `check_compat_shims.py --check-doc-symbols` reads
+  backticked names in this file and reports them regardless of the marker.
+
+## Implementation
+### Target file
+`docs/23_agent/agent_12_reference-api.md`
+
+### Procedure
+
+Remove `memory.on_session_start()` from the Primary API line at `:210` and list the surviving accessors.
+
+### Method
+
+Take the accessor list from `scripts/agent/memory/services.py` at HEAD.
+
+### Details
+
+Line to correct: `docs/23_agent/agent_12_reference-api.md:210` ("**Primary API:** `memory.on_session_start()`,
+`memory.on_user_prompt(query, session_id)`, `memory.on_session_stop()`").
+
+## Compatibility considerations
+
+Read by `tools/check_docs_consistency.py --domain agent` and `tools/check_compat_shims.py --check-doc-symbols`; cited
+by 7 files in `docs/`. Part of the release unit, so the compat-shims tests change state only after rows 2, 6, 7, 10,
+11, 12, 14-18 are complete.
+
+## Security considerations
+
+N/A: documentation.
+
+## Rollback considerations
+
+N/A: revert the commit.
+
+## Validation plan
+
+- `uv run python tools/check_compat_shims.py --check-doc-symbols`: 0 issues for this file (AC-006).
+- `uv run python tools/check_docs_consistency.py --domain agent`: 0 errors and 0 warnings.
+- `uv run pytest tests/tools/test_check_compat_shims.py -q`.
+- `uv run python tools/run_validation_gates.py` after `git add -N` for the changed file.
+
+## Completion criteria
+
+Every symbol named in the file resolves under `scripts/`, and the compat-shims and agent-domain checks report no
+findings (AC-002, AC-003, AC-006).
+
+## Out of Scope
+
+`scripts/agent/memory/services.py`, a reference row; the generated blocks in rows 16-18, which are generator-owned.
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Remove the `on_session_start()` entry at `:210` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 12; release unit "documentation symbol references" |
+| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and compat rows |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-002` (no documentation names an undefined symbol as current API); `AC-002`, `AC-003`, `AC-006`, `AC-007`
+- **Source issue**: `issues/20261127-085937_amem009_docs-manifests-sync.md`
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: `plans/20261205-193311_amem009_docs-manifests-sync.md`
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261205-193311
+- **Related target files**: `docs/23_agent/agent_12_reference-api.md`

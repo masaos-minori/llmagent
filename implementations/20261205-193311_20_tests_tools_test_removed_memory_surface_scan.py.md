@@ -1,0 +1,109 @@
+## Goal
+
+Record the `docs/` scan-root decision in the scan test's docstring and name the docs-side enforcement.
+
+## Scope
+**Release unit**: N/A: not part of a release unit
+
+Plan step 9 (Phase 9) of Plan `plans/20261205-193311_amem009_docs-manifests-sync.md`. Change Responsibility
+(frozen row 20): Modify — record the `docs/` scan-root decision in the module docstring.
+
+## Assumptions
+
+- `SCAN_ROOTS` stays `scripts`, `config`, `deploy`, `tools`; the row changes the docstring only, not the scan roots.
+- Adding `docs/` to `SCAN_ROOTS` cannot pass: the same name set reports 40 lines in 8 files, because documentation is
+  required to name retired identifiers as historical record (Plan A8, `Design`).
+- The docs-side enforcement already exists as the `removedfiles` check in `tools/check_docs_consistency.py` with the
+  `is_historical_line` exemption in `tools/_docs_consistency_lib.py`.
+
+## Design decisions
+
+- A scan asserts absence, while documentation asserts historical presence; the two cannot share a root, so the
+  boundary is recorded in the docstring, which is the only place the decision is written down (Plan `Design`).
+- `UNK-03` is not acted on: `_HISTORICAL_MARKERS` is not extended, because the existing markers already cover the
+  reworded lines.
+
+## Alternatives considered
+
+- Extending `SCAN_ROOTS` with `docs/` and adding an exemption list: rejected, because it fails on 40 lines in 8 files
+  and duplicates an enforcement that already exists.
+
+## Implementation
+### Target file
+`tests/tools/test_removed_memory_surface_scan.py`
+
+### Procedure
+
+Rewrite the docstring paragraph at `:17-18` so it states why `docs/` is not a scan root and names
+`tools/check_docs_consistency.py` as the docs-side enforcement.
+
+### Method
+
+State the decision as a boundary: the scan asserts absence inside its roots, and documentation names retired
+identifiers as historical record under the checker's `is_historical_line` exemption. No behavior change, so no test
+assertion is added.
+
+### Details
+
+Lines to correct: `tests/tools/test_removed_memory_surface_scan.py:17-18` ("Historical records outside the scan roots
+(plans, issues, implementations, docs) are not scanned; `docs/` is amem009's row."). `SCAN_ROOTS` at `:31` and the
+name sets at `:37-45` are unchanged.
+
+## Compatibility considerations
+
+No runtime consumer reads `docs/`; the only consumer of this docstring is a reader. The test is the fence for the
+removed name set, so its roots and name sets must not change as a side effect of the wording.
+
+## Security considerations
+
+N/A: test docstring.
+
+## Rollback considerations
+
+N/A: revert the commit.
+
+## Validation plan
+
+- `uv run pytest tests/tools/test_removed_memory_surface_scan.py -q`: passes with `SCAN_ROOTS` unchanged (AC-005).
+- `uv run ruff format --check tests/tools/test_removed_memory_surface_scan.py`, `uv run ruff check`,
+  `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools`.
+- `uv run python tools/run_validation_gates.py` after `git add -N` for the changed file.
+
+## Completion criteria
+
+`SCAN_ROOTS` still excludes `docs/`, the docstring names `tools/check_docs_consistency.py` as the docs-side
+enforcement, and the test passes unchanged (AC-005, AC-007).
+
+## Out of Scope
+
+`tools/check_docs_consistency.py` and `tools/_docs_consistency_lib.py`, which are reference rows; `tests/docs/test_command_docs_sync.py`,
+which this Plan does not change (`UNK-01`).
+
+## Execution Status
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Rewrite the docstring paragraph at `:17-18` per Procedure/Method/Details | Pending | — | — | Plan step 9, frozen row 20 |
+| 2 | Run the targeted test and the validation sequence (`rules/toolchain.md`) | Pending | — | — | `uv run pytest tests/tools/test_removed_memory_surface_scan.py -q` |
+| 3 | Run `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: plan-to-implementation-procedure
+- **Requirement ID**: `REQ-004` (the `docs/` scan-root decision is recorded and the docs-side enforcement is named); `AC-005`, `AC-007`
+- **Source issue**: `issues/20261127-085937_amem009_docs-manifests-sync.md`
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: `plans/20261205-193311_amem009_docs-manifests-sync.md`
+- **Source implementation procedure**: N/A: this document is the generated implementation procedure
+- **Generated at**: 20261205-193311
+- **Related target files**: `tests/tools/test_removed_memory_surface_scan.py`
