@@ -28,7 +28,7 @@ related:
 | `repo_allowlist` (cicd-mcp) | Fail-closed | All repositories denied |
 | `workflow_allowlist` (cicd-mcp) | **Fail-closed** | All workflows denied |
 | `command_allowlist` (shell-mcp) | Fail-closed | All commands denied |
-| `path_denylist` (github-mcp) | Fail-open (registered ADR-004 exception; rationale pending — open item NC-001 in `docs/00_governance/governance_03_issue-and-uncertainty-management.md`) | All paths allowed |
+| `path_denylist` (github-mcp) | Fail-open (approved ADR-004 exception; see the ADR-004 Group 1 exception record) | All paths allowed |
 | `protected_branches` (github-mcp, git-mcp) | Fail-closed at load (empty is a config load error; the server does not start) | Branch protection always configured |
 
 ### Startup Security Validation
