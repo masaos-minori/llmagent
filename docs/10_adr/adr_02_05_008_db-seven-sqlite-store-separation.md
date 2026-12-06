@@ -17,6 +17,7 @@ related:
   - adr_02_06_005_rag-source-derived-index-relationships.md
   - adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md
   - adr_02_01_004_platform-environment-failure-handling-policy.md
+  - adr_02_01_018_platform-audit-writer-process-boundary.md
   - adr_02_04_013_eventbus-authentication-authorization.md
   - db_03_architecture_and_schema-migration-and-scaling.md
   - governance_01_documentation-policy.md
@@ -312,7 +313,7 @@ Not applicable (no Fallback exists: a failed restore or an unclassifiable failur
 
 ## Data Ownership and Persistence
 
-- **System of Record**: the four platform-domain databases (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`) and the audit store (`audit.sqlite`, not yet implemented, SHARED-009); `mcp_dedup.sqlite` (disposable ledger) and `mdq.sqlite` (derived index) are not systems of record
+- **System of Record**: the four platform-domain databases (`rag.sqlite`, `session.sqlite`, `workflow.sqlite`, `eventbus.sqlite`) and the audit store (`audit.sqlite`, whose Audit Writer process is not yet implemented, SHARED-009); `mcp_dedup.sqlite` (disposable ledger) and `mdq.sqlite` (derived index) are not systems of record
 - **Derived Data**: regenerable derived data (FTS5, Vector Index, the Episodic FTS and Vector indexes, deadletter JSON files, and the contents of `mdq.sqlite`)
 - **Ownership**: `rag.sqlite` by the RAG layer, `session.sqlite` by the Agent layer, `workflow.sqlite` by the workflow engine (Agent layer), `eventbus.sqlite` by the EventBus service, `mcp_dedup.sqlite` by the shared MCP dispatcher, `mdq.sqlite` by the mdq-mcp server, and `audit.sqlite` by the Audit Writer process (ADR-018; not yet implemented)
 - **Persistence**: file system (the configured DB directory)
@@ -376,7 +377,7 @@ See Implementation References for the current file/symbol list.
 - **Known Issue:** SHARED-004 — Episodic retention is not implemented (ADR-008 DD-23 and ADR-008 DD-24).
 - **Known Issue:** SHARED-005 — Episodic retention configuration (periods per event type) is not defined.
 - **Known Issue:** SHARED-006 — the capacity policy is implemented for the five non-EventBus stores that exist in code; `audit.sqlite` has none because no process opens it (SHARED-009); the numeric thresholds remain unconfirmed (ADR-008 DD-26, INV-23).
-- **Known Issue:** SHARED-009 — the Audit Writer process and `audit.sqlite` (ADR-008 DD-28, ADR-018) are not implemented.
+- **Known Issue:** SHARED-009 — the Audit Writer process (ADR-008 DD-28, ADR-018) is not implemented and no process opens `audit.sqlite`; the store-level module `scripts/audit_store/` exists.
 
 ## Review Triggers
 
@@ -428,6 +429,7 @@ See Implementation References for the current file/symbol list.
 - **Current Decision Approval (2026-12-03)**: Seven-SQLite-store scope (title, Summary, taxonomy, scoped count, ADR-008 DD-28, and the `audit.sqlite` column of the Recovery Policy Matrix). Approved By: Maintainer; reference: Maintainer statement, session of 2026-12-03; no name recorded. Was AAL-043.
 - **Current Decision Approval (amendment, 2026-12-04)**: Extension of the approved seven-store scope to the remaining decision text: ADR-008 DD-25 (the seven stores never share a physical path), ADR-008 DD-26 (all seven stores have a capacity policy; monitoring is mandatory for the six stores other than `eventbus.sqlite`), INV-19, the Scope (`audit.sqlite` and the Audit Writer process as target data and process), the Data Ownership entries for `audit.sqlite`, the Verification rows that count the stores, the Known Issue SHARED-006 wording, and the platform-domain wording of the Stores Outside the Platform Domains section and the review trigger. Approved By: Maintainer; reference: Maintainer statement, session of 2026-12-04; no name recorded. The Audit Writer and `audit.sqlite` remain unimplemented (SHARED-009).
 - **Current Decision Approval (2026-12-03)**: Episodic retention decision set for `session.sqlite`: age alone never authorizes deletion and resolution state is evaluated before age; the protection order is fixed as state, importance threshold, active relation, then age; batch size and the per-cycle bound limit one run and no default run interval is approved; an event type outside the approved taxonomy fails closed. Approved By: Maintainer; reference: Maintainer instruction, session of 2026-12-03 (amem005); no name recorded.
+- **Current Decision Approval (amendment, 2026-12-06)**: ADR-008 requires ADR-018's Audit Writer process boundary for `audit.sqlite` (DD-28): the authority model carries a `Requires` edge from ADR-008 to ADR-018, with the existing ADR-018 to ADR-008 `Reference` kept as the intentional counterpart whose note records the ownership split, and ADR-018 appears in this ADR's front matter and Related ADRs. The implementation-status wording for the audit store (the store-level module exists; the Writer process is not implemented) is corrected without changing any decision text. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
@@ -438,6 +440,7 @@ This ADR's `Accepted` status uses the task-level approval decision defined by th
 - ADR-006: EventBus SQLite Persistence and SSE Delivery
 - ADR-004: Failure Handling Policy Across Environments
 - ADR-013: EventBus Authentication and Authorization
+- ADR-018: Audit Writer Process Boundary
 
 ## Implementation References
 

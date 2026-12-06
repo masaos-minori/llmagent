@@ -43,8 +43,9 @@ a recorded convention while the no-SQL API is the enforced boundary, availabilit
 fail-closed rule, and application logging carries no audit evidence. Store-level facts (DDL
 authority, store identity, lifecycle, operator runbook) are owned by
 [db_10](../41_db/db_10_audit_store.md); store separation and the recovery policy are owned by
-ADR-008. The maintainer approved these decisions on 2026-12-03; none of them is implemented yet
-(SHARED-009), so nothing here describes current behavior.
+ADR-008. The maintainer approved these decisions on 2026-12-03; the Audit Writer process, its IPC
+surface, and the client call sites are not implemented (SHARED-009), so the process boundary described
+here is not current behavior, while the store-level module `scripts/audit_store/` exists (see db_10).
 
 ## Context
 
@@ -74,8 +75,9 @@ invent them.
 - Single-operator deployment on one host; a cross-host client is out of scope (see Review Triggers).
 - The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record); the Needs
   Confirmation entry `NC-004` stays open for the audit query interface and the delegated references.
-- The audit store does not exist in code yet (SHARED-009), so every statement below is decision text for
-  the later implementation issues, not a description of current behavior.
+- The Audit Writer process and its IPC surface do not exist in code yet (SHARED-009), so the
+  process-boundary statements below are decision text for the later implementation issues, not a
+  description of current behavior; the store-level module `scripts/audit_store/` exists (see db_10).
 
 ## Decision
 
@@ -283,7 +285,7 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-- **Known Issue:** SHARED-009 — the Audit Writer, its IPC contract, and `audit.sqlite` are not implemented.
+- **Known Issue:** SHARED-009 — the Audit Writer process and its IPC contract are not implemented; the store-level module `scripts/audit_store/` is.
 
 ## Review Triggers
 
@@ -318,7 +320,8 @@ See Implementation References for the current file/symbol list.
 
 ## Implementation References
 
-No implementation exists for this decision set. The later implementation issues own the Writer process,
+The store-level module `scripts/audit_store/` exists (see db_10); the Writer process, the IPC surface,
+and the client call sites are not implemented. The later implementation issues own the Writer process,
 the IPC server and client, the configuration entries, and the service unit.
 
 ## Completion Checklist
@@ -338,7 +341,7 @@ Acceptance conditions and their current state.
 - [x] Exceptions or out-of-scope cases are clear
 - [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
 - [ ] Automatable verification does not rely only on Manual Review — no automated test exists for the decision set yet; expected evidence is recorded under Verification > Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (no implementation exists yet; registered as SHARED-009)
+- [x] Discrepancies with the current implementation are registered as Known Issues (the Writer process and its IPC surface are not implemented; registered as SHARED-009)
 - [x] The Owner and required Reviewers are defined
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas

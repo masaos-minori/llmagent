@@ -373,9 +373,16 @@ to = "ADR-004"
 edge_type = "Reference"
 
 [[adr_edge]]
+from = "ADR-008"
+to = "ADR-018"
+edge_type = "Requires"
+
+[[adr_edge]]
 from = "ADR-018"
 to = "ADR-008"
 edge_type = "Reference"
+intentional = true
+note = "ADR-008 requires ADR-018's Audit Writer process boundary for audit.sqlite; ADR-018 owns that boundary and the audit evidence contract, and ADR-008 owns the separation, lifecycle, and recovery classification of audit.sqlite as one of the seven stores."
 
 [[adr_edge]]
 from = "ADR-018"

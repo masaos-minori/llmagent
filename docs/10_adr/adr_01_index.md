@@ -84,7 +84,7 @@ ADR-004 → ADR-001, ADR-002, ADR-003, ADR-006, ADR-008
 ADR-005 → ADR-002, ADR-004, ADR-009
 ADR-006 → ADR-002, ADR-004, ADR-008, ADR-013
 ADR-007 → ADR-002, ADR-004, ADR-017
-ADR-008 → ADR-002, ADR-004, ADR-005, ADR-006, ADR-013
+ADR-008 → ADR-002, ADR-004, ADR-005, ADR-006, ADR-013, ADR-018
 ADR-009 → ADR-002, ADR-004, ADR-005
 ADR-012 → ADR-007, ADR-018
 ADR-013 → ADR-002, ADR-006
@@ -111,6 +111,7 @@ ADR-004 --Requires--> ADR-001
 ADR-004 --Requires--> ADR-002
 ADR-004 --Extends--> ADR-003
 ADR-008 --Governs--> ADR-006
+ADR-008 --Requires--> ADR-018
 ADR-013 --Specializes--> ADR-006
 ADR-014 --Extends--> ADR-001
 ADR-017 --Specializes--> ADR-007
@@ -156,6 +157,7 @@ Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`.
 - ADR-006 ↔ ADR-008: ADR-008 owns the database separation; ADR-006 owns the event store use of it.
 - ADR-006 ↔ ADR-013: ADR-013 owns EventBus authentication and authorization; ADR-006 owns persistence and SSE delivery.
 - ADR-007 ↔ ADR-017: ADR-007 Decision 9 requires Bearer authentication on every MCP server and defers the implementation detail; ADR-017 owns those rules.
+- ADR-008 ↔ ADR-018: ADR-008 requires ADR-018's Audit Writer process boundary for audit.sqlite; ADR-018 owns that boundary and the audit evidence contract, and ADR-008 owns the separation, lifecycle, and recovery classification of audit.sqlite as one of the seven stores.
 <!-- END AUTO-GENERATED -->
 
 Each pair splits ownership by topic, so neither ADR's decision depends on the other's
