@@ -25,13 +25,13 @@ Source: the ADR consistency review of 2026-12-06 (handoff note, no separate file
 
 - `Operationally observed` (checker run at HEAD): `uv run python tools/check_docs_consistency.py --domain
   mcp` reports 2 warnings — `mcp_05_05_mdq-enforcement-and-lockdown.md:38` cites
-  `docs/00_governance/governance_03_issue-and-uncertainty-management.md:694` while the file has 562 lines,
+  `docs/00_governance/governance_03_issue-and-uncertainty-management.md:694` while the file had 562 lines at the plan's evidence revision and 613 lines at the current HEAD `0047fbc3d`,
   and `mcp_02_03_audit-logging-and-errors.md:33` references
   `scripts/agent/commands/cmd_memory.py`, which does not exist. The second warning is issue id `adrfu003`
   and is out of scope here.
 - `Confirmed by repository evidence`: the citation sits in the "Handling False Positives" section, attached
   to the phrase "Exception Record Fields shape". The governance document has the heading
-  `### Exception Record Fields` (line 532 at HEAD), so the section-name citation resolves.
+  `### Exception Record Fields` (line 532 at the evidence revision, re-measured 2026-12-06 at line 583), so the section-name citation resolves.
 - `Confirmed by repository evidence`: the checker fires only on a backtick-quoted `path:LINE` reference, and
   it cannot confirm the cited line still holds the claimed content — that limit is stated in
   `tools/_docs_consistency_lib.py` (docstring of the path-reference check, lines 344-351). Removing the
@@ -113,7 +113,7 @@ glob patterns, components, file groups, or vague phrases.
 
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | The citation target; its `### Exception Record Fields` heading (line 532 at HEAD) is the name the replacement must use. The file itself is not edited (Out-of-Scope) | REQ-001; checked in Step 2 |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | The citation target; its `### Exception Record Fields` heading (line 532 at the evidence revision, re-measured 2026-12-06 at line 583) is the name the replacement must use. The file itself is not edited (Out-of-Scope) | REQ-001; checked in Step 2 |
 | `tools/_docs_consistency_lib.py` | Defines the citation grammar that the warning depends on: only a backtick-quoted `path:LINE` reference is checked, and the check cannot confirm the cited content, so removing the line number is the fix | REQ-003; AC-3 |
 | `skills/DESIGN.md` | "No source-code line numbers" (line 128) is the policy the section-name citation follows | REQ-001, REQ-003 |
 | `docs/00_governance/governance_02_documentation-metadata.md` | States that line-number detail belongs in the source, not the document, and the docs gates' formatting rules apply to the rewritten sentence | REQ-003; AC-3 |
@@ -238,7 +238,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Citation replacement | Pending | — | — | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` |
+| 1 | Phase 1: Citation replacement | In Progress | — | — | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` |
 | 2 | Phase 2: Verification | Pending | — | — | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md`; deploy is the user's decision |
 
 ### Blocker Log
@@ -249,7 +249,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | N/A: none created by this Plan | — | — | — |
+| implementations/20261206-200822_01_docs_22_mcp_mcp_05_05_mdq-enforcement-and-lockdown.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -266,6 +266,8 @@ See `templates/requirement-traceability.md` for the canonical column format.
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Summary and Required Changes; `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` line 38 cites `:694` against a 562-line file, and `docs/00_governance/governance_03_issue-and-uncertainty-management.md` has the `### Exception Record Fields` heading at line 532 (checked in Step 2) | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` | 1 | AC-1 | `uv run python tools/check_docs_consistency.py --domain mcp` (Validation plan, docs consistency row) | Confirmed by repository evidence |
+| REQ-001 | Summary and Required Changes; `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` line 38 cites `:694` against a 562-line file, and `docs/00_governance/governance_03_issue-and-uncertainty-management.md` has the `### Exception Record Fields` heading at line 583 (re-measured 2026-12-06; 532 at the evidence revision) (checked in Step 2) | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` | 1 | AC-1 | `uv run python tools/check_docs_consistency.py --domain mcp` (Validation plan, docs consistency row) | Confirmed by repository evidence |
 | REQ-002 | Required Changes (search `docs/22_mcp/` for other `governance_*.md:<number>` citations); the search at HEAD `dd1f2260f` returns only line 38, and the other matches are in archived workflow documents outside `docs/22_mcp/` (checked in Step 3) | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` | 1 | AC-2 | report-only listing of citations outside `docs/22_mcp/` (Phase 1 item 2) | Confirmed by repository evidence |
 | REQ-003 | Constraints and Testing Expectations; gates measured at HEAD `dd1f2260f`: `check_docs_quality.py` clean, `check_docs_structure.py` passed, `check_docs_content_policy.py` clean, `check_needs_confirmation_inventory.py` clean, `check_docs_consistency.py --domain mcp` reports 2 warnings | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` | 2 | AC-3, AC-4 | `uv run python tools/run_validation_gates.py` after `git add -N` (Validation plan, gate mapping row) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261206-200822 -->

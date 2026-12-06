@@ -32,7 +32,8 @@ Source: the ADR consistency review of 2026-12-06 (handoff note, no separate file
 - `Confirmed by repository evidence`: the paragraph's claim holds in current source. `append_event()` in
   `scripts/agent/tool_audit.py` (line 212) is the only place in `scripts/agent/` that calls
   `client.append(event)` (line 233); every other Agent-side writer imports `append_event` from it —
-  `audit_event_emitter.py` line 20, `tool_approval.py` line 28, `tool_result_audit.py` line 17,
+  `audit_event_emitter.py` line 20, `tool_approval.py` line 28, `tool_result_audit.py` line 29 (17 at the evidence revision; it imports `append_event` there and calls it at
+  line 63),
   `scripts/agent/commands/session_title.py` line 15, `scripts/agent/repository_gateway.py` line 29,
   `scripts/agent/workflow_engine_adapter.py` line 24, `scripts/agent/tool_run_recorder.py` line 23.
   `count_and_report()` (`scripts/agent/tool_audit.py` line 92) is the shared counter. The named list is
@@ -132,7 +133,7 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/agent/tool_audit.py` | `append_event()` (line 212) is the single Agent-side append entry point and the pointer the reworded clause uses; `count_and_report()` (line 92) is the shared counter the same sentence states | REQ-002; checked in Step 3 |
 | `scripts/agent/audit_event_emitter.py` | Named consumer; imports `append_event` at line 20 — existence confirmed in Step 2 | REQ-001, REQ-002 |
 | `scripts/agent/tool_approval.py` | Named consumer; imports `audit_approval` from `agent.tool_audit` at line 28 | REQ-001, REQ-002 |
-| `scripts/agent/tool_result_audit.py` | Named consumer; imports `audit_tool_exec` at line 17 and states that it appends through the client | REQ-001, REQ-002 |
+| `scripts/agent/tool_result_audit.py` | Named consumer; imports `append_event` and `audit_tool_exec` at lines 29-32 (line 17 at the evidence revision) and calls `append_event()` at line 63, which states that it appends through the client | REQ-001, REQ-002 |
 | `scripts/agent/commands/session_title.py` | Named consumer; imports `append_event` at line 15 | REQ-001, REQ-002 |
 | `tools/check_docs_consistency.py` | Produces the warning this Plan closes and defines the path-existence grammar that decides whether a named path resolves | REQ-004; AC-4 |
 | `skills/DESIGN.md` | "Avoid implementation-reference duplication" (line 120) and the Docs content policy are the basis for stating the rule instead of the file list | REQ-002, REQ-003 |
@@ -283,7 +284,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Consumer clause rewrite | Pending | — | — | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` |
+| 1 | Phase 1: Consumer clause rewrite | In Progress | — | — | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` |
 | 2 | Phase 2: Verification and report | Pending | — | — | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`; deploy is the user's decision |
 
 ### Blocker Log
@@ -294,7 +295,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | N/A: none created by this Plan | — | — | — |
+| implementations/20261206-201141_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -316,3 +317,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Constraints and AI Implementation Instruction; the paragraph's other sentences, the audit contract, the outcome vocabulary, and the write policy are read at line 33 and the surrounding section | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 1 | AC-3 | `uv run python tools/check_docs_quality.py` (Validation plan, docs quality row) | Confirmed by repository evidence |
 | REQ-004 | Testing Expectations; baseline gates measured at HEAD `dd1f2260f`: `check_docs_quality.py` clean, `check_docs_structure.py` passed, `check_docs_content_policy.py` clean, `check_needs_confirmation_inventory.py` clean, `check_docs_consistency.py --domain mcp` 2 warnings | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 2 | AC-4 | `uv run python tools/run_validation_gates.py` after `git add -N` (Validation plan, gate mapping row) | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact; `plans/done/20261203-092459_auditsql003_audit-emission-migration.md` row 194 named the deleted file, and `git log -S` shows the paragraph was introduced by `80e35a511` after `34e285b12` removed the file (checked in Step 3) | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | 2 | AC-5 | report in the completion report; no tool gate applies to an archived plan (archived documents are not checked for stale references) | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261206-201141 -->

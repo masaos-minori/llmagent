@@ -42,8 +42,8 @@ follow `skills/DESIGN.md`. Verified against current source at HEAD `dd1f2260f` (
   second required change to a no-op unless a new statement is introduced by the rewrite.
 - `Confirmed by repository evidence`: `TestCompletePipelineCoverage` in
   `tests/mcp_servers/git/test_git_security_compliance.py` passes (3 passed, 75 deselected) and asserts
-  `Stage 3 < Stage 5 < Stage 6 < Stage 7` (lines 984-986). No test pins the Stage 3 / Stage 4 relation, as
-  the issue states.
+  `Stage 3 < Stage 5 < Stage 6 < Stage 7` (lines 990-992, re-measured 2026-12-06; the issue cited
+  984-986, which is off by six lines). No test pins the Stage 3 / Stage 4 relation, as the issue states.
 - `Confirmed by repository evidence`: ADR-012 states the executed order in INV-09 (line 139) and records
   the owner approval of 2026-12-06 that the stage numbers are labels (line 204). No `docs/*.md` file
   repeats the old order (`grep` over `docs/22_mcp/` returns no match), so the docstring is the only
@@ -120,7 +120,7 @@ glob patterns, components, file groups, or vague phrases.
 |---|---|---|
 | `scripts/mcp_servers/git/git_service.py` | The caller side of the responsibility split the docstring must state: `_run_tool` validates the path, takes the snapshot, then constructs the pipeline (lines 166-176). It was searched for a comment repeating the old order and none was found, so it is read only | REQ-002; checked in Step 3 |
 | `scripts/mcp_servers/git/repository_state.py` | `verify_authorization()` (lines 136-142) is Stage 3 and reads state from the snapshot, which is the data dependency that forbids running Stage 3 before the snapshot | REQ-001; checked in Step 2 |
-| `tests/mcp_servers/git/test_git_security_compliance.py` | The behavior that must not regress; `TestCompletePipelineCoverage` asserts the recorded order from Stage 3 onward (lines 984-986) and pins nothing about Stage 4 | REQ-003; AC-4 |
+| `tests/mcp_servers/git/test_git_security_compliance.py` | The behavior that must not regress; `TestCompletePipelineCoverage` asserts the recorded order from Stage 3 onward (lines 990-992, re-measured 2026-12-06) and pins nothing about Stage 4 | REQ-003; AC-4 |
 | `docs/10_adr/adr_02_03_012_mcp-git-server-side-write-enforcement.md` | INV-09 (line 139) and the 2026-12-06 approval record (line 204) are the authority the reworded docstring must agree with | REQ-001; AC-3 |
 | `tools/check_docstrings_baseline.txt` | Confirms the target file has no grandfathered docstring entry, so the docstring gate applies to the rewritten text | REQ-003; AC-4 |
 | `tools/check_module_size_baseline.txt` | Confirms the target file is not grandfathered in the module-size gate, so the 32768 B limit applies after the rewrite | REQ-003; AC-4 |
@@ -245,7 +245,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Docstring correction | Pending | — | — | `scripts/mcp_servers/git/write_protection_pipeline.py` |
+| 1 | Phase 1: Docstring correction | In Progress | — | — | `scripts/mcp_servers/git/write_protection_pipeline.py` |
 | 2 | Phase 2: Verification and deployment | Pending | — | — | `scripts/mcp_servers/git/write_protection_pipeline.py`; deploy is the user's decision |
 
 ### Blocker Log
@@ -256,7 +256,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | N/A: none created by this Plan | — | — | — |
+| implementations/20261206-200136_01_scripts_mcp_servers_git_write_protection_pipeline.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
