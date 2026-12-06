@@ -144,11 +144,11 @@ N/A: no release unit — each phase passes validation alone (checker + its fixtu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Part 5 checks in `tools/check_issue_inventory_conformance.py` | Pending | — | — | |
-| 2 | Fixtures in `tests/tools/test_check_issue_inventory_conformance.py` | Pending | — | — | |
-| 3 | Reverse-reference check in `tools/check_adr_structure.py` | Pending | — | — | |
-| 4 | Fixtures in `tests/tools/test_check_adr_structure.py` | Pending | — | — | |
-| 5 | Documentation and tool-row updates (`docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | Pending | — | — | |
+| 1 | Part 5 checks in `tools/check_issue_inventory_conformance.py` | In Progress | — | — |  |
+| 2 | Fixtures in `tests/tools/test_check_issue_inventory_conformance.py` | In Progress | — | — |  |
+| 3 | Reverse-reference check in `tools/check_adr_structure.py` | In Progress | — | — |  |
+| 4 | Fixtures in `tests/tools/test_check_adr_structure.py` | In Progress | — | — |  |
+| 5 | Documentation and tool-row updates (`docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -158,7 +158,10 @@ N/A: no release unit — each phase passes validation alone (checker + its fixtu
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261206-171307_01_tools_check_issue_inventory_conformance.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261206-171307_03_tools_check_adr_structure.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261206-171307_05_docs_00_governance_governance_04_documentation-checks.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261206-171307_06_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -183,3 +186,5 @@ N/A: no release unit — each phase passes validation alone (checker + its fixtu
 | REQ-006 | Testing Expectations | `tests/tools/test_check_adr_structure.py` | 4 | AC-06 | itself plus the live smoke run | Derived from confirmed evidence |
 | REQ-007 | Documentation Impact | `docs/00_governance/governance_04_documentation-checks.md` | 5 | AC-07 | `tests/tools/test_check_docs_quality.py` | Derived from confirmed evidence |
 | REQ-007 | Required Changes (tool row) | `tools/TOOL_DESCRIPTIONS.md` | 5 | AC-07 | `tests/tools/test_check_tool_descriptions_sync.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261206-171307 -->
