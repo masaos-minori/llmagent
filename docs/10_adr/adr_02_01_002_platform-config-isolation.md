@@ -59,7 +59,7 @@ When multiple processes (Agent, MCP servers, crawler, ingester, chunk_splitter, 
 
 ### Decision Details
 
-1. The Agent reads only `config/agent.toml`. The static ownership/capability registry `config/tool_catalog.toml` is read as data through `scripts/shared/tool_catalog.py` and is not a process configuration file; see Known Deviations.
+1. The Agent reads only `config/agent.toml` as its process configuration. The static ownership/capability registry `config/tool_catalog.toml` is read as data through `scripts/shared/tool_catalog.py` and is not a process configuration file; see Exceptions.
 2. Each MCP server reads only `config/<key>_mcp_server.toml`.
 3. The crawler reads only `config/crawler.toml`.
 4. chunk_splitter reads only `config/chunk_splitter.toml`.
@@ -183,6 +183,7 @@ Because each process's configuration is managed independently, data corruption f
 ## Exceptions
 
 - EventBus does not call `ConfigLoader.restrict_to()`; it reads `config/eventbus.toml` by default, the operator can override the path through `EVENTBUS_CONFIG_PATH`, and its path handling is described in Implementation Notes.
+- The Agent also reads `config/tool_catalog.toml` as data through `scripts/shared/tool_catalog.py`, outside `ConfigLoader`, so no `ConfigPermissionError` check runs for that read. The catalog is a static ownership and capability registry: it carries static ownership and capability declarations (including the `required_capability` that the ADR-004 startup check uses) and no tunable runtime parameters, and it crosses no import boundary. The per-process ownership contract is unchanged for every other file.
 
 For every other process entry point the loader enforces the restriction: each calls `ConfigLoader.restrict_to()` with its own configuration file (the Agent with `agent.toml`, an MCP server with its `own_config_file`, the crawler, chunk_splitter, and ingester with their own files), no environment variable disables the restriction, and reading a non-permitted file is rejected.
 
@@ -257,20 +258,11 @@ Not applicable (this ADR defines no retry policy of its own)
 - EventBus does not call `ConfigLoader.restrict_to()`, so no `ConfigLoader` permission check runs for it. `get_config_path()` in `scripts/eventbus/config.py` returns the `EVENTBUS_CONFIG_PATH` operator override when set and the default path otherwise; `load_config()` does not itself restrict the path, and `tests/eventbus/test_eventbus_config.py` locks both call sites in `scripts/eventbus/app.py` to pass `get_config_path()`.
 - The Agent calls `ConfigLoader.restrict_to("agent.toml")` in `AgentContext.__init__` (`scripts/agent/context.py`).
 - The required-file/required-key table in the Per-Process Required Files and Keys subsection of Decision lets operators audit configuration completeness without reading dataclass definitions.
+- `scripts/shared/tool_catalog.py` reads `config/tool_catalog.toml` with `tomllib` directly (the Exceptions entry for the catalog). No test pins the single-reader contract; the tests that exercise the catalog read patch the shared reader symbol at each call site (`tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`).
 
 ## Known Deviations
 
-- **Known Issue:** SHARED-008 — `config/tool_catalog.toml` is read at runtime by the Agent process in addition to
-  `config/agent.toml`, through `scripts/shared/tool_catalog.py` (call sites:
-  `scripts/agent/startup_mcp_starter.py`, `scripts/agent/http_lifecycle.py`,
-  `scripts/agent/services/mcp_health.py`, `scripts/agent/services/mcp_tool_discovery.py`). Decision 1
-  and Decision 10 predate it. The catalog is a static ownership/capability registry read as data
-  — it carries static ownership and capability declarations (including the `required_capability`
-  that the ADR-004 startup check uses) and no tunable runtime parameters, crosses no import boundary, and is read outside
-  `ConfigLoader`, so no `ConfigPermissionError` check runs for it; the per-process ownership
-  contract is unchanged for every other file. No test pins the single-reader contract; the tests
-  that exercise the catalog read patch the shared reader symbol at each call site
-  (`tests/agent/test_mcp_health_posture.py`, `tests/agent/services/test_mcp_tool_discovery.py`).
+Not applicable
 
 ## Review Triggers
 
@@ -307,6 +299,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval**: Task-level approval decision by the repository owner acting as `@lead`, given in the task `memo-issue.md` (Part 1, AAL-030), covers the amended INV-04 contract: the Agent configuration contains no MCP-server-owned settings; for each enabled server the Agent receives only the connection token required by ADR-017 through the approved environment-variable mechanism; an enabled server resolving to an empty token aborts startup under ADR-017. No approval date is recorded because the task context gives none; individual reviewer names are not recorded.
 - **Current Decision Approval**: Task-level approval decision by the repository owner acting as `@lead`, given in the task `memo-issue.md` (Part 1, AAL-032), covers the INV-04 verification row as Non-Blocking and Not Verified until a complete automated test proves the amended contract. No approval date is recorded because the task context gives none; individual reviewer names are not recorded.
 - **Current Decision Approval**: Task-level approval decision by the repository owner, recorded through the `adrr013` gate-promotion plan and issue trail on 2026-11-29, covers the INV-04 verification row as Blocking and Partial with the `tests/agent/test_security_audit_config_isolation.py` boundary tests that row now cites and the remaining Agent-side MCP transport coverage gap it names, and supersedes the Non-Blocking and Not Verified row-state claim of the preceding `Current Decision Approval` bullet. No approval date is recorded because the task context gives none; individual reviewer names are not recorded.
+- **Current Decision Approval (amendment, 2026-12-06)**: Task-level approval decision by the repository owner, given interactively in the working session on 2026-12-06 (previously recorded as a Known Deviation), covers the Decision 1 and Exceptions treatment of `config/tool_catalog.toml`: the Agent reads that static ownership and capability registry as data through `scripts/shared/tool_catalog.py`, outside `ConfigLoader`, and it is not a process configuration file. The per-process ownership contract is unchanged for every other file. Individual reviewer names are not recorded.
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
@@ -352,7 +345,7 @@ Acceptance conditions and their current state.
 - [ ] Automatable verification does not rely only on Manual Review (INV-04 is Partial: automated evidence covers the three boundary tests named in the Verification section; the remaining Agent-side MCP transport paths that could carry server-owned settings are not covered)
 - [x] The relationship with existing ADRs is recorded
 - [x] The ADR does not contradict related Specifications
-- [x] Discrepancies with the current implementation are registered as Known Issues (the `config/tool_catalog.toml` read is registered as SHARED-008 in Known Deviations; no other open discrepancy remains)
+- [x] Discrepancies with the current implementation are registered as Known Issues (no open discrepancy remains; the `config/tool_catalog.toml` read is an approved Exception)
 - [x] The Owner and required Reviewers are defined
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas
