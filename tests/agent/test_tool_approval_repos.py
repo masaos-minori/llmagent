@@ -7,6 +7,7 @@ Covers check_approval() GitHub write tool gating via allowed_repos and gitops_pu
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -31,6 +32,7 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import PRODUCER_TIERS
+from tests.conftest import attach_audit
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -155,7 +157,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx.workflow.workflow_id = "wf-test-id"
     ctx.workflow.current_task_id = "test-task-id"
     ctx.session.session_id = None
-    ctx.services_required.audit_logger = None
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.tools = AsyncMock()
     ctx.services_required.runtime_tools = _make_reg()
     # A working tools service returns a successful ToolCallResult. Without this,
@@ -176,9 +178,13 @@ class TestMakeCtxDefaults:
         ctx = _make_ctx()
         assert ctx.workflow.workflow_id == "wf-test-id"
 
-    def test_ctx_audit_logger_default_none(self) -> None:
+    def test_ctx_audit_client_default_is_the_bound_client(self) -> None:
+        # Row 8: the helper no longer leaves the slot empty. The no-client state is a client bound
+        # to `UnavailableWriter`, so it is reached through the writer, not through an empty slot.
         ctx = _make_ctx()
-        assert ctx.services_required.audit_logger is None
+        assert ctx.services_required.audit_client is ctx.audit.client
+        ctx.audit.writer.set_unavailable()
+        assert not ctx.audit.writer.is_available()
 
 
 # ── check_approval(): GitHub repo allowlist pre-flight ───────────────────────
@@ -189,16 +195,15 @@ class TestCheckApprovalGitHubAllowlist:
     async def test_fail_closed_empty_allowlist_denies_write(self) -> None:
         cfg = _make_cfg(approval_github_allowed_repos=[])
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
 
         result = await check_approval(
             ctx, "github_push_files", {"owner": "org", "repo": "repo"}
         )
 
         assert result is False
-        logged = audit.info.call_args[0][0]
-        assert "denied_repo_allowlist" in logged
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["details_json"]["decision"] == "denied_repo_allowlist"
 
     @pytest.mark.asyncio
     async def test_repo_in_allowlist_proceeds(self) -> None:

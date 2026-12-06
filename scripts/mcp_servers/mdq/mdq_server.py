@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
@@ -27,8 +28,13 @@ from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 
-from mcp_servers.audit import AuditEmission, hash_query_value
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, dispatch_tool
+from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
+from mcp_servers.dispatch import (
+    DispatchResult,
+    _to_call_tool_response,
+    audit_client,
+    dispatch_tool,
+)
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details
 from mcp_servers.mdq.audit_target import extract_audit_target
@@ -362,57 +368,55 @@ def _root_identity(roots: Sequence[str]) -> str:
     return hash_query_value(roots[0]) if roots else ""
 
 
-def _build_call_tool_audit_detail(
+def _build_call_tool_audit_details(
     name: str,
     r: MdqDispatchResult,
     ms: float,
     args: dict[str, Any],
     roots: Sequence[str] = (),
-) -> list[str]:
-    """Build the per-tool audit detail parts for a completed (non-raising) dispatch result.
+) -> dict[str, str]:
+    """Build the per-tool `details_json` payload for a completed (non-raising) dispatch result.
+
+    The retired `detail` key=value string is now the allow-listed `details_json` mapping (Plan
+    row 22), so the same keys carry the same values; the value normalization is the contract's
+    (`detail_value`), not a local formatting rule.
 
     Sourced from structured metadata returned by MdqService's methods, never inferred from
     output text and never from another tool's metadata. For the indexing tools the request's
     own path count is persisted together with the hashed root identity, because the metadata
     carries counts only and the root path itself must not reach the record (REQ-006).
     """
-    detail_parts: list[str] = [f"duration_ms={ms:.0f}"]
+    details: dict[str, str] = {"duration_ms": f"{ms:.0f}"}
     if r.is_error:
-        # A refusal names itself through `error_type`, so `detail` does not repeat it; a
+        # A refusal names itself through `error_code`, so `details_json` does not repeat it; a
         # dispatch-level error result carries the category here instead.
         if not r.refused:
-            detail_parts.append("error_kind=tool_error")
+            details["error_kind"] = "tool_error"
     elif name == "search_docs":
         md = r.metadata
-        detail_parts.append(f"result_count={md.get('result_count', 0)}")
-        detail_parts.append(f"shown_count={md.get('shown_count', 0)}")
+        details["result_count"] = str(md.get("result_count", 0))
+        details["shown_count"] = str(md.get("shown_count", 0))
         if md.get("truncated"):
-            detail_parts.append("truncated=true")
+            details["truncated"] = "true"
     elif name == "get_chunk":
         md = r.metadata
         if md.get("truncated"):
-            detail_parts.append("truncated=true")
+            details["truncated"] = "true"
     elif name == "grep_docs":
         md = r.metadata
-        detail_parts.append(f"match_count={md.get('match_count', 0)}")
+        details["match_count"] = str(md.get("match_count", 0))
         if md.get("truncated"):
-            detail_parts.append("truncated=true")
-    elif name == "index_paths":
+            details["truncated"] = "true"
+    elif name in ("index_paths", "refresh_index"):
         md = r.metadata
-        detail_parts.append(f"paths_count={len(args.get('paths', []))}")
-        detail_parts.append(f"root_identity={_root_identity(roots)}")
-        detail_parts.append(f"indexed_count={md.get('indexed_count', 0)}")
-        detail_parts.append(f"skipped_count={md.get('skipped_count', 0)}")
-        detail_parts.append(f"failed_count={md.get('failed_count', 0)}")
-    elif name == "refresh_index":
-        md = r.metadata
-        detail_parts.append(f"paths_count={len(args.get('paths', []))}")
-        detail_parts.append(f"root_identity={_root_identity(roots)}")
-        detail_parts.append(f"indexed_count={md.get('indexed_count', 0)}")
-        detail_parts.append(f"skipped_count={md.get('skipped_count', 0)}")
-        detail_parts.append(f"deleted_count={md.get('deleted_count', 0)}")
-        detail_parts.append(f"failed_count={md.get('failed_count', 0)}")
-    return detail_parts
+        details["paths_count"] = str(len(args.get("paths", [])))
+        details["root_identity"] = _root_identity(roots)
+        details["indexed_count"] = str(md.get("indexed_count", 0))
+        details["skipped_count"] = str(md.get("skipped_count", 0))
+        if name == "refresh_index":
+            details["deleted_count"] = str(md.get("deleted_count", 0))
+        details["failed_count"] = str(md.get("failed_count", 0))
+    return details
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -461,37 +465,35 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     `rejected`, a failure during the tool's work is `error`. Responses carry the stable code,
     never exception text, SQLite detail, or a path (AC-4, AC-5).
     """
-    session_id, request_id = extract_request_context(request)[:2]
+    session_id, request_id, idempotency_key = extract_request_context(request)
     emission = AuditEmission(
-        logger,
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        server_key="mdq",
+        idempotency_key=idempotency_key,
     )
     target = extract_audit_target(req.name, req.args, _service.allowed_dirs)
     t0 = time.perf_counter()
     outcome = "ok"
-    error_type = ""
-    detail = ""
+    error_code = ""
+    details: dict[str, str] = {}
     try:
         try:
             exec_ctx = extract_execution_context(request, req.name, req.args)
         except ExecutionContextError:
             # Refused before dispatch, so no durable state is created.
             outcome = "rejected"
-            error_type = "validation_error"
-            detail = f"duration_ms={_elapsed_ms(t0):.0f}"
-            return CallToolResponse(result=error_type, is_error=True)
+            error_code = "validation_error"
+            details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
+            return CallToolResponse(result=error_code, is_error=True)
 
         r = await _dispatch_mdq_tool(req.name, req.args, context=exec_ctx)
         outcome = r.outcome
-        error_type = r.error_type
+        error_code = r.error_type
         ms = _elapsed_ms(t0)
-        detail = ", ".join(
-            _build_call_tool_audit_detail(
-                req.name, r, ms, req.args, _service.allowed_dirs
-            )
+        details = _build_call_tool_audit_details(
+            req.name, r, ms, req.args, _service.allowed_dirs
         )
         logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
         return _to_call_tool_response(
@@ -505,15 +507,22 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         )
     except MdqServiceError as exc:
         outcome = "error"
-        error_type = code_for_exception(exc)
-        detail = f"duration_ms={_elapsed_ms(t0):.0f}"
+        error_code = code_for_exception(exc)
+        details = {"duration_ms": f"{_elapsed_ms(t0):.0f}"}
         if isinstance(exc, _TOOL_LEVEL_ERRORS):
-            return CallToolResponse(result=error_type, is_error=True)
+            return CallToolResponse(result=error_code, is_error=True)
         raise
     finally:
-        emission.emit(
-            target=target, outcome=outcome, error_type=error_type, detail=detail
-        )
+        try:
+            emission.emit(
+                target=target, outcome=outcome, error_code=error_code, details=details
+            )
+        except AuditUnavailableError as exc:
+            # The refusal is reported here rather than raised over whatever the handler is
+            # already returning or propagating (approved exception path). A side-effecting mdq
+            # call is refused earlier at the call boundary, so this path is the read-only call
+            # and the propagation of the boundary refusal.
+            count_and_report(str(exc), req.name)
 
 
 @app.get("/health")

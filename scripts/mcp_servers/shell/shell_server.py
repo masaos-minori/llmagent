@@ -8,7 +8,8 @@ Security:
   - argv[0] must be in the configured command allowlist
   - cwd must be under shell_cwd_allowed_dirs
   - Resource limits applied via setrlimit in child process
-  - All executions are audit-logged to /opt/llm/logs/shell_audit.log
+  - All executions append one audit record through the audit client; there is no dedicated
+    shell audit log file (plan auditsql003 row 33)
   - Service runs as llm-agent (non-root) OS user
 
 Provided endpoints:
@@ -20,6 +21,7 @@ Provided endpoints:
 import shutil
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
@@ -27,8 +29,13 @@ from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 
-from mcp_servers.audit import _audit_log
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, dispatch_tool
+from mcp_servers.audit import AuditEmission, count_and_report
+from mcp_servers.dispatch import (
+    DispatchResult,
+    _to_call_tool_response,
+    audit_client,
+    dispatch_tool,
+)
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
@@ -190,26 +197,50 @@ async def list_tools(
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
-    """Dispatch an MCP tool call through the shell service with audit logging."""
-    enabled, reason = _shell_tool_availability(_cfg, req.name)
-    if not enabled:
-        return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
-    try:
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-    except ExecutionContextError as exc:
-        return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    session_id, request_id = extract_request_context(request)[:2]
-    r = await _dispatch_shell_tool(req.name, req.args, context=exec_ctx)
-    _audit_log(
-        logger,
+    """Dispatch an MCP tool call through the shell service with one audit record.
+
+    The record is appended from the single `finally` through the client this process bound with
+    its server key (Plan row 32), so the disabled-tool and the malformed-context paths are
+    covered by the same emission. A refused append is reported through the shared counter,
+    never swallowed here (INV-04).
+    """
+    session_id, request_id, idempotency_key = extract_request_context(request)
+    emission = AuditEmission(
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        target=cast(str, req.args.get("command", ""))[:80],
-        outcome=r.outcome,
-        server_key="shell",
+        idempotency_key=idempotency_key,
     )
-    return _to_call_tool_response(r)
+    outcome = "ok"
+    error_code = ""
+    target = cast(str, req.args.get("command", ""))[:80]
+    try:
+        enabled, reason = _shell_tool_availability(_cfg, req.name)
+        if not enabled:
+            # Rejected before dispatch, so no command runs and no state is created.
+            outcome = "rejected"
+            error_code = "tool_disabled"
+            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+
+        try:
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+        except ExecutionContextError as exc:
+            outcome = "rejected"
+            error_code = "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+
+        r = await _dispatch_shell_tool(req.name, req.args, context=exec_ctx)
+        outcome, error_code = r.outcome, r.error_type or ""
+        return _to_call_tool_response(r)
+    finally:
+        try:
+            emission.emit(
+                target=target, outcome=outcome, error_code=error_code, details={}
+            )
+        except AuditUnavailableError as exc:
+            # Reported here rather than raised over whatever the handler is already returning.
+            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -222,6 +253,8 @@ class ShellMCPServer(MCPServer):
 
     server_name = "shell-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = "shell"
     http_port = 8009
     own_config_file = "shell_mcp_server.toml"
     app_module = "mcp_servers.shell.shell_server:app"

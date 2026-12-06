@@ -16,6 +16,7 @@ import mcp_servers.dispatch as dispatch
 import pytest
 from fastapi.responses import JSONResponse
 from mcp_servers.file.common import _health
+from shared.mcp_health_contract import HEALTH_FIELD_AUDIT_AVAILABILITY
 from shared.security.posture_contract import SECURITY_CONTRACT_VERSION, SecurityPosture
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
@@ -91,7 +92,10 @@ class TestHealthWithoutPosture:
     ) -> None:
         response = await _health([str(tmp_path)])
 
-        assert set(_body(response)) == BASE_KEYS
+        # The builder reports the contract audit-availability field for every body; the boundary is
+        # unbound here, so the state it states is `unavailable` (REQ-010, AC-10).
+        assert set(_body(response)) == BASE_KEYS | {HEALTH_FIELD_AUDIT_AVAILABILITY}
+        assert _body(response)[HEALTH_FIELD_AUDIT_AVAILABILITY] == "unavailable"
         assert "security" not in _body(response)
 
     @pytest.mark.asyncio
@@ -115,7 +119,10 @@ class TestHealthWithPosture:
         response = await _health([str(tmp_path)], _posture(validated=True))
         body = _body(response)
 
-        assert set(body) == BASE_KEYS | {"security"}
+        assert set(body) == BASE_KEYS | {
+            HEALTH_FIELD_AUDIT_AVAILABILITY,
+            "security",
+        }
         security = body["security"]
         assert isinstance(security, dict)
         assert set(security) == POSTURE_KEYS

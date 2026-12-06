@@ -23,12 +23,15 @@ of service_security.py were previously unexercised by the existing suite):
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Iterator
 from http import HTTPStatus
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from github import GithubException
+from mcp_servers import dispatch
 from mcp_servers.github.github_models import (
     CreateOrUpdateFileRequest,
     GitHubAuthorizationError,
@@ -36,6 +39,28 @@ from mcp_servers.github.github_models import (
     GitHubValidationError,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(cfg: dict | None = None) -> GitHubService:
@@ -135,13 +160,17 @@ class TestHandleGithubErrorValidationBranch:
 
 class TestRunGithubDirect:
     @pytest.mark.asyncio
-    async def test_success_path_returns_callable_result(self) -> None:
+    async def test_success_path_returns_callable_result(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         result = await svc._run_github(lambda: 42)
         assert result == 42
 
     @pytest.mark.asyncio
-    async def test_github_exception_is_converted_to_domain_exception(self) -> None:
+    async def test_github_exception_is_converted_to_domain_exception(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
 
         def _raise() -> None:
@@ -163,7 +192,7 @@ class TestGithubAuditLog:
 
     @pytest.mark.asyncio
     async def test_create_or_update_file_emits_audit_with_before_after_and_approved(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         audit_path = tmp_path / "audit.log"
         gh = MagicMock()
@@ -192,11 +221,15 @@ class TestGithubAuditLog:
         )
         result = await svc.create_or_update_file(req)
         assert result.operation == "created"
-        record = audit_path.read_text(encoding="utf-8")
-        assert "op=create_or_update_file" in record
-        assert "before=org/repo|" in record
-        assert "after=org/repo|" in record
-        assert "approved=true" in record
+        record = records(audit)[0]
+        assert record["tool_name"] == "create_or_update_file"
+        # `path` is not a detail key: it is a `target_id` component, so the condition
+        # fields carry the full identity string the writer builds.
+        identity = "org/repo|path:src/app.py|branch:main"
+        assert record["target_id"] == identity
+        assert record["details_json"]["pre_condition"] == identity
+        assert record["details_json"]["post_condition"] == identity
+        assert record["details_json"]["approved"] == "true"
 
 
 # ── Guard sufficiency (REQ-002, REQ-004) ──────────────────────────────────────
@@ -220,33 +253,41 @@ class TestGuardSufficiency:
         svc = _make_service({"allowed_repos": ["org/allowed"]})
         svc._assert_allowed_repo("org", "allowed")
 
-    def test_assert_allowed_path_denies_matched_glob(self) -> None:
+    def test_assert_allowed_path_denies_matched_glob(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service(
             {"allowed_repos": ["org/repo"], "path_denylist": ["*.secret"]}
         )
         with pytest.raises(GitHubAuthorizationError):
             svc._assert_allowed_path("config.secret")
 
-    def test_assert_allowed_path_allows_unmatched(self) -> None:
+    def test_assert_allowed_path_allows_unmatched(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service(
             {"allowed_repos": ["org/repo"], "path_denylist": ["*.secret"]}
         )
         svc._assert_allowed_path("src/app.py")
 
-    def test_assert_allowed_branch_denies_protected(self) -> None:
+    def test_assert_allowed_branch_denies_protected(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service(
             {"allowed_repos": ["org/repo"], "protected_branches": ["main"]}
         )
         with pytest.raises(GitHubAuthorizationError):
             svc._assert_allowed_branch("org", "repo", "main")
 
-    def test_assert_allowed_branch_allows_unprotected(self) -> None:
+    def test_assert_allowed_branch_allows_unprotected(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service(
             {"allowed_repos": ["org/repo"], "protected_branches": ["main"]}
         )
         svc._assert_allowed_branch("org", "repo", "feature/x")
 
-    def test_clamp_per_page_bounds_above_max(self) -> None:
+    def test_clamp_per_page_bounds_above_max(self, audit: AuditClientFixture) -> None:
         svc = _make_service({"allowed_repos": ["org/repo"], "max_per_page": 25})
         assert svc._clamp_per_page(1000) == 25
 
@@ -257,7 +298,7 @@ class TestGuardSufficiency:
 class TestLegitimateCallRegression:
     @pytest.mark.asyncio
     async def test_create_or_update_file_succeeds_and_returns_response(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         audit_path = tmp_path / "audit.log"
         gh = MagicMock()

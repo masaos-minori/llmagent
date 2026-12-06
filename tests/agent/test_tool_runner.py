@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import json
+import hashlib
 import logging
 import threading
 import time
@@ -44,6 +44,7 @@ from agent.tool_runner import (
     execute_one_tool_call,
 )
 from agent.tool_scheduler import ExecutionPlan, ScheduledBatch, ScheduledGroup
+from audit_store.client import AuditUnavailableError
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS, READ_TOOLS
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
@@ -56,6 +57,7 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import make_producer_registry
+from tests.conftest import attach_audit
 
 
 def _cfg(**overrides: Any) -> AgentConfig:
@@ -154,7 +156,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     # mcpdl001 REQ-007 fail-closed: side-effecting calls raise when the audit
     # logger is None, so the generic fixture carries a mock; audit-sensitive
     # tests override this attribute explicitly.
-    ctx.services_required.audit_logger = MagicMock()
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.gateway = None
     ctx.services_required.runtime_tools = _default_runtime_tools()
     ctx.services_required.tools = MagicMock()
@@ -1406,7 +1408,7 @@ class TestExecuteAllToolCalls:
     async def test_approved_calls_executed_and_collected(self) -> None:
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1431,7 +1433,7 @@ class TestExecuteAllToolCalls:
         """Without gateway, all tool calls execute directly (no batch approval denial)."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1458,7 +1460,7 @@ class TestExecuteAllToolCalls:
     async def test_no_tool_calls_does_nothing(self) -> None:
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
 
         await execute_all_tool_calls(ctx, [], 0, guard=ToolLoopGuard(ctx))
 
@@ -1470,7 +1472,7 @@ class TestExecuteAllToolCalls:
         """Write tool without gateway should require approval before execution."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1500,7 +1502,7 @@ class TestExecuteAllToolCalls:
         """Denied tool calls are returned to the LLM as tool messages."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1562,7 +1564,7 @@ class TestExecuteAllToolCalls:
         """Plan-mode blocked tools are not executed."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1589,7 +1591,7 @@ class TestExecuteAllToolCalls:
         """Direct calls to execute_all_tool_calls cannot bypass approval."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1621,7 +1623,7 @@ class TestExecuteAllToolCalls:
         """
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
                 output="result", is_error=False, request_id="req-1", server_key=""
@@ -1678,7 +1680,9 @@ class TestRunApprovalGateEndToEnd:
         """
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        attach_audit(ctx)
+        # This test's subject is the gate being called once, not the unavailable state, so the
+        # fixture stays available: a refusal here would end the round before the gate is reached.
         ctx.conv.plan_mode = False
 
         executor = AsyncMock()
@@ -1687,7 +1691,7 @@ class TestRunApprovalGateEndToEnd:
                 output="written", is_error=False, request_id="req-1", server_key=""
             )
         )
-        gateway = RepositoryGateway(executor=executor, cfg=cfg, audit_logger=None)
+        gateway = RepositoryGateway(executor=executor, cfg=cfg)
         ctx.services_required.gateway = gateway
 
         write_call = {
@@ -1719,7 +1723,7 @@ class TestExecuteAllToolCallsDuplicateCallId:
     ) -> None:
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         executed: list[tuple[str, dict]] = []
 
         def _record(name: str, args: dict) -> ToolCallResult:
@@ -1863,7 +1867,7 @@ class TestExecuteStandardSerialization:
         serialization event is stored via force_serial."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
         ctx.stats.stat_serialization_total_overhead_ms = 0.0
@@ -1892,7 +1896,7 @@ class TestExecuteStandardSerialization:
         the force_serial event rule, no write call triggered it either)."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"read_text_file": False})
         ctx.stats.stat_serialization_events = []
 
@@ -1910,7 +1914,8 @@ class TestExecuteStandardSerialization:
         the old lenient fallback this replaces."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
         ctx.services_required.runtime_tools = _write_registry({})
         ctx.stats.stat_serialization_events = []
 
@@ -1934,7 +1939,8 @@ class TestExecuteStandardSerialization:
         all."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
         ctx.services_required.runtime_tools = None
         ctx.stats.stat_serialization_events = []
 
@@ -1953,7 +1959,7 @@ class TestExecuteStandardSerialization:
         """When diagnostics are wired, save_serialization_event is called."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
         ctx.stats.stat_serialization_total_overhead_ms = 0.0
@@ -1978,7 +1984,7 @@ class TestExecuteStandardSerialization:
         force_serial, not just a scheduler-level unit-test concern."""
         cfg = _cfg(serial_tool_calls=True)
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.runtime_tools = _write_registry({"write_file": True})
         ctx.stats.stat_serialization_events = []
         ctx.stats.stat_serialization_total_overhead_ms = 0.0
@@ -2015,7 +2021,9 @@ class TestExecuteStandardSerialization:
         ExecutionPlan-based iteration."""
         cfg = _cfg()
         ctx = _make_ctx(cfg)
-        ctx.services_required.audit_logger = None
+        attach_audit(ctx)
+        # The subject here is scheduling and result order, not the refusal, so the fixture stays
+        # available: `write_round_exec` is mandatory and a refusal would end the round early.
         ctx.services_required.runtime_tools = _runtime_tools(
             {
                 "read_text_file": ToolSpec(
@@ -2087,7 +2095,7 @@ class TestGatewayBypassGapResolution:
                 output="written", is_error=False, request_id="req-1", server_key=""
             )
         )
-        gateway = RepositoryGateway(executor=executor, cfg=cfg, audit_logger=None)
+        gateway = RepositoryGateway(executor=executor, cfg=cfg)
         ctx.services_required.gateway = gateway
 
         pc = _pc(
@@ -2241,9 +2249,7 @@ class TestRunnerDedupStateAudit:
         ctx.services_required.tools.execute = AsyncMock(return_value=result)
         pc = _pc("read_text_file", {}, call_id="call_d")
         await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
-        payload: dict[str, Any] = json.loads(
-            ctx.services_required.audit_logger.info.call_args[0][0]
-        )
+        payload: dict[str, Any] = dataclasses.asdict(ctx.audit.events[0])
         return payload
 
     @pytest.mark.asyncio
@@ -2258,8 +2264,8 @@ class TestRunnerDedupStateAudit:
                 dedup_state="replayed",
             )
         )
-        assert payload["dedup_state"] == "replayed"
-        assert payload["idempotency_key"] == "call_d"
+        assert payload["details_json"]["dedup_state"] == "replayed"
+        assert payload["idempotency_key_hash"] == hashlib.sha256(b"call_d").hexdigest()
 
     @pytest.mark.asyncio
     async def test_empty_dedup_state_does_not_add_the_key(self) -> None:
@@ -2272,7 +2278,7 @@ class TestRunnerDedupStateAudit:
                 source="mcp",
             )
         )
-        assert "dedup_state" not in payload
+        assert "dedup_state" not in payload["details_json"]
 
 
 class TestFailedResultHashKey:
@@ -2831,14 +2837,19 @@ class TestFailClosedRecording:
         call's tool-error row and finalizes the intent row failed."""
         recorder = FakeRecorder()
         ctx = _state_ctx(recorder)
-        ctx.services_required.audit_logger = None
-        results = await _execute_with_dag(
-            ctx,
-            [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
-            guard=ToolLoopGuard(ctx),
-            collected={},
-        )
-        assert results[0][4] is True
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
+        collected: dict[str, Any] = {}
+        # The per-call refusal is caught at the per-call boundary and lands as the error row; the
+        # round-level record is audit-required too, so the refusal propagates out of the round.
+        with pytest.raises(AuditUnavailableError):
+            await _execute_with_dag(
+                ctx,
+                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+                guard=ToolLoopGuard(ctx),
+                collected=collected,
+            )
+        assert collected["cw"][4] is True
         assert [f[5] for f in recorder.finalizes()][-1] == "failed"
 
     @pytest.mark.asyncio
@@ -2970,7 +2981,7 @@ class TestGrantEnforcementAtExecution:
     async def test_ungranted_write_denied_at_gateway(self) -> None:
         executor = AsyncMock()
         executor.execute = AsyncMock(return_value=_ok())
-        gateway = RepositoryGateway(executor=executor, cfg=_cfg(), audit_logger=None)
+        gateway = RepositoryGateway(executor=executor, cfg=_cfg())
         ctx = _state_ctx(FakeRecorder())
         ctx.services_required.gateway = gateway
         pc = _pc("shell_run", {"command": "ls"}, call_id="cs", grant=False)
@@ -3011,7 +3022,7 @@ class TestAttemptSideEffectFlag:
                 output="ran", is_error=False, request_id="req-1", server_key=""
             )
         )
-        gateway = RepositoryGateway(executor=executor, cfg=cfg, audit_logger=None)
+        gateway = RepositoryGateway(executor=executor, cfg=cfg)
         ctx = self._ctx_with_real_turn(gateway=gateway)
 
         await execute_one_tool_call(
@@ -3032,7 +3043,7 @@ class TestAttemptSideEffectFlag:
                 output="read", is_error=False, request_id="req-1", server_key=""
             )
         )
-        gateway = RepositoryGateway(executor=executor, cfg=cfg, audit_logger=None)
+        gateway = RepositoryGateway(executor=executor, cfg=cfg)
         ctx = self._ctx_with_real_turn(gateway=gateway)
 
         await execute_one_tool_call(

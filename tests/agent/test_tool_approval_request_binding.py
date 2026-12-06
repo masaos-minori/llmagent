@@ -9,7 +9,8 @@ event records the request without the operator's answer.
 from __future__ import annotations
 
 import asyncio
-import json
+import dataclasses
+import hashlib
 import threading
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -27,6 +28,7 @@ from agent.tool_approval import check_approval
 from shared.transport_dto import ToolCallResult
 
 from tests.agent.test_tool_approval_preflight import _make_cfg, _make_ctx
+from tests.conftest import AuditClientFixture, attach_audit
 
 _PATCH_CONTROLLER = "agent.tool_approval.get_input_controller"
 
@@ -73,14 +75,12 @@ def _ctx(*, high: bool = False, dry_run: str | Exception = "Dry-run: ok") -> Mag
     return ctx
 
 
-def _audit(ctx: MagicMock) -> MagicMock:
-    audit = MagicMock()
-    ctx.services_required.audit_logger = audit
-    return audit
+def _audit(ctx: MagicMock) -> AuditClientFixture:
+    return attach_audit(ctx)
 
 
 def _events(audit: MagicMock) -> list[dict[str, Any]]:
-    return [json.loads(c.args[0]) for c in audit.info.call_args_list]
+    return [dataclasses.asdict(e) for e in audit.events]
 
 
 _ARGS = {"path": "/tmp/f.txt"}
@@ -97,7 +97,7 @@ class TestNoAnswerCrossover:
             second = await check_approval(ctx, "delete_file", _ARGS, "call-2")
         assert (first, second) == (True, False)
         events = _events(audit)
-        assert [e["decision"] for e in events] == ["approved", "denied"]
+        assert [e["details_json"]["decision"] for e in events] == ["approved", "denied"]
         assert events[0]["request_id"] != events[1]["request_id"]
         assert all(len(e["request_id"]) == 32 for e in events)
 
@@ -164,8 +164,8 @@ class TestPreviewFailClosed:
             assert await check_approval(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
         event = _events(audit)[0]
-        assert event["decision"] == "denied_dry_run_error"
-        assert event["fallback_reason"] == "dry_run_error"
+        assert event["details_json"]["decision"] == "denied_dry_run_error"
+        assert event["details_json"]["fallback_reason"] == "dry_run_error"
 
     @pytest.mark.asyncio
     async def test_high_risk_dry_run_execution_failure_denies_too(self) -> None:
@@ -176,8 +176,8 @@ class TestPreviewFailClosed:
             assert await check_approval(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
         event = _events(audit)[0]
-        assert event["decision"] == "denied_preview_failed"
-        assert event["fallback_reason"] == "dry_run_failed"
+        assert event["details_json"]["decision"] == "denied_preview_failed"
+        assert event["details_json"]["fallback_reason"] == "dry_run_failed"
 
     @pytest.mark.asyncio
     async def test_medium_risk_falls_back_to_the_static_preview_by_default(
@@ -189,8 +189,8 @@ class TestPreviewFailClosed:
         with patch(_PATCH_CONTROLLER, return_value=ctl):
             assert await check_approval(ctx, "delete_file", _ARGS) is True
         event = _events(audit)[0]
-        assert event["preview_source"] == "static"
-        assert event["fallback_reason"] == "dry_run_failed"
+        assert event["details_json"]["preview_source"] == "static"
+        assert event["details_json"]["fallback_reason"] == "dry_run_failed"
         assert "(static)" in capsys.readouterr().out
 
     @pytest.mark.asyncio
@@ -202,7 +202,7 @@ class TestPreviewFailClosed:
         with patch(_PATCH_CONTROLLER, return_value=ctl):
             assert await check_approval(ctx, "delete_file", _ARGS) is False
         ctl.submit.assert_not_awaited()
-        assert _events(audit)[0]["decision"] == "denied_preview_failed"
+        assert _events(audit)[0]["details_json"]["decision"] == "denied_preview_failed"
 
 
 class TestPreviewRedaction:
@@ -293,9 +293,9 @@ class TestAuditProvenance:
         ):
             await check_approval(ctx, "delete_file", _ARGS, "call-7")
         event = _events(audit)[0]
-        assert event["decision"] == "approved"
-        assert event["idempotency_key"] == "call-7"
+        assert event["details_json"]["decision"] == "approved"
+        assert event["idempotency_key_hash"] == hashlib.sha256(b"call-7").hexdigest()
         assert len(event["request_id"]) == 32
-        assert event["preview_source"] == "dry_run"
-        assert event["fallback_reason"] == ""
+        assert event["details_json"]["preview_source"] == "dry_run"
+        assert event["details_json"]["fallback_reason"] == ""
         assert not {"answer", "input", "text"} & set(event)

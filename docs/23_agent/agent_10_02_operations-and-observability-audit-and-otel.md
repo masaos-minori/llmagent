@@ -43,36 +43,47 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
 
 - **In Scope**: Output of observability data from the agent process (audit logs, OTel spans).
 - **Out of Scope**: Data transmission to external systems, details of metrics collection infrastructure.
-- **Owners**: `agent/tool_audit.py` (audit writer), `shared/otel_tracer.py` (tracer initialization).
+- **Owners**: `agent/tool_audit.py` (event builder and append through the client),
+  `shared/otel_tracer.py` (tracer initialization).
 
 ## Key Constraints
 
-- Audit events are written as JSON lines to the file configured by `audit_log_file`. The `audit.sqlite` store and its Writer process (ADR-018) are approved but not implemented (SHARED-009).
+- Audit events are appended through the audit client (`scripts/audit_store/client.py`), which is
+  the only append path: no consumer carries its own audit sink and the Agent writes no audit file,
+  so there is no Agent-side audit log path in the configuration. The shape and the closed
+  vocabularies are read from `scripts/audit_store/events.py`; the Agent adds no shape of its own.
+  The Writer process is approved and not implemented (SHARED-009), so a process with no Writer is
+  refused with the typed `AuditUnavailableError`, which is the caller-visible unavailable state.
 - OTel is configured in `config/agent.toml` (see agent_08_04); an empty `otel_endpoint` writes spans to standard output / `agent.log`.
 - Calling `audit_approval`, or `audit_tool_exec` for a call that is not mandatory, outside a
-  workflow context (empty `workflow_id`) writes no event and logs one warning naming the writer and
-  the tool. A mandatory `tool_exec` record that cannot be written raises `AuditUnavailableError`
-  instead (see Mandatory and Best-Effort Records).
+  workflow context (empty `workflow_id`) writes no event and is counted and reported with one
+  warning naming the writer and the tool, so the skipped write is never read as success. A
+  mandatory `tool_exec` record that cannot be written raises `AuditUnavailableError` instead (see
+  Mandatory and Best-Effort Records).
 
 ## Operational Notes
 
 ### Reading Audit Logs
 
 - `turn_start` / `turn_end` occur in every turn; `turn_end` carries the workflow context (`workflow_id`). Workflow-engine events are additional (see agent_10_03). `turn_end` also carries `error_kind` (`None` on success; e.g. `'PREMATURE_EOF'`, `'RuntimeError'`, `'CancelledError'` on failure paths) and `partial_completion`; `elapsed_ms` is measured from turn entry (captured before `emit_turn_start`), not process uptime.
-- Without a configured audit logger, the lifecycle and workflow events are not issued; a mandatory `tool_exec` record raises `AuditUnavailableError` instead.
+- Without a reachable Writer nothing is written: an audit-required append is refused with
+  `AuditUnavailableError` before the operation runs, and a best-effort append failure is counted
+  and reported rather than skipped. Records are read from the store through the canonical audit
+  runbook [mcp_06_05](../22_mcp/mcp_06_05_reading-audit-logs.md); this section does not define a
+  query interface (NC-004).
 
 ### Record Kinds
 
-- **Audit events** (`turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `tool_approval`, `tool_exec`, `round_exec`): structured JSON lines in the audit log file. They record what happened, for incident response and change management.
+- **Audit events** (`turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `tool_approval`, `tool_exec`, `round_exec`): contract events appended to the `audit.sqlite` store through the client. They record what happened, for incident response and change management.
 - **Application log**: free-form operational messages in the application log (`agent.log`). It is not an audit record and does not replace one.
 - **OTel spans**: timing and error traces for LLM calls, compression, and workflow stages. They are optional and are not an audit record.
 - **Session diagnostics**: operator-facing rows in `session_diagnostics` (LLM transport errors, guard hints, session summaries). They are separate from audit events and from conversation messages.
 
 ### Mandatory and Best-Effort Records
 
-- **Mandatory**: the `tool_exec` record of a side-effecting call (write, delete, execute, or API write) other than a denied call. When the audit logger, the call identity (`mcp_request_id` or `source`), the logical call id (`idempotency_key`), or the workflow context is missing, `audit_tool_exec` raises `AuditUnavailableError`, and the caller treats the call as denied (fail-closed).
-- **Best-effort**: every other record — `turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `round_exec`, `tool_approval`, and the `tool_exec` record of a read-only or denied call. A missing audit logger skips the record; a missing workflow context skips `tool_approval` and `tool_exec` with one warning.
-- The writers do not catch an exception raised by the logger call (Explicit in code — `scripts/agent/tool_audit.py`).
+- **Mandatory**: the `tool_exec` record of a side-effecting call (write, delete, execute, or API write) other than a denied call. When the client cannot reach the Writer, the call identity (`mcp_request_id` or `source`), the logical call id (`idempotency_key`), or the workflow context is missing, `audit_tool_exec` raises `AuditUnavailableError`, and the caller treats the call as denied (fail-closed).
+- **Best-effort**: every other record — `turn_start`, `turn_end`, `workflow_start`, `stage_completed`, `round_exec`, `tool_approval`, and the `tool_exec` record of a read-only or denied call. A missing workflow context, or an append that the client refuses on this path, writes no record and is counted and reported with one warning naming the writer and the tool; it is never reported as a successful write.
+- The writers do not catch an exception raised by the append call, with one approved exception (owner decision of 2026-12-04): the read-only `tool_exec` path is not an audit-required operation, so a refused append there is counted and reported instead of denying the call (Explicit in code — `scripts/agent/tool_audit.py`).
 
 ### Reading OTel Spans
 
@@ -85,7 +96,7 @@ Expected span names:
 
 ### Troubleshooting
 
-- Use `audit.log` or `session_diagnostics` to check LLM transport errors or token statistics.
+- Use the audit store or `session_diagnostics` to check LLM transport errors or token statistics.
 - To extract spans, use `grep '"name":' <agent log file>`.
 
 ## Known Limitations / Unresolved Items

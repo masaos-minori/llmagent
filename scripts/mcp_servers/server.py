@@ -5,7 +5,9 @@ Base class for MCP (Model Context Protocol) servers.
 Provides HTTP launch logic shared by all MCP server scripts.
 
 Tool dispatch helpers live in mcp_servers/dispatch.py.
-Audit log helpers live in mcp_servers/audit.py.
+The audit client is built once here for the process and bound to the call boundary; the
+record shape and the closed vocabularies live in `audit_store`, and the MCP-side consumer is
+`mcp_servers/audit.py`.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
+from audit_store.client import AuditClient, UnavailableWriter
 from starlette.requests import Request
 
 from mcp_servers.dispatch import DispatchResult
@@ -260,6 +263,29 @@ def require_auth_token(label: str, env_var: str, token: str | None) -> str:
     return token
 
 
+def build_audit_client(service_key: str) -> AuditClient:
+    """Build the one audit client this process binds to the call boundary (REQ-001, REQ-009).
+
+    `service_key` is the server key: `server_key` has no contract field of its own, so the key is
+    carried as the `service` value the client stamps at append. The instance id is allocated once
+    here, so the same client reports the same identity for every call in the process.
+
+    Header values are not identity: `session_id`, `request_id`, and the hashed idempotency key are
+    contract fields a consumer supplies per event, while identity comes from the Writer-side peer
+    credentials (ADR-018 Decision 5, INV-03). This function is the single construction point, so no
+    server derives identity from a header.
+
+    No runtime Writer transport exists yet (SHARED-009 open), so the client is bound to the explicit
+    unavailable state and an audit-required append is refused with `AuditUnavailableError`, never
+    silently dropped (INV-04); the binding is replaced when the Writer seam closes.
+    """
+    return AuditClient(
+        UnavailableWriter(),
+        service=service_key,
+        service_instance_id=uuid.uuid4().hex,
+    )
+
+
 def extract_request_context(request: Request) -> tuple[str, str, str]:
     """Extract session_id, request_id, and idempotency_key from request headers/state.
 
@@ -305,15 +331,19 @@ def extract_execution_context(
 class MCPServer:
     """Base class for MCP servers.
 
-    Subclasses declare server_name, server_version, http_host, http_port,
+    Subclasses declare server_name, server_version, server_key, http_host, http_port,
     app_module, and mcp_tools as class attributes, and override dispatch(),
     which takes an optional execution context.
 
-    run_http() starts the HTTP server via uvicorn.
+    run_http() starts the HTTP server via uvicorn and binds the process audit client once
+    before any socket is created.
     """
 
     server_name: str  # e.g. "web-search-mcp"
     server_version: str  # e.g. "3.0.0"
+    server_key: str = (
+        ""  # e.g. "web_search"; the routing identifier the process client stamps
+    )
     http_host: str = "127.0.0.1"
     http_port: int  # e.g. 8004
     app_module: str  # uvicorn target, e.g. "WebSearchMCPServer:app"
@@ -410,7 +440,11 @@ class MCPServer:
         # fails side-effecting calls closed in dispatch.
         from shared.mcp_dedup import load_dedup_section
 
-        from mcp_servers.dispatch import configure_dedup, configure_tool_retry_policies
+        from mcp_servers.dispatch import (
+            configure_audit_client,
+            configure_dedup,
+            configure_tool_retry_policies,
+        )
         from mcp_servers.execution_context import configure_tool_preview_capabilities
 
         if own_data is not None:
@@ -437,6 +471,22 @@ class MCPServer:
             (control_table or {}).get("auth_token", "")
         )
         configure_control(control_token, dedup_cfg, self.server_name)
+
+        # Audit bootstrap (plan auditsql003 row 24, REQ-009): the process client is built once
+        # here from this server's key, which is the `service` value the client stamps at append,
+        # and bound to the call boundary. The header values are contract fields, not identity:
+        # caller identity comes from the Writer-side peer credentials (ADR-018 Decision 5,
+        # INV-03), so no per-server identity derivation remains. While SHARED-009 is open the
+        # client is bound to the explicit unavailable state, so a side-effecting call is refused
+        # at the boundary instead of writing nothing (INV-04).
+        if self.server_key:
+            configure_audit_client(build_audit_client(self.server_key))
+        else:
+            logger.warning(
+                "event=audit_client_bootstrap_missing_server_key server=%s — "
+                "audit boundary left unbound",
+                self.server_name,
+            )
 
         configure_tool_retry_policies(getattr(self, "mcp_tools", ()))
         configure_tool_preview_capabilities(getattr(self, "mcp_tools", ()))

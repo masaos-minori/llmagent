@@ -1,15 +1,19 @@
 """tests/shared/test_mcp_health_contract.py
 Strict-parse coverage for the shared `/health` body contract: full body, legacy
-body, wrong-typed field, out-of-vocabulary reason code, and unknown capability state.
+body, wrong-typed field, out-of-vocabulary reason code, unknown capability state, and
+the audit-availability field (Plan auditsql003 row 4, REQ-010).
 """
 
 from __future__ import annotations
 
 import pytest
 from shared.mcp_health_contract import (
+    AUDIT_AVAILABILITY_DEFAULT,
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
     HEALTH_DEGRADED_REASON_CODES,
+    HEALTH_FIELD_AUDIT_AVAILABILITY,
     HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_REASON_CONFIG_MISSING,
     HEALTH_SCHEMA_VERSION,
@@ -157,3 +161,30 @@ class TestClosedVocabulary:
     def test_capability_entry_must_be_a_state_or_an_object(self) -> None:
         with pytest.raises(ValueError, match="capabilities.github.api"):
             parse_health_body({"ready": True, "capabilities": {"github.api": 1}})
+
+
+class TestAuditAvailabilityField:
+    """The audit-availability field is one contract field and is never omitted (REQ-010, AC-10)."""
+
+    def test_the_recorded_field_name_is_the_single_contract_field(self) -> None:
+        assert HEALTH_FIELD_AUDIT_AVAILABILITY == "audit_availability"
+
+    def test_a_reported_state_is_carried_through_the_contract(self) -> None:
+        report = parse_health_body(
+            {"ready": True, "liveness": True, "audit_availability": "degraded"}
+        )
+        assert report.audit_availability == CAPABILITY_STATE_DEGRADED
+
+    def test_an_omitted_field_still_reports_unavailable(self) -> None:
+        """Fail-closed: the state is represented, not omitted, when the body carries no field."""
+        assert AUDIT_AVAILABILITY_DEFAULT == CAPABILITY_STATE_UNAVAILABLE
+        report = parse_health_body({"ready": True, "liveness": True})
+        assert report.audit_availability == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_wrong_typed_availability_field_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="audit_availability"):
+            parse_health_body({"ready": True, "audit_availability": True})
+
+    def test_unknown_availability_state_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="audit_availability"):
+            parse_health_body({"ready": True, "audit_availability": "broken"})

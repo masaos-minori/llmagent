@@ -15,18 +15,36 @@ file exists solely to close the coverage gap on shell_server.py's own route/disp
 
 from __future__ import annotations
 
-import json
+import dataclasses
 import uuid
+from collections.abc import Iterator
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.shell import server as shell_server
 from mcp_servers.shell.shell_models import ShellConfig
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="shell")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 class _FakeService:
@@ -147,6 +165,7 @@ class TestCallToolEndpoint:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The record's `session_id` / `request_id` must match the order documented by
         `extract_request_context` (session_id, request_id, idempotency_key).
@@ -160,8 +179,6 @@ class TestCallToolEndpoint:
         monkeypatch.setattr(
             shell_server, "_cfg", ShellConfig(command_allowlist=["echo"])
         )
-        logger = MagicMock()
-        monkeypatch.setattr(shell_server, "logger", logger)
         fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
         resp = client.post(
             "/v1/call_tool",
@@ -173,7 +190,7 @@ class TestCallToolEndpoint:
             },
         )
         assert resp.status_code == 200
-        records = [json.loads(call.args[0]) for call in logger.info.call_args_list]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
         assert records[0]["session_id"] == "sess-ctx"
         assert records[0]["request_id"] == resp.headers["x-request-id"]

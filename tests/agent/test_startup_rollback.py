@@ -41,7 +41,6 @@ def _make_rollback_startup(
 ) -> tuple[StartupOrchestrator, AsyncMock]:
     """Return (orchestrator, mock_lifecycle) for a rollback-window failure."""
     ctx = MagicMock()
-    ctx.cfg.obs.audit_log_file = "/opt/llm/logs/audit.log"
     ctx.cfg.memory.memory_embed_url = "http://localhost:6000/embedding"
     mock_lifecycle = AsyncMock()
     mock_lifecycle.shutdown_all.return_value = []  # every server confirmed stopped
@@ -223,7 +222,6 @@ class TestStartupRollback:
             "first": _http_subprocess_cfg(),
             "second": _http_subprocess_cfg(),
         }
-        ctx.cfg.obs.audit_log_file = "/opt/llm/logs/audit.log"
         ctx.cfg.memory.memory_embed_url = "http://localhost:6000/embedding"
         ctx.services_required.tools = MagicMock()
         mock_lifecycle = AsyncMock()
@@ -378,7 +376,6 @@ def _make_interrupt_startup() -> tuple[StartupOrchestrator, AsyncMock, asyncio.E
     stage-race and boundary checks in `run()` are exercised end to end.
     """
     ctx = MagicMock()
-    ctx.cfg.obs.audit_log_file = "/opt/llm/logs/audit.log"
     ctx.cfg.memory.memory_embed_url = "http://localhost:6000/embedding"
     mock_lifecycle = AsyncMock()
     mock_lifecycle.shutdown_all.return_value = []  # every server confirmed stopped

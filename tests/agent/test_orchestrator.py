@@ -6,8 +6,8 @@ Unit tests for Orchestrator: LLMTransportError handling in handle_turn() and _ru
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import inspect
-import json
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -49,6 +49,7 @@ from tests.agent.test_turn_persistence import (
     _FakeSQLiteHelper,
     _write_lock,
 )
+from tests.conftest import attach_audit
 
 
 async def _await_raising(
@@ -181,7 +182,7 @@ def _make_ctx() -> MagicMock:
         )
     )
     ctx.services_required.llm = llm_svc
-    ctx.services_required.audit_logger = None
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.memory = None
     ctx.services_required.tools = None
     return ctx
@@ -650,6 +651,9 @@ class TestExecuteStageRetryRunsTurnEntryOnce:
         )
         ctx = _make_ctx()
         _wire_entry_services(ctx)
+        # The fixture fills the contract context fields, so undo the fill for the field this test
+        # deliberately leaves empty: an empty current_turn_id is what makes the LLM half raise.
+        ctx.turn.current_turn_id = None
 
         # Classify-and-inject-mode runs during the prepared step; count invocations.
         classify_mock = AsyncMock()
@@ -1259,9 +1263,9 @@ class TestHandleTurnLLMTransportError:
         on_error.assert_called_once_with(err)
 
     @pytest.mark.asyncio
-    async def test_audit_logger_turn_end_written_on_success(self) -> None:
+    async def test_audit_client_turn_end_written_on_success(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         orch = _make_orchestrator(ctx)
 
         with patch.object(
@@ -1271,19 +1275,19 @@ class TestHandleTurnLLMTransportError:
         ):
             await orch.handle_turn("hello")
 
-        assert ctx.services_required.audit_logger.info.called
+        assert ctx.audit.events
 
     @pytest.mark.asyncio
-    async def test_audit_logger_turn_end_written_on_partial_error(self) -> None:
+    async def test_audit_client_turn_end_written_on_partial_error(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="PREMATURE_EOF", partial_text="partial")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        assert ctx.services_required.audit_logger.info.called
+        assert ctx.audit.events
 
     @pytest.mark.asyncio
     async def test_turn_end_event_has_partial_completion_true_on_partial_error(
@@ -1291,19 +1295,18 @@ class TestHandleTurnLLMTransportError:
     ) -> None:
         """turn_end audit event must have partial_completion=True when LLM transport error has partial_text."""
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="PREMATURE_EOF", partial_text="partial")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        assert ctx.services_required.audit_logger.info.called
-        event = ctx.services_required.audit_logger.info.call_args[0][0]
-        import json
-
-        event_dict = json.loads(event)
-        assert event_dict["partial_completion"] is True
+        assert ctx.audit.events
+        event_dict = dataclasses.asdict(
+            next(e for e in ctx.audit.events if e.event_type == "turn_end")
+        )
+        assert event_dict["details_json"]["partial_completion"] == "true"
 
     @pytest.mark.asyncio
     async def test_turn_end_event_has_partial_completion_false_on_non_partial_error(
@@ -1311,19 +1314,18 @@ class TestHandleTurnLLMTransportError:
     ) -> None:
         """turn_end audit event must have partial_completion=False when LLM transport error has no partial_text."""
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="HTTP_500", partial_text="")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        assert ctx.services_required.audit_logger.info.called
-        event = ctx.services_required.audit_logger.info.call_args[0][0]
-        import json
-
-        event_dict = json.loads(event)
-        assert event_dict["partial_completion"] is False
+        assert ctx.audit.events
+        event_dict = dataclasses.asdict(
+            next(e for e in ctx.audit.events if e.event_type == "turn_end")
+        )
+        assert event_dict["details_json"]["partial_completion"] == "false"
 
     @pytest.mark.asyncio
     async def test_read_timeout_with_partial_increments_stat(self) -> None:
@@ -1454,16 +1456,16 @@ class TestHandleTurnLLMTransportError:
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="PREMATURE_EOF", partial_text="partial text here")
 
-        captured: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured.append(s)
+        captured = attach_audit(ctx).events
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("test message")
 
-        turn_end_events = [json.loads(s) for s in captured if "turn_end" in s]
+        turn_end_events = [
+            dataclasses.asdict(s) for s in captured if s.event_type == "turn_end"
+        ]
         assert turn_end_events, "No turn_end event captured"
-        assert turn_end_events[0]["partial_completion"] is True
+        assert turn_end_events[0]["details_json"]["partial_completion"] == "true"
 
     @pytest.mark.asyncio
     async def test_turn_end_partial_completion_false_on_full_error(self) -> None:
@@ -1472,16 +1474,16 @@ class TestHandleTurnLLMTransportError:
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="CONNECT_ERROR", partial_text="")
 
-        captured: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured.append(s)
+        captured = attach_audit(ctx).events
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("test message")
 
-        turn_end_events = [json.loads(s) for s in captured if "turn_end" in s]
+        turn_end_events = [
+            dataclasses.asdict(s) for s in captured if s.event_type == "turn_end"
+        ]
         assert turn_end_events, "No turn_end event captured"
-        assert turn_end_events[0]["partial_completion"] is False
+        assert turn_end_events[0]["details_json"]["partial_completion"] == "false"
 
     @pytest.mark.asyncio
     async def test_fetch_messages_excludes_transport_diagnostics(self) -> None:
@@ -1510,14 +1512,12 @@ class TestTurnEndBracket:
 
     @staticmethod
     def _install_audit_capture(ctx: Any) -> list[str]:
-        captured: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured.append(s)  # noqa: E731
+        captured = attach_audit(ctx).events
         return captured
 
     @staticmethod
     def _turn_end_events(captured: list[str]) -> list[dict]:
-        return [json.loads(s) for s in captured if "turn_end" in s]
+        return [dataclasses.asdict(s) for s in captured if s.event_type == "turn_end"]
 
     @pytest.mark.asyncio
     async def test_success_emits_single_turn_end_with_turn_relative_elapsed(
@@ -1538,11 +1538,13 @@ class TestTurnEndBracket:
         events = self._turn_end_events(captured)
         assert len(events) == 1, f"expected one turn_end, got {len(events)}"
         ev = events[0]
-        assert ev["error_kind"] is None
-        assert ev["partial_completion"] is False
+        assert ev["details_json"]["error_kind"] == ""
+        assert ev["details_json"]["partial_completion"] == "false"
         assert ev["task_id"], "task_id must be set during the turn"
         assert ev["workflow_id"], "workflow_id must be set at init"
-        assert 0 <= ev["elapsed_ms"] < 5000, "elapsed_ms must be turn-relative"
+        assert 0 <= float(ev["details_json"]["elapsed_ms"]) < 5000, (
+            "elapsed_ms must be turn-relative"
+        )
         assert ctx.workflow.active is False, "workflow must be deactivated at teardown"
 
     @pytest.mark.asyncio
@@ -1559,8 +1561,8 @@ class TestTurnEndBracket:
         events = self._turn_end_events(captured)
         assert len(events) == 1
         ev = events[0]
-        assert ev["error_kind"] == "PREMATURE_EOF"
-        assert ev["partial_completion"] is True
+        assert ev["details_json"]["error_kind"] == "PREMATURE_EOF"
+        assert ev["details_json"]["partial_completion"] == "true"
         assert ctx.workflow.active is False
 
     @pytest.mark.asyncio
@@ -1582,7 +1584,7 @@ class TestTurnEndBracket:
         events = self._turn_end_events(captured)
         assert len(events) == 1
         # AC-4 (wfretry001): the turn-end audit carries the typed halt kind.
-        assert events[0]["error_kind"] == "workflow_halted"
+        assert events[0]["details_json"]["error_kind"] == "workflow_halted"
         on_error.assert_called_once()
         assert isinstance(on_error.call_args[0][0], WorkflowHaltError)
         assert ctx.workflow.active is False
@@ -1608,7 +1610,7 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["error_kind"] == "RuntimeError"
+        assert events[0]["details_json"]["error_kind"] == "RuntimeError"
         assert ctx.turn.current_turn_id is None, "turn id cleared at teardown"
         assert ctx.workflow.active is False
 
@@ -1631,7 +1633,7 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["error_kind"] == "CancelledError"
+        assert events[0]["details_json"]["error_kind"] == "CancelledError"
         assert ctx.turn.current_turn_id is None
         assert ctx.workflow.active is False
 
@@ -1653,7 +1655,7 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["error_kind"] == "RuntimeError"
+        assert events[0]["details_json"]["error_kind"] == "RuntimeError"
         assert ctx.workflow.active is False
 
     @pytest.mark.asyncio
@@ -1683,9 +1685,9 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["error_kind"] == "RuntimeError"
-        assert events[0]["partial_completion"] is False
-        assert events[0]["was_compensated"] is True
+        assert events[0]["details_json"]["error_kind"] == "RuntimeError"
+        assert events[0]["details_json"]["partial_completion"] == "false"
+        assert events[0]["details_json"]["was_compensated"] == "true"
 
     @pytest.mark.asyncio
     async def test_committed_partial_text_reports_both_signals(self) -> None:
@@ -1712,8 +1714,8 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["partial_completion"] is True
-        assert events[0]["was_compensated"] is True
+        assert events[0]["details_json"]["partial_completion"] == "true"
+        assert events[0]["details_json"]["was_compensated"] == "true"
 
     @pytest.mark.asyncio
     async def test_non_persistence_exception_without_commit_keeps_is_partial_false(
@@ -1741,7 +1743,7 @@ class TestTurnEndBracket:
 
         events = self._turn_end_events(captured)
         assert len(events) == 1
-        assert events[0]["partial_completion"] is False
+        assert events[0]["details_json"]["partial_completion"] == "false"
 
 
 # ── _handle_llm_turn: optional wait/turn callbacks ───────────────────────────
@@ -3035,9 +3037,7 @@ class TestErrorKindPropagation:
     async def test_error_kind_derived_from_reason_on_guard_fail(self) -> None:
         """When guard triggers final-answer fallback that fails, error_kind uses result.reason."""
         ctx = _make_ctx()
-        captured_events: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured_events.append(s)
+        captured_events = attach_audit(ctx).events
         orch = _make_orchestrator(ctx)
 
         tool_calls = [{"id": "c1"}]
@@ -3064,9 +3064,9 @@ class TestErrorKindPropagation:
             await orch.handle_turn("hello")
 
         assert len(captured_events) > 0
-        event_dict = json.loads(captured_events[-1])
-        assert event_dict["error_kind"] is not None
-        assert "tool_loop_guard" in event_dict["error_kind"]
+        event_dict = dataclasses.asdict(captured_events[-1])
+        assert event_dict["details_json"]["error_kind"] != ""
+        assert "tool_loop_guard" in event_dict["details_json"]["error_kind"]
 
     @pytest.mark.asyncio
     async def test_error_kind_uses_action_when_no_reason(self) -> None:
@@ -3101,9 +3101,7 @@ class TestErrorKindPropagation:
     ) -> None:
         """LLMTransportError during handle_turn must propagate error_kind to audit logger."""
         ctx = _make_ctx()
-        captured_events: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured_events.append(s)
+        captured_events = attach_audit(ctx).events
         orch = _make_orchestrator(ctx)
 
         err = _make_err(kind="CONNECT_ERROR", partial_text="")
@@ -3112,8 +3110,8 @@ class TestErrorKindPropagation:
         await orch.handle_turn("hello")
 
         assert len(captured_events) > 0
-        event_dict = json.loads(captured_events[-1])
-        assert event_dict["error_kind"].startswith("CONNECT_ERROR")
+        event_dict = dataclasses.asdict(captured_events[-1])
+        assert event_dict["details_json"]["error_kind"].startswith("CONNECT_ERROR")
 
 
 # ── Workflow load failure is fatal (ADR-001 Decision 4, ADR-004 INV-03) ───────
@@ -3696,9 +3694,7 @@ class TestTurnFailureKinds:
     async def test_timeout_audit_carries_workflow_timeout_kind(self) -> None:
         ctx = _make_ctx()
         orch = _make_orchestrator(ctx)
-        captured: list[str] = []
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.services_required.audit_logger.info = lambda s: captured.append(s)  # noqa: E731
+        captured = attach_audit(ctx).events
 
         async def _raise_timeout(task, plan_fn, execute_fn, verify_fn) -> None:
             raise WorkflowTimeoutError("stage timed out")
@@ -3707,9 +3703,9 @@ class TestTurnFailureKinds:
         adapter._workflow_engine.run = _raise_timeout
         await orch.handle_turn("hello")
 
-        events = [json.loads(s) for s in captured if "turn_end" in s]
+        events = [dataclasses.asdict(s) for s in captured if s.event_type == "turn_end"]
         assert len(events) == 1
-        assert events[0]["error_kind"] == "workflow_timeout"
+        assert events[0]["details_json"]["error_kind"] == "workflow_timeout"
 
     @pytest.mark.asyncio
     async def test_llm_failure_status_written_once_by_engine(

@@ -43,7 +43,7 @@ def _make_ctx() -> MagicMock:
     ctx.workflow.workflow_id = None
     ctx.services_required.hist_mgr = AsyncMock()
     ctx.services_required.llm = MagicMock()
-    ctx.services_required.audit_logger = None
+    ctx.services_required.audit_client = None
     ctx.services_required.memory = None
     ctx.services_required.tools = None
     return ctx

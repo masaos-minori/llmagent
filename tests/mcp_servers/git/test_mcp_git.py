@@ -5,6 +5,7 @@ Unit tests for mcp/git/service.py: GitService guards and dry_run.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
 from pathlib import PurePosixPath
 from unittest.mock import MagicMock, patch
 
@@ -13,12 +14,29 @@ import pytest
 from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
+from mcp_servers import dispatch
 from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    git server key as its `service` (Plan row 24, REQ-001). The boundary refuses a
+    side-effecting call with no client bound, so the reachability probe needs one.
+    """
+    fixture = build_audit_fixture(service="git")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 def _svc(

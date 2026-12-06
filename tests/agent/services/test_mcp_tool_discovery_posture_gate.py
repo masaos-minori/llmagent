@@ -96,8 +96,14 @@ def _gate(
     ready: bool = True,
     validated: bool = True,
     required: bool = True,
+    report_ok: bool = False,
 ) -> PostureGate:
-    """Build one gate and attach the failure class the row 18 classifier would attach."""
+    """Build one gate and attach the failure class the row 18 classifier would attach.
+
+    `report_ok` attaches the parsed report a green gate carries in production with the
+    audit-availability field read as `ok`, so the availability rule (REQ-010) is not what the
+    posture tests exercise.
+    """
     gate = PostureGate(
         server_key=server_key,
         required=required,
@@ -106,6 +112,7 @@ def _gate(
         ready=ready,
         validated=validated,
         reason_code=REASON_OK if posture_accepted else REASON_POSTURE_MISSING,
+        report=_report(ready=True, audit_availability="ok") if report_ok else None,
     )
     return replace(gate, failure_class=classify_server_failure(gate))
 
@@ -142,7 +149,7 @@ class TestPostureGateReachesTheRegistry:
     async def test_a_green_gate_keeps_the_tool(self) -> None:
         http = _http({"http://127.0.0.1:9000/v1/tools": _tools_body("mdq_query")})
         ctx = _make_ctx({"mdq": _server()}, http)
-        gates = {"mdq": _gate("mdq")}
+        gates = {"mdq": _gate("mdq", report_ok=True)}
 
         result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
 
@@ -183,7 +190,7 @@ class TestPostureGateReachesTheRegistry:
         )
         gates = {
             "git": _gate("git", validated=False),
-            "mdq": _gate("mdq"),
+            "mdq": _gate("mdq", report_ok=True),
         }
 
         result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
@@ -211,7 +218,7 @@ class TestPostureGateIsNotAvailability:
         )
         gates = {
             "git": _gate("git", posture_accepted=False, ready=False, validated=False),
-            "mdq": _gate("mdq"),
+            "mdq": _gate("mdq", report_ok=True),
         }
 
         result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
@@ -369,6 +376,7 @@ class TestRequiredCapabilityProofFromTheGateReport:
             health_schema_version=1,
             liveness=True,
             ready=False,
+            audit_availability="ok",
             capabilities={"github.operations": {"state": "ok"}},
         )
         monkeypatch.setattr(

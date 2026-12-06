@@ -98,7 +98,10 @@ invent them.
    claim.
 7. Availability is fail-closed: when the Writer cannot authenticate a caller, cannot accept a request,
    or cannot commit an event, the request is refused with a typed error and the caller treats the
-   audit-required operation as denied. Health reporting uses the closed capability-state vocabulary
+   audit-required operation as denied. An audit-required operation is a side-effecting operation as
+   `classify_operation_type` (`scripts/agent/tool_policy.py`) classifies it, so a read-only operation is
+   not audit-required: its record is best-effort, counted, and reported, never a denial (owner approval
+   of 2026-12-04). Health reporting uses the closed capability-state vocabulary
    (`ok`, `degraded`, `unavailable`) owned by the shared health contract.
 8. Refusal conditions are stated individually: a missing database file, a refused identity stamp,
    schema drift, a corrupt file, and a Writer outage each refuse rather than degrade silently.
@@ -305,6 +308,7 @@ See Implementation References for the current file/symbol list.
 - **Approval Reference**: Maintainer statement, session of 2026-12-03 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard)
 - **Current Decision Approval (2026-12-03)**: The decision set recorded above (single write owner, IPC contract, kernel-supplied caller identity, permission convention plus the enforced no-SQL API, fail-closed availability, and logging separation). Same approver and reference. Was AAL-043.
 - **Current Decision Approval (amendment, 2026-12-04)**: Registering this ADR in the ADR authority model (primary authority for the decision target `audit.writer-process-boundary`, with ADR-004 and ADR-008 as limited supplemental authorities and Reference edges to ADR-004, ADR-008 and ADR-016), together with the matching front matter `related` entries and the Related ADRs update, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. The decisions recorded above do not change.
+- **Current Decision Approval (amendment, 2026-12-04, option C)**: Defining an audit-required operation as a side-effecting operation, so a read-only operation is not audit-required and its record is best-effort, counted, and reported rather than a denial, is approved by the owner. Approval Reference: Maintainer statement, session of 2026-12-04 (Plan `auditsql003`). Decision 7 carries the definition.
 
 ## Related ADRs
 

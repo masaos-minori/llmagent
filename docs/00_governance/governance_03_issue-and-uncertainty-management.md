@@ -370,9 +370,17 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Section:** Audit Boundary And Query Delegation
 - **Line Number:** 231
 - **Question:** Which source becomes the canonical audit query interface once audit data moves from the JSON-lines audit log to `audit.sqlite` (approved 2026-12-03).
-- **Evidence:** `scripts/agent/factory.py` (`_build_audit_logger()`) still writes JSON-lines records to the file named by `audit_log_file`; `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` states the `audit.sqlite` domain is describable only once approved; no `audit.sqlite` code path exists, and the open audit issues `auditsql001`/`auditsql005` are unresolved. The permission convention and fail-closed availability decisions are recorded in ADR-018.
-- **Impact:** Until resolved, the health document delegates audit query guidance to `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface; a reader could otherwise treat a not-yet-implemented store as current behavior.
-- **Required Action:** Decide the audit query interface, then re-run `rg -n 'audit\.log' docs/` after the audit issues close and point the delegated reference at the approved schema.
+- **Evidence:** Every consumer appends through the audit client (`scripts/audit_store/client.py`,
+  `AuditClient`) and no consumer writes an audit file; the Audit Writer process is approved and not
+  implemented (`SHARED-009` above). `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
+  states the `audit.sqlite` domain is describable only once approved; the query interface has no code
+  path, and the open audit issues `auditsql001`/`auditsql005` are unresolved. The permission convention
+  and fail-closed availability decisions are recorded in ADR-018.
+- **Impact:** Until resolved, the health document delegates audit query guidance to the reading doc
+  `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface;
+  a reader could otherwise treat a not-yet-implemented store as current behavior.
+- **Required Action:** Decide the audit query interface, then point the delegated reference in the
+  reading doc at the approved schema after the audit issues close.
 - **Status:** open
 - **Assigned To:** maintainer
 - **Last Reviewed:** 2026-12-03

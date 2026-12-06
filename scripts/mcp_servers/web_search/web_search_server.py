@@ -13,6 +13,8 @@ import time
 from typing import Any, cast
 from urllib.parse import urlsplit
 
+from audit_store.client import AuditUnavailableError
+from audit_store.events import ERROR_CODES
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
@@ -22,8 +24,14 @@ from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 
-from mcp_servers.audit import AuditEmission, hash_query_value, redact_url
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response
+from mcp_servers.audit import (
+    INVALID_URL,
+    AuditEmission,
+    count_and_report,
+    hash_query_value,
+    redact_url,
+)
+from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, audit_client
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
@@ -184,9 +192,14 @@ def _classify_dispatch_error(output: str, error_type: str | None) -> str:
     Prefer the structured ``error_type`` from DispatchResult; fall back to
     string-prefix matching for backward compatibility with callers that do not
     provide an error_type.
+
+    Every value this returns is a member of the shared `ERROR_CODES` registry
+    (`scripts/audit_store/events.py`), the closed vocabulary the audit record carries as
+    `error_code` (REQ-006). The classification is a lookup against that registry, so this
+    module no longer owns a copy of the set.
     """
     if error_type is not None:
-        return error_type
+        return error_type if error_type in ERROR_CODES else "unexpected_error"
     if output.startswith("Validation error: "):
         return "validation_error"
     if output.startswith("Unknown tool: "):
@@ -228,28 +241,42 @@ def _audit_host(url: str) -> str:
         return "-"
 
 
-def _build_audit_target_and_detail(
+def _build_audit_target_and_details(
     name: str, args: dict[str, Any], latency_ms: float
-) -> tuple[str, str]:
-    """Build the audit-log `target` and `detail` string for one tool call.
+) -> tuple[str, dict[str, str]]:
+    """Build the audit record's `target_id` and its `details_json` entries for one tool call.
 
     No raw query or URL is ever recorded. `search_web` reports a normalized query
-    hash as the target and the query length in the detail; `browser_fetch` reports a
-    redacted URL (scheme, host, redacted path) as the target and the normalized host
-    in the detail; any other tool name reports `-` and the latency only.
+    hash as the target and the query length as a detail entry; `browser_fetch` reports the hash of
+    a redacted URL (scheme, host, redacted path) as the target and the normalized host as a
+    detail entry; any other tool name reports `-` as the target and the latency entry only.
+    A redacted URL is still URL-shaped, so it enters the contract as a hash (REQ-009). The
+    `detail` key=value string is retired: each pair is one allow-listed `details_json`
+    entry (REQ-003, REQ-009).
     """
     if name == "search_web":
         query = str(args.get("query", ""))
-        detail = (
-            f"max_results={args.get('max_results', '')} "
-            f"latency_ms={latency_ms:.0f} "
-            f"query_len={len(query)}"
-        )
-        return f"sha256:{hash_query_value(query)}", detail
+        details = {
+            "max_results": str(args.get("max_results", "")),
+            "latency_ms": f"{latency_ms:.0f}",
+            "query_len": str(len(query)),
+        }
+        return f"sha256:{hash_query_value(query)}", details
     if name == "browser_fetch":
         url = str(args.get("url", ""))
-        return redact_url(url), f"latency_ms={latency_ms:.0f} host={_audit_host(url)}"
-    return "-", f"latency_ms={latency_ms:.0f}"
+        redacted = redact_url(url)
+        # A redacted URL is still URL-shaped, so the contract takes it as a hash (REQ-009); the
+        # unparseable-URL sentinel is not URL-shaped and stays as itself.
+        target = (
+            redacted
+            if redacted == INVALID_URL
+            else f"sha256:{hash_query_value(redacted)}"
+        )
+        return target, {
+            "latency_ms": f"{latency_ms:.0f}",
+            "host": _audit_host(url),
+        }
+    return "-", {"latency_ms": f"{latency_ms:.0f}"}
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -287,14 +314,21 @@ async def _on_request_validation_error(
     callers reach this handler. Other routes keep the default response unaudited.
     """
     if request.url.path == "/v1/call_tool":
-        session_id, request_id = extract_request_context(request)[:2]
-        AuditEmission(
-            logger,
+        session_id, request_id, idempotency_key = extract_request_context(request)
+        emission = AuditEmission(
+            audit_client(),
             session_id=session_id,
             request_id=request_id,
             action="-",
-            server_key=WEB_SEARCH_SERVER_KEY,
-        ).emit(target="-", outcome="rejected", error_type="validation_error")
+            idempotency_key=idempotency_key,
+        )
+        try:
+            emission.emit(target="-", outcome="rejected", error_code="validation_error")
+        except AuditUnavailableError as refused:
+            # The entry file reports the refusal through the shared report path; it does not
+            # decide the failure state locally (Plan row 32). The handler still answers as the
+            # framework does, so the bound `exc` must stay the validation error it was given.
+            count_and_report(str(refused), "-")
     return await request_validation_exception_handler(request, exc)
 
 
@@ -311,17 +345,17 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     would double-count every query). Every outcome, including a disabled tool,
     is audited exactly once through one `AuditEmission` emitted from `finally`.
     """
-    session_id, request_id = extract_request_context(request)[:2]
+    session_id, request_id, idempotency_key = extract_request_context(request)
     emission = AuditEmission(
-        logger,
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        server_key=WEB_SEARCH_SERVER_KEY,
+        idempotency_key=idempotency_key,
     )
     t0 = time.perf_counter()
     outcome = "ok"
-    error_type = ""
+    error_code = ""
     latency_ms = 0.0
     try:
         enabled, reason = _web_search_tool_availability(_cfg, req.name)
@@ -329,7 +363,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             # Rejected before the service is reached, so it never touches
             # health or metrics.
             outcome = "rejected"
-            error_type = "tool_disabled"
+            error_code = "tool_disabled"
             latency_ms = (time.perf_counter() - t0) * 1000
             return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
         exec_ctx = extract_execution_context(request, req.name, req.args)
@@ -337,18 +371,18 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         outcome = r.outcome
         latency_ms = (time.perf_counter() - t0) * 1000
         if outcome == "error":
-            error_type = _classify_dispatch_error(r.output, r.error_type)
+            error_code = _classify_dispatch_error(r.output, r.error_type)
         return _to_call_tool_response(r)
     except ExecutionContextError as e:
         # A malformed context (e.g. a non-boolean `dry_run`) is a validation
         # error: it is refused before dispatch, so no durable state is created.
         outcome = "error"
-        error_type = "validation_error"
+        error_code = "validation_error"
         latency_ms = (time.perf_counter() - t0) * 1000
         return CallToolResponse(result=f"Validation error: {e}", is_error=True)
     except WebSearchUpstreamError as e:
         outcome = "error"
-        error_type = _classify_upstream_error(e)
+        error_code = _classify_upstream_error(e)
         latency_ms = (time.perf_counter() - t0) * 1000
         raise
     except BrowserAuthorizationError:
@@ -360,19 +394,27 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         # "Validation error: " prefix match instead, same as search_web's
         # own ValueError handling).
         outcome = "error"
-        error_type = "authorization_error"
+        error_code = "authorization_error"
         latency_ms = (time.perf_counter() - t0) * 1000
         raise
     except Exception:
         outcome = "error"
-        error_type = "unexpected_error"
+        error_code = "unexpected_error"
         latency_ms = (time.perf_counter() - t0) * 1000
         raise
     finally:
-        target, detail = _build_audit_target_and_detail(req.name, req.args, latency_ms)
-        emission.emit(
-            target=target, outcome=outcome, error_type=error_type, detail=detail
+        target, details = _build_audit_target_and_details(
+            req.name, req.args, latency_ms
         )
+        try:
+            emission.emit(
+                target=target, outcome=outcome, error_code=error_code, details=details
+            )
+        except AuditUnavailableError as exc:
+            # The refusal is reported here rather than raised over whatever the handler is
+            # already returning or propagating (the approved exception path for an entry file
+            # that emits from `finally`).
+            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -383,6 +425,8 @@ class WebSearchMCPServer(MCPServer):
 
     server_name = "web-search-mcp"
     server_version = "4.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = WEB_SEARCH_SERVER_KEY
     http_port = 8004
     own_config_file = "web_search_mcp_server.toml"
     app_module = "mcp_servers.web_search.web_search_server:app"

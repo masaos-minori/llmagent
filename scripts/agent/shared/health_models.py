@@ -10,7 +10,11 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import cast
 
-from shared.mcp_health_contract import parse_health_body
+from shared.mcp_health_contract import (
+    AUDIT_AVAILABILITY_DEFAULT,
+    CapabilityStateName,
+    parse_health_body,
+)
 
 
 @dataclass(frozen=True)
@@ -162,6 +166,11 @@ class HealthInterpretation:
     restart_recommended: bool
     operator_action_required: bool
     parse_failure_reason: str | None = None
+    # The audit-availability value read through the contract, the single source (REQ-010).
+    # A body that carries no field, and a body that fails to parse, both read as the
+    # fail-closed default, `unavailable`; readiness itself is decided in
+    # `scripts/agent/services/mcp_tool_discovery.py` (Plan row 6), not here.
+    audit_availability: CapabilityStateName = AUDIT_AVAILABILITY_DEFAULT
 
 
 def _dependency_entries(raw: object) -> list[dict[str, object] | str]:
@@ -189,10 +198,11 @@ def interpret_health_body(body: dict[str, object]) -> HealthInterpretation:
     """Interpret a raw /health JSON body into structured fields.
 
     The contract-guaranteed fields are read through `shared.mcp_health_contract.parse_health_body()`,
-    the single strict-parse path. `status`, `dependencies`, `details`, `restart_recommended` and
+    the single strict-parse path, including the audit-availability field, so availability is not
+    derived from any other source. `status`, `dependencies`, `details`, `restart_recommended` and
     `operator_action_required` are display fields the contract does not define, so they are read from
     the raw body. A contract violation keeps the existing unknown-status fallback and reports the field
-    the parser named as `parse_failure_reason`.
+    the parser named as `parse_failure_reason`, with availability reported as `unavailable`.
     """
     if not body:
         return HealthInterpretation(
@@ -202,6 +212,7 @@ def interpret_health_body(body: dict[str, object]) -> HealthInterpretation:
             details_summary=[],
             restart_recommended=False,
             operator_action_required=False,
+            audit_availability=AUDIT_AVAILABILITY_DEFAULT,
         )
 
     try:
@@ -221,6 +232,7 @@ def interpret_health_body(body: dict[str, object]) -> HealthInterpretation:
             restart_recommended=False,
             operator_action_required=False,
             parse_failure_reason=str(exc),
+            audit_availability=AUDIT_AVAILABILITY_DEFAULT,
         )
 
     dep_summaries = summarize_dependencies(deps_raw)
@@ -233,6 +245,7 @@ def interpret_health_body(body: dict[str, object]) -> HealthInterpretation:
         details_summary=detail_summaries,
         restart_recommended=restart_rec,
         operator_action_required=op_action,
+        audit_availability=report.audit_availability,
     )
 
 

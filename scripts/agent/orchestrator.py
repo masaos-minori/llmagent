@@ -26,6 +26,7 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from audit_store.client import AuditUnavailableError
 from shared.logger import Logger
 
 from agent.audit_event_emitter import AuditEventEmitter, format_session_id
@@ -226,6 +227,13 @@ class Orchestrator:
                     had_partial_text,
                     was_compensated,
                 )
+            except AuditUnavailableError as exc:
+                # REQ-011, AC-11: the audit failure is reported, never swallowed. It is not
+                # re-raised here because the turn's own exception is what the caller must see;
+                # the caller-visible report is the warning route the orchestrator already has.
+                logger.warning("turn_end audit refused: %s", exc)
+                if self._on_error is not None:
+                    self._on_error(exc)
             finally:
                 self._workflow_adapter.deactivate_workflow(self._ctx)
 

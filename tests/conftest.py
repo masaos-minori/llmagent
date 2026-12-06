@@ -26,7 +26,9 @@ import sys
 import tempfile
 from collections.abc import Callable, Generator, Mapping
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, NamedTuple
+from unittest.mock import Mock
 
 import pytest
 
@@ -530,3 +532,133 @@ def _reset_config_loader_state() -> Generator[None]:
         ConfigLoader._reset_for_testing()
     except ImportError:
         pass
+
+
+# ── Shared audit-client fixture (Plan auditsql003 row 1) ─────────────────────────
+# SHARED-009 records that the Audit Writer and audit.sqlite are not implemented, so the
+# audit tests assert against this stand-in writer, not a real store. It is the single
+# fixture for the whole suite: no unit test builds its own fake sink. Memory only, no
+# file write, and no SQL reaches it.
+
+
+class _StandInAuditWriter:
+    """Stand-in audit Writer for the shared fixture, reached only through the client seam."""
+
+    def __init__(self, caller_identity: str = "allow-listed-caller") -> None:
+        self.events: list[Any] = []
+        self._available = True
+        self._caller_identity = caller_identity
+        self._append_error: BaseException | None = None
+
+    def append(self, event: Any) -> str:
+        if self._append_error is not None:
+            raise self._append_error
+        if not self._available:
+            raise AssertionError("the stand-in writer cannot be reached")
+        self.events.append(event)
+        return hashlib.sha256(repr(event).encode("utf-8")).hexdigest()
+
+    def is_available(self) -> bool:
+        return self._available
+
+    def caller_identity(self) -> str:
+        return self._caller_identity
+
+    def set_unavailable(self, available: bool = False) -> None:
+        """Put the stand-in in the unavailable state the client must report (AC-2)."""
+        self._available = available
+
+    def set_append_error(self, error: BaseException) -> None:
+        """Make every append fail with `error`, the failure state a consumer must report."""
+        self._append_error = error
+
+    def set_caller_identity(self, identity: str) -> None:
+        """Change the peer identity, as a different connection presents it (INV-03)."""
+        self._caller_identity = identity
+
+
+class AuditClientFixture(NamedTuple):
+    """The shared audit-client fixture: the stand-in client and the events it recorded."""
+
+    client: Any
+    events: list[Any]
+    writer: _StandInAuditWriter
+
+
+def build_audit_fixture(
+    caller_identity: str = "allow-listed-caller",
+    service: str = "agent",
+    service_instance_id: str = "instance-a",
+) -> AuditClientFixture:
+    """Build one stand-in fixture instance (Plan row 1); the fixture below is its pytest seam.
+
+    `service` is the identity the client stamps on every event it appends, so a consumer that is
+    not the Agent passes its own service name; the default is the Agent's.
+    """
+    from audit_store import client as audit_client
+
+    writer = _StandInAuditWriter(caller_identity)
+    client = audit_client.AuditClient(
+        writer, service=service, service_instance_id=service_instance_id
+    )
+    return AuditClientFixture(client=client, events=writer.events, writer=writer)
+
+
+CONTEXT_FIELD_DEFAULTS: dict[str, dict[str, str]] = {
+    "session": {"session_id": "test-session-id"},
+    "turn": {"current_turn_id": "test-turn-id"},
+    "workflow": {"workflow_id": "test-workflow-id", "current_task_id": "test-task-id"},
+}
+
+
+def _fill_contract_context_fields(ctx: Any) -> None:
+    """Give a mock context the contract context fields `build_event()` reads.
+
+    A test that already names a value keeps it: only an unset attribute, or the auto-created child
+    of a mock namespace, is filled, so an assertion that reads a test-specific value of any type
+    still sees that value. A string-only check would overwrite a test that names an int session id.
+    """
+    for namespace, attributes in CONTEXT_FIELD_DEFAULTS.items():
+        holder = getattr(ctx, namespace, None)
+        if holder is None:
+            holder = SimpleNamespace()
+            setattr(ctx, namespace, holder)
+        for name, value in attributes.items():
+            current = getattr(holder, name, None)
+            if current is not None and not isinstance(current, Mock):
+                continue
+            setattr(holder, name, value)
+
+
+def attach_audit(
+    ctx: Any, fixture: AuditClientFixture | None = None
+) -> AuditClientFixture:
+    """Bind a fixture to a mock context: the service slot gets the client, `ctx.audit` the fixture.
+
+    `ctx.audit` is where a test reads the events the client recorded, so a test that builds its
+    own context still reaches the single shared sink rather than a private one. A context built as
+    a plain namespace gets the slot it is missing, the same way the contract fields below are given.
+    """
+    fixture = fixture or build_audit_fixture()
+    slot = getattr(ctx, "services_required", None)
+    if slot is None:
+        slot = SimpleNamespace()
+        setattr(ctx, "services_required", slot)
+    slot.audit_client = fixture.client
+    ctx.audit = fixture
+    _fill_contract_context_fields(ctx)
+    return fixture
+
+
+@pytest.fixture
+def audit_client_fixture() -> Callable[..., AuditClientFixture]:
+    """Return the factory that builds the shared audit-client fixture (Plan row 1).
+
+    The factory is the assertion target of `tests/audit_store/test_client.py` and of the
+    Phase 7 test rows, so its name and shape are the names those rows use.
+    """
+
+    def build(caller_identity: str = "allow-listed-caller") -> AuditClientFixture:
+        return build_audit_fixture(caller_identity)
+
+    return build

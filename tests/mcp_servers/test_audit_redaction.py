@@ -6,11 +6,10 @@ exactly-once guard, the query hash helper, and the URL redaction helper.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
-from unittest.mock import patch
 
 import mcp_servers.audit as audit_module
-import orjson
 import pytest
 from mcp_servers.audit import (
     AuditEmission,
@@ -19,74 +18,71 @@ from mcp_servers.audit import (
     redact_url,
 )
 
-
-class _Sink:
-    """Logger stub that records each info() message."""
-
-    def __init__(self) -> None:
-        self.messages: list[str] = []
-
-    def info(self, message: str, *args: object, **kwargs: object) -> None:
-        self.messages.append(message)
-
-    def records(self) -> list[dict[str, object]]:
-        return [orjson.loads(m) for m in self.messages]
+from tests.conftest import AuditClientFixture, build_audit_fixture
 
 
-def _emission(sink: _Sink) -> AuditEmission:
+@pytest.fixture
+def audit() -> AuditClientFixture:
+    """The shared client fixture bound to this file's server key."""
+    return build_audit_fixture(service="web_search")
+
+
+def _emission(fixture: AuditClientFixture) -> AuditEmission:
+    """Build the guard on the fixture's client; the fixture's service is the retired server key."""
     return AuditEmission(
-        sink,
+        fixture.client,
         session_id="s-1",
         request_id="r-1",
         action="browser_fetch",
-        server_key="web_search",
     )
 
 
 class TestAuditEmission:
-    def test_the_first_emit_writes_one_record_with_the_identifiers(self) -> None:
-        sink = _Sink()
-        emission = _emission(sink)
+    def test_the_first_emit_writes_one_record_with_the_identifiers(
+        self, audit: AuditClientFixture
+    ) -> None:
+        emission = _emission(audit)
 
-        wrote = emission.emit(
-            target="t", outcome="ok", error_type="", detail="latency_ms=1"
-        )
+        wrote = emission.emit(target="t", outcome="ok", details={"latency_ms": 1})
 
         assert wrote is True
         assert emission.emitted is True
-        (record,) = sink.records()
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        record = records[0]
         assert record["session_id"] == "s-1"
         assert record["request_id"] == "r-1"
-        assert record["tool"] == "browser_fetch"
-        assert record["server_key"] == "web_search"
-        assert record["target"] == "t"
+        assert record["tool_name"] == "browser_fetch"
+        assert record["service"] == "web_search"
+        assert record["target_id"] == "t"
         assert record["outcome"] == "ok"
-        assert record["detail"] == "latency_ms=1"
+        assert record["details_json"]["latency_ms"] == "1"
 
     def test_a_second_emit_writes_nothing_and_warns(
-        self, caplog: pytest.LogCaptureFixture
+        self, caplog: pytest.LogCaptureFixture, audit: AuditClientFixture
     ) -> None:
-        sink = _Sink()
-        emission = _emission(sink)
+        emission = _emission(audit)
         emission.emit(target="a", outcome="ok")
 
         with caplog.at_level(logging.WARNING, logger=audit_module.__name__):
-            wrote = emission.emit(target="b", outcome="error", error_type="x")
+            wrote = emission.emit(target="b", outcome="error", error_code="timeout")
 
         assert wrote is False
-        assert len(sink.messages) == 1
-        assert sink.records()[0]["target"] == "a"
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        assert records[0]["target_id"] == "a"
         assert any("second audit emission" in r.message for r in caplog.records)
 
-    def test_a_new_emission_object_is_independent(self) -> None:
-        sink = _Sink()
-        _emission(sink).emit(target="a", outcome="ok")
-        _emission(sink).emit(target="b", outcome="ok")
+    def test_a_new_emission_object_is_independent(
+        self, audit: AuditClientFixture
+    ) -> None:
+        _emission(audit).emit(target="a", outcome="ok")
+        _emission(audit).emit(target="b", outcome="ok")
 
-        assert len(sink.messages) == 2
+        assert len(audit.events) == 2
 
-    def test_not_emitted_before_the_first_emit(self) -> None:
-        assert _emission(_Sink()).emitted is False
+    def test_not_emitted_before_the_first_emit(self, audit: AuditClientFixture) -> None:
+        assert _emission(audit).emitted is False
 
 
 class TestHashQueryValue:
@@ -220,11 +216,12 @@ class TestPathIdentifier:
         out = path_identifier("/opt/llm/docs/report.md", ["/opt/llm/docs/team"])
         assert out == hash_query_value("/opt/llm/docs/report.md")
 
-    def test_the_helper_writes_nothing_to_the_logger(self) -> None:
-        sink = _Sink()
-        with patch.object(audit_module, "_logger", sink):
+    def test_the_helper_writes_nothing_to_the_logger(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with caplog.at_level(logging.WARNING, logger=audit_module.__name__):
             path_identifier("/etc/passwd", ["/opt/llm/docs"])
-        assert sink.messages == []
+        assert caplog.records == []
 
 
 def test_the_module_docstring_has_no_plaintext_query_preview_example() -> None:

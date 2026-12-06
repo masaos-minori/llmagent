@@ -13,6 +13,7 @@ proves the wire path that boundary now enforces.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import sqlite3
@@ -26,6 +27,7 @@ from fastapi.testclient import TestClient
 from mcp_servers import dispatch as dispatch_mod
 from shared.mcp_dedup import DedupStore, DedupStoreConfig
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.file.test_file_schema_consistency import (
     FAMILIES,
@@ -523,3 +525,54 @@ class TestRejectedCallOrdering:
         rows = self._ledger_rows(store["db_path"])
         assert len(rows) == 1
         assert rows[0][1] == validated_hash
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The boundary refuses a side-effecting
+    call with no client bound, so the wire tests need one.
+    """
+    fixture = build_audit_fixture(service="file")
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch_mod.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
+
+
+class TestAuditFailureIsReported:
+    """Plan row 35: the file-write wrapper no longer hides a refused append.
+
+    A refused append writes no record, so the shared counter and the report line are the only
+    evidence the call had. The wrapper is called directly so the delta is exactly this reporter's
+    contribution; the wire path adds the service's own reporter on top.
+    """
+
+    def test_refused_append_is_counted_and_reported(
+        self, audit: AuditClientFixture, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        from mcp_servers import audit as audit_module
+        from mcp_servers.audit import AuditUnavailableError
+        from mcp_servers.file import write_server
+
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
+        before = audit_module.audit_failure_count()
+
+        write_server._audit_log_safe(
+            session_id="row-35-session",
+            request_id="row-35-request",
+            action="write_file",
+            target="/tmp/allowed/a.txt",
+            outcome="ok",
+        )
+
+        assert not audit.events
+        assert audit_module.audit_failure_count() == before + 1
+        assert "audit failure counted" in caplog.text

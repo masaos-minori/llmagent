@@ -33,10 +33,26 @@ from mcp_servers.mdq.mdq_models import (
 from mcp_servers.mdq.mdq_service import MdqService
 from shared.mcp_dedup import DedupStore, DedupStoreConfig
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.mdq._startup import make_startup
 
 pytestmark = pytest.mark.contract
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). A side-effecting preview call is not
+    refused at the boundary while the fixture is bound.
+    """
+    fixture = build_audit_fixture(service="mdq")
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch_mod.configure_audit_client(previous)
 
 
 @pytest.fixture()

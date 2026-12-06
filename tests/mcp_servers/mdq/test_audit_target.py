@@ -176,3 +176,31 @@ class TestUnknownToolName:
 
     def test_empty_tool_name_returns_empty_string(self) -> None:
         assert extract_audit_target("", {}, [ROOT]) == ""
+
+
+@pytest.mark.contract
+class TestErrorCodeVocabulary:
+    """Plan row 27: the MDQ error-code sets are members of the shared registry.
+
+    A record built with a target from this builder reaches the store through the closed
+    vocabulary, so a mapping code outside `ERROR_CODES` would be rejected by the contract
+    rather than persisted (REQ-006). Verified against the source on 2026-12-05.
+    """
+
+    def test_mdq_codes_are_inside_the_shared_registry(self) -> None:
+        from audit_store.events import ERROR_CODES
+        from mcp_servers.mdq import mdq_error_codes as codes
+
+        for name in (
+            "MDQ_DOMAIN_ERROR_CODES",
+            "UNEXPECTED_ERROR",
+            "TOOL_DISABLED",
+            "TIMEOUT",
+        ):
+            value = getattr(codes, name)
+            members = value if isinstance(value, frozenset) else {value}
+            assert members <= ERROR_CODES, name
+
+        for mapping in (codes.CAUSE_ERROR_CODES, codes.EXCEPTION_ERROR_CODES):
+            for code in mapping.values():
+                assert code in ERROR_CODES, code

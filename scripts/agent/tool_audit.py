@@ -1,25 +1,42 @@
 """scripts/agent/tool_audit.py
 
-Structured audit-log writers for tool approval and execution events.
+Structured audit writers for tool approval and execution events.
 
-Isolated here to keep audit concerns separate from execution logic.
+Isolated here to keep audit concerns separate from execution logic. No record shape is
+defined in this module: each writer supplies the event-specific fields of the contract
+shape from `audit_store.events` (REQ-005) and appends through the client resolved from the
+service slot (Plan row 8). The builder and the value mapping below are the single place an
+Agent emitter gets its event from, so the other Agent emitters use them too.
+
+Failure behavior (REQ-002, AC-2, ADR-018 INV-04): a writer never skips. A skipped emission
+is indistinguishable from success, so the unavailable state is raised as the typed
+`AuditUnavailableError`. The one approved exception (owner decision of 2026-12-04, option C)
+is the READ `tool_exec` path: a READ tool is not an audit-required operation, so a failure
+there is counted and reported, never a denial.
 """
 
 from __future__ import annotations
 
-import dataclasses
+import hashlib
 import logging
 import time
+import uuid
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal
 
+from audit_store.client import AuditUnavailableError
+from audit_store.events import (
+    AuditEvent,
+    carry_value,
+)
+from audit_store.events import (
+    detail_value as contract_detail_value,
+)
 from shared.execution_snapshot import build_execution_snapshot, snapshot_json
 from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
 
-from agent.shared.models import ToolApprovalEvent, ToolExecEvent
 from agent.tool_enums import ApprovalDecisionType, OperationType, RiskLevel
-from agent.tool_exceptions import AuditUnavailableError
 from agent.tool_policy import classify_operation_type
 from agent.tool_result_formatter import mask_args
 
@@ -32,7 +49,7 @@ AUDIT_ARGS_PREVIEW_MAX_CHARS = 1500
 
 _ERROR_TYPE_DENIED = "denied"
 
-# Operation types whose tool_exec audit record is mandatory (mcpdl001 REQ-007):
+# Operation types whose tool_exec record is mandatory (mcpdl001 REQ-007):
 # mirrors the ALL_SIDE_EFFECTING_TOOLS classification in agent.tool_policy.
 _MANDATORY_AUDIT_OP_TYPES: frozenset[OperationType] = frozenset(
     {
@@ -43,16 +60,184 @@ _MANDATORY_AUDIT_OP_TYPES: frozenset[OperationType] = frozenset(
     }
 )
 
+# Approval decision to contract outcome (owner decision of 2026-12-04): `decision` stays as
+# an allow-listed detail key, and the closed vocabulary carries the same meaning in
+# `outcome`. `dry_run` is allowed: the gate allowed the call and did not run it, and the
+# contract requires a vocabulary member, so an empty outcome is not available.
+_DECISION_OUTCOMES: dict[str, str] = {
+    ApprovalDecisionType.AUTO: "allowed",
+    ApprovalDecisionType.APPROVED: "allowed",
+    ApprovalDecisionType.DRY_RUN: "allowed",
+    ApprovalDecisionType.DENIED: "rejected",
+    ApprovalDecisionType.PLAN_BLOCKED: "rejected",
+}
 
-def _bounded_preview(masked: dict) -> dict:
-    """Bound the serialized args preview; oversized payloads become an envelope."""
+# The approval path also passes denial reasons as free-text decisions
+# (`denied_gitops_push_blocked`, `denied_dry_run_error`, `denied_preview_failed`, and the
+# policy preflight's `audit_decision`). The closed vocabulary carries them as `rejected`;
+# the reason text stays in the `decision` detail key.
+_DENIED_DECISION_PREFIX = "denied"
+
+# Counted failures on the approved best-effort path (option C): the count is the reconciliation
+# point with the counted-failure policy recorded for the MCP writers, and the warning is the
+# report. The Agent runs one loop, so no lock is needed around the count.
+_audit_failure_count = 0
+
+
+def audit_failure_count() -> int:
+    """Number of counted audit failures on the best-effort path."""
+    return _audit_failure_count
+
+
+def count_and_report(reason: str, tool: str, writer: str = "") -> None:
+    """Count a best-effort failure and report it, so a skip is never read as success (option C).
+
+    One report line per failure: the count is the reconciliation point with the counted-failure
+    sources on the MCP side, and this warning is the report. The line names the writer and the
+    tool only, never argument values.
+    """
+    global _audit_failure_count
+    _audit_failure_count += 1
+    if writer:
+        logger.warning(
+            "audit failure counted: %s (writer=%s, tool=%s)", reason, writer, tool
+        )
+    else:
+        logger.warning("audit failure counted: %s (tool=%s)", reason, tool)
+
+
+def decision_outcome(decision: ApprovalDecisionType | str) -> str:
+    """The contract outcome for an approval decision, in the closed vocabulary."""
+    value = str(decision)
+    if value in _DECISION_OUTCOMES:
+        return _DECISION_OUTCOMES[value]
+    if value.startswith(_DENIED_DECISION_PREFIX):
+        return "rejected"
+    return "allowed"
+
+
+def detail_value(value: object) -> str:
+    """A details_json value as a string; a boolean keeps the JSON-literal spelling.
+
+    `details_json` is `dict[str, str]`, so a structured value is carried as canonical JSON and
+    an absent value as the empty string. A path-like or URL-like string value enters as sha256
+    hex, so the contract's REQ-009 reject cannot fire on an emitter-supplied value. The
+    normalization itself is the contract's, so no emitter has its own copy (Plan row 22).
+    """
+    return contract_detail_value(value)
+
+
+def preview_fields(masked: Mapping[str, object]) -> dict[str, str]:
+    """The contract preview fields: original length, content hash, truncation flag.
+
+    The preview content itself does not travel; the masked content is what the hash covers, so
+    redaction stays intact.
+    """
     serialized = _json_dumps(masked)
-    if len(serialized) <= AUDIT_ARGS_PREVIEW_MAX_CHARS:
-        return masked
     return {
-        "preview": serialized[:AUDIT_ARGS_PREVIEW_MAX_CHARS],
-        "truncated": True,
+        "args_preview_length": str(len(serialized)),
+        "args_preview_hash": hashlib.sha256(serialized.encode("utf-8")).hexdigest(),
+        "args_preview_truncated": detail_value(
+            len(serialized) > AUDIT_ARGS_PREVIEW_MAX_CHARS
+        ),
     }
+
+
+def scope_value(scope: Mapping[str, str]) -> str:
+    """`resource_scope` as one string value: canonical JSON of the scope mapping (owner decision)."""
+    return _json_dumps({key: carry_value(value) for key, value in scope.items()})
+
+
+def context_fields(ctx: AgentContext) -> dict[str, str]:
+    """The context fields every Agent event carries; `task_id` is the workflow task."""
+    return {
+        "session_id": str(ctx.session.session_id) if ctx.session.session_id else "",
+        "turn_id": ctx.turn.current_turn_id or "",
+        "workflow_id": ctx.workflow.workflow_id or "",
+        "task_id": ctx.workflow.current_task_id or "",
+    }
+
+
+def build_event(
+    ctx: AgentContext,
+    event_type: str,
+    outcome: str,
+    details: Mapping[str, object],
+    *,
+    tool_name: str = "",
+    error_code: str = "",
+    request_id: str = "",
+    idempotency_key: str = "",
+    args: Mapping[str, object] | None = None,
+    write_outcome: WriteOutcome | Literal[""] = "",
+    source: str = "agent",
+    context: Mapping[str, str] | None = None,
+) -> AuditEvent:
+    """Build the contract event from the fields this writer owns; the client stamps identity.
+
+    The context fields come from the service state, and a caller-supplied override (a caller
+    that names the session, workflow, or task the record belongs to) replaces the context
+    value for that field only.
+    """
+    fields = dict(context_fields(ctx))
+    fields.update({key: value for key, value in (context or {}).items() if value})
+    return AuditEvent(
+        event_id=str(uuid.uuid4()),
+        event_type=event_type,
+        occurred_at=time.time(),
+        source=source,
+        tool_name=tool_name,
+        outcome=outcome,
+        error_code=error_code,
+        write_outcome=write_outcome,
+        request_id=request_id,
+        idempotency_key_hash=(
+            hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+            if idempotency_key
+            else ""
+        ),
+        args_hash=(
+            hashlib.sha256(_json_dumps(args).encode("utf-8")).hexdigest()
+            if args is not None
+            else ""
+        ),
+        session_id=fields["session_id"],
+        turn_id=fields["turn_id"],
+        workflow_id=fields["workflow_id"],
+        task_id=fields["task_id"],
+        details_json={key: detail_value(value) for key, value in details.items()},
+    )
+
+
+def append_event(
+    ctx: AgentContext, event: AuditEvent, *, mandatory: bool = True
+) -> None:
+    """Append one event through the client resolved from the service slot (Plan row 8).
+
+    `mandatory` is the fail-closed path: an unavailable client raises the typed refusal. Only
+    the approved exception (option C) passes mandatory=False, where the failure is counted and
+    reported instead of denying the operation.
+    """
+    client = ctx.services_required.audit_client
+    if client is None:
+        # A missing client is the unavailable state, not a silent skip (Plan row 15).
+        reason = "no audit client on the service slot"
+        if mandatory:
+            raise AuditUnavailableError(
+                f"append_event refused for tool '{event.tool_name}' "
+                f"(REQ-007 fail-closed): {reason}"
+            )
+        count_and_report(reason, event.tool_name)
+        return
+    try:
+        client.append(event)
+    except AuditUnavailableError:
+        if mandatory:
+            raise AuditUnavailableError(
+                f"append_event refused for tool '{event.tool_name}' "
+                f"(REQ-007 fail-closed): {event.event_type}"
+            ) from None
+        count_and_report("audit client unavailable", event.tool_name)
 
 
 def _extract_resource_scope(
@@ -91,20 +276,21 @@ def _extract_resource_scope(
     return scope
 
 
-def _workflow_id_or_skip(ctx: AgentContext, writer: str, tool: str) -> str | None:
-    """Return the workflow id, or None after logging a skip warning.
+def _workflow_id_or_count(
+    ctx: AgentContext, writer: str, tool: str, *, counted: bool
+) -> str | None:
+    """Return the workflow id, or None after counting and reporting the failure.
 
-    assertaudit001: a missing workflow_id must not raise — these writers can run
-    after tool side effects, so an exception here would abort post-execution.
-    The warning names the writer and the tool only, never argument values.
+    assertaudit001: a missing workflow_id must not raise on the best-effort path — these
+    writers can run after tool side effects, so an exception there would abort
+    post-execution; the failure is counted and reported instead (option C). A mandatory
+    caller passes `counted=False` and raises, so the count never records a refusal that
+    the caller already sees. One report line per failure.
     """
     workflow_id = ctx.workflow.workflow_id
     if not workflow_id:
-        logger.warning(
-            "%s skipped: called outside workflow context (tool=%s)",
-            writer,
-            tool,
-        )
+        if counted:
+            count_and_report("called outside workflow context", tool, writer)
         return None
     return workflow_id
 
@@ -121,44 +307,43 @@ def audit_approval(
     preview_source: str = "",
     fallback_reason: str = "",
 ) -> None:
-    """Write a structured tool_approval event to the audit log.
+    """Append a tool_approval event through the client.
 
     ``request_id``, ``preview_source`` and ``fallback_reason`` record approval
     provenance; the operator's answer text has no parameter and is never logged.
 
     ``idempotency_key`` carries the logical call id (mcpdl001 REQ-008, AC-2):
     the same value the transport sends as X-Idempotency-Key and the state
-    store keys on.
+    store keys on. The record carries it as `idempotency_key_hash`.
     """
-    if ctx.services_required.audit_logger is None:
-        return
-    workflow_id = _workflow_id_or_skip(ctx, "audit_approval", tool_name)
+    workflow_id = _workflow_id_or_count(ctx, "audit_approval", tool_name, counted=True)
     if workflow_id is None:
         return
     masked = mask_args(args, ctx.cfg.tool.masked_fields)
-    resource_scope = _extract_resource_scope(ctx, masked, tool_name)
-    evt = ToolApprovalEvent(
-        event="tool_approval",
-        task_id=ctx.turn.current_turn_id or "",
-        tool=tool_name,
-        operation_type=classify_operation_type(
-            tool_name, ctx.services_required.runtime_tools
+    details = {
+        "operation_type": str(
+            classify_operation_type(tool_name, ctx.services_required.runtime_tools)
         ),
-        resource_scope=resource_scope,
-        risk=str(risk),
-        decision=str(decision),
-        args_preview=_bounded_preview(masked),
-        ts=time.time(),
-        workflow_id=workflow_id,
-        session_id=str(ctx.session.session_id) if ctx.session.session_id else "",
-        idempotency_key=idempotency_key,
-        task_linkage=ctx.workflow.current_task_id or "",
-        request_id=request_id,
-        preview_source=preview_source,
-        fallback_reason=fallback_reason,
-        turn_id=ctx.turn.current_turn_id or "",
+        "resource_scope": scope_value(_extract_resource_scope(ctx, masked, tool_name)),
+        "risk": str(risk),
+        "decision": str(decision),
+        "preview_source": preview_source,
+        "fallback_reason": fallback_reason,
+        **preview_fields(masked),
+    }
+    append_event(
+        ctx,
+        build_event(
+            ctx,
+            "tool_approval",
+            decision_outcome(decision),
+            details,
+            tool_name=tool_name,
+            request_id=request_id,
+            idempotency_key=idempotency_key,
+            args=args,
+        ),
     )
-    ctx.services_required.audit_logger.info(_json_dumps(dataclasses.asdict(evt)))
 
 
 def audit_workflow_start(
@@ -168,20 +353,20 @@ def audit_workflow_start(
     workflow_id: str = "",
     session_id: str = "",
 ) -> None:
-    """Write workflow_start event to audit log."""
-    if ctx.services_required.audit_logger is None:
-        return
-    ctx.services_required.audit_logger.info(
-        _json_dumps(
-            {
-                "event": "workflow_start",
+    """Append a workflow_start event through the client."""
+    append_event(
+        ctx,
+        build_event(
+            ctx,
+            "workflow_start",
+            "ok",
+            {"workflow_version": workflow_version},
+            context={
                 "task_id": task_id,
                 "workflow_id": workflow_id,
                 "session_id": session_id,
-                "workflow_version": workflow_version,
-                "ts": time.time(),
-            }
-        )
+            },
+        ),
     )
 
 
@@ -193,21 +378,20 @@ def audit_stage_completed(
     workflow_id: str = "",
     session_id: str = "",
 ) -> None:
-    """Write stage_completed event to audit log."""
-    if ctx.services_required.audit_logger is None:
-        return
-    ctx.services_required.audit_logger.info(
-        _json_dumps(
-            {
-                "event": "stage_completed",
+    """Append a stage_completed event through the client."""
+    append_event(
+        ctx,
+        build_event(
+            ctx,
+            "stage_completed",
+            "ok",
+            {"stage_id": stage_id, "elapsed_ms": elapsed_ms},
+            context={
                 "task_id": task_id,
                 "workflow_id": workflow_id,
                 "session_id": session_id,
-                "stage_id": stage_id,
-                "elapsed_ms": elapsed_ms,
-                "ts": time.time(),
-            }
-        )
+            },
+        ),
     )
 
 
@@ -225,26 +409,29 @@ def audit_tool_exec(
     dedup_state: str = "",
     write_outcome: WriteOutcome | Literal[""] = "",
 ) -> None:
-    """Write a tool_exec event with mcp_request_id to the audit log.
+    """Append a tool_exec event through the client.
 
     Every record carries ``execution_snapshot_json`` (canonical JSON of the
     deployment fingerprint captured at call time, toolexec001);
-    ``dedup_state`` is serialized only when non-empty (dispatcher dedup outcome, empty for non-dispatch-originated or freshly executed calls).
+    ``dedup_state`` is carried only when non-empty (dispatcher dedup outcome, empty for
+    non-dispatch-originated or freshly executed calls).
 
     ``write_outcome`` is an event field (filemcp003 REQ-007), not a payload-only
-    addition: it is serialized with the event, so the record's key set gains it,
-    and the empty value means no outcome was classified (AC-4).
+    addition: it is the closed enum value, and the empty value means no outcome was
+    classified (AC-4).
 
     ``task_linkage`` is populated from the workflow context
-    (``ctx.workflow.current_task_id``) when the caller supplies an empty value;
-    ``turn_id`` is always the turn id (mcpai007 REQ-004).
+    (``ctx.workflow.current_task_id``) when the caller supplies an empty value; the
+    record carries it as `task_id`, and `turn_id` is always the turn id (mcpai007
+    REQ-004, REQ-007). ``mcp_request_id`` is carried as `request_id`, `error_type` as
+    `error_code`, and ``is_error`` as `outcome`.
 
     ``idempotency_key`` carries the logical call id (mcpdl001 REQ-008). For
-    side-effecting calls the audit record is mandatory (REQ-007, AC-5): a
-    missing audit logger, call identity, logical call id, or workflow id
-    raises AuditUnavailableError instead of skipping, and the caller must
-    treat it as a denial. Read-only calls and the denied-event path
-    (_ERROR_TYPE_DENIED) keep the silent-skip best-effort behavior.
+    side-effecting calls the record is mandatory (REQ-007, AC-5): a missing call
+    identity, logical call id, or workflow id raises `AuditUnavailableError` instead of
+    skipping, and the caller must treat it as a denial. A READ tool is not an
+    audit-required operation (owner decision of 2026-12-04, option C), so the
+    non-mandatory path counts and reports its failure instead of denying.
     """
     op_type = classify_operation_type(tool_name, ctx.services_required.runtime_tools)
     # Side-effect classification follows the ALL_SIDE_EFFECTING_TOOLS semantics
@@ -255,26 +442,22 @@ def audit_tool_exec(
         op_type in _MANDATORY_AUDIT_OP_TYPES and error_type != _ERROR_TYPE_DENIED
     )
 
-    if ctx.services_required.audit_logger is None:
-        if mandatory:
-            raise AuditUnavailableError(
-                f"audit_tool_exec refused: audit logger unavailable for "
-                f"side-effecting tool '{tool_name}' (REQ-007 fail-closed)"
-            )
-        return
     if not mcp_request_id and not source and error_type != _ERROR_TYPE_DENIED:
         if mandatory:
             raise AuditUnavailableError(
                 f"audit_tool_exec refused: no mcp_request_id or source for "
                 f"side-effecting tool '{tool_name}' (REQ-007 fail-closed)"
             )
+        count_and_report("no mcp_request_id or source", tool_name)
         return
     if mandatory and not idempotency_key:
         raise AuditUnavailableError(
             f"audit_tool_exec refused: missing logical call id for "
             f"side-effecting tool '{tool_name}' (REQ-008)"
         )
-    workflow_id = _workflow_id_or_skip(ctx, "audit_tool_exec", tool_name)
+    workflow_id = _workflow_id_or_count(
+        ctx, "audit_tool_exec", tool_name, counted=not mandatory
+    )
     if workflow_id is None:
         if mandatory:
             raise AuditUnavailableError(
@@ -283,32 +466,35 @@ def audit_tool_exec(
             )
         return
     masked = mask_args(args, ctx.cfg.tool.masked_fields)
-    resource_scope = _extract_resource_scope(ctx, masked, tool_name)
-    evt = ToolExecEvent(
-        event="tool_exec",
-        task_id=ctx.turn.current_turn_id or "",
-        tool=tool_name,
-        operation_type=op_type,
-        resource_scope=resource_scope,
-        mcp_request_id=mcp_request_id,
-        is_error=is_error,
-        args_preview=_bounded_preview(masked),
-        ts=time.time(),
-        source=source if source else "agent",
-        error_type=error_type,
-        write_outcome=write_outcome,
-        workflow_id=workflow_id,
-        session_id=str(ctx.session.session_id) if ctx.session.session_id else "",
-        idempotency_key=idempotency_key,
-        task_linkage=task_linkage or (ctx.workflow.current_task_id or ""),
-        artifact_uri=artifact_uri,
-        turn_id=ctx.turn.current_turn_id or "",
-    )
-    payload = dataclasses.asdict(evt)
-    payload["execution_snapshot_json"] = snapshot_json(build_execution_snapshot())
+    details: dict[str, object] = {
+        "operation_type": str(op_type),
+        "resource_scope": scope_value(_extract_resource_scope(ctx, masked, tool_name)),
+        **preview_fields(masked),
+    }
+    if artifact_uri:
+        details["artifact_uri"] = artifact_uri
     if dedup_state:
-        payload["dedup_state"] = dedup_state
-    ctx.services_required.audit_logger.info(_json_dumps(payload))
+        details["dedup_state"] = dedup_state
+    details["execution_snapshot_json"] = snapshot_json(build_execution_snapshot())
+
+    append_event(
+        ctx,
+        build_event(
+            ctx,
+            "tool_exec",
+            "error" if is_error else "ok",
+            details,
+            tool_name=tool_name,
+            error_code=error_type,
+            request_id=mcp_request_id,
+            idempotency_key=idempotency_key,
+            args=args,
+            write_outcome=write_outcome,
+            source=source or "agent",
+            context={"task_id": task_linkage},
+        ),
+        mandatory=mandatory,
+    )
 
 
 def write_round_exec(
@@ -325,29 +511,21 @@ def write_round_exec(
     estimated_parallel_ms: float | None = None,
     scheduling_mode: str | None = None,
 ) -> None:
-    """Log a round-wide execution event, capturing serialization impact."""
-    if ctx.services_required.audit_logger is None:
-        return
-    ctx.services_required.audit_logger.info(
-        _json_dumps(
-            {
-                "event": "round_exec",
-                "source": "agent",
-                "ts": time.time(),
-                "round_id": round_id,
-                "tool_count": tool_count,
-                "mode": mode,
-                "has_side_effect": has_side_effect,
-                "trigger_tool": trigger_tool,
-                "elapsed_ms": round(elapsed_ms, 1),
-                "affected_tools": affected_tools or [],
-                "serial_reason": serial_reason,
-                "estimated_parallel_ms": (
-                    round(estimated_parallel_ms, 1)
-                    if estimated_parallel_ms is not None
-                    else None
-                ),
-                "scheduling_mode": scheduling_mode,
-            }
-        )
-    )
+    """Append a round-wide execution event through the client."""
+    details: dict[str, object] = {
+        "round_id": round_id,
+        "tool_count": tool_count,
+        "mode": mode,
+        "has_side_effect": has_side_effect,
+        "trigger_tool": trigger_tool,
+        "elapsed_ms": round(elapsed_ms, 1),
+        "affected_tools": affected_tools or [],
+        "serial_reason": serial_reason,
+        "estimated_parallel_ms": (
+            round(estimated_parallel_ms, 1)
+            if estimated_parallel_ms is not None
+            else None
+        ),
+        "scheduling_mode": scheduling_mode,
+    }
+    append_event(ctx, build_event(ctx, "round_exec", "ok", details))

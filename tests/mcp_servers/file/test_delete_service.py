@@ -5,15 +5,42 @@ Unit tests for DeleteFileService business logic, audit logging, and dispatch tab
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import stat as stat_module
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from audit_store.client import AuditUnavailableError
+from mcp_servers import dispatch
+from mcp_servers.audit import hash_query_value
 from mcp_servers.file.common import FileAuthorizationError, FileValidationError
 from shared.write_outcome import APPLIED_AUDIT_FAILED
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="file_delete")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 @pytest.fixture()
@@ -32,23 +59,31 @@ def service(tmp_path: Path) -> tuple:
 
 
 class TestSecurityWrappers:
-    def test_resolve_safe_allows_under_allowed_dir(self, service: tuple):
+    def test_resolve_safe_allows_under_allowed_dir(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         result = svc._resolve_safe(str(tmp_path / "sub" / "file.txt"))
         assert result == tmp_path / "sub" / "file.txt"
 
-    def test_resolve_safe_rejects_outside_allowed_dir(self, service: tuple):
+    def test_resolve_safe_rejects_outside_allowed_dir(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, _ = service
         with pytest.raises(FileAuthorizationError):
             svc._resolve_safe("/etc/passwd")
 
-    def test_require_file_raises_for_directory(self, service: tuple):
+    def test_require_file_raises_for_directory(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         (tmp_path / "adir").mkdir()
         with pytest.raises(FileValidationError):
             svc._require_file(tmp_path / "adir", str(tmp_path / "adir"))
 
-    def test_require_dir_raises_for_file(self, service: tuple):
+    def test_require_dir_raises_for_file(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         fpath = tmp_path / "file.txt"
         fpath.write_text("x")
@@ -60,26 +95,31 @@ class TestSecurityWrappers:
 
 
 class TestAuditLog:
-    def test_write_audit_log_creates_file_and_appends(self, service: tuple):
+    def test_write_audit_log_creates_file_and_appends(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
-        audit_path = tmp_path / "audit.log"
-        assert not audit_path.exists()
+        assert not records(audit)
         svc._write_audit_log("delete_file", "/some/path")
-        assert audit_path.exists()
-        lines = audit_path.read_text().splitlines()
+        lines = records(audit)
         assert len(lines) == 1
-        assert "op=delete_file" in lines[0]
-        assert "path=/some/path" in lines[0]
-        assert "user=llm-agent" in lines[0]
+        assert lines[0]["tool_name"] == "delete_file"
+        # The path is outside the allowed root, so it enters as its hashed identifier (REQ-009).
+        assert lines[0]["target_id"] == hash_query_value("/some/path")
+        assert lines[0]["details_json"]["user"] == "llm-agent"
 
-    def test_write_audit_log_multiple_records(self, service: tuple):
+    def test_write_audit_log_multiple_records(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         svc._write_audit_log("delete_file", "/a")
         svc._write_audit_log("delete_directory", "/b")
-        lines = (tmp_path / "audit.log").read_text().splitlines()
+        lines = records(audit)
         assert len(lines) == 2
 
-    def test_write_audit_log_handles_os_error(self, service: tuple):
+    def test_write_audit_log_handles_os_error(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, _ = service
         svc._audit_log_path = "/nonexistent/dir/that/does/not/exist.log"
         with patch.object(svc, "_write_audit_log"):
@@ -90,15 +130,25 @@ class TestAuditLog:
                 with open(svc._audit_log_path, "a", encoding="utf-8") as fh:
                     fh.write(record)
 
-    def test_write_audit_log_os_error_is_logged_not_raised(
-        self, service: tuple, caplog: pytest.LogCaptureFixture
-    ):
-        """Real _write_audit_log call: OSError must be caught and logged, never propagated."""
+    def test_refused_append_is_counted_and_not_propagated(
+        self,
+        service: tuple,
+        caplog: pytest.LogCaptureFixture,
+        audit: AuditClientFixture,
+    ) -> None:
+        """A refused append is reported through the shared counter and never propagated: the writer
+        returns the failure state rather than raising it (REQ-005, REQ-011), and a refused append
+        writes no record."""
+        from mcp_servers import audit as audit_module
+
         svc, _ = service
-        svc._audit_log_path = "/nonexistent_dir_for_delete_audit/audit.log"
-        with caplog.at_level(logging.ERROR):
-            svc._write_audit_log("delete_file", "/some/path")
-        assert "_write_audit_log: failed to write audit log" in caplog.text
+        before = audit_module.audit_failure_count()
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
+        with caplog.at_level(logging.WARNING):
+            assert not svc._write_audit_log("delete_file", "/some/path")
+        assert audit_module.audit_failure_count() == before + 1
+        assert not records(audit)
+        assert "audit failure counted" in caplog.text
 
 
 # ── Dry-run / real-deletion authorization parity (REQ-004) ────────────────────
@@ -108,7 +158,9 @@ class TestDryRunAuthorizationParity:
     """The allowed-root guard runs before the dry-run branch, so a dry-run call
     against an allowed root is refused with the same error as a real delete."""
 
-    def test_dry_run_directory_against_allowed_root_is_refused(self, service: tuple):
+    def test_dry_run_directory_against_allowed_root_is_refused(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         with pytest.raises(FileAuthorizationError, match="allowed root"):
             svc.delete_directory(
@@ -118,7 +170,7 @@ class TestDryRunAuthorizationParity:
             )
 
     def test_real_directory_delete_against_allowed_root_is_refused(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         with pytest.raises(FileAuthorizationError, match="allowed root"):
@@ -131,7 +183,7 @@ class TestDryRunAuthorizationParity:
             )
 
     def test_dry_run_and_real_file_delete_against_allowed_root_raise_the_same_error(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ):
         from mcp_servers.file.delete_service import DeleteFileService
 
@@ -147,31 +199,38 @@ class TestDryRunAuthorizationParity:
                 )
         assert root_file.exists()
 
-    def test_dry_run_writes_no_audit_record(self, service: tuple):
+    def test_dry_run_writes_no_audit_record(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         fpath = tmp_path / "f.txt"
         fpath.write_text("x")
         svc.delete_file(type("R", (), {"path": str(fpath), "dry_run": True})())
-        assert not (tmp_path / "audit.log").exists()
+        assert not records(audit)
 
 
 # ── Audit fault injection (REQ-005) ───────────────────────────────────────────
 
 
-def _open_that_fails_on_call(n: int, exc: OSError):
-    """Return an open() replacement that raises `exc` on its n-th call."""
-    import builtins
-
-    real_open = builtins.open
+def _refuse_nth_append(
+    fixture: AuditClientFixture,
+    n: int,
+    exc: BaseException,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Make the Writer seam refuse the n-th append with the typed failure state (REQ-005). Every
+    other append still records, so the intent refusal and the completion refusal stay separate
+    states."""
+    real = fixture.writer.append
     state = {"n": 0}
 
-    def fake_open(*args, **kwargs):
+    def append(event):
         state["n"] += 1
         if state["n"] == n:
             raise exc
-        return real_open(*args, **kwargs)
+        return real(event)
 
-    return fake_open
+    monkeypatch.setattr(fixture.writer, "append", append)
 
 
 class TestAuditFaultInjection:
@@ -182,58 +241,59 @@ class TestAuditFaultInjection:
     @pytest.mark.parametrize(
         "exc",
         [
-            PermissionError(13, "Permission denied"),
-            OSError(30, "Read-only file system"),
-            OSError(28, "No space left on device"),
+            AuditUnavailableError("writer unavailable"),
+            AuditUnavailableError("caller identity not allow-listed"),
+            AuditUnavailableError("writer connection lost"),
         ],
     )
     def test_intent_audit_failure_aborts_delete_file(
-        self, service: tuple, exc: OSError
+        self, service: tuple, exc: BaseException, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         fpath = tmp_path / "f.txt"
         fpath.write_text("x")
-        with patch("builtins.open", side_effect=_open_that_fails_on_call(1, exc)):
-            with pytest.raises(FileAuthorizationError, match="Intent audit"):
-                svc.delete_file(type("R", (), {"path": str(fpath), "dry_run": False})())
+        audit.writer.set_append_error(exc)
+        with pytest.raises(FileAuthorizationError, match="Intent audit"):
+            svc.delete_file(type("R", (), {"path": str(fpath), "dry_run": False})())
         assert fpath.exists()
+        # A refused intent append writes no record, so the guard is what the caller sees.
+        assert not records(audit)
 
-    def test_intent_audit_failure_aborts_delete_directory(self, service: tuple):
+    def test_intent_audit_failure_aborts_delete_directory(
+        self, service: tuple, audit: AuditClientFixture
+    ):
         svc, tmp_path = service
         dpath = tmp_path / "d"
         dpath.mkdir()
         (dpath / "a.txt").write_text("x")
-        with patch(
-            "builtins.open",
-            side_effect=_open_that_fails_on_call(
-                1, PermissionError(13, "Permission denied")
-            ),
-        ):
-            with pytest.raises(FileAuthorizationError, match="Intent audit"):
-                svc.delete_directory(
-                    type(
-                        "R",
-                        (),
-                        {"path": str(dpath), "recursive": True, "dry_run": False},
-                    )()
-                )
+        audit.writer.set_append_error(
+            AuditUnavailableError("caller identity not allow-listed")
+        )
+        with pytest.raises(FileAuthorizationError, match="Intent audit"):
+            svc.delete_directory(
+                type(
+                    "R",
+                    (),
+                    {"path": str(dpath), "recursive": True, "dry_run": False},
+                )()
+            )
         assert dpath.exists()
+        assert not records(audit)
 
     def test_completion_audit_failure_yields_applied_audit_failed_for_file(
-        self, service: tuple
+        self, service: tuple, monkeypatch: pytest.MonkeyPatch, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         fpath = tmp_path / "f.txt"
         fpath.write_text("x")
-        with patch(
-            "builtins.open",
-            side_effect=_open_that_fails_on_call(
-                2, OSError(28, "No space left on device")
-            ),
-        ):
-            result = svc.delete_file(
-                type("R", (), {"path": str(fpath), "dry_run": False})()
-            )
+        _refuse_nth_append(
+            audit, 2, AuditUnavailableError("writer unavailable"), monkeypatch
+        )
+        result = svc.delete_file(
+            type("R", (), {"path": str(fpath), "dry_run": False})()
+        )
+        # Only the intent record is there: the completion append was refused.
+        assert len(records(audit)) == 1
         assert result.deleted is True
         assert not fpath.exists()
         # filemcp003 REQ-004: the outcome lands on the typed field, not only on
@@ -242,22 +302,18 @@ class TestAuditFaultInjection:
         assert result.write_outcome == APPLIED_AUDIT_FAILED
 
     def test_completion_audit_failure_yields_applied_audit_failed_for_directory(
-        self, service: tuple
+        self, service: tuple, monkeypatch: pytest.MonkeyPatch, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         dpath = tmp_path / "d"
         dpath.mkdir()
-        with patch(
-            "builtins.open",
-            side_effect=_open_that_fails_on_call(
-                2, OSError(30, "Read-only file system")
-            ),
-        ):
-            result = svc.delete_directory(
-                type(
-                    "R", (), {"path": str(dpath), "recursive": True, "dry_run": False}
-                )()
-            )
+        _refuse_nth_append(
+            audit, 2, AuditUnavailableError("writer connection lost"), monkeypatch
+        )
+        result = svc.delete_directory(
+            type("R", (), {"path": str(dpath), "recursive": True, "dry_run": False})()
+        )
+        assert len(records(audit)) == 1
         assert result.deleted is True
         assert not dpath.exists()
         # Same rule for the directory path.
@@ -265,7 +321,7 @@ class TestAuditFaultInjection:
         assert result.write_outcome == APPLIED_AUDIT_FAILED
 
     def test_intent_and_completion_records_are_both_written_on_success(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         fpath = tmp_path / "f.txt"
@@ -275,9 +331,12 @@ class TestAuditFaultInjection:
         )
         assert result.deleted is True
         assert result.file_info == ""
-        lines = (tmp_path / "audit.log").read_text(encoding="utf-8").splitlines()
+        lines = records(audit)
         assert len(lines) == 2
-        assert "after=absent" in lines[1]
+        # The first record is the intent record; `absent` is the completion condition.
+        assert lines[0]["outcome"] == "allowed"
+        assert lines[1]["outcome"] == "ok"
+        assert lines[1]["details_json"]["post_condition"] == "absent"
 
 
 # ── delete_file ──
@@ -708,7 +767,7 @@ class TestPostDeleteVerification:
         assert fpath.exists()
 
     def test_delete_directory_silent_noop_rejected_by_verification(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ):
         svc, tmp_path = service
         dpath = tmp_path / "silent_noop_dir"
@@ -729,7 +788,7 @@ class TestPostDeleteVerification:
         assert dpath.exists()
 
     def test_verification_failure_writes_no_completion_audit_record(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ):
         """The intent record is written before the destructive call (REQ-005), so a
         failed delete keeps that record; the completion record is never written
@@ -737,8 +796,6 @@ class TestPostDeleteVerification:
         svc, tmp_path = service
         fpath = tmp_path / "no_audit_record.txt"
         fpath.write_text("x")
-        audit_path = tmp_path / "audit.log"
-
         with patch("pathlib.Path.unlink", return_value=None):
             with pytest.raises(
                 FileValidationError, match="post-delete verification failed"
@@ -747,9 +804,11 @@ class TestPostDeleteVerification:
                     type("Request", (), {"path": str(fpath), "dry_run": False})()
                 )
         assert fpath.exists()
-        lines = audit_path.read_text(encoding="utf-8").splitlines()
+        lines = records(audit)
         assert len(lines) == 1
-        assert "after=absent" not in lines[0]
+        # The record that survives is the intent record; the completion record was never appended.
+        assert lines[0]["outcome"] == "allowed"
+        assert lines[0]["details_json"]["post_condition"] != "absent"
 
 
 # ── Audit before/after + correlation (REQ-003, REQ-004) ───────────────────────
@@ -761,7 +820,7 @@ class TestDeleteAuditLog:
     existence+size only — never file contents."""
 
     def test_delete_file_emits_audit_record_with_before_after_and_user(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ) -> None:
         svc, tmp_path = service
         fpath = tmp_path / "del.txt"
@@ -771,16 +830,16 @@ class TestDeleteAuditLog:
         )
         assert result.deleted is True
         assert not fpath.exists()
-        record = (tmp_path / "audit.log").read_text(encoding="utf-8")
-        assert "op=delete_file" in record
-        assert "before=" in record
-        assert "after=absent" in record
-        assert "user=llm-agent" in record
-        # Before-state reflects the pre-delete existence+size; contents are absent.
-        assert "exists,size=5" in record
+        lines = records(audit)
+        completion = lines[1]
+        assert completion["tool_name"] == "delete_file"
+        # `before` and `after` are the condition fields; `user` stays a details key.
+        assert completion["details_json"]["pre_condition"] == "exists,size=5"
+        assert completion["details_json"]["post_condition"] == "absent"
+        assert completion["details_json"]["user"] == "llm-agent"
 
     def test_delete_directory_emits_audit_record_with_before_after_and_user(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ) -> None:
         svc, tmp_path = service
         dpath = tmp_path / "deldir"
@@ -791,12 +850,12 @@ class TestDeleteAuditLog:
         )
         assert result.deleted is True
         assert not dpath.exists()
-        record = (tmp_path / "audit.log").read_text(encoding="utf-8")
-        assert "op=delete_directory" in record
-        assert "before=" in record
-        assert "after=absent" in record
-        assert "user=llm-agent" in record
-        assert "exists,size=" in record
+        lines = records(audit)
+        completion = lines[1]
+        assert completion["tool_name"] == "delete_directory"
+        assert completion["details_json"]["pre_condition"].startswith("exists,size=")
+        assert completion["details_json"]["post_condition"] == "absent"
+        assert completion["details_json"]["user"] == "llm-agent"
 
 
 class TestDeleteRegression:
@@ -804,7 +863,7 @@ class TestDeleteRegression:
     emitting their audit record (the audit extension must not alter behavior)."""
 
     def test_legitimate_delete_succeeds_with_audit_written(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ) -> None:
         svc, tmp_path = service
         fpath = tmp_path / "reg.txt"
@@ -816,7 +875,7 @@ class TestDeleteRegression:
         assert result.path == str(fpath)
         assert result.file_info == ""
         assert not fpath.exists()
-        assert (tmp_path / "audit.log").exists()
+        assert records(audit)
 
 
 class TestDeleteRejectedNoAudit:
@@ -824,10 +883,10 @@ class TestDeleteRejectedNoAudit:
     must not emit an audit record (the guard fires before auditing)."""
 
     def test_delete_outside_allowed_dir_rejected_without_audit(
-        self, service: tuple
+        self, service: tuple, audit: AuditClientFixture
     ) -> None:
         svc, tmp_path = service
-        audit_path = tmp_path / "audit.log"
         with pytest.raises(FileAuthorizationError):
             svc.delete_file(type("R", (), {"path": "/etc/passwd", "dry_run": False})())
-        assert not audit_path.exists()
+        # The guard fires before the append, so nothing is recorded.
+        assert not records(audit)

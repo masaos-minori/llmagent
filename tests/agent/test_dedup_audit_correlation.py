@@ -8,6 +8,8 @@ logical call id, workflow task id, and turn id.
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
 import json
 import sqlite3
 from typing import Any
@@ -36,6 +38,7 @@ from tests.agent._config_test_defaults import (
     PERMISSIVE_ALLOWED_ROOT,
     SHIPPED_DB_PATH_KEYS,
 )
+from tests.conftest import attach_audit
 
 _CALL_ID_A = "018f0000-0000-7000-8000-000000000011"
 _CALL_ID_B = "018f0000-0000-7000-8000-000000000012"
@@ -166,7 +169,7 @@ def _make_ctx(handler) -> tuple[Any, ToolExecutor, _FakeSQLiteHelper]:
     ctx.workflow.workflow_id = "wf-corr"
     ctx.workflow.current_task_id = _TASK_ID
     ctx.session.session_id = _SESSION_ID
-    ctx.services_required.audit_logger = MagicMock()
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.gateway = None
     ctx.services_required.runtime_tools = _registry()
     ctx.services_required.tools = ex
@@ -248,19 +251,20 @@ class TestDedupAuditCorrelation:
 
         # Call A: tool-level error response with a dedup outcome.
         await execute_one_tool_call(ctx, _pc(_CALL_ID_A), guard=guard)
-        audit_a = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
+        audit_a = dataclasses.asdict(ctx.audit.events[0])
         assert _CALL_ID_A in seen_keys  # the wire saw the logical call id (AC-1)
-        assert audit_a["mcp_request_id"] == _REQUEST_ID
-        assert audit_a["idempotency_key"] == _CALL_ID_A
-        assert audit_a["dedup_state"] == "duplicate_hit"
+        assert audit_a["request_id"] == _REQUEST_ID
+        assert (
+            audit_a["idempotency_key_hash"]
+            == hashlib.sha256(_CALL_ID_A.encode("utf-8")).hexdigest()
+        )
+        assert audit_a["details_json"]["dedup_state"] == "duplicate_hit"
         assert audit_a["turn_id"] == _TURN_ID
-        assert audit_a["task_linkage"] == _TASK_ID
+        assert audit_a["task_id"] == _TASK_ID
 
         # Call B: transport failure -> diagnostics record.
         await execute_one_tool_call(ctx, _pc(_CALL_ID_B), guard=guard)
-        audit_b = json.loads(
-            ctx.services_required.audit_logger.info.call_args_list[1][0][0]
-        )
+        audit_b = dataclasses.asdict(ctx.audit.events[1])
         assert _CALL_ID_B in seen_keys
         row = fake_db.fetchall(
             "SELECT session_id, kind, content FROM session_diagnostics"
@@ -271,9 +275,16 @@ class TestDedupAuditCorrelation:
         assert session_id == _SESSION_ID
         rec = json.loads(content)
         # Join: the same logical call id on the wire, the audit line, and the record.
-        assert rec["call_id"] == _CALL_ID_B == audit_b["idempotency_key"]
+        # Diagnostics keep the raw logical call id, so the join to the audit record runs through the
+        # contract key: the hash of that call id.
+        assert rec["call_id"] == _CALL_ID_B
+        assert (
+            hashlib.sha256(rec["call_id"].encode("utf-8")).hexdigest()
+            == audit_b["idempotency_key_hash"]
+            == hashlib.sha256(_CALL_ID_B.encode("utf-8")).hexdigest()
+        )
         assert rec["turn_id"] == _TURN_ID == audit_b["turn_id"]
-        assert rec["task_id"] == _TASK_ID == audit_b["task_linkage"]
+        assert rec["task_id"] == _TASK_ID == audit_b["task_id"]
         # No response was received for this call, so the request id is empty
         # on both sides; the join keys are the ids derived from context.
-        assert rec["request_id"] == "" == audit_b["mcp_request_id"]
+        assert rec["request_id"] == "" == audit_b["request_id"]

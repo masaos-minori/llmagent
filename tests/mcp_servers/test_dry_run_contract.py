@@ -20,6 +20,8 @@ from shared.execution_mode import ExecutionMode
 from shared.mcp_dedup import DedupRow, DedupStore
 from shared.tool_constants import GITHUB_WRITE_TOOLS
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
 # One entry per tool family and dry-run wording style.
 FAMILIES: tuple[tuple[str, str], ...] = (
     ("git_commit", "bracket"),
@@ -37,6 +39,24 @@ WORDINGS: dict[str, str] = {
 READ_TOOL = "read_text_file"
 
 Handler = Callable[[dict[str, Any]], Awaitable[str]]
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to the call boundary (Plan row 24, REQ-001).
+
+    The contract dispatches side-effecting tools across three server families, so there is no
+    single server key here; the fixture is bound with the boundary name.
+    """
+    import mcp_servers.dispatch as dispatch_mod
+
+    fixture = build_audit_fixture(service="dispatch")
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch_mod.configure_audit_client(previous)
 
 
 def _stub(output: list[str], calls: list[str]) -> Handler:

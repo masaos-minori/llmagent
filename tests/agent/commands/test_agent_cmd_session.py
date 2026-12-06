@@ -4,7 +4,12 @@ Behavior-lock tests for _SessionMixin slash-command handlers.
 
 from __future__ import annotations
 
+import dataclasses
+import json
+import logging
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,6 +30,7 @@ from tests.agent._config_test_defaults import (
     MIN_DB_CONFIG,
     MIN_MAINTENANCE_CONFIG,
 )
+from tests.conftest import attach_audit
 
 
 def _make_session(
@@ -41,6 +47,69 @@ def _make_session(
     s.is_title_pending.return_value = title_pending
     s.capture_target.return_value = SessionTarget(session_id, 1)
     return s
+
+
+@contextmanager
+def _captured_records(logger_name: str) -> Iterator[list[str]]:
+    """Collect the lines one logger emits, so a redaction assertion can read both routes."""
+    records: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record.getMessage())
+
+    handler = _Capture()
+    log = logging.getLogger(logger_name)
+    log.addHandler(handler)
+    previous = log.level
+    log.setLevel(logging.DEBUG)
+    try:
+        yield records
+    finally:
+        log.removeHandler(handler)
+        log.setLevel(previous)
+
+
+@contextmanager
+def _captured_records(logger_name: str) -> Iterator[list[str]]:
+    """Collect the lines one logger emits, so a redaction assertion can read both routes."""
+    records: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record.getMessage())
+
+    handler = _Capture()
+    log = logging.getLogger(logger_name)
+    log.addHandler(handler)
+    previous = log.level
+    log.setLevel(logging.DEBUG)
+    try:
+        yield records
+    finally:
+        log.removeHandler(handler)
+        log.setLevel(previous)
+
+
+@contextmanager
+def _captured_records(logger_name: str) -> Iterator[list[str]]:
+    """Collect the lines one logger emits, so a redaction assertion can read both routes."""
+    records: list[str] = []
+
+    class _Capture(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record.getMessage())
+
+    handler = _Capture()
+    log = logging.getLogger(logger_name)
+    log.addHandler(handler)
+    previous = log.level
+    log.setLevel(logging.DEBUG)
+    try:
+        yield records
+    finally:
+        log.removeHandler(handler)
+        log.setLevel(previous)
 
 
 def _make_cmd(
@@ -78,7 +147,7 @@ def _make_cmd(
             hist_mgr=MagicMock(),
             llm=MagicMock(),
             http=MagicMock(),
-            audit_logger=MagicMock(),
+            audit_client=MagicMock(),
             # The single registry instance the command path reaches, as AppServices does.
             job_registry=job_registry or MaintenanceJobRegistry(),
         ),
@@ -86,6 +155,9 @@ def _make_cmd(
     ctx.services_required = (
         ctx.services
     )  # alias for AgentContext.services_required property
+    # The alias is set first so the fixture binds the slot the append path reads; otherwise the
+    # slot keeps the helper's mock client and the recorded events stay empty.
+    attach_audit(ctx)
     cmd = object.__new__(_SessionMixin)
     cmd._ctx = ctx  # type: ignore[attr-defined]
     from agent.commands.session_title import SessionTitleGen
@@ -559,33 +631,34 @@ class TestGenerateSessionTitle:
 
 
 class TestGenerateSessionTitleVisibility:
-    """audit_logger.warning is called on fallback; fallback set_title DB error is handled."""
+    """audit_client.warning is called on fallback; fallback set_title DB error is handled."""
 
     @pytest.mark.asyncio
-    async def test_audit_logger_warning_called_on_failure(self) -> None:
-        from unittest.mock import MagicMock, patch
-
+    async def test_fallback_records_the_event_and_logs_the_warning(self) -> None:
         from agent.services.exceptions import SessionTitleGenerationError
 
         cmd = _make_cmd()
-        audit_logger = MagicMock()
-        cmd._ctx.services = SimpleNamespace(
-            hist_mgr=MagicMock(),
-            llm=MagicMock(),
-            http=MagicMock(),
-            audit_logger=audit_logger,
+        audit = cmd._ctx.audit
+        with _captured_records("agent.commands.session_title") as records:
+            with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
+                MockSvc.return_value.generate = AsyncMock(
+                    side_effect=SessionTitleGenerationError("LLM error")
+                )
+                await cmd._generate_session_title("first user message")
+
+        # Row 20: the failure is one contract record, and the warning route is the log line. The
+        # record carries the vocabulary code, never the exception name or the raw reason.
+        event = dataclasses.asdict(audit.events[0])
+        assert event["event_type"] == "privileged_action"
+        assert event["outcome"] == "error"
+        assert event["error_code"] == "provider_error"
+        assert event["details_json"]["generation"] == "1"
+        assert event["session_id"] == "1"
+        assert any(
+            "Session title generation failed, using fallback" in r for r in records
         )
-        cmd._ctx.services_required = cmd._ctx.services
-
-        with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
-            MockSvc.return_value.generate = AsyncMock(
-                side_effect=SessionTitleGenerationError("LLM error")
-            )
-            await cmd._generate_session_title("first user message")
-
-        audit_logger.warning.assert_called_once()
-        call_args = audit_logger.warning.call_args[0]
-        assert "session_title_fallback" in call_args[0]
+        assert any("generation=1" in r for r in records)
+        assert "LLM error" not in " ".join(records)
 
     @pytest.mark.asyncio
     async def test_fallback_set_title_db_error_does_not_propagate(self) -> None:
@@ -649,40 +722,27 @@ class TestGenerateSessionTitleTargeting:
     async def test_audit_and_warning_carry_no_title_text_and_no_raw_reason(
         self,
     ) -> None:
-        import logging
-
         cmd = _make_cmd()
-        audit_logger = cmd._ctx.services.audit_logger
-        records: list[str] = []
-
-        class _Capture(logging.Handler):
-            def emit(self, record: logging.LogRecord) -> None:
-                records.append(record.getMessage())
-
-        log = logging.getLogger("agent.commands.session_title")
-        handler = _Capture(logging.DEBUG)
-        log.addHandler(handler)
-        log.setLevel(logging.DEBUG)
-        try:
+        with _captured_records("agent.commands.session_title") as records:
             with patch("agent.commands.session_title.SessionTitleService") as MockSvc:
                 MockSvc.return_value.generate = self._failing_service(
                     self.SECRET_REASON
                 )
                 await cmd._generate_session_title(self.SECRET_INPUT)
-        finally:
-            log.removeHandler(handler)
 
-        audit_logger.warning.assert_called_once()
-        fmt, *args = audit_logger.warning.call_args.args
-        audited = fmt % tuple(args)
-        assert (
-            audited
-            == "session_title_fallback session_id=1 generation=1 error=ConnectionError"
-        )
-        everything = " ".join([audited, *records])
+        # Row 20: the record carries the vocabulary code, the log line keeps the exception name.
+        # Both routes must stay free of the title text and the raw failure reason.
+        event = dataclasses.asdict(cmd._ctx.audit.events[0])
+        assert event["event_type"] == "privileged_action"
+        assert event["outcome"] == "error"
+        assert event["error_code"] == "provider_error"
+        assert event["details_json"]["generation"] == "1"
+        assert event["session_id"] == "1"
+        line = next(r for r in records if "Session title generation failed" in r)
+        assert "ConnectionError" in line
+        everything = " ".join([json.dumps(event, sort_keys=True), *records])
         assert "confidential" not in everything
         assert "10.1.2.3" not in everything
-        assert any("ConnectionError" in r for r in records)
 
     @pytest.mark.asyncio
     async def test_stale_fallback_write_is_not_audited(self) -> None:
@@ -692,7 +752,8 @@ class TestGenerateSessionTitleTargeting:
             MockSvc.return_value.generate = self._failing_service("x")
             await cmd._generate_session_title("Hello")
 
-        cmd._ctx.services.audit_logger.warning.assert_not_called()
+        # Only the persisted fallback is recorded, so a stale write leaves no event.
+        assert not cmd._ctx.audit.events
         cmd._ctx.session.set_title_pending.assert_called_with(False, 1)
 
 

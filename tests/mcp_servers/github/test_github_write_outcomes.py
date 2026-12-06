@@ -11,6 +11,8 @@ Reads keep their existing behavior.
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -19,10 +21,12 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-import mcp_servers.dispatch as dispatch
 import pytest
+from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
 from github import GithubException
+from mcp_servers import audit as audit_module
+from mcp_servers import dispatch
 from mcp_servers.dispatch import _duplicate_cache, dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.github import github_server, github_service_init
@@ -38,7 +42,28 @@ from mcp_servers.github.github_service_security import bind_call_identity
 from shared.mcp_dedup import DedupStore, DedupStoreConfig
 from shared.tool_constants import GITHUB_DANGEROUS_TOOLS, GITHUB_WRITE_TOOLS
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(audit_log_path: str = "") -> GitHubService:
@@ -108,12 +133,12 @@ def durable_store(
 
 
 class TestCallIdentity:
-    def test_default_identity_is_empty(self) -> None:
+    def test_default_identity_is_empty(self, audit: AuditClientFixture) -> None:
         from mcp_servers.github.github_service_security import _CALL_IDENTITY
 
         assert _CALL_IDENTITY.get() == ("", "", "")
 
-    def test_bind_sets_and_resets_the_identity(self) -> None:
+    def test_bind_sets_and_resets_the_identity(self, audit: AuditClientFixture) -> None:
         from mcp_servers.github.github_service_security import _CALL_IDENTITY
 
         with bind_call_identity("s1", "r1", "c1"):
@@ -122,71 +147,96 @@ class TestCallIdentity:
 
 
 class TestIntentAudit:
-    def test_intent_record_carries_phase_and_identifiers(self, tmp_path: Path) -> None:
-        audit_path = tmp_path / "audit.log"
-        svc = _make_service(str(audit_path))
+    def test_intent_record_carries_phase_and_identifiers(
+        self, audit: AuditClientFixture
+    ) -> None:
+        svc = _make_service("")
         with bind_call_identity("s1", "r1", "c1"):
             svc._write_intent_audit("create_issue", repo="org/repo")
-        record = audit_path.read_text(encoding="utf-8")
-        assert "op=create_issue phase=intent session=s1 request=r1 call=c1" in record
-        assert "repo='org/repo'" in record
+        record = records(audit)[0]
+        # `call` groups one operation's records, so it is the contract `operation_id`.
+        assert record["tool_name"] == "create_issue"
+        assert record["details_json"]["phase"] == "intent"
+        assert record["session_id"] == "s1"
+        assert record["request_id"] == "r1"
+        assert record["operation_id"] == "c1"
+        # `repo` names the target, so it enters as `target_id`, not as a details key.
+        assert record["target_id"] == "org/repo"
 
     def test_failure_propagates_before_anything_is_applied(
-        self, tmp_path: Path
+        self, audit: AuditClientFixture
     ) -> None:
-        bad_path = str(tmp_path / "nonexistent" / "audit.log")
-        svc = _make_service(bad_path)
+        svc = _make_service("")
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
+        before = audit_module.audit_failure_count()
         with pytest.raises(GitHubAuditError):
             svc._write_intent_audit("create_issue", repo="org/repo")
-        assert svc.audit_failure_count == 0
+        # The intent phase fails closed by raising: the refusal is the error, not a counted
+        # best-effort failure, and a refused append writes no record.
+        assert audit_module.audit_failure_count() == before
+        assert not records(audit)
 
-    def test_empty_audit_path_skips_both_phases(self, tmp_path: Path) -> None:
+    def test_empty_audit_path_still_records_both_phases(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """There is no second destination, so an empty configured path no longer skips a record."""
         svc = _make_service("")
+        before = audit_module.audit_failure_count()
         svc._write_intent_audit("create_issue", repo="org/repo")
         svc._complete_write_audit("create_issue", repo="org/repo")
-        assert not (tmp_path / "audit.log").exists()
-        assert svc.audit_failure_count == 0
+        assert [r["details_json"]["phase"] for r in records(audit)] == [
+            "intent",
+            "completion",
+        ]
+        assert audit_module.audit_failure_count() == before
 
     @pytest.mark.asyncio
-    async def test_unwritable_audit_path_refuses_before_the_api_call(
-        self, tmp_path: Path
+    async def test_refused_append_refuses_before_the_api_call(
+        self, audit: AuditClientFixture
     ) -> None:
-        """A denied audit path fails the call before anything is applied."""
-        svc = _make_service(str(tmp_path / "nonexistent" / "audit.log"))
+        """A refused intent append fails closed before the API call."""
+        svc = _make_service("")
+        audit.writer.set_append_error(
+            AuditUnavailableError("caller identity not allow-listed")
+        )
         with pytest.raises(GitHubAuditError):
             await svc.fmt_create_issue(
                 {"owner": "org", "repo": "repo", "title": "t", "body": "SECRET-BODY"}
             )
         svc._gh.get_repo.assert_not_called()
+        assert not records(audit)
 
 
 class TestCompletionAudit:
     def test_completion_record_carries_phase_and_identifiers(
-        self, tmp_path: Path
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
-        svc = _make_service(str(audit_path))
+        svc = _make_service("")
         with bind_call_identity("s2", "r2", "c2"):
             svc._complete_write_audit("merge_pull_request", repo="org/repo")
-        record = audit_path.read_text(encoding="utf-8")
-        assert (
-            "op=merge_pull_request phase=completion session=s2 request=r2 call=c2"
-            in record
-        )
+        record = records(audit)[0]
+        assert record["tool_name"] == "merge_pull_request"
+        assert record["details_json"]["phase"] == "completion"
+        assert record["session_id"] == "s2"
+        assert record["request_id"] == "r2"
+        assert record["operation_id"] == "c2"
 
     def test_failure_reports_applied_audit_failed_and_counts(
-        self, tmp_path: Path
+        self, audit: AuditClientFixture
     ) -> None:
-        bad_path = str(tmp_path / "nonexistent" / "audit.log")
-        svc = _make_service(bad_path)
+        svc = _make_service("")
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
+        before = audit_module.audit_failure_count()
         with pytest.raises(
             GitHubAppliedAuditError, match="applied_audit_failed"
         ) as exc:
             svc._complete_write_audit("push_files", repo="org/repo")
-        assert svc.audit_failure_count == 1
+        # The counter is the shared reporting counter, so the test reads its delta.
+        assert audit_module.audit_failure_count() == before + 1
         assert exc.value.__cause__ is not None
         assert isinstance(exc.value.__cause__, GitHubAuditError)
         assert issubclass(GitHubAppliedAuditError, GitHubAuditError)
+        assert not records(audit)
 
 
 class TestWriteOutcomeTranslation:
@@ -345,6 +395,7 @@ class TestAppliedAuditFailureViaApi:
         applied_call: Any,
     ) -> None:
         monkeypatch.setattr(github_server, "_service", svc)
+        before = audit_module.audit_failure_count()
         result = await github_server._dispatch_github_tool(
             tool_name, args, context=_ctx(f"applied-{tool_name}")
         )
@@ -352,7 +403,7 @@ class TestAppliedAuditFailureViaApi:
         assert result.error_type == "applied_audit_failed"
         assert "The write was applied" in result.output
         assert "do not retry" in result.output
-        assert svc.audit_failure_count == 1
+        assert audit_module.audit_failure_count() == before + 1
         applied_call.assert_called_once()
 
     @pytest.mark.asyncio
@@ -401,7 +452,9 @@ class TestAppliedAuditFailureViaApi:
         )
 
     @pytest.mark.asyncio
-    async def test_create_or_update_file(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def test_create_or_update_file(
+        self, monkeypatch: pytest.MonkeyPatch, audit: AuditClientFixture
+    ) -> None:
         svc = self._failing_completion_service(monkeypatch)
         repo = svc._gh.get_repo.return_value
         repo.create_file.return_value = {
@@ -425,10 +478,9 @@ class TestAppliedAuditFailureViaApi:
 class TestAuditIdentifiersNoPayload:
     @pytest.mark.asyncio
     async def test_records_carry_the_ids_and_no_payload_text(
-        self, tmp_path: Path
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
-        svc = _make_service(str(audit_path))
+        svc = _make_service("")
         repo = svc._gh.get_repo.return_value
         repo.create_issue.return_value = _fake_issue()
         repo.get_issue.return_value.create_comment.return_value = SimpleNamespace(
@@ -446,13 +498,14 @@ class TestAuditIdentifiersNoPayload:
                     "body": "SECRET-COMMENT",
                 }
             )
-        record = audit_path.read_text(encoding="utf-8")
-        lines = record.splitlines()
+        lines = records(audit)
         assert len(lines) == 4
-        for line in lines:
-            assert "session=s9 request=r9 call=c9" in line
-        assert "SECRET-BODY" not in record
-        assert "SECRET-COMMENT" not in record
+        for record in lines:
+            assert record["session_id"] == "s9"
+            assert record["request_id"] == "r9"
+            assert record["operation_id"] == "c9"
+        assert "SECRET-BODY" not in json.dumps(lines)
+        assert "SECRET-COMMENT" not in json.dumps(lines)
 
 
 class TestClientConstructionAndHealthCounter:
@@ -476,7 +529,7 @@ class TestClientConstructionAndHealthCounter:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         svc = _make_service("")
-        svc.audit_failure_count = 2
+        monkeypatch.setattr(audit_module, "_audit_failure_count", 2)
         monkeypatch.setattr(github_server, "_service", svc)
         monkeypatch.setattr(github_server, "_GITHUB_TOKEN", "fake-token")
         monkeypatch.setattr(dispatch, "_dedup_store", None)

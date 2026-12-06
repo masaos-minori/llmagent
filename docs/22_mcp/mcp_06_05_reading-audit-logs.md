@@ -8,85 +8,41 @@ related:
   - mcp_00_document-guide.md
   - mcp_06_01_configuration-file-inventory.md
   - mcp_02_03_audit-logging-and-errors.md
+  - db_10_audit_store.md
 ---
 
 # Reading Audit Logs
 
-Audit events are JSON-lines records in files. The Agent writes its structured events (`tool_approval`, `tool_exec`, and the workflow events) to `<log_dir>/audit.log` (config key `audit_log_file`). Each MCP server writes its `mcp_tool_exec` record to its own application log `<log_dir>/<server>-mcp.log`, and four servers also keep a dedicated audit file. The record fields and the full list of writers are defined in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format); this document only shows how to read them. The Agent audit writer is the only audit writer that exists; the SQLite audit store of ADR-018 is accepted but not implemented (SHARED-009 in `governance_03_issue-and-uncertainty-management.md`).
+Audit records are rows in the `audit.sqlite` store. Every consumer appends through the audit client and no consumer writes an audit file, so there is no audit log file to read. The record shape, the closed vocabularies, and the full list of writers are defined in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md); this document names the source and the fields a reader identifies a record by.
 
-## MCP Server Audit Logs (Per Call)
+## Source
 
-Format: JSON-lines, one JSON object per line. Example:
-```json
-{"event":"mcp_tool_exec","source":"mcp_server","ts":1719500000.0,"session_id":"sess-abc","request_id":"req-uuid","tool":"read_text_file","target":"/tmp/f.txt","outcome":"ok","server_key":"file_read","error_type":""}
-```
+- `audit.sqlite`, whose write owner is the single Audit Writer process: Agent and MCP processes reach it as clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md)).
+- Store identity, the append-time stamped fields, and the operator resolution runbook are owned by [db_10](../41_db/db_10_audit_store.md); the per-store attributes are in [db_08](../41_db/db_08_active_databases.md).
+- The canonical audit query interface is not defined. The Writer process is approved and not implemented (SHARED-009 in `governance_03_issue-and-uncertainty-management.md`), and the query interface itself is the open question of `NC-004`, owned by plan `auditsql005`, so this document states no command and no SQL for reading records: no query interface exists to document.
 
-**Server `mcp_tool_exec` records** (`<log_dir>/<server>-mcp.log`; rag-pipeline-mcp writes `rag-mcp.log`): every server except file-read-mcp.
+## Identifying a record
 
-```bash
-# View MCP server audit events of one server (JSON-lines format)
-grep '"event":"mcp_tool_exec"' <log_dir>/<server>-mcp.log | jq .
-# View agent-side audit events
-tail -f <log_dir>/audit.log | jq .
-```
+A record is identified by contract fields, and the fields that carry a stable identifier are:
 
-**Server-specific Audit Logs:**
+| Field | What it identifies |
+|---|---|
+| `event_type` | the kind of record: `mcp_tool_exec` for a server call, `tool_exec` and `tool_approval` for Agent records |
+| `session_id`, `turn_id`, `workflow_id`, `task_id` | the Agent context the record belongs to |
+| `request_id` | the call identity, the same value in the Agent record and the server record for one call |
+| `operation_id` | the operation a record belongs to, which groups the records of one operation |
+| `idempotency_key_hash` | the logical call key, carried as sha256 hex |
+| `stream_id` + `event_seq` | the position in a stream, allocated by the store during the append transaction |
+| `record_hash` | the hash-chain value the store computed at append time |
+| `service` | the process that appended the record, stamped by the client from the server key it built the client with |
 
-```bash
-# GitHub operations (ISO8601 + op + repo + user)
-grep "op=create_pull_request" <log_dir>/github_audit.log
+Stored values stay hashed: `target_id` is a root-relative identifier inside an authorized root or the same 16 hex characters otherwise, `idempotency_key_hash` and `actor_id_hash` are hashes, and a path-shaped or URL-shaped value in `details_json` enters as sha256 hex. No record carries an absolute path or a URL, and `validate_event()` refuses one.
 
-# Shell executions (ISO8601 + cmd + uid + exit)
-grep "exit=1" <log_dir>/shell_audit.log
+## Application logs
 
-# File deletions (ISO8601 + op + path + user)
-grep "op=delete_directory" <log_dir>/delete_audit.log
-
-# File writes (ISO8601 + op + before/after + user; no standalone path field —
-# the path is inside the state values, e.g. before=path=<p>,absent after=path=<p>,exists,size=<n>)
-grep "op=write_file" <log_dir>/write_audit.log
-```
-
-> **Note:** `cicd-mcp`, `git-mcp`, `mdq-mcp`, `web-search-mcp`, and `rag-pipeline-mcp` have no dedicated audit file; they record only the `mcp_tool_exec` record in their application log. Only git-mcp emits the optional `canonical_target`, `pre_condition`, and `post_condition` fields (see `mcp_02_03_audit-logging-and-errors.md`). Outcome values are `"ok"` (operation succeeded), `"error"` (operation failed with an exception), or `"rejected"` (operation rejected by a policy guard before execution).
-
-## Server-specific Log Files and Audit Layers
-
-Every server writes an application log `<log_dir>/<server>-mcp.log` (rag-pipeline-mcp writes `rag-mcp.log`). Audit layers:
-
-- Layer 1 (agent-side `tool_exec`, in `<log_dir>/audit.log`): every server.
-- Layer 2 (`mcp_tool_exec` in the server's own application log): all servers except file-read-mcp.
-- Layer 3 (dedicated audit file): github-mcp (`github_audit.log`), shell-mcp (`shell_audit.log`), file-write-mcp (`write_audit.log`), and file-delete-mcp (`delete_audit.log`, `ISO8601 op= path= user=llm-agent`).
-- Dedicated audit files carry no `X-Session-Id` / `X-Request-Id` (github-mcp records carry `session`, `request`, and `call`); correlate through the agent-side log.
-
-`mdq-mcp` and `git-mcp` have no effective `audit_log_path` setting; they record only the Layer 2 record.
-
-### MCP Servers without Audit Logging
-
-file-read-mcp writes no audit logs.
-
-### Agent-side Audit Logs (Structured Events)
-
-Format: JSON-lines, Example:
-```json
-{"event":"tool_exec","task_id":"turn-123","tool":"shell_run","operation_type":"MCP","mcp_request_id":"abc-456","is_error":true,"error_type":"transport","ts":1719500000.0,"workflow_id":"","session_id":""}
-```
-
-```bash
-# View raw agent-side audit events (JSON-lines format)
-tail -f <log_dir>/audit.log | jq .
-
-# Filter by event type
-tail -f <log_dir>/audit.log | jq 'select(.event == "tool_exec")'
-
-# Filter by error type (agent-side JSON-lines format)
-grep '"error_type":"transport"' <log_dir>/audit.log
-
-# Filter by tool name
-grep '"tool":"shell_run"' <log_dir>/audit.log
-```
+A server's application log (`<log_dir>/<server>-mcp.log`) and the Agent's `agent.log` are operational logs: they carry the counted-failure warning line a consumer reports, not an audit record. An audit record is not written to any application log, so a log file is never the source for audit evidence.
 
 ---
-
 
 ## Keywords
 

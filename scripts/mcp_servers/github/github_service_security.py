@@ -28,8 +28,9 @@ from contextvars import ContextVar
 from http import HTTPStatus
 from typing import Any, NoReturn, TypeVar
 
+from audit_store.client import AuditUnavailableError
+from audit_store.events import DETAILS_ALLOW_LIST
 from github import GithubException
-from shared.json_utils import now_iso_raw
 from shared.repo_identity import is_canonical_repo_key, normalize_repo_key
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
@@ -46,9 +47,10 @@ from shared.security.result_dto import (
 from shared.write_outcome import (
     APPLIED_AUDIT_FAILED,
     OUTCOME_UNKNOWN,
-    build_write_audit_fields,
 )
 
+from mcp_servers.audit import append_event, build_event, count_and_report
+from mcp_servers.dispatch import audit_client
 from mcp_servers.github.github_models_config import GitHubConfig
 
 logger = logging.getLogger(__name__)
@@ -66,6 +68,10 @@ _OWNER_QUALIFIER_RE = re.compile(r"(?:org|user):(\S+)")
 _CALL_IDENTITY: ContextVar[tuple[str, str, str]] = ContextVar(
     "github_call_identity", default=("", "", "")
 )
+
+# The caller-supplied keys that name the operation target. They build the contract `target_id`
+# instead of entering `details_json`, so the record names one identity for the target.
+_IDENTITY_KEYS = ("path", "branch")
 
 
 @contextmanager
@@ -89,9 +95,6 @@ class GitHubSecurityGuards:
         self._cfg = cfg
         self._default_per_page = cfg.default_per_page
         self._max_per_page = cfg.max_per_page
-        # Completion-audit failures after an applied write; one service object per
-        # process, so a plain instance counter is sufficient.
-        self.audit_failure_count = 0
 
     def _clamp_per_page(self, per_page: int) -> int:
         """Clamp per_page to the configured maximum to prevent oversized API calls."""
@@ -174,53 +177,67 @@ class GitHubSecurityGuards:
             )
 
     def _write_github_audit_log(self, op: str, **kwargs: Any) -> None:
-        """Append one structured audit record to the GitHub audit log file.
+        """Append one structured audit record through the client (Plan row 31, REQ-001).
 
-        The shared write-audit fields (phase, the bound call identifiers) are
-        prepended so records from different servers are comparable. Raises
-        GitHubAuditError when audit_log_path is configured and write fails.
-        Skips silently when audit_log_path is empty.
+        The bound call identity supplies the correlation fields: `op` is `tool_name`, `call` is
+        `operation_id` so the intent and completion records of one operation group under the same
+        operation, and the before/after target identity enters as the condition fields. `phase`
+        and the approval-correlation flag stay `details_json` keys. Every operation writes a
+        record, so an empty `audit_log_path` no longer skips one: there is no second destination
+        (ADR-018 INV-06, Fallback Policy) and this writer chooses no failure policy of its own.
+
+        A refused append is the typed client failure state, re-raised as `GitHubAuditError`, the
+        consumer-visible error that carries it (REQ-002). Identifiers only — never log sensitive
+        payloads (issue/pr/body contents).
         """
         from mcp_servers.github.github_models_config import (
             GitHubAuditError,
         )
 
-        if not self._cfg.audit_log_path:
-            return
-        ts = now_iso_raw()
         session_id, request_id, call_id = _CALL_IDENTITY.get()
         # A direct call without a phase is the pre-write (intent) record.
-        phase = str(kwargs.pop("phase", "intent"))
-        audit_fields = build_write_audit_fields(
-            op, phase, session_id, request_id, call_id
-        )
-        fields = " ".join(f"{k}={v!r}" for k, v in kwargs.items())
-        # before/after + approval correlation. GitHub operations are API
-        # calls, so the target identity (repo plus any operation-specific
-        # identifier) is known both before and after the operation; emit it once
-        # as before/after and flag the record as an approved operation (it
-        # reached the audit step only after passing every guard). Identifiers
-        # only — never log sensitive payloads (issue/pr/body contents).
+        phase = str(kwargs.get("phase", "intent"))
         ident_parts: list[str] = []
         if kwargs.get("repo"):
             ident_parts.append(str(kwargs["repo"]))
-        for key in ("path", "branch"):
+        for key in _IDENTITY_KEYS:
             val = kwargs.get(key)
             if val:
                 ident_parts.append(f"{key}:{val}")
         target = "|".join(ident_parts) if ident_parts else "-"
-        head = " ".join(f"{k}={v}" for k, v in audit_fields.items())
-        record = f"{ts} {head}"
-        if fields:
-            record += f" {fields}"
-        record += f" before={target} after={target} approved=true\n"
+        details: dict[str, object] = {
+            "phase": phase,
+            "approved": True,
+            "pre_condition": target,
+            "post_condition": target,
+        }
+        # The contract allow-list is the only gate: a caller-supplied key that the contract
+        # does not accept for this event_type is not carried, so this writer invents no
+        # vocabulary of its own (REQ-002, REQ-009).
+        details.update(
+            {
+                key: value
+                for key, value in kwargs.items()
+                if key in DETAILS_ALLOW_LIST["mcp_tool_exec"]
+            }
+        )
+        # GitHub operations are API calls, so the target identity (repo plus any
+        # operation-specific identifier) is known both before and after the operation; the
+        # record flags it as an approved operation, because it reached the audit step only
+        # after passing every guard.
+        event = build_event(
+            session_id=session_id,
+            request_id=request_id,
+            operation_id=call_id,
+            tool_name=op,
+            target_id=target,
+            outcome="allowed" if phase == "intent" else "ok",
+            details=details,
+        )
         try:
-            with open(self._cfg.audit_log_path, "a", encoding="utf-8") as fh:
-                fh.write(record)
-        except OSError as e:
-            raise GitHubAuditError(
-                f"Audit log write failed ({self._cfg.audit_log_path}): {e}"
-            ) from e
+            append_event(audit_client(), event)
+        except AuditUnavailableError as exc:
+            raise GitHubAuditError(f"Audit append failed: {exc}") from exc
 
     def _write_intent_audit(self, op: str, **fields: Any) -> None:
         """Write the intent audit record before the API call (fail closed).
@@ -231,11 +248,11 @@ class GitHubSecurityGuards:
         self._write_github_audit_log(op, phase="intent", **fields)
 
     def _complete_write_audit(self, op: str, **fields: Any) -> None:
-        """Write the completion audit record after an applied write.
+        """Append the completion audit record after an applied write.
 
-        A failure does not undo the applied write: it is reported as
-        applied_audit_failed through GitHubAppliedAuditError, the audit failure
-        counter is incremented, and the cause is chained.
+        A refusal does not undo the applied write: it is reported as applied_audit_failed
+        through GitHubAppliedAuditError, counted through the shared best-effort counter, and the
+        cause is chained. The counter is reporting only; it never decides the failure state.
         """
         from mcp_servers.github.github_models_config import (
             GitHubAppliedAuditError,
@@ -245,7 +262,7 @@ class GitHubSecurityGuards:
         try:
             self._write_github_audit_log(op, phase="completion", **fields)
         except GitHubAuditError as e:
-            self.audit_failure_count += 1
+            count_and_report(str(e), op)
             raise GitHubAppliedAuditError(f"{APPLIED_AUDIT_FAILED} ({op}): {e}") from e
 
     def _assert_allowed_branch(self, owner: str, repo: str, branch: str) -> None:

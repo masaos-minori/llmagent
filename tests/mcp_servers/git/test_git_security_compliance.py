@@ -1,23 +1,48 @@
 from __future__ import annotations
 
 import copy
-import logging
+import dataclasses
 import stat
 import tempfile
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import git
 import pytest
+from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
+from mcp_servers import audit as audit_module
+from mcp_servers import dispatch
 from mcp_servers.git.git_models import GitConfig
 from mcp_servers.git.git_ref_validation import validate_protected, validate_ref
 from mcp_servers.git.git_security import _resolve_repo_path, is_within_allowed_paths
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.repository_state import RepositoryState
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="git")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 @pytest.fixture(autouse=True)
@@ -260,7 +285,9 @@ class TestGitSecurityCompliance:
                 await svc.git_checkout(args)
 
     @pytest.mark.asyncio
-    async def test_git_pull_detached_head_denied(self, svc: GitService) -> None:
+    async def test_git_pull_detached_head_denied(
+        self, svc: GitService, audit: AuditClientFixture
+    ) -> None:
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
         snap.is_dirty = False
@@ -282,7 +309,7 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_checkout_detached_head_allowed(
-        self, svc_allow_detached: GitService
+        self, svc_allow_detached: GitService, audit: AuditClientFixture
     ) -> None:
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
@@ -307,7 +334,7 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_pull_detached_head_allowed(
-        self, svc_allow_detached: GitService
+        self, svc_allow_detached: GitService, audit: AuditClientFixture
     ) -> None:
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
@@ -347,7 +374,7 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_checkout_dry_run_skips_dirty_and_detached_checks(
-        self, svc: GitService
+        self, svc: GitService, audit: AuditClientFixture
     ) -> None:
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
@@ -372,7 +399,7 @@ class TestGitSecurityCompliance:
 
     @pytest.mark.asyncio
     async def test_git_pull_dry_run_skips_dirty_and_detached_checks(
-        self, svc: GitService
+        self, svc: GitService, audit: AuditClientFixture
     ) -> None:
         snap = MagicMock(spec=RepositoryState)
         snap.__enter__.return_value = snap
@@ -448,7 +475,7 @@ class TestCheckRepoPathResolvedPath:
         assert err == "repo_path is empty"
         assert resolved == ""
 
-    def test_symlink_resolved_path(self) -> None:
+    def test_symlink_resolved_path(self, audit: AuditClientFixture) -> None:
         import pathlib
         import tempfile
 
@@ -471,7 +498,9 @@ class TestAuditTargetResolution:
     """Verify audit target uses canonical identity, not raw caller input."""
 
     @pytest.mark.asyncio
-    async def test_audit_target_is_canonical_for_valid_call(self) -> None:
+    async def test_audit_target_is_canonical_for_valid_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = GitService(
             allowed_repo_paths=["/opt/repos"],
             read_only=False,
@@ -510,7 +539,9 @@ class TestPreDispatchRejectionAudit:
     """Verify rejection paths emit proper audit records."""
 
     @pytest.mark.asyncio
-    async def test_protected_branch_rejection_has_error_type(self) -> None:
+    async def test_protected_branch_rejection_has_error_type(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = GitService(
             allowed_repo_paths=["/opt/repos"],
             read_only=False,
@@ -536,7 +567,9 @@ class TestEmittedAuditLogContent:
     """Verify audit log content includes correct fields."""
 
     @pytest.mark.asyncio
-    async def test_audit_record_contains_server_key(self) -> None:
+    async def test_audit_record_contains_server_key(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = GitService(
             allowed_repo_paths=["/opt/repos"],
             read_only=False,
@@ -690,8 +723,10 @@ class TestHTTPSiblingPathRejection:
                 git_server._cfg.allowed_repo_paths = original
 
     @pytest.mark.asyncio
-    async def test_audit_redacts_requested_target(self, client):
-        """The raw requested path must appear only in a redacted field, not as the authoritative target."""
+    async def test_audit_records_no_raw_requested_path(
+        self, client, audit: AuditClientFixture
+    ) -> None:
+        """The raw requested path never reaches the record: a path-shaped value enters hashed."""
         from mcp_servers.git import git_server
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -703,27 +738,30 @@ class TestHTTPSiblingPathRejection:
             original = git_server._cfg.allowed_repo_paths
             try:
                 git_server._cfg.allowed_repo_paths = [str(allowed_dir)]
-                with patch("mcp_servers.git.git_server._audit_log") as mock_audit:
-                    resp = client.post(
-                        "/v1/call_tool",
-                        json={
-                            "name": "git_status",
-                            "args": {"repo_path": str(evil_dir)},
-                        },
-                    )
-                    assert resp.status_code == 200
-                    body = resp.json()
-                    assert body.get("is_error") is True
-                    mock_audit.assert_called()
-                    leaked = [
-                        value
-                        for call in mock_audit.call_args_list
-                        for value in call.kwargs.values()
-                        if isinstance(value, str)
-                        and "allowed-evil" in value
-                        and "***" not in value
-                    ]
-                    assert not leaked
+                resp = client.post(
+                    "/v1/call_tool",
+                    json={
+                        "name": "git_status",
+                        "args": {"repo_path": str(evil_dir)},
+                    },
+                )
+                assert resp.status_code == 200
+                body = resp.json()
+                assert body.get("is_error") is True
+                lines = records(audit)
+                assert len(lines) == 1
+                record = lines[0]
+                # The denied path carries no target at all, and REQ-009 rejects a raw path in any
+                # string value, so the requested path can only reach the record hashed.
+                assert record["outcome"] == "rejected"
+                assert record["error_code"] == "denied"
+                assert record["target_id"] == ""
+                leaked = [
+                    value
+                    for value in record.values()
+                    if isinstance(value, str) and "allowed-evil" in value
+                ]
+                assert not leaked
             finally:
                 git_server._cfg.allowed_repo_paths = original
 
@@ -741,7 +779,9 @@ class TestAuditRequestContextOrder:
     """
 
     @pytest.mark.asyncio
-    async def test_rejected_call_audits_session_and_request_in_order(self, client):
+    async def test_rejected_call_audits_session_and_request_in_order(
+        self, client, audit: AuditClientFixture
+    ) -> None:
         """A rejection path is used so no real repository is needed: every rejection
         branch in `call_tool` passes the same `session_id` / `request_id` kwargs."""
         from mcp_servers.git import git_server
@@ -752,25 +792,27 @@ class TestAuditRequestContextOrder:
             original = git_server._cfg.allowed_repo_paths
             try:
                 git_server._cfg.allowed_repo_paths = [str(plain_dir)]
-                with patch("mcp_servers.git.git_server._audit_log") as mock_audit:
-                    resp = client.post(
-                        "/v1/call_tool",
-                        json={
-                            "name": "git_status",
-                            "args": {"repo_path": str(plain_dir)},
-                        },
-                        headers={
-                            "x-session-id": "sess-ctx",
-                            "x-request-id": "hdr-req-id",
-                        },
-                    )
-                    assert resp.status_code == 200
-                    assert resp.json().get("is_error") is True
-                    assert len(mock_audit.call_args_list) == 1
-                    kwargs = mock_audit.call_args_list[0].kwargs
-                    assert kwargs["session_id"] == "sess-ctx"
-                    assert kwargs["request_id"] == resp.headers["x-request-id"]
-                    assert kwargs["request_id"] != "hdr-req-id"
+                resp = client.post(
+                    "/v1/call_tool",
+                    json={
+                        "name": "git_status",
+                        "args": {"repo_path": str(plain_dir)},
+                    },
+                    headers={
+                        "x-session-id": "sess-ctx",
+                        "x-request-id": "hdr-req-id",
+                    },
+                )
+                assert resp.status_code == 200
+                assert resp.json().get("is_error") is True
+                lines = records(audit)
+                assert len(lines) == 1
+                record = lines[0]
+                assert record["session_id"] == "sess-ctx"
+                # `request.state` wins over the header fallback, so the record carries the
+                # generated request id, not the header value.
+                assert record["request_id"] == resp.headers["x-request-id"]
+                assert record["request_id"] != "hdr-req-id"
             finally:
                 git_server._cfg.allowed_repo_paths = original
 
@@ -784,7 +826,9 @@ class TestPostConditionBypassPrevention:
 
         return TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
 
-    def test_checkout_postcondition_cannot_be_bypassed(self, client, monkeypatch):
+    def test_checkout_postcondition_cannot_be_bypassed(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-8: Checkout postcondition failure is reported, not silently accepted."""
         from mcp_servers.git.repository_state import RepositoryState
 
@@ -816,7 +860,9 @@ class TestPostConditionBypassPrevention:
         body = response.json()
         assert body.get("is_error") is True or "failed" in str(body).lower()
 
-    def test_pull_postcondition_cannot_be_bypassed(self, client, monkeypatch):
+    def test_pull_postcondition_cannot_be_bypassed(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-8: Pull postcondition failure (merge conflict) is reported."""
         from mcp_servers.git.repository_state import RepositoryState
 
@@ -855,7 +901,9 @@ class TestPostConditionBypassPrevention:
             or "unresolved merge conflicts" in str(body).lower()
         )
 
-    def test_push_postcondition_cannot_be_bypassed(self, client, monkeypatch):
+    def test_push_postcondition_cannot_be_bypassed(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-8: Push postcondition failure (rejection) is reported."""
         from mcp_servers.git.repository_state import RepositoryState
 
@@ -901,7 +949,9 @@ class TestCompletePipelineCoverage:
 
         return TestClient(app, headers=MCP_TEST_AUTH_HEADERS)
 
-    def test_all_stages_execute_in_order_for_checkout(self, client, monkeypatch):
+    def test_all_stages_execute_in_order_for_checkout(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-1: Authorization, precondition, execution, and postcondition stages execute in documented order."""
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
@@ -941,7 +991,9 @@ class TestCompletePipelineCoverage:
             assert recorded_stages.index("Stage 5") < recorded_stages.index("Stage 6")
             assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
 
-    def test_all_stages_execute_in_order_for_pull(self, client, monkeypatch):
+    def test_all_stages_execute_in_order_for_pull(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-1: Pull stages execute in documented order."""
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
@@ -985,7 +1037,9 @@ class TestCompletePipelineCoverage:
             assert recorded_stages.index("Stage 5") < recorded_stages.index("Stage 6")
             assert recorded_stages.index("Stage 6") < recorded_stages.index("Stage 7")
 
-    def test_all_stages_execute_in_order_for_push(self, client, monkeypatch):
+    def test_all_stages_execute_in_order_for_push(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ):
         """REQ-010, AC-1: Push stages execute in documented order."""
         from mcp_servers.git.repository_state import RepositoryState
         from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
@@ -2417,7 +2471,9 @@ class TestGitServiceErrorHandlerIdentity:
         }
 
     @pytest.mark.asyncio
-    async def test_real_audit_success_outcome(self, client, monkeypatch, caplog):
+    async def test_real_audit_success_outcome(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ) -> None:
         """REQ-009: real-audit integration test — success outcome emits one record."""
         from mcp_servers.git import git_server
         from mcp_servers.git.repository_state import RepositoryState
@@ -2453,7 +2509,6 @@ class TestGitServiceErrorHandlerIdentity:
             git_server._service._read_only = False
             git_server._cfg.allowed_repo_paths = ["/tmp/allowed"]
             git_server._service._allowed_repo_paths = ["/tmp/allowed"]
-            caplog.set_level(logging.INFO)
             resp = client.post(
                 "/v1/call_tool",
                 json={
@@ -2464,8 +2519,11 @@ class TestGitServiceErrorHandlerIdentity:
             assert resp.status_code == 200
             body = resp.json()
             assert body.get("is_error") is not True
-            # Verify audit record was emitted via caplog
-            assert any("mcp_tool_exec" in record.message for record in caplog.records)
+            # One record per call, appended through the bound client.
+            lines = records(audit)
+            assert len(lines) == 1
+            assert lines[0]["event_type"] == "mcp_tool_exec"
+            assert lines[0]["outcome"] == "ok"
         finally:
             git_server._cfg.read_only = original_read_only
             git_server._service._read_only = original_svc_read_only
@@ -2473,7 +2531,9 @@ class TestGitServiceErrorHandlerIdentity:
             git_server._service._allowed_repo_paths = original_svc_allowed
 
     @pytest.mark.asyncio
-    async def test_real_audit_rejected_outcome(self, client, monkeypatch, caplog):
+    async def test_real_audit_rejected_outcome(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ) -> None:
         """REQ-009: real-audit integration test — rejected outcome emits one record."""
         from mcp_servers.git import git_server
         from mcp_servers.git.repository_state import RepositoryState
@@ -2514,7 +2574,6 @@ class TestGitServiceErrorHandlerIdentity:
             git_server._cfg.allowed_repo_paths = ["/tmp/allowed"]
             git_server._service._allowed_repo_paths = ["/tmp/allowed"]
             git_server._cfg.protected_branches = ["main"]
-            caplog.set_level(logging.INFO)
             resp = client.post(
                 "/v1/call_tool",
                 json={
@@ -2532,8 +2591,10 @@ class TestGitServiceErrorHandlerIdentity:
             body = resp.json()
             assert body.get("is_error") is True
             assert "protected branch" in str(body.get("result", "")).lower()
-            # Verify audit record was emitted via caplog
-            assert any("mcp_tool_exec" in record.message for record in caplog.records)
+            lines = records(audit)
+            assert len(lines) == 1
+            assert lines[0]["event_type"] == "mcp_tool_exec"
+            assert lines[0]["outcome"] == "rejected"
         finally:
             git_server._cfg.read_only = original_read_only
             git_server._service._read_only = original_svc_read_only
@@ -2543,33 +2604,33 @@ class TestGitServiceErrorHandlerIdentity:
 
     @pytest.mark.asyncio
     async def test_health_endpoint_includes_audit_failure_count(
-        self, client, monkeypatch
+        self, client, monkeypatch, audit: AuditClientFixture
     ):
         """REQ-009: health endpoint returns _audit_failure_count in details."""
-        from mcp_servers.git import git_server
 
-        original_count = git_server._audit_failure_count
+        original_count = audit_module.audit_failure_count()
         try:
-            git_server._audit_failure_count = 42
+            monkeypatch.setattr(audit_module, "_audit_failure_count", 42)
             resp = client.get("/health")
             assert resp.status_code == 200
             body = resp.json()
             details = body.get("details", {})
             assert details.get("audit_failure_count") == 42
         finally:
-            git_server._audit_failure_count = original_count
+            monkeypatch.setattr(audit_module, "_audit_failure_count", original_count)
 
     @pytest.mark.asyncio
-    async def test_health_counter_increments_on_audit_failure(
-        self, client, monkeypatch
-    ):
-        """REQ-009: forcing _audit_log to raise increments the counter."""
+    async def test_health_counter_increments_on_a_refused_append(
+        self, client, monkeypatch, audit: AuditClientFixture
+    ) -> None:
+        """A refused append is counted by the shared counter the health endpoint exposes."""
         from mcp_servers.git import git_server
         from mcp_servers.git.repository_state import RepositoryState
 
-        original_count = git_server._audit_failure_count
+        original_count = audit_module.audit_failure_count()
         try:
-            git_server._audit_failure_count = 0
+            monkeypatch.setattr(audit_module, "_audit_failure_count", 0)
+            before = audit_module.audit_failure_count()
 
             snap = MagicMock(spec=RepositoryState)
             snap.__enter__.return_value = snap
@@ -2602,23 +2663,23 @@ class TestGitServiceErrorHandlerIdentity:
                 git_server._service._read_only = False
                 git_server._cfg.allowed_repo_paths = ["/tmp/allowed"]
                 git_server._service._allowed_repo_paths = ["/tmp/allowed"]
-                # Force _audit_log (called by _audit_log_safe) to raise
-                with patch(
-                    "mcp_servers.git.git_server._audit_log",
-                    side_effect=Exception("boom"),
-                ):
-                    resp = client.post(
-                        "/v1/call_tool",
-                        json={
-                            "name": "git_status",
-                            "args": {"repo_path": "/tmp/allowed/repo"},
-                        },
-                    )
-                    assert resp.status_code == 200
-                    body = resp.json()
-                    assert body.get("is_error") is not True
-                # Verify counter incremented
-                assert git_server._audit_failure_count == 1
+                # A refused append is the typed client failure state (REQ-005).
+                audit.writer.set_append_error(
+                    AuditUnavailableError("writer unavailable")
+                )
+                resp = client.post(
+                    "/v1/call_tool",
+                    json={
+                        "name": "git_status",
+                        "args": {"repo_path": "/tmp/allowed/repo"},
+                    },
+                )
+                assert resp.status_code == 200
+                body = resp.json()
+                assert body.get("is_error") is not True
+                # A refused append writes no record, and the shared counter says so.
+                assert not records(audit)
+                assert audit_module.audit_failure_count() == before + 1
             finally:
                 git_server._cfg.read_only = original_read_only
                 git_server._service._read_only = original_svc_read_only

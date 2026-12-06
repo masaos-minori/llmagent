@@ -48,7 +48,7 @@ EventBus routes in `scripts/eventbus/` are intended to authenticate callers by B
 ### Constraints
 
 - The `.importlinter` `eventbus-is-isolated` contract forbids importing `agent`/`mcp_servers`/`rag`/`db` from `eventbus` — confirmed via `PYTHONPATH=scripts uv run lint-imports`, contract `KEPT`.
-- The existing `scripts/mcp_servers/server.py::attach_auth_middleware()` and `scripts/mcp_servers/audit.py::AuditRecord` patterns must be mirrored conceptually but reimplemented locally, not imported.
+- The existing `scripts/mcp_servers/server.py::attach_auth_middleware()` and `scripts/audit_store/events.py::AuditEvent` patterns must be mirrored conceptually but reimplemented locally, not imported.
 - EventBus configuration loading uses `scripts/shared/config_loader.py`'s `ConfigLoader` without `restrict_to()` (ADR-002 already documented and accepted this local-invariant exception); validating keys through a `ConfigLoader`-based schema is not adopted here.
 - Loopback-only binding (`EventBusConfig.__post_init__`, `_LoopbackVerifyingServer`) is already implemented; this ADR does not re-implement or weaken it.
 
@@ -145,7 +145,7 @@ A security boundary with this risk profile requires an audit trail that identifi
 
 ### 4. Consistency with Existing Patterns
 
-The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py::attach_auth_middleware()` (EventBus resolves roles through dependencies rather than in the middleware), and the audit record structure mirrors `scripts/mcp_servers/audit.py::AuditRecord` — both reimplemented locally per the isolation contract.
+The Bearer-token scheme follows the convention of `scripts/mcp_servers/server.py::attach_auth_middleware()` (EventBus resolves roles through dependencies rather than in the middleware), and the audit record structure mirrors `scripts/audit_store/events.py::AuditEvent` — both reimplemented locally per the isolation contract.
 
 ## Alternatives Considered
 

@@ -7,6 +7,7 @@ Covers path-based root jail detection before risk classification.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -39,6 +40,7 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import PRODUCER_TIERS
+from tests.conftest import attach_audit
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -130,7 +132,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx.workflow.workflow_id = "wf-test-id"
     ctx.workflow.current_task_id = "test-task-id"
     ctx.session.session_id = None
-    ctx.services_required.audit_logger = None
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.tools = AsyncMock()
     ctx.services_required.runtime_tools = _make_reg()
     return ctx
@@ -147,8 +149,7 @@ class TestCheckApprovalAllowedRoot:
         root = tempfile.mkdtemp()
         cfg = _make_cfg(allowed_root=root)
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -162,8 +163,8 @@ class TestCheckApprovalAllowedRoot:
         result = await check_approval(ctx, "write_file", {"path": "/etc/passwd"})
 
         assert result is False
-        logged = audit.info.call_args[0][0]
-        assert "denied_root_jail" in logged
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["details_json"]["decision"] == "denied_root_jail"
 
     @pytest.mark.asyncio
     async def test_path_inside_root_proceeds_to_risk_check(self, tmp_path: Any) -> None:
@@ -202,14 +203,13 @@ class TestCheckApprovalAllowedRoot:
         cfg = _make_cfg(approval_protected_paths=[])
         cfg.approval.allowed_root = ""
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
 
         result = await check_approval(ctx, "write_file", {"path": outside})
 
         assert result is False
-        logged = audit.info.call_args[0][0]
-        assert "denied_root_jail" in logged
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["details_json"]["decision"] == "denied_root_jail"
 
 
 # ── Protected-path escalation (DT-06 Option A pin, Plan row 14) ──────────────
@@ -232,7 +232,7 @@ class TestProtectedPathEscalation:
 
     @staticmethod
     def _ctx_with_audit(ctx: MagicMock) -> MagicMock:
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -256,8 +256,8 @@ class TestProtectedPathEscalation:
                 ctx, tool, {"path": self.IN_JAIL_PROTECTED_PATH}
             )
         assert result is True
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert '"risk":"high"' in logged
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert logged["details_json"]["risk"] == "high"
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("tool", ["write_file", "edit_file", "move_file"])
@@ -276,8 +276,8 @@ class TestProtectedPathEscalation:
             result = await check_approval(ctx, tool, args)
         assert result is True
         read.assert_not_awaited()
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert '"risk":"none"' in logged
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert logged["details_json"]["risk"] == "none"
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("tool", ["delete_file"])
@@ -296,9 +296,9 @@ class TestProtectedPathEscalation:
                 ctx, tool, {"path": self.IN_JAIL_PROTECTED_PATH}
             )
         assert result is True
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert '"risk":"high"' not in logged
-        assert '"risk":"medium"' in logged
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert logged["details_json"]["risk"] != "high"
+        assert logged["details_json"]["risk"] == "medium"
 
     @pytest.mark.asyncio
     async def test_protected_path_outside_jail_denied_by_jail(self) -> None:
@@ -311,8 +311,8 @@ class TestProtectedPathEscalation:
             result = await check_approval(ctx, "delete_file", {"path": "/etc/cron.d/x"})
         assert result is False
         read.assert_not_awaited()
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert "denied_root_jail" in logged
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert logged["details_json"]["decision"] == "denied_root_jail"
 
 
 # ── run_approval_checks(): grant horizon from config (mcpdl003 REQ-002) ──────
@@ -340,7 +340,7 @@ class TestGrantTtlFromConfig:
     async def test_configured_ttl_sets_grant_horizon(self) -> None:
         ctx = _make_ctx(cfg=_make_cfg(approval_grant_ttl_seconds=120.0))
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(
             ctx, [_grant_pc("write_file", {"path": "/tmp/f"})]
         )
@@ -353,7 +353,7 @@ class TestGrantTtlFromConfig:
     async def test_default_ttl_matches_retired_constant(self) -> None:
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(
             ctx, [_grant_pc("write_file", {"path": "/tmp/f"})]
         )

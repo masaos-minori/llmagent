@@ -18,6 +18,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
@@ -25,8 +26,13 @@ from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 
-from mcp_servers.audit import _audit_log
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, dispatch_tool
+from mcp_servers.audit import AuditEmission, count_and_report, hash_query_value
+from mcp_servers.dispatch import (
+    DispatchResult,
+    _to_call_tool_response,
+    audit_client,
+    dispatch_tool,
+)
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.health_response import dedup_health_details, make_health_response
 from mcp_servers.models import CallToolRequest, CallToolResponse, McpTool
@@ -247,30 +253,60 @@ async def _dispatch_rag_tool(
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
-    """Dispatch an MCP tool call through the RAG pipeline service."""
-    enabled, reason = _rag_pipeline_tool_availability(_cfg, req.name)
-    if not enabled:
-        return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
-    session_id, request_id = extract_request_context(request)[:2]
-    try:
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-    except ExecutionContextError as exc:
-        return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    r = await _dispatch_rag_tool(req.name, req.args, context=exec_ctx)
-    _target = (
-        str(req.args.get("url", ""))[:80] if req.name == "rag_delete_document" else ""
-    )
-    _audit_log(
-        logger,
+    """Dispatch an MCP tool call through the RAG pipeline service.
+
+    The record is appended through the client this process bound with the rag_pipeline server key
+    (Plan rows 24, 39). A refused append is the typed `AuditUnavailableError` and is reported
+    through the shared best-effort counter rather than swallowed (REQ-002, INV-04): the unavailable
+    state at this boundary is what the caller can read. `server_key` is not a record field, it is
+    the `service` value the client stamps. A URL-shaped `target_id` enters as sha256 hex, because
+    the contract refuses a URL in any string value (REQ-009). The record is appended from the
+    single `finally`, so the disabled-tool and the malformed-context paths are covered by the same
+    emission (Plan row 39).
+    """
+    session_id, request_id, idempotency_key = extract_request_context(request)
+    emission = AuditEmission(
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        target=_target,
-        outcome=r.outcome,
-        server_key="rag_pipeline",
-        error_type=r.error_type or "",
+        target_type="document",
+        idempotency_key=idempotency_key,
     )
-    return _to_call_tool_response(r)
+    outcome = "ok"
+    error_code = ""
+    target = (
+        str(req.args.get("url", ""))[:80] if req.name == "rag_delete_document" else ""
+    )
+    try:
+        enabled, reason = _rag_pipeline_tool_availability(_cfg, req.name)
+        if not enabled:
+            # Rejected before dispatch, so nothing is retrieved and no state is created.
+            outcome = "rejected"
+            error_code = "tool_disabled"
+            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+
+        try:
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+        except ExecutionContextError as exc:
+            outcome = "rejected"
+            error_code = "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+
+        r = await _dispatch_rag_tool(req.name, req.args, context=exec_ctx)
+        outcome, error_code = r.outcome, r.error_type or ""
+        return _to_call_tool_response(r)
+    finally:
+        try:
+            emission.emit(
+                target=hash_query_value(target) if target else "",
+                outcome=outcome,
+                error_code=error_code,
+                details={},
+            )
+        except AuditUnavailableError as exc:
+            # Reported here rather than raised over whatever the handler is already returning.
+            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -283,6 +319,8 @@ class RagPipelineMCPServer(MCPServer):
 
     server_name = "rag-pipeline-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = RAG_PIPELINE_SERVER_KEY
     http_port = 8010
     own_config_file = "rag_pipeline_mcp_server.toml"
     app_module = "mcp_servers.rag_pipeline.rag_pipeline_server:app"

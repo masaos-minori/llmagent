@@ -19,17 +19,28 @@ to close the coverage gap on rag_pipeline_server.py's own route/dispatch/lifespa
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import time
 import uuid
 from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 import pytest
+from audit_store.events import AuditEvent
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
+from mcp_servers.audit import hash_query_value
 from mcp_servers.rag_pipeline import rag_pipeline_health_probe as probe
 from mcp_servers.rag_pipeline import rag_pipeline_server as server
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 class _FakeService:
@@ -86,6 +97,30 @@ class _CountingCaller:
         return type("_Resp", (), {"status_code": self._status_code})()
 
 
+class _CountingCaller:
+    """Embed transport stub that records each GET and answers with `status_code`."""
+
+    def __init__(self, status_code: int = 200) -> None:
+        self.calls = 0
+        self._status_code = status_code
+
+    async def get(self, _url: str, timeout: float) -> Any:
+        self.calls += 1
+        return type("_Resp", (), {"status_code": self._status_code})()
+
+
+class _CountingCaller:
+    """Embed transport stub that records each GET and answers with `status_code`."""
+
+    def __init__(self, status_code: int = 200) -> None:
+        self.calls = 0
+        self._status_code = status_code
+
+    async def get(self, _url: str, timeout: float) -> Any:
+        self.calls += 1
+        return type("_Resp", (), {"status_code": self._status_code})()
+
+
 class _HangingCaller:
     """Embed transport stub that never answers."""
 
@@ -93,20 +128,19 @@ class _HangingCaller:
         await asyncio.Event().wait()
 
 
-def _capture_audit(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    """Replace the server's logger with a Mock that records audit payloads."""
-    audit_logger = Mock()
-    monkeypatch.setattr(server, "logger", audit_logger)
-    return audit_logger
+def _capture_audit(monkeypatch: pytest.MonkeyPatch) -> AuditClientFixture:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="rag_pipeline")
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
+    return fixture
 
 
-def _audit_records(audit_logger: Mock) -> list[dict[str, Any]]:
-    """Parse the mcp_tool_exec JSON payloads recorded by the mocked logger."""
-    return [
-        json.loads(call.args[0])
-        for call in audit_logger.info.call_args_list
-        if '"mcp_tool_exec"' in call.args[0]
-    ]
+def _audit_records(audit_logger: AuditClientFixture) -> list[dict[str, str]]:
+    """The contract events the boundary client appended, as dict views (REQ-005)."""
+    return [dataclasses.asdict(event) for event in audit_logger.events]
 
 
 @pytest.fixture
@@ -353,7 +387,7 @@ class TestCallToolDisabledGate:
         assert "embed_url is not configured" in body["result"]
         handler.assert_not_awaited()
 
-    def test_disabled_tool_writes_no_audit_record(
+    def test_disabled_tool_record_reports_the_rejected_call(
         self,
         client: TestClient,
         fake_service: _FakeService,
@@ -369,7 +403,12 @@ class TestCallToolDisabledGate:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
-        assert _audit_records(audit_logger) == []
+        # The single emission in the dispatch `finally` records a call that never ran: the tool was
+        # refused before the handler, so the record carries the refusal, not a result.
+        records = _audit_records(audit_logger)
+        assert len(records) == 1
+        assert records[0]["outcome"] == "rejected"
+        assert records[0]["error_code"] == "tool_disabled"
 
 
 class TestCallToolEndpoint:
@@ -422,14 +461,14 @@ class TestCallToolEndpoint:
         records = _audit_records(audit_logger)
         assert len(records) == 1
         record = records[0]
-        assert record["event"] == "mcp_tool_exec"
-        assert record["tool"] == "rag_delete_document"
+        assert record["event_type"] == "mcp_tool_exec"
+        assert record["tool_name"] == "rag_delete_document"
         assert record["outcome"] == "ok"
-        assert record["server_key"] == "rag_pipeline"
+        assert record["service"] == "rag_pipeline"
         assert record["session_id"] == "sess-1"
         assert record["request_id"] not in ("", "-")
-        assert record["target"] == url
-        assert record["error_type"] == ""
+        assert record["target_id"] == hash_query_value(url)
+        assert record["error_code"] == ""
 
     def test_delete_document_target_is_truncated_to_80_chars(
         self,
@@ -448,7 +487,7 @@ class TestCallToolEndpoint:
         )
         records = _audit_records(audit_logger)
         assert len(records) == 1
-        assert records[0]["target"] == url[:80]
+        assert records[0]["target_id"] == hash_query_value(url[:80])
 
     def test_delete_not_found_is_audited_as_ok(
         self,
@@ -469,7 +508,7 @@ class TestCallToolEndpoint:
         records = _audit_records(audit_logger)
         assert len(records) == 1
         assert records[0]["outcome"] == "ok"
-        assert records[0]["error_type"] == ""
+        assert records[0]["error_code"] == ""
 
     def test_handler_error_emits_error_audit_record(
         self,
@@ -489,7 +528,7 @@ class TestCallToolEndpoint:
         records = _audit_records(audit_logger)
         assert len(records) == 1
         assert records[0]["outcome"] == "error"
-        assert records[0]["error_type"] == "validation_error"
+        assert records[0]["error_code"] == "validation_error"
 
     def test_audit_record_carries_no_document_content(
         self,
@@ -510,18 +549,7 @@ class TestCallToolEndpoint:
         records = _audit_records(audit_logger)
         assert len(records) == 1
         assert body_marker not in json.dumps(records[0])
-        assert set(records[0]) == {
-            "event",
-            "source",
-            "ts",
-            "session_id",
-            "request_id",
-            "tool",
-            "target",
-            "outcome",
-            "server_key",
-            "error_type",
-        }
+        assert set(records[0]) == {f.name for f in dataclasses.fields(AuditEvent)}
 
     def test_query_tool_record_carries_empty_target(
         self,
@@ -538,7 +566,7 @@ class TestCallToolEndpoint:
         )
         records = _audit_records(audit_logger)
         assert len(records) == 1
-        assert records[0]["target"] == ""
+        assert records[0]["target_id"] == ""
         assert query not in json.dumps(records[0])
 
 

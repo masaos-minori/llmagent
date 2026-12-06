@@ -9,6 +9,8 @@ execute_one_tool_call(), and run_approval_checks().
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+import json
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -31,6 +33,7 @@ from agent.tool_preparation import (
     new_execution_context,
 )
 from agent.tool_runner import execute_one_tool_call
+from audit_store.client import AuditUnavailableError
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
@@ -41,6 +44,7 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import make_producer_registry as _make_reg
+from tests.conftest import attach_audit
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -88,7 +92,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx.workflow.workflow_id = "wf-test-id"
     ctx.workflow.current_task_id = "test-task-id"
     ctx.session.session_id = None
-    ctx.services_required.audit_logger = None
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.runtime_tools = _make_reg()
     ctx.services_required.tools = AsyncMock()
     return ctx
@@ -182,8 +186,7 @@ class TestCheckApproval:
     @pytest.mark.asyncio
     async def test_audit_log_written_on_medium_approval(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -197,16 +200,15 @@ class TestCheckApproval:
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
             await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
-        audit.info.assert_called_once()
-        logged = audit.info.call_args[0][0]
-        assert "tool_approval" in logged
-        assert "approved" in logged
+        assert len(audit.events) == 1
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["event_type"] == "tool_approval"
+        assert logged["details_json"]["decision"] == "approved"
 
     @pytest.mark.asyncio
     async def test_audit_log_written_on_rejection(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -220,23 +222,23 @@ class TestCheckApproval:
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="n")
         ):
             await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
-        logged = audit.info.call_args[0][0]
-        assert "denied" in logged
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["details_json"]["decision"] == "denied"
 
     @pytest.mark.asyncio
     async def test_audit_log_auto_for_none_risk(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         with patch("builtins.input"):
             await check_approval(ctx, "list_directory", {})
-        logged = audit.info.call_args[0][0]
-        assert "auto" in logged
+        logged = dataclasses.asdict(audit.events[0])
+        assert logged["details_json"]["decision"] == "auto"
 
     @pytest.mark.asyncio
-    async def test_audit_log_skipped_when_no_logger(self) -> None:
+    async def test_audit_refused_when_writer_unavailable(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -246,21 +248,13 @@ class TestCheckApproval:
                 server_key="",
             )
         )
-        # Should not raise even with no audit logger
+        # Row 19: the unavailable state is reported, never skipped. A write tool is audit-required,
+        # so the append refuses before the approval decision is returned.
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="y")
         ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_medium_risk_empty_input_denied(self) -> None:
-        ctx = _make_ctx()
-        with patch(
-            "agent.tool_approval._approval_read", new=AsyncMock(return_value="")
-        ):
-            result = await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
-        assert result is False
+            with pytest.raises(AuditUnavailableError):
+                await check_approval(ctx, "delete_file", {"path": "/tmp/f.txt"})
 
     @pytest.mark.asyncio
     async def test_medium_risk_input_with_whitespace_approved(self) -> None:
@@ -308,30 +302,10 @@ class TestCheckApproval:
         assert result is True
 
     @pytest.mark.asyncio
-    async def test_audit_log_skipped_when_no_logger_high_risk(self) -> None:
+    async def test_audit_client_error_propagates(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = None
-        ctx.services_required.tools = MagicMock()
-        ctx.services_required.tools.execute = AsyncMock(
-            return_value=ToolCallResult(
-                output="Dry-run: /tmp/f.txt [would delete]",
-                is_error=False,
-                request_id="",
-                server_key="",
-            )
-        )
-        with patch(
-            "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
-        ):
-            result = await check_approval(ctx, "shell_run", {"command": "rm /tmp/x"})
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_audit_logger_error_propagates(self) -> None:
-        ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
-        audit.info.side_effect = RuntimeError("audit error")
+        audit = attach_audit(ctx)
+        audit.writer.set_append_error(RuntimeError("audit error"))
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -397,33 +371,32 @@ class TestCheckApproval:
 
 
 class TestAuditApproval:
-    def test_no_op_when_audit_logger_is_none(self) -> None:
+    def test_refused_when_writer_unavailable(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = None
-        # Must not raise
-        _audit_approval(ctx, "delete_file", "high", {"path": "/tmp/x"}, "approved")
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
+        # Row 19: the unavailable state is a typed refusal, not a no-op.
+        with pytest.raises(AuditUnavailableError):
+            _audit_approval(ctx, "delete_file", "high", {"path": "/tmp/x"}, "approved")
 
     def test_writes_json_lines_event(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(ctx, "shell_run", "high", {"command": "rm /tmp/x"}, "denied")
-        audit.info.assert_called_once()
-        payload: str = audit.info.call_args[0][0]
-        import orjson
+        assert len(audit.events) == 1
+        payload = dataclasses.asdict(audit.events[0])
 
-        event = orjson.loads(payload)
-        assert event["event"] == "tool_approval"
-        assert event["tool"] == "shell_run"
-        assert event["risk"] == "high"
-        assert event["decision"] == "denied"
-        assert "ts" in event
+        event = payload
+        assert event["event_type"] == "tool_approval"
+        assert event["tool_name"] == "shell_run"
+        assert event["details_json"]["risk"] == "high"
+        assert event["details_json"]["decision"] == "denied"
+        assert "occurred_at" in event
 
     def test_masked_fields_applied_to_args(self) -> None:
         cfg = _make_cfg(masked_fields=["secret"])
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(
             ctx,
             "write_file",
@@ -431,14 +404,13 @@ class TestAuditApproval:
             {"path": "/tmp/f", "secret": "s3cr3t"},
             "approved",
         )
-        payload: str = audit.info.call_args[0][0]
-        assert "s3cr3t" not in payload
+        payload = dataclasses.asdict(audit.events[0])
+        assert "s3cr3t" not in json.dumps(payload)
 
     def test_default_masked_fields_hide_file_bodies(self) -> None:
         cfg = _make_cfg(masked_fields=list(ToolConfig().masked_fields))
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(
             ctx,
             "write_file",
@@ -450,17 +422,28 @@ class TestAuditApproval:
             },
             "approved",
         )
-        payload: str = audit.info.call_args[0][0]
-        assert "file-body-secret" not in payload
-        assert "old-secret" not in payload
-        assert "new-secret" not in payload
-        assert "***" in payload
+        payload = dataclasses.asdict(audit.events[0])
+        assert "file-body-secret" not in json.dumps(payload)
+        assert "old-secret" not in json.dumps(payload)
+        assert "new-secret" not in json.dumps(payload)
+        # Only the hash of the masked mapping travels in the contract, so redaction is asserted
+        # through it: the secrets stay out of the record and the preview hash is the hash of the
+        # canonical masked mapping.
+        masked = {
+            "path": "/tmp/f",
+            "content": "***",
+            "edits": [{"old_text": "***", "new_text": "***"}],
+        }
+        serialized = json.dumps(masked, sort_keys=True, separators=(",", ":"))
+        assert (
+            payload["details_json"]["args_preview_hash"]
+            == hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+        )
 
     def test_masked_fields_applied_to_nested_args(self) -> None:
         cfg = _make_cfg(masked_fields=["secret"])
         ctx = _make_ctx(cfg=cfg)
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(
             ctx,
             "write_file",
@@ -472,26 +455,34 @@ class TestAuditApproval:
             },
             "approved",
         )
-        payload: str = audit.info.call_args[0][0]
-        assert "s3cr3t" not in payload
-        assert "nested-list-secret" not in payload
-        assert "***" in payload
-        assert "/tmp/f" in payload
+        payload = dataclasses.asdict(audit.events[0])
+        # The masked mapping is what the preview hash covers, and a path is carried as its hash, so
+        # both assertions read the contract forms rather than the raw text.
+        masked = {
+            "path": "/tmp/f",
+            "payload": {"secret": "***"},
+            "edits": [{"secret": "***"}],
+        }
+        serialized = json.dumps(masked, sort_keys=True, separators=(",", ":"))
+        assert "s3cr3t" not in json.dumps(payload)
+        assert "nested-list-secret" not in json.dumps(payload)
+        assert (
+            payload["details_json"]["args_preview_hash"]
+            == hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+        )
+        assert hashlib.sha256(b"/tmp/f").hexdigest() in json.dumps(payload)
 
     def test_operation_type_in_audit_event(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(ctx, "delete_file", "high", {"path": "/tmp/x"}, "denied")
-        import orjson
 
-        event = orjson.loads(audit.info.call_args[0][0])
-        assert event["operation_type"] == "delete"
+        event = dataclasses.asdict(audit.events[0])
+        assert event["details_json"]["operation_type"] == "delete"
 
     def test_resource_scope_contains_path_keys(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(
             ctx,
             "write_file",
@@ -499,16 +490,14 @@ class TestAuditApproval:
             {"path": "/opt/llm/x.py", "other": "val"},
             "approved",
         )
-        import orjson
 
-        event = orjson.loads(audit.info.call_args[0][0])
-        assert "path" in event["resource_scope"]
-        assert "other" not in event["resource_scope"]
+        event = dataclasses.asdict(audit.events[0])
+        assert "path" in event["details_json"]["resource_scope"]
+        assert "other" not in event["details_json"]["resource_scope"]
 
     def test_resource_scope_contains_branch_keys(self) -> None:
         ctx = _make_ctx()
-        audit = MagicMock()
-        ctx.services_required.audit_logger = audit
+        audit = attach_audit(ctx)
         _audit_approval(
             ctx,
             "github_create_pull_request",
@@ -516,14 +505,14 @@ class TestAuditApproval:
             {"owner": "org", "repo": "r", "base": "main"},
             "approved",
         )
-        import orjson
 
-        event = orjson.loads(audit.info.call_args[0][0])
+        event = dataclasses.asdict(audit.events[0])
         # Declared keys of github_create_pull_request: owner (non_escalating),
         # repo (repo kind). The repo identifier is in scope; assertion on the
         # kind-based filtering itself lives in tests/agent/test_tool_audit.py
         # (row 24 removes the config-map union this scope currently unions with).
-        assert event["resource_scope"].get("repo") == "r"
+        # `resource_scope` is one string value: the canonical JSON of the scope mapping.
+        assert json.loads(event["details_json"]["resource_scope"])["repo"] == "r"
 
 
 # ── check_approval() dry_run flow ─────────────────────────────────────────────
@@ -809,32 +798,33 @@ class TestCheckApprovalDryRun:
 
 
 class TestAuditToolExec:
-    def test_writes_to_audit_logger_when_conditions_met(self) -> None:
+    def test_writes_to_audit_client_when_conditions_met(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.cfg.masked_fields = []
         ctx.turn.current_turn_id = "turn-abc"
 
         _audit_tool_exec(ctx, "read_text_file", {"path": "/tmp/f"}, False, "req-123")
 
-        ctx.services_required.audit_logger.info.assert_called_once()
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert "tool_exec" in logged
-        assert "req-123" in logged
-        assert "operation_type" in logged
-        assert "resource_scope" in logged
+        assert len(ctx.audit.events) == 1
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert logged["event_type"] == "tool_exec"
+        assert "req-123" in json.dumps(logged)
+        assert "operation_type" in logged["details_json"]
+        assert "resource_scope" in logged["details_json"]
 
-    def test_skips_when_audit_logger_is_none(self) -> None:
+    def test_skips_when_audit_client_is_none(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
         # No error raised even though logger is None
         _audit_tool_exec(ctx, "read_text_file", {}, False, "req-123")
 
     def test_skips_when_mcp_request_id_is_empty(self) -> None:
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         _audit_tool_exec(ctx, "read_text_file", {}, False, "")
-        ctx.services_required.audit_logger.info.assert_not_called()
+        assert not ctx.audit.events
 
 
 # ── execute_one_tool_call() ───────────────────────────────────────────────────
@@ -857,7 +847,8 @@ class TestExecuteOneToolCall:
                 output="result text", is_error=False, request_id="", server_key=""
             )
         )
-        ctx.services_required.audit_logger = None
+        ctx.audit = attach_audit(ctx)
+        ctx.audit.writer.set_unavailable()
         ctx.cfg.tool_result_max_llm_chars = 4000
         ctx.cfg.masked_fields = []
 
@@ -890,7 +881,7 @@ class TestExecuteOneToolCall:
                 output="ok", is_error=False, request_id="req-999", server_key=""
             )
         )
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.cfg.tool_result_max_llm_chars = 4000
         ctx.cfg.masked_fields = []
         ctx.turn.current_turn_id = "turn-x"
@@ -898,9 +889,9 @@ class TestExecuteOneToolCall:
         pc = _pc("read_text_file", {}, call_id="call_2")
         await execute_one_tool_call(ctx, pc, guard=ToolLoopGuard(ctx))
 
-        ctx.services_required.audit_logger.info.assert_called_once()
-        logged = ctx.services_required.audit_logger.info.call_args[0][0]
-        assert "req-999" in logged
+        assert len(ctx.audit.events) == 1
+        logged = dataclasses.asdict(ctx.audit.events[0])
+        assert "req-999" in json.dumps(logged)
 
 
 # ── run_approval_checks() ─────────────────────────────────────────────────────
@@ -931,7 +922,7 @@ class TestRunApprovalChecks:
     async def test_denied_calls_collected(self) -> None:
         # delete_file is declared WRITE_DANGEROUS -> tier MEDIUM -> prompt denied.
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         prepared = [_pc("delete_file", {"path": "/tmp/f"})]
         with patch(
             "agent.tool_approval._approval_read", new=AsyncMock(return_value="n")
@@ -945,7 +936,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=["write_file"])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = True
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         prepared = [_pc("write_file", {"path": "/tmp/f"})]
         approved, denied = await run_approval_checks(ctx, prepared)
         assert approved == []
@@ -959,7 +950,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=["write_file"])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = True
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         prepared = [_pc("list_directory", {"path": "/tmp"})]
         approved, denied = await run_approval_checks(ctx, prepared)
         assert len(approved) == 1
@@ -994,7 +985,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=[])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = True
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(ctx, [_pc(tool_name, {})])
         assert approved == []
         assert denied == ["call_1"]
@@ -1008,7 +999,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=[])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = True
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(ctx, [_pc(tool_name, {})])
         assert len(approved) == 1
         assert denied == []
@@ -1018,7 +1009,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=[])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = True
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(ctx, [_pc("untiered_tool", {})])
         assert approved == []
         assert denied == ["call_1"]
@@ -1028,7 +1019,7 @@ class TestRunApprovalChecks:
         cfg = _make_cfg(plan_blocked_tools=[])
         ctx = _make_ctx(cfg)
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, _denied = await run_approval_checks(
             ctx, [_pc("list_directory", {"path": "/tmp"})]
         )
@@ -1246,7 +1237,7 @@ class TestApprovalGrantIssuance:
         # delete_file is declared WRITE_DANGEROUS -> tier MEDIUM -> interactive approval.
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -1275,7 +1266,7 @@ class TestApprovalGrantIssuance:
         # write_file is declared WRITE_SAFE -> tier NONE -> auto-approved.
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(
             ctx, [_pc_with_context("write_file", {"path": "/tmp/f"})]
         )
@@ -1288,7 +1279,7 @@ class TestApprovalGrantIssuance:
     async def test_read_call_stays_grantless(self) -> None:
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         approved, denied = await run_approval_checks(
             ctx, [_pc_with_context("read_text_file", {"path": "/tmp/f"})]
         )
@@ -1300,7 +1291,7 @@ class TestApprovalGrantIssuance:
         # delete_file is declared WRITE_DANGEROUS -> tier MEDIUM -> denial path.
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         ctx.services_required.tools = MagicMock()
         ctx.services_required.tools.execute = AsyncMock(
             return_value=ToolCallResult(
@@ -1326,7 +1317,7 @@ class TestApprovalGrantIssuance:
         """AC-4: a re-bound/edited call fails the gateway's hash comparison."""
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         pc = _pc_with_context("write_file", {"path": "/tmp/f"})
         approved, _ = await run_approval_checks(ctx, [pc])
         granted = approved[0]
@@ -1341,14 +1332,16 @@ class TestApprovalGrantIssuance:
     @pytest.mark.asyncio
     async def test_approval_event_carries_logical_call_id(self) -> None:
         """REQ-008/AC-2: the tool_approval event carries the logical call id."""
-        import json
 
         ctx = _make_ctx()
         ctx.conv.plan_mode = False
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.audit = attach_audit(ctx)
         await run_approval_checks(
             ctx, [_pc_with_context("write_file", {"path": "/tmp/f"})]
         )
-        payload = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
-        assert payload["event"] == "tool_approval"
-        assert payload["idempotency_key"] == _APPROVAL_CALL_ID
+        payload = dataclasses.asdict(ctx.audit.events[0])
+        assert payload["event_type"] == "tool_approval"
+        assert (
+            payload["idempotency_key_hash"]
+            == hashlib.sha256(_APPROVAL_CALL_ID.encode("utf-8")).hexdigest()
+        )

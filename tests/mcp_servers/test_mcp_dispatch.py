@@ -25,6 +25,27 @@ from shared.mcp_dedup import DedupStoreError
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to the call boundary (Plan row 24, REQ-001).
+
+    These tests drive `dispatch_tool` directly, so a side-effecting call needs a bound,
+    reachable client to run at all. The file covers more than one server family, so the
+    fixture is bound with the boundary name rather than a server key.
+    """
+    import mcp_servers.dispatch as dispatch_mod
+
+    fixture = build_audit_fixture(service="dispatch")
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch_mod.configure_audit_client(previous)
+
 
 def _ctx(key: str = "", mode: ExecutionMode = "applied") -> ExecutionContext:
     """The context a call site passes to dispatch_tool: the key and the mode.

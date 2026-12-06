@@ -3,12 +3,12 @@ entries:
   kind: function
   name: format_session_id
   signature: def format_session_id(session_id) -> str
-  summary: Format session_id for audit logs, returning empty string when None.
+  summary: Format session_id for audit events, returning empty string when None.
 - file: scripts/agent/audit_event_emitter.py
   kind: class
   name: AuditEventEmitter
   signature: class AuditEventEmitter
-  summary: Constructs and emits audit events for turn lifecycle boundaries.
+  summary: Constructs and emits contract events for turn lifecycle boundaries.
 - file: scripts/agent/bg_task_monitor.py
   kind: class
   name: TaskIdentity
@@ -1835,16 +1835,6 @@ entries:
   summary: Summarise detail entries, truncating large payloads.
 - file: scripts/agent/shared/models.py
   kind: class
-  name: ToolApprovalEvent
-  signature: class ToolApprovalEvent
-  summary: Structured audit event for tool_approval log entries.
-- file: scripts/agent/shared/models.py
-  kind: class
-  name: ToolExecEvent
-  signature: class ToolExecEvent
-  summary: Structured audit event for tool_exec log entries.
-- file: scripts/agent/shared/models.py
-  kind: class
   name: ApprovalGrant
   signature: class ApprovalGrant
   summary: Proof that the approval gate authorized one specific prepared call.
@@ -1976,36 +1966,88 @@ entries:
   summary: Decorator that registers a custom validation hook for tool_name.
 - file: scripts/agent/tool_audit.py
   kind: function
+  name: audit_failure_count
+  signature: def audit_failure_count() -> int
+  summary: Number of counted audit failures on the best-effort path.
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: count_and_report
+  signature: def count_and_report(reason, tool, writer) -> None
+  summary: Count a best-effort failure and report it, so a skip is never read as success
+    (option C).
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: decision_outcome
+  signature: def decision_outcome(decision) -> str
+  summary: The contract outcome for an approval decision, in the closed vocabulary.
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: detail_value
+  signature: def detail_value(value) -> str
+  summary: A details_json value as a string; a boolean keeps the JSON-literal spelling.
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: preview_fields
+  signature: def preview_fields(masked) -> dict[str, str]
+  summary: 'The contract preview fields: original length, content hash, truncation
+    flag.'
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: scope_value
+  signature: def scope_value(scope) -> str
+  summary: '`resource_scope` as one string value: canonical JSON of the scope mapping
+    (owner decision).'
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: context_fields
+  signature: def context_fields(ctx) -> dict[str, str]
+  summary: The context fields every Agent event carries; `task_id` is the workflow
+    task.
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: build_event
+  signature: def build_event(ctx, event_type, outcome, details, *, tool_name, error_code,
+    request_id, idempotency_key, args, write_outcome, source, context) -> AuditEvent
+  summary: Build the contract event from the fields this writer owns; the client stamps
+    identity.
+- file: scripts/agent/tool_audit.py
+  kind: function
+  name: append_event
+  signature: def append_event(ctx, event, *, mandatory) -> None
+  summary: Append one event through the client resolved from the service slot (Plan
+    row 8).
+- file: scripts/agent/tool_audit.py
+  kind: function
   name: audit_approval
   signature: def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key,
     *, request_id, preview_source, fallback_reason) -> None
-  summary: Write a structured tool_approval event to the audit log.
+  summary: Append a tool_approval event through the client.
 - file: scripts/agent/tool_audit.py
   kind: function
   name: audit_workflow_start
   signature: def audit_workflow_start(ctx, task_id, workflow_version, workflow_id,
     session_id) -> None
-  summary: Write workflow_start event to audit log.
+  summary: Append a workflow_start event through the client.
 - file: scripts/agent/tool_audit.py
   kind: function
   name: audit_stage_completed
   signature: def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id,
     session_id) -> None
-  summary: Write stage_completed event to audit log.
+  summary: Append a stage_completed event through the client.
 - file: scripts/agent/tool_audit.py
   kind: function
   name: audit_tool_exec
   signature: def audit_tool_exec(ctx, tool_name, args, is_error, mcp_request_id, error_type,
     artifact_uri, source, idempotency_key, task_linkage, dedup_state, write_outcome)
     -> None
-  summary: Write a tool_exec event with mcp_request_id to the audit log.
+  summary: Append a tool_exec event through the client.
 - file: scripts/agent/tool_audit.py
   kind: function
   name: write_round_exec
   signature: def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect,
     trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms,
     scheduling_mode) -> None
-  summary: Log a round-wide execution event, capturing serialization impact.
+  summary: Append a round-wide execution event through the client.
 - file: scripts/agent/tool_enums.py
   kind: class
   name: RiskLevel

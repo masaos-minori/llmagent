@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_typed
+from shared.write_outcome import WriteOutcome
 
 from mcp_servers.request_contract import StrictRequestModel
 
@@ -74,6 +75,13 @@ class WriteFileResponse(BaseModel):
     size: int
     applied: bool = True
     diff: str = ""
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )
 
 
 class EditOperation(StrictRequestModel):
@@ -117,6 +125,13 @@ class EditFileResponse(BaseModel):
     path: str
     diff: str  # diff text in unified diff format
     applied: bool  # true if the change was actually written to disk
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )
 
 
 class CreateDirectoryRequest(StrictRequestModel):
@@ -138,6 +153,13 @@ class CreateDirectoryResponse(BaseModel):
     path: str
     created: bool  # true if newly created, false if it already existed
     dry_run_info: str = ""
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )
 
 
 class MoveFileRequest(StrictRequestModel):
@@ -157,3 +179,10 @@ class MoveFileResponse(BaseModel):
     source: str
     destination: str
     dry_run_info: str = ""
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )

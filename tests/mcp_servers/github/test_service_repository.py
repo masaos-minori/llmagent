@@ -44,11 +44,14 @@ closures themselves are exercised:
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.github.github_models_config import (
     GitHubAuthorizationError,
     GitHubConfig,
@@ -62,6 +65,28 @@ from mcp_servers.github.github_models_repository import (
     SearchRepositoriesRequest,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(cfg: dict | None = None) -> GitHubService:
@@ -218,7 +243,9 @@ class TestCreateBranch:
         assert resp.sha == "sha-of-main"
 
     @pytest.mark.asyncio
-    async def test_creates_from_explicit_from_branch(self) -> None:
+    async def test_creates_from_explicit_from_branch(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_source = MagicMock()
@@ -236,7 +263,9 @@ class TestCreateBranch:
         mock_repo.get_branch.assert_called_once_with("develop")
 
     @pytest.mark.asyncio
-    async def test_denies_repo_not_in_allowlist_before_api_call(self) -> None:
+    async def test_denies_repo_not_in_allowlist_before_api_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/other-repo"]})
 
         req = CreateBranchRequest(owner="org", repo="repo", branch_name="feature-x")
@@ -247,7 +276,7 @@ class TestCreateBranch:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_truncated_sha_and_default_label(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -262,16 +291,13 @@ class TestCreateBranch:
         req = CreateBranchRequest(owner="org", repo="repo", branch_name="feature-x")
         await svc.create_branch(req)
 
-        content = log_file.read_text()
-        assert "op=create_branch" in content
-        assert "repo='org/repo'" in content
-        assert "branch='feature-x'" in content
-        assert "from_branch='(default)'" in content
-        assert "sha='01234567'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "create_branch"
+        assert content["target_id"] == "org/repo|branch:feature-x"
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_explicit_from_branch(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -287,8 +313,9 @@ class TestCreateBranch:
         )
         await svc.create_branch(req)
 
-        content = log_file.read_text()
-        assert "from_branch='develop'" in content
+        content = records(audit)[0]
+        # `from_branch` has no contract field; the branch the call targeted is the record's target.
+        assert content["target_id"] == "org/repo|branch:feature-x"
 
 
 # ── list_commits ─────────────────────────────────────────────────────────────

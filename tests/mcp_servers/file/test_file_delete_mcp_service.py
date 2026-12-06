@@ -5,10 +5,12 @@ Unit tests for DeleteFileService dry_run paths (delete_file, delete_directory).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
+from audit_store.client import AuditUnavailableError
+from mcp_servers import dispatch
 from mcp_servers.dispatch import _duplicate_cache, _to_call_tool_response, dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.file.delete_models import (
@@ -17,6 +19,23 @@ from mcp_servers.file.delete_models import (
 )
 from mcp_servers.file.delete_service import DeleteFileService
 from shared.write_outcome import APPLIED_AUDIT_FAILED
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="file_delete")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 @pytest.fixture()
@@ -218,21 +237,24 @@ class TestFmtHandlersDryRun:
 # ── write_outcome end to end (filemcp003 AC-1, AC-4) ──────────────────────────
 
 
-def _open_that_fails_on_call(n: int, exc: OSError):
-    """Return an open() replacement that raises `exc` on its n-th call, so the
-    intent audit lands and only the completion audit fails."""
-    import builtins
-
-    real_open = builtins.open
+def _refuse_nth_append(
+    fixture: AuditClientFixture,
+    n: int,
+    exc: BaseException,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Make the Writer seam refuse the n-th append with the typed failure state (REQ-005). Every
+    other append still records, so the intent record stays and only the completion append fails."""
+    real = fixture.writer.append
     state = {"n": 0}
 
-    def fake_open(*args, **kwargs):
+    def append(event):
         state["n"] += 1
         if state["n"] == n:
             raise exc
-        return real_open(*args, **kwargs)
+        return real(event)
 
-    return fake_open
+    monkeypatch.setattr(fixture.writer, "append", append)
 
 
 def _ctx(key: str) -> ExecutionContext:
@@ -271,19 +293,25 @@ class TestResponseWriteOutcomeEndToEnd:
 
     @pytest.mark.asyncio
     async def test_file_audit_failure_reaches_control_response(
-        self, service: DeleteFileService, tmp_path: Path
+        self,
+        service: DeleteFileService,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("data", encoding="utf-8")
-        exc = OSError(28, "No space left on device")
-        with patch("builtins.open", side_effect=_open_that_fails_on_call(2, exc)):
-            result = await dispatch_tool(
-                service.get_dispatch_table(),
-                "delete_file",
-                {"path": str(target)},
-                _ctx("e2e-file-fail"),
-            )
-
+        # The intent append succeeds, the completion append is refused.
+        _refuse_nth_append(
+            audit, 2, AuditUnavailableError("writer unavailable"), monkeypatch
+        )
+        result = await dispatch_tool(
+            service.get_dispatch_table(),
+            "delete_file",
+            {"path": str(target)},
+            _ctx("e2e-file-fail"),
+        )
+        assert len(audit.events) == 1
         assert not result.is_error
         assert not target.exists()
         assert result.write_outcome == APPLIED_AUDIT_FAILED
@@ -293,19 +321,24 @@ class TestResponseWriteOutcomeEndToEnd:
 
     @pytest.mark.asyncio
     async def test_directory_audit_failure_reaches_control_response(
-        self, service: DeleteFileService, tmp_path: Path
+        self,
+        service: DeleteFileService,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         d = tmp_path / "dir"
         d.mkdir()
-        exc = OSError(30, "Read-only file system")
-        with patch("builtins.open", side_effect=_open_that_fails_on_call(2, exc)):
-            result = await dispatch_tool(
-                service.get_dispatch_table(),
-                "delete_directory",
-                {"path": str(d), "recursive": True},
-                _ctx("e2e-dir-fail"),
-            )
-
+        _refuse_nth_append(
+            audit, 2, AuditUnavailableError("writer connection lost"), monkeypatch
+        )
+        result = await dispatch_tool(
+            service.get_dispatch_table(),
+            "delete_directory",
+            {"path": str(d), "recursive": True},
+            _ctx("e2e-dir-fail"),
+        )
+        assert len(audit.events) == 1
         assert not result.is_error
         assert not d.exists()
         assert result.write_outcome == APPLIED_AUDIT_FAILED
@@ -353,7 +386,7 @@ class TestResponseWriteOutcomeEndToEnd:
 
 class TestPathAllowlist:
     def test_delete_outside_allowed_dir_raises_403(
-        self, service: DeleteFileService, tmp_path: Path
+        self, service: DeleteFileService, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         from mcp_servers.file.common import FileAuthorizationError
 
@@ -364,7 +397,7 @@ class TestPathAllowlist:
             service.delete_file(req)
 
     def test_delete_inside_allowed_dir_succeeds(
-        self, service: DeleteFileService, tmp_path: Path
+        self, service: DeleteFileService, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("x")
@@ -375,7 +408,7 @@ class TestPathAllowlist:
 
 class TestDeleteDirectoryRecursiveSafety:
     def test_recursive_delete_of_allowed_root_raises_auth_error(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         from mcp_servers.file.common import FileAuthorizationError
 
@@ -389,7 +422,7 @@ class TestDeleteDirectoryRecursiveSafety:
             svc.delete_directory(req)
 
     def test_recursive_delete_of_subdir_succeeds(
-        self, service: DeleteFileService, tmp_path: Path
+        self, service: DeleteFileService, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         subdir = tmp_path / "toremove"
         subdir.mkdir()
@@ -400,7 +433,7 @@ class TestDeleteDirectoryRecursiveSafety:
         assert not subdir.exists()
 
     def test_non_recursive_root_directory_blocked_by_guard(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         """REQ-007: the allowed-root guard fires for non-recursive deletes too."""
         from mcp_servers.file.common import FileAuthorizationError

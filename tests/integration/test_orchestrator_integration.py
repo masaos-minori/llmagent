@@ -7,7 +7,7 @@ current behavior before refactoring.
 
 from __future__ import annotations
 
-import json
+import dataclasses
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -21,6 +21,15 @@ from agent.turn_result import TurnResult
 from agent.workflow import WorkflowHaltError
 from shared.llm_exceptions import LLMErrorKind, LLMTransportError
 from shared.llm_types import LLMMessage, LLMResponse
+
+from tests.conftest import attach_audit
+
+
+def _turn_end_event(ctx: Any) -> dict[str, Any]:
+    """Read the recorded turn_end event as a dict view with contract field names."""
+    events = [event for event in ctx.audit.events if event.event_type == "turn_end"]
+    assert len(events) == 1
+    return dataclasses.asdict(events[0])
 
 
 def _persistence_boundary_mock() -> MagicMock:
@@ -88,7 +97,8 @@ def _make_ctx() -> MagicMock:
         )
     )
     ctx.services_required.llm = llm_svc
-    ctx.services_required.audit_logger = None
+    # The mandatory turn_end append needs an available client on the slot.
+    attach_audit(ctx)
     ctx.services_required.tools = None
     return ctx
 
@@ -378,10 +388,9 @@ class TestCompleteTurnExecution:
         on_error.assert_called_once_with(err)
 
     @pytest.mark.asyncio
-    async def test_handle_turn_audit_logger_written_on_success(self) -> None:
-        """Audit logger writes turn_end event on successful turn completion."""
+    async def test_handle_turn_audit_client_written_on_success(self) -> None:
+        """The client records the turn_end event on a successful turn."""
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
         orch = _make_orchestrator(ctx)
 
         with patch.object(
@@ -391,39 +400,35 @@ class TestCompleteTurnExecution:
         ):
             await orch.handle_turn("hello")
 
-        ctx.services_required.audit_logger.info.assert_called()
-        call_arg = ctx.services_required.audit_logger.info.call_args[0][0]
-        event = json.loads(call_arg)
-        assert event.get("event") == "turn_end"
-        assert event.get("partial_completion") is False
+        event = _turn_end_event(ctx)
+        assert event["event_type"] == "turn_end"
+        assert event["details_json"]["partial_completion"] == "false"
 
     @pytest.mark.asyncio
-    async def test_handle_turn_audit_logger_partial_completion_true(self) -> None:
-        """Audit logger partial_completion=True when LLM error has partial text."""
+    async def test_handle_turn_audit_client_partial_completion_true(self) -> None:
+        """partial_completion is recorded when the LLM error has partial text."""
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="PREMATURE_EOF", partial_text="partial answer")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        event = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
-        assert event.get("partial_completion") is True
+        event = _turn_end_event(ctx)
+        assert event["details_json"]["partial_completion"] == "true"
 
     @pytest.mark.asyncio
-    async def test_handle_turn_audit_logger_partial_completion_false(self) -> None:
-        """Audit logger partial_completion=False when LLM error has no partial text."""
+    async def test_handle_turn_audit_client_partial_completion_false(self) -> None:
+        """partial_completion is recorded as false when the LLM error has no partial text."""
         ctx = _make_ctx()
-        ctx.services_required.audit_logger = MagicMock()
         orch = _make_orchestrator(ctx)
         err = _make_err(kind="CONNECT_ERROR", partial_text="")
 
         ctx.services_required.llm.stream = AsyncMock(side_effect=err)
         await orch.handle_turn("hello")
 
-        event = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
-        assert event.get("partial_completion") is False
+        event = _turn_end_event(ctx)
+        assert event["details_json"]["partial_completion"] == "false"
 
     @pytest.mark.asyncio
     async def test_handle_turn_allowed_tools_override_applied(self) -> None:

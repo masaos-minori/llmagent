@@ -9,6 +9,7 @@ from agent.shared.health_models import (
     summarize_dependencies,
     summarize_details,
 )
+from shared.mcp_health_contract import CAPABILITY_STATE_OK, CAPABILITY_STATE_UNAVAILABLE
 
 
 class TestInterpretHealthBody:
@@ -54,6 +55,41 @@ class TestInterpretHealthBody:
         assert result.parse_failure_reason is not None
         assert "ready" in result.parse_failure_reason
         assert result.self_reported_status == "unknown"
+
+    def test_audit_availability_is_read_from_the_contract_field(self) -> None:
+        """REQ-010/AC-10: availability reaches the reader through the contract field only."""
+        result = interpret_health_body(
+            {"status": "ok", "ready": True, "audit_availability": CAPABILITY_STATE_OK}
+        )
+        assert result.audit_availability == CAPABILITY_STATE_OK
+
+    def test_a_body_that_reports_unavailable_is_read_as_unavailable(self) -> None:
+        result = interpret_health_body(
+            {"ready": False, "audit_availability": "unavailable"}
+        )
+        assert result.audit_availability == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_a_body_without_the_field_is_read_as_unavailable(self) -> None:
+        """Fail-closed: the interpreted result always carries the state, never omits it."""
+        result = interpret_health_body({"status": "ok", "ready": True})
+        assert result.audit_availability == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_availability_is_reported_as_unavailable_when_the_body_fails_to_parse(
+        self,
+    ) -> None:
+        result = interpret_health_body({"status": "ok", "ready": "true"})
+        assert result.parse_failure_reason is not None
+        assert result.audit_availability == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_readiness_here_is_the_body_flag_not_the_availability_decision(
+        self,
+    ) -> None:
+        """The readiness decision that consumes availability is Plan row 6, not this reader."""
+        result = interpret_health_body(
+            {"ready": True, "audit_availability": "unavailable"}
+        )
+        assert result.ready is True
+        assert result.audit_availability == CAPABILITY_STATE_UNAVAILABLE
 
     def test_dict_dependencies_keep_each_status_text(self) -> None:
         """T-04 (REQ-004/AC-04): a dict dependencies body keeps each entry's status text."""

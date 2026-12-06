@@ -59,6 +59,16 @@ CAPABILITY_STATE_BY_NAME: dict[str, CapabilityStateName] = {
 
 CAPABILITY_STATES: frozenset[str] = frozenset(CAPABILITY_STATE_BY_NAME)
 
+# The audit-availability field (REQ-010): one contract field, not a per-server field, so
+# availability reaches the Agent through the contract and every reader reads the same
+# source. The field name is the health-contract owner's decision, recorded 2026-12-04 for
+# Plan auditsql003 row 4 and stated in
+# docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md (Plan row 61).
+# A body that omits the field parses as `unavailable`: the unavailable state is always
+# represented, never omitted (fail-closed).
+HEALTH_FIELD_AUDIT_AVAILABILITY = "audit_availability"
+AUDIT_AVAILABILITY_DEFAULT: CapabilityStateName = CAPABILITY_STATE_UNAVAILABLE
+
 
 @dataclass(frozen=True)
 class CapabilityState:
@@ -77,6 +87,7 @@ class HealthReport:
     ready: bool
     degraded_reasons: tuple[str, ...]
     capabilities: Mapping[str, CapabilityState]
+    audit_availability: CapabilityStateName = AUDIT_AVAILABILITY_DEFAULT
 
     @property
     def is_legacy(self) -> bool:
@@ -91,6 +102,8 @@ def parse_health_body(body: Mapping[str, object]) -> HealthReport:
     reason code outside the closed vocabulary, or an unknown capability state raises
     `ValueError` naming the field. An absent field is not a wrong type: it parses as
     its default, which is what makes a legacy body (only `liveness`/`ready`) parseable.
+    The audit-availability field is the fail-closed case: its default is `unavailable`,
+    so an omitted field still reports the state rather than omitting it.
 
     Args:
         body: The decoded JSON body of a `/health` response.
@@ -112,6 +125,9 @@ def parse_health_body(body: Mapping[str, object]) -> HealthReport:
         ready=_bool_field(body, "ready", False),
         degraded_reasons=_reason_codes(body.get("degraded_reasons")),
         capabilities=_capability_states(body.get("capabilities")),
+        audit_availability=_capability_state_name(
+            body, HEALTH_FIELD_AUDIT_AVAILABILITY, AUDIT_AVAILABILITY_DEFAULT
+        ),
     )
 
 
@@ -133,6 +149,25 @@ def _int_field(body: Mapping[str, object], name: str, default: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"{name}: expected an integer")
     return value
+
+
+def _capability_state_name(
+    body: Mapping[str, object], name: str, default: CapabilityStateName
+) -> CapabilityStateName:
+    """Read one top-level capability-state field against the closed vocabulary.
+
+    A JSON null is treated as absent and parses as `default`; a value outside the closed
+    capability-state set raises `ValueError` naming the field.
+    """
+    value = body.get(name)
+    if value is None:
+        return default
+    if not isinstance(value, str):
+        raise ValueError(f"{name}: expected a capability state")
+    state = CAPABILITY_STATE_BY_NAME.get(value)
+    if state is None:
+        raise ValueError(f"{name}: {value!r} is not a known capability state")
+    return state
 
 
 def _reason_codes(value: object) -> tuple[str, ...]:

@@ -10,7 +10,7 @@ Library modules should use:
     logger = logging.getLogger(__name__)
 
 Structured log (JSON-lines):
-    logger = Logger(__name__, "/opt/llm/logs/audit.log", structured_log=True)
+    logger = Logger(__name__, "/opt/llm/logs/agent.log", structured_log=True)
     logger.set_context(turn_id="abc", session_id="1")
     logger.clear_context()
 """

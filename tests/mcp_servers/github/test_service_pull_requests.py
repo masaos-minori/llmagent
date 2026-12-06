@@ -42,10 +42,13 @@ closures themselves are exercised:
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.github.github_models_config import (
     GitHubAuthorizationError,
     GitHubConfig,
@@ -59,6 +62,28 @@ from mcp_servers.github.github_models_pull_requests import (
     UpdatePullRequestRequest,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(cfg: dict | None = None) -> GitHubService:
@@ -163,7 +188,9 @@ class TestGetPullRequest:
 
 class TestCreatePullRequest:
     @pytest.mark.asyncio
-    async def test_creates_and_returns_response(self) -> None:
+    async def test_creates_and_returns_response(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.create_pull.return_value = _make_mock_pr(number=99, title="New PR")
@@ -184,7 +211,9 @@ class TestCreatePullRequest:
         )
 
     @pytest.mark.asyncio
-    async def test_denies_repo_not_in_allowlist_before_api_call(self) -> None:
+    async def test_denies_repo_not_in_allowlist_before_api_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/other-repo"]})
 
         req = CreatePullRequestRequest(
@@ -197,7 +226,7 @@ class TestCreatePullRequest:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_pr_head_base_title(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -211,13 +240,10 @@ class TestCreatePullRequest:
         )
         await svc.create_pull_request(req)
 
-        content = log_file.read_text()
-        assert "op=create_pull_request" in content
-        assert "repo='org/repo'" in content
-        assert "pr=55" in content
-        assert "head='feature'" in content
-        assert "base='main'" in content
-        assert "title='New PR'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "create_pull_request"
+        # Only the repo identifier reaches the record; pr/head/base/title have no contract field.
+        assert content["target_id"] == "org/repo"
 
 
 # ── search_pull_requests ──────────────────────────────────────────────────────
@@ -314,7 +340,9 @@ class TestUpdatePullRequest:
         mock_pr.edit.assert_called_once_with(body="New body", state="closed")
 
     @pytest.mark.asyncio
-    async def test_skips_edit_call_when_no_fields_set(self) -> None:
+    async def test_skips_edit_call_when_no_fields_set(
+        self, audit: AuditClientFixture
+    ) -> None:
         """Defense-in-depth behind the REQ-004 contract.
 
         `UpdatePullRequestRequest` now rejects a no-op update at the model level, so
@@ -335,7 +363,9 @@ class TestUpdatePullRequest:
         assert resp.pull_request.number == 5
 
     @pytest.mark.asyncio
-    async def test_denies_repo_not_in_allowlist_before_api_call(self) -> None:
+    async def test_denies_repo_not_in_allowlist_before_api_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/other-repo"]})
 
         req = UpdatePullRequestRequest(
@@ -348,7 +378,7 @@ class TestUpdatePullRequest:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_and_pr_number(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -362,10 +392,9 @@ class TestUpdatePullRequest:
         )
         await svc.update_pull_request(req)
 
-        content = log_file.read_text()
-        assert "op=update_pull_request" in content
-        assert "repo='org/repo'" in content
-        assert "pr=5" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "update_pull_request"
+        assert content["target_id"] == "org/repo"
 
 
 # ── merge_pull_request ────────────────────────────────────────────────────────
@@ -527,7 +556,9 @@ class TestMergePullRequest:
         )
 
     @pytest.mark.asyncio
-    async def test_handles_missing_sha_and_message_on_status(self) -> None:
+    async def test_handles_missing_sha_and_message_on_status(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/repo"], "require_pr_review": False})
         mock_repo = svc._gh.get_repo.return_value
         mock_pr = _make_mock_pr(number=5, base_ref="main")
@@ -546,7 +577,9 @@ class TestMergePullRequest:
         assert resp.message == ""
 
     @pytest.mark.asyncio
-    async def test_writes_audit_log_with_truncated_sha(self, tmp_path: Path) -> None:
+    async def test_writes_audit_log_with_truncated_sha(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
             {
@@ -569,13 +602,10 @@ class TestMergePullRequest:
         )
         await svc.merge_pull_request(req)
 
-        content = log_file.read_text()
-        assert "op=merge_pull_request" in content
-        assert "repo='org/repo'" in content
-        assert "pr=5" in content
-        assert "method='squash'" in content
-        assert "merged=True" in content
-        assert "sha='abcdef12'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "merge_pull_request"
+        # method/merged/sha are not contract fields; the record carries the repo as its target.
+        assert content["target_id"] == "org/repo"
 
 
 # ── read and search boundary (mcpai002 REQ-001, REQ-004) ──────────────────────

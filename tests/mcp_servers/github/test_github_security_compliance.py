@@ -18,7 +18,7 @@ domain errors reach `exception_handlers.py` and produce a status code.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -26,14 +26,31 @@ from unittest.mock import MagicMock
 
 import httpx
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.github import github_server
 from mcp_servers.github.github_models_config import GitHubConfig
 from mcp_servers.github.github_service_dispatch import GitHubService
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.conftest import HttpBoundary
 
 ALLOWED = "owner/allowed"
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). A side-effecting call is refused
+    before the handler runs when no client is bound, so the boundary tests need one.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 def _search_hit() -> SimpleNamespace:

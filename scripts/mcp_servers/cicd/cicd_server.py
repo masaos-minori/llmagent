@@ -23,13 +23,13 @@ Provided endpoints:
 
 from __future__ import annotations
 
-import threading
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, cast
 
 import httpx
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.formatters import fmt_kvlog
@@ -44,7 +44,7 @@ from shared.security.result_dto import (
 )
 from shared.security.startup_flow import run_startup_validation
 
-from mcp_servers.audit import AuditEmission
+from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
 from mcp_servers.cicd.cicd_credential import resolve_effective_credential
 from mcp_servers.cicd.cicd_models import (
     EXCEPTION_ERROR_CODES,
@@ -75,6 +75,7 @@ from mcp_servers.dispatch import (
     DispatchResult,
     ToolArgs,
     _to_call_tool_response,
+    audit_client,
     dispatch_tool,
 )
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
@@ -271,10 +272,10 @@ async def _dispatch_cicd_tool(
 # Audit emission (mcpci004 REQ-005, REQ-006, REQ-007)
 # ──────────────────────────────────────────────────────────────────────────────
 
-_audit_failure_count: int = 0
-_audit_failure_count_lock = threading.Lock()
-# The lock protects the read-modify-write cycle of the counter, the same narrow scope
-# `scripts/mcp_servers/git/git_server.py` uses.
+# The counter is the shared one in `scripts/mcp_servers/audit.py`: this file reports a
+# best-effort failure through `count_and_report()`, so a skip is never read as success, and
+# reports it through `audit_failure_count()`. The counter is reporting only; it never decides
+# the failure state, which is the refused append at the call boundary (INV-04).
 
 # Categories that are a failure during the tool's work rather than a refusal before it.
 # `DispatchResult.outcome` yields only ok or error, so `call_tool()` classifies the
@@ -307,21 +308,23 @@ def _emit_audit(
     action: str,
     target: str,
     outcome: str,
-    error_type: str,
+    error_code: str,
+    details: dict[str, str],
 ) -> None:
-    """Write the record; an audit-write failure is logged and counted, never raised (REQ-007).
+    """Emit the record; a refused append is reported and counted, never raised (REQ-007).
 
     The never-propagate policy is the owner's decision on 20261127, matching
     `scripts/mcp_servers/git/git_server.py`; the raise-on-failure pattern of
     `scripts/mcp_servers/github/github_service_security.py` is the rejected alternative.
+    The refusal is reported through `count_and_report()`, the single best-effort report path,
+    so a skipped record is visible as a counted failure rather than as success.
     """
-    global _audit_failure_count
     try:
-        emission.emit(target=target, outcome=outcome, error_type=error_type)
-    except Exception:  # noqa: BLE001 — audit failure must not mask the response
-        with _audit_failure_count_lock:
-            _audit_failure_count += 1
-        logger.error("audit_log failed: tool=%s", action)
+        emission.emit(
+            target=target, outcome=outcome, error_code=error_code, details=details
+        )
+    except AuditUnavailableError as exc:
+        count_and_report(str(exc), action)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -358,27 +361,28 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     token, a workflow input value, or raw upstream payload text (REQ-006, AC-5). The
     response shape is unchanged.
     """
-    session_id, request_id = extract_request_context(request)[:2]
+    session_id, request_id, idempotency_key = extract_request_context(request)
     emission = AuditEmission(
-        logger,
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        server_key="cicd",
+        idempotency_key=idempotency_key,
     )
     t0 = time.perf_counter()
     outcome = "rejected"
-    error_type = ""
+    error_code = ""
+    details: dict[str, str] = {}
     try:
         enabled, reason = _cicd_tool_availability(_cfg, req.name)
         if not enabled:
             # Refused before the tool's work, so the category is a rejection.
-            error_type = "tool_disabled"
+            error_code = "tool_disabled"
             return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
         try:
             exec_ctx = extract_execution_context(request, req.name, req.args)
         except ExecutionContextError as exc:
-            error_type = "validation_error"
+            error_code = "validation_error"
             return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
         # The call identity is bound around the dispatch so the backend can record the
         # correlation keyed by the call key, the same key the control API looks up
@@ -387,17 +391,20 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             r = await _dispatch_cicd_tool(req.name, req.args, context=exec_ctx)
         ms = (time.perf_counter() - t0) * 1000
         logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-        error_type = r.error_type or ""
+        # `DispatchResult.error_type` is the dispatch DTO name; the contract field the record
+        # carries is `error_code`, so the value is read from the DTO and stored under the
+        # contract name.
+        error_code = r.error_type or ""
         if not r.is_error:
             outcome = "ok"
         else:
-            outcome = "error" if error_type in _FAILURE_CATEGORIES else "rejected"
+            outcome = "error" if error_code in _FAILURE_CATEGORIES else "rejected"
         return _to_call_tool_response(r)
     except CicdAuthorizationError:
         # The allowlist guard refuses the call before the tool's work, so the outcome is
         # a rejection. The error code is the models row's vocabulary value, not
         # `type(exc).__name__` (Plan Design decision, Error-code home).
-        error_type = EXCEPTION_ERROR_CODES[CicdAuthorizationError]
+        error_code = EXCEPTION_ERROR_CODES[CicdAuthorizationError]
         raise
     except (
         CicdNotFoundError,
@@ -407,19 +414,21 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         CicdRateLimitError,
     ) as exc:
         outcome = "error"
-        error_type = EXCEPTION_ERROR_CODES[type(exc)]
+        error_code = EXCEPTION_ERROR_CODES[type(exc)]
         raise
     except Exception:
         outcome = "error"
-        error_type = "unexpected_error"
+        error_code = "unexpected_error"
         raise
     finally:
+        details["duration_ms"] = f"{(time.perf_counter() - t0) * 1000:.0f}"
         _emit_audit(
             emission,
             action=req.name,
             target=_audit_target(req.args),
             outcome=outcome,
-            error_type=error_type,
+            error_code=error_code,
+            details=details,
         )
 
 
@@ -447,8 +456,10 @@ async def health() -> JSONResponse:
     # UNK-02, decided at implementation: the audit-failure counter is exposed here, the
     # pattern `scripts/mcp_servers/git/git_server.py` uses (the file the owner's
     # never-propagate policy decision referenced), so incident review sees audit-write
-    # failures without parsing logs.
-    details["audit_failure_count"] = _audit_failure_count
+    # failures without parsing logs. The value comes from the shared counter in
+    # `scripts/mcp_servers/audit.py`, which every entry file reports through, so health cannot
+    # show a count for one process that is narrower than the process actually had.
+    details["audit_failure_count"] = audit_failure_count()
     details.update(dedup_health_details())
     result: JSONResponse = make_health_response(
         deps, details, security=_security_posture
@@ -466,6 +477,8 @@ class CiCdMCPServer(MCPServer):
 
     server_name = "cicd-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = "cicd"
     http_port = 8012
     own_config_file = "cicd_mcp_server.toml"
     app_module = "mcp_servers.cicd.cicd_server:app"

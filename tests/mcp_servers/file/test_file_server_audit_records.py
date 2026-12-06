@@ -16,13 +16,15 @@ from __future__ import annotations
 import dataclasses
 import json
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
+from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
-from mcp_servers import models
-from shared.write_outcome import APPLIED_AUDIT_FAILED
+from mcp_servers import dispatch, models
+from mcp_servers.audit import hash_query_value, idempotency_key_hash
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
 SESSION_ID = "sess-audit-0001"
@@ -44,20 +46,21 @@ def _tool_names(module: Any) -> list[str]:
     return [tool["name"] for tool in module.TOOL_LIST]
 
 
-def _capture_logger(monkeypatch: pytest.MonkeyPatch, module: Any) -> MagicMock:
-    """Replace the server module's logger so emitted records can be read back."""
-    fake = MagicMock()
-    monkeypatch.setattr(module, "logger", fake)
-    return fake
-
-
-def _audit_records(logger: MagicMock) -> list[dict[str, Any]]:
-    """Parse every record the module logger emitted at info level.
-
-    A non-JSON info call raises here, which is the intended failure: the call_tool
-    path must emit the audit record and nothing else.
+def _capture_logger(
+    monkeypatch: pytest.MonkeyPatch, module: Any, server_key: str
+) -> AuditClientFixture:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
     """
-    return [json.loads(call.args[0]) for call in logger.info.call_args_list]
+    fixture = build_audit_fixture(service=server_key)
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
+    return fixture
+
+
+def _audit_records(logger: AuditClientFixture) -> list[dict[str, str]]:
+    """The contract events the boundary client appended, as dict views (REQ-005)."""
+    return [dataclasses.asdict(event) for event in logger.events]
 
 
 def _post(
@@ -93,19 +96,21 @@ def _assert_record_shape(
     auth middleware and stored on request.state, so it is compared with the X-Request-Id
     response header rather than with the sent x-request-id header: state wins over the
     header fallback in extract_request_context. `logical_call_id` is the idempotency key
-    sent with the request; when given, the record must carry it as `call=<key>`.
+    sent with the request; the contract carries it as the sha256 hex `idempotency_key_hash`
+    field (REQ-003), so the helper compares that, and a path-shaped `target` can only enter as
+    its hashed identifier (REQ-009).
     """
-    assert record["event"] == "mcp_tool_exec"
+    assert record["event_type"] == "mcp_tool_exec"
     assert record["source"] == "mcp_server"
-    assert record["tool"] == tool
-    assert record["server_key"] == server_key
-    assert record["target"] == target
+    assert record["tool_name"] == tool
+    assert record["service"] == server_key
+    assert record["target_id"] == (hash_query_value(target) if target else "")
     assert record["outcome"] == outcome
     assert record["session_id"] == SESSION_ID
     assert record["request_id"] == request_id
     if logical_call_id is not None:
-        assert record["detail"] == f"call={logical_call_id}"
-    assert isinstance(record["ts"], float)
+        assert record["idempotency_key_hash"] == idempotency_key_hash(logical_call_id)
+    assert isinstance(record["occurred_at"], float)
 
 
 def _reject_args(tool_name: str, args: dict[str, object]) -> None:
@@ -123,7 +128,7 @@ class TestFileWriteAuditRecords:
         monkeypatch.setattr(
             write_server, "_service", _FakeService(_tool_names(write_server), handler)
         )
-        logger = _capture_logger(monkeypatch, write_server)
+        logger = _capture_logger(monkeypatch, write_server, "file_write")
 
         resp = _post(
             write_server,
@@ -162,7 +167,7 @@ class TestFileWriteAuditRecords:
         monkeypatch.setattr(
             write_server, "_service", _FakeService(_tool_names(write_server), handler)
         )
-        logger = _capture_logger(monkeypatch, write_server)
+        logger = _capture_logger(monkeypatch, write_server, "file_write")
 
         resp = _post(
             write_server,
@@ -201,7 +206,7 @@ class TestFileWriteAuditRecords:
         monkeypatch.setattr(
             write_server, "_service", _FakeService(_tool_names(write_server), handler)
         )
-        logger = _capture_logger(monkeypatch, write_server)
+        logger = _capture_logger(monkeypatch, write_server, "file_write")
 
         resp = _post(
             write_server, {"name": "write_file", "args": {}}, "idem-audit-write-bad"
@@ -234,7 +239,7 @@ class TestFileDeleteAuditRecords:
         monkeypatch.setattr(
             delete_server, "_service", _FakeService(_tool_names(delete_server), handler)
         )
-        logger = _capture_logger(monkeypatch, delete_server)
+        logger = _capture_logger(monkeypatch, delete_server, "file_delete")
 
         resp = _post(
             delete_server,
@@ -270,7 +275,7 @@ class TestFileDeleteAuditRecords:
         monkeypatch.setattr(
             delete_server, "_service", _FakeService(_tool_names(delete_server), handler)
         )
-        logger = _capture_logger(monkeypatch, delete_server)
+        logger = _capture_logger(monkeypatch, delete_server, "file_delete")
 
         resp = _post(
             delete_server,
@@ -304,7 +309,7 @@ class TestFileDeleteAuditRecords:
         monkeypatch.setattr(
             delete_server, "_service", _FakeService(_tool_names(delete_server), handler)
         )
-        logger = _capture_logger(monkeypatch, delete_server)
+        logger = _capture_logger(monkeypatch, delete_server, "file_delete")
 
         resp = _post(
             delete_server, {"name": "delete_file", "args": {}}, "idem-audit-delete-bad"
@@ -326,15 +331,15 @@ class TestFileDeleteAuditRecords:
         )
         handler.assert_not_awaited()
 
-    def test_audit_write_failure_surfaces_applied_audit_failed(
-        self, monkeypatch: pytest.MonkeyPatch
+    def test_refused_append_is_counted_and_the_response_is_unchanged(
+        self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
     ) -> None:
-        """An audit record that cannot be written is reported as the
-        applied_audit_failed outcome in the error log rather than propagating:
-        the response is already decided before the audit write, so the failure
-        must stay observable through the logged outcome (REQ-005). The shared
-        Logger has propagate=False, so the error line is read from the captured
-        logger rather than through caplog."""
+        """A refused append is counted and reported, never propagated: the response is already
+        decided before the append, so the failure stays observable through the shared counter rather
+        than through the response (REQ-005, REQ-011). A refused append writes no record, so the event
+        list stays empty. The client stays available so the boundary does not refuse the call and the
+        handler still runs."""
+        from mcp_servers import audit as audit_module
         from mcp_servers.file import delete_server
 
         handler = AsyncMock(return_value="deleted")
@@ -342,11 +347,9 @@ class TestFileDeleteAuditRecords:
             delete_server, "_service", _FakeService(_tool_names(delete_server), handler)
         )
 
-        def failing_audit(*args: Any, **kwargs: Any) -> None:
-            raise OSError(28, "No space left on device")
-
-        monkeypatch.setattr(delete_server, "_audit_log", failing_audit)
-        logger = _capture_logger(monkeypatch, delete_server)
+        fixture = _capture_logger(monkeypatch, delete_server, "file_delete")
+        monkeypatch.setattr(audit_module, "_audit_failure_count", 0)
+        fixture.writer.set_append_error(AuditUnavailableError("writer unavailable"))
 
         resp = _post(
             delete_server,
@@ -355,5 +358,7 @@ class TestFileDeleteAuditRecords:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is False
-        error_lines = [str(call) for call in logger.error.call_args_list]
-        assert any(APPLIED_AUDIT_FAILED in line for line in error_lines)
+        handler.assert_awaited()
+        assert audit_module.audit_failure_count() == 1
+        assert not _audit_records(fixture)
+        assert "audit failure counted" in caplog.text

@@ -580,14 +580,12 @@ class TestBuildAgentConfig:
                 "structured_log": True,
                 "otel_endpoint": "http://otel",
                 "otel_service_name": "custom-svc",
-                "audit_log_file": "/custom/audit.log",
             }
         )
         assert cfg.obs.otel_enabled is True
         assert cfg.obs.structured_log is True
         assert cfg.obs.otel_endpoint == "http://otel"
         assert cfg.obs.otel_service_name == "custom-svc"
-        assert cfg.obs.audit_log_file == "/custom/audit.log"
 
     def test_removed_security_lockdown_field_is_absent(self) -> None:
         """The deny-all suppression knob was removed together with its only consumer,
@@ -906,12 +904,10 @@ class TestEmptyStringFallbackIdioms:
             {
                 **_MIN_CFG,
                 "otel_service_name": "",
-                "audit_log_file": "",
             }
         )
 
         assert cfg.obs.otel_service_name == "llm-agent"
-        assert cfg.obs.audit_log_file == "/opt/llm/logs/audit.log"
 
     @pytest.mark.characterization
     def test_get_str_or_default_treats_empty_string_as_unset(self) -> None:

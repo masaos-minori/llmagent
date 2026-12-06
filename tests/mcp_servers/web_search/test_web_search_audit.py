@@ -12,12 +12,15 @@ looks it up (no real network I/O). Also locks the record's `session_id` /
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
+from mcp_servers.audit import hash_query_value, redact_url
 from mcp_servers.web_search import health, metrics, service, web_search_server
 from mcp_servers.web_search.web_search_models import (
     BrowserFetchResponse,
@@ -28,7 +31,28 @@ from mcp_servers.web_search.web_search_models import (
     WebSearchUpstreamError,
 )
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="web_search")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 @pytest.fixture(autouse=True)
@@ -46,21 +70,19 @@ def _reset_state() -> Iterator[None]:
     metrics.reset_browser()
 
 
-class _RecordingAudit:
-    """Stub replacing `_audit_log` that records each call's kwargs."""
-
-    def __init__(self) -> None:
-        self.calls: list[dict[str, Any]] = []
-
-    def __call__(self, server_logger: Any, **kwargs: Any) -> None:
-        self.calls.append(kwargs)
-
-
 @pytest.fixture
-def audit_stub(monkeypatch: pytest.MonkeyPatch) -> _RecordingAudit:
-    stub = _RecordingAudit()
-    monkeypatch.setattr("mcp_servers.audit._audit_log", stub)
-    return stub
+def audit_stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="web_search")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 @pytest.fixture
@@ -72,7 +94,7 @@ class TestAuditAlwaysFires:
     def test_audit_emitted_on_success(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         async def _fake(*args: object, **kwargs: object) -> list[SearchResult]:
@@ -87,14 +109,14 @@ class TestAuditAlwaysFires:
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "ok"
-        assert audit_stub.calls[0]["error_type"] == ""
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "ok"
+        assert records(audit_stub)[0]["error_code"] == ""
 
     def test_audit_keeps_session_and_request_context_in_order(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         """`session_id` / `request_id` must follow the order documented by
@@ -119,15 +141,15 @@ class TestAuditAlwaysFires:
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["session_id"] == "sess-ctx"
-        assert audit_stub.calls[0]["request_id"] == resp.headers["x-request-id"]
-        assert audit_stub.calls[0]["request_id"] != "hdr-req-id"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["session_id"] == "sess-ctx"
+        assert records(audit_stub)[0]["request_id"] == resp.headers["x-request-id"]
+        assert records(audit_stub)[0]["request_id"] != "hdr-req-id"
 
     def test_audit_success_target_is_a_hash_and_detail_has_no_query_text(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         """The search_web target is a normalized query hash and the detail carries
@@ -146,19 +168,19 @@ class TestAuditAlwaysFires:
         )
 
         assert resp.status_code == 200
-        call = audit_stub.calls[0]
+        call = records(audit_stub)[0]
         # The hash is sha256(query.strip().lower()) truncated to 16 hex characters.
         expected_hash = hashlib.sha256(b"python").hexdigest()[:16]
-        assert call["target"] == f"sha256:{expected_hash}"
-        assert "max_results=3" in call["detail"]
-        assert "query_len=7" in call["detail"]
-        assert "query_preview" not in call["detail"]
+        assert call["target_id"] == f"sha256:{expected_hash}"
+        assert call["details_json"]["max_results"] == "3"
+        assert call["details_json"]["query_len"] == "7"
+        assert "query_preview" not in call["details_json"]
         assert "Python" not in str(call)
 
     def test_audit_emitted_on_zero_result(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         async def _fake(*args: object, **kwargs: object) -> list[SearchResult]:
@@ -175,38 +197,38 @@ class TestAuditAlwaysFires:
         # formatters.py no longer raises on empty results (prior cluster) — a
         # zero-result search is a normal, successful dispatch, not an error.
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "ok"
-        assert audit_stub.calls[0]["error_type"] == ""
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "ok"
+        assert records(audit_stub)[0]["error_code"] == ""
 
     def test_audit_emitted_on_validation_error(
-        self, audit_stub: _RecordingAudit, client: TestClient
+        self, audit_stub: AuditClientFixture, client: TestClient
     ) -> None:
         resp = client.post(
             "/v1/call_tool", json={"name": "search_web", "args": {"query": ""}}
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "validation_error"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "validation_error"
 
     def test_audit_emitted_on_unknown_tool(
-        self, audit_stub: _RecordingAudit, client: TestClient
+        self, audit_stub: AuditClientFixture, client: TestClient
     ) -> None:
         resp = client.post(
             "/v1/call_tool", json={"name": "not_a_real_tool", "args": {}}
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "unknown_tool"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "unknown_tool"
 
     def test_audit_emitted_on_timeout(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         async def _raise(*args: object, **kwargs: object) -> list[SearchResult]:
@@ -221,14 +243,14 @@ class TestAuditAlwaysFires:
         )
 
         assert resp.status_code == 502
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "timeout"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "timeout"
 
     def test_audit_emitted_on_unexpected_error(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         async def _raise(*args: object, **kwargs: object) -> list[SearchResult]:
@@ -244,9 +266,9 @@ class TestAuditAlwaysFires:
                 json={"name": "search_web", "args": {"query": "python"}},
             )
 
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "unexpected_error"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "unexpected_error"
 
 
 class TestAuditBrowserFetch:
@@ -266,7 +288,7 @@ class TestAuditBrowserFetch:
     def test_audit_emitted_on_success_with_a_redacted_url(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         mock_result = BrowserFetchResponse(
@@ -288,19 +310,22 @@ class TestAuditBrowserFetch:
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        call = audit_stub.calls[0]
+        assert len(records(audit_stub)) == 1
+        call = records(audit_stub)[0]
         assert call["outcome"] == "ok"
-        assert call["error_type"] == ""
-        assert call["server_key"] == "web_search"
-        assert call["target"] == "https://example.com/page"
-        assert "host=example.com" in call["detail"]
-        assert "url_preview" not in call["detail"]
+        assert call["error_code"] == ""
+        assert call["service"] == "web_search"
+        assert (
+            call["target_id"]
+            == f"sha256:{hash_query_value('https://example.com/page')}"
+        )
+        assert call["details_json"]["host"] == "example.com"
+        assert "url_preview" not in call["details_json"]
         # search_web's query-specific detail fields must not leak in.
-        assert "query_len=" not in call["detail"]
+        assert "query_len" not in call["details_json"]
 
     def test_audit_emitted_on_authorization_error(
-        self, audit_stub: _RecordingAudit, client: TestClient
+        self, audit_stub: AuditClientFixture, client: TestClient
     ) -> None:
         resp = client.post(
             "/v1/call_tool",
@@ -311,13 +336,15 @@ class TestAuditBrowserFetch:
         )
 
         assert resp.status_code == 403
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "authorization_error"
-        assert audit_stub.calls[0]["target"] == "https://not-allowed.example"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "authorization_error"
+        assert records(audit_stub)[0]["target_id"] == (
+            f"sha256:{hash_query_value(redact_url('https://not-allowed.example/'))}"
+        )
 
     def test_audit_emitted_on_validation_error(
-        self, audit_stub: _RecordingAudit, client: TestClient
+        self, audit_stub: AuditClientFixture, client: TestClient
     ) -> None:
         # BrowserValidationError is a ValueError subclass, so dispatch_tool()
         # converts it into an is_error=True DispatchResult (200 response)
@@ -329,9 +356,9 @@ class TestAuditBrowserFetch:
         )
 
         assert resp.status_code == 200
-        assert len(audit_stub.calls) == 1
-        assert audit_stub.calls[0]["outcome"] == "error"
-        assert audit_stub.calls[0]["error_type"] == "validation_error"
+        assert len(records(audit_stub)) == 1
+        assert records(audit_stub)[0]["outcome"] == "error"
+        assert records(audit_stub)[0]["error_code"] == "validation_error"
 
 
 class TestClassifyDispatchError:
@@ -395,34 +422,34 @@ class TestClassifyUpstreamError:
 
 
 class TestBuildAuditTargetAndDetail:
-    """Direct unit tests for `_build_audit_target_and_detail`: no raw query or URL
+    """Direct unit tests for `_build_audit_target_and_details`: no raw query or URL
     reaches the audit target or detail."""
 
     def test_search_web_target_is_the_query_hash(self) -> None:
-        target, _detail = web_search_server._build_audit_target_and_detail(
+        target, _detail = web_search_server._build_audit_target_and_details(
             "search_web", {"query": "python asyncio"}, 12.5
         )
         expected = hashlib.sha256(b"python asyncio").hexdigest()[:16]
         assert target == f"sha256:{expected}"
 
     def test_search_web_detail_contains_max_results_latency_and_length(self) -> None:
-        target, detail = web_search_server._build_audit_target_and_detail(
+        target, detail = web_search_server._build_audit_target_and_details(
             "search_web", {"query": "Python ", "max_results": 3}, 12.5
         )
-        assert "max_results=3" in detail
-        assert "latency_ms=12" in detail
-        assert "query_len=7" in detail
+        assert detail["max_results"] == "3"
+        assert detail["latency_ms"] == "12"
+        assert detail["query_len"] == "7"
         assert "query_preview" not in detail
         assert "Python" not in detail and "Python" not in target
 
     def test_search_web_missing_max_results_defaults_to_empty_string(self) -> None:
-        _target, detail = web_search_server._build_audit_target_and_detail(
+        _target, detail = web_search_server._build_audit_target_and_details(
             "search_web", {"query": "q"}, 0.0
         )
-        assert "max_results= " in detail
+        assert detail["max_results"] == ""
 
     def test_browser_fetch_target_is_a_redacted_url(self) -> None:
-        target, _detail = web_search_server._build_audit_target_and_detail(
+        target, _detail = web_search_server._build_audit_target_and_details(
             "browser_fetch",
             {
                 "url": "https://user:pw@example.com:8443/docs/page"
@@ -430,27 +457,28 @@ class TestBuildAuditTargetAndDetail:
             },
             5.0,
         )
-        assert target == "https://example.com/docs/page"
+        # The redacted form is what the record carries, in the contract hash form.
+        assert target == f"sha256:{hash_query_value('https://example.com/docs/page')}"
 
     def test_browser_fetch_detail_has_latency_and_host_only(self) -> None:
-        _target, detail = web_search_server._build_audit_target_and_detail(
+        _target, detail = web_search_server._build_audit_target_and_details(
             "browser_fetch", {"url": "https://Example.COM/page?token=SECRET"}, 5.0
         )
-        assert "latency_ms=5" in detail
-        assert "host=example.com" in detail
+        assert detail["latency_ms"] == "5"
+        assert detail["host"] == "example.com"
         assert "SECRET" not in detail
         assert "url_preview" not in detail
-        assert "query_len=" not in detail
+        assert "query_len" not in detail
 
     def test_browser_fetch_host_is_a_dash_for_an_unparseable_url(self) -> None:
-        target, detail = web_search_server._build_audit_target_and_detail(
+        target, detail = web_search_server._build_audit_target_and_details(
             "browser_fetch", {"url": "not a url"}, 1.0
         )
         assert target == "invalid-url"
-        assert "host=-" in detail
+        assert detail["host"] == "-"
 
     def test_an_unknown_tool_reports_a_dash_target(self) -> None:
-        target, detail = web_search_server._build_audit_target_and_detail(
+        target, detail = web_search_server._build_audit_target_and_details(
             "other_tool", {"url": "https://secret.example/?t=1", "query": "secret"}, 2.0
         )
         assert target == "-"
@@ -480,7 +508,7 @@ class TestAuditRedaction:
     def test_a_browser_fetch_record_contains_no_secret(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         monkeypatch.setattr(
@@ -498,17 +526,18 @@ class TestAuditRedaction:
             "/v1/call_tool", json={"name": "browser_fetch", "args": {"url": self._URL}}
         )
 
-        serialized = str(audit_stub.calls)
+        serialized = str(records(audit_stub))
         for secret in self._SECRETS:
             assert secret not in serialized, secret
-        assert audit_stub.calls[0]["target"] == (
-            "https://files.example.com/users/*/*/report.pdf"
+        # Redaction still applies, and the redacted value enters the record hashed.
+        assert records(audit_stub)[0]["target_id"] == (
+            f"sha256:{hash_query_value('https://files.example.com/users/*/*/report.pdf')}"
         )
 
     def test_a_search_web_record_contains_no_query_text(
         self,
         monkeypatch: pytest.MonkeyPatch,
-        audit_stub: _RecordingAudit,
+        audit_stub: AuditClientFixture,
         client: TestClient,
     ) -> None:
         async def _fake(*args: object, **kwargs: object) -> list[SearchResult]:
@@ -526,6 +555,6 @@ class TestAuditRedaction:
             },
         )
 
-        serialized = str(audit_stub.calls)
+        serialized = str(records(audit_stub))
         for text in ("hunter2", "bob@corp.example", "password"):
             assert text not in serialized

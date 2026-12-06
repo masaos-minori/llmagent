@@ -44,6 +44,7 @@ from shared.tool_executor import ToolExecutor
 from shared.tool_spec import ToolSpec
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG, MIN_MAINTENANCE_CONFIG
+from tests.conftest import attach_audit
 
 _TEST_URL = "http://127.0.0.1:19100"
 _HTTP_KEY = "rag_pipeline"
@@ -139,8 +140,10 @@ def _make_turn_ctx(
     ctx.services_required.llm.stream = AsyncMock()
     ctx.services_required.tools = tool_executor
     ctx.services_required.gateway = None
-    ctx.services_required.audit_logger = None
+    ctx.services_required.audit_client = None
     ctx.services_required.runtime_tools = _default_runtime_tools()
+    # The approval gate appends through the client, so the slot must hold a fixture.
+    attach_audit(ctx)
     # Per-round assistant persist routes through the turn's atomic boundary (SEQ-07);
     # expose an awaitable handle so runner.run()'s tool-call path resolves it.
     ctx.turn.persistence_boundary = _persistence_boundary_mock()

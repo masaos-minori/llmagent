@@ -17,7 +17,9 @@ fields, and the never-propagate policy.
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import logging
 import uuid
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -25,6 +27,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi.testclient import TestClient
 from mcp_servers import audit as audit_module
+from mcp_servers import dispatch
 from mcp_servers.cicd import cicd_server
 from mcp_servers.cicd.cicd_models import (
     CicdAuthorizationError,
@@ -32,20 +35,13 @@ from mcp_servers.cicd.cicd_models import (
     CicdUpstreamError,
 )
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
 
-def _records(logger: MagicMock) -> list[dict[str, Any]]:
-    """The JSON audit lines the mocked logger received.
-
-    The same logger also emits the key=value `call_tool` line, which is not JSON, so
-    only the JSON payload is parsed.
-    """
-    return [
-        json.loads(call.args[0])
-        for call in logger.info.call_args_list
-        if str(call.args[0]).startswith("{")
-    ]
+def _records(audit_client: AuditClientFixture) -> list[dict[str, str]]:
+    """The contract events the boundary client appended, as dict views (REQ-005)."""
+    return [dataclasses.asdict(event) for event in audit_client.events]
 
 
 @pytest.fixture
@@ -70,10 +66,14 @@ def client() -> TestClient:
 
 
 @pytest.fixture
-def audit_logger(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    logger = MagicMock()
-    monkeypatch.setattr(cicd_server, "logger", logger)
-    return logger
+def audit_client(monkeypatch: pytest.MonkeyPatch) -> AuditClientFixture:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="cicd")
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
+    return fixture
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def allowlisted(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def zero_counter(monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate the module-level audit-failure counter for one test."""
-    monkeypatch.setattr(cicd_server, "_audit_failure_count", 0)
+    monkeypatch.setattr(audit_module, "_audit_failure_count", 0)
 
 
 class TestExactlyOneRecordPerCategory:
@@ -98,7 +98,7 @@ class TestExactlyOneRecordPerCategory:
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         fake_service._dispatch_table["trigger_workflow"] = AsyncMock(
@@ -110,18 +110,18 @@ class TestExactlyOneRecordPerCategory:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert resp.status_code == 200
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "ok"
-        assert records[0]["error_type"] == ""
-        assert records[0]["tool"] == "trigger_workflow"
-        assert records[0]["server_key"] == "cicd"
+        assert records[0]["error_code"] == ""
+        assert records[0]["tool_name"] == "trigger_workflow"
+        assert records[0]["service"] == "cicd"
 
     def test_disabled_tool_emits_one_rejected_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setattr(
@@ -137,30 +137,30 @@ class TestExactlyOneRecordPerCategory:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "tool_disabled"
+        assert records[0]["error_code"] == "tool_disabled"
 
     def test_unknown_tool_emits_one_rejected_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         resp = client.post("/v1/call_tool", json={"name": "not_a_tool", "args": {}})
         assert resp.status_code == 200
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "unknown_tool"
+        assert records[0]["error_code"] == "unknown_tool"
 
     def test_validation_error_emits_one_rejected_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         # A claimed mode that disagrees with the resolver raises
@@ -178,16 +178,16 @@ class TestExactlyOneRecordPerCategory:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "validation_error"
+        assert records[0]["error_code"] == "validation_error"
 
     def test_allowlist_authorization_emits_one_rejected_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         # The guard refuses the call before the backend is reached, so the category is
@@ -200,16 +200,16 @@ class TestExactlyOneRecordPerCategory:
             json={"name": "get_workflow_runs", "args": {"repo": "acme/widgets"}},
         )
         assert resp.status_code == 403
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "authorization_error"
+        assert records[0]["error_code"] == "authorization_error"
 
     def test_upstream_failure_emits_one_error_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         fake_service._dispatch_table["get_workflow_runs"] = AsyncMock(
@@ -220,16 +220,16 @@ class TestExactlyOneRecordPerCategory:
             json={"name": "get_workflow_runs", "args": {"repo": "acme/widgets"}},
         )
         assert resp.status_code == 502
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "error"
-        assert records[0]["error_type"] == "upstream_error"
+        assert records[0]["error_code"] == "upstream_error"
 
     def test_dedup_refusal_emits_one_rejected_record(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
         isolated_dedup: Any,
     ) -> None:
@@ -250,16 +250,16 @@ class TestExactlyOneRecordPerCategory:
         )
         assert second.status_code == 200
         assert second.json()["is_error"] is True
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 2
         assert records[0]["outcome"] == "ok"
         assert records[1]["outcome"] == "rejected"
-        assert records[1]["error_type"] == "idempotency_key_reused"
+        assert records[1]["error_code"] == "idempotency_key_reused"
 
     def test_unexpected_exception_emits_one_error_record(
         self,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         # `raise_server_exceptions=False` so the record written by `finally` is observed
@@ -277,10 +277,10 @@ class TestExactlyOneRecordPerCategory:
             json={"name": "get_workflow_runs", "args": {"repo": "acme/widgets"}},
         )
         assert resp.status_code == 500
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
         assert records[0]["outcome"] == "error"
-        assert records[0]["error_type"] == "unexpected_error"
+        assert records[0]["error_code"] == "unexpected_error"
 
 
 class TestRecordTargetAndRedaction:
@@ -290,7 +290,7 @@ class TestRecordTargetAndRedaction:
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         fake_service._dispatch_table["get_workflow_runs"] = AsyncMock(
@@ -300,15 +300,15 @@ class TestRecordTargetAndRedaction:
             "/v1/call_tool",
             json={"name": "get_workflow_runs", "args": {"repo": "Acme/Widgets"}},
         )
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
-        assert records[0]["target"] == "acme/widgets"
+        assert records[0]["target_id"] == "acme/widgets"
 
     def test_unnormalizable_slug_is_reported_as_requested(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         # A slug the resolver cannot normalize is reported as the caller asked for, never
@@ -320,28 +320,28 @@ class TestRecordTargetAndRedaction:
             "/v1/call_tool",
             json={"name": "get_workflow_runs", "args": {"repo": "bad-slug"}},
         )
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
-        assert records[0]["target"] == "bad-slug"
+        assert records[0]["target_id"] == "bad-slug"
 
     def test_call_refused_before_the_args_are_read_has_no_target(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
     ) -> None:
         resp = client.post("/v1/call_tool", json={"name": "not_a_tool", "args": {}})
         assert resp.status_code == 200
-        records = _records(audit_logger)
+        records = _records(audit_client)
         assert len(records) == 1
-        assert records[0]["target"] == "-"
+        assert records[0]["target_id"] == "-"
 
     def test_record_carries_no_token_and_no_workflow_input_value(
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: MagicMock,
         allowlisted: None,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -356,7 +356,7 @@ class TestRecordTargetAndRedaction:
                 "args": {"repo": "acme/widgets", "workflow": "secret-ci.yml"},
             },
         )
-        payload = json.dumps(_records(audit_logger))
+        payload = json.dumps(_records(audit_client))
         assert "ghp_" not in payload
         assert "secret-ci.yml" not in payload
 
@@ -368,16 +368,13 @@ class TestAuditFailurePolicy:
         self,
         client: TestClient,
         fake_service: Any,
-        audit_logger: MagicMock,
+        audit_client: AuditClientFixture,
         allowlisted: None,
         zero_counter: None,
-        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
-        def _failing_audit_log(*args: Any, **kwargs: Any) -> None:
-            raise OSError("audit sink unavailable")
-
-        # Only the audit write fails; the response path is untouched.
-        monkeypatch.setattr(audit_module, "_audit_log", _failing_audit_log)
+        # The retired audit-file failure is the typed refusal at the Writer seam (REQ-007).
+        audit_client.writer.set_unavailable()
         fake_service._dispatch_table["get_workflow_runs"] = AsyncMock(
             return_value="no runs"
         )
@@ -388,5 +385,13 @@ class TestAuditFailurePolicy:
         # The response is the normal one: the audit failure does not mask it.
         assert resp.status_code == 200
         assert resp.json()["result"] == "no runs"
-        assert cicd_server._audit_failure_count == 1
-        audit_logger.error.assert_called_once()
+        assert audit_module.audit_failure_count() == 1
+        assert not _records(audit_client)
+        with caplog.at_level(logging.WARNING):
+            resp = client.post(
+                "/v1/call_tool",
+                json={"name": "get_workflow_runs", "args": {"repo": "acme/widgets"}},
+            )
+        assert resp.status_code == 200
+        assert "audit failure counted" in caplog.text
+        assert audit_module.audit_failure_count() == 2

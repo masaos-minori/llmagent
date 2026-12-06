@@ -20,8 +20,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
+from audit_store.client import AuditClient, UnavailableWriter
 from shared.llm_client import LLMClient, build_llm_url
-from shared.logger import Logger
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import build_tracer
 from shared.tool_executor import ToolExecutor
@@ -64,12 +64,17 @@ class HistoryManagerResult:
     history_manager: HistoryManager
 
 
-def _build_audit_logger(ctx: AgentContext) -> Logger:
-    """Build and return the audit logger."""
-    return Logger(
-        "audit",
-        ctx.cfg.obs.audit_log_file,
-        structured_log=True,
+def _build_audit_client(ctx: AgentContext) -> AuditClient:
+    """Build the audit client for the process (REQ-013: no file-path sink).
+
+    No runtime Writer exists yet (SHARED-009), so the client is bound to the explicit
+    unavailable state: an audit-required append is refused with `AuditUnavailableError`,
+    never silently dropped (INV-04).
+    """
+    return AuditClient(
+        UnavailableWriter(),
+        service="agent",
+        service_instance_id=uuid.uuid4().hex,
     )
 
 
@@ -179,7 +184,7 @@ def build_agent_context(
     right after construction and before LLMClient is built, so an async caller can
     reach the client for failure cleanup inside the pre-assignment window.
     """
-    audit_logger = _build_audit_logger(ctx)
+    audit_client = _build_audit_client(ctx)
     llm_result = _build_llm_client(ctx, view, on_client_created=on_client_created)
     http = llm_result.http
     tools_result = _build_tool_executor(ctx, http)
@@ -193,11 +198,9 @@ def build_agent_context(
         tools=tools_result.tools,
         lifecycle=tools_result.lifecycle,
         hist_mgr=hist_result.history_manager,
-        audit_logger=audit_logger,
+        audit_client=audit_client,
         job_registry=job_registry,
-        gateway=RepositoryGateway(
-            executor=tools_result.tools, cfg=ctx.cfg, audit_logger=audit_logger
-        ),
+        gateway=RepositoryGateway(executor=tools_result.tools, cfg=ctx.cfg),
         health_registry=tools_result.health_registry,
         pending_config=pending_config,
     )

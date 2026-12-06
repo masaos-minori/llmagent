@@ -41,8 +41,8 @@ from agent.session import AgentSession
 
 if TYPE_CHECKING:
     import httpx
+    from audit_store.client import AuditClient
     from shared.llm_client import LLMClient
-    from shared.logger import Logger
     from shared.tool_executor import ToolExecutor
 
     from agent.diagnostic_store import DiagnosticStore
@@ -345,6 +345,8 @@ class AppServices:
     readable (REQ-009).
     repository_context is None until the first turn populates it (Decision D3,
     Initial state); the read-only accessor on AgentContext exposes it.
+    audit_client is the single audit-domain entry point: no consumer carries its own
+    audit sink, and the unavailable state is the client's, not a None slot (REQ-002).
     """
 
     def __init__(
@@ -354,7 +356,7 @@ class AppServices:
         tools: ToolExecutor,
         lifecycle: LifecycleManagerProtocol,
         hist_mgr: HistoryManager,
-        audit_logger: Logger,
+        audit_client: AuditClient,
         job_registry: MaintenanceJobRegistry,
         health_registry: McpServerHealthRegistry | None = None,
         gateway: RepositoryGateway | None = None,
@@ -370,7 +372,7 @@ class AppServices:
             ("tools", tools),
             ("lifecycle", lifecycle),
             ("hist_mgr", hist_mgr),
-            ("audit_logger", audit_logger),
+            ("audit_client", audit_client),
             ("job_registry", job_registry),
         ]:
             if _value is None:
@@ -380,7 +382,7 @@ class AppServices:
         self.tools = tools
         self.lifecycle = lifecycle
         self.hist_mgr = hist_mgr
-        self.audit_logger = audit_logger
+        self.audit_client = audit_client
         self.job_registry = job_registry
         self.health_registry = health_registry
         self.gateway: RepositoryGateway | None = gateway

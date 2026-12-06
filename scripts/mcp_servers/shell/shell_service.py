@@ -29,10 +29,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from audit_store.client import AuditUnavailableError
 from shared.json_utils import dumps as _json_dumps
-from shared.json_utils import now_iso_raw
 from shared.protocols.shell import ShellPolicy
 
+from mcp_servers.audit import (
+    append_event,
+    build_event,
+    count_and_report,
+    path_identifier,
+)
+from mcp_servers.dispatch import audit_client
 from mcp_servers.server import ToolArgs
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
@@ -389,29 +396,41 @@ class ShellService:
         truncated: bool,
         op: str = "run_command",
     ) -> None:
-        """Append a single audit record to the shell audit log.
+        """Append one audit record through the client (Plan row 33, REQ-001).
 
-        Format: {ts} cmd=... argv=... cwd=... uid=... exit=...
-                elapsed=... truncated=... op=<operation>
-        The leading fields capture pre-execution context (command identity,
-        working directory, uid) and the trailing fields capture the
-        post-execution result (exit code, elapsed, truncation); op is the
-        approval-correlation identity. Writing errors are logged but never
-        propagated — audit failure must not block the caller from receiving
-        the command result.
+        The key=value pairs this writer used to write as text are the contract fields and the
+        allow-listed `details_json` keys: `op` is `tool_name`, the working directory the
+        authorization decision used is `target_id`, and `cmd`, `argv`, `cwd`, `uid`, `exit`,
+        `elapsed`, and `truncated` stay the keys a test asserts. The record is the
+        post-execution (completion) record, so its `outcome` is `ok`.
+
+        A refused append is the typed client failure state, reported through the shared
+        best-effort counter and never propagated: an audit failure must not block the caller
+        from receiving the command result, the policy this writer already had. There is no
+        second destination (ADR-018 INV-06).
         """
-        ts = now_iso_raw()
-        record = (
-            f"{ts} cmd={command!r} argv={argv!r} cwd={cwd!r}"
-            f" uid={os.getuid()} exit={exit_code}"
-            f" elapsed={elapsed:.2f}s truncated={truncated}"
-            f" op={op}\n"
+        event = build_event(
+            session_id="",
+            request_id="",
+            tool_name=op,
+            target_id=path_identifier(
+                cwd or "", [str(d) for d in self._cwd_allowed_dirs]
+            ),
+            outcome="ok",
+            details={
+                "cmd": command,
+                "argv": argv,
+                "cwd": cwd,
+                "uid": os.getuid(),
+                "exit": exit_code,
+                "elapsed": round(elapsed, 2),
+                "truncated": truncated,
+            },
         )
         try:
-            with open(self._audit_log_path, "a", encoding="utf-8") as fh:
-                fh.write(record)
-        except OSError as e:
-            logger.error("_write_audit_log: failed to write audit log: %s", e)
+            append_event(audit_client(), event)
+        except AuditUnavailableError as exc:
+            count_and_report(str(exc), op)
 
     async def _kill_timed_out_process(self, proc: asyncio.subprocess.Process) -> None:
         """Send SIGTERM/SIGKILL to the process group after a timeout."""

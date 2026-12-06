@@ -146,6 +146,12 @@ class ResourceShutdownCoordinator:
         self._wal = wal
         self._budget = budget
         self._close_hooks: list[tuple[str, Callable[[], None]]] = []
+        # The audit connection is a resource this coordinator owns the close of, so the
+        # flush is registered here rather than by a consumer: the hook reads the client
+        # through the service slot and never carries its own sink (REQ-012, AC-12). A
+        # refused connection raises the typed unavailable state, which the close-hooks
+        # step records as a failed step instead of logging and continuing.
+        self.register_close_hook("audit_client", self._flush_audit_client)
         self._snapshot_step: Callable[[float], Awaitable[None]] | None = None
         self._tracked_writers: list[tuple[str, SQLiteHelper]] = []
         self._report = ShutdownReport()
@@ -154,6 +160,16 @@ class ResourceShutdownCoordinator:
     def report(self) -> ShutdownReport:
         """Return the report of the sequence that ran, empty before it ran."""
         return self._report
+
+    def _flush_audit_client(self) -> None:
+        """Close the audit connection explicitly or refuse it (REQ-012, AC-12).
+
+        The client is read through the service slot of Plan row 8, so this hook holds no
+        sink of its own. `flush` completes when the connection is usable and raises the
+        typed unavailable state when it is not; the caller that runs the hook must not
+        turn that refusal into a logged-and-continued step.
+        """
+        self._ctx.services_required.audit_client.flush()
 
     def register_close_hook(self, name: str, hook: Callable[[], None]) -> None:
         """Register a synchronous zero-argument close hook to run last in close_resources.

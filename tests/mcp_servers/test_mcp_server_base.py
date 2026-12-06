@@ -7,6 +7,7 @@ request-context helpers.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import importlib.util
 import re
 from collections.abc import Iterator
@@ -15,9 +16,12 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from mcp_servers.audit import build_event
 from mcp_servers.dispatch import DispatchResult
 from mcp_servers.server import MCPServer, attach_auth_middleware
 from shared.config_errors import ConfigPermissionError
+
+from tests.conftest import build_audit_fixture
 
 
 class _SimpleServer(MCPServer):
@@ -434,49 +438,38 @@ class TestTruncateWithMeta:
         assert f"{r.actual_visible_bytes} bytes]" in r.text
 
 
-class TestAuditLog:
-    def test_audit_log_emits_info(self, caplog: pytest.LogCaptureFixture) -> None:
-        import json
-        import logging
+class TestAuditRecordIdentity:
+    """The record's correlation fields come from the request identity (Plan row 24).
 
-        from mcp_servers.audit import _audit_log
+    The retired `_audit_log()` wrote the record as a log line; the contract record is what
+    the client appends, so the same facts are asserted on the appended event.
+    """
 
-        logger = logging.getLogger("test.audit")
-        with caplog.at_level(logging.INFO, logger="test.audit"):
-            _audit_log(
-                logger,
+    def test_audit_record_carries_the_session_identity(self) -> None:
+        fixture = build_audit_fixture()
+        fixture.client.append(
+            build_event(
                 session_id="sess-1",
                 request_id="req-2",
-                action="my_tool",
-                target="owner/repo",
+                tool_name="my_tool",
                 outcome="ok",
             )
-        assert any(
-            json.loads(r.message)["session_id"] == "sess-1" for r in caplog.records
         )
+        records = [dataclasses.asdict(event) for event in fixture.events]
+        assert records[0]["session_id"] == "sess-1"
 
-    def test_audit_log_replaces_empty_session_with_dash(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        import json
-        import logging
+    def test_audit_record_keeps_an_empty_identity_field(self) -> None:
+        """The retired line wrote "-" for an empty id; the contract carries it empty.
 
-        from mcp_servers.audit import _audit_log
-
-        logger = logging.getLogger("test.audit2")
-        with caplog.at_level(logging.INFO, logger="test.audit2"):
-            _audit_log(
-                logger,
-                session_id="",
-                request_id="",
-                action="tool",
-                target="t",
-                outcome="ok",
-            )
-        msg = next(r.message for r in caplog.records)
-        parsed = json.loads(msg)
-        assert parsed["session_id"] == "-"
-        assert parsed["request_id"] == "-"
+        REQ-009 has no placeholder for a missing correlation value.
+        """
+        fixture = build_audit_fixture()
+        fixture.client.append(
+            build_event(session_id="", request_id="", tool_name="tool", outcome="ok")
+        )
+        record = dataclasses.asdict(fixture.events[0])
+        assert record["session_id"] == ""
+        assert record["request_id"] == ""
 
 
 class TestAppModuleImportability:

@@ -26,10 +26,13 @@ exercised:
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.github.github_models import (
     CreateOrUpdateFileRequest,
     DeleteRepoFileRequest,
@@ -41,6 +44,28 @@ from mcp_servers.github.github_models import (
     PushFilesRequest,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(cfg: dict | None = None) -> GitHubService:
@@ -228,7 +253,9 @@ class TestCreateOrUpdateFile:
         mock_repo.create_file.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_branch_kwarg_passed_when_branch_supplied(self) -> None:
+    async def test_branch_kwarg_passed_when_branch_supplied(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_commit = MagicMock()
@@ -250,7 +277,9 @@ class TestCreateOrUpdateFile:
         )
 
     @pytest.mark.asyncio
-    async def test_branch_kwarg_omitted_when_branch_not_supplied(self) -> None:
+    async def test_branch_kwarg_omitted_when_branch_not_supplied(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_commit = MagicMock()
@@ -266,7 +295,7 @@ class TestCreateOrUpdateFile:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_truncated_commit_sha(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -282,13 +311,12 @@ class TestCreateOrUpdateFile:
         )
         await svc.create_or_update_file(req)
 
-        content = log_file.read_text()
-        assert "op=create_or_update_file" in content
-        assert "repo='org/repo'" in content
-        assert "path='f.txt'" in content
-        assert "operation='created'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "create_or_update_file"
+        # `operation` has no contract field; the repo and path identifiers are the record's target.
+        assert content["target_id"] == "org/repo|path:f.txt|branch:(default)"
         # commit sha is truncated to 8 chars in the audit record
-        assert "commit='01234567'" in content
+        assert content["details_json"]["commit"] == "01234567"
 
 
 # ── push_files ──────────────────────────────────────────────────────────────────
@@ -357,7 +385,9 @@ class TestPushFiles:
         mock_branch_ref.edit.assert_called_once_with("new_commit_sha")
 
     @pytest.mark.asyncio
-    async def test_writes_audit_log_with_all_pushed_paths(self, tmp_path: Path) -> None:
+    async def test_writes_audit_log_with_all_pushed_paths(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
             {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
@@ -378,10 +408,11 @@ class TestPushFiles:
         )
         await svc.push_files(req)
 
-        content = log_file.read_text()
-        assert "op=push_files" in content
-        assert "paths=['x.txt']" in content
-        assert "commit='abcdef12'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "push_files"
+        # The retired `paths` list has no contract field; the branch identifier is the target.
+        assert content["target_id"] == "org/repo|branch:main"
+        assert content["details_json"]["commit"] == "abcdef12"
 
 
 # ── delete_repo_file ──────────────────────────────────────────────────────────
@@ -406,7 +437,9 @@ class TestDeleteRepoFile:
         mock_repo.delete_file.assert_called_once_with("old.txt", "rm", "filesha")
 
     @pytest.mark.asyncio
-    async def test_branch_kwarg_passed_when_branch_supplied(self) -> None:
+    async def test_branch_kwarg_passed_when_branch_supplied(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_commit = MagicMock()
@@ -429,7 +462,7 @@ class TestDeleteRepoFile:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_default_branch_label(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -445,7 +478,8 @@ class TestDeleteRepoFile:
         )
         await svc.delete_repo_file(req)
 
-        content = log_file.read_text()
-        assert "op=delete_repo_file" in content
-        assert "branch='(default)'" in content
-        assert "commit='00112233'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "delete_repo_file"
+        # The default-branch label is part of the target identity, not a detail key.
+        assert content["target_id"] == "org/repo|path:old.txt|branch:(default)"
+        assert content["details_json"]["commit"] == "00112233"

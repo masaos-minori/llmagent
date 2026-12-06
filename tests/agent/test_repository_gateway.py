@@ -5,7 +5,7 @@ audit emission, and denied results.
 
 from __future__ import annotations
 
-import json
+import dataclasses
 import logging
 import time
 from collections.abc import Mapping
@@ -30,19 +30,22 @@ from tests.agent._config_test_defaults import (
     PERMISSIVE_SQLITE_VEC_SO,
     SHIPPED_DB_PATH_KEYS,
 )
+from tests.conftest import AuditClientFixture, attach_audit
 
 
-def _make_gateway(cfg=None, executor=None, audit_logger=None):
+def _make_gateway(
+    cfg=None, executor=None, audit_client: AuditClientFixture | None = None
+):
     if cfg is None:
         cfg = MagicMock()
     if executor is None:
         executor = AsyncMock()
-    return RepositoryGateway(executor=executor, cfg=cfg, audit_logger=audit_logger)
+    return RepositoryGateway(executor=executor, cfg=cfg)
 
 
 def _make_ctx():
     workflow = SimpleNamespace(workflow_id=None)
-    return SimpleNamespace(
+    ctx = SimpleNamespace(
         cfg=MagicMock(),
         services=SimpleNamespace(gateway=None, tools=AsyncMock()),
         services_required=SimpleNamespace(
@@ -51,6 +54,9 @@ def _make_ctx():
         turn=SimpleNamespace(current_turn_id="turn-1"),
         workflow=workflow,
     )
+    # A gated write is audit-required, so the slot must hold an available client.
+    attach_audit(ctx)
+    return ctx
 
 
 def _grant(name: str, args: dict) -> ApprovalGrant:
@@ -170,11 +176,11 @@ class TestWritePolicy:
 class TestAudit:
     @pytest.mark.asyncio
     async def test_audit_emitted_on_write(self) -> None:
-        """Audit logger is called after a successful write."""
-        audit = MagicMock()
+        """The client records one event after a successful write."""
         executor = AsyncMock(return_value=MagicMock(is_error=False))
-        gw = _make_gateway(executor=executor, audit_logger=audit)
+        gw = _make_gateway(executor=executor)
         ctx = _make_ctx()
+        audit = ctx.audit
 
         with (
             patch(
@@ -190,9 +196,9 @@ class TestAudit:
                 grant=_grant("write_file", {"path": "/tmp/x.txt", "content": "ok"}),
             )
 
-        audit.info.assert_called_once()
-        call_args = audit.info.call_args[0]
-        assert "write_file" in str(call_args)
+        assert len(audit.events) == 1
+        record = dataclasses.asdict(audit.events[0])
+        assert record["tool_name"] == "write_file"
 
 
 def _make_denial_ctx(executor: AsyncMock) -> SimpleNamespace:
@@ -202,7 +208,7 @@ def _make_denial_ctx(executor: AsyncMock) -> SimpleNamespace:
     ctx.workflow.workflow_id = "wf-test"
     ctx.workflow.current_task_id = "task-1"
     ctx.session = SimpleNamespace(session_id=None)
-    ctx.services_required.audit_logger = MagicMock()
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.gateway = _make_gateway(executor=executor)
     ctx.cfg.tool.masked_fields = []
     ctx.cfg.tool.tool_result_max_llm_chars = 4000
@@ -255,11 +261,11 @@ class TestDenialAuditEndToEnd:
 
         assert is_error is True
         assert executor.execute.await_count == 0
-        ctx.services_required.audit_logger.info.assert_called_once()
-        record = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
-        assert record["event"] == "tool_exec"
-        assert record["error_type"] == "denied"
-        assert record["is_error"] is True
+        assert len(ctx.audit.events) == 1
+        record = dataclasses.asdict(ctx.audit.events[0])
+        assert record["event_type"] == "tool_exec"
+        assert record["error_code"] == "denied"
+        assert record["outcome"] == "error"
         warnings = [
             r
             for r in caplog.records
@@ -309,7 +315,7 @@ class TestDenialAuditEndToEnd:
             )
 
         assert is_error is True
-        ctx.services_required.audit_logger.info.assert_not_called()
+        assert not ctx.audit.events
 
 
 class TestGrantVerificationAtGateway:

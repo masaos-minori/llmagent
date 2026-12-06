@@ -32,11 +32,14 @@ closures themselves are exercised:
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.github.github_models_config import (
     GitHubAuthorizationError,
     GitHubConfig,
@@ -49,6 +52,28 @@ from mcp_servers.github.github_models_issues import (
     SearchIssuesRequest,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service(cfg: dict | None = None) -> GitHubService:
@@ -172,7 +197,9 @@ class TestCreateIssue:
         )
 
     @pytest.mark.asyncio
-    async def test_passes_body_labels_and_assignees(self) -> None:
+    async def test_passes_body_labels_and_assignees(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.create_issue.return_value = _make_mock_issue()
@@ -195,7 +222,9 @@ class TestCreateIssue:
         )
 
     @pytest.mark.asyncio
-    async def test_denies_repo_not_in_allowlist_before_api_call(self) -> None:
+    async def test_denies_repo_not_in_allowlist_before_api_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/other-repo"]})
 
         req = CreateIssueRequest(owner="org", repo="repo", title="New bug")
@@ -206,7 +235,7 @@ class TestCreateIssue:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_number_and_title(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -218,11 +247,10 @@ class TestCreateIssue:
         req = CreateIssueRequest(owner="org", repo="repo", title="New bug")
         await svc.create_issue(req)
 
-        content = log_file.read_text()
-        assert "op=create_issue" in content
-        assert "repo='org/repo'" in content
-        assert "number=55" in content
-        assert "title='New bug'" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "create_issue"
+        # Only the repo identifier reaches the record; `number` and `title` have no contract field.
+        assert content["target_id"] == "org/repo"
 
 
 # ── search_issues ────────────────────────────────────────────────────────────
@@ -262,7 +290,9 @@ class TestSearchIssues:
 
 class TestAddIssueComment:
     @pytest.mark.asyncio
-    async def test_posts_comment_and_returns_response(self) -> None:
+    async def test_posts_comment_and_returns_response(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service()
         mock_repo = svc._gh.get_repo.return_value
         mock_comment = MagicMock()
@@ -280,7 +310,9 @@ class TestAddIssueComment:
         mock_repo.get_issue.return_value.create_comment.assert_called_once_with("hi")
 
     @pytest.mark.asyncio
-    async def test_denies_repo_not_in_allowlist_before_api_call(self) -> None:
+    async def test_denies_repo_not_in_allowlist_before_api_call(
+        self, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service({"allowed_repos": ["org/other-repo"]})
 
         req = AddIssueCommentRequest(
@@ -293,7 +325,7 @@ class TestAddIssueComment:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_and_issue_number(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         log_file = tmp_path / "audit.log"
         svc = _make_service(
@@ -309,10 +341,9 @@ class TestAddIssueComment:
         )
         await svc.add_issue_comment(req)
 
-        content = log_file.read_text()
-        assert "op=add_issue_comment" in content
-        assert "repo='org/repo'" in content
-        assert "issue=5" in content
+        content = records(audit)[0]
+        assert content["tool_name"] == "add_issue_comment"
+        assert content["target_id"] == "org/repo"
 
 
 # ── read and search boundary (mcpai002 REQ-001, REQ-004) ──────────────────────

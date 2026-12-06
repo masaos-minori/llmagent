@@ -33,8 +33,8 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 
 | File | Class/Function | Signature | Summary |
 |---|---|---|---|
-| `scripts/agent/audit_event_emitter.py` | `format_session_id` | `def format_session_id(session_id) -> str` | Format session_id for audit logs, returning empty string when None. |
-|  | `AuditEventEmitter` | `class AuditEventEmitter` | Constructs and emits audit events for turn lifecycle boundaries. |
+| `scripts/agent/audit_event_emitter.py` | `format_session_id` | `def format_session_id(session_id) -> str` | Format session_id for audit events, returning empty string when None. |
+|  | `AuditEventEmitter` | `class AuditEventEmitter` | Constructs and emits contract events for turn lifecycle boundaries. |
 | `scripts/agent/bg_task_monitor.py` | `TaskIdentity` | `class TaskIdentity` | Who created a background task: its type, instance, session and generation. |
 |  | `new_task_identity` | `def new_task_identity(task_type, session_id, generation) -> TaskIdentity` | Build an identity with a fresh instance id. |
 |  | `bind_task_identity` | `def bind_task_identity(identity) -> Iterator[None]` | Bind ``identity`` for tasks created inside the ``with`` block. |
@@ -183,11 +183,20 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 | `scripts/agent/tool_arg_validator.py` | `ValidationResult` | `class ValidationResult` | Result of validating tool call arguments against an MCP input schema. |
 |  | `validate_tool_arguments` | `def validate_tool_arguments(tool_name, args, input_schema, allow_extra_fields) -> ValidationResult` | Validate tool call arguments against the MCP tool's input schema. |
 |  | `register_custom_validator` | `def register_custom_validator(tool_name) -> Callable[[CustomValidator], CustomValidator]` | Decorator that registers a custom validation hook for tool_name. |
-| `scripts/agent/tool_audit.py` | `audit_approval` | `def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Write a structured tool_approval event to the audit log. |
-|  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Write workflow_start event to audit log. |
-|  | `audit_stage_completed` | `def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Write stage_completed event to audit log. |
-|  | `audit_tool_exec` | `def audit_tool_exec(ctx, tool_name, args, is_error, mcp_request_id, error_type, artifact_uri, source, idempotency_key, task_linkage, dedup_state, write_outcome) -> None` | Write a tool_exec event with mcp_request_id to the audit log. |
-|  | `write_round_exec` | `def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect, trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms, scheduling_mode) -> None` | Log a round-wide execution event, capturing serialization impact. |
+| `scripts/agent/tool_audit.py` | `audit_failure_count` | `def audit_failure_count() -> int` | Number of counted audit failures on the best-effort path. |
+|  | `count_and_report` | `def count_and_report(reason, tool, writer) -> None` | Count a best-effort failure and report it, so a skip is never read as success (option C). |
+|  | `decision_outcome` | `def decision_outcome(decision) -> str` | The contract outcome for an approval decision, in the closed vocabulary. |
+|  | `detail_value` | `def detail_value(value) -> str` | A details_json value as a string; a boolean keeps the JSON-literal spelling. |
+|  | `preview_fields` | `def preview_fields(masked) -> dict[str, str]` | The contract preview fields: original length, content hash, truncation flag. |
+|  | `scope_value` | `def scope_value(scope) -> str` | `resource_scope` as one string value: canonical JSON of the scope mapping (owner decision). |
+|  | `context_fields` | `def context_fields(ctx) -> dict[str, str]` | The context fields every Agent event carries; `task_id` is the workflow task. |
+|  | `build_event` | `def build_event(ctx, event_type, outcome, details, *, tool_name, error_code, request_id, idempotency_key, args, write_outcome, source, context) -> AuditEvent` | Build the contract event from the fields this writer owns; the client stamps identity. |
+|  | `append_event` | `def append_event(ctx, event, *, mandatory) -> None` | Append one event through the client resolved from the service slot (Plan row 8). |
+|  | `audit_approval` | `def audit_approval(ctx, tool_name, risk, args, decision, idempotency_key, *, request_id, preview_source, fallback_reason) -> None` | Append a tool_approval event through the client. |
+|  | `audit_workflow_start` | `def audit_workflow_start(ctx, task_id, workflow_version, workflow_id, session_id) -> None` | Append a workflow_start event through the client. |
+|  | `audit_stage_completed` | `def audit_stage_completed(ctx, task_id, stage_id, elapsed_ms, workflow_id, session_id) -> None` | Append a stage_completed event through the client. |
+|  | `audit_tool_exec` | `def audit_tool_exec(ctx, tool_name, args, is_error, mcp_request_id, error_type, artifact_uri, source, idempotency_key, task_linkage, dedup_state, write_outcome) -> None` | Append a tool_exec event through the client. |
+|  | `write_round_exec` | `def write_round_exec(ctx, *, round_id, tool_count, mode, has_side_effect, trigger_tool, elapsed_ms, affected_tools, serial_reason, estimated_parallel_ms, scheduling_mode) -> None` | Append a round-wide execution event through the client. |
 | `scripts/agent/tool_enums.py` | `RiskLevel` | `class RiskLevel` | Risk level classification for tool operations. |
 |  | `OperationType` | `class OperationType` | Categorization of tool operation kinds. |
 |  | `ApprovalDecisionType` | `class ApprovalDecisionType` | Possible outcomes of an approval gate evaluation. |

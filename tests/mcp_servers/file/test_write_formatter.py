@@ -14,6 +14,7 @@ from mcp_servers.file.write_models import (
     MoveFileResponse,
     WriteFileResponse,
 )
+from shared.write_outcome import APPLIED_AUDIT_FAILED
 
 
 class TestFormatWriteResult:
@@ -127,3 +128,99 @@ class TestFormatMoveResult:
         formatted = WriteFileFormatter.format_move_result(result)
 
         assert formatted == "Moved: /tmp/a.txt → /tmp/b.txt"
+
+
+class TestFormatAuditWarning:
+    """The structured `write_outcome` decides the warning branch, same rule as
+    `DeleteFileFormatter`: a classified failure must not read as a plain success.
+    """
+
+    def test_applied_with_no_classified_outcome_returns_plain_message(self):
+        result = WriteFileResponse(path="/tmp/a.txt", size=5, applied=True)
+
+        formatted = WriteFileFormatter.format_write_result(result)
+
+        assert formatted == "Written: /tmp/a.txt (5 bytes)"
+
+    def test_applied_with_failed_append_returns_the_no_retry_warning(self):
+        result = WriteFileResponse(
+            path="/tmp/a.txt",
+            size=5,
+            applied=True,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_write_result(result)
+
+        assert formatted == (
+            "Written: /tmp/a.txt (5 bytes) "
+            f"({APPLIED_AUDIT_FAILED}: audit record not written; do not retry)"
+        )
+
+    def test_edit_applied_with_failed_append_returns_the_no_retry_warning(self):
+        result = EditFileResponse(
+            path="/tmp/a.txt",
+            diff="--- a\n+++ b\n",
+            applied=True,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_edit_result(result)
+
+        assert formatted.endswith(
+            f"({APPLIED_AUDIT_FAILED}: audit record not written; do not retry)"
+        )
+
+    def test_edit_no_changes_with_failed_append_returns_the_no_retry_warning(self):
+        result = EditFileResponse(
+            path="/tmp/a.txt",
+            diff="",
+            applied=True,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_edit_result(result)
+
+        assert formatted == (
+            f"No changes. ({APPLIED_AUDIT_FAILED}: audit record not written; do not retry)"
+        )
+
+    def test_directory_created_with_failed_append_returns_the_no_retry_warning(self):
+        result = CreateDirectoryResponse(
+            path="/tmp/dir",
+            created=True,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_directory_result(result)
+
+        assert formatted == (
+            "Directory created: /tmp/dir "
+            f"({APPLIED_AUDIT_FAILED}: audit record not written; do not retry)"
+        )
+
+    def test_move_with_failed_append_returns_the_no_retry_warning(self):
+        result = MoveFileResponse(
+            source="/tmp/a.txt",
+            destination="/tmp/b.txt",
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_move_result(result)
+
+        assert formatted == (
+            "Moved: /tmp/a.txt → /tmp/b.txt "
+            f"({APPLIED_AUDIT_FAILED}: audit record not written; do not retry)"
+        )
+
+    def test_dry_run_never_carries_the_warning(self):
+        result = WriteFileResponse(
+            path="/tmp/a.txt",
+            size=5,
+            applied=False,
+            write_outcome=APPLIED_AUDIT_FAILED,
+        )
+
+        formatted = WriteFileFormatter.format_write_result(result)
+
+        assert formatted == "Dry-run: /tmp/a.txt (5 bytes) [new file]"

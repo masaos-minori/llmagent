@@ -7,7 +7,7 @@ agree with that declaration, and moving the declaration must move every consumer
 
 from __future__ import annotations
 
-import json
+import dataclasses
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -29,6 +29,7 @@ from tests.agent._config_test_defaults import (
     PERMISSIVE_SQLITE_VEC_SO,
     SHIPPED_DB_PATH_KEYS,
 )
+from tests.conftest import attach_audit
 
 SERVER_KEY = "test_server"
 
@@ -113,7 +114,7 @@ def _make_ctx(tier: str) -> MagicMock:
     ctx.workflow.current_task_id = "test-task-id"
     ctx.session.session_id = None
     ctx.conv.plan_mode = False
-    ctx.services_required.audit_logger = MagicMock()
+    ctx.audit = attach_audit(ctx)
     ctx.services_required.tools = MagicMock()
     ctx.services_required.runtime_tools = _registry(tier)
     return ctx
@@ -169,11 +170,9 @@ class TestSafetyTierSingleSource:
             approved, denied = await run_approval_checks(ctx, [_prepared_call(tier)])
         assert denied == []
         assert len(approved) == 1
-        event: dict[str, Any] = json.loads(
-            ctx.services_required.audit_logger.info.call_args[0][0]
-        )
-        assert event["event"] == "tool_approval"
-        assert event["risk"] == _EXPECTED_RISK[tier].value
+        event: dict[str, Any] = dataclasses.asdict(ctx.audit.events[0])
+        assert event["event_type"] == "tool_approval"
+        assert event["details_json"]["risk"] == _EXPECTED_RISK[tier].value
 
     def test_flipping_the_declaration_moves_every_consumer(self) -> None:
         """The same tool name under a different declared tier moves every consumer, so

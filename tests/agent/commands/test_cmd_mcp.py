@@ -43,7 +43,7 @@ class _Ctx:
         self.services.stdio_procs = stdio_procs or {}
         self.services_required = MagicMock()
         self.services_required.health_registry = None
-        self.services_required.audit_logger = None
+        self.services_required.audit_client = None
         self.services_required.runtime_tools = None
         self.services_required.lifecycle = MagicMock()
         self.services_required.lifecycle.get_transport_state.return_value = (

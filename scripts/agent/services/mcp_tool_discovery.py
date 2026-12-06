@@ -59,6 +59,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from shared.mcp_config import TransportType
+from shared.mcp_health_contract import (
+    AUDIT_AVAILABILITY_DEFAULT,
+    CAPABILITY_STATE_UNAVAILABLE,
+)
 from shared.runtime_tool_registry import RuntimeToolRegistry
 from shared.tool_catalog import load_tool_catalog, required_capability_for
 from shared.tool_routing_validation import validate_routing_against_live
@@ -81,6 +85,25 @@ from agent.tool_policy import check_write_classification
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
+
+
+# The emitter inventory (REQ-004 consumer inventory, Plan auditsql003): the entry-file servers
+# that write audit records. `file_read` is the one entry file that writes none, so audit
+# availability never refuses its tools. Recorded as a constant here because the plan's inventory
+# is documentation; the Phase 8 inventory row restates the same set in the docs.
+_AUDIT_EMITTER_SERVERS: frozenset[str] = frozenset(
+    {
+        "file_write",
+        "file_delete",
+        "rag_pipeline",
+        "cicd",
+        "mdq",
+        "git",
+        "shell",
+        "github",
+        "web_search",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -139,6 +162,10 @@ class McpToolDiscoveryService:
         # The map is produced here and transported unchanged (REQ-006): the exclusion decision is
         # the registry's, so the registry is published once with the dependent tools already dropped.
         degraded = self._degraded_capability_map(tool_catalog)
+        # Fail-closed (REQ-010, AC-10): an emitting server whose audit availability is
+        # unavailable cannot have its tools reported ready. The availability state is read
+        # from the contract field only, not from the tool catalog or the degraded map alone.
+        unavailable_keys = unavailable_keys | self._audit_unavailable_servers()
         registry, dedup_findings = _dedupe_and_build(
             entries,
             unavailable_keys,
@@ -352,3 +379,29 @@ class McpToolDiscoveryService:
             if finding.degraded_optional:
                 degraded[srv_key] = finding.degraded_optional
         return degraded
+
+    def _audit_unavailable_servers(self) -> frozenset[str]:
+        """Emitter servers whose audit availability is unavailable (REQ-010, AC-10).
+
+        The state is read from the contract field on the gate's parsed report, the single
+        source. A gate with no report — an unreadable body or a contract violation — reads as
+        the fail-closed default `unavailable`, so an emitting server that cannot prove audit
+        availability never has its tools reported ready. Servers outside the emitter
+        inventory are never refused here: they write no audit record.
+        """
+        refused: set[str] = set()
+        for server_key, gate in self._posture_gates.items():
+            if server_key not in _AUDIT_EMITTER_SERVERS:
+                continue
+            # A gate that is not green is already excluded through the posture path; its
+            # tools are not reported ready whatever the availability field says.
+            if not (gate.posture_accepted and gate.ready and gate.validated):
+                continue
+            availability = (
+                gate.report.audit_availability
+                if gate.report is not None
+                else AUDIT_AVAILABILITY_DEFAULT
+            )
+            if availability == CAPABILITY_STATE_UNAVAILABLE:
+                refused.add(server_key)
+        return frozenset(refused)

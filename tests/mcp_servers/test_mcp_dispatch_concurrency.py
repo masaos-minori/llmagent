@@ -18,7 +18,28 @@ from mcp_servers.dispatch import _duplicate_cache, dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
 from shared.mcp_dedup import DedupLeaseConflict, DedupStore, DedupStoreConfig
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
 TOOL = "write_file"
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to the call boundary (Plan row 24, REQ-001).
+
+    Every case here is a real execution of a side-effecting tool, so the boundary must have
+    a reachable client or the call is refused before the handler runs. The file is not tied
+    to one server family, so the fixture is bound with the boundary name.
+    """
+    import mcp_servers.dispatch as dispatch_mod
+
+    fixture = build_audit_fixture(service="dispatch")
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch_mod.configure_audit_client(previous)
 
 
 def _ctx(key: str) -> ExecutionContext:

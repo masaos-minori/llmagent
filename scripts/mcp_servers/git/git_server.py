@@ -20,12 +20,12 @@ Provided endpoints:
 from __future__ import annotations
 
 import asyncio
-import logging
 import shutil
-import threading
 import time
+from collections.abc import Mapping
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.formatters import fmt_kvlog
@@ -35,10 +35,17 @@ from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 from shared.tool_constants import GIT_WRITE_TOOLS
 
-from mcp_servers.audit import _audit_log
+from mcp_servers.audit import (
+    append_event,
+    audit_failure_count,
+    build_event,
+    count_and_report,
+    path_identifier,
+)
 from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
+    audit_client,
     dispatch_tool,
 )
 from mcp_servers.execution_context import (
@@ -151,11 +158,16 @@ async def _validate_pre_snapshot_async(path: str) -> tuple[bool, str]:
 
 
 def _serialize_state(state: RepositoryState | None) -> dict[str, object] | None:
-    """Serialize a RepositoryState to a JSON-safe dict."""
+    """Serialize a RepositoryState to a JSON-safe dict.
+
+    The repository identity enters as the root-relative identifier the contract accepts, not as
+    an absolute path: `validate_event()` refuses a path in any carried value, so the condition
+    fields can only hold the identity `path_identifier()` produces (Plan row 34, REQ-009).
+    """
     if state is None:
         return None
     return {
-        "path": state.path,
+        "path": path_identifier(state.path, _cfg.allowed_repo_paths),
         "is_dirty": state.is_dirty,
         "head_type": state.head_type,
         "active_branch": state.active_branch,
@@ -180,24 +192,46 @@ def _sanitize_for_audit(value: str) -> str:
     return "/".join(["***"] + parts[-2:])
 
 
-_audit_failure_count: int = 0
-_audit_failure_count_lock = threading.Lock()
-# Thread-safe synchronization for _audit_failure_count: the lock protects the
-# read-modify-write cycle so increments are not lost under concurrent load.
-# The lock scope is intentionally narrow — only around the increment operation.
-# If uvicorn runs in single-worker mode, asyncio.Lock could be used instead,
-# but threading.Lock works in both modes and is the safer default.
+def _audit_log_safe(
+    *,
+    session_id: str,
+    request_id: str,
+    action: str,
+    target: str,
+    outcome: str,
+    write_outcome: str = "",
+    error_code: str = "",
+    idempotency_key: str = "",
+    details: Mapping[str, object] | None = None,
+) -> None:
+    """Append one record through the client this process bound with its server key (Plan row 34).
 
+    The wrapper no longer swallows. The retired version counted a failure in a private counter and
+    logged one line, so a missing record could still be read as a success; here a refused append is
+    the typed `AuditUnavailableError` and is reported through the shared best-effort counter that
+    the health endpoint exposes (REQ-011, INV-04).
 
-def _audit_log_safe(logger: logging.Logger | Logger, **kwargs: Any) -> None:
-    """Wrap _audit_log so its own failure cannot mask the original response."""
-    global _audit_failure_count
+    The condition and target fields are `details_json` entries, the repository identity is
+    `target_id`, and `server_key` is not a record field: it is the `service` value the client
+    stamps, so this process's client is built with the git server key (Plan row 24).
+    """
+    event = build_event(
+        session_id=session_id,
+        request_id=request_id,
+        idempotency_key=idempotency_key,
+        tool_name=action,
+        target_type="repository",
+        target_id=path_identifier(target, _cfg.allowed_repo_paths) if target else "",
+        outcome=outcome,
+        write_outcome=write_outcome,
+        error_code=error_code,
+        details=details,
+    )
     try:
-        _audit_log(logger, **kwargs)
-    except Exception:  # noqa: BLE001 — audit failure must never propagate
-        with _audit_failure_count_lock:
-            _audit_failure_count += 1
-        logger.error("audit_log failed: %s", kwargs.get("action", "unknown"))
+        append_event(audit_client(), event)
+    except AuditUnavailableError as exc:
+        # Reported rather than hidden: the record is missing, and the count says so.
+        count_and_report(str(exc), action)
 
 
 app = FastAPI(
@@ -264,37 +298,70 @@ async def list_tools(
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
-    """Handle a generic MCP call_tool request with audit logging."""
+    """Handle a generic MCP call_tool request with one audit record per call.
+
+    The record is appended through the client this process bound with the git server key, and the
+    optional condition and target fields are `details_json` entries (Plan row 34). A refused append
+    is reported through the shared counter rather than swallowed.
+    """
+    session_id, request_id, idempotency_key = extract_request_context(request)
     enabled, reason = _git_tool_availability(_cfg, req.name)
     if not enabled:
+        # The boundary refuses a side-effecting call before the handler runs, so a disabled tool is
+        # recorded as `rejected` with its own code (REQ-002).
+        _audit_log_safe(
+            session_id=session_id,
+            request_id=request_id,
+            idempotency_key=idempotency_key,
+            action=req.name,
+            target="",
+            outcome="rejected",
+            error_code="tool_disabled",
+        )
         return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
     try:
         req.validate_args()
     except ValueError as e:
+        _audit_log_safe(
+            session_id=session_id,
+            request_id=request_id,
+            idempotency_key=idempotency_key,
+            action=req.name,
+            target="",
+            outcome="rejected",
+            error_code="validation_error",
+        )
         return CallToolResponse(result=f"Validation error: {e}", is_error=True)
     t0 = time.perf_counter()
     try:
         exec_ctx = extract_execution_context(request, req.name, req.args)
     except ExecutionContextError as exc:
+        _audit_log_safe(
+            session_id=session_id,
+            request_id=request_id,
+            idempotency_key=idempotency_key,
+            action=req.name,
+            target="",
+            outcome="rejected",
+            error_code="validation_error",
+        )
         return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    session_id, request_id = extract_request_context(request)[:2]
     repo_path = cast(str, req.args.get("repo_path", ""))
+    requested = _sanitize_for_audit(repo_path)
     ok, err, resolved = _resolve_repo_path(repo_path)
     if not ok:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
         _audit_log_safe(
-            logger,
             session_id=session_id,
             request_id=request_id,
+            idempotency_key=idempotency_key,
             action=req.name,
             target="",
             outcome="rejected",
-            server_key="git",
-            pre_condition=None,
-            post_condition=None,
-            requested_target=_sanitize_for_audit(repo_path),
+            error_code="validation_error",
+            details={"requested_target": requested},
         )
         return CallToolResponse(result=f"Validation error: {err}", is_error=True)
     # Enforce allowed_repo_paths containment using component-aware checking.
@@ -304,15 +371,13 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
         _audit_log_safe(
-            logger,
             session_id=session_id,
             request_id=request_id,
+            idempotency_key=idempotency_key,
             action=req.name,
             target="",
             outcome="rejected",
-            server_key="git",
-            pre_condition=None,
-            post_condition=None,
+            error_code="denied",
         )
         return CallToolResponse(result=deny_err, is_error=True)
     # Reject missing/inaccessible/non-repository paths before snapshot.
@@ -322,21 +387,20 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
         _audit_log_safe(
-            logger,
             session_id=session_id,
             request_id=request_id,
+            idempotency_key=idempotency_key,
             action=req.name,
             target="",
             outcome="rejected",
-            server_key="git",
-            pre_condition=None,
-            post_condition=None,
-            requested_target=_sanitize_for_audit(repo_path),
+            error_code="validation_error",
+            details={"requested_target": requested},
         )
         return CallToolResponse(result=err, is_error=True)
     active_ref = cast(str, req.args.get("branch", "")) or ""
     result: DispatchResult | None = None
     outcome: str = ""
+    write_outcome: str = ""
     policy_exc: GitPolicyError | None = None
     outcome_exc: WriteOutcomeError | None = None
     service_exc: GitServiceError | None = None
@@ -353,35 +417,42 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             )
         except WriteOutcomeError as exc:
             outcome_exc = exc
-            outcome = exc.outcome
+            # A write outcome is the separate closed vocabulary, not an `outcome` value, so the
+            # record keeps `error` here and the classified value in `write_outcome`.
+            outcome, write_outcome = "error", exc.outcome
         except GitPolicyError as exc:
             policy_exc = exc
-            outcome = "rejected"
+            outcome, write_outcome = "rejected", ""
         except GitServiceError as exc:
             service_exc = exc
-            outcome = "error"
+            outcome, write_outcome = "error", ""
         else:
             outcome = "rejected" if result.is_error else "ok"
+            write_outcome = result.write_outcome
         post_state = RepositoryState.snapshot(
             resolved, protected_branches=_cfg.protected_branches, active_ref=active_ref
         )
         with post_state:
             ms = (time.perf_counter() - t0) * 1000
             logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
-            # The audit is written before an exception is re-raised, so a write whose
-            # outcome cannot be confirmed still produces a record (AC-4).
+            # The record is appended before an exception is re-raised, so a write whose outcome
+            # cannot be confirmed still produces a record (AC-4).
             _audit_log_safe(
-                logger,
                 session_id=session_id,
                 request_id=request_id,
+                idempotency_key=idempotency_key,
                 action=req.name,
                 target=resolved,
                 outcome=outcome,
-                server_key="git",
-                pre_condition=_serialize_state(pre_state),
-                post_condition=_serialize_state(post_state),
-                requested_target=_sanitize_for_audit(repo_path),
-                canonical_target=resolved,
+                write_outcome=write_outcome,
+                details={
+                    "pre_condition": _serialize_state(pre_state),
+                    "post_condition": _serialize_state(post_state),
+                    "requested_target": requested,
+                    "canonical_target": path_identifier(
+                        resolved, _cfg.allowed_repo_paths
+                    ),
+                },
             )
     if service_exc is not None:
         raise service_exc
@@ -404,7 +475,7 @@ async def health() -> JSONResponse:
         deps["git"] = "check failed"
     details: dict[str, object] = {
         "service": "git-mcp",
-        "audit_failure_count": _audit_failure_count,
+        "audit_failure_count": audit_failure_count(),
     }
     details.update(dedup_health_details())
     result: JSONResponse = make_health_response(
@@ -429,6 +500,8 @@ class GitMCPServer(MCPServer):
 
     server_name = "git-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = "git"
     http_host = "127.0.0.1"
     http_port = 8014
     own_config_file = "git_mcp_server.toml"

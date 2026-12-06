@@ -149,6 +149,51 @@ class TestDetailsAllowList:
     def test_allow_list_covers_every_event_type(self) -> None:
         assert set(mod.DETAILS_ALLOW_LIST) == set(mod.EVENT_TYPES)
 
+    def test_record_fields_allow_listed_by_owner_decision_pass(self) -> None:
+        """Owner decision of 2026-12-04: non-contract record fields pass for their event types."""
+        mod.validate_event(
+            _event(
+                event_type="tool_exec",
+                details_json={
+                    "operation_type": "WRITE",
+                    "resource_scope": '{"path": "sha256-hex"}',
+                    "dedup_state": "replayed",
+                    "execution_snapshot_json": '{"python": "3.13"}',
+                    "artifact_uri": "sha256-hex",
+                },
+            )
+        )
+        mod.validate_event(
+            _event(
+                event_type="tool_approval",
+                details_json={
+                    "operation_type": "WRITE",
+                    "resource_scope": "{}",
+                    "risk": "high",
+                    "decision": "dry_run",
+                    "preview_source": "static",
+                    "fallback_reason": "",
+                },
+            )
+        )
+
+    def test_carry_value_hashes_path_like_values(self) -> None:
+        """Owner decision of 2026-12-04: path-like values enter details_json as sha256 hex."""
+        import hashlib as _hashlib
+
+        assert mod.carry_value("/tmp/x") == _hashlib.sha256(b"/tmp/x").hexdigest()
+        assert (
+            mod.carry_value("https://example.invalid/a")
+            == _hashlib.sha256(b"https://example.invalid/a").hexdigest()
+        )
+        assert mod.carry_value("plain") == "plain"
+        mod.validate_event(
+            _event(
+                event_type="tool_exec",
+                details_json={"resource_scope": mod.carry_value("/tmp/x")},
+            )
+        )
+
     def test_key_outside_allow_list_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="allow-list"):
             mod.validate_event(

@@ -9,8 +9,13 @@ subclass raised deep in the dispatch chain and returns a 502 Bad Gateway.
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Callable, Iterator
+
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
+from mcp_servers.audit import hash_query_value
 from mcp_servers.web_search import web_search_server
 from mcp_servers.web_search import web_search_service as service
 from mcp_servers.web_search.web_search_models import (
@@ -23,7 +28,28 @@ from mcp_servers.web_search.web_search_models import (
     WebSearchTimeoutError,
 )
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="web_search")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 class TestCallToolErrorClassification:
@@ -195,15 +221,15 @@ class TestBrowserFetchAuditErrorType:
     def test_a_failing_fetch_is_a_502_and_the_audit_carries_the_type(
         self, monkeypatch: pytest.MonkeyPatch, exc: Exception, expected: str
     ) -> None:
-        records: list[dict[str, object]] = []
-
-        def _audit(server_logger: object, **kwargs: object) -> None:
-            records.append(kwargs)
+        fixture = build_audit_fixture(service="web_search")
+        monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
 
         async def _raise(*args: object, **kwargs: object) -> None:
             raise exc
 
-        monkeypatch.setattr("mcp_servers.audit._audit_log", _audit)
+        def records() -> list[dict[str, str]]:
+            return [dataclasses.asdict(event) for event in fixture.events]
+
         monkeypatch.setattr(service, "_provider_fetch_browser", _raise)
         monkeypatch.setattr(
             web_search_server._cfg, "browser_allowed_domains", ["example.com"]
@@ -216,21 +242,21 @@ class TestBrowserFetchAuditErrorType:
         )
 
         assert resp.status_code == 502
-        assert len(records) == 1
-        assert records[0]["error_type"] == expected
+        assert len(records()) == 1
+        assert records()[0]["error_code"] == expected
 
 
 class TestDisabledAndEnvelopeRejectionsAreAudited:
     """A disabled-tool call and a malformed envelope each leave exactly one record."""
 
     @staticmethod
-    def _capture(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
-        records: list[dict[str, object]] = []
+    def _capture(monkeypatch: pytest.MonkeyPatch) -> Callable[[], list[dict[str, str]]]:
+        fixture = build_audit_fixture(service="web_search")
+        monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
 
-        def _audit(server_logger: object, **kwargs: object) -> None:
-            records.append(kwargs)
+        def records() -> list[dict[str, str]]:
+            return [dataclasses.asdict(event) for event in fixture.events]
 
-        monkeypatch.setattr("mcp_servers.audit._audit_log", _audit)
         return records
 
     def test_a_disabled_tool_is_rejected_and_audited_once(
@@ -253,12 +279,15 @@ class TestDisabledAndEnvelopeRejectionsAreAudited:
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
         assert "Tool disabled" in resp.json()["result"]
-        assert len(records) == 1
-        assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "tool_disabled"
-        assert records[0]["session_id"] == "sess-9"
-        assert records[0]["target"] == "https://example.com"
-        assert "SECRET" not in str(records)
+        assert len(records()) == 1
+        assert records()[0]["outcome"] == "rejected"
+        assert records()[0]["error_code"] == "tool_disabled"
+        assert records()[0]["session_id"] == "sess-9"
+        assert (
+            records()[0]["target_id"]
+            == f"sha256:{hash_query_value('https://example.com')}"
+        )
+        assert "SECRET" not in str(records())
 
     def test_a_malformed_envelope_is_rejected_and_audited_once(
         self, monkeypatch: pytest.MonkeyPatch
@@ -269,10 +298,10 @@ class TestDisabledAndEnvelopeRejectionsAreAudited:
         resp = client.post("/v1/call_tool", json={"args": {"query": "q"}})
 
         assert resp.status_code == 422
-        assert len(records) == 1
-        assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "validation_error"
-        assert records[0]["target"] == "-"
+        assert len(records()) == 1
+        assert records()[0]["outcome"] == "rejected"
+        assert records()[0]["error_code"] == "validation_error"
+        assert records()[0]["target_id"] == "-"
 
     def test_an_unauthenticated_malformed_request_is_not_audited(
         self, monkeypatch: pytest.MonkeyPatch
@@ -283,7 +312,7 @@ class TestDisabledAndEnvelopeRejectionsAreAudited:
         resp = client.post("/v1/call_tool", json={"args": {}})
 
         assert resp.status_code == 401
-        assert records == []
+        assert records() == []
 
     def test_another_route_keeps_the_default_validation_response_unaudited(
         self, monkeypatch: pytest.MonkeyPatch
@@ -294,4 +323,4 @@ class TestDisabledAndEnvelopeRejectionsAreAudited:
         resp = client.get("/v1/tools", params={"include_disabled": "not-a-bool"})
 
         assert resp.status_code == 422
-        assert records == []
+        assert records() == []

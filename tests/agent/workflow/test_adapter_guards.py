@@ -27,6 +27,7 @@ from agent.workflow_engine_adapter import (
 )
 
 from tests.agent.test_orchestrator import _make_ctx
+from tests.conftest import attach_audit
 
 
 def _adapter_with_engine(
@@ -36,9 +37,16 @@ def _adapter_with_engine(
     conversation_manager: Any = None,
     llm_executor: Any = None,
 ) -> WorkflowEngineAdapter:
-    """Build an adapter over injected mocks (no real store/engine needed)."""
+    """Build an adapter over injected mocks (no real store/engine needed).
+
+    The mock context is bound to the shared audit-client fixture so an audit append reaches the
+    recorded event list with the contract context fields filled, instead of carrying mock values
+    into `validate_event`.
+    """
+    ctx = _make_ctx()
+    attach_audit(ctx)
     return WorkflowEngineAdapter(
-        _make_ctx(),
+        ctx,
         state_store=state_store or MagicMock(),
         workflow_engine=workflow_engine,
         conversation_manager=conversation_manager or MagicMock(),
@@ -154,6 +162,14 @@ async def test_control_directives_are_registered_on_the_turn_state() -> None:
 
     engine.run = AsyncMock(side_effect=_run)
 
+    # A record whose task_id is a string, as the neighboring guard test builds: the workflow_start
+    # append validates the event, so a mock value on a contract field is refused.
+    task_record = MagicMock()
+    task_record.task_id = "task-directive"
+
+    store = MagicMock()
+    store.create_task.return_value = task_record
+
     llm_executor = MagicMock()
     llm_executor.handle_llm_turn = AsyncMock(
         return_value=TurnResult(
@@ -169,6 +185,7 @@ async def test_control_directives_are_registered_on_the_turn_state() -> None:
 
     adapter = _adapter_with_engine(
         workflow_engine=engine,
+        state_store=store,
         conversation_manager=conversation_manager,
         llm_executor=llm_executor,
     )

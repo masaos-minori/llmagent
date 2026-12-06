@@ -3175,6 +3175,9 @@ class TestDiscoverAllCapabilityExclusion:
             {
                 "liveness": True,
                 "ready": False,
+                # github is an emitting server, so its gate carries the audit-availability
+                # field as ok; only the capability loss is exercised here (REQ-010).
+                "audit_availability": "ok",
                 "capabilities": {
                     "github.operations": {"state": "ok"},
                     "github.api": {
@@ -3219,6 +3222,8 @@ class TestDiscoverAllCapabilityExclusion:
             {
                 "liveness": True,
                 "ready": False,
+                # Same as above: availability is ok so the capability path is what excludes.
+                "audit_availability": "ok",
                 "capabilities": {
                     "github.operations": {"state": "ok"},
                     "github.api": {"state": "unavailable"},
@@ -3403,3 +3408,71 @@ class TestRegistryBuildingLayer:
         ]
         with pytest.raises(TypeError):
             _build_runtime_tools(entries, frozenset())
+
+
+# ── REQ-010: audit availability in the readiness decision ─────────────────────
+
+
+class TestDiscoverAllAuditAvailability:
+    """Readiness reflects the contract audit-availability field for emitting servers (AC-10).
+
+    The emitter inventory in `mcp_tool_discovery` names the entry-file servers that write
+    audit records; `file_read` writes none, so availability must not refuse its tools.
+    """
+
+    @staticmethod
+    def _entry(name: str) -> dict[str, object]:
+        return _tool_entry(name, ["filesystem.write"])
+
+    async def _discover(
+        self, server_key: str, body: dict[str, object] | None
+    ) -> DiscoveryResult:
+        http = AsyncMock(spec=httpx.AsyncClient)
+        http.get = _async_result(
+            _resp(200, {"schema_version": "1.0", "tools": [self._entry("probe_tool")]})
+        )
+        servers = {server_key: _server()}
+        ctx = _make_ctx(servers, http)
+        gates = (
+            gates_from(servers)
+            if body is None
+            else _gates_with_reports(servers, {server_key: body})
+        )
+        return await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
+
+    @pytest.mark.asyncio
+    async def test_emitter_reporting_unavailable_is_not_ready(self) -> None:
+        """Fail-closed: an emitting server reporting audit unavailable is refused."""
+        result = await self._discover(
+            "github", {"ready": True, "audit_availability": "unavailable"}
+        )
+        assert result.registry.resolve("probe_tool") is None
+        # The refusal is an availability decision, not a reachability finding.
+        assert result.unreachable == []
+
+    @pytest.mark.asyncio
+    async def test_emitter_reporting_ok_stays_ready(self) -> None:
+        result = await self._discover(
+            "github", {"ready": True, "audit_availability": "ok"}
+        )
+        assert result.registry.get("probe_tool") is not None
+
+    @pytest.mark.asyncio
+    async def test_emitter_with_no_report_on_the_gate_is_refused(self) -> None:
+        """A gate that cannot prove the field reads as the fail-closed default."""
+        result = await self._discover("github", None)
+        assert result.registry.resolve("probe_tool") is None
+
+    @pytest.mark.asyncio
+    async def test_non_emitter_reporting_unavailable_is_not_refused(self) -> None:
+        """file_read writes no audit record, so its tools are unaffected by the field."""
+        result = await self._discover(
+            "file_read", {"ready": True, "audit_availability": "unavailable"}
+        )
+        assert result.registry.get("probe_tool") is not None
+
+    @pytest.mark.asyncio
+    async def test_emitter_with_a_legacy_body_is_refused(self) -> None:
+        """A body without the field is read as unavailable, not omitted (fail-closed)."""
+        result = await self._discover("shell", {"ready": True, "liveness": True})
+        assert result.registry.resolve("probe_tool") is None

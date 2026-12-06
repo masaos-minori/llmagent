@@ -1,11 +1,10 @@
 """scripts/agent/tool_result_audit.py — audit bridge for the tool-result write paths.
 
-The two tool-result write paths, the tool_exec audit line and the transport_failure
-diagnostic record, live here so the runner keeps only the call wiring.
-
-The bridge passes the dispatcher dedup state, the classified write outcome, and the
-logical call id through, so the audit line, the state row, and the diagnostics record
-share one call identity.
+The two tool-result write paths, the tool_exec event append through the client and the
+transport_failure diagnostic record, live here so the runner keeps only the call wiring.
+The bridge has no record shape of its own: it passes the dispatcher dedup state, the
+classified write outcome, and the logical call id to the single Agent builder in
+`agent.tool_audit`, which appends through the client.
 """
 
 from __future__ import annotations
@@ -57,9 +56,10 @@ async def record_transport_failure(
     """Persist a transport-level failure to diagnostics off the loop, when wired.
 
     The guard conditions are carried over unchanged from the runner (REQ-007);
-    the record gains the call identity keys (REQ-005): in the diagnostic record
-    ``task_id`` is the workflow task id and ``turn_id`` the turn id, unlike the
-    audit events where ``task_id`` carries the turn id (UNK-01 option B).
+    the record gains the call identity keys (REQ-005): `task_id` is the workflow
+    task and `turn_id` the turn id in both the diagnostic record and the contract
+    event, so the two now agree. The former audit shape put the turn id in
+    `task_id` (UNK-01 option B); that shape is what this migration removes.
     """
     if (
         not result.is_error

@@ -106,6 +106,26 @@ def _emulate_dedup_bootstrap() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _unbound_audit_boundary() -> Iterator[None]:
+    """Give every test the same starting boundary state: nothing bound.
+
+    The bootstrap seam is process-global, so a test that binds a client without restoring it
+    changes what the next test file sees, and a health assertion that reads the boundary state
+    passes only by accident. Each test starts unbound (the state a process with no Writer
+    connection has, REQ-001) and the state a file binds for itself is restored afterwards, so a
+    file's own autouse fixture stays the place where a server key is chosen.
+    """
+    import mcp_servers.dispatch as dispatch_mod
+
+    previous = dispatch_mod.audit_client()
+    dispatch_mod.configure_audit_client(None)
+    try:
+        yield
+    finally:
+        dispatch_mod.configure_audit_client(previous)
+
+
+@pytest.fixture(autouse=True)
 def _propagate_server_loggers(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Let caplog capture the server module loggers by restoring propagation."""
     for name in _SERVER_LOGGER_NAMES:

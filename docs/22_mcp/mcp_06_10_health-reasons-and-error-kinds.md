@@ -221,21 +221,32 @@ two counters are not the same measurement.
 
 ## Audit Boundary And Query Delegation
 
-Audit records are the structured JSON-lines events written by the audit logger
-(`scripts/agent/factory.py`, `_build_audit_logger()`) to the file named by the `audit_log_file`
-configuration key. `scripts/agent/tool_audit.py` writes the `tool_exec` events, each carrying
-`error_type` of `"tool"`, `"transport"`, or `""` (success).
+Audit records are appended to the `audit.sqlite` store through the audit client
+(`scripts/audit_store/client.py`, `AuditClient`); no process writes an audit log file, and an
+application log line is never an audit record. The record shape and the closed vocabularies are
+owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
 
 - Query guidance for those records is not duplicated here: the canonical audit runbook
-  [mcp_06_05](mcp_06_05_reading-audit-logs.md) owns the query examples and the per-layer file
-  inventory.
-- Per-server application logs are not audit evidence. Only the audit destination named by
-  `audit_log_file` carries the audit records; a server's own application log is a different
-  evidence class, and some servers record audit-shaped content into it instead of a dedicated
-  audit file.
-- Needs confirmation: the `audit.sqlite` store is approved (ADR-018) but not implemented and its
-  query interface is undecided, so this document states no SQLite query interface for audit
-  data and delegates by reference only. Tracked as `NC-004` in
+  [mcp_06_05](mcp_06_05_reading-audit-logs.md) owns the reading source and the fields a reader
+  identifies a record by.
+- Per-server application logs are not audit evidence. Only the store carries audit records; a
+  server's own application log is a different evidence class and carries the counted-failure
+  warning line a consumer reports, not a record.
+- **READ-tool availability rule.** An audit-required operation is a side-effecting operation
+  (`classify_operation_type`, ADR-018), so a READ tool runs without an audit event when the append
+  path cannot be reached: its record is best-effort, counted, and reported, never a denial. The
+  health wording for that state is the server `degraded` with the side-effecting capabilities
+  `unavailable`. `audit_availability` is the contract field that names the append path's state
+  (`scripts/mcp_servers/health_response.py`, `audit_availability_state()`): `ok` when the client
+  bound at the call boundary can be reached, `unavailable` when it cannot, and `unavailable` is the
+  fail-closed default for a body that carries no field. `degraded` is the state for a counted
+  best-effort failure that leaves the path serviceable. `scripts/agent/services/mcp_tool_discovery.py`
+  (`_audit_unavailable_servers()`) reads the field from the parsed report, so an emitting server
+  that cannot prove audit availability never has its tools reported ready.
+- Needs confirmation: the `audit.sqlite` store is approved (ADR-018) and consumers append through
+  the client, but the Audit Writer process is not implemented and its query interface is undecided,
+  so this document states no SQLite query interface for audit data and delegates by reference only.
+  Tracked as `NC-004` in
   [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md).
 
 ## Serialization And Statistics

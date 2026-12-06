@@ -2,11 +2,13 @@
 Plan-shape tests for the round_exec record written by agent/tool_run_recorder.py:
 the recorded mode and side-effect presence must follow the scheduler's plan and the
 approved calls' metadata, not a constant or a serialization-event inference.
+
+The record is asserted through the shared audit-client fixture (Plan row 1); `details_json`
+values are strings, so the shape assertions read the string form of each value.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -44,81 +46,111 @@ def _call(
 
 
 def _record(
-    calls: list[PreparedToolCall], *, force_serial: bool = False
-) -> dict[str, Any]:
-    """Plan the calls with the real scheduler, record the round, return the payload."""
+    audit_client_fixture: Any,
+    calls: list[PreparedToolCall],
+    *,
+    force_serial: bool = False,
+) -> dict[str, str]:
+    """Plan the calls with the real scheduler, record the round, return the recorded details."""
     plan = build_execution_groups(
         [pc.original_call for pc in calls],
         {pc.call_id: pc.spec for pc in calls},
         force_serial=force_serial,
     )
+    fixture = audit_client_fixture()
     ctx = MagicMock()
+    ctx.services_required.audit_client = fixture.client
+    ctx.turn.current_turn_id = "turn-recorder"
+    ctx.workflow.workflow_id = "wf-recorder"
+    ctx.workflow.current_task_id = "task-recorder"
+    ctx.session.session_id = ""
     _record_round_exec(
         ctx, calls, plan.serialization_events, "round-1", 1.0, plan.batches
     )
-    ctx.services_required.audit_logger.info.assert_called_once()
-    payload: dict[str, Any] = json.loads(
-        ctx.services_required.audit_logger.info.call_args[0][0]
-    )
-    assert payload["event"] == "round_exec"
-    return payload
+    assert len(fixture.events) == 1
+    event = fixture.events[0]
+    assert event.event_type == "round_exec"
+    return event.details_json
 
 
 class TestRoundExecPlanShapes:
-    def test_concurrent_read_only_plan_is_parallel(self) -> None:
-        payload = _record([_call("read_a"), _call("read_b"), _call("read_c")])
+    def test_concurrent_read_only_plan_is_parallel(
+        self, audit_client_fixture: Any
+    ) -> None:
+        payload = _record(
+            audit_client_fixture, [_call("read_a"), _call("read_b"), _call("read_c")]
+        )
         assert payload["mode"] == "parallel"
         assert payload["scheduling_mode"] == "dag_concurrent"
-        assert payload["has_side_effect"] is False
+        assert payload["has_side_effect"] == "false"
 
-    def test_sequential_write_plan_is_not_recorded_parallel(self) -> None:
+    def test_sequential_write_plan_is_not_recorded_parallel(
+        self, audit_client_fixture: Any
+    ) -> None:
         payload = _record(
+            audit_client_fixture,
             [
                 _call("write_a", scopes=("file:/f",), is_write=True),
                 _call("write_b", scopes=("file:/f",), is_write=True),
-            ]
+            ],
         )
         assert payload["mode"] == "serial"
         assert payload["scheduling_mode"] == "dag_sequential"
-        assert payload["has_side_effect"] is True
+        assert payload["has_side_effect"] == "true"
 
-    def test_single_unconflicted_write_is_side_effecting(self) -> None:
-        payload = _record([_call("write_a", scopes=("file:/f",), is_write=True)])
-        assert payload["has_side_effect"] is True
+    def test_single_unconflicted_write_is_side_effecting(
+        self, audit_client_fixture: Any
+    ) -> None:
+        payload = _record(
+            audit_client_fixture, [_call("write_a", scopes=("file:/f",), is_write=True)]
+        )
+        assert payload["has_side_effect"] == "true"
         assert payload["mode"] == "serial"
-        assert payload["trigger_tool"] is None
-        assert payload["serial_reason"] is None
+        assert payload["trigger_tool"] == ""
+        assert payload["serial_reason"] == ""
 
-    def test_forced_serial_read_only_plan_is_not_a_write(self) -> None:
-        payload = _record([_call("read_a"), _call("read_b")], force_serial=True)
+    def test_forced_serial_read_only_plan_is_not_a_write(
+        self, audit_client_fixture: Any
+    ) -> None:
+        payload = _record(
+            audit_client_fixture, [_call("read_a"), _call("read_b")], force_serial=True
+        )
         assert payload["mode"] == "serial"
         assert payload["scheduling_mode"] == "dag_sequential"
-        assert payload["has_side_effect"] is False
+        assert payload["has_side_effect"] == "false"
 
-    def test_write_with_unconflicted_reads_runs_parallel_with_side_effect(self) -> None:
+    def test_write_with_unconflicted_reads_runs_parallel_with_side_effect(
+        self, audit_client_fixture: Any
+    ) -> None:
         payload = _record(
-            [_call("write_a", scopes=("file:/f",), is_write=True), _call("read_a")]
+            audit_client_fixture,
+            [_call("write_a", scopes=("file:/f",), is_write=True), _call("read_a")],
         )
         assert payload["mode"] == "parallel"
-        assert payload["has_side_effect"] is True
+        assert payload["has_side_effect"] == "true"
 
-    def test_forced_serial_write_keeps_serialization_diagnostics(self) -> None:
+    def test_forced_serial_write_keeps_serialization_diagnostics(
+        self, audit_client_fixture: Any
+    ) -> None:
         payload = _record(
+            audit_client_fixture,
             [_call("write_a", scopes=("file:/f",), is_write=True), _call("read_a")],
             force_serial=True,
         )
         assert payload["mode"] == "serial"
-        assert payload["has_side_effect"] is True
+        assert payload["has_side_effect"] == "true"
         assert payload["trigger_tool"] == "write_a"
         assert payload["serial_reason"] == "forced_serial"
-        assert payload["affected_tools"] == ["write_a", "read_a"]
-        assert payload["tool_count"] == 2
+        assert payload["affected_tools"] == '["write_a","read_a"]'
+        assert payload["tool_count"] == "2"
 
-    def test_empty_plan_is_serial_without_side_effect(self) -> None:
-        payload = _record([])
+    def test_empty_plan_is_serial_without_side_effect(
+        self, audit_client_fixture: Any
+    ) -> None:
+        payload = _record(audit_client_fixture, [])
         assert payload["mode"] == "serial"
         assert payload["scheduling_mode"] == "dag_sequential"
-        assert payload["has_side_effect"] is False
+        assert payload["has_side_effect"] == "false"
 
 
 class TestModeMatchesSchedulingMode:
@@ -141,9 +173,12 @@ class TestModeMatchesSchedulingMode:
         ],
     )
     def test_mode_is_parallel_exactly_when_scheduling_mode_is_concurrent(
-        self, calls: list[PreparedToolCall], force_serial: bool
+        self,
+        audit_client_fixture: Any,
+        calls: list[PreparedToolCall],
+        force_serial: bool,
     ) -> None:
-        payload = _record(calls, force_serial=force_serial)
+        payload = _record(audit_client_fixture, calls, force_serial=force_serial)
         assert (payload["mode"] == "parallel") == (
             payload["scheduling_mode"] == "dag_concurrent"
         )

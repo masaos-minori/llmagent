@@ -27,14 +27,16 @@ with lines 107-112, 122, 133, 144-158, 178 uncovered).
 
 from __future__ import annotations
 
-import json
+import dataclasses
 import pathlib
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-import mcp_servers.dispatch as dispatch
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import audit as audit_module
+from mcp_servers import dispatch
 from mcp_servers.execution_context import (
     ExecutionContext,
     configure_tool_preview_capabilities,
@@ -75,7 +77,24 @@ from mcp_servers.github.github_models_repository import (
 from mcp_servers.github.github_service_dispatch import GitHubService
 from mcp_servers.github.github_service_security import _CALL_IDENTITY
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
 
 # The REQ-004 metric fields the health `details.dedup` block publishes (mcpdl005).
 # A per-metric status block appears only when that metric's threshold key is configured.
@@ -435,6 +454,7 @@ class TestCallToolEndpoint:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The audit record's `session_id` / `request_id` must follow the order
         documented by `extract_request_context` (session_id, request_id,
@@ -446,8 +466,6 @@ class TestCallToolEndpoint:
         the header fallback, so the record's `request_id` equals the X-Request-Id
         response header and never the sent `x-request-id` value.
         """
-        logger = MagicMock()
-        monkeypatch.setattr(github_server, "logger", logger)
         handler = AsyncMock(return_value="ok")
         fake_service._dispatch_table["github_get_issue"] = handler
         resp = client.post(
@@ -457,7 +475,7 @@ class TestCallToolEndpoint:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is False
-        records = [json.loads(call.args[0]) for call in logger.info.call_args_list]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
         assert records[0]["session_id"] == "sess-ctx"
         assert records[0]["request_id"] == resp.headers["x-request-id"]
@@ -472,6 +490,9 @@ class TestHealthEndpoint:
         monkeypatch.setattr(dispatch, "_dedup_store", None)
         monkeypatch.setattr(dispatch, "_dedup_config", None)
         monkeypatch.setattr(github_server, "_GITHUB_TOKEN", "")
+        # The counter is process-global, so the asserted value is the state this test
+        # established rather than a value another module left behind.
+        monkeypatch.setattr(audit_module, "_audit_failure_count", 0)
         resp = client.get("/health")
         assert resp.status_code == 503
         body = resp.json()
@@ -489,6 +510,9 @@ class TestHealthEndpoint:
         monkeypatch.setattr(dispatch, "_dedup_store", None)
         monkeypatch.setattr(dispatch, "_dedup_config", None)
         monkeypatch.setattr(github_server, "_GITHUB_TOKEN", "ghp_test_token")
+        # The counter is process-global, so the asserted value is the state this test
+        # established rather than a value another module left behind.
+        monkeypatch.setattr(audit_module, "_audit_failure_count", 0)
         resp = client.get("/health")
         assert resp.status_code == 200
         body = resp.json()
@@ -674,9 +698,7 @@ class TestCallToolBoundary:
     """HTTP-level cases for the repository boundary (mcpai002 AC-1, AC-2)."""
 
     def test_read_outside_the_allowlist_returns_403(
-        self,
-        client: TestClient,
-        fake_service: _FakeService,
+        self, client: TestClient, fake_service: _FakeService, audit: AuditClientFixture
     ) -> None:
         """The service-layer guard reaches the endpoint as an authorization error."""
         from mcp_servers.github.github_models import GitHubAuthorizationError
@@ -701,10 +723,9 @@ class TestCallToolBoundary:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The audit record shows the same lowercase key the guard compared (AC-2)."""
-        logger = MagicMock()
-        monkeypatch.setattr(github_server, "logger", logger)
         handler = AsyncMock(return_value="ok")
         fake_service._dispatch_table["github_get_issue"] = handler
         resp = client.post(
@@ -712,8 +733,8 @@ class TestCallToolBoundary:
             json={"name": "github_get_issue", "args": {"owner": "Org", "repo": "REPO"}},
         )
         assert resp.status_code == 200
-        records = [json.loads(call.args[0]) for call in logger.info.call_args_list]
-        assert records[0]["target"] == "repo=org/repo"
+        records = [dataclasses.asdict(call) for call in audit.events]
+        assert records[0]["target_id"] == "repo=org/repo"
 
 
 class TestCallToolValidation:
@@ -906,6 +927,7 @@ class TestCallToolValidation:
         method_name: str,
         args: dict[str, Any],
         headers: dict[str, str],
+        audit: AuditClientFixture,
     ) -> None:
         """The happy path still runs: strictness did not reject a valid call."""
         _, handlers = real_service
@@ -921,16 +943,13 @@ class TestCallToolValidation:
         client: TestClient,
         real_service: tuple[GitHubService, dict[str, AsyncMock]],
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The audit record shows the rejected call as an errored tool execution.
 
-        `github_server.call_tool` passes `outcome` but no `error_type` to `_audit_log`,
-        so the dispatcher's `validation_error` taxonomy is not on this record today; the
-        failure mode is visible in the result text instead. Locking `error_type` empty
-        here makes that gap explicit rather than assuming it away.
+        A validation rejection carries the dispatcher's taxonomy code on the record,
+        so the previously empty `error_code` reads `validation_error` (REQ-002).
         """
-        logger = MagicMock()
-        monkeypatch.setattr(github_server, "logger", logger)
         resp = client.post(
             "/v1/call_tool",
             json={
@@ -941,9 +960,9 @@ class TestCallToolValidation:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
-        records = [json.loads(call.args[0]) for call in logger.info.call_args_list]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
-        assert records[0]["tool"] == "github_search_repositories"
+        assert records[0]["tool_name"] == "github_search_repositories"
         assert records[0]["outcome"] == "error"
-        assert records[0]["error_type"] == ""
+        assert records[0]["error_code"] == "validation_error"
         assert "SearchRepositoriesRequest" in resp.json()["result"]

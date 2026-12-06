@@ -13,9 +13,10 @@ Provided endpoints:
   POST /v1/call_tool       Dispatch an MCP tool call through the shared path
 """
 
-import logging
+from collections.abc import Mapping
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
@@ -23,8 +24,18 @@ from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 
-from mcp_servers.audit import _audit_log
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, dispatch_tool
+from mcp_servers.audit import (
+    append_event,
+    build_event,
+    count_and_report,
+    path_identifier,
+)
+from mcp_servers.dispatch import (
+    DispatchResult,
+    _to_call_tool_response,
+    audit_client,
+    dispatch_tool,
+)
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.file.common import (
     FileAuthorizationError,
@@ -164,57 +175,92 @@ async def list_tools(
     )
 
 
-_audit_failure_count: int = 0
+def _audit_log_safe(
+    *,
+    session_id: str,
+    request_id: str,
+    action: str,
+    target: str,
+    outcome: str,
+    error_code: str = "",
+    idempotency_key: str = "",
+    details: Mapping[str, object] | None = None,
+) -> None:
+    """Append one record through the client this process bound with its server key (Plan row 35).
 
+    The wrapper no longer swallows: the retired version counted a failure in a private counter and
+    logged one line, so a missing record could still be read as a success. A refused append is the
+    typed `AuditUnavailableError` and is reported through the shared best-effort counter (REQ-011,
+    INV-04).
 
-def _audit_log_safe(logger: logging.Logger | Logger, **kwargs: Any) -> None:
-    """Wrap _audit_log so its own failure cannot mask the original response."""
-    global _audit_failure_count
-    try:
-        _audit_log(logger, **kwargs)
-    except Exception:  # noqa: BLE001 — audit failure must never propagate
-        _audit_failure_count += 1
-        logger.error("audit_log failed: %s", kwargs.get("action", "unknown"))
-
-
-def _emit_call_tool_audit(req: CallToolRequest, request: Request, outcome: str) -> None:
-    """Emit one shared mcp_tool_exec record for a call_tool invocation.
-
-    Canonical path resolution happens in the service layer, so ``target`` and
-    ``requested_target`` both reflect the caller's requested resource here.
+    `server_key` is not a record field: it is the `service` value the client stamps, so this
+    process's client is built with the file_write server key (Plan row 24). The optional condition
+    and target fields are `details_json` entries, and the path identity is `target_id`.
     """
-    session_id, request_id = extract_request_context(request)[:2]
-    keys = ("path", "source", "destination")
-    target = next((req.args.get(key) for key in keys), "") or ""
-    target = target[:80]
-    _audit_log_safe(
-        logger,
+    event = build_event(
         session_id=session_id,
         request_id=request_id,
+        idempotency_key=idempotency_key,
+        tool_name=action,
+        target_type="file",
+        target_id=path_identifier(target, _cfg.allowed_dirs) if target else "",
+        outcome=outcome,
+        error_code=error_code,
+        details=details,
+    )
+    try:
+        append_event(audit_client(), event)
+    except AuditUnavailableError as exc:
+        # Reported rather than hidden: the record is missing, and the count says so.
+        count_and_report(str(exc), action)
+
+
+def _requested_target(req: CallToolRequest) -> str:
+    """The caller's requested path, before the service resolves it."""
+    for key in ("path", "source", "destination"):
+        value = req.args.get(key)
+        if value:
+            return cast(str, value)
+    return ""
+
+
+def _emit_call_tool_audit(
+    req: CallToolRequest, request: Request, outcome: str, error_code: str = ""
+) -> None:
+    """Emit one shared mcp_tool_exec record for a call_tool invocation.
+
+    Canonical path resolution happens in the service layer, so `target_id` and
+    `requested_target` both reflect the caller's requested resource here.
+    """
+    session_id, request_id, idempotency_key = extract_request_context(request)
+    target = _requested_target(req)[:80]
+    _audit_log_safe(
+        session_id=session_id,
+        request_id=request_id,
+        idempotency_key=idempotency_key,
         action=req.name,
         target=target,
         outcome=outcome,
-        server_key=FILE_WRITE_SERVER_KEY,
-        pre_condition=None,
-        post_condition=None,
-        requested_target=target,
+        error_code=error_code,
+        details={
+            "pre_condition": "",
+            "post_condition": "",
+            "requested_target": path_identifier(target, _cfg.allowed_dirs),
+        },
     )
 
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
-    """Handle a generic MCP call_tool request with audit logging."""
-    session_id, request_id = extract_request_context(request)[:2]
-    audit_target = cast(str, req.args.get("path") or req.args.get("source") or "")[:80]
+    """Handle a generic MCP call_tool request, appending one record per call (REQ-005).
+
+    A refused append is reported through the shared counter rather than swallowed (Plan row 35).
+    """
     if not _cfg.allowed_dirs:
-        _audit_log(
-            logger,
-            session_id=session_id,
-            request_id=request_id,
-            action=req.name,
-            target=audit_target,
-            outcome="rejected",
-            server_key=FILE_WRITE_SERVER_KEY,
+        # The boundary refuses a side-effecting call before the handler runs, so a disabled tool
+        # is recorded as `rejected` with its own code (REQ-002).
+        _emit_call_tool_audit(
+            req, request, outcome="rejected", error_code="tool_disabled"
         )
         return CallToolResponse(
             result="Tool disabled: allowed_dirs is empty", is_error=True
@@ -222,21 +268,29 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     try:
         req.validate_args()
     except ValueError as e:
-        _emit_call_tool_audit(req, request, outcome="rejected")
+        _emit_call_tool_audit(
+            req, request, outcome="rejected", error_code="validation_error"
+        )
         return CallToolResponse(result=f"Validation error: {e}", is_error=True)
     try:
         exec_ctx = extract_execution_context(request, req.name, req.args)
     except ExecutionContextError as exc:
-        _emit_call_tool_audit(req, request, outcome="rejected")
+        _emit_call_tool_audit(
+            req, request, outcome="rejected", error_code="validation_error"
+        )
         return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
     result: DispatchResult | None = None
     try:
         result = await _dispatch_write_tool(req.name, req.args, context=exec_ctx)
     except FileAuthorizationError:
-        _emit_call_tool_audit(req, request, outcome="rejected")
+        _emit_call_tool_audit(
+            req, request, outcome="rejected", error_code="authorization_error"
+        )
         raise
     except Exception:  # noqa: BLE001 — audit every failure mode, then re-raise
-        _emit_call_tool_audit(req, request, outcome="error")
+        _emit_call_tool_audit(
+            req, request, outcome="error", error_code="unexpected_error"
+        )
         raise
     outcome = "rejected" if result.is_error else "ok"
     _emit_call_tool_audit(req, request, outcome=outcome)
@@ -254,6 +308,8 @@ class FileWriteMCPServer(MCPServer):
 
     server_name = "file-write-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = FILE_WRITE_SERVER_KEY
     http_port = 8007
     own_config_file = "file_write_mcp_server.toml"
     app_module = "mcp_servers.file.write_server:app"

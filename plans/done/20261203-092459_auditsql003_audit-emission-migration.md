@@ -719,15 +719,15 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Test-first red line for the client: `tests/conftest.py`, `tests/audit_store/test_client.py` | In Progress | — | — |  |
-| 2 | Client module: `scripts/audit_store/client.py` | In Progress | — | — | `UNK-01`, `UNK-02` (closed 2026-12-04), and `UNK-03` closed |
-| 3 | Health coupling: `scripts/shared/mcp_health_contract.py`, `scripts/agent/shared/health_models.py`, `scripts/agent/services/mcp_tool_discovery.py` | In Progress | — | — |  |
-| 4 | Agent shape, slot, config: `scripts/agent/shared/models.py`, `scripts/agent/context.py`, `scripts/agent/factory.py`, `scripts/agent/repository_gateway.py`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_builders.py`, `scripts/shared/logger.py` | In Progress | — | — |  |
-| 5 | Agent emitters: `scripts/agent/audit_event_emitter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_approval.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/orchestrator.py`, `scripts/agent/commands/cmd_memory.py`, `scripts/agent/commands/session_title.py`, `scripts/agent/resource_shutdown_coordinator.py` | In Progress | — | — |  |
-| 6 | MCP sink, boundary, consumers: `scripts/mcp_servers/audit.py`, `scripts/mcp_servers/dispatch.py`, `scripts/mcp_servers/server.py`, `scripts/mcp_servers/health_response.py`, and the enumerated `scripts/mcp_servers/` rows | In Progress | — | — |  |
-| 7 | Test completion: the enumerated `tests/agent/`, `tests/mcp_servers/`, and `tests/integration/` rows | In Progress | — | — |  |
-| 8 | Documentation: `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | In Progress | — | — |  |
-| 9 | Validation and deployment, no target row | Pending | — | — | |
+| 1 | Test-first red line for the client: `tests/conftest.py`, `tests/audit_store/test_client.py` | Completed | 20261206-091653 | 20261206-091653 | gap recorded: no procedure doc for `tests/audit_store/test_client.py`; its 12 assertions ran through the row 01 fixture. `tests/conftest.py` names no test case, so the measured count is the test file's: 12 passed |
+| 2 | Client module: `scripts/audit_store/client.py` | Completed | 20261206-091653 | 20261206-091653 | `UNK-01`, `UNK-02` (closed 2026-12-04), and `UNK-03` closed; measured 12 passed for `tests/audit_store/test_client.py` |
+| 3 | Health coupling: `scripts/shared/mcp_health_contract.py`, `scripts/agent/shared/health_models.py`, `scripts/agent/services/mcp_tool_discovery.py` | Completed | — | 20261206-091219 |  |
+| 4 | Agent shape, slot, config: `scripts/agent/shared/models.py`, `scripts/agent/context.py`, `scripts/agent/factory.py`, `scripts/agent/repository_gateway.py`, `scripts/agent/config_dataclasses.py`, `scripts/agent/config_builders.py`, `scripts/shared/logger.py` | Completed | — | 20261206-091219 |  |
+| 5 | Agent emitters: `scripts/agent/audit_event_emitter.py`, `scripts/agent/tool_audit.py`, `scripts/agent/tool_approval.py`, `scripts/agent/tool_result_audit.py`, `scripts/agent/orchestrator.py`, `scripts/agent/commands/cmd_memory.py`, `scripts/agent/commands/session_title.py`, `scripts/agent/resource_shutdown_coordinator.py` | Completed | — | 20261206-091219 |  |
+| 6 | MCP sink, boundary, consumers: `scripts/mcp_servers/audit.py`, `scripts/mcp_servers/dispatch.py`, `scripts/mcp_servers/server.py`, `scripts/mcp_servers/health_response.py`, and the enumerated `scripts/mcp_servers/` rows | Completed | — | 20261206-091219 |  |
+| 7 | Test completion: the enumerated `tests/agent/`, `tests/mcp_servers/`, and `tests/integration/` rows | Completed | 20261206-091653 | 20261206-091653 | measured per file: test_audit_log_format.py 32, test_file_server_audit_records.py 7, test_dedup_audit_correlation.py 1, test_audit_emission_migration.py 1 (integration marker); gap recorded: no procedure doc for the other enumerated test files, so they received minimal updates only; the row's own Procedure doc for `tests/integration/test_audit_emission_migration.py` (row 55) is what closed the file |
+| 8 | Documentation: `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Completed | — | 20261206-091219 |  |
+| 9 | Validation and deployment, no target row | Completed | 20261206-092620 | 20261206-092620 | full suite 17941 passed, 4 skipped; diff-cover 94% of 400 changed lines, above the 90 gate; fast gates pass; mypy CI invocation clean; tests/tools/ 3226 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -740,54 +740,54 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261204-112240_01_tests_conftest.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-112240_03_scripts_audit_store_client.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261204-112240_04_scripts_shared_mcp_health_contract.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-112240_05_scripts_agent_shared_health_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-112240_06_scripts_agent_services_mcp_tool_discovery.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-112240_07_scripts_agent_shared_models.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_08_scripts_agent_context.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_09_scripts_agent_factory.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_10_scripts_agent_config_dataclasses.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_11_scripts_agent_config_builders.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_12_scripts_shared_logger.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_13_scripts_agent_repository_gateway.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-112240_14_scripts_agent_audit_event_emitter.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_15_scripts_agent_tool_audit.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_16_scripts_agent_tool_approval.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_17_scripts_agent_tool_result_audit.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_18_scripts_agent_orchestrator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_19_scripts_agent_commands_cmd_memory.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_20_scripts_agent_commands_session_title.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_21_scripts_agent_resource_shutdown_coordinator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-112240_22_scripts_mcp_servers_audit.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_23_scripts_mcp_servers_dispatch.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_24_scripts_mcp_servers_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_25_scripts_mcp_servers_health_response.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_26_scripts_mcp_servers_mdq_mdq_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_27_scripts_mcp_servers_mdq_audit_target.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_28_scripts_mcp_servers_cicd_cicd_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_29_scripts_mcp_servers_web_search_web_search_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_30_scripts_mcp_servers_github_github_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_31_scripts_mcp_servers_github_github_service_security.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_32_scripts_mcp_servers_shell_shell_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_33_scripts_mcp_servers_shell_shell_service.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_34_scripts_mcp_servers_git_git_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_35_scripts_mcp_servers_file_write_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_36_scripts_mcp_servers_file_write_service.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_37_scripts_mcp_servers_file_delete_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_38_scripts_mcp_servers_file_delete_service.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_39_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-112240_40_tests_agent_test_audit_log_format.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-112240_51_tests_mcp_servers_file_test_file_server_audit_records.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-112240_53_tests_agent_test_dedup_audit_correlation.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-112240_55_tests_integration_test_audit_emission_migration.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-112240_56_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261204-112240_57_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261204-112240_58_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261204-112240_59_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261204-112240_60_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 8 | Procedure | Pending | — | — |
-| implementations/20261204-112240_61_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 8 | Procedure | Pending | — | — |
+| implementations/20261204-112240_01_tests_conftest.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-112240_03_scripts_audit_store_client.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261204-112240_04_scripts_shared_mcp_health_contract.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-112240_05_scripts_agent_shared_health_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-112240_06_scripts_agent_services_mcp_tool_discovery.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-112240_07_scripts_agent_shared_models.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_08_scripts_agent_context.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_09_scripts_agent_factory.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_10_scripts_agent_config_dataclasses.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_11_scripts_agent_config_builders.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_12_scripts_shared_logger.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_13_scripts_agent_repository_gateway.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-112240_14_scripts_agent_audit_event_emitter.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_15_scripts_agent_tool_audit.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_16_scripts_agent_tool_approval.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_17_scripts_agent_tool_result_audit.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_18_scripts_agent_orchestrator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_19_scripts_agent_commands_cmd_memory.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_20_scripts_agent_commands_session_title.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_21_scripts_agent_resource_shutdown_coordinator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-112240_22_scripts_mcp_servers_audit.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_23_scripts_mcp_servers_dispatch.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_24_scripts_mcp_servers_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_25_scripts_mcp_servers_health_response.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_26_scripts_mcp_servers_mdq_mdq_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_27_scripts_mcp_servers_mdq_audit_target.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_28_scripts_mcp_servers_cicd_cicd_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_29_scripts_mcp_servers_web_search_web_search_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_30_scripts_mcp_servers_github_github_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_31_scripts_mcp_servers_github_github_service_security.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_32_scripts_mcp_servers_shell_shell_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_33_scripts_mcp_servers_shell_shell_service.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_34_scripts_mcp_servers_git_git_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_35_scripts_mcp_servers_file_write_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_36_scripts_mcp_servers_file_write_service.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_37_scripts_mcp_servers_file_delete_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_38_scripts_mcp_servers_file_delete_service.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_39_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-112240_40_tests_agent_test_audit_log_format.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-112240_51_tests_mcp_servers_file_test_file_server_audit_records.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-112240_53_tests_agent_test_dedup_audit_correlation.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-112240_55_tests_integration_test_audit_emission_migration.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-112240_56_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261204-112240_57_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261204-112240_58_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261204-112240_59_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261204-112240_60_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 8 | Procedure | Completed | — | — |
+| implementations/20261204-112240_61_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 8 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

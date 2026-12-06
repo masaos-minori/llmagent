@@ -29,9 +29,12 @@ from shared.mcp_dedup import collect_dedup_metrics
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    HEALTH_FIELD_AUDIT_AVAILABILITY,
     HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_SCHEMA_VERSION,
     CapabilityState,
+    CapabilityStateName,
     parse_health_body,
 )
 from shared.security.posture_contract import SecurityPosture
@@ -63,6 +66,27 @@ def capability_state_for_level(level: CapacityLevel | None) -> CapabilityState:
     if level is CapacityLevel.WARNING:
         return CapabilityState(CAPABILITY_STATE_DEGRADED)
     return CapabilityState(CAPABILITY_STATE_OK)
+
+
+def audit_availability_state() -> CapabilityStateName:
+    """Report the audit capability from the client bound at the call boundary (REQ-010, AC-10).
+
+    The client is the single source of the state; this module maps its availability to the
+    contract's state names and decides nothing else: a bound client that can be reached reports
+    `ok`, an unbound or unreachable one reports `unavailable`, which is the state the Agent reads
+    to drop side-effecting tools. The state is the append path's state, not a per-tool one, so a
+    read-only server reports the same value (option C, 2026-12-04).
+
+    The boundary import is function-local, as in `dedup_health_details()`, so module import order
+    stays as it is.
+    """
+    from mcp_servers import dispatch
+
+    return (
+        CAPABILITY_STATE_OK
+        if dispatch.audit_client_available()
+        else CAPABILITY_STATE_UNAVAILABLE
+    )
 
 
 def make_health_response(
@@ -104,6 +128,10 @@ def make_health_response(
         "dependencies": deps,
         "details": details or {},
     }
+    # The audit-availability field is reported from the client state, never decided here
+    # (REQ-010, AC-10). It is written for a legacy body too: the Agent gate reads availability,
+    # so a state the producer can observe must not be left to the parser's default.
+    availability = audit_availability_state()
     if security is not None:
         payload["security"] = security.to_dict()
     if capabilities is not None:
@@ -119,6 +147,7 @@ def make_health_response(
                 "health_schema_version": HEALTH_SCHEMA_VERSION,
                 "degraded_reasons": list(degraded_reasons or ()),
                 "capabilities": block,
+                HEALTH_FIELD_AUDIT_AVAILABILITY: availability,
             }
         )
         payload["health_schema_version"] = report.health_schema_version
@@ -127,6 +156,9 @@ def make_health_response(
             name: {"state": state.state, "reason_code": state.reason_code}
             for name, state in report.capabilities.items()
         }
+        payload[HEALTH_FIELD_AUDIT_AVAILABILITY] = report.audit_availability
+    else:
+        payload[HEALTH_FIELD_AUDIT_AVAILABILITY] = availability
     return JSONResponse(payload, status_code=status_code)
 
 

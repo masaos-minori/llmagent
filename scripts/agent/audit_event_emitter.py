@@ -2,6 +2,10 @@
 """scripts/agent/audit_event_emitter.py
 
 Audit event construction and emission for turn lifecycle events.
+
+No record shape is built here: the event is the contract shape from `audit_store.events`
+(REQ-005), assembled with the Agent-side builder of `agent.tool_audit` and appended through
+the client. The unavailable state is the typed refusal, not a skipped write (REQ-002).
 """
 
 from __future__ import annotations
@@ -11,7 +15,9 @@ import uuid
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from shared.json_utils import dumps as _json_dumps
+from audit_store.events import AuditEvent
+
+from agent.tool_audit import append_event, build_event
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
@@ -21,7 +27,7 @@ if TYPE_CHECKING:
 
 
 def format_session_id(session_id: int | None) -> str:
-    """Format session_id for audit logs, returning empty string when None."""
+    """Format session_id for audit events, returning empty string when None."""
     return str(session_id) if session_id is not None else ""
 
 
@@ -29,12 +35,15 @@ def format_session_id(session_id: int | None) -> str:
 
 
 class AuditEventEmitter:
-    """Constructs and emits audit events for turn lifecycle boundaries.
+    """Constructs and emits contract events for turn lifecycle boundaries.
 
     Responsibilities:
-      - Build turn_end event dicts with elapsed_ms, token stats, error_kind
-      - Emit turn_start events to audit_logger
+      - Build turn_end events with elapsed_ms, token stats, error_kind
+      - Append turn_start and turn_end events through the client
       - Format session IDs consistently across audit events
+
+    `turn_id` is the turn, `task_id` is the workflow task (mcpai007 REQ-004, REQ-007):
+    the turn id never travels in the task field.
     """
 
     def __init__(
@@ -59,33 +68,29 @@ class AuditEventEmitter:
 
     @staticmethod
     def format_session_id(session_id: int | None) -> str:
-        """Format session_id for audit logs, returning empty string when None."""
+        """Format session_id for audit events, returning empty string when None."""
         return str(session_id) if session_id is not None else ""
 
     async def emit_turn_start(self) -> None:
-        """Emit a turn_start audit event."""
+        """Append a turn_start event through the client."""
         if self._on_turn_start:
             self._on_turn_start()
         ctx = self._ctx
         ctx.turn.current_turn_id = str(uuid.uuid4())
-        if ctx.services_required.audit_logger is not None:
-            session_id = self.format_session_id(ctx.session.session_id) or "none"
-            ctx.services_required.audit_logger.info(
-                _json_dumps(
-                    {
-                        "event": "turn_start",
-                        "task_id": ctx.turn.current_turn_id,
-                        "worker_id": session_id,
-                        "event_id": str(uuid.uuid4()),
-                        "ts": time.time(),
-                    },
-                ),
-            )
+        append_event(
+            ctx,
+            build_event(
+                ctx,
+                "turn_start",
+                "ok",
+                {"worker_id": self.format_session_id(ctx.session.session_id) or "none"},
+            ),
+        )
 
     def build_turn_end_metadata(self, ctx: AgentContext) -> dict[str, str]:
         """Build turn_end metadata (task_id, workflow_id, session_id)."""
         return {
-            "task_id": ctx.turn.current_turn_id or "",
+            "task_id": ctx.workflow.current_task_id or "",
             "workflow_id": ctx.workflow.workflow_id or "",
             "session_id": self.format_session_id(ctx.session.session_id),
         }
@@ -104,12 +109,10 @@ class AuditEventEmitter:
         error_kind: str | None,
         had_partial_text: bool = False,
         was_compensated: bool = False,
-    ) -> dict[str, int | float | str | None]:
-        """Build turn_end audit log event dict."""
+    ) -> AuditEvent:
+        """Build the turn_end contract event."""
         ctx = self._ctx
-        return {
-            "event": "turn_end",
-            **self.build_turn_end_metadata(ctx),
+        details = {
             "elapsed_ms": elapsed_ms,
             "input_tokens": ctx.stats.stat_input_tokens,
             "output_tokens": ctx.stats.stat_output_tokens,
@@ -119,6 +122,13 @@ class AuditEventEmitter:
             "was_compensated": was_compensated,
             "error_kind": error_kind,
         }
+        return build_event(
+            self._ctx,
+            "turn_end",
+            "error" if error_kind else "ok",
+            details,
+            context=self.build_turn_end_metadata(ctx),
+        )
 
     async def emit_turn_end(
         self,
@@ -129,14 +139,15 @@ class AuditEventEmitter:
         had_partial_text: bool = False,
         was_compensated: bool = False,
     ) -> None:
-        """Emit a turn_end audit event and clear the current turn ID."""
+        """Append a turn_end event through the client and clear the current turn ID."""
         ctx = self._ctx
         elapsed_ms = round((time.perf_counter() - turn_started_at) * 1000, 1)
-        if ctx.services_required.audit_logger is not None:
-            event = self.build_turn_end_event(
+        append_event(
+            ctx,
+            self.build_turn_end_event(
                 elapsed_ms, error_kind, had_partial_text, was_compensated
-            )
-            ctx.services_required.audit_logger.info(_json_dumps(event))
+            ),
+        )
         if self._on_turn_end:
             self._on_turn_end()
         ctx.turn.current_turn_id = None

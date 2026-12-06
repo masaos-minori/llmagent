@@ -39,6 +39,7 @@ Available endpoints:
 
 from typing import Any, cast
 
+from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
@@ -54,8 +55,13 @@ from shared.security.result_dto import SecurityCheckStatus
 from shared.security.startup_flow import run_startup_validation
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
-from mcp_servers.audit import _audit_log
-from mcp_servers.dispatch import DispatchResult, _to_call_tool_response, dispatch_tool
+from mcp_servers.audit import AuditEmission, audit_failure_count, count_and_report
+from mcp_servers.dispatch import (
+    DispatchResult,
+    _to_call_tool_response,
+    audit_client,
+    dispatch_tool,
+)
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
 from mcp_servers.github.exception_handlers import setup_exception_handlers
 from mcp_servers.github.github_models import (
@@ -210,9 +216,11 @@ async def health() -> JSONResponse:
     deps: dict[str, str] = {}
     if not _GITHUB_TOKEN:
         deps["github_token"] = "not_set"
+    # The counter is the shared one in `scripts/mcp_servers/audit.py`, which every entry file
+    # reports through, so health cannot show a count narrower than the process actually had.
     details: dict[str, object] = {
         "service": "github-mcp",
-        "audit_failure_count": _service.audit_failure_count,
+        "audit_failure_count": audit_failure_count(),
     }
     details.update(dedup_health_details())
     capabilities = _github_capabilities()
@@ -297,43 +305,68 @@ async def list_tools(
 # ──────────────────────────────────────────────────────────────────────────────
 
 
+def _audit_target(args: ToolArgs) -> str:
+    """The canonical repository identity the guard compared, as the record carries it (REQ-002).
+
+    A tool call with no repository argument keeps the existing empty-value form.
+    """
+    owner = str(args.get("owner", ""))
+    repo = str(args.get("repo", ""))
+    return f"repo={normalize_repo_key(owner, repo)}" if owner and repo else "repo=/"
+
+
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: "Request") -> CallToolResponse:
-    """Execute a GitHub tool by name and return the formatted text result."""
-    # Disabled-tool gate — must come BEFORE dispatch so a disabled-tool
-    # rejection is not misclassified into the audit log's error-type taxonomy
-    enabled, reason = _github_tool_availability(req.name)
-    if not enabled:
-        return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+    """Execute a GitHub tool by name and return the formatted text result.
 
-    try:
-        exec_ctx = extract_execution_context(request, req.name, req.args)
-    except ExecutionContextError as exc:
-        return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-    session_id, request_id = extract_request_context(request)[:2]
-
-    r = await _dispatch_github_tool(
-        req.name,
-        req.args,
-        context=exec_ctx,
-        session_id=session_id,
-        request_id=request_id,
-    )
-    owner = str(req.args.get("owner", ""))
-    repo = str(req.args.get("repo", ""))
-    # The audit target names the same canonical identity the guard compared (REQ-002).
-    # A tool call with no repository argument keeps the existing empty-value form.
-    target = f"repo={normalize_repo_key(owner, repo)}" if owner and repo else "repo=/"
-    _audit_log(
-        logger,
+    The one record for the call is appended from the single `finally` through the client this
+    process bound with its server key (Plan row 30), so the disabled-tool and the
+    malformed-context paths are covered by the same emission. A refused append is reported
+    through the shared counter, never swallowed here (INV-04).
+    """
+    session_id, request_id, idempotency_key = extract_request_context(request)
+    emission = AuditEmission(
+        audit_client(),
         session_id=session_id,
         request_id=request_id,
         action=req.name,
-        target=target,
-        outcome=r.outcome,
-        server_key="github",
+        idempotency_key=idempotency_key,
     )
-    return _to_call_tool_response(r)
+    outcome = "rejected"
+    error_code = ""
+    details: dict[str, str] = {}
+    target = _audit_target(req.args)
+    try:
+        # Disabled-tool gate — must come BEFORE dispatch so a disabled-tool
+        # rejection is not misclassified into the audit record's error taxonomy
+        enabled, reason = _github_tool_availability(req.name)
+        if not enabled:
+            error_code = "tool_disabled"
+            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+
+        try:
+            exec_ctx = extract_execution_context(request, req.name, req.args)
+        except ExecutionContextError as exc:
+            error_code = "validation_error"
+            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
+
+        r = await _dispatch_github_tool(
+            req.name,
+            req.args,
+            context=exec_ctx,
+            session_id=session_id,
+            request_id=request_id,
+        )
+        outcome, error_code = r.outcome, r.error_type or ""
+        return _to_call_tool_response(r)
+    finally:
+        try:
+            emission.emit(
+                target=target, outcome=outcome, error_code=error_code, details=details
+            )
+        except AuditUnavailableError as exc:
+            # Reported here rather than raised over whatever the handler is already returning.
+            count_and_report(str(exc), req.name)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -346,6 +379,8 @@ class GithubMCPServer(MCPServer):
 
     server_name = "github-mcp"
     server_version = "1.0.0"
+    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    server_key = "github"
     http_port = 8006
     own_config_file = "github_mcp_server.toml"
     app_module = "mcp_servers.github.github_server:app"

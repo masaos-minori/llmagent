@@ -209,9 +209,6 @@ def _assemble_agent_config(cfg: dict[str, Any]) -> AgentConfig:
             otel_service_name=_get_str_or_default(
                 cfg, "otel_service_name", "llm-agent"
             ),
-            audit_log_file=_get_str_or_default(
-                cfg, "audit_log_file", "/opt/llm/logs/audit.log"
-            ),
             structured_log=structured_log,
         ),
         diagnostics=_build_diagnostics_config(cfg),

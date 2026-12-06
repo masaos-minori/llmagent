@@ -100,7 +100,7 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=object(),
                 hist_mgr=object(),
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=object(),
             )
 
@@ -113,7 +113,7 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=object(),
                 hist_mgr=object(),
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=object(),
             )
 
@@ -126,7 +126,7 @@ class TestAppServicesValidation:
                 tools=None,
                 lifecycle=object(),
                 hist_mgr=object(),
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=object(),
             )
 
@@ -139,7 +139,7 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=None,
                 hist_mgr=object(),
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=object(),
             )
 
@@ -152,14 +152,14 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=object(),
                 hist_mgr=None,
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=object(),
             )
 
-    def test_rejects_none_audit_logger_service(self) -> None:
-        """RuntimeError raised when audit_logger service is None."""
+    def test_rejects_none_audit_client_service(self) -> None:
+        """RuntimeError raised when audit_client service is None."""
         with pytest.raises(
-            RuntimeError, match="required service 'audit_logger' is None"
+            RuntimeError, match="required service 'audit_client' is None"
         ):
             AppServices(
                 http=object(),
@@ -167,7 +167,7 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=object(),
                 hist_mgr=object(),
-                audit_logger=None,
+                audit_client=None,
                 job_registry=object(),
             )
 
@@ -182,7 +182,7 @@ class TestAppServicesValidation:
                 tools=object(),
                 lifecycle=object(),
                 hist_mgr=object(),
-                audit_logger=object(),
+                audit_client=object(),
                 job_registry=None,
             )
 
@@ -195,7 +195,7 @@ class TestAppServicesValidation:
             tools=object(),
             lifecycle=object(),
             hist_mgr=object(),
-            audit_logger=object(),
+            audit_client=object(),
             job_registry=registry,
         )
         assert svc.job_registry is registry

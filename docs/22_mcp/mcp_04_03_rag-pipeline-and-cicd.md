@@ -43,7 +43,7 @@ Operations:
 
 - Availability: `rag_run_pipeline` and `rag_debug_pipeline` are disabled with reason `"embed_url is not configured"` when `embed_url` is empty; `/v1/call_tool` rejects them with `Tool disabled: <reason>`.
 - `/health`: `dependencies.embed_url` is `"not configured"` (embedding URL unset), `"unreachable"` (embedding URL configured but the reachability probe fails), or `dependencies.config` is `"check failed"` (degraded, HTTP 503); otherwise `ok`.
-- Logs: `rag-mcp.log` in the log directory. Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call via `_audit_log()`, `server_key="rag_pipeline"`; `target` is the requested `url` for `rag_delete_document`, empty otherwise; a disabled-tool rejection returns before the audit call and writes no record), Layer3 none. No dedicated audit log.
+- Logs: `rag-mcp.log` in the log directory. Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call, appended through the audit client, which stamps `service` as `rag_pipeline` for this server; `target_id` is the requested `url` for `rag_delete_document`, empty otherwise; a disabled-tool rejection returns before the audit call and writes no record), Layer3 none. No dedicated audit log.
 
 ---
 
@@ -66,7 +66,7 @@ Security and availability:
 - Required GitHub Actions permissions: Actions read permission on the allowlisted repositories for the read tools, and Actions write (workflow dispatch) permission for `trigger_workflow`. Write permission has no side-effect-free endpoint, so the probe reports read permission, API reachability, and rate-limit status, and reports dispatch permission as `not_applicable`. The probe runs in the server's lifespan after HTTP bind and is published as the posture check `server.credential_probe`; its message carries dimension statuses only, never the token.
 - `/health`: `dependencies.github_token="not_set"` when no effective credential resolves, `dependencies.credential_probe` only when the lifespan probe fails (read permission denied or the API is unreachable), or `dependencies.config="check failed"` (degraded, HTTP 503); otherwise `ok`. An OK or `not_applicable` probe adds no dependency entry, so the ready rule is unchanged. Health uses the same probe policy as the posture, so the two cannot disagree. The details report `service` and `audit_failure_count`, the number of audit-write failures since startup.
 - Architecture: `CiCdService` delegates to a `CiBackend` Protocol. The implementations are `GitHubActionsBackend` (workflow dispatch and run status), `GitHubActionsJobBackend` (job logs), and `GitHubActionsCompositeBackend`, which composes the two. The service is built in the server's lifespan, which owns the HTTP client.
-- Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (JSON-lines records in the server's application log `<log_dir>/cicd-mcp.log` via `_audit_log()`, `server_key="cicd"`), Layer3 none.
+- Audit: Layer1 `tool_exec`, Layer2 `mcp_tool_exec` (one shared audit record per dispatched tool call, appended through the audit client, which stamps `service` as `cicd` for this server and writes to the single audit store), Layer3 none.
 
 ### Guard and postcondition coverage
 

@@ -365,8 +365,6 @@ class ObservabilityConfig:
     # OTLP HTTP endpoint; "" = ConsoleSpanExporter
     otel_endpoint: str = ""
     otel_service_name: str = "llm-agent"
-    # Audit log receives turn-level JSON-lines events
-    audit_log_file: str = "/opt/llm/logs/audit.log"
     # When True, agent.log uses JSON-lines format
     structured_log: bool = False
 

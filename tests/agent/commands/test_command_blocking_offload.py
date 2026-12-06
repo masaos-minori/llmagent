@@ -65,7 +65,7 @@ def _make_cmd(
             hist_mgr=MagicMock(),
             llm=MagicMock(),
             http=MagicMock(),
-            audit_logger=MagicMock(),
+            audit_client=MagicMock(),
             job_registry=job_registry or MaintenanceJobRegistry(),
         ),
     )

@@ -23,15 +23,15 @@ logger-capture approach.
 from __future__ import annotations
 
 import dataclasses
-import json
 import uuid
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import git
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
 from mcp_servers.cicd import cicd_server
 from mcp_servers.cicd.cicd_models import CicdConfig
 from mcp_servers.file import delete_server
@@ -40,6 +40,7 @@ from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.github import github_server
 from mcp_servers.rag_pipeline import rag_pipeline_server
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -90,28 +91,21 @@ class _FakeService:
         return self._table
 
 
-def _capture_logger(monkeypatch: pytest.MonkeyPatch, module: Any) -> MagicMock:
-    """Replace the server module's logger so emitted records can be read back."""
-    fake = MagicMock()
-    monkeypatch.setattr(module, "logger", fake)
-    return fake
-
-
-def _audit_records(logger: MagicMock) -> list[dict[str, Any]]:
-    """Parse only the JSON-lines audit records the mocked logger received.
-
-    Servers such as git-mcp also log non-JSON kvlog info lines around the
-    audit call; those are skipped here so the assertion counts audit records.
+def _capture_logger(
+    monkeypatch: pytest.MonkeyPatch, module: Any, server_key: str
+) -> AuditClientFixture:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
     """
-    records: list[dict[str, Any]] = []
-    for call in logger.info.call_args_list:
-        try:
-            payload = json.loads(call.args[0])
-        except (TypeError, ValueError):
-            continue
-        if isinstance(payload, dict) and payload.get("event") == "mcp_tool_exec":
-            records.append(payload)
-    return records
+    fixture = build_audit_fixture(service=server_key)
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
+    return fixture
+
+
+def _audit_records(logger: AuditClientFixture) -> list[dict[str, str]]:
+    """The contract events the boundary client appended, as dict views (REQ-005)."""
+    return [dataclasses.asdict(event) for event in logger.events]
 
 
 def _working_repo(tmp_path: Path) -> str:
@@ -212,7 +206,7 @@ def test_write_dangerous_tool_emits_audit_record(
     """Each WRITE_DANGEROUS tool must produce exactly one audit record on its server."""
     module = _SERVER_MODULES[server_key]
     args = _prepare_server(server_key, monkeypatch, tmp_path)
-    logger = _capture_logger(monkeypatch, module)
+    logger = _capture_logger(monkeypatch, module, server_key)
     client = TestClient(module.app, headers=MCP_TEST_AUTH_HEADERS)
 
     resp = client.post(
@@ -227,8 +221,8 @@ def test_write_dangerous_tool_emits_audit_record(
     records = _audit_records(logger)
     assert len(records) == 1, records
     record = records[0]
-    assert record["tool"] == tool
-    assert record["server_key"] == server_key
+    assert record["tool_name"] == tool
+    assert record["service"] == server_key
     assert record["outcome"] == "ok"
 
 

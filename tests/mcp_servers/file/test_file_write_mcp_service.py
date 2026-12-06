@@ -5,10 +5,13 @@ Unit tests for WriteFileService dry_run paths (write_file, move_file).
 
 from __future__ import annotations
 
-import logging
+import dataclasses
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from audit_store.client import AuditUnavailableError
+from mcp_servers import dispatch
 from mcp_servers.file.common import FileAuthorizationError, FileValidationError
 from mcp_servers.file.write_models import (
     CreateDirectoryRequest,
@@ -18,6 +21,29 @@ from mcp_servers.file.write_models import (
     WriteFileRequest,
 )
 from mcp_servers.file.write_service import WriteFileService
+from shared.write_outcome import APPLIED_AUDIT_FAILED
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="file_write")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 @pytest.fixture()
@@ -288,11 +314,13 @@ class TestFmtHandlersDryRun:
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new.txt"
-        result = await service.fmt_write_file(
+        result, outcome = await service.fmt_write_file(
             {"path": str(target), "content": "hi", "dry_run": True}
         )
         assert "Dry-run" in result
         assert "[new file]" in result
+        # A dry-run writes nothing, so no outcome is classified.
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_write_file_dry_run_existing_file(
@@ -300,11 +328,12 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "existing.txt"
         target.write_text("old", encoding="utf-8")
-        result = await service.fmt_write_file(
+        result, outcome = await service.fmt_write_file(
             {"path": str(target), "content": "new", "dry_run": True}
         )
         assert "Dry-run" in result
         assert "[new file]" not in result
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_move_file_dry_run(
@@ -313,21 +342,23 @@ class TestFmtHandlersDryRun:
         src = tmp_path / "s.txt"
         src.write_text("x", encoding="utf-8")
         dest = tmp_path / "d.txt"
-        result = await service.fmt_move_file(
+        result, outcome = await service.fmt_move_file(
             {"source": str(src), "destination": str(dest), "dry_run": True}
         )
         assert "Dry-run" in result
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_create_directory_dry_run_nonexistent(
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new_dir"
-        result = await service.fmt_create_directory(
+        result, outcome = await service.fmt_create_directory(
             {"path": str(target), "dry_run": True}
         )
         assert "Dry-run" in result
         assert "would create" in result
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_create_directory_dry_run_existing(
@@ -335,20 +366,22 @@ class TestFmtHandlersDryRun:
     ) -> None:
         target = tmp_path / "existing_dir"
         target.mkdir()
-        result = await service.fmt_create_directory(
+        result, outcome = await service.fmt_create_directory(
             {"path": str(target), "dry_run": True}
         )
         assert "Dry-run" in result
         assert "exists" in result
+        assert outcome == ""
 
     @pytest.mark.asyncio
     async def test_fmt_create_directory_no_dry_run(
         self, service: WriteFileService, tmp_path: Path
     ) -> None:
         target = tmp_path / "new_dir"
-        result = await service.fmt_create_directory({"path": str(target)})
+        result, outcome = await service.fmt_create_directory({"path": str(target)})
         assert "created" in result
         assert "Dry-run" not in result
+        assert outcome == ""
 
 
 # ── path allowlist security ───────────────────────────────────────────────────
@@ -629,7 +662,7 @@ class TestFmtEditFileHandler:
     ) -> None:
         target = tmp_path / "f.txt"
         target.write_text("foo bar", encoding="utf-8")
-        result = await service.fmt_edit_file(
+        result, outcome = await service.fmt_edit_file(
             {
                 "path": str(target),
                 "edits": [{"old_text": "foo", "new_text": "baz"}],
@@ -638,6 +671,7 @@ class TestFmtEditFileHandler:
         )
         assert target.read_text(encoding="utf-8") == "baz bar"
         assert isinstance(result, str)
+        assert outcome == ""
 
 
 class TestBuildService:
@@ -823,24 +857,24 @@ class TestWriteFileAuditLog:
         )
 
     def test_successful_write_emits_audit_record_with_before_after_and_user(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         svc = self._svc(tmp_path)
         target = tmp_path / "audited.txt"
         req = WriteFileRequest(path=str(target), content="hello", dry_run=False)
         result = svc.write_file(req)
         assert result.applied is True
-        record = (tmp_path / "write_audit.log").read_text(encoding="utf-8")
-        assert "op=write_file" in record
-        assert "before=" in record
-        assert "after=" in record
-        assert "user=llm-agent" in record
+        record = records(audit)[0]
+        assert record["tool_name"] == "write_file"
+        # `before`/`after` are the condition fields; `user` stays a details key.
+        assert record["details_json"]["user"] == "llm-agent"
         # New file: before-state absent, after-state exists with the byte size.
-        assert "absent" in record
-        assert "exists" in record
-        assert "size=5" in record
+        assert record["details_json"]["pre_condition"].endswith("absent")
+        assert record["details_json"]["post_condition"].endswith("exists,size=5")
 
-    def test_edit_emits_audit_record(self, tmp_path: Path) -> None:
+    def test_edit_emits_audit_record(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
         svc = self._svc(tmp_path)
         target = tmp_path / "edited.txt"
         target.write_text("foo bar", encoding="utf-8")
@@ -850,36 +884,36 @@ class TestWriteFileAuditLog:
         )
         result = svc.edit_file(req)
         assert result.applied is True
-        record = (tmp_path / "write_audit.log").read_text(encoding="utf-8")
-        assert "op=edit_file" in record
-        assert "before=" in record
-        assert "after=" in record
-        assert "user=llm-agent" in record
+        record = records(audit)[0]
+        assert record["tool_name"] == "edit_file"
+        assert record["details_json"]["user"] == "llm-agent"
+        assert record["details_json"]["pre_condition"] != ""
+        assert record["details_json"]["post_condition"] != ""
 
-    def test_audit_write_failure_is_logged_and_not_propagated(
-        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    def test_refused_append_is_reported_and_the_write_stays_applied(
+        self,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        audit: AuditClientFixture,
     ) -> None:
-        """Approved best-effort policy (REQ-005): a dedicated audit write that fails is
-        logged and never propagated, so an applied write stays applied and never becomes
-        a retryable failure. The failure is triggered by a real OSError at the filesystem
-        boundary - an audit path whose parent is a regular file - with the write path
-        itself left functional."""
-        blocker = tmp_path / "blocker"
-        blocker.write_text("", encoding="utf-8")
-        audit_path = blocker / "write_audit.log"
-        svc = WriteFileService(
-            allowed_dirs=[tmp_path],
-            max_write_bytes=1024 * 1024,
-            audit_log_path=str(audit_path),
-        )
+        """Approved best-effort policy (REQ-005, REQ-011): a refused append is counted and reported,
+        never propagated, so an applied write stays applied and never becomes a retryable failure.
+        The write path itself stays functional, and a refused append writes no record."""
+        from mcp_servers import audit as audit_module
+
+        svc = self._svc(tmp_path)
         target = tmp_path / "written.txt"
         req = WriteFileRequest(path=str(target), content="hello", dry_run=False)
-        with caplog.at_level(logging.ERROR, logger="mcp_servers.file.write_service"):
-            result = svc.write_file(req)
+        before = audit_module.audit_failure_count()
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
+        result = svc.write_file(req)
         assert result.applied is True
         assert target.read_text(encoding="utf-8") == "hello"
-        assert not audit_path.exists()
-        assert "_write_audit_log: failed to write audit log" in caplog.text
+        assert not records(audit)
+        # The classified outcome is carried on the DTO, not only on the display text.
+        assert result.write_outcome == APPLIED_AUDIT_FAILED
+        assert audit_module.audit_failure_count() == before + 1
+        assert "audit failure counted" in caplog.text
 
 
 class TestRejectedWriteNoSuccessAudit:
@@ -887,7 +921,7 @@ class TestRejectedWriteNoSuccessAudit:
     must not emit a success audit record (the guard fires before auditing)."""
 
     def test_write_outside_allowed_dir_rejected_without_audit(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         audit_path = tmp_path / "write_audit.log"
         svc = WriteFileService(
@@ -898,4 +932,4 @@ class TestRejectedWriteNoSuccessAudit:
         req = WriteFileRequest(path="/etc/passwd", content="x", dry_run=False)
         with pytest.raises(FileAuthorizationError):
             svc.write_file(req)
-        assert not audit_path.exists()
+        assert not records(audit)

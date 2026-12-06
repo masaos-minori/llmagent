@@ -12,6 +12,7 @@ from __future__ import annotations
 import ast
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
@@ -21,6 +22,7 @@ from agent.workflow.workflow_engine import TurnControl, WorkflowStageFailure
 from agent.workflow_engine_adapter import WorkflowEngineAdapter
 
 from tests.agent.test_orchestrator import _make_ctx
+from tests.conftest import attach_audit
 
 _SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
 
@@ -99,14 +101,26 @@ def _record_call(engine: Any) -> TurnResult:
 
 
 def _adapter_with_engine(*, engine: Any) -> WorkflowEngineAdapter:
-    """Build an adapter over injected mocks whose LLM turn records engine state."""
+    """Build an adapter over injected mocks whose LLM turn records engine state.
+
+    The audit path serializes the event it records, so the values it reads must be concrete: the task
+    the injected store returns carries the task id the event names, and the fixture is bound on the
+    context so the recorded event is readable.
+    """
+    task = SimpleNamespace(
+        task_id="test-task-id", workflow_id="wf-test-id", status="open"
+    )
+    state_store = MagicMock()
+    state_store.create_task.return_value = task
+    ctx = _make_ctx()
+    attach_audit(ctx)
     executor = MagicMock()
     executor.handle_llm_turn = AsyncMock(
         side_effect=lambda *args, **kwargs: _record_call(engine)
     )
     return WorkflowEngineAdapter(
-        _make_ctx(),
-        state_store=MagicMock(),
+        ctx,
+        state_store=state_store,
         workflow_engine=engine,
         conversation_manager=cast(Any, _FakeConversationManager()),
         llm_executor=executor,

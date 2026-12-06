@@ -9,6 +9,7 @@ source, so it is marked characterization rather than a guard contract.
 
 from __future__ import annotations
 
+import dataclasses
 import resource
 import signal
 from collections.abc import Iterator
@@ -16,6 +17,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from audit_store.events import carry_value
+from mcp_servers import dispatch
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellRunRequest,
@@ -30,11 +33,28 @@ from mcp_servers.shell.shell_service_static_helpers import (
 )
 from shared.protocols.shell import ShellPolicy
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 
 pytestmark = pytest.mark.contract
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to the boundary this service writes through.
+
+    The retired `audit.log` file is the recorded event list, so an assertion here reads the
+    contract event through the fixture (Plan row 24, REQ-001).
+    """
+    fixture = build_audit_fixture(service="shell")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
 
 
 @pytest.fixture(autouse=True)
@@ -289,7 +309,9 @@ class TestCheckCommand:
 
 
 class TestWriteAuditLog:
-    def test_audit_record_written_with_all_fields(self, tmp_path: Path) -> None:
+    def test_audit_record_written_with_all_fields(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
         svc = _make_service(tmp_path)
         svc._write_audit_log(
             command="ls",
@@ -299,12 +321,14 @@ class TestWriteAuditLog:
             elapsed=0.12,
             truncated=False,
         )
-        content = (tmp_path / "audit.log").read_text()
-        assert "cmd='ls'" in content
-        assert "argv=['ls', '-la']" in content
-        assert "cwd='/tmp'" in content
-        assert "exit=0" in content
-        assert "truncated=False" in content
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        details = records[0]["details_json"]
+        assert details["cmd"] == "ls"
+        assert details["argv"] == '["ls","-la"]'
+        assert details["cwd"] == carry_value("/tmp")
+        assert details["exit"] == "0"
+        assert details["truncated"] == "false"
 
     def test_oserror_is_suppressed(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
@@ -312,12 +336,15 @@ class TestWriteAuditLog:
         # Must not raise
         svc._write_audit_log("ls", ["ls"], None, 0, 0.1, False)
 
-    def test_write_audit_log_honors_custom_op(self, tmp_path: Path) -> None:
-        """The op approval-correlation identity (row 3) is written verbatim."""
+    def test_write_audit_log_honors_custom_op(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
+        """The op approval-correlation identity (row 3) is the record's `tool_name`."""
         svc = _make_service(tmp_path)
         svc._write_audit_log("ls", ["ls"], None, 0, 0.1, False, op="custom_op")
-        content = (tmp_path / "audit.log").read_text(encoding="utf-8")
-        assert "op=custom_op" in content
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        assert records[0]["tool_name"] == "custom_op"
 
 
 # ── run_command audit record (REQ-004) ────────────────────────────────────────
@@ -330,7 +357,7 @@ class TestRunCommandAuditLog:
 
     @pytest.mark.asyncio
     async def test_run_command_emits_audit_record_with_context_result_and_op(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -345,20 +372,22 @@ class TestRunCommandAuditLog:
             result = await svc.run_command(req)
 
         assert result.exit_code == 0
-        content = (tmp_path / "audit.log").read_text(encoding="utf-8")
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        details = records[0]["details_json"]
         # Pre-execution context (before)
-        assert "cmd='echo hi'" in content
-        assert "argv=['echo', 'hi']" in content
-        assert "cwd=" in content
-        assert "uid=" in content
+        assert details["cmd"] == "echo hi"
+        assert details["argv"] == '["echo","hi"]'
+        assert "cwd" in details
+        assert "uid" in details
         # Post-execution result (after)
-        assert "exit=0" in content
-        assert "elapsed=" in content
-        assert "truncated=" in content
+        assert details["exit"] == "0"
+        assert "elapsed" in details
+        assert "truncated" in details
         # Approval-correlation identity
-        assert "op=run_command" in content
+        assert records[0]["tool_name"] == "run_command"
         # Never records command stdout/stderr contents
-        assert "hello" not in content
+        assert "hello" not in str(records)
 
 
 class TestRunCommandRegression:
@@ -367,7 +396,7 @@ class TestRunCommandRegression:
 
     @pytest.mark.asyncio
     async def test_legitimate_run_command_succeeds_with_audit_written(
-        self, tmp_path: Path
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -384,7 +413,7 @@ class TestRunCommandRegression:
         assert result.exit_code == 0
         assert result.stdout == "ok\n"
         assert result.truncated is False
-        assert (tmp_path / "audit.log").exists()
+        assert len(audit.events) == 1
 
 
 # ── output truncation ─────────────────────────────────────────────────────────

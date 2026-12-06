@@ -1125,10 +1125,11 @@ class TestShutdownHookRegistration:
             with patch.object(repl._input_loop, "run", new=AsyncMock()):
                 await repl.run()
 
-        # A single hook named "workflow_store" bound to the orchestrator's close.
+        # The audit flush hook is registered in the coordinator constructor, so it is always the
+        # first entry; the store hook is the second.
         names = [name for name, _hook in repl._shutdown._close_hooks]
-        assert names == ["workflow_store"]
-        assert repl._shutdown._close_hooks[0][1] is orchestrator.close
+        assert names == ["audit_client", "workflow_store"]
+        assert repl._shutdown._close_hooks[1][1] is orchestrator.close
         # The finally's close_resources executed it exactly once.
         orchestrator.close.assert_called_once()
 
@@ -1142,9 +1143,9 @@ class TestShutdownHookRegistration:
             with pytest.raises(RuntimeError, match="startup failed"):
                 await repl.run()
 
-        # Startup never produced an orchestrator, so nothing is registered and
-        # close_resources completes with no store-close error entry.
-        assert repl._shutdown._close_hooks == []
+        # Startup never produced an orchestrator, so the only hook left is the audit flush the
+        # constructor registered, and close_resources completes with no store-close error entry.
+        assert [name for name, _hook in repl._shutdown._close_hooks] == ["audit_client"]
 
 
 # ── AgentREPL.run() sqlite3.Error message format ──────────────────────────────

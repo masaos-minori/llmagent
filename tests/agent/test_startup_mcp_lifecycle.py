@@ -42,7 +42,6 @@ def _make_startup(
     """Return a StartupOrchestrator with mocked ctx/view for _start_servers() tests."""
     ctx = MagicMock()
     ctx.cfg.mcp.mcp_servers = mcp_servers
-    ctx.cfg.obs.audit_log_file = "/opt/llm/logs/audit.log"
     ctx.services_required.tools = MagicMock()
     ctx.services_required.tools.set_transport = MagicMock()
     ctx.services_required.lifecycle = AsyncMock()

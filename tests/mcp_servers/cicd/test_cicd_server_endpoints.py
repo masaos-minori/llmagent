@@ -20,15 +20,16 @@ solely to close the coverage gap on cicd_server.py's own route/dispatch code.
 
 from __future__ import annotations
 
-import json
+import dataclasses
 import pathlib
 import uuid
+from collections.abc import Iterator
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
-import mcp_servers.dispatch as dispatch
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
 from mcp_servers.cicd import cicd_server
 from mcp_servers.cicd.cicd_models import CicdConfig
 from mcp_servers.cicd.cicd_service_guards import ProbeOutcome
@@ -37,7 +38,24 @@ from shared.security.result_dto import (
     REASON_NOT_APPLICABLE,
 )
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="cicd")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
 
 # The REQ-004 metric fields the health `details.dedup` block publishes (mcpdl005).
 # A per-metric status block appears only when that metric's threshold key is configured.
@@ -146,6 +164,7 @@ class TestCallToolDisabledGate:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         monkeypatch.setattr(
             cicd_server, "_cfg", CicdConfig(repo_allowlist=[], workflow_allowlist=[])
@@ -168,6 +187,7 @@ class TestCallToolDisabledGate:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The disabled path now writes a record, which the Plan's corrected documentation states.
 
@@ -177,8 +197,6 @@ class TestCallToolDisabledGate:
         monkeypatch.setattr(
             cicd_server, "_cfg", CicdConfig(repo_allowlist=[], workflow_allowlist=[])
         )
-        logger = MagicMock()
-        monkeypatch.setattr(cicd_server, "logger", logger)
         handler = AsyncMock(return_value="run triggered")
         fake_service._dispatch_table["trigger_workflow"] = handler
         resp = client.post(
@@ -187,14 +205,10 @@ class TestCallToolDisabledGate:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert resp.status_code == 200
-        records = [
-            json.loads(call.args[0])
-            for call in logger.info.call_args_list
-            if str(call.args[0]).startswith("{")
-        ]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "tool_disabled"
+        assert records[0]["error_code"] == "tool_disabled"
         handler.assert_not_awaited()
 
 
@@ -242,6 +256,7 @@ class TestCallToolEndpoint:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The record's `session_id` / `request_id` must match the order documented by
         `extract_request_context` (session_id, request_id, idempotency_key).
@@ -259,8 +274,6 @@ class TestCallToolEndpoint:
             "_cfg",
             CicdConfig(repo_allowlist=["acme/widgets"], workflow_allowlist=["ci.yml"]),
         )
-        logger = MagicMock()
-        monkeypatch.setattr(cicd_server, "logger", logger)
         fake_service._dispatch_table["trigger_workflow"] = AsyncMock(
             return_value="run triggered"
         )
@@ -277,11 +290,7 @@ class TestCallToolEndpoint:
             },
         )
         assert resp.status_code == 200
-        records = [
-            json.loads(call.args[0])
-            for call in logger.info.call_args_list
-            if call.args[0].startswith("{")
-        ]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
         assert records[0]["session_id"] == "sess-ctx"
         assert records[0]["request_id"] == resp.headers["x-request-id"]
@@ -308,6 +317,7 @@ class TestCallToolEndpoint:
         client: TestClient,
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
+        audit: AuditClientFixture,
     ) -> None:
         """The `ExecutionContextError` path now writes a record before returning.
 
@@ -319,8 +329,6 @@ class TestCallToolEndpoint:
             "_cfg",
             CicdConfig(repo_allowlist=["acme/widgets"], workflow_allowlist=["ci.yml"]),
         )
-        logger = MagicMock()
-        monkeypatch.setattr(cicd_server, "logger", logger)
         handler = AsyncMock(return_value="run triggered")
         fake_service._dispatch_table["trigger_workflow"] = handler
         resp = client.post(
@@ -333,14 +341,10 @@ class TestCallToolEndpoint:
         )
         assert resp.status_code == 200
         assert resp.json()["is_error"] is True
-        records = [
-            json.loads(call.args[0])
-            for call in logger.info.call_args_list
-            if str(call.args[0]).startswith("{")
-        ]
+        records = [dataclasses.asdict(call) for call in audit.events]
         assert len(records) == 1
         assert records[0]["outcome"] == "rejected"
-        assert records[0]["error_type"] == "validation_error"
+        assert records[0]["error_code"] == "validation_error"
         handler.assert_not_awaited()
 
 

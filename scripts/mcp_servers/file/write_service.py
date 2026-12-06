@@ -16,8 +16,16 @@ import shutil
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
-from shared.json_utils import now_iso_raw
+from audit_store.client import AuditUnavailableError
+from shared.write_outcome import APPLIED_AUDIT_FAILED, WriteOutcome
 
+from mcp_servers.audit import (
+    append_event,
+    build_event,
+    count_and_report,
+    path_identifier,
+)
+from mcp_servers.dispatch import HandlerResult, audit_client
 from mcp_servers.file.common import (
     FileAuthorizationError,
     FileSecurityMixin,
@@ -118,35 +126,72 @@ class WriteFileService(FileSecurityMixin):
 
     # ── Audit log ──
 
-    @staticmethod
-    def _fs_state(target: Path) -> str:
-        """Return a lightweight identifier for a target: its path plus existence+size.
+    def _target_identity(self, target: Path | str) -> str:
+        """The target as the contract carries `target_id`: a root-relative identity, not a path.
 
-        Never raises: returns 'path=<p>,absent' on any stat failure so audit logging
+        A `details_json` value must not carry an absolute path (REQ-009), so every path-shaped
+        value this writer emits goes through `path_identifier()`.
+        """
+        return path_identifier(str(target), [str(d) for d in self._allowed_dirs])
+
+    def _fs_state(self, target: Path) -> str:
+        """Return a lightweight identifier for a target: its identity plus existence+size.
+
+        Never raises: returns 'path=<identity>,absent' on any stat failure so audit logging
         stays non-fatal even when the target cannot be stat-ed.
         """
+        identity = self._target_identity(target)
         try:
             st = target.stat()
         except OSError:
-            return f"path={target},absent"
-        return f"path={target},exists,size={st.st_size}"
+            return f"path={identity},absent"
+        return f"path={identity},exists,size={st.st_size}"
 
-    def _write_audit_log(self, op: str, before_state: str, after_state: str) -> None:
-        """Append a single audit record to the audit log file.
+    def _write_audit_log(
+        self,
+        op: str,
+        before_state: str,
+        after_state: str,
+        target: str = "",
+    ) -> WriteOutcome | None:
+        """Append one record through the client (Plan row 36, REQ-001).
 
-        Format: {ISO8601} op=<op> before=<before-state> after=<after-state> user=llm-agent
-        Writing errors are logged but never propagated — audit failure must not
-        block the actual write operation from returning a result to the caller.
+        The key=value pairs this writer used to write as text are the contract fields and the
+        allow-listed `details_json` keys: `op` is `tool_name`, the resolved path is `target_id` as a
+        root-relative identifier, `before`/`after` are the condition fields, and `user` stays the
+        approval-correlation key. The record is the post-write (completion) record, so `outcome` is
+        `ok`.
+
+        Returns None when the record was appended and `applied_audit_failed` when the append was
+        refused. A refused append is the typed client failure state, reported through the shared
+        best-effort counter and never propagated: an audit failure must not turn an applied write
+        into a retryable failure (REQ-005). Returning the no-auto-retry outcome is what keeps the
+        missing record from being read as success, and the post-condition check order is unchanged.
+        The caller carries the returned outcome on the response DTO's `write_outcome` field, so the
+        caller sees `applied_audit_failed` rather than a plain success (UNK-02, owner decision of
+        2026-12-05). There is no second destination (INV-06): the dedicated `write_audit.log` file
+        is retired (Plan row 58).
         """
-        ts = now_iso_raw()
-        record = (
-            f"{ts} op={op} before={before_state} after={after_state} user=llm-agent\n"
+        event = build_event(
+            session_id="",
+            request_id="",
+            tool_name=op,
+            target_type="file",
+            target_id=self._target_identity(target) if target else "",
+            outcome="ok",
+            details={
+                "phase": "completion",
+                "pre_condition": before_state,
+                "post_condition": after_state,
+                "user": "llm-agent",
+            },
         )
         try:
-            with open(self._audit_log_path, "a", encoding="utf-8") as fh:
-                fh.write(record)
-        except OSError as e:
-            logger.error("_write_audit_log: failed to write audit log: %s", e)
+            append_event(audit_client(), event)
+        except AuditUnavailableError as exc:
+            count_and_report(str(exc), op)
+            return APPLIED_AUDIT_FAILED
+        return None
 
     # ── Business operation methods ──
 
@@ -165,8 +210,16 @@ class WriteFileService(FileSecurityMixin):
         self._atomic_write(target, req.content)
         self._verify_written_size(target, size)
         after_state = self._fs_state(target)
-        self._write_audit_log("write_file", before_state, after_state)
-        return WriteFileResponse(path=str(target), size=size, applied=True, diff="")
+        outcome = self._write_audit_log(
+            "write_file", before_state, after_state, str(target)
+        )
+        return WriteFileResponse(
+            path=str(target),
+            size=size,
+            applied=True,
+            diff="",
+            write_outcome=outcome if outcome is not None else "",
+        )
 
     @staticmethod
     def _atomic_write(target: Path, content: str) -> int:
@@ -274,7 +327,15 @@ class WriteFileService(FileSecurityMixin):
         if applied:
             self._verify_written_size(target, modified_bytes)
             after_state = self._fs_state(target)
-            self._write_audit_log("edit_file", before_state, after_state)
+            outcome = self._write_audit_log(
+                "edit_file", before_state, after_state, str(target)
+            )
+            return EditFileResponse(
+                path=str(target),
+                diff=diff,
+                applied=True,
+                write_outcome=outcome if outcome is not None else "",
+            )
         return EditFileResponse(path=str(target), diff=diff, applied=applied)
 
     def create_directory(self, req: CreateDirectoryRequest) -> CreateDirectoryResponse:
@@ -301,7 +362,14 @@ class WriteFileService(FileSecurityMixin):
         created = not already_exists
         if created:
             after_state = self._fs_state(target)
-            self._write_audit_log("create_directory", before_state, after_state)
+            outcome = self._write_audit_log(
+                "create_directory", before_state, after_state, str(target)
+            )
+            return CreateDirectoryResponse(
+                path=str(target),
+                created=True,
+                write_outcome=outcome if outcome is not None else "",
+            )
         return CreateDirectoryResponse(path=str(target), created=created)
 
     def move_file(self, req: MoveFileRequest) -> MoveFileResponse:
@@ -341,13 +409,24 @@ class WriteFileService(FileSecurityMixin):
         self._verify_moved(src, dest)
 
         after_state = self._fs_state(dest)
-        self._write_audit_log("move_file", before_state, after_state)
-        return MoveFileResponse(source=str(src), destination=str(dest), dry_run_info="")
+        outcome = self._write_audit_log(
+            "move_file", before_state, after_state, str(dest)
+        )
+        return MoveFileResponse(
+            source=str(src),
+            destination=str(dest),
+            dry_run_info="",
+            write_outcome=outcome if outcome is not None else "",
+        )
 
     # ── Dispatch handlers: format service results as plain text for the LLM ──
 
-    async def fmt_write_file(self, args: ToolArgs) -> str:
-        """Format write_file result as plain text via thread executor."""
+    async def fmt_write_file(self, args: ToolArgs) -> HandlerResult:
+        """Format write_file result as text plus the write outcome.
+
+        The pair is the handler return contract the dispatcher normalizes; no
+        classified outcome means the empty member.
+        """
         result = await asyncio.to_thread(
             lambda: self.write_file(
                 WriteFileRequest(
@@ -358,10 +437,10 @@ class WriteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = WriteFileFormatter.format_write_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
-    async def fmt_edit_file(self, args: ToolArgs) -> str:
-        """Format edit_file result as plain text via thread executor."""
+    async def fmt_edit_file(self, args: ToolArgs) -> HandlerResult:
+        """Format edit_file result as text plus the write outcome."""
         result = await asyncio.to_thread(
             lambda: self.edit_file(
                 EditFileRequest(
@@ -372,10 +451,10 @@ class WriteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = WriteFileFormatter.format_edit_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
-    async def fmt_create_directory(self, args: ToolArgs) -> str:
-        """Format create_directory result as plain text via thread executor."""
+    async def fmt_create_directory(self, args: ToolArgs) -> HandlerResult:
+        """Format create_directory result as text plus the write outcome."""
         result = await asyncio.to_thread(
             lambda: self.create_directory(
                 CreateDirectoryRequest(
@@ -385,10 +464,10 @@ class WriteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = WriteFileFormatter.format_directory_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
-    async def fmt_move_file(self, args: ToolArgs) -> str:
-        """Format move_file result as plain text via thread executor."""
+    async def fmt_move_file(self, args: ToolArgs) -> HandlerResult:
+        """Format move_file result as text plus the write outcome."""
         result = await asyncio.to_thread(
             lambda: self.move_file(
                 MoveFileRequest(
@@ -399,11 +478,11 @@ class WriteFileService(FileSecurityMixin):
             ),
         )
         formatted: str = WriteFileFormatter.format_move_result(result)
-        return formatted
+        return formatted, result.write_outcome
 
     def get_dispatch_table(
         self,
-    ) -> dict[str, Callable[[ToolArgs], Awaitable[str]]]:
+    ) -> dict[str, Callable[[ToolArgs], Awaitable[HandlerResult]]]:
         """Build and return the MCP tool dispatch table keyed by tool name."""
         return {
             "write_file": self.fmt_write_file,

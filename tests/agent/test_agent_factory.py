@@ -31,6 +31,8 @@ from agent.lifecycle_router import (
 )
 from agent.services.maintenance_jobs import MaintenanceJobRegistry
 from agent.shutdown_budget import ShutdownBudget
+from audit_store.client import AuditClient, AuditUnavailableError
+from audit_store.events import AuditEvent
 from shared.mcp_config import (
     McpServerConfig,
     StartupMode,
@@ -49,7 +51,6 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.cfg.obs.otel_enabled = otel_enabled
     ctx.cfg.obs.otel_service_name = "test-agent"
     ctx.cfg.obs.otel_endpoint = ""
-    ctx.cfg.obs.audit_log_file = "/dev/null"
     ctx.cfg.llm.http_timeout = 30.0
     ctx.cfg.llm.llm_retry_base_delay = 1.0
     ctx.cfg.llm.llm_temperature = 0.2
@@ -83,7 +84,7 @@ def _make_ctx(*, use_memory_layer: bool = False, otel_enabled: bool = False) -> 
     ctx.services.tools = None
     ctx.services.lifecycle = None
     ctx.services.hist_mgr = None
-    ctx.services.audit_logger = None
+    ctx.services.audit_client = None
     return ctx
 
 
@@ -96,7 +97,6 @@ def _make_view() -> Any:
 # ── build_agent_context ───────────────────────────────────────────────────────
 
 _FACTORY_PATCHES = [
-    "agent.factory.Logger",
     "agent.factory.httpx.AsyncClient",
     "agent.factory.LLMClient",
     "agent.factory.ToolExecutor",
@@ -118,15 +118,19 @@ def _apply_patches(monkeypatch: Any) -> dict[str, Any]:
 
 
 class TestBuildAgentContext:
-    def test_audit_logger_is_set(self, monkeypatch: Any) -> None:
+    def test_audit_client_is_set(self, monkeypatch: Any) -> None:
         _apply_patches(monkeypatch)
         ctx = _make_ctx()
         view = _make_view()
 
         build_agent_context(ctx, view)
 
-        # Logger が "audit" 名で呼ばれ、ctx.services.audit_logger にセットされていること
-        assert ctx.services.audit_logger is not None
+        # The slot carries the audit client bound to the unavailable Writer (REQ-013,
+        # SHARED-009): no file-path sink, and an audit-required append is refused (INV-04).
+        client = ctx.services.audit_client
+        assert isinstance(client, AuditClient)
+        with pytest.raises(AuditUnavailableError):
+            client.append(AuditEvent(event_type="turn_start", outcome="ok"))
 
     def test_http_client_is_set(self, monkeypatch: Any) -> None:
         mocks = _apply_patches(monkeypatch)

@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from mcp_servers.health_response import (
     HEALTH_STATUS_DEGRADED,
     HEALTH_STATUS_OK,
+    audit_availability_state,
     capability_state_for_level,
     dedup_health_details,
     make_health_response,
@@ -28,6 +29,8 @@ from shared.mcp_dedup import DedupStore, DedupStoreConfig
 from shared.mcp_health_contract import (
     CAPABILITY_STATE_DEGRADED,
     CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    HEALTH_FIELD_AUDIT_AVAILABILITY,
     HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_REASON_CONFIG_MISSING,
     HEALTH_SCHEMA_VERSION,
@@ -42,6 +45,19 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """Bind the stand-in client to the call boundary and restore the state after each test."""
+    previous = dispatch.audit_client()
+    fixture = build_audit_fixture(service="health-response")
+    dispatch.configure_audit_client(fixture.client)
+    yield fixture
+    dispatch.configure_audit_client(previous)
+
+
 BASE_KEYS = {
     "status",
     "ready",
@@ -51,6 +67,8 @@ BASE_KEYS = {
     "dependencies",
     "details",
 }
+# The contract audit-availability field the builder reports from the client state (REQ-010).
+CONTRACT_KEYS = BASE_KEYS | {HEALTH_FIELD_AUDIT_AVAILABILITY}
 POSTURE_KEYS = {
     "contract_version",
     "server_key",
@@ -136,12 +154,13 @@ def _posture(*, validated: bool) -> SecurityPosture:
 
 
 class TestPayloadWithoutPosture:
-    """A server that passes no posture publishes exactly what it published before."""
+    """A server that passes no posture publishes the keys it published before plus the contract
+    audit-availability field (REQ-010)."""
 
     def test_no_posture_publishes_only_the_existing_keys(self) -> None:
         body = _body(make_health_response({}, {"service": "shell-mcp"}))
 
-        assert set(body) == BASE_KEYS
+        assert set(body) == CONTRACT_KEYS
         assert "security" not in body
 
     def test_no_posture_keeps_a_healthy_server_ready(self) -> None:
@@ -174,7 +193,7 @@ class TestPosturePublication:
     def test_a_validated_posture_adds_the_security_block(self) -> None:
         body = _body(make_health_response({}, {}, security=_posture(validated=True)))
 
-        assert set(body) == BASE_KEYS | {"security"}
+        assert set(body) == CONTRACT_KEYS | {"security"}
 
     def test_the_security_block_carries_the_contract_field_names(self) -> None:
         body = _body(make_health_response({}, {}, security=_posture(validated=True)))
@@ -266,7 +285,7 @@ class TestCapabilityBlock:
     def test_no_capabilities_keeps_the_legacy_shape(self) -> None:
         body = _body(make_health_response({}, {"service": "shell-mcp"}))
 
-        assert set(body) == BASE_KEYS
+        assert set(body) == CONTRACT_KEYS
         assert parse_health_body(body).is_legacy is True
 
     def test_a_reason_code_outside_the_vocabulary_raises(self) -> None:
@@ -280,6 +299,72 @@ class TestCapabilityBlock:
             make_health_response(
                 {}, {}, capabilities={"github.api": CapabilityState("broken")}
             )
+
+
+class TestAuditAvailability:
+    """`/health` reports the client state through the contract field (REQ-010, AC-10).
+
+    The builder states what the boundary client can reach and decides nothing else: readiness is
+    the dependencies and the posture, availability is the append path.
+    """
+
+    def test_an_unbound_boundary_reports_the_unavailable_state(self) -> None:
+        dispatch.configure_audit_client(None)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_a_reachable_client_reports_ok(self, audit: AuditClientFixture) -> None:
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert audit.writer.is_available() is True
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
+        assert audit_availability_state() == CAPABILITY_STATE_OK
+
+    def test_a_client_whose_writer_cannot_be_reached_reports_unavailable(
+        self, audit: AuditClientFixture
+    ) -> None:
+        audit.writer.set_unavailable(False)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_availability_is_reported_even_when_the_body_is_degraded(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """The two axes stay separate: a degraded body still reports the append path's state."""
+        body = _body(
+            make_health_response({"db": "unreachable"}, {"service": "shell-mcp"})
+        )
+
+        assert body["status"] == HEALTH_STATUS_DEGRADED
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
+
+    def test_the_field_reaches_the_agent_reader_through_the_contract_parser(
+        self, audit: AuditClientFixture
+    ) -> None:
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert parse_health_body(body).audit_availability == CAPABILITY_STATE_OK
+        assert parse_health_body({"ready": True}).audit_availability == (
+            CAPABILITY_STATE_UNAVAILABLE
+        )
+
+    def test_the_field_is_written_through_the_parser_with_the_capability_block(
+        self, audit: AuditClientFixture
+    ) -> None:
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "mdq-mcp"},
+                capabilities={
+                    "db.write": capability_state_for_level(CapacityLevel.CRITICAL)
+                },
+            )
+        )
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
+        assert body["capabilities"]["db.write"]["state"] == CAPABILITY_STATE_DEGRADED
 
 
 class TestCapacityCapabilityMapping:
@@ -391,8 +476,9 @@ class TestDedupHealthDetails:
         block = dedup_health_details()
         body = _body(make_health_response({}, {"service": "web-search-mcp", **block}))
 
-        # The payload the builder publishes is unchanged; the block sits only inside details.
-        assert set(body) == BASE_KEYS
+        # The payload the builder publishes is unchanged apart from the contract field; the block
+        # sits only inside details.
+        assert set(body) == CONTRACT_KEYS
         assert body["details"]["service"] == "web-search-mcp"
         assert set(body["details"]["dedup"]) == DEDUP_METRIC_KEYS
         text = json.dumps(body)

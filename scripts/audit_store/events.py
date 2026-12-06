@@ -22,11 +22,13 @@ never a subset. ``error_code`` is ``""`` when no failure occurred.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import asdict, dataclass, field
 from typing import get_args
 
 import orjson
+from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
 
 # Live values enumerated from scripts/ emitters on 2026-12-03 plus contract values.
@@ -84,6 +86,9 @@ ERROR_CODES: frozenset[str] = frozenset(
         "provider_error",
         "rate_limit",
         "routing",
+        # Registered by the MCP vocabulary consumers (Plan rows 26, 29): `timeout` is the code
+        # mdq resolves from a cause and web_search classifies from its own subclass.
+        "timeout",
         "tool",
         "tool_disabled",
         "transport",
@@ -100,6 +105,10 @@ MAX_EVENT_BYTES = 8192
 # Per-event_type details_json key allow-list: live key=value pairs enumerated from
 # the emitters on 2026-12-03 plus the contract's own preview fields (REQ-009:
 # original length, content hash, truncation flag).
+# Owner decision of 2026-12-04 (auditsql003 session, recorded for the governance doc):
+# the non-contract record fields are carried as string values under the allow-listed
+# keys below; path-like or URL-like values enter as sha256 hex, and `decision`/`is_error`
+# additionally map to `outcome` where their values fit the closed vocabulary.
 _PREVIEW_KEYS = frozenset(
     {"args_preview_length", "args_preview_hash", "args_preview_truncated"}
 )
@@ -109,8 +118,53 @@ DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
     "memory_op": _PREVIEW_KEYS
     | {"action", "memory_id", "dry_run", "count", "ok", "job_id"},
     "mcp_tool_exec": _PREVIEW_KEYS
-    | {"duration_ms", "result_count", "latency_ms", "query_len", "host"},
-    "privileged_action": _PREVIEW_KEYS,
+    | {
+        "duration_ms",
+        "result_count",
+        "latency_ms",
+        "query_len",
+        "host",
+        # The optional condition and target fields of the retired `AuditRecord` stay as
+        # string values here (Plan rows 22, 34); a path-like value enters as sha256 hex.
+        "pre_condition",
+        "post_condition",
+        "requested_target",
+        "canonical_target",
+        # Owner decision of 2026-12-05: the live key=value pairs the MCP entry files emit are
+        # registered here instead of being mapped onto the keys above, so a detail key stays
+        # comparable across servers and no test assertion target is weakened. These are the
+        # keys the ten entry files emit at the call boundary (Plan rows 26-39).
+        "error_kind",
+        "max_results",
+        "shown_count",
+        "truncated",
+        "match_count",
+        "paths_count",
+        "root_identity",
+        "indexed_count",
+        "skipped_count",
+        "failed_count",
+        "deleted_count",
+        # Owner decision of 2026-12-05 (confirmed in this batch): the key=value pairs the four
+        # dedicated JSON-Lines writers emitted are registered here as the inventory outcome
+        # (Plan rows 31, 33, 36, 38), so switching those writers to a client append does not
+        # weaken a test assertion target. `op` is `tool_name`, `call` is `operation_id`,
+        # `path` is `target_id`, and before/after are the condition keys above; `elapsed` is the
+        # shell writer's own duration key rather than `duration_ms`.
+        "phase",
+        "approved",
+        "cmd",
+        "argv",
+        "cwd",
+        "uid",
+        "exit",
+        "elapsed",
+        "user",
+        # The `commit` identifier the github writer carries for a write operation; the repo,
+        # branch, and path identifiers are contract `target_id` components instead.
+        "commit",
+    },
+    "privileged_action": _PREVIEW_KEYS | {"generation"},
     "round_exec": _PREVIEW_KEYS
     | {
         "round_id",
@@ -125,8 +179,23 @@ DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
         "scheduling_mode",
     },
     "stage_completed": _PREVIEW_KEYS | {"stage_id", "elapsed_ms"},
-    "tool_approval": _PREVIEW_KEYS,
-    "tool_exec": _PREVIEW_KEYS,
+    "tool_approval": _PREVIEW_KEYS
+    | {
+        "operation_type",
+        "resource_scope",
+        "risk",
+        "decision",
+        "preview_source",
+        "fallback_reason",
+    },
+    "tool_exec": _PREVIEW_KEYS
+    | {
+        "operation_type",
+        "resource_scope",
+        "dedup_state",
+        "execution_snapshot_json",
+        "artifact_uri",
+    },
     "turn_end": _PREVIEW_KEYS
     | {
         "elapsed_ms",
@@ -217,3 +286,35 @@ def _reject_path_or_url(field_name: str, value: str) -> None:
     """Refuse an absolute path or URL pattern in any string value."""
     if _ABSOLUTE_PATH_PATTERN.search(value) or _URL_PATTERN.search(value):
         raise ValueError(f"{field_name} carries a path or URL: {value!r}")
+
+
+def carry_value(value: object) -> str:
+    """Normalize a non-contract record value for `details_json` (owner decision of 2026-12-04).
+
+    String values that match the path or URL pattern are carried as sha256 hex, so the
+    REQ-009 reject below can never fire on an emitter-supplied value; every other value
+    is carried as its string form.
+    """
+    text = str(value)
+    if _ABSOLUTE_PATH_PATTERN.search(text) or _URL_PATTERN.search(text):
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return text
+
+
+def detail_value(value: object) -> str:
+    """One `details_json` value as a string, from the single value-normalization authority.
+
+    `details_json` is `dict[str, str]`, so a structured value is carried as canonical JSON and
+    an absent value as the empty string; a boolean keeps the JSON-literal spelling. Path-like or
+    URL-like content enters as sha256 hex through `carry_value()`, so the REQ-009 reject cannot
+    fire on an emitter-supplied value. Every emitter uses this function rather than its own copy.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return carry_value(value)
+    return carry_value(_json_dumps(value))

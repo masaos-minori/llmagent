@@ -1,341 +1,398 @@
 """tests/test_audit_log_format.py
-Validation tests for MCP and agent-side audit log formats.
+Validation tests for the MCP and Agent-side audit record formats.
 
 Ensures:
-- MCP server audit log uses JSON-lines format.
-- Agent-side audit log uses JSON-lines format.
-- Required fields are present in each format.
-- Correlation keys (session, request) match across log types.
+- Both sides write the record as one JSON object through the client, the single append path
+  (Plan row 40): no assertion here reads a logger sink.
+- Required contract fields are present in each record.
+- Correlation keys (session, request) match across the two record kinds.
 """
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
 import json
 import re
 from typing import Any
 from unittest.mock import MagicMock
 
-from mcp_servers.audit import _audit_log as _mcp_audit_log
-from mcp_servers.audit import _build_audit_record
+import orjson
+from audit_store.events import AuditEvent
+from mcp_servers.audit import append_event, build_event
+
+from tests.conftest import build_audit_fixture
+
+
+def _sha256(value: str) -> str:
+    """The sha256 hex a path-like or URL-like detail value enters as (REQ-009)."""
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
 
 # ---------------------------------------------------------------------------
-# MCP server audit log — JSON-lines format
+# MCP-side audit record — asserted through the client
 # ---------------------------------------------------------------------------
 
 
-class TestMcpAuditLogFormat:
-    """Tests for MCP server audit log (JSON-lines format)."""
+class TestMcpAuditRecordShape:
+    """MCP-side audit records asserted through the client (Plan row 40).
 
-    def _get_parsed(self, **kwargs) -> dict[str, object]:
-        """Helper to call _mcp_audit_log and return parsed JSON."""
-        logger = MagicMock()
-        logger.info.return_value = None
-        _mcp_audit_log(logger, **kwargs)
-        call_args = logger.info.call_args[0][0]
-        return json.loads(call_args)
+    The JSON-lines writer this class read is retired: an MCP consumer appends the contract
+    event through the client, so the format red line reads the event the client recorded. The
+    fields the retired line carried are the contract fields plus the allow-listed
+    `details_json` keys: `event` is `event_type`, `action` is `tool_name`, `target` is
+    `target_id`, `server_key` is the client-stamped `service`, and `error_type` is
+    `error_code`. A path-like or URL-like detail value enters as sha256 hex through
+    `carry_value()`, and the retired `ts` is `occurred_at`.
 
-    def test_emits_json_lines(self) -> None:
-        """MCP server audit log must use JSON-lines format."""
-        parsed = self._get_parsed(
-            session_id="sess-1",
-            request_id="req-1",
-            action="read_text_file",
-            target="/tmp/f.txt",
-            outcome="ok",
+    The two assertions that named the dash spelling for an absent session or request id are
+    kept as a unit against the contract, which carries the empty string: the dash was a
+    rendering of the retired text line, not a contract value.
+    """
+
+    _SERVER_KEY = "mdq"
+
+    def _event(self, audit_client_fixture: Any, **kwargs: Any) -> AuditEvent:
+        """Append one MCP event through the shared fixture and return the recorded event."""
+        fixture = audit_client_fixture()
+        append_event(fixture.client, build_event(**kwargs))
+        assert len(fixture.events) == 1
+        return fixture.events[0]
+
+    def _record(self, audit_client_fixture: Any, **kwargs: Any) -> dict[str, str]:
+        """The recorded event as the dict view a reader sees."""
+        return dataclasses.asdict(self._event(audit_client_fixture, **kwargs))
+
+    def test_record_is_one_json_object(self, audit_client_fixture: Any) -> None:
+        """The MCP record is one JSON object, the JSON-lines unit the store keeps."""
+        parsed = json.loads(
+            json.dumps(
+                self._record(
+                    audit_client_fixture,
+                    session_id="sess-1",
+                    request_id="req-1",
+                    tool_name="read_text_file",
+                    target_id="f.txt",
+                    outcome="ok",
+                )
+            )
         )
         assert isinstance(parsed, dict)
-        assert "event" in parsed
-        assert parsed["event"] == "mcp_tool_exec"
-        assert "source" in parsed
+        assert parsed["event_type"] == "mcp_tool_exec"
         assert parsed["source"] == "mcp_server"
 
-    def test_outcome_error_format(self) -> None:
-        """Error outcome must be reflected in JSON-lines record."""
-        parsed = self._get_parsed(
+    def test_error_outcome_carries_the_failure_kind(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """The error outcome is reflected in the record; the failure kind is `error_code`.
+
+        The retired `detail` string has no contract carrier, so the free text is not part of
+        the record; the assertion keeps the two observable halves it asserted: the outcome and
+        the failure kind.
+        """
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-2",
             request_id="req-2",
-            action="write_text_file",
-            target="/tmp/g.txt",
+            tool_name="write_text_file",
+            target_id="g.txt",
             outcome="error",
-            detail="permission denied",
+            error_code="authorization_error",
         )
-        assert parsed["outcome"] == "error"
-        assert parsed["detail"] == "permission denied"
+        assert record["outcome"] == "error"
+        assert record["error_code"] == "authorization_error"
 
-    def test_requested_target_present_when_supplied(self) -> None:
-        """REQ-003: requested_target is emitted when a caller supplies it."""
-        parsed = self._get_parsed(
+    def test_requested_target_present_when_supplied(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """REQ-003: the requested-target key is carried when a caller supplies it."""
+        requested = "/tmp/requested.txt"
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-rt",
             request_id="req-rt",
-            action="write_text_file",
-            target="/tmp/canonical.txt",
+            tool_name="write_text_file",
+            target_id="canonical.txt",
             outcome="ok",
-            requested_target="/tmp/requested.txt",
+            details={"requested_target": requested},
         )
-        assert parsed["requested_target"] == "/tmp/requested.txt"
+        # A path-shaped value enters as sha256 hex, never as the path itself (REQ-009).
+        assert record["details_json"]["requested_target"] == _sha256(requested)
+        assert "/tmp/requested.txt" not in json.dumps(record)
 
-    def test_requested_target_absent_when_empty(self) -> None:
-        """REQ-003: requested_target key is absent when no path is supplied."""
-        parsed = self._get_parsed(
+    def test_requested_target_absent_when_empty(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """REQ-003: the requested-target key is absent when no path is supplied."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-rt",
             request_id="req-rt",
-            action="write_text_file",
-            target="/tmp/canonical.txt",
+            tool_name="write_text_file",
+            target_id="canonical.txt",
             outcome="ok",
         )
-        assert "requested_target" not in parsed
+        assert "requested_target" not in record["details_json"]
 
-    def test_empty_session_id_becomes_dash(self) -> None:
-        """Empty session_id must become dash in JSON-lines record."""
-        parsed = self._get_parsed(
+    def test_empty_session_id_stays_empty(self, audit_client_fixture: Any) -> None:
+        """An absent session is the empty string in the contract, not a dash rendering."""
+        record = self._record(
+            audit_client_fixture,
             session_id="",
             request_id="req-3",
-            action="shell_run",
-            target="ls",
+            tool_name="shell_run",
+            target_id="ls",
             outcome="ok",
         )
-        assert parsed["session_id"] == "-"
+        assert record["session_id"] == ""
 
-    def test_empty_request_id_becomes_dash(self) -> None:
-        """Empty request_id must become dash in JSON-lines record."""
-        parsed = self._get_parsed(
+    def test_empty_request_id_stays_empty(self, audit_client_fixture: Any) -> None:
+        """An absent request is the empty string in the contract, not a dash rendering."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-4",
             request_id="",
-            action="shell_run",
-            target="ls",
+            tool_name="shell_run",
+            target_id="ls",
             outcome="ok",
         )
-        assert parsed["request_id"] == "-"
+        assert record["request_id"] == ""
 
-    def test_emits_json_not_key_value(self) -> None:
-        """MCP server audit log must use JSON-lines format, not key=value."""
-        parsed = self._get_parsed(
+    def test_record_is_json_not_key_value(self, audit_client_fixture: Any) -> None:
+        """The record is a JSON object, not a key=value line."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-5",
             request_id="req-5",
-            action="read_text_file",
-            target="/tmp/h.txt",
+            tool_name="read_text_file",
+            target_id="h.txt",
             outcome="ok",
         )
+        parsed = json.loads(json.dumps(record))
         assert isinstance(parsed, dict)
-        assert "event" in parsed
+        assert parsed["event_type"] == "mcp_tool_exec"
 
-    def test_required_fields_present(self) -> None:
-        """All required fields must be present in MCP audit log."""
-        parsed = self._get_parsed(
+    def test_required_fields_present(self, audit_client_fixture: Any) -> None:
+        """All required contract fields are present on the MCP record."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-6",
             request_id="req-6",
-            action="write_file",
-            target="/tmp/i.txt",
+            tool_name="write_file",
+            target_id="i.txt",
             outcome="ok",
-            detail="created",
+            details={"post_condition": "created"},
         )
         for field in (
-            "event",
+            "event_id",
+            "event_type",
             "source",
-            "ts",
+            "occurred_at",
             "session_id",
             "request_id",
-            "tool",
-            "target",
+            "tool_name",
+            "target_type",
+            "target_id",
             "outcome",
-            "error_type",
-            "server_key",
+            "error_code",
+            "service",
         ):
-            assert field in parsed
+            assert field in record
 
-    def test_no_key_value_format_in_mcp_log(self) -> None:
-        """MCP server audit log must NOT use key=value format."""
-        logger = MagicMock()
-        logger.info.return_value = None
-        _mcp_audit_log(
-            logger,
+    def test_no_key_value_format_in_the_record(self, audit_client_fixture: Any) -> None:
+        """The serialized record must not contain key=value pairs."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-7",
             request_id="req-7",
-            action="read_text_file",
-            target="/tmp/j.txt",
+            tool_name="read_text_file",
+            target_id="j.txt",
             outcome="ok",
-            detail="",
         )
-        call_args = logger.info.call_args[0][0]
-        # Must not contain key=value pairs like "session=", "action="
-        assert "session=sess-7" not in call_args
-        assert "action=read_text_file" not in call_args
+        dumped = json.dumps(record)
+        # Must not contain key=value pairs like "session=", "tool_name="
+        assert "session=sess-7" not in dumped
+        assert "tool_name=read_text_file" not in dumped
 
-    def test_no_key_value_quoted_values_in_mcp_log(self) -> None:
-        """MCP server audit log must NOT use key=value format with quoted values."""
-        logger = MagicMock()
-        logger.info.return_value = None
-        _mcp_audit_log(
-            logger,
+    def test_no_key_value_quoted_values_in_the_record(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """The serialized record must not carry a value as an unquoted key=value pair."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-8",
             request_id="req-8",
-            action="read_text_file",
-            target="/tmp/j.txt",
+            tool_name="read_text_file",
+            target_id="j.txt",
             outcome="ok",
-            detail="",
         )
-        call_args = logger.info.call_args[0][0]
-        # Must not contain key=value pairs like "outcome=ok"
-        assert "outcome=ok" not in call_args
+        assert "outcome=ok" not in json.dumps(record)
 
-    def test_json_lines_format_not_key_value(self) -> None:
-        """MCP audit log must use JSON-lines, not key=value."""
-        parsed = self._get_parsed(
+    def test_record_serializes_as_one_line(self, audit_client_fixture: Any) -> None:
+        """The canonical serialization is one line, the JSON-lines unit the store keeps."""
+        event = self._event(
+            audit_client_fixture,
             session_id="sess-9",
             request_id="req-9",
-            action="read_text_file",
-            target="/tmp/k.txt",
+            tool_name="read_text_file",
+            target_id="k.txt",
             outcome="ok",
         )
+        line = orjson.dumps(
+            dataclasses.asdict(event), option=orjson.OPT_SORT_KEYS
+        ).decode()
+        parsed = json.loads(line)
         assert isinstance(parsed, dict)
-        assert "event" in parsed
+        assert "\n" not in line
 
-    def test_server_key_field_present(self) -> None:
-        """Rendered MCP audit log line contains server_key field."""
-        parsed = self._get_parsed(
-            session_id="sess-1",
-            request_id="req-1",
-            action="call_tool",
-            target="repo/owner",
-            outcome="ok",
-            server_key="mdq",
+    def test_service_carries_the_server_key(self, audit_client_fixture: Any) -> None:
+        """`server_key` is the service the client stamps, not a detail key."""
+        fixture = build_audit_fixture(service=self._SERVER_KEY)
+        append_event(
+            fixture.client,
+            build_event(
+                session_id="sess-1",
+                request_id="req-1",
+                tool_name="call_tool",
+                target_id="repo/owner",
+                outcome="ok",
+            ),
         )
-        assert "server_key" in parsed
-        assert parsed["server_key"] == "mdq"
+        record = dataclasses.asdict(fixture.events[0])
+        assert record["service"] == self._SERVER_KEY
 
-    def test_error_type_field_present(self) -> None:
-        """Rendered MCP audit log line contains error_type field when outcome is error."""
-        parsed = self._get_parsed(
+    def test_error_code_present_when_outcome_is_error(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """The failure kind is `error_code` when the outcome is error (`error_type` rename)."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-1",
             request_id="req-1",
-            action="call_tool",
-            target="",
+            tool_name="call_tool",
+            target_id="",
             outcome="error",
-            detail="connection_refused",
-            error_type="ConnectionRefusedError",
+            error_code="transport",
         )
-        assert "error_type" in parsed
-        assert parsed["error_type"] == "ConnectionRefusedError"
+        assert record["error_code"] == "transport"
 
-    def test_error_type_absent_when_ok(self) -> None:
-        """error_type is always present; empty string when outcome is ok and no error_type given."""
-        parsed = self._get_parsed(
+    def test_error_code_empty_when_outcome_is_ok(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """error_code is always present; the empty string when no failure occurred."""
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-1",
             request_id="req-1",
-            action="call_tool",
-            target="repo/owner",
+            tool_name="call_tool",
+            target_id="repo/owner",
             outcome="ok",
         )
-        assert parsed.get("error_type") == ""
+        assert record["error_code"] == ""
 
-    def test_orjson_byte_comparison(self) -> None:
-        """orjson.dumps(OPT_SORT_KEYS) produces equivalent output to json.dumps(ensure_ascii=False)."""
-        import orjson
-
-        logger = MagicMock()
-        logger.info.return_value = None
-        _mcp_audit_log(
-            logger,
-            **{
-                "session_id": "sess-orjson",
-                "request_id": "req-orjson",
-                "action": "read_text_file",
-                "target": "/tmp/orjson.txt",
-                "outcome": "ok",
-            },
+    def test_orjson_byte_comparison(self, audit_client_fixture: Any) -> None:
+        """orjson.dumps(OPT_SORT_KEYS) is equivalent to json.dumps(ensure_ascii=False)."""
+        kwargs = {
+            "session_id": "sess-orjson",
+            "request_id": "req-orjson",
+            "tool_name": "read_text_file",
+            "target_id": "orjson.txt",
+            "outcome": "ok",
+        }
+        event = self._event(audit_client_fixture, **kwargs)
+        record = dataclasses.asdict(event)
+        orjson_parsed = json.loads(
+            orjson.dumps(record, option=orjson.OPT_SORT_KEYS).decode()
         )
-        call_args = logger.info.call_args[0][0]
-        # Must be valid JSON
-        parsed = json.loads(call_args)
-        assert isinstance(parsed, dict)
-        assert "event" in parsed
-        # Keys must be sorted (deterministic ordering from OPT_SORT_KEYS)
-        keys = list(parsed.keys())
+        assert orjson_parsed == record
+        keys = list(orjson_parsed)
         assert keys == sorted(keys), f"Keys not sorted: {keys}"
-        # Verify orjson can serialize the same record
-        record = _build_audit_record(
-            session_id="sess-orjson",
-            request_id="req-orjson",
-            action="read_text_file",
-            target="/tmp/orjson.txt",
-            outcome="ok",
-        )
-        orjson_bytes = orjson.dumps(record, option=orjson.OPT_SORT_KEYS)
-        assert isinstance(orjson_bytes, bytes)
-        orjson_parsed = json.loads(orjson_bytes.decode())
-        # Compare all fields except 'ts' which changes per-call
-        orjson_parsed.pop("ts", None)
-        parsed.pop("ts", None)
-        assert orjson_parsed == parsed
 
-    def test_requested_target_and_canonical_target_present(self) -> None:
-        """Both correlation fields are carried verbatim when supplied (REQ-003)."""
-        record = _build_audit_record(
+    def test_requested_target_and_canonical_target_present(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """Both correlation keys are carried when supplied (REQ-003), as sha256 hex."""
+        requested = "/repo/../private/x"
+        canonical = "/repo/x"
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-corr",
             request_id="req-corr",
-            action="write_file",
-            target="/repo/x",
+            tool_name="write_file",
+            target_id="x",
             outcome="ok",
-            requested_target="/repo/../private/x",
-            canonical_target="/repo/x",
+            details={"requested_target": requested, "canonical_target": canonical},
         )
-        assert record["requested_target"] == "/repo/../private/x"
-        assert record["canonical_target"] == "/repo/x"
+        assert record["details_json"]["requested_target"] == _sha256(requested)
+        assert record["details_json"]["canonical_target"] == _sha256(canonical)
 
-    def test_requested_target_omitted_when_not_supplied(self) -> None:
+    def test_requested_target_omitted_when_not_supplied(
+        self, audit_client_fixture: Any
+    ) -> None:
         """The correlation keys are absent rather than empty when not supplied."""
-        record = _build_audit_record(
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-nocorr",
             request_id="req-nocorr",
-            action="write_file",
-            target="/repo/x",
+            tool_name="write_file",
+            target_id="x",
             outcome="ok",
         )
-        assert "requested_target" not in record
-        assert "canonical_target" not in record
+        assert "requested_target" not in record["details_json"]
+        assert "canonical_target" not in record["details_json"]
         required = (
-            "event",
+            "event_type",
             "source",
-            "ts",
+            "occurred_at",
             "session_id",
             "request_id",
-            "tool",
-            "target",
+            "tool_name",
+            "target_id",
             "outcome",
-            "server_key",
-            "error_type",
+            "service",
+            "error_code",
         )
         for key in required:
             assert key in record
 
-    def test_requested_target_keeps_serialized_keys_sorted(self) -> None:
+    def test_requested_target_keeps_serialized_keys_sorted(
+        self, audit_client_fixture: Any
+    ) -> None:
         """OPT_SORT_KEYS ordering still holds while the optional key is present."""
-        parsed = self._get_parsed(
+        record = self._record(
+            audit_client_fixture,
             session_id="sess-sort",
             request_id="req-sort",
-            action="write_file",
-            target="/repo/x",
+            tool_name="write_file",
+            target_id="x",
             outcome="ok",
-            requested_target="/repo/../private/x",
-            canonical_target="/repo/x",
+            details={
+                "requested_target": "/repo/../private/x",
+                "canonical_target": "/repo/x",
+            },
         )
-        keys = list(parsed)
+        keys = list(
+            json.loads(orjson.dumps(record, option=orjson.OPT_SORT_KEYS).decode())
+        )
         assert keys == sorted(keys), f"Keys not sorted: {keys}"
-        assert parsed["requested_target"] == "/repo/../private/x"
+        assert record["details_json"]["requested_target"] == _sha256(
+            "/repo/../private/x"
+        )
 
 
-class TestAgentAuditLogFormat:
-    """Tests for agent-side audit log (JSON-lines format)."""
+class TestAgentAuditRecordShape:
+    """Agent-side audit records asserted through the client (Plan row 40): the shape is
+    the contract shape, and no assertion here reads a logger sink."""
 
-    # uuid7-shaped logical call id fixture (mcpdl001 REQ-008): the serialized
-    # field name stays idempotency_key; the value is the logical call id.
+    # uuid7-shaped logical call id fixture (mcpdl001 REQ-008): the contract carries the
+    # value as `idempotency_key_hash`, so the assertion is on the hash of this fixture.
     _CALL_ID = "018f0000-0000-7000-8000-000000000022"
     _UUID7_RE = r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 
     @staticmethod
-    def _ctx_fixture() -> Any:
+    def _ctx_fixture(audit_client_fixture: Any) -> Any:
         ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.services_required.audit_client = audit_client_fixture().client
         ctx.cfg.tool.masked_fields = []
         ctx.cfg.approval.approval_resource_keys = {}
         ctx.turn.current_turn_id = "turn-audit-fmt"
@@ -344,236 +401,234 @@ class TestAgentAuditLogFormat:
         ctx.session.session_id = ""
         return ctx
 
-    def test_emits_json_lines(self) -> None:
-        """Agent-side audit log must use JSON-lines format."""
-        from agent.tool_audit import audit_tool_exec
-
+    def _event(self, audit_client_fixture: Any, writer: str, **kwargs: Any) -> Any:
+        """Run one writer through the shared fixture and return the recorded event."""
+        fixture = audit_client_fixture()
         ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
+        ctx.services_required.audit_client = fixture.client
         ctx.cfg.tool.masked_fields = []
         ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-xyz"
-        ctx.workflow.workflow_id = "wf-1"
+        ctx.turn.current_turn_id = "turn-audit-fmt"
+        ctx.workflow.workflow_id = "wf-test-id"
         ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = "sess-abc"
+        ctx.session.session_id = ""
+        if writer == "approval":
+            from agent.tool_audit import audit_approval
 
-        audit_tool_exec(
-            ctx,
-            "shell_run",
-            {"cmd": "ls"},
-            False,
-            "req-9",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
-        )
+            audit_approval(
+                ctx,
+                "write_file",
+                "medium",
+                kwargs.get("args", {"path": "/tmp/x"}),
+                "approved",
+            )
+        else:
+            from agent.tool_audit import audit_tool_exec
 
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        # Must be valid JSON
-        parsed = json.loads(call_args)
+            audit_tool_exec(
+                ctx,
+                kwargs.get("tool", "shell_run"),
+                kwargs.get("args", {"cmd": "ls"}),
+                kwargs.get("is_error", False),
+                kwargs.get("request_id", "req-9"),
+                idempotency_key=self._CALL_ID,
+                **{
+                    key: value
+                    for key, value in kwargs.items()
+                    if key not in ("tool", "args", "is_error", "request_id")
+                },
+            )
+        assert len(fixture.events) == 1
+        return fixture.events[0]
+
+    def test_record_is_a_single_json_object(self, audit_client_fixture: Any) -> None:
+        """The record serializes as one JSON object, one line (JSON-lines format)."""
+        event = self._event(audit_client_fixture, "exec")
+        parsed = json.loads(json.dumps(dataclasses.asdict(event)))
         assert isinstance(parsed, dict)
-        assert "event" in parsed
-        assert parsed["event"] == "tool_exec"
-        assert "tool" in parsed
-        assert "mcp_request_id" in parsed
+        assert "\n" not in json.dumps(parsed)
+        assert parsed["event_type"] == "tool_exec"
+        assert parsed["tool_name"] == "shell_run"
+        assert parsed["request_id"] == "req-9"
 
-    def test_error_type_in_json_lines(self) -> None:
-        """error_type field must be present in agent-side audit log."""
-        from agent.tool_audit import audit_tool_exec
-
-        ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-abc"
-        ctx.workflow.workflow_id = "wf-test-id"
-        ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = ""
-
-        audit_tool_exec(
-            ctx,
-            "shell_run",
-            {"cmd": "ls"},
-            True,
-            "req-10",
-            error_type="transport",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
+    def test_error_code_in_the_record(self, audit_client_fixture: Any) -> None:
+        """error_code carries the failure kind in the contract shape (error_type rename)."""
+        event = self._event(
+            audit_client_fixture, "exec", error_type="transport", request_id="req-10"
         )
+        assert event.error_code == "transport"
 
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        parsed = json.loads(call_args)
-        assert "error_type" in parsed
-        assert parsed["error_type"] == "transport"
+    def test_no_key_value_format_in_agent_record(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """The record must not be key=value format."""
+        event = self._event(audit_client_fixture, "exec", request_id="req-11")
+        parsed = dataclasses.asdict(event)
+        assert not json.dumps(parsed).startswith("AUDIT")
+        # execution_snapshot_json is an opaque nested JSON blob (toolexec001 REQ-004)
+        # whose schema_versions component legitimately contains "db=value" pairs and is
+        # excluded from the raw scan.
+        details = dict(parsed["details_json"])
+        details.pop("execution_snapshot_json", None)
+        assert "session=" not in json.dumps(details)
 
-    def test_no_key_value_format_in_agent_log(self) -> None:
-        """Agent-side audit log must NOT use key=value format."""
-        from agent.tool_audit import audit_tool_exec
-
-        ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-def"
-        ctx.workflow.workflow_id = "wf-test-id"
-        ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = ""
-
-        audit_tool_exec(
-            ctx,
-            "shell_run",
-            {"cmd": "ls"},
-            False,
-            "req-11",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
+    def test_required_agent_fields_present(self, audit_client_fixture: Any) -> None:
+        """Required contract fields are present on the event (normalized names)."""
+        event = self._event(
+            audit_client_fixture,
+            "exec",
+            tool="write_file",
+            args={"path": "/tmp/k.txt"},
+            request_id="req-12",
         )
+        for field in (
+            "event_type",
+            "tool_name",
+            "request_id",
+            "outcome",
+            "occurred_at",
+        ):
+            assert field in dataclasses.asdict(event)
+        assert event.outcome == "ok"
 
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        # Must not start with AUDIT (key=value format)
-        assert not call_args.startswith("AUDIT")
-        # Must not contain key=value pairs like "session=". The scan covers the
-        # event structure; execution_snapshot_json is an opaque nested JSON blob
-        # (toolexec001 REQ-004) whose schema_versions component legitimately
-        # contains "db=value" pairs and is excluded from the raw scan.
-        parsed = json.loads(call_args)
-        parsed.pop("execution_snapshot_json", None)
-        assert "session=" not in json.dumps(parsed)
-
-    def test_required_agent_fields_present(self) -> None:
-        """Required fields must be present in agent-side audit log."""
-        from agent.tool_audit import audit_tool_exec
-
-        ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-ghi"
-        ctx.workflow.workflow_id = "wf-2"
-        ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = "sess-def"
-
-        audit_tool_exec(
-            ctx,
-            "write_file",
-            {"path": "/tmp/k.txt"},
-            False,
-            "req-12",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
+    def test_correlation_via_request_id(self, audit_client_fixture: Any) -> None:
+        """The MCP request and the Agent-side request_id correlate (mcp_request_id rename)."""
+        event = self._event(
+            audit_client_fixture,
+            "exec",
+            tool="read_text_file",
+            args={"path": "/tmp/l.txt"},
+            request_id="corr-123",
         )
+        assert event.request_id == "corr-123"
 
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        parsed = json.loads(call_args)
-        # Required fields: event, task_id, tool, mcp_request_id, is_error, ts
-        for field in ("event", "task_id", "tool", "mcp_request_id", "is_error", "ts"):
-            assert field in parsed
-
-    def test_correlation_via_mcp_request_id(self) -> None:
-        """MCP server request and agent-side mcp_request_id must correlate."""
-        from agent.tool_audit import audit_tool_exec
-
-        correlation_id = "corr-123"
-        ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-jkl"
-        ctx.workflow.workflow_id = "wf-test-id"
-        ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = ""
-
-        audit_tool_exec(
-            ctx,
-            "read_text_file",
-            {"path": "/tmp/l.txt"},
-            False,
-            correlation_id,
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
-        )
-
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        parsed = json.loads(call_args)
-        assert parsed["mcp_request_id"] == correlation_id
-
-    def test_json_lines_format_not_key_value(self) -> None:
-        """Agent-side audit log must use JSON-lines, not key=value."""
-        from agent.tool_audit import audit_tool_exec
-
-        ctx = MagicMock()
-        ctx.services_required.audit_logger = MagicMock()
-        ctx.cfg.tool.masked_fields = []
-        ctx.cfg.approval.approval_resource_keys = {}
-        ctx.turn.current_turn_id = "turn-mno"
-        ctx.workflow.workflow_id = "wf-test-id"
-        ctx.workflow.current_task_id = "task-fmt"
-        ctx.session.session_id = ""
-
-        audit_tool_exec(
-            ctx,
-            "shell_run",
-            {"cmd": "ls"},
-            False,
-            "req-13",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
-        )
-
-        call_args = ctx.services_required.audit_logger.info.call_args[0][0]
-        # Must start with { (JSON-lines)
-        assert call_args.startswith("{")
-        # Must be valid JSON
-        parsed = json.loads(call_args)
+    def test_record_serializes_as_json_not_key_value(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """The record is JSON, not key=value."""
+        event = self._event(audit_client_fixture, "exec", request_id="req-13")
+        parsed = dataclasses.asdict(event)
+        assert json.loads(json.dumps(parsed)) == parsed
         assert isinstance(parsed, dict)
+
+    def _exec_event(self, audit_client_fixture: Any) -> Any:
+        return self._event(
+            audit_client_fixture,
+            "exec",
+            tool="write_file",
+            args={"path": "/tmp/m.csv", "token": "raw-secret"},
+            request_id="req-14",
+        )
 
 
 class TestAuditLogicalCallIdFieldContract:
     """mcpdl001 REQ-008 (row 22): newly written events carry the logical call
     id (uuid7 shape) and stay grant-free with masked args."""
 
-    def _logged_exec(self) -> dict[str, Any]:
+    def _event(self, audit_client_fixture: Any) -> Any:
+        fixture = audit_client_fixture()
+        ctx = MagicMock()
+        ctx.services_required.audit_client = fixture.client
+        ctx.cfg.tool.masked_fields = ["token"]
+        ctx.cfg.approval.approval_resource_keys = {}
+        ctx.turn.current_turn_id = "turn-audit-fmt"
+        ctx.workflow.workflow_id = "wf-test-id"
+        ctx.workflow.current_task_id = "task-fmt"
+        ctx.session.session_id = ""
         from agent.tool_audit import audit_tool_exec
 
-        ctx = TestAgentAuditLogFormat._ctx_fixture()
-        ctx.cfg.tool.masked_fields = ["token"]
         audit_tool_exec(
             ctx,
             "write_file",
             {"path": "/tmp/m.csv", "token": "raw-secret"},
             False,
             "req-14",
-            idempotency_key=TestAgentAuditLogFormat._CALL_ID,
+            idempotency_key=TestAgentAuditRecordShape._CALL_ID,
         )
-        return json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
+        assert len(fixture.events) == 1
+        return fixture.events[0]
 
-    def test_exec_event_carries_uuid7_logical_call_id(self) -> None:
-        parsed = self._logged_exec()
-        assert re.match(TestAgentAuditLogFormat._UUID7_RE, parsed["idempotency_key"])
+    def test_exec_event_carries_uuid7_logical_call_id(
+        self, audit_client_fixture: Any
+    ) -> None:
+        event = self._event(audit_client_fixture)
+        assert re.match(
+            TestAgentAuditRecordShape._UUID7_RE, TestAgentAuditRecordShape._CALL_ID
+        )
+        # the contract carries the value hashed, never raw
+        import hashlib
 
-    def test_exec_event_is_grant_free(self) -> None:
-        """No grant capability material is serialized into the exec event."""
-        parsed = self._logged_exec()
-        assert "grant" not in parsed
-        assert "mode" not in parsed
+        assert (
+            event.idempotency_key_hash
+            == hashlib.sha256(
+                TestAgentAuditRecordShape._CALL_ID.encode("utf-8")
+            ).hexdigest()
+        )
 
-    def test_exec_event_args_preview_is_masked_not_raw(self) -> None:
+    def test_exec_event_is_grant_free(self, audit_client_fixture: Any) -> None:
+        """No grant capability material is carried into the exec event."""
+        details = self._event(audit_client_fixture).details_json
+        assert not any("grant" in key for key in details)
+        assert "mode" not in details
+
+    def test_exec_event_carries_the_masked_content_hash_not_raw(
+        self, audit_client_fixture: Any
+    ) -> None:
         """REQ-008: raw credentials stay out of audit rows (mask_args invariant)."""
-        parsed = self._logged_exec()
-        assert "raw-secret" not in json.dumps(parsed["args_preview"])
+        event = self._event(audit_client_fixture)
+        dumped = json.dumps(dataclasses.asdict(event))
+        assert "raw-secret" not in dumped
 
-    def test_approval_event_carries_idempotency_key_field(self) -> None:
-        """Row 8 contract: ToolApprovalEvent now serializes idempotency_key
-        (row 2 fills the value from the logical call id)."""
+    def test_approval_event_carries_the_logical_call_id(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """Row 8 contract: the approval event carries `idempotency_key_hash` from the
+        logical call id."""
+        import hashlib
+
+        fixture = audit_client_fixture()
+        ctx = MagicMock()
+        ctx.services_required.audit_client = fixture.client
+        ctx.cfg.tool.masked_fields = []
+        ctx.cfg.approval.approval_resource_keys = {}
+        ctx.turn.current_turn_id = "turn-audit-fmt"
+        ctx.workflow.workflow_id = "wf-test-id"
+        ctx.workflow.current_task_id = "task-fmt"
+        ctx.session.session_id = ""
         from agent.tool_audit import audit_approval
 
-        ctx = TestAgentAuditLogFormat._ctx_fixture()
-        audit_approval(ctx, "write_file", "medium", {"path": "/tmp/x"}, "approved")
-        parsed = json.loads(ctx.services_required.audit_logger.info.call_args[0][0])
-        assert "idempotency_key" in parsed
+        audit_approval(
+            ctx,
+            "write_file",
+            "medium",
+            {"path": "/tmp/x"},
+            "approved",
+            idempotency_key=TestAgentAuditRecordShape._CALL_ID,
+        )
+        event = fixture.events[0]
+        assert (
+            event.idempotency_key_hash
+            == hashlib.sha256(
+                TestAgentAuditRecordShape._CALL_ID.encode("utf-8")
+            ).hexdigest()
+        )
 
 
 class TestMcpai007IdentityFieldContract:
-    """mcpai007 REQ-004/REQ-006: both writers serialize turn_id and task_linkage
-    with the documented values; dedup_state stays conditional; older-shape
+    """mcpai007 REQ-004/REQ-006: both writers carry turn_id and task_id with the
+    documented values (task_linkage rename); dedup_state stays conditional; older-shape
     payloads without the new fields still parse (AC-4)."""
 
-    @staticmethod
-    def _parsed(writer: str, **kwargs: Any) -> dict[str, Any]:
-        ctx = TestAgentAuditLogFormat._ctx_fixture()
+    def _event(self, audit_client_fixture: Any, writer: str, **kwargs: Any) -> Any:
+        fixture = audit_client_fixture()
+        ctx = MagicMock()
+        ctx.services_required.audit_client = fixture.client
+        ctx.cfg.tool.masked_fields = []
+        ctx.cfg.approval.approval_resource_keys = {}
+        ctx.turn.current_turn_id = "turn-audit-fmt"
+        ctx.workflow.workflow_id = "wf-test-id"
+        ctx.workflow.current_task_id = "task-fmt"
+        ctx.session.session_id = ""
         if writer == "approval":
             from agent.tool_audit import audit_approval
 
@@ -587,28 +642,34 @@ class TestMcpai007IdentityFieldContract:
                 {"cmd": "ls"},
                 False,
                 "req-15",
-                idempotency_key=TestAgentAuditLogFormat._CALL_ID,
+                idempotency_key=TestAgentAuditRecordShape._CALL_ID,
                 **kwargs,
             )
-        parsed: dict[str, Any] = json.loads(
-            ctx.services_required.audit_logger.info.call_args[0][0]
+        assert len(fixture.events) == 1
+        return fixture.events[0]
+
+    def test_approval_event_carries_the_documented_values(
+        self, audit_client_fixture: Any
+    ) -> None:
+        event = self._event(audit_client_fixture, "approval")
+        assert event.turn_id == "turn-audit-fmt"
+        assert event.task_id == "task-fmt"
+
+    def test_exec_event_carries_the_documented_values(
+        self, audit_client_fixture: Any
+    ) -> None:
+        event = self._event(audit_client_fixture, "exec")
+        assert event.turn_id == "turn-audit-fmt"
+        assert event.task_id == "task-fmt"
+
+    def test_exec_dedup_state_key_is_conditional(
+        self, audit_client_fixture: Any
+    ) -> None:
+        assert (
+            "dedup_state" not in self._event(audit_client_fixture, "exec").details_json
         )
-        return parsed
-
-    def test_approval_payload_carries_the_documented_values(self) -> None:
-        parsed = self._parsed("approval")
-        assert parsed["turn_id"] == "turn-audit-fmt"
-        assert parsed["task_linkage"] == "task-fmt"
-
-    def test_exec_payload_carries_the_documented_values(self) -> None:
-        parsed = self._parsed("exec")
-        assert parsed["turn_id"] == "turn-audit-fmt"
-        assert parsed["task_linkage"] == "task-fmt"
-
-    def test_exec_dedup_state_key_is_conditional(self) -> None:
-        assert "dedup_state" not in self._parsed("exec")
-        parsed = self._parsed("exec", dedup_state="replayed")
-        assert parsed["dedup_state"] == "replayed"
+        event = self._event(audit_client_fixture, "exec", dedup_state="replayed")
+        assert event.details_json["dedup_state"] == "replayed"
 
     def test_older_shape_payload_without_the_new_fields_still_parses(self) -> None:
         """AC-4: a record written before the change parses; readers fall back to
@@ -618,7 +679,7 @@ class TestMcpai007IdentityFieldContract:
                 "event": "tool_exec",
                 "task_id": "turn-old",
                 "tool": "shell_run",
-                "operation_type": "READ",
+                "operation_type": "read",
                 "resource_scope": {},
                 "mcp_request_id": "req-old",
                 "is_error": False,

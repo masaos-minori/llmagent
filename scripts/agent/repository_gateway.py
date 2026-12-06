@@ -26,14 +26,13 @@ from shared.tool_executor import ToolExecutor
 from shared.transport_dto import ToolCallResult
 
 from agent.shared.models import ApprovalGrant
+from agent.tool_audit import append_event, build_event
 from agent.tool_enums import ApprovalDecisionType, OperationType
 from agent.tool_exceptions import PolicyViolationError
 from agent.tool_policy import check_preflight, classify_operation_type
 from agent.tool_preparation import _canonical_args_hash
 
 if TYPE_CHECKING:
-    from shared.logger import Logger
-
     from agent.config_dataclasses import AgentConfig
     from agent.context import AgentContext
 
@@ -86,12 +85,14 @@ class RepositoryGateway:
         self,
         executor: ToolExecutor,
         cfg: AgentConfig,
-        audit_logger: logging.Logger | Logger | None = None,
     ) -> None:
-        """Initialize the repository gateway with its executor, config, and optional audit logger."""
+        """Initialize the repository gateway with its executor and config.
+
+        The audit client is not injected: it is resolved through the service slot at the
+        call site, so the gateway holds no audit sink of its own (REQ-001, Plan row 13).
+        """
         self._executor = executor
         self._cfg = cfg
-        self._audit_logger = audit_logger
         # Single-use enforcement (REQ-006): the grant model is immutable, so
         # consumption is tracked here as the grant's issuance fingerprint.
         self._consumed_grants: set[tuple[str, str, str, float, float]] = set()
@@ -179,11 +180,31 @@ class RepositoryGateway:
 
         result = await self._executor.execute(tool_name, args)
 
-        if self._audit_logger is not None:
-            self._audit_logger.info(
-                "gateway.write tool=%r op=%s is_error=%s",
-                tool_name,
-                op.value,
-                result.is_error,
-            )
+        self._audit_write(ctx, tool_name, op, result)
         return result
+
+    def _audit_write(
+        self,
+        ctx: AgentContext,
+        tool_name: str,
+        op: OperationType,
+        result: ToolCallResult,
+    ) -> None:
+        """Append the write-boundary record through the client, with no local shape (REQ-005).
+
+        A gated write is an audit-required operation, so the append is mandatory: an
+        unavailable client raises the typed refusal, never a logged-and-continued skip
+        (INV-04). `outcome` carries the execution result in the closed vocabulary, and the
+        record's source names this gate as its origin inside the emitting service.
+        """
+        append_event(
+            ctx,
+            build_event(
+                ctx,
+                "tool_exec",
+                "error" if result.is_error else "ok",
+                {"operation_type": str(op)},
+                tool_name=tool_name,
+                source="gateway",
+            ),
+        )

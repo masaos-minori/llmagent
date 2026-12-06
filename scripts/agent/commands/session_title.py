@@ -4,16 +4,25 @@ from __future__ import annotations
 
 import logging
 
+from audit_store.client import AuditUnavailableError
+
 from agent.bg_task_monitor import current_task_target
 from agent.commands.output_port import OutputPort
 from agent.context import AgentContext
 from agent.services.exceptions import SessionTitleGenerationError
 from agent.services.session_title import SessionTitleService
-from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS
+from agent.session import SESSION_TITLE_DISPLAY_MAX_CHARS, SessionTarget
+from agent.tool_audit import append_event, build_event
 
 logger = logging.getLogger(__name__)
 
 SESSION_TITLE_TRUNCATE_AT = SESSION_TITLE_DISPLAY_MAX_CHARS - 3
+
+# The failure code for the audited path, taken from the closed vocabulary instead of the
+# exception name (`error_type` -> `error_code`, docs/41_db/db_10_audit_store.md Normalization
+# map). An exception class name is not a vocabulary member, so `validate_event` would refuse
+# it; the name stays in the log line. Only the fallback that persisted is recorded, as before.
+_ERROR_CODE_GENERATION = "provider_error"
 
 
 class SessionTitleGen:
@@ -33,6 +42,39 @@ class SessionTitleGen:
         if len(clean_input) > SESSION_TITLE_DISPLAY_MAX_CHARS:
             return clean_input[:SESSION_TITLE_TRUNCATE_AT] + "..."
         return clean_input
+
+    def _emit_fallback_audit(self, target: SessionTarget, error_code: str) -> None:
+        """Append the session-title fallback record through the client (Plan row 20).
+
+        Title text and raw failure reasons stay out of the record. `error_code` is the
+        closed-vocabulary code for the branch that emitted it, not the exception name: an
+        exception name would be refused by `validate_event` (Normalization map,
+        docs/41_db/db_10_audit_store.md). The exception name stays in the log line.
+
+        The unavailable state is reported, never skipped. This runs in a background task with
+        no caller to deny, so the typed refusal is logged and surfaced as a warning instead of
+        escaping the task.
+        """
+        ctx = self._ctx
+        try:
+            append_event(
+                ctx,
+                build_event(
+                    ctx,
+                    "privileged_action",
+                    "error",
+                    {"generation": target.generation},
+                    error_code=error_code,
+                    context={
+                        "session_id": str(target.session_id)
+                        if target.session_id
+                        else "",
+                    },
+                ),
+            )
+        except AuditUnavailableError as exc:
+            logger.warning("session_title_fallback audit refused: %s", exc)
+            self._out.write_warning(f"Audit record not written: {exc}")
 
     async def generate(self, first_input: str) -> None:
         """Generate and persist a session title via LLM (background task).
@@ -73,12 +115,7 @@ class SessionTitleGen:
                         target.session_id,
                         target.generation,
                     )
-                elif self._ctx.services_required.audit_logger is not None:
-                    self._ctx.services_required.audit_logger.warning(
-                        "session_title_fallback session_id=%s generation=%s error=%s",
-                        target.session_id,
-                        target.generation,
-                        error_class,
-                    )
+                else:
+                    self._emit_fallback_audit(target, _ERROR_CODE_GENERATION)
         finally:
             session.set_title_pending(False, target.session_id)

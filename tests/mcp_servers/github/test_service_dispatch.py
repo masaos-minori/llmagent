@@ -28,10 +28,14 @@ service_*.py mixins (already covered by their own test files).
 
 from __future__ import annotations
 
+import dataclasses
 import types
+from collections.abc import Iterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from audit_store.client import AuditUnavailableError
+from mcp_servers import dispatch
 from mcp_servers.github.github_models import GitHubConfig
 from mcp_servers.github.github_models_base import IssueInfo, PullRequestInfo
 from mcp_servers.github.github_models_config import GitHubValidationError
@@ -64,6 +68,28 @@ from mcp_servers.github.github_models_repository import (
     SearchRepositoriesResponse,
 )
 from mcp_servers.github.github_service_dispatch import GitHubService
+
+from tests.conftest import AuditClientFixture, build_audit_fixture
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="github")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
+
+def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
+    """The recorded events as contract dict views."""
+    return [dataclasses.asdict(event) for event in fixture.events]
 
 
 def _make_service() -> GitHubService:
@@ -947,7 +973,9 @@ class TestDryRunPreviewContractCharacterization:
         )
         svc.merge_pull_request.assert_not_awaited()
 
-    async def test_denied_repo_raises_before_any_preview(self) -> None:
+    async def test_denied_repo_raises_before_any_preview(
+        self, audit: AuditClientFixture
+    ) -> None:
         """The authorization guard runs inside the funnel, before the preview."""
         from mcp_servers.github.github_models_config import GitHubAuthorizationError
 
@@ -975,7 +1003,7 @@ class TestIntentAuditInFunnel:
     and an intent failure prevents the callback."""
 
     async def test_intent_audit_runs_before_the_callback_for_a_real_call(
-        self, tmp_path
+        self, tmp_path, audit: AuditClientFixture
     ) -> None:
         audit_path = tmp_path / "audit.log"
         svc = GitHubService(
@@ -1005,11 +1033,15 @@ class TestIntentAuditInFunnel:
         )
         assert result == "Created: #1 t\nu"
         assert order == ["create_issue:intent", "callback"]
-        record = audit_path.read_text(encoding="utf-8")
-        assert "op=create_issue phase=intent" in record
-        assert "repo='org/repo'" in record
+        record = records(audit)[0]
+        assert record["tool_name"] == "create_issue"
+        assert record["details_json"]["phase"] == "intent"
+        # `repo` names the target, so it enters as `target_id`, not as a details key.
+        assert record["target_id"] == "org/repo"
 
-    async def test_dry_run_writes_no_intent_audit(self, tmp_path) -> None:
+    async def test_dry_run_writes_no_intent_audit(
+        self, tmp_path, audit: AuditClientFixture
+    ) -> None:
         audit_path = tmp_path / "audit.log"
         svc = GitHubService(
             gh=MagicMock(),
@@ -1020,9 +1052,11 @@ class TestIntentAuditInFunnel:
         await svc.fmt_create_issue(
             {"owner": "org", "repo": "repo", "title": "t", "dry_run": True}
         )
-        assert not audit_path.exists()
+        assert not records(audit)
 
-    async def test_denied_repository_writes_no_intent_audit(self, tmp_path) -> None:
+    async def test_denied_repository_writes_no_intent_audit(
+        self, tmp_path, audit: AuditClientFixture
+    ) -> None:
         from mcp_servers.github.github_models_config import GitHubAuthorizationError
 
         audit_path = tmp_path / "audit.log"
@@ -1036,22 +1070,22 @@ class TestIntentAuditInFunnel:
             await svc.fmt_create_issue(
                 {"owner": "other", "repo": "repo", "title": "t", "dry_run": False}
             )
-        assert not audit_path.exists()
+        assert not records(audit)
 
-    async def test_intent_failure_prevents_the_callback(self) -> None:
+    async def test_intent_failure_prevents_the_callback(
+        self, audit: AuditClientFixture
+    ) -> None:
         from mcp_servers.github.github_models_config import GitHubAuditError
 
         svc = GitHubService(
             gh=MagicMock(),
             cfg=GitHubConfig.from_dict(
-                {
-                    "allowed_repos": ["org/repo"],
-                    "audit_log_path": "/nonexistent/audit.log",
-                }
+                {"allowed_repos": ["org/repo"], "audit_log_path": ""}
             ),
         )
+        audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
         svc.create_issue = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only the intent audit is under test here
-        with pytest.raises(GitHubAuditError):
+        with pytest.raises(GitHubAuditError, match="Audit append failed"):
             await svc.fmt_create_issue(
                 {"owner": "org", "repo": "repo", "title": "t", "dry_run": False}
             )

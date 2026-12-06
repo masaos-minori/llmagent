@@ -75,7 +75,7 @@ def _make_ctx(cfg: AgentConfig | None = None) -> MagicMock:
     ctx.turn.current_turn_id = "test-turn-id"
     ctx.workflow.workflow_id = None
     ctx.session.session_id = None
-    ctx.services_required.audit_logger = None
+    ctx.services_required.audit_client = None
     ctx.services_required.tools = AsyncMock()
     ctx.services_required.runtime_tools = None
     return ctx

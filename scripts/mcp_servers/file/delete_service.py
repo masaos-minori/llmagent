@@ -22,7 +22,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from shared.json_utils import now_iso_raw
+from audit_store.client import AuditUnavailableError
 from shared.security.result_dto import (
     REASON_CONFIG_INVALID,
     REASON_DEPENDENCY_UNREACHABLE,
@@ -33,7 +33,16 @@ from shared.security.result_dto import (
 )
 from shared.write_outcome import APPLIED_AUDIT_FAILED
 
-from mcp_servers.dispatch import HandlerResult
+from mcp_servers.audit import (
+    append_event,
+    build_event,
+    count_and_report,
+    path_identifier,
+)
+from mcp_servers.dispatch import (
+    HandlerResult,
+    audit_client,
+)
 from mcp_servers.file.common import (
     FileAuthorizationError,
     FileSecurityMixin,
@@ -95,38 +104,48 @@ class DeleteFileService(FileSecurityMixin):
         before_state: str | None = None,
         after_state: str | None = None,
         fail_closed: bool = False,
+        phase: str = "completion",
     ) -> bool:
-        """Append a single audit record to the audit log file.
+        """Append one record through the client (Plan row 38, REQ-001).
 
-        Format: {ISO8601} op={op} path={path} [before=<before-state>]
-                [after=<after-state>] user=llm-agent
-        before/after are appended only when provided, so legacy two-argument
-        callers keep emitting the original line shape.
+        The key=value pairs this writer used to write as text are the contract fields and the
+        allow-listed `details_json` keys: `op` is `tool_name`, the target path is `target_id` as a
+        root-relative identifier, `before`/`after` are the condition fields, and `user` and `phase`
+        stay `details_json` keys.
 
-        Returns True when the record was written, False when the write failed.
-        A completion-phase failure is logged and reported as the
-        `applied_audit_failed` outcome rather than propagated, because the delete
-        already landed. An intent-phase failure (`fail_closed=True`) raises
-        FileAuthorizationError instead: a destructive operation must not run with
-        no record of the intent (REQ-005).
+        `outcome` is `allowed` for the intent record, the state the operation was approved into,
+        and `ok` for the completion record (owner decision of 2026-12-05).
+
+        Returns True when the record was appended, False when the append was refused. A refused
+        append is the typed client failure state and is never read as success: the caller keeps the
+        `applied_audit_failed` outcome. An intent-phase refusal raises FileAuthorizationError before
+        the destructive call runs, because a destructive operation must not run with no record of the
+        intent (REQ-005, INV-04); a completion-phase refusal is reported through the shared counter,
+        because the delete already landed. There is no second destination (INV-06): the dedicated
+        `delete_audit.log` file is retired (Plan row 58).
         """
-        ts = now_iso_raw()
-        parts = [f"{ts} op={op} path={path}"]
-        if before_state is not None:
-            parts.append(f"before={before_state}")
-        if after_state is not None:
-            parts.append(f"after={after_state}")
-        parts.append("user=llm-agent")
-        record = " ".join(parts) + "\n"
+        event = build_event(
+            session_id="",
+            request_id="",
+            tool_name=op,
+            target_type="file",
+            target_id=path_identifier(path, [str(d) for d in self._allowed_dirs]),
+            outcome="allowed" if phase == "intent" else "ok",
+            details={
+                "phase": phase,
+                "user": "llm-agent",
+                "pre_condition": before_state,
+                "post_condition": after_state,
+            },
+        )
         try:
-            with open(self._audit_log_path, "a", encoding="utf-8") as fh:
-                fh.write(record)
-        except OSError as e:
-            logger.error("_write_audit_log: failed to write audit log: %s", e)
+            append_event(audit_client(), event)
+        except AuditUnavailableError as exc:
             if fail_closed:
                 raise FileAuthorizationError(
-                    f"Intent audit could not be written, delete refused: {e}"
-                )
+                    f"Intent audit could not be written, delete refused: {exc}"
+                ) from exc
+            count_and_report(str(exc), op)
             return False
         return True
 
@@ -162,7 +181,7 @@ class DeleteFileService(FileSecurityMixin):
         before_state = self._fs_state(target)
         # Intent audit before the destructive call: fail closed (REQ-005)
         self._write_audit_log(
-            "delete_file", str(target), before_state, fail_closed=True
+            "delete_file", str(target), before_state, fail_closed=True, phase="intent"
         )
         try:
             target.unlink()
@@ -261,7 +280,11 @@ class DeleteFileService(FileSecurityMixin):
         before_state = self._fs_state(target)
         # Intent audit before the destructive call: fail closed (REQ-005)
         self._write_audit_log(
-            "delete_directory", str(target), before_state, fail_closed=True
+            "delete_directory",
+            str(target),
+            before_state,
+            fail_closed=True,
+            phase="intent",
         )
         try:
             if req.recursive:

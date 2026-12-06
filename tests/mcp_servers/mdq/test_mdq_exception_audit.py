@@ -15,16 +15,17 @@ already emit one record and stay as the behavior lock.
 
 from __future__ import annotations
 
-import json
+import dataclasses
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import mkstemp
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
+from mcp_servers import dispatch
 from mcp_servers.mdq import mdq_server
 from mcp_servers.mdq.mdq_models import (
     MdqAuthorizationError,
@@ -37,8 +38,25 @@ from mcp_servers.mdq.mdq_models import (
 )
 from mcp_servers.mdq.mdq_service import MdqService
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.mdq._startup import make_startup
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="mdq")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
 
 pytestmark = pytest.mark.contract
 
@@ -69,21 +87,17 @@ def service(tmp_path: Path) -> MdqService:
 @pytest.fixture
 def audit_records(
     monkeypatch: pytest.MonkeyPatch, service: MdqService
-) -> Callable[[], list[dict[str, Any]]]:
-    """Capture the records the emission boundary writes, without stubbing the emission."""
-    sink = MagicMock()
-    monkeypatch.setattr(mdq_server, "logger", sink)
+) -> Callable[[], list[dict[str, str]]]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="mdq")
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
     monkeypatch.setattr(mdq_server, "_service", service)
 
-    def records() -> list[dict[str, Any]]:
-        # Non-record info lines are skipped so the count is the count of audit records.
-        parsed: list[dict[str, Any]] = []
-        for call in sink.info.call_args_list:
-            try:
-                parsed.append(json.loads(call.args[0]))
-            except (json.JSONDecodeError, IndexError):
-                continue
-        return parsed
+    def records() -> list[dict[str, str]]:
+        return [dataclasses.asdict(event) for event in fixture.events]
 
     return records
 

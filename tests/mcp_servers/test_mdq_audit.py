@@ -9,24 +9,43 @@ grep_docs) rather than inferred by parsing the tool's formatted output text.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import os
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import mkstemp
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import httpx
 import mcp_servers.mdq.mdq_server as mdq_server_module
 import pytest
+from mcp_servers import dispatch
 from mcp_servers.audit import hash_query_value, path_identifier
 from mcp_servers.mdq.indexer import index_paths
 from mcp_servers.mdq.mdq_models import IndexPathsRequest
 from mcp_servers.mdq.mdq_service import MdqService
 
+from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
 from tests.mcp_servers.mdq._startup import make_startup
+
+
+@pytest.fixture(autouse=True)
+def audit() -> Iterator[AuditClientFixture]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
+    """
+    fixture = build_audit_fixture(service="mdq")
+    previous = dispatch.audit_client()
+    dispatch.configure_audit_client(fixture.client)
+    try:
+        yield fixture
+    finally:
+        dispatch.configure_audit_client(previous)
+
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
@@ -75,9 +94,9 @@ class TestSearchDocsAudit:
             "/v1/call_tool", json={"name": "search_docs", "args": {"query": "Content"}}
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "result_count=1" in detail
-        assert "shown_count=1" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["result_count"] == "1"
+        assert detail["shown_count"] == "1"
 
     def test_truncated_flag_present_when_results_truncated(
         self,
@@ -95,8 +114,8 @@ class TestSearchDocsAudit:
             "/v1/call_tool", json={"name": "search_docs", "args": {"query": "Keyword"}}
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "truncated=true" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["truncated"] == "true"
 
 
 # ── index_paths ───────────────────────────────────────────────────────────────
@@ -125,10 +144,10 @@ class TestIndexPathsAudit:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "indexed_count=1" in detail
-        assert "skipped_count=2" in detail
-        assert "failed_count=0" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["indexed_count"] == "1"
+        assert detail["skipped_count"] == "2"
+        assert detail["failed_count"] == "0"
 
 
 # ── refresh_index ─────────────────────────────────────────────────────────────
@@ -148,11 +167,11 @@ class TestRefreshIndexAudit:
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "indexed_count=1" in detail
-        assert "skipped_count=0" in detail
-        assert "deleted_count=0" in detail
-        assert "failed_count=0" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["indexed_count"] == "1"
+        assert detail["skipped_count"] == "0"
+        assert detail["deleted_count"] == "0"
+        assert detail["failed_count"] == "0"
 
 
 # ── grep_docs ─────────────────────────────────────────────────────────────────
@@ -175,8 +194,8 @@ class TestGrepDocsAudit:
             json={"name": "grep_docs", "args": {"pattern": "find_me_pattern"}},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "match_count=1" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["match_count"] == "1"
 
     def test_truncated_flag_present_when_matches_capped(
         self,
@@ -196,8 +215,8 @@ class TestGrepDocsAudit:
             json={"name": "grep_docs", "args": {"pattern": "find_me"}},
         )
         assert response.status_code == 200
-        detail = _only_record(persisted_records)["detail"]
-        assert "truncated=true" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["truncated"] == "true"
 
 
 # ── error paths ───────────────────────────────────────────────────────────────
@@ -216,8 +235,8 @@ class TestAuthorizationErrorAudit:
         )
         assert response.status_code == 200
         record = _only_record(persisted_records)
-        assert record["error_type"] == "authorization_error"
-        assert "error_kind=" not in record["detail"]
+        assert record["error_code"] == "authorization_error"
+        assert "error_kind" not in record["details_json"]
 
 
 class TestValidationErrorAudit:
@@ -237,9 +256,9 @@ class TestValidationErrorAudit:
         # Step 3b correction (20261128): the availability gate refuses `grep_docs` before the
         # service runs, so the record names the refusal by code rather than the exception class
         # or the class-derived name.
-        assert record["error_type"] == "tool_disabled"
+        assert record["error_code"] == "tool_disabled"
         assert record["outcome"] == "rejected"
-        assert "error_kind=" not in record["detail"]
+        assert "error_kind" not in record["details_json"]
 
 
 # ── core regression: audit detail independent of output text wording ─────────
@@ -276,9 +295,9 @@ class TestAuditDetailIndependentOfOutputText:
         )
         assert response.status_code == 200
         assert response.json()["result"] == rephrased_text
-        detail = _only_record(persisted_records)["detail"]
-        assert "result_count=1" in detail
-        assert "shown_count=1" in detail
+        detail = _only_record(persisted_records)["details_json"]
+        assert detail["result_count"] == "1"
+        assert detail["shown_count"] == "1"
 
 
 # ── concurrency isolation ─────────────────────────────────────────────────────
@@ -340,17 +359,17 @@ class TestConcurrentAuditIsolation:
         alpha_calls = [
             c
             for c in persisted_records()
-            if hash_query_value("AlphaKeyword") in c["target"]
+            if hash_query_value("AlphaKeyword") in c["target_id"]
         ]
         beta_calls = [
             c
             for c in persisted_records()
-            if hash_query_value("BetaKeyword") in c["target"]
+            if hash_query_value("BetaKeyword") in c["target_id"]
         ]
         assert len(alpha_calls) == 1
         assert len(beta_calls) == 1
-        assert "result_count=2" in alpha_calls[0]["detail"]
-        assert "result_count=4" in beta_calls[0]["detail"]
+        assert alpha_calls[0]["details_json"]["result_count"] == "2"
+        assert beta_calls[0]["details_json"]["result_count"] == "4"
 
 
 # ── MdqMCPServer.dispatch() ────────────────────────────────────────────────────
@@ -384,26 +403,17 @@ OUTSIDE_ROOT = "/etc/passwd"
 @pytest.fixture
 def persisted_records(
     monkeypatch: pytest.MonkeyPatch, service: MdqService
-) -> Callable[[], list[dict[str, object]]]:
-    """Read the records the emission boundary writes.
-
-    The logger is replaced rather than `_audit_log`, because the boundary writes
-    through the logger it is given; patching the module-level `_audit_log` would miss
-    a record written through `AuditEmission`. Non-record info lines are skipped, so
-    the count is the count of audit records.
+) -> Callable[[], list[dict[str, str]]]:
+    """The shared audit-client fixture bound to this server's call boundary, built with the
+    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
+    recorded event list, so an assertion reads the contract event through the fixture.
     """
-    sink = MagicMock()
-    monkeypatch.setattr(mdq_server_module, "logger", sink)
+    fixture = build_audit_fixture(service="mdq")
+    monkeypatch.setattr(dispatch, "_audit_client", fixture.client)
     monkeypatch.setattr(mdq_server_module, "_service", service)
 
-    def records() -> list[dict[str, object]]:
-        parsed: list[dict[str, object]] = []
-        for call in sink.info.call_args_list:
-            try:
-                parsed.append(json.loads(call.args[0]))
-            except (json.JSONDecodeError, IndexError):
-                continue
-        return parsed
+    def records() -> list[dict[str, str]]:
+        return [dataclasses.asdict(event) for event in fixture.events]
 
     return records
 
@@ -432,7 +442,7 @@ class TestRedactedTargets:
         )
 
         record = _only_record(persisted_records)
-        assert record["target"] == hash_query_value(query)
+        assert record["target_id"] == hash_query_value(query)
         persisted = json.dumps(record)
         assert CUSTOMER_NAME not in persisted
         assert SECRET_VALUE not in persisted
@@ -449,7 +459,7 @@ class TestRedactedTargets:
         )
 
         record = _only_record(persisted_records)
-        assert record["target"] == hash_query_value(pattern)
+        assert record["target_id"] == hash_query_value(pattern)
         persisted = json.dumps(record)
         assert SECRET_VALUE not in persisted
         assert CUSTOMER_NAME not in persisted
@@ -469,7 +479,7 @@ class TestRedactedTargets:
         )
 
         record = _only_record(persisted_records)
-        assert record["target"] == path_identifier(str(md_file), [str(tmp_path)])
+        assert record["target_id"] == path_identifier(str(md_file), [str(tmp_path)])
         assert str(tmp_path) not in json.dumps(record), (
             "the absolute root is persisted, so the record still exposes an absolute path"
         )
@@ -485,7 +495,7 @@ class TestRedactedTargets:
         )
 
         record = _only_record(persisted_records)
-        assert record["target"] == path_identifier(
+        assert record["target_id"] == path_identifier(
             OUTSIDE_ROOT, [str(service.allowed_dirs[0])]
         )
         assert OUTSIDE_ROOT not in json.dumps(record)
@@ -502,5 +512,5 @@ class TestRedactedTargets:
         )
 
         record = _only_record(persisted_records)
-        assert record["target"] == hash_query_value(chunk_id)
+        assert record["target_id"] == hash_query_value(chunk_id)
         assert chunk_id not in json.dumps(record)

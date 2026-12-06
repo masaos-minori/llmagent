@@ -267,9 +267,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `extract_health_reason` | `def extract_health_reason(body) -> str \| None` | Extract a human-readable reason string from a /health body. |
 |  | `summarize_dependencies` | `def summarize_dependencies(deps) -> list[str]` | Summarise dependency statuses, returning only failed required ones. |
 |  | `summarize_details` | `def summarize_details(details) -> list[str]` | Summarise detail entries, truncating large payloads. |
-| `scripts/agent/shared/models.py` | `ToolApprovalEvent` | `class ToolApprovalEvent` | Structured audit event for tool_approval log entries. |
-|  | `ToolExecEvent` | `class ToolExecEvent` | Structured audit event for tool_exec log entries. |
-|  | `ApprovalGrant` | `class ApprovalGrant` | Proof that the approval gate authorized one specific prepared call. |
+| `scripts/agent/shared/models.py` | `ApprovalGrant` | `class ApprovalGrant` | Proof that the approval gate authorized one specific prepared call. |
 | `scripts/agent/shared/retry_helper.py` | `retry_once_with_delay` | `async def retry_once_with_delay(fn, delay, shutdown_event, interrupt_msg, *, skip_first_attempt, fatal_prefix) -> T` | Execute *fn* once; if it raises, wait *delay* seconds and retry once. |
 | `scripts/agent/workflow/artifact_ops.py` | `record_artifact` | `def record_artifact(db, task_id, stage_id, uri, workflow_id, attempt_number) -> ArtifactRef` | Insert an artifact reference into the database and return it. |
 | `scripts/agent/workflow/attempt_ops.py` | `get_owner_id` | `def get_owner_id() -> str` | Return this process's owner identity: hostname-pid-random. |

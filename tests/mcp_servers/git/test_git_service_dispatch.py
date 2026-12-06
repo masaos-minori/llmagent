@@ -23,6 +23,7 @@ from unittest.mock import MagicMock, patch
 
 import git
 import pytest
+from audit_store.events import carry_value
 from mcp_servers.git.errors import GitServiceError
 from mcp_servers.git.git_models import GitConfig, GitPullRequest, GitPushRequest
 from mcp_servers.git.git_ref_validation import validate_ref_allowlist, validate_remote
@@ -1203,19 +1204,26 @@ class TestGitPullPushBranchRequired:
 
     @pytest.mark.asyncio
     async def test_additive_schema_audit_record_fields(self) -> None:
-        """REQ-001: _build_audit_record accepts requested_target and canonical_target."""
-        from mcp_servers.audit import _build_audit_record
+        """REQ-001: the contract event carries requested_target and canonical_target."""
+        from mcp_servers.audit import build_event
 
-        record = _build_audit_record(
+        record = build_event(
             session_id="sess-1",
             request_id="req-1",
-            action="git_status",
-            target="/opt/repos/proj",
+            tool_name="git_status",
+            target_type="repository",
+            target_id="proj",
             outcome="ok",
-            requested_target="/opt/repos/proj",
-            canonical_target="/opt/repos/proj",
+            details={
+                "requested_target": "/opt/repos/proj",
+                "canonical_target": "/opt/repos/proj",
+            },
         )
-        assert record["canonical_target"] == "/opt/repos/proj"
+        # REQ-009 rejects a raw path in a string value, so both fields enter as the
+        # contract's hash form rather than the path itself.
+        hashed = carry_value("/opt/repos/proj")
+        assert record.details_json["requested_target"] == hashed
+        assert record.details_json["canonical_target"] == hashed
 
     @pytest.mark.asyncio
     async def test_postcondition_message_contains_resulting_state(self) -> None:

@@ -2,6 +2,12 @@
 
 Tool dispatch helpers extracted from mcp/server.py, so MCP servers can import
 dispatch_tool without pulling in the full MCPServer base class.
+
+This is the call boundary where an audit record is created for every server, so it is
+also the point where the audit client is read (REQ-001, REQ-002, REQ-009). The client is
+bound once per process through `configure_audit_client()`; this module builds no record
+and appends nothing, it only reports the unavailable state for a side-effecting call
+before the handler runs. Read-only calls need no record, so they execute without a client.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import Any, Literal
 
+from audit_store.client import AuditClient, AuditUnavailableError
 from shared.execution_snapshot import build_execution_snapshot
 from shared.mcp_dedup import (
     DedupLeaseConflict,
@@ -78,6 +85,42 @@ def _normalize_args_hash(args: ToolArgs) -> str:
 def _is_side_effecting(tool_name: str) -> bool:
     """Check if a tool name belongs to the write/dangerous/exec sets."""
     return tool_name in _write_tools
+
+
+# --- Audit client at the call boundary -----------------------------
+#
+# Inject-only process-wide client, the same bootstrap-seam shape as `configure_dedup()`:
+# the server bootstrap binds the one client built for its own server key, so the boundary
+# reads caller identity once per process instead of re-deriving it per server (REQ-009).
+# The boundary creates no record here — a consumer appends through the client — so this
+# module holds no record shape and no vocabulary of its own.
+#
+# An unbound slot is the unavailable state, not an opt-out: a side-effecting call is
+# refused with the typed failure state before the handler runs (REQ-002, AC-2, INV-04).
+# Read tools are not audit-required, so a read-only call executes without a client.
+
+_audit_client: AuditClient | None = None
+
+
+def configure_audit_client(client: AuditClient | None) -> None:
+    """Bind the process audit client to the call boundary (bootstrap seam, REQ-001).
+
+    Passing `None` puts the boundary in the unavailable state explicitly: that is the state
+    a process with no Writer connection has, not a way to skip the audit requirement.
+    """
+    global _audit_client
+    _audit_client = client
+
+
+def audit_client() -> AuditClient | None:
+    """The client bound to the boundary, or `None` when nothing is bound."""
+    return _audit_client
+
+
+def audit_client_available() -> bool:
+    """Whether a side-effecting call can append: a bound client that can be reached."""
+    client = _audit_client
+    return client is not None and client.is_available()
 
 
 # --- Durable dedup store -------------------------------------------
@@ -386,7 +429,9 @@ async def dispatch_tool(
 
     Returns a DispatchResult with output text and is_error flag.
     Raises for non-ValueError handler exceptions (caller is responsible for
-    transport-level handling). ValueError from handlers is converted to an error
+    transport-level handling), and raises `AuditUnavailableError` for a side-effecting
+    call when the boundary has no client bound or the bound client cannot be reached
+    (AC-2). ValueError from handlers is converted to an error
     result (user-input/validation errors). Unknown tool and empty name return
     error results without raising.
 
@@ -451,6 +496,16 @@ async def dispatch_tool(
             is_error=True,
             error_type="idempotency_key_required",
             execution_mode="no_op",
+        )
+
+    # Fail closed at the boundary: an audit-required call cannot run when the bound
+    # client cannot append. The typed failure state is reported to the caller instead of
+    # a log line, and the handler never runs (REQ-002, AC-2, INV-04). A read-only call is
+    # not audit-required, so it is not refused here.
+    if side_effecting and not audit_client_available():
+        raise AuditUnavailableError(
+            f"audit client unavailable for side-effecting tool {name!r}; "
+            "the call is refused before the handler runs"
         )
 
     # A preview never acquires: no lease, no heartbeat, no finalization, no
