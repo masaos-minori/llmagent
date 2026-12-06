@@ -287,24 +287,6 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** rationale text in the ADR-004 Group 1 exception record
 - **Blocking:** None
 
-#### NC-002
-
-- **ID:** NC-002
-- **Source File:** `adr_02_01_004_platform-environment-failure-handling-policy.md`
-- **Section:** Decision > Group 2 (item 7, RAG derived-index results)
-- **Line Number:** 76
-- **Question:** Can every function that the RAG derived-index results affect be safely disabled while the RAG search path stays available, as Decision Group 2 item 8 requires for continuing startup after an availability failure?
-- **Evidence:** The startup check reports Degraded findings, a failed check, and a timed-out check as warnings and startup continues; the RAG search path is not disabled on those results.
-- **Impact:** The conditions of item 8 are not shown to hold for the classification of these results as availability failures.
-- **Required Action:** The maintainer writes the justification into ADR-004 Decision Group 2 item 7 or reverses the classification; the implementer does not write it. Remove the inline marker only when the justification text is supplied.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-11-18
-- **Priority:** High
-- **Related NC:** None
-- **Resolution Target:** justification text in ADR-004 Decision Group 2 item 7
-- **Blocking:** None
-
 #### NC-003
 
 - **ID:** NC-003
