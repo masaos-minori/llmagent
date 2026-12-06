@@ -16,6 +16,8 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Protocol
 
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
+
 from agent.tool_preparation import ReplayDirective
 from agent.workflow.models import TaskRecord, WorkflowDef
 from agent.workflow.state_store import StateStore
@@ -219,7 +221,7 @@ class WorkflowEngine:
         unreplayable = [
             c
             for c in classified
-            if c.state == "outcome_unknown"
+            if c.state in NO_AUTO_RETRY_OUTCOMES
             or (c.state == "interrupted" and c.retry_class != "retryable")
         ]
         if not directives and not unreplayable:
@@ -229,7 +231,13 @@ class WorkflowEngine:
         )
 
     def _build_replay_directives(self, task_id: str) -> list[ReplayDirective]:
-        """One directive per persisted `interrupted` replayable row, oldest first."""
+        """One directive per persisted `interrupted` replayable row, oldest first.
+
+        The outcome rule is read from the shared vocabulary (REQ-003), so `retry_class` alone
+        cannot authorize a replay here. Only `outcome_unknown` is representable as a state;
+        `applied_audit_failed` has no state member and its enforcement waits for the audit read
+        interface, `NC-004` (open, owned by Plan `auditsql005`). No read path is added.
+        """
         return [
             ReplayDirective(
                 original_call_id=row.idempotency_key,
@@ -238,6 +246,7 @@ class WorkflowEngine:
                 args_hash=row.args_hash,
             )
             for row in self._store.reconstruct_replay_directives(task_id)
+            if row.state not in NO_AUTO_RETRY_OUTCOMES
         ]
 
     def _control_text(

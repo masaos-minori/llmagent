@@ -10,8 +10,8 @@ Phase 2 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 ## Assumptions
 
 - UNK-03 closed on 2026-12-04: no CHECK member is added, so no fingerprint or archive-and-recreate path is triggered.
-- In `scripts/db/schema_sql.py` the `CREATE TABLE IF NOT EXISTS tool_call_state` is at lines 271 and the state CHECK at lines 275 (re-measured 2026-12-04).
-- In `docs/41_db/db_02_architecture_and_schema-schema-reference.md` the fingerprint rule is recorded at line 46, which reads the DDL through `scripts/db/schema_sql.py`.
+- In `scripts/db/schema_sql.py` the `CREATE TABLE IF NOT EXISTS tool_call_state` is at line 234 and the state CHECK at line 238, re-measured 2026-12-06 at HEAD `7df285b9c3aa` (the frozen citation was two lines higher in a longer file; the superseded numbers are recorded in the Execution Status Notes). The index is at line 245. The CHECK members are the nine states of `TOOL_CALL_STATES` with no addition, which confirms the recorded decision.
+- In `docs/41_db/db_02_architecture_and_schema-schema-reference.md` the paragraph that records the CHECK pattern for `tool_call_state.state` and the fingerprint refusal is line 44 (re-measured 2026-12-06), and it reads the DDL through `scripts/db/schema_sql.py`.
 
 ## Design decisions
 
@@ -66,9 +66,9 @@ The schema-reference doc confirmation, which Plan row 28 owns.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tests named by Related Tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-123208 | 20261206-123208 | verify-only: CHECK members equal TOOL_CALL_STATES (9 members, no addition) |
+| 2 | Run the tests named by Related Tests per Validation plan | Completed | 20261206-123208 | 20261206-123208 | tests/deploy/test_init_db_schema_gate.py 10 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-123208 | 20261206-123208 | pre-commit gates pass for schema_sql.py; full suite deferred to the release-unit B boundary (row 07) |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

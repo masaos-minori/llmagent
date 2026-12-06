@@ -19,12 +19,12 @@ from __future__ import annotations
 from typing import Literal
 
 WriteOutcome = Literal[
-    "outcome_unknown", "applied_audit_failed", "confirmed-not-applied"
+    "outcome_unknown", "applied_audit_failed", "confirmed_not_applied"
 ]
 
 OUTCOME_UNKNOWN: WriteOutcome = "outcome_unknown"
 APPLIED_AUDIT_FAILED: WriteOutcome = "applied_audit_failed"
-CONFIRMED_NOT_APPLIED: WriteOutcome = "confirmed-not-applied"
+CONFIRMED_NOT_APPLIED: WriteOutcome = "confirmed_not_applied"
 
 # Neither of these two outcomes is retried automatically: an unknown outcome may
 # already have been applied remotely, and an applied write with a missing audit record

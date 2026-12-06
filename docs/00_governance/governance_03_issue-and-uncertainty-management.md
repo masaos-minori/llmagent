@@ -421,6 +421,57 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** approved values recorded in `config/mdq_mcp_server.toml` for `mdq.sqlite`
 - **Blocking:** None
 
+#### NC-011
+
+- **ID:** NC-011
+- **Source File:** `db_09_mcp_dedup_and_execution_snapshot.md`
+- **Section:** Reconciliation
+- **Line Number:** 251
+- **Question:** What counts as evidence that a write landed when the Audit Writer is unavailable,
+  given that a ledger transition proves ledger state only?
+- **Evidence:** `not_reconcilable` and `reconciler_failed` are control codes in
+  `scripts/shared/mcp_call_state_contract.py` with no audit-side rule behind them. The only
+  implemented evidence rule is the CI/CD reconciler's outcome mapping in
+  `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which answers for one tool. No Audit
+  Writer exists (`SHARED-009`), so no audit-side read path can answer for a call.
+- **Impact:** A reconciliation result is reported with codes whose conditions are undefined for the
+  audit side, so a reader cannot tell what evidence a resolution requires for a Writer outage.
+- **Required Action:** The maintainer defines the audit-side evidence rule for a Writer outage and
+  records it in `db_10_audit_store.md`, which owns the event contract; the docs then state the rule
+  and this entry is removed.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-06
+- **Priority:** Medium
+- **Related NC:** None
+- **Resolution Target:** an audit-side evidence rule for a Writer outage recorded in `db_10_audit_store.md`
+- **Blocking:** NC-012
+
+#### NC-012
+
+- **ID:** NC-012
+- **Source File:** `mcp_02_03_audit-logging-and-errors.md`
+- **Section:** Write outcomes
+- **Line Number:** 126
+- **Question:** What is the per-call operator step that resolves a no-auto-retry outcome, and what
+  does it resolve against when the audit record for the call is missing?
+- **Evidence:** The outcome table says `applied_audit_failed` is resolved by an operator. The operator
+  runbook in `db_10_audit_store.md` resolves a store-shape mismatch by archive-and-recreate and names
+  no per-call step; no code path changes a stored outcome, and the store is never rebuilt from a
+  source.
+- **Impact:** The doc names a resolution path that no document defines, so two operators can resolve
+  the same call differently while the record is the only trace of what was decided.
+- **Required Action:** The maintainer records the per-call operator resolution step in
+  `db_10_audit_store.md`, which owns the runbook; this entry is removed once the step is written. The
+  step depends on the evidence rule registered as `NC-011`.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-06
+- **Priority:** Medium
+- **Related NC:** NC-011
+- **Resolution Target:** the per-call operator resolution step for a no-auto-retry outcome recorded in `db_10_audit_store.md`
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose

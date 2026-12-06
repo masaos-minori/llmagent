@@ -22,7 +22,7 @@ from shared.write_outcome import (
 def test_constants_match_the_vocabulary() -> None:
     assert OUTCOME_UNKNOWN == "outcome_unknown"
     assert APPLIED_AUDIT_FAILED == "applied_audit_failed"
-    assert CONFIRMED_NOT_APPLIED == "confirmed-not-applied"
+    assert CONFIRMED_NOT_APPLIED == "confirmed_not_applied"
 
 
 def test_confirmed_not_applied_is_a_vocabulary_member_and_is_retryable() -> None:

@@ -17,6 +17,7 @@ import time
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
+from audit_store.client import AuditUnavailableError
 from shared.json_utils import (
     dumps as _json_dumps,
 )
@@ -24,6 +25,7 @@ from shared.tool_executor import ToolExecutor
 from shared.tool_executor_helpers import tool_hash_key
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult
+from shared.write_outcome import CONFIRMED_NOT_APPLIED
 
 from agent.tool_call_identity import (
     _classify_retry_class,
@@ -42,7 +44,12 @@ from agent.tool_policy import (
     classify_operation_type,
 )
 from agent.tool_preparation import PreparedToolCall, prepare_tool_calls
-from agent.tool_result_audit import record_tool_exec, record_transport_failure
+from agent.tool_result_audit import (
+    classify_completion_audit_failure,
+    record_tool_exec,
+    record_tool_intent,
+    record_transport_failure,
+)
 from agent.tool_result_formatter import (
     build_execution_failure_text,
     mask_args,
@@ -69,6 +76,50 @@ logger = logging.getLogger(__name__)
 # Display threshold: results longer than this are shown as line/char counts
 _TOOL_RESULT_MAX_CHARS = 500
 
+# The closed code an intent-phase failure maps to (owner decision of 2026-12-06): no new code
+# is registered in scripts/audit_store/events.py, which is outside the Plan's frozen target
+# table, so the failure maps to `database_unavailable`, an existing ERROR_CODES member. Nothing
+# dispatched, so the outcome is the not-applied one: a call refused before the side effect
+# never applied anything, and it stays retryable because CONFIRMED_NOT_APPLIED is not a
+# NO_AUTO_RETRY_OUTCOMES member. The audit record cannot carry either value when the Writer is
+# the failure, so the code and the outcome are reported in the tool-error row this path builds.
+_INTENT_FAILURE_ERROR_CODE = "database_unavailable"
+_INTENT_FAILURE_OUTCOME = CONFIRMED_NOT_APPLIED
+
+
+def _commit_intent(
+    ctx: AgentContext, pc: PreparedToolCall, state_key: str | None
+) -> None:
+    """Commit the intent event and await the acknowledgment before dispatch (REQ-004, AC-1).
+
+    The append is the acknowledgment: `dispatch_starting` is entered only after it returns.
+    A read-only or preview call creates no intent record (REQ-008, AC-7), so this is a no-op
+    for it and no client call happens.
+
+    A refused append is the typed client failure state, never a silent skip (INV-04), and is
+    reported through the failure state `agent.tool_exceptions` defines for an uncommitted
+    audit-required request (REQ-004): the caller denies the call before the side effect, the
+    row moves to the terminal non-replayable state, and the closed code plus the not-applied
+    outcome are named in the failure so the caller sees the mapping. A timeout before dispatch
+    is the same failure state.
+    """
+    if state_key is None:
+        # No intent record: the gate is the side-effecting path only (REQ-008). A preview call
+        # reaches here with no row, so it produces no client call at all.
+        return None
+    if not _side_effecting(pc.name):
+        # A read-only call is not required to write an intent record (REQ-008, AC-7), so this
+        # gate makes no client call for it; the completion record stays the only one.
+        return None
+    try:
+        record_tool_intent(ctx, pc.name, pc.args, _logical_call_id(pc))
+    except (AuditUnavailableError, TimeoutError) as exc:
+        raise IntentRecordUnavailableError(
+            f"intent event not acknowledged for side-effecting tool {pc.name!r} "
+            f"(error_code={_INTENT_FAILURE_ERROR_CODE}, "
+            f"write_outcome={_INTENT_FAILURE_OUTCOME}): {exc}"
+        ) from exc
+
 
 async def _recorded_call(
     ctx: AgentContext,
@@ -91,8 +142,12 @@ async def _recorded_call(
     Single writer of the agent-side tool_call_state rows (mcpdl001 REQ-003):
     keyed on the logical call id, the row walks the intent vocabulary
     pending → dispatch_starting → dispatched → response_received →
-    completed/failed. A post-send failure (result dispatch_stage "sent")
-    leaves the row at a dispatch-stage state for classify_stale_pending —
+    completed/failed. The intent event is committed between `pending` and
+    `dispatch_starting` (REQ-004, AC-1): nothing is dispatched until the append
+    is acknowledged, so a refused intent lands in the failure conversion below
+    without reaching the executor, and the row moves to the terminal
+    non-replayable `failed` state. A post-send failure (result dispatch_stage
+    "sent") leaves the row at a dispatch-stage state for classify_stale_pending —
     never finalized here, never replayed (AC-6); a propagating BaseException
     leaves the row wherever dispatch stopped.
     """
@@ -100,6 +155,7 @@ async def _recorded_call(
     try:
         state_key = _record_pending_state(ctx, pc)
         dispatched.add(pc.call_id)
+        _commit_intent(ctx, pc, state_key)
         _finalize_state(ctx, state_key, "dispatch_starting", pc.name)
         _finalize_state(ctx, state_key, "dispatched", pc.name)
         result = await execute_one_tool_call(ctx, pc, guard, state_key=state_key)
@@ -343,12 +399,21 @@ async def execute_one_tool_call(
 
     result = await _execute_prepared_call(ctx, tools, pc)
     text, is_error = result.output, result.is_error
-    record_tool_exec(ctx, name, args, result, _logical_call_id(pc))
-    if state_key is not None:
-        if result.dispatch_stage == "response":
-            _finalize_state(ctx, state_key, "response_received", name)
-        if not (result.dispatch_stage == "sent" and is_error):
-            _finalize_state(ctx, state_key, "failed" if is_error else "completed", name)
+    # `response_received` is entered before the completion record so that a completion-commit
+    # failure is classified by the state the call reached (REQ-005): response_received yields the
+    # applied-with-failed-audit outcome, a dispatch-stage state the unknown one. The refusal still
+    # fails closed, and the classified outcome is what keeps the call out of automatic retry (AC-4).
+    if state_key is not None and result.dispatch_stage == "response":
+        _finalize_state(ctx, state_key, "response_received", name)
+    try:
+        record_tool_exec(ctx, name, args, result, _logical_call_id(pc))
+    except AuditUnavailableError:
+        guard.record_no_auto_retry(
+            name, args, classify_completion_audit_failure(result.dispatch_stage)
+        )
+        raise
+    if state_key is not None and not (result.dispatch_stage == "sent" and is_error):
+        _finalize_state(ctx, state_key, "failed" if is_error else "completed", name)
 
     await _record_transport_failure(ctx, name, result, _logical_call_id(pc))
     guard.observe_availability(result)

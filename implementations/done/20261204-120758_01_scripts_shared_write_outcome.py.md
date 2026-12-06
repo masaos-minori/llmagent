@@ -13,11 +13,14 @@ Phase 1 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 - UNK-02 closed on 2026-12-04: no new write outcome is approved, so `NO_AUTO_RETRY_OUTCOMES` membership stays `{outcome_unknown, applied_audit_failed}`.
 - The persisted databases hold no value equal to the hyphenated outcome today, so a value-only rename needs no data migration.
 - Baseline (2026-12-04): `WriteOutcome` lines 21-23 has three members; `NO_AUTO_RETRY_OUTCOMES` lines 33-35 has two and no `scripts/` consumer; `build_write_audit_fields()` line 40 has no `operation_id`.
+- Correction (re-measured 2026-12-06, HEAD `7df285b9c3aa`): the frozen baseline's "no `scripts/` consumer" is stale. `scripts/agent/tool_loop_guard.py` imports the set at line 26 and decides on it at line 330 (`record_no_auto_retry()`), so the membership is already read by a `scripts/` consumer. The rename does not change the membership, so that consumer is not affected by this row.
 - `SHARED-009`: the Writer and `audit.sqlite` are not implemented, so the field builder's consumer side is asserted against the stand-in client from Plan `auditsql003`.
+- Correction (2026-12-06): `build_write_audit_fields()` has no production consumer; `tests/shared/test_write_outcome.py` is the only caller (lines 18, 39, 52, 56, 61, 71). Its keys are absorbed into contract fields by the normalization map (`op` → `tool_name`, `call` → `operation_id`), and only `phase` is an allow-listed details key, so the field builder cannot be passed to `details_json` as-is. Row 01 leaves the builder unchanged, so this is recorded as a finding, not a change to this row.
+- Correction (2026-12-06): the no-data-migration claim is confirmed by inspection — `/opt/llm/audit.sqlite` exists but has no tables. The doc sites the rename reaches are `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` line 127 (the Plan's UNK-01 entry cites line 118, stale) and `docs/22_mcp/mcp_04_05_git.md` lines 127 and 131, both Phase 7 rows; no other `scripts/` or `tests/` literal holds the hyphenated value.
 
 ## Design decisions
 
-- The definition is the single authority read through constants by nine importers; consumers read the vocabulary here, so only the value and the literal change.
+- The definition is the single authority read through constants by 21 direct importers (re-measured 2026-12-06; the Plan's Affected areas row says nine, which is stale); consumers read the vocabulary here, so only the value and the literal change.
 
 ## Alternatives considered
 
@@ -43,7 +46,7 @@ Consumers that read the value through the constants are named by the plan's impa
 
 ## Compatibility considerations
 
-Nine direct importers across `shared`, `agent`-adjacent, and four server packages read the vocabulary through this definition; the spelling change is observable to each.
+Twenty-one direct importers (re-measured 2026-12-06) across `shared`, `agent`, and four server packages read the vocabulary through this definition; the spelling change is observable to each.
 
 ## Security considerations
 
@@ -71,9 +74,9 @@ The consumer-side rename at the doc and test sites, which the Phase 7 rows handl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Update the tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-114941 | 20261206-122204 | value and literal renamed to confirmed_not_applied |
+| 2 | Update the tests per Validation plan (companion) | Completed | 20261206-122204 | 20261206-122236 | pinned literal assertion updated; 7 tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-122204 | 20261206-122204 | unit A gate run: ruff/mypy/importlint pass, diff-cover 90% pass; pre-existing full-suite failure tests/docs/test_command_docs_sync.py::test_memory_commands_in_registry present at HEAD 7df285b9c3aa (confirmed on a clean tree), bandit medium findings pre-existing in scripts/db/episodic_retention.py |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

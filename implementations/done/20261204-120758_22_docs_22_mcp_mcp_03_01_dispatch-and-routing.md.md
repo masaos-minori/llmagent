@@ -10,6 +10,9 @@ Phase 7 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 ## Assumptions
 
 - `docs/00_index.md` MCP server implementation task-scope row names this doc.
+- Correction (verified 2026-12-06): the doc's dispatch flow diagram is the server-side path and does not name the Agent-side state-row order, so the gate is recorded as a bullet in `Dispatch Gate Behavior` with the row states reached by link to `db_09`, which owns them.
+- Correction (verified 2026-12-06): the intent-failure code the implementation emits is `database_unavailable` (`_INTENT_FAILURE_ERROR_CODE` in `scripts/agent/tool_runner.py`), a member of `ERROR_CODES`. The name `audit_intent_persist_failed` in the Plan's Phase 3 wording is not a registry member and is not emitted anywhere in `scripts/`, so the doc records `database_unavailable`; the outcome named with it is `confirmed_not_applied`.
+- Correction (verified 2026-12-06): the refused dispatch moves the row to the terminal non-replayable state `failed` (`scripts/agent/workflow/models.py` comment), which is what the recorded decision keeps unchanged. The gate itself does not write `reconciliation_required`; that value is reported as `dedup_state` through the existing refusal, which is row 11's behavior.
 
 ## Design decisions
 
@@ -64,9 +67,9 @@ The implementation detail in `scripts/agent/tool_runner.py`, which is a plan row
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Update the documentation text per Procedure | Pending | — | — | |
-| 3 | Run the docs gate (`uv run python tools/run_validation_gates.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-181408 | 20261206-181408 | Documentation-only cycle. Changed file: docs/22_mcp/mcp_03_01_dispatch-and-routing.md. Gate recorded as a bullet in Dispatch Gate Behavior, outcome-based routing as a bullet in Idempotency and retry. |
+| 2 | Update the documentation text per Procedure | Completed | 20261206-181408 | 20261206-181408 | Routing order stated in routing terms with the row states reached by link to db_09 and the vocabulary by link to mcp_02_03; the intent-failure code recorded as database_unavailable per current source. |
+| 3 | Run the docs gate (`uv run python tools/run_validation_gates.py`) | Completed | 20261206-181408 | 20261206-181408 | Docs gates pass; tests/docs/test_db_ownership_boundaries.py 6/6 pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

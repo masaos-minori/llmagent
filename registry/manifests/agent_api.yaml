@@ -2235,6 +2235,17 @@ entries:
   summary: Prepare a batch of raw tool calls, in order.
 - file: scripts/agent/tool_result_audit.py
   kind: function
+  name: record_tool_intent
+  signature: def record_tool_intent(ctx, name, args, call_id) -> None
+  summary: Append the intent record for one call through the client.
+- file: scripts/agent/tool_result_audit.py
+  kind: function
+  name: classify_completion_audit_failure
+  signature: def classify_completion_audit_failure(dispatch_stage) -> WriteOutcome
+  summary: Classify a completion-commit failure by the state reached, not by exception
+    type.
+- file: scripts/agent/tool_result_audit.py
+  kind: function
   name: record_tool_exec
   signature: def record_tool_exec(ctx, name, args, result, call_id) -> None
   summary: Write the tool_exec audit line for one executed call.

@@ -2960,6 +2960,209 @@ class TestFailClosedRecording:
         assert "write_file" in results[0][3]
 
 
+class TestIntentGateBeforeDispatch:
+    """auditsql004 REQ-004/REQ-005 (AC-1, AC-2, AC-7): the intent record is committed and
+    acknowledged before the call enters `dispatch_starting`, so a refused intent reaches the
+    failure conversion without touching the executor, and the preview path makes no client call.
+
+    Asserted against the shared stand-in client (`tests/conftest.py` is the seam); the closed
+    code for the intent failure is `database_unavailable` and the outcome is
+    `confirmed_not_applied`, per the owner decisions recorded in the implementation procedure.
+    """
+
+    @pytest.mark.asyncio
+    async def test_intent_is_acknowledged_before_dispatch(self) -> None:
+        """AC-1: the executor is reached only after the intent append returned."""
+        events: list[str] = []
+        recorder = FakeRecorder(events=events)
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+        stamped = ToolCallResult(
+            output="result",
+            is_error=False,
+            request_id="req-1",
+            server_key="",
+            source="agent",
+            dispatch_stage="response",
+        )
+
+        def _exec(*_a: Any, **_k: Any) -> ToolCallResult:
+            events.append(f"execute:acknowledged={len(fixture.events)}")
+            return stamped
+
+        ctx.services_required.tools.execute = AsyncMock(side_effect=_exec)
+        await _execute_with_dag(
+            ctx,
+            [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+            guard=ToolLoopGuard(ctx),
+            collected={},
+        )
+
+        assert events == [
+            "record",
+            "finalize:dispatch_starting",
+            "finalize:dispatched",
+            "execute:acknowledged=1",
+            "finalize:response_received",
+            "finalize:completed",
+        ]
+        assert [e.outcome for e in fixture.events if e.event_type == "tool_exec"] == [
+            "allowed",
+            "ok",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_intent_failure_denies_before_transport(self) -> None:
+        """AC-2: a refused intent is a denial, not a silent skip — the failure row names the
+        closed code and the not-applied outcome, and the row ends terminal, never pending."""
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+        fixture.writer.set_append_error(
+            AuditUnavailableError("audit Writer is unavailable")
+        )
+        collected: dict[str, Any] = {}
+        # The round-level record is audit-required too, so the refusal propagates out of the round;
+        # the per-call row it left in *collected* is the denial this test reads.
+        with pytest.raises(AuditUnavailableError):
+            await _execute_with_dag(
+                ctx,
+                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+                guard=ToolLoopGuard(ctx),
+                collected=collected,
+            )
+
+        row = collected["cw"]
+        assert row[4] is True
+        ctx.services_required.tools.execute.assert_not_called()
+        assert "database_unavailable" in row[3]
+        assert "confirmed_not_applied" in row[3]
+        assert [f[5] for f in recorder.finalizes()] == ["failed"]
+        assert [e for e in fixture.events if e.event_type == "tool_exec"] == []
+
+    @pytest.mark.asyncio
+    async def test_timeout_before_dispatch_is_the_same_failure_state(self) -> None:
+        """AC-2: a timeout before dispatch maps to the same code and outcome as a refused append."""
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+        fixture.writer.set_append_error(TimeoutError("timed out before dispatch"))
+        collected: dict[str, Any] = {}
+        with pytest.raises(TimeoutError):
+            await _execute_with_dag(
+                ctx,
+                [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+                guard=ToolLoopGuard(ctx),
+                collected=collected,
+            )
+
+        row = collected["cw"]
+        assert row[4] is True
+        ctx.services_required.tools.execute.assert_not_called()
+        assert "database_unavailable" in row[3]
+        assert "confirmed_not_applied" in row[3]
+        assert [f[5] for f in recorder.finalizes()] == ["failed"]
+
+    @pytest.mark.asyncio
+    async def test_read_only_call_writes_no_intent_record(self) -> None:
+        """AC-7: the gate is the side-effecting path only; a read-only call keeps its single
+        completion record and no client call at the gate."""
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+
+        await _execute_with_dag(
+            ctx,
+            [_pc("read_text_file", {"path": "/tmp/a"}, call_id="cr")],
+            guard=ToolLoopGuard(ctx),
+            collected={},
+        )
+
+        assert [e.outcome for e in fixture.events if e.event_type == "tool_exec"] == [
+            "ok"
+        ]
+        assert [f[5] for f in recorder.finalizes()][-1] == "completed"
+
+    @pytest.mark.asyncio
+    async def test_preview_call_makes_no_client_call_at_the_gate(self) -> None:
+        """AC-7: a preview call writes no intent record and no state row."""
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+
+        await _execute_with_dag(
+            ctx,
+            [
+                _pc(
+                    "write_file",
+                    {"path": "/tmp/w"},
+                    call_id="cw",
+                    execution_mode="preview",
+                )
+            ],
+            guard=ToolLoopGuard(ctx),
+            collected={},
+        )
+
+        assert recorder.records() == []
+        assert recorder.finalizes() == []
+        assert [e.outcome for e in fixture.events if e.event_type == "tool_exec"] == [
+            "ok"
+        ]
+
+    @pytest.mark.asyncio
+    async def test_completion_failure_after_response_is_applied_audit_failed(
+        self,
+    ) -> None:
+        """AC-4 (REQ-005): a completion commit that fails after `response_received` is classified
+        by the state reached, not by the exception type."""
+        recorder = FakeRecorder()
+        ctx = _state_ctx(recorder)
+        fixture = attach_audit(ctx)
+        guard = ToolLoopGuard(ctx)
+        real_append = fixture.client.append
+
+        def fault_append(event: Any) -> str:
+            """Acknowledge the intent and fault only the completion append (AC-4)."""
+            if event.outcome == "ok":
+                raise AuditUnavailableError("audit Writer is unavailable")
+            return real_append(event)
+
+        ctx.services_required.tools.execute = AsyncMock(
+            return_value=ToolCallResult(
+                output="result",
+                is_error=False,
+                request_id="req-1",
+                server_key="",
+                source="agent",
+                dispatch_stage="response",
+            )
+        )
+        collected: dict[str, Any] = {}
+        with patch.object(fixture.client, "append", side_effect=fault_append):
+            with pytest.raises(AuditUnavailableError):
+                await _execute_with_dag(
+                    ctx,
+                    [_pc("write_file", {"path": "/tmp/w"}, call_id="cw")],
+                    guard=guard,
+                    collected=collected,
+                )
+
+        assert (
+            tool_hash_key("write_file", {"path": "/tmp/w"}) in guard._no_auto_retry_keys
+        )
+        assert [f[5] for f in recorder.finalizes()] == [
+            "dispatch_starting",
+            "dispatched",
+            "response_received",
+            "failed",
+        ]
+        # Only the intent record reached the sink: the completion record is the one the fault refused.
+        assert [e.outcome for e in fixture.events if e.event_type == "tool_exec"] == [
+            "allowed"
+        ]
+
+
 class TestGrantEnforcementAtExecution:
     """mcpdl001 REQ-006/AC-4: a non-READ call without its ApprovalGrant never
     reaches an executor, gatewayed or bypassed."""

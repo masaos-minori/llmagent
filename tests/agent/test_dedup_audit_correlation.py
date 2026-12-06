@@ -12,6 +12,7 @@ import dataclasses
 import hashlib
 import json
 import sqlite3
+import time
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -20,10 +21,17 @@ import pytest
 from agent.config_builders import build_agent_config
 from agent.config_dataclasses import AgentConfig
 from agent.diagnostic_store import DiagnosticStore
+from agent.shared.models import ApprovalGrant
+from agent.tool_enums import ApprovalDecisionType
 from agent.tool_loop_guard import ToolLoopGuard
-from agent.tool_preparation import PreparedToolCall
+from agent.tool_preparation import (
+    PreparedToolCall,
+    _canonical_args_hash,
+)
+from agent.tool_result_audit import record_tool_intent
 from agent.tool_runner import execute_one_tool_call
 from mcp_servers.models import CallToolResponse
+from shared.json_utils import dumps as _json_dumps
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import McpServerHealthRegistry
 from shared.runtime_tool import build_runtime_tool
@@ -148,7 +156,31 @@ def _registry() -> RuntimeToolRegistry:
     )
 
 
-def _make_ctx(handler) -> tuple[Any, ToolExecutor, _FakeSQLiteHelper]:
+def _write_registry() -> RuntimeToolRegistry:
+    """The same server with one write tool, so the intent gate applies (REQ-008)."""
+    tool = build_runtime_tool(
+        name="write_file",
+        server_key=_SERVER_KEY,
+        is_write=True,
+        requires_serial=True,
+        resource_scope_kind="filesystem",
+        resource_scope_keys={"path": "path"},
+        agent_safety_tier="WRITE_SAFE",
+        side_effect_class="local_write",
+        retry_policy="same_logical_call_only",
+        reconciliation_policy="local_state",
+        idempotency_required=True,
+        preview_capability="dry_run",
+        policy_version="v2",
+    )
+    return RuntimeToolRegistry(
+        tools={"write_file": tool}, allowed_servers=frozenset({_SERVER_KEY})
+    )
+
+
+def _make_ctx(
+    handler, registry: RuntimeToolRegistry | None = None
+) -> tuple[Any, ToolExecutor, _FakeSQLiteHelper]:
     # The bridge writes diagnostics off the event loop, so the connection is
     # touched from another thread.
     conn = sqlite3.connect(":memory:", check_same_thread=False)
@@ -161,7 +193,8 @@ def _make_ctx(handler) -> tuple[Any, ToolExecutor, _FakeSQLiteHelper]:
         server_configs={_SERVER_KEY: _http_cfg()},
         health_registry=McpServerHealthRegistry(),
     )
-    ex.set_runtime_registry(_registry())
+    resolved_registry = registry or _registry()
+    ex.set_runtime_registry(resolved_registry)
 
     ctx = MagicMock()
     ctx.cfg = _cfg()
@@ -171,7 +204,7 @@ def _make_ctx(handler) -> tuple[Any, ToolExecutor, _FakeSQLiteHelper]:
     ctx.session.session_id = _SESSION_ID
     ctx.audit = attach_audit(ctx)
     ctx.services_required.gateway = None
-    ctx.services_required.runtime_tools = _registry()
+    ctx.services_required.runtime_tools = resolved_registry
     ctx.services_required.tools = ex
     ctx.diagnostics = DiagnosticStore(
         diagnostics_cfg=_diagnostics_cfg(), db_config=MIN_DB_CONFIG
@@ -199,25 +232,38 @@ def _diagnostics_cfg():
     return DiagnosticsConfig()
 
 
-def _pc(call_id: str) -> PreparedToolCall:
+def _pc(
+    call_id: str, name: str = "read_text_file", *, grant: bool = False
+) -> PreparedToolCall:
     args = {"path": "/tmp/f"}
+    args_hash = _canonical_args_hash(args)
     context = ToolExecutionContext(
         call_id=call_id,
-        tool="read_text_file",
-        args_hash="",
+        tool=name,
+        args_hash=args_hash,
         operation="call_tool",
         execution_mode="applied",
     )
     return PreparedToolCall(
         call_id=call_id,
-        name="read_text_file",
+        name=name,
         args=args,
         spec=ToolSpec(
-            call_id=call_id, name="read_text_file", args=args, is_write=False
+            call_id=call_id, name=name, args=args, is_write=name == "write_file"
         ),
-        original_call={"id": call_id, "name": "read_text_file", "arguments": args},
+        original_call={"id": call_id, "name": name, "arguments": args},
         context=context,
-        grant=None,
+        grant=(
+            ApprovalGrant(
+                tool=name,
+                args_hash=args_hash,
+                mode=ApprovalDecisionType.APPROVED.value,
+                issued_at=time.time(),
+                expires_at=time.time() + 300.0,
+            )
+            if grant
+            else None
+        ),
     )
 
 
@@ -288,3 +334,58 @@ class TestDedupAuditCorrelation:
         # No response was received for this call, so the request id is empty
         # on both sides; the join keys are the ids derived from context.
         assert rec["request_id"] == "" == audit_b["request_id"]
+
+
+class TestIntentCompletionJoin:
+    """auditsql004 REQ-006, AC-5: the intent record and the completion record of one operation
+    join on the logical call id, with `args_hash` as the integrity check.
+
+    `phase` is an `mcp_tool_exec` key of the details allow-list, not a `tool_exec` one, so the two
+    phases of one operation are told apart by `outcome` and joined through the existing
+    `idempotency_key` carrier, the logical call id (owner decision of 2026-12-06).
+    """
+
+    @pytest.mark.asyncio
+    async def test_intent_and_completion_records_join_on_one_operation(self) -> None:
+        ctx, _, _ = _make_ctx(
+            lambda request: httpx.Response(
+                200,
+                json=CallToolResponse(
+                    result="written", is_error=False, execution_mode="applied"
+                ).model_dump(),
+                headers={"x-request-id": _REQUEST_ID},
+            ),
+            registry=_write_registry(),
+        )
+        guard = ToolLoopGuard(ctx)
+        args = {"path": "/tmp/f"}
+
+        record_tool_intent(ctx, "write_file", args, _CALL_ID_A)
+        await execute_one_tool_call(
+            ctx, _pc(_CALL_ID_A, name="write_file", grant=True), guard=guard
+        )
+
+        intent = dataclasses.asdict(ctx.audit.events[0])
+        completion = dataclasses.asdict(ctx.audit.events[1])
+
+        key_hash = hashlib.sha256(_CALL_ID_A.encode("utf-8")).hexdigest()
+        args_hash = hashlib.sha256(_json_dumps(args).encode("utf-8")).hexdigest()
+        assert intent["outcome"] == "allowed"
+        assert completion["outcome"] == "ok"
+        # The join key is the contract field the audit `call` value carries: the hash of the logical
+        # call id, identical on both records of the operation.
+        assert (
+            intent["idempotency_key_hash"]
+            == completion["idempotency_key_hash"]
+            == key_hash
+        )
+        assert intent["args_hash"] == completion["args_hash"] == args_hash
+        # No new column and no store merge: the join reads the existing fields only.
+        assert (
+            intent["details_json"]["operation_type"]
+            == completion["details_json"]["operation_type"]
+        )
+        assert intent["session_id"] == completion["session_id"] == str(_SESSION_ID)
+        assert intent["turn_id"] == completion["turn_id"] == _TURN_ID
+        assert intent["task_id"] == completion["task_id"] == _TASK_ID
+        assert "phase" not in intent["details_json"]

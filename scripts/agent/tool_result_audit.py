@@ -5,6 +5,12 @@ transport_failure diagnostic record, live here so the runner keeps only the call
 The bridge has no record shape of its own: it passes the dispatcher dedup state, the
 classified write outcome, and the logical call id to the single Agent builder in
 `agent.tool_audit`, which appends through the client.
+
+The intent record of one operation and its completion record share the logical call id and
+`args_hash` (REQ-006). The two phases are told apart by `outcome`: `allowed` for the intent
+record, `ok` for the completion record, the convention the File delete reference
+implementation uses. `phase` is not carried here: it is an `mcp_tool_exec` key of the details
+allow-list, not a `tool_exec` one (owner decision of 2026-12-06).
 """
 
 from __future__ import annotations
@@ -12,12 +18,76 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
+from shared.execution_snapshot import build_execution_snapshot, snapshot_json
 from shared.transport_dto import ToolCallResult
+from shared.write_outcome import (
+    APPLIED_AUDIT_FAILED,
+    OUTCOME_UNKNOWN,
+    WriteOutcome,
+)
 
-from agent.tool_audit import audit_tool_exec
+from agent.tool_audit import (
+    append_event,
+    audit_tool_exec,
+    build_event,
+    preview_fields,
+)
+from agent.tool_policy import classify_operation_type
+from agent.tool_result_formatter import mask_args
 
 if TYPE_CHECKING:
     from agent.context import AgentContext
+
+
+def record_tool_intent(
+    ctx: AgentContext,
+    name: str,
+    args: dict,
+    call_id: str,
+) -> None:
+    """Append the intent record for one call through the client.
+
+    REQ-004, REQ-006: the event is built through the single Agent builder, as every Agent record
+    is: the bridge supplies the event's detail values, not a shape of its own. `outcome` is
+    `allowed`, the state the operation was approved into, the convention the File delete reference
+    implementation uses, so the intent record and the completion record of one operation join
+    on the logical call id and `args_hash` without a `phase` key, which `tool_exec` does not
+    allow.
+
+    The append is the acknowledgment: the caller must not enter `dispatch_starting` before it
+    returns. A refused append is the typed client failure state, never a silent skip (INV-04),
+    and the caller reads it as a denial.
+    """
+    op_type = classify_operation_type(name, ctx.services_required.runtime_tools)
+    masked = mask_args(args, ctx.cfg.tool.masked_fields)
+    append_event(
+        ctx,
+        build_event(
+            ctx,
+            "tool_exec",
+            "allowed",
+            {
+                "operation_type": str(op_type),
+                **preview_fields(masked),
+                "execution_snapshot_json": snapshot_json(build_execution_snapshot()),
+            },
+            tool_name=name,
+            idempotency_key=call_id,
+            args=args,
+        ),
+        mandatory=True,
+    )
+
+
+def classify_completion_audit_failure(dispatch_stage: str) -> WriteOutcome:
+    """Classify a completion-commit failure by the state reached, not by exception type.
+
+    REQ-005: `response_received` means the side effect landed and only its record is missing, so
+    the outcome is the applied-with-failed-audit one. Any dispatch-stage state (`sent`, or nothing
+    sent) leaves the effect unconfirmed, so the outcome is the unknown one. Both are members of
+    `NO_AUTO_RETRY_OUTCOMES`, so the call is never replayed automatically.
+    """
+    return APPLIED_AUDIT_FAILED if dispatch_stage == "response" else OUTCOME_UNKNOWN
 
 
 def record_tool_exec(

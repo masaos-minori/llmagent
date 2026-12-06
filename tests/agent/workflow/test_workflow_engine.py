@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from agent.workflow import tool_call_state_ops
+from agent.workflow import tool_call_state_ops, workflow_engine
 from agent.workflow.idempotency_ops import is_event_processed
 from agent.workflow.models import RetryPolicy, StageDefinition, WorkflowDef
 from agent.workflow.task_ops import (
@@ -33,6 +33,7 @@ from db.create_schema import create_workflow_schema
 from db.helper import SQLiteHelper
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.json_utils import parse_iso_utc
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 
 def _make_cfg(db_path: str) -> DbConfig:
@@ -825,6 +826,37 @@ class TestBuildTurnControlMessage:
             "SELECT state FROM tool_call_state WHERE idempotency_key='kd'"
         ).fetchone()
         assert row["state"] == "outcome_unknown"
+
+    def test_gate_skips_a_row_in_the_shared_no_auto_retry_set(
+        self, store, monkeypatch
+    ) -> None:
+        """REQ-003, AC-4, AC-6: `retry_class` alone cannot authorize a replay.
+
+        The gate filters through `NO_AUTO_RETRY_OUTCOMES` rather than a state name, so a
+        future member is refused without changing this module. The set is patched on the
+        engine module only, which keeps the store gate at its closed membership and observes
+        the engine side. Adding a member is not a vocabulary change: the decision of 2026-12-04
+        (UNK-02, closed) keeps the set at two members.
+        """
+        task = create_task(store._db, "s1", 1, "1.0.0", "wf")
+        self._stale_row(
+            store, task.task_id, "kg", "filesystem__write_file", "retryable"
+        )
+        monkeypatch.setattr(
+            workflow_engine,
+            "NO_AUTO_RETRY_OUTCOMES",
+            set(NO_AUTO_RETRY_OUTCOMES) | {"interrupted"},
+        )
+        engine = WorkflowEngine(_make_wdef(), store)
+        control = engine.build_turn_control_message(task.task_id)
+        assert control is not None
+        # The gate skipped the row: membership, not retry_class, decided it.
+        assert control.directives == []
+        assert (
+            "unreplayable: tool=filesystem__write_file args_hash=hash-1"
+            " state=interrupted" in control.text
+        )
+        assert "replay:" not in control.text
 
     def test_dispatch_starting_stale_row_stays_interrupted_replayable(
         self, store

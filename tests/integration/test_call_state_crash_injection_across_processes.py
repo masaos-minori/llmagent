@@ -9,6 +9,12 @@ service, and the mapping computed from the ledger row must agree — the same as
 source as the matrix test (Decision D3). The handler's execution is counted in an effects
 file, so "no handler runs twice" is a counted fact rather than an assumption. Only
 tmp_path stores and loopback are used, so nothing reaches a path under /opt/llm (AC-006).
+Plan `auditsql004` (REQ-007, REQ-011; AC-6) adds the two Agent-side windows as cross-process
+cases: the row the intent gate commits before dispatch, and the row dispatch reaches before the
+completion commit is written. Each window is asserted from the persisted row a second process
+reads after the writing process is gone, so the distinction comes from disk, not from in-process
+memory.
+
 `tests/integration/test_mcp_transport_crash.py` remains the transport-boundary record and
 is not extended here.
 
@@ -26,10 +32,14 @@ from typing import Any
 
 import pytest
 from agent.mcp_call_recovery import McpCallRecoveryService
+from agent.workflow.models import TOOL_CALL_STATES
+from agent.workflow.state_store import StateStore
 from agent.workflow.tool_call_state_ops import ToolCallState
+from db.config import DbConfig
 from shared.http_transport import ControlClient
 from shared.mcp_call_state_contract import agent_state_for
 from shared.mcp_config import McpServerConfig, TransportType
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from tests.integration.conftest import (
     ControlApiLauncher,
@@ -61,6 +71,15 @@ _EXPIRED_SEED_SEC = 600
 # The child holds at the point the test chose until it is killed; the hold is bounded so
 # an unexpected point cannot outlive the test.
 _HOLD_SEC = 10
+
+# The two Agent-side windows (REQ-007, AC-6) are read from persisted state after the writer is
+# gone, so the row must already be past its timeout when the second process reads it. Fixed epoch
+# rather than wall-clock, as in tests/integration/test_replay_directive_across_restart.py: the
+# child backdates the row, so the stale decision is made by the test and not by insertion timing.
+_WINDOW_TASK = "crash-window-task"
+_BASE_EPOCH = 1_700_000_000.0
+_BACKDATE_SEC = 120.0
+_TIMEOUT_SEC = 60.0
 
 # One child, the call sequence, one line per control point it reaches. The test reads the
 # points in order and kills the child at the point it names. The handler records itself in
@@ -116,6 +135,60 @@ reach("result-recorded")
 reach("response-sent")
 """
 
+# One child per window. It writes the tool-call row through the production writer and dies at the
+# point the test names; the row it leaves on disk is the only thing the second process can see, so
+# the window is identified from persisted state. The points are the boundaries the gate crosses:
+# the row is committed before the intent event is acknowledged, dispatch begins after that
+# acknowledgment, and completion is committed only after the result exists.
+_WINDOW_CHILD_SCRIPT = f"""
+import json, signal, sys
+from db.config import DbConfig
+from agent.workflow.state_store import StateStore
+
+payload = json.loads(sys.argv[1])
+key, stop = sys.argv[2], sys.argv[3]
+cfg = DbConfig(
+    rag_db_path=payload["rag_db_path"],
+    session_db_path=payload["session_db_path"],
+    workflow_db_path=payload["workflow_db_path"],
+)
+HOLD_SEC = {_HOLD_SEC}
+store = StateStore(db_config=cfg)
+
+
+def reach(point):
+    print(point, flush=True)
+    if point == stop:
+        signal.alarm(HOLD_SEC)
+        signal.pause()
+        sys.exit(0)
+
+
+try:
+    store.record_tool_call(
+        payload["task_id"], key, payload["tool"], "retryable", payload["args_hash"]
+    )
+    conn = store.get_connection()
+    conn.execute(
+        "UPDATE tool_call_state SET created_at=? WHERE idempotency_key=?",
+        (payload["base_epoch"] - payload["backdate_sec"], key),
+    )
+    conn.commit()
+    reach("row-committed")
+    # Window A: the committed row, dispatch not begun.
+    reach("before-dispatch")
+    store.finalize_tool_call(key, "dispatch_starting")
+    store.finalize_tool_call(key, "dispatched")
+    reach("dispatched")
+    # Window B: dispatch reached, no completion commit.
+    reach("before-completion")
+    store.finalize_tool_call(key, "response_received")
+    store.finalize_tool_call(key, "completed")
+    reach("completed")
+finally:
+    store.close()
+"""
+
 
 def _effects_path(tmp_path: Path) -> Path:
     path = tmp_path / "effects"
@@ -150,10 +223,13 @@ def _argv(
 
 
 async def _crash_at(
-    crashed_child: CrashedChildRunner, argv: list[str], points: list[str]
+    crashed_child: CrashedChildRunner,
+    argv: list[str],
+    points: list[str],
+    script: str = _CHILD_SCRIPT,
 ) -> None:
     """Run the child to the point it is killed at; the death must be a signal kill."""
-    child = await crashed_child.start(_CHILD_SCRIPT, argv)
+    child = await crashed_child.start(script, argv)
     for point in points:
         await child.wait_for_point(point)
     child.kill()
@@ -241,6 +317,51 @@ def _assert_three_sources(
     assert payload["lease_live"] is _lease_live(row)
 
     assert _recovery(proc).resolve_state(_state_row(key)) == expected
+
+
+def _db_config(tmp_path: Path) -> DbConfig:
+    """The paths the `tmp_sqlite_db` fixture initialized, so both processes open one file.
+
+    The child is a fresh interpreter and rebuilds `DbConfig` from the payload the test passes; the
+    parent's store is opened after the child exits, which is the second process the assertion needs.
+    """
+    return DbConfig(
+        rag_db_path=str(tmp_path / "rag.sqlite"),
+        session_db_path=str(tmp_path / "session.sqlite"),
+        workflow_db_path=str(tmp_path / "workflow.sqlite"),
+    )
+
+
+def _window_payload(tmp_path: Path, key: str) -> str:
+    """argv payload for one window child: the store paths unchanged plus the row to plant."""
+    cfg = _db_config(tmp_path)
+    return json.dumps(
+        {
+            "rag_db_path": cfg.rag_db_path,
+            "session_db_path": cfg.session_db_path,
+            "workflow_db_path": cfg.workflow_db_path,
+            "task_id": _WINDOW_TASK,
+            "tool": _TOOL,
+            "args_hash": _ARGS_HASH,
+            "base_epoch": _BASE_EPOCH,
+            "backdate_sec": _BACKDATE_SEC,
+        }
+    )
+
+
+def _read_tool_call_row(db_path: str, key: str) -> dict[str, Any] | None:
+    """The persisted tool-call row read directly, with nothing carried from the writer's process."""
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rec = conn.execute(
+            "SELECT state, retry_class, args_hash, created_at"
+            " FROM tool_call_state WHERE idempotency_key = ?",
+            (key,),
+        ).fetchone()
+    finally:
+        conn.close()
+    return dict(rec) if rec is not None else None
 
 
 async def test_c01_crash_before_send_records_nothing(
@@ -497,3 +618,75 @@ async def test_c08_a_lost_response_is_resolved_without_re_executing(
 
     # Answering from evidence did not run the handler: the counted runs are still one.
     assert _effects(effects) == ["c1"]
+
+
+async def test_c09_crash_between_the_intent_commit_and_dispatch_stays_replayable(
+    tmp_path: Path, tmp_sqlite_db: str, crashed_child: CrashedChildRunner
+) -> None:
+    """AC-6: the second process reads the never-dispatched window as the replayable one."""
+    key = "c09-intent-window"
+    await _crash_at(
+        crashed_child,
+        [_window_payload(tmp_path, key), key, "before-dispatch"],
+        ["row-committed", "before-dispatch"],
+        script=_WINDOW_CHILD_SCRIPT,
+    )
+
+    # The writing process is gone: what follows is read from the file, not from its memory.
+    row = _read_tool_call_row(tmp_sqlite_db, key)
+    assert row is not None
+    assert row["state"] == "pending"
+    assert row["retry_class"] == "retryable"
+    assert row["args_hash"] == _ARGS_HASH
+    # The persisted stage the writer stopped at is the window: the row exists, dispatch never began.
+    assert row["created_at"] == pytest.approx(_BASE_EPOCH - _BACKDATE_SEC)
+
+    store = StateStore(db_config=_db_config(tmp_path))
+    try:
+        stale = store.classify_stale_pending(_WINDOW_TASK, _TIMEOUT_SEC)
+        assert [r.idempotency_key for r in stale] == [key]
+        assert stale[0].state == "interrupted"
+        # REQ-007: the directive the restarted process builds carries the child's own logical call
+        # id, so replaying this window is the same operation, not a second one.
+        directives = store.reconstruct_replay_directives(_WINDOW_TASK)
+        assert [d.idempotency_key for d in directives] == [key]
+    finally:
+        store.close()
+
+
+async def test_c10_crash_between_dispatch_and_the_completion_commit_is_not_replayable(
+    tmp_path: Path, tmp_sqlite_db: str, crashed_child: CrashedChildRunner
+) -> None:
+    """AC-6: the second process reads the dispatched, uncommitted window as the no-auto-retry one."""
+    key = "c10-dispatch-window"
+    await _crash_at(
+        crashed_child,
+        [_window_payload(tmp_path, key), key, "before-completion"],
+        [
+            "row-committed",
+            "before-dispatch",
+            "dispatched",
+            "before-completion",
+        ],
+        script=_WINDOW_CHILD_SCRIPT,
+    )
+
+    row = _read_tool_call_row(tmp_sqlite_db, key)
+    assert row is not None
+    # The persisted stage the writer stopped at is the window: dispatch happened, completion did not.
+    assert row["state"] == "dispatched"
+    assert row["retry_class"] == "retryable"
+
+    store = StateStore(db_config=_db_config(tmp_path))
+    try:
+        stale = store.classify_stale_pending(_WINDOW_TASK, _TIMEOUT_SEC)
+        assert [r.idempotency_key for r in stale] == [key]
+        # The outcome rule is read from the shared vocabulary: only `outcome_unknown` is a state
+        # member of the no-auto-retry set, so the row lands there rather than on `interrupted`.
+        assert stale[0].state in (NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES)
+        assert stale[0].state == "outcome_unknown"
+        # `retry_class` alone cannot authorize a replay: the row left the replayable states, so the
+        # two windows are distinguished by the stage the writer stopped at.
+        assert store.reconstruct_replay_directives(_WINDOW_TASK) == []
+    finally:
+        store.close()

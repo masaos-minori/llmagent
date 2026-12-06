@@ -1005,9 +1005,10 @@ class TestDurableDedup:
     async def test_attempt_cap_outcome_unknown_matrix(
         self, tmp_path: Any, monkeypatch: Any
     ) -> None:
-        """attempt_number >= max_attempts -> outcome_unknown: non-retryable
-        refuses, retryable dispatches degraded with the audited store_error
-        marker (REQ-003)."""
+        """attempt_number >= max_attempts -> outcome_unknown, a member of
+        `NO_AUTO_RETRY_OUTCOMES`: refused for both retry classes and routed to
+        reconciliation, never replayed; the handler never runs and the stored row
+        is not mutated (REQ-003, AC-4, AC-3)."""
         import time
 
         import mcp_servers.dispatch as dispatch_mod
@@ -1041,10 +1042,11 @@ class TestDurableDedup:
             )
             assert r.is_error
             assert r.error_type == "dedup_unreplayable"
-            assert r.dedup_state == "outcome_unknown"
+            assert r.dedup_state == "reconciliation_required"
             assert len(calls) == 0
 
-            # Retryable classification: audited degraded dispatch, no ownership.
+            # Retryable class: the outcome rule still refuses and routes to
+            # reconciliation, so `retry_class` alone cannot authorize a replay.
             dispatch_mod._tool_retry_policies = {self.TOOL: "same_logical_call_only"}
             _duplicate_cache.clear()
             calls2: list[int] = []
@@ -1054,13 +1056,14 @@ class TestDurableDedup:
                 {"p": "a"},
                 context=_ctx("k1"),
             )
-            assert not r2.is_error
-            assert r2.dedup_state == "store_error"
-            assert len(calls2) == 1
+            assert r2.is_error
+            assert r2.error_type == "dedup_unreplayable"
+            assert r2.dedup_state == "reconciliation_required"
+            assert len(calls2) == 0
             row = store.get_execution("k1")
             assert (
                 row is not None and row.status == "pending"
-            )  # degraded path owns nothing
+            )  # the routing mutates nothing (AC-3)
             assert row.attempt_number == 1
         finally:
             store.close()

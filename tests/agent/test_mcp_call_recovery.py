@@ -30,6 +30,8 @@ from db.create_schema import create_workflow_schema
 from shared.mcp_call_state_contract import resolve_control_token
 from shared.mcp_config import McpServerConfig, TransportType
 
+from tests.conftest import build_audit_fixture
+
 _BASE = "http://control.test"
 _PREFIX = "/v1/call_state/"
 _TOOL_TOKEN = "dummy-tool-token"
@@ -417,6 +419,55 @@ class TestDegradation:
                 service.resolve(_row(env, key))
         assert _CONTROL_TOKEN not in caplog.text
         assert key not in caplog.text  # the call id is logged as a prefix only
+
+
+class TestOperationIdAndOutcomeRule:
+    """auditsql004 REQ-003, REQ-007, AC-4, AC-6: recovery keys on the operation the intent record
+    carries, and a no-auto-retry outcome is never routed to replay.
+
+    Assertions run against the stand-in client (`SHARED-009`), since the audit read interface
+    (`NC-004`) is still open. Recovery records nothing and decides no replay, so the intent record
+    stays the operation's only record and the outcome rule is enforced at the caller's gate.
+    """
+
+    def test_recovery_reads_the_operation_id_the_intent_carries(self, env: Env) -> None:
+        key = "call-reuse"
+        plane = FakeControlPlane({key: _payload(key)})
+        _seed_row(env, key)
+        fixture = build_audit_fixture()
+        service = _service(plane)
+        with respx.mock:
+            route = respx.get(url__regex=_PREFIX + ".*").mock(side_effect=plane.handle)
+            for _ in range(2):
+                service.resolve(_row(env, key))
+
+        # The row key is the logical call id the intent record carries as `idempotency_key_hash`,
+        # so a second recovery reads the operation that already exists instead of opening a new one.
+        paths = [call.request.url.path for call in route.calls]
+        assert paths == [_PREFIX + key, _PREFIX + key]
+        assert fixture.events == []  # no append: no second intent for one operation
+        assert plane.tool_calls == 0
+
+    def test_no_auto_retry_outcome_produces_no_replay_directive(self, env: Env) -> None:
+        key = "call-unknown-outcome"
+        plane = FakeControlPlane({})
+        _seed_row(env, key)
+        service = _service(plane)
+        with respx.mock:
+            _control_route(plane)
+            classified = tool_call_state_ops.classify_stale_pending(
+                env.store._db, env.task_id, _TIMEOUT_SEC, resolver=service
+            )
+
+        assert plane.control_calls == 1  # the row was read before the decision was made
+        assert [c.state for c in classified] == ["outcome_unknown"]
+        # The seeded row is `retry_class='retryable'`, so only the outcome rule can refuse it.
+        assert (
+            tool_call_state_ops.reconstruct_replay_directives(
+                env.store._db, env.task_id
+            )
+            == []
+        )
 
 
 class TestScenarios:

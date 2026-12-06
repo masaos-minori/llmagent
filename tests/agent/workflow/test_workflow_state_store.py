@@ -20,7 +20,7 @@ from agent.workflow import tool_call_state_ops
 from agent.workflow.artifact_ops import record_artifact
 from agent.workflow.attempt_ops import finish_attempt
 from agent.workflow.idempotency_ops import begin_stage_if_new, is_event_processed
-from agent.workflow.models import ArtifactRef, AttemptRecord
+from agent.workflow.models import TOOL_CALL_STATES, ArtifactRef, AttemptRecord
 from agent.workflow.task_ops import (
     create_task,
     get_task_by_id,
@@ -28,6 +28,7 @@ from agent.workflow.task_ops import (
 )
 from db.config import DbConfig
 from db.create_schema import create_workflow_schema
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 pytestmark = pytest.mark.contract
 
@@ -1254,3 +1255,91 @@ class TestToolCallStateOps:
         )
         assert [r.idempotency_key for r in rows] == ["r1"]
         assert rows[0].args_hash == _canonical_args_hash(args)
+
+    def test_refused_dispatch_ends_at_the_existing_terminal_state(self, store) -> None:
+        """Plan `auditsql004` (UNK-03, closed 2026-12-04): a dispatch refused after the
+        intent commit ends at the existing terminal state `failed`. No member is added to
+        the state vocabulary, and the row is never a replay directive."""
+        task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
+        args = {"expression": "1+1"}
+        store.record_tool_call(
+            task.task_id,
+            "refused",
+            "calculator__calculate",
+            "retryable",
+            _canonical_args_hash(args),
+        )
+        store.finalize_tool_call("refused", "failed")
+        row = tool_call_state_ops.get_tool_call_state(store._db, "refused")
+        assert row is not None and row.state == "failed"
+        # No new member: the refusal state is a vocabulary member, not an extension.
+        assert row.state in TOOL_CALL_STATES
+        assert (
+            tool_call_state_ops.reconstruct_replay_directives(store._db, task.task_id)
+            == []
+        )
+
+    def test_crash_windows_stay_distinct_through_the_directive_path(
+        self, store
+    ) -> None:
+        """Plan `auditsql004` REQ-007, AC-6: the intent-then-crash window (never
+        dispatched) stays replayable, and the post-dispatch window lands on the
+        no-auto-retry outcome and produces no directive."""
+        representable = sorted(NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES)
+        task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
+        args = {"path": "/a"}
+        store.record_tool_call(
+            task.task_id,
+            "before-dispatch",
+            "filesystem__write_file",
+            "retryable",
+            _canonical_args_hash(args),
+        )
+        store.record_tool_call(
+            task.task_id,
+            "after-dispatch",
+            "filesystem__write_file",
+            "retryable",
+            _canonical_args_hash(args),
+        )
+        store.finalize_tool_call("after-dispatch", "dispatched")
+        store._db.execute(
+            "UPDATE tool_call_state SET created_at=?", (time.time() - 120,)
+        )
+        store._db.commit()
+        states = {
+            c.idempotency_key: c.state
+            for c in store.classify_stale_pending(task.task_id, 60.0)
+        }
+        assert states == {
+            "before-dispatch": "interrupted",
+            "after-dispatch": representable[0],
+        }
+        directives = tool_call_state_ops.reconstruct_replay_directives(
+            store._db, task.task_id
+        )
+        assert [d.idempotency_key for d in directives] == ["before-dispatch"]
+        assert all(d.state not in NO_AUTO_RETRY_OUTCOMES for d in directives)
+
+    def test_no_auto_retry_gate_is_read_from_the_shared_constant(self, store) -> None:
+        """Plan `auditsql004` REQ-004: the no-auto-retry skip is enforced through the
+        shared constant, not a restated literal. Only the member this vocabulary can
+        store is enforceable here; `applied_audit_failed` has no state representation
+        and stays gated on `NC-004` (open, owned by Plan `auditsql005`)."""
+        representable = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
+        assert tool_call_state_ops._NO_AUTO_RETRY_STATES == representable
+        task = create_task(store._db, "sess1", 1, "1.0.0", "wf-test")
+        state = sorted(representable)[0]
+        store.record_tool_call(
+            task.task_id,
+            "gated",
+            "filesystem__write_file",
+            "retryable",
+            _canonical_args_hash({"path": "/a"}),
+        )
+        store.finalize_tool_call("gated", state)
+        assert tool_call_state_ops._is_no_auto_retry(state)
+        assert (
+            tool_call_state_ops.reconstruct_replay_directives(store._db, task.task_id)
+            == []
+        )

@@ -53,6 +53,12 @@ The SQLite-store inventory and its per-store attributes are maintained by
 - The agent's view of the same call lives in `workflow.sqlite`, so one call can be matched
   across the two stores: the `idempotency_key` column holds the same logical call id the
   transport carries.
+- `tool_call_state` is execution state, not audit evidence: its rows decide replay and
+  reconciliation for a live call, while what happened to the call is recorded as an audit event
+  under the event contract that [db_10](db_10_audit_store.md) owns. The two are correlated by the
+  logical call id plus `args_hash`; `call` is `operation_id` in the contract
+  (`scripts/audit_store/events.py`). The cross-layer reading procedure that joins them is owned by
+  [mcp_06_06](../22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md).
 - Contract details are owned by the `scripts/shared/mcp_dedup*.py` module family;
   `shared.mcp_dedup` is the public facade. The family splits by responsibility: lifecycle and
   identity (`mcp_dedup.py`), config loading (`mcp_dedup_config.py`), canonical DDL and state

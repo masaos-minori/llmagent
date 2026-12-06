@@ -56,6 +56,18 @@ preparation (`tool_runner._logical_call_id`). It is the same value the call is d
 row can all be matched on it. To follow one call, join on `mcp_request_id` as described at the top
 of this document, or on `idempotency_key`.
 
+Two records of one operation join on the logical call id, `args_hash`, and `call`. `call` is
+`operation_id` in the contract (`scripts/audit_store/events.py`), and the GitHub writer passes the
+logical call id into it (`scripts/mcp_servers/github/github_service_security.py`), so the intent
+record and the completion record of one operation share the three values. The Agent-side pair is
+told apart by `outcome`: `allowed` for the intent record appended before dispatch and `ok` for the
+completion record written after the result (`scripts/agent/tool_result_audit.py`), because `phase`
+is an `mcp_tool_exec` detail key and not a `tool_exec` one (owner decision of 2026-12-06). The
+GitHub records carry `phase` directly: `intent` before the API call, `completion` after an applied
+write (`build_write_audit_fields()` in `scripts/shared/write_outcome.py`). The two phases of one
+operation are the record shape described in
+[mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), which owns the shape.
+
 ## Identity Fields in the Audit Trace
 
 | Field | Content |
@@ -73,8 +85,10 @@ Replay identity is Agent-managed: a reissued call keeps the interrupted call's i
 
 Dedup outcome tags arrive through `error_type` when the dispatcher refuses a call:
 `idempotency_key_reused` (key seen with different content), `dedup_unreplayable` (interrupted
-call refused for a `non_retryable` tool), and `dedup_store_error` (store unavailable,
-`non_retryable` tool fails closed). Filter with, for example,
+call refused for a `non_retryable` tool, or a member of the no-auto-retry set refused for any
+retry class; the routing rule is owned by
+[mcp_03_01](./mcp_03_01_dispatch-and-routing.md#idempotency-and-retry)), and `dedup_store_error`
+(store unavailable, `non_retryable` tool fails closed). Filter with, for example,
 `grep '"error_type":"dedup_unreplayable"' <log_dir>/audit.log`.
 
 Snapshot equality decides replay: a completed row is served from the store only when its stored

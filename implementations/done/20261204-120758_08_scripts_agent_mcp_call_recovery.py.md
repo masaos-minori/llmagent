@@ -11,6 +11,9 @@ Phase 4 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 
 - Baseline (2026-12-04): module docstring states that recovery of a side effect must not repeat it; `_LEDGER_STATES` line 34; `_resolved_target` handling in the state ops.
 - `UNK-05` plan decision: reuse the same `operation_id` and skip the commit when an acknowledged intent already exists; the event name is owned by the contract plan.
+- Owner decision (2026-12-06): the outcome part of this row is limited to `outcome_unknown`, which the recovery path already reaches through `resolve_state()`. The acknowledged-intent skip is not implemented because it needs a read of the audit store; `NC-004` (open) is owned by Plan `auditsql005`, and the client stays append-only. Operation-id reuse is implemented through the existing `idempotency_key` carrier, which the client already hashes into `operation_id` at commit, so no read is needed and no new field is introduced.
+- Correction (2026-12-06): two parts of this row have no enforcement point at HEAD `7df285b9c3aa`. "Skip the commit when an acknowledged intent already exists" needs a read of the audit store, and the client exposes `append()`, `is_available()`, and `caller_identity()` only; the query interface is `NC-004`, which is open in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` and owned by Plan `auditsql005`. `AuditEvent.operation_id` exists (`scripts/audit_store/events.py` line 242) but `scripts/agent/tool_audit.py::build_event()` never populates it, so "reuse the operation id" has to choose between the contract field and the existing `idempotency_key_hash`/details `call` carrier. The outcome rule is implementable only for `outcome_unknown`, which the recovery service already reaches through `resolve_state()` (line 150); `applied_audit_failed` has no state representation. Needs the owner's decision before Step 3d.
+- Owner decision (2026-12-06, for the enforcement point): the outcome rule is not implemented inside the recovery service, because recovery records nothing and decides no replay; it stays enforced at the caller's gate (`agent.workflow.tool_call_state_ops._is_no_auto_retry`, Plan row 5). This row is a comment in the recovery module documenting the two rules, plus the companion assertions for operation-id reuse and the no-auto-retry outcome.
 
 ## Design decisions
 
@@ -32,6 +35,11 @@ Skip the intent commit for an acknowledged intent; route a no-auto-retry outcome
 
 ### Details
 The mapping is read through `scripts/shared/mcp_call_state_contract.py` (Plan row 10), which adds no outcome entry.
+
+Recorded during implementation (2026-12-06): the change landed as a module-docstring record of the two
+rules, per the owner decision above. Recovery keys its control read on `row.idempotency_key`, the
+carrier the client hashes into `operation_id` at commit; the outcome rule is enforced at the caller's
+gate, and the acknowledged-intent skip stays blocked by `NC-004`.
 
 ### Companion test files
 - `tests/agent/test_mcp_call_recovery.py`
@@ -68,9 +76,9 @@ The reconciliation evidence rule, which `UNK-06` files as Needs Confirmation in 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Wire the outcome rule per Procedure/Method and the companion assertions | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261206-133329 | Comment-only per the 2026-12-06 owner decision: the recovery module records the operation-id key and the outcome rule; enforcement stays at the caller's gate (row 05). No read path added, client stays append-only. |
+| 2 | Wire the outcome rule per Procedure/Method and the companion assertions | Completed | — | 20261206-133329 | tests/agent/test_mcp_call_recovery.py: 2 assertions — control read keyed on the same operation id with no second record, and a no-auto-retry outcome produces no replay directive though retry_class is retryable. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261206-133329 | 27 passed; fast gates pass for the changed files; full suite deferred to the release-unit boundary (row 09). |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

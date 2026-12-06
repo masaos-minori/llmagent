@@ -10,7 +10,9 @@ Phase 5 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 ## Assumptions
 
 - UNK-04 closed on 2026-12-04: the write outcome is recorded only in the audit event; `tool_call_state` gets no state and no field for it.
-- Baseline (2026-12-04): `agent_state_for()` lines 57-70 is the only mapping; `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry.
+- Baseline (2026-12-04): `agent_state_for()` lines 57-70 is the only mapping; `RESULT_CLASSES` line 18 and `RECONCILE_OUTCOMES` line 26 have no write-outcome entry. Confirmed at HEAD `7df285b9c3aa`; `AGENT_RECOVERY_STATES` at line 46 also has no write-outcome entry.
+- Correction (2026-12-06): the Plan's companion row for `tests/shared/test_mcp_call_state_contract.py` (frozen row 18) says "assert the mapping totality for the extended outcome vocabulary", which contradicts this row's recorded decision that no outcome entry is added (UNK-04, closed). With no new value the totality test needs no change, so this row's companion is a verify-only check, not an edit. Needs the owner's confirmation before Step 3d.
+- Owner decision (2026-12-06): the recorded decision is correct — no write-outcome entry is added to `RESULT_CLASSES` or `RECONCILE_OUTCOMES`, and the companion test is a verify-only check that the current totality still holds. The Plan row's "extended outcome vocabulary" wording is recorded as superseded for this row.
 
 ## Design decisions
 
@@ -68,9 +70,9 @@ The dictionary test additions that name a value, which the Phase 6 row owns.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the totality tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-173302 | 20261206-173302 | Verify-only. Confirmed at current source: agent_state_for() lines 57-70 is the only mapping; RESULT_CLASSES line 18, RECONCILE_OUTCOMES line 26, AGENT_RECOVERY_STATES line 46 have no write-outcome entry. Files: none. |
+| 2 | Run the totality tests per Validation plan | Completed | 20261206-173302 | 20261206-173302 | tests/shared/test_mcp_call_state_contract.py passes (verify-only companion per the owner decision of 2026-12-06). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-173312 | 20261206-191148 | End-of-batch run for release unit D. Full suite (section 7 filter, --cov): 17618 passed, 4 skipped, 1 failed. diff-cover on changed lines 100 percent. The single failure tests/docs/test_command_docs_sync.py::test_memory_commands_in_registry is pre-existing, reproduced at HEAD 7df285b9c3aa with this cycle's doc edit stashed, so it is not attributed to this row. |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

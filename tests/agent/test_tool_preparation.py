@@ -21,6 +21,7 @@ from agent.tool_preparation import (
     new_execution_context,
     prepare_tool_calls,
 )
+from agent.tool_runner import _commit_intent, _record_pending_state
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolExecutionContext
 
@@ -497,6 +498,25 @@ class TestPrepareToolCallsExecutionMode:
         )
         assert failures == []
         assert prepared[0].context.execution_mode == "preview"
+
+    def test_prepared_preview_call_writes_no_intent_and_no_row(self) -> None:
+        """AC-7 (REQ-008): a prepared preview call reaches the gate with no intent
+        record, so the gate makes no audit client call and no state row is written."""
+        ctx = self._ctx("dry_run")
+        ctx.workflow.tool_call_recorder = MagicMock()
+        ctx.workflow.current_task_id = "task-1"
+        prepared, failures = prepare_tool_calls(
+            ctx,
+            [_tc("write_text_file", '{"path": "/a", "dry_run": true}')],
+        )
+        assert failures == []
+        pc = prepared[0]
+        state_key = _record_pending_state(ctx, pc)
+        assert state_key is None
+        with patch("agent.tool_runner.record_tool_intent") as intent_client:
+            _commit_intent(ctx, pc, state_key)
+        intent_client.assert_not_called()
+        ctx.workflow.tool_call_recorder.record_tool_call.assert_not_called()
 
     def test_dry_run_false_on_a_preview_capable_tool_prepares_as_applied(self) -> None:
         prepared, failures = prepare_tool_calls(

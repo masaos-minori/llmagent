@@ -65,9 +65,9 @@ The refused-dispatch behavior itself, which `scripts/agent/workflow/tool_call_st
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the tests named by Related Tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-121010 | 20261206-122343 | comment added above TOOL_CALL_STATES |
+| 2 | Run the tests named by Related Tests per Validation plan | Completed | 20261206-122344 | 20261206-122344 | test_workflow_status_vocabulary.py 12 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-123157 | 20261206-123157 | pre-commit gates pass for models.py; full suite deferred to the release-unit B boundary (row 07) |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

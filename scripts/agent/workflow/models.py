@@ -21,6 +21,8 @@ ATTEMPT_STATUSES = frozenset({"running", "completed", "failed"})
 # (`dispatch_starting`, `dispatched`, `response_received`) expire to
 # `outcome_unknown` — terminal and never replayed (AC-6).
 # `reconciliation_required` is vocabulary-only until a writer exists.
+# A refused dispatch ends in the existing terminal state `failed`; no member is added
+# (Plan `auditsql004`, `UNK-03` closed 2026-12-04).
 TOOL_CALL_STATES = frozenset(
     {
         "pending",

@@ -11,7 +11,9 @@ Phase 3 of Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.
 
 - The logical call id already stored as `tool_call_state.idempotency_key` is the operation id, so the join needs no new column and no schema change.
 - The terminal state for a refused dispatch is the existing `failed` state (UNK-03, closed 2026-12-04).
-- Baseline (2026-12-04): `_STALE_REPLAYABLE_STATES` line 141, `_STALE_OUTCOME_UNKNOWN_STATES` line 142, `classify_stale_pending()` lines 182-241, `reconstruct_replay_directives()` lines 244-265.
+- Baseline (2026-12-04): `_STALE_REPLAYABLE_STATES` line 141, `_STALE_OUTCOME_UNKNOWN_STATES` line 142, `classify_stale_pending()` lines 182-241, `reconstruct_replay_directives()` lines 244-265. All four are confirmed at HEAD `7df285b9c3aa`.
+- Correction (2026-12-06): the outcome rule has no source to read from. `tool_call_state` has no outcome column (`scripts/db/schema_sql.py` line 234-243: idempotency_key, task_id, tool, state, retry_class, args_hash, created_at, updated_at), and UNK-04 closed keeps the outcome out of the state row, while `scripts/audit_store/client.py` exposes `append()`, `is_available()`, and `caller_identity()` only — there is no audit read path, and the query interface is `NC-004`, owned by Plan `auditsql005`. Only `outcome_unknown` is enforceable today, through the state itself (`_STALE_OUTCOME_UNKNOWN_STATES` already excludes it from replay); `applied_audit_failed` has no state representation, so the "never replays a row whose outcome is in the no-auto-retry set" rule needs an owner decision on the outcome source before this row can be implemented.
+- Owner decision (2026-12-06): implement the rule for `outcome_unknown` only, which the state already expresses, and record `applied_audit_failed` as deferred to `NC-004` (Plan `auditsql005`). No read path and no outcome column are added by this row; the docs statement in Plan row 27 says the same. The `NO_AUTO_RETRY_OUTCOMES` constant stays the assertion target and the single source of the vocabulary.
 
 ## Design decisions
 
@@ -26,7 +28,7 @@ N/A: a shape-based stale scan cannot decide the outcome rule.
 `scripts/agent/workflow/tool_call_state_ops.py`
 
 ### Procedure
-Write the row, commit the intent, refuse dispatch when the intent is not acknowledged, record the terminal state, keep the two crash windows distinct, and skip a no-auto-retry outcome on replay.
+Write the row, commit the intent, refuse dispatch when the intent is not acknowledged, record the terminal state, keep the two crash windows distinct, and skip a replay for the no-auto-retry outcome the state can express, `outcome_unknown`; `applied_audit_failed` is not readable here and is recorded as deferred to `NC-004` (Plan `auditsql005`).
 
 ### Method
 Extend the stale classification and the replay-directive path to read `NO_AUTO_RETRY_OUTCOMES` from `scripts/shared/write_outcome.py`; no outcome value is stored in the state row (UNK-04, closed 2026-12-04).
@@ -36,7 +38,7 @@ The runner calls this module's write path (`scripts/agent/tool_runner.py`, Plan 
 
 ### Companion test files
 - `tests/agent/workflow/test_workflow_state_store.py`
-  - Procedure: Assert the refused-dispatch terminal state, the two crash windows, and that a no-auto-retry outcome produces no replay directive.
+  - Procedure: Assert the refused-dispatch terminal state, the two crash windows, and that the `outcome_unknown` member of `NO_AUTO_RETRY_OUTCOMES` produces no replay directive. The `applied_audit_failed` member is not asserted because the state row carries no outcome and the client has no read path (see Assumptions); the assertion target stays the constant, not a literal.
   - Validation: `uv run pytest tests/agent/workflow/test_workflow_state_store.py -q`.
 
 ## Compatibility considerations
@@ -69,9 +71,9 @@ The intent commit placement between `pending` and `dispatch_starting`, which Pla
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Extend the gate per Procedure/Method and the companion assertions | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-123022 | 20261206-123022 | NO_AUTO_RETRY_STATES intersection + _is_no_auto_retry gate in reconstruct_replay_directives |
+| 2 | Extend the gate per Procedure/Method and the companion assertions | Completed | 20261206-123022 | 20261206-123022 | refused-dispatch, two crash windows, constant-derived skip asserted; 59 tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-123022 | 20261206-123022 | fast gates pass for the changed files; full suite deferred to the release-unit B boundary (row 07) |
 | 4 | Update documentation | N/A | — | — | N/A: documentation is Phase 7 rows of the Plan |
 
 ### Blocker Log

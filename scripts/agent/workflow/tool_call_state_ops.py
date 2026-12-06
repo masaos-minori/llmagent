@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from db.helper import SQLiteHelper
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES
 
 from agent.workflow.models import TOOL_CALL_STATES
 
@@ -138,8 +139,17 @@ def pending_tool_calls(db: SQLiteHelper, task_id: str) -> list[ToolCallState]:
 # Stale-scan source-state groups (REQ-009, AC-6): rows that never reached the
 # wire replay safely as 'interrupted'; rows already dispatched get
 # 'outcome_unknown' because their server-side outcome is unknowable.
+#
+# The no-auto-retry rule is read from the shared vocabulary, not restated here
+# (rules/coding.md Shared Constants). The state row stores no outcome (UNK-04, closed
+# 2026-12-04), so the enforcement point is the state that already represents an outcome:
+# the intersection of NO_AUTO_RETRY_OUTCOMES with TOOL_CALL_STATES. Only `outcome_unknown`
+# is representable; `applied_audit_failed` has no state member and its enforcement waits
+# for the audit read interface, `NC-004` (open, owned by Plan `auditsql005`). No read path
+# is added here: the client stays append-only.
 _STALE_REPLAYABLE_STATES = ("pending", "dispatch_starting")
 _STALE_OUTCOME_UNKNOWN_STATES = ("dispatched", "response_received")
+_NO_AUTO_RETRY_STATES = NO_AUTO_RETRY_OUTCOMES & TOOL_CALL_STATES
 _STALE_SCAN_STATES = _STALE_REPLAYABLE_STATES + _STALE_OUTCOME_UNKNOWN_STATES
 _STALE_SCAN_SQL = (
     "SELECT idempotency_key, state FROM tool_call_state"  # nosec B608 — the concatenation only emits literal ? placeholders from a module-constant tuple; all values bind through the placeholders
@@ -147,6 +157,15 @@ _STALE_SCAN_SQL = (
     + ", ".join("?" for _ in _STALE_SCAN_STATES)
     + ") AND created_at < ?"
 )
+
+
+def _is_no_auto_retry(state: str) -> bool:
+    """True when a row in this state must never be replayed (REQ-004, AC-6).
+
+    The rule is the shared outcome vocabulary read through its intersection with this
+    state vocabulary, so the membership is not restated here.
+    """
+    return state in _NO_AUTO_RETRY_STATES
 
 
 def _resolved_target(
@@ -255,14 +274,16 @@ def reconstruct_replay_directives(
 
     Reads only: `classify_stale_pending` is the only writer of `interrupted`, so this
     query cannot race its guarded UPDATE. It runs at turn entry after that call, so the
-    rows it lists are the rows classification just transitioned.
+    rows it lists are the rows classification just transitioned. A row whose state is a
+    no-auto-retry outcome is never listed, even if a future member makes it reachable
+    here; the rule is read from the shared vocabulary through `_is_no_auto_retry`.
     """
     rows = db.fetchall(
         "SELECT * FROM tool_call_state WHERE task_id=? AND state='interrupted'"
         " AND retry_class='retryable' ORDER BY created_at ASC",
         (task_id,),
     )
-    return [_row_to_state(r) for r in rows]
+    return [s for s in map(_row_to_state, rows) if not _is_no_auto_retry(s.state)]
 
 
 def get_tool_call_state(db: SQLiteHelper, idempotency_key: str) -> ToolCallState | None:

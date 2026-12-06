@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from shared.mcp_dedup import DedupLeaseConflict, DedupStore, DedupStoreConfig
-from shared.write_outcome import WriteOutcome
+from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES, WriteOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,9 @@ class DispatchResult:
     - ``idempotency_key_reused``: same key reused with different content
     - ``dedup_in_progress``: a live owner lease already holds this key
     - ``dedup_unreplayable``: terminal/uncertain durable outcome refused
-      (reconciliation_required, outcome_unknown, replay_unavailable)
+      (reconciliation_required, outcome_unknown, replay_unavailable). A member of
+      ``NO_AUTO_RETRY_OUTCOMES`` is refused for every retry class and routed to
+      reconciliation instead of replay (REQ-003, AC-4).
     - ``dedup_store_error``: durable dedup store unavailable for a non-retryable tool
     - ``dispatch_error``: generic dispatch failure (no specific category)
     - ``idempotency_key_required``: side-effecting call without an idempotency key
@@ -265,35 +267,32 @@ def _dedup_decision(
                 return None, "replayed"
         else:
             return _refusal_interrupted(store, key, name)
-    if acq.status == "outcome_unknown":
-        if retryable:
-            # Attempt cap reached: audited degraded dispatch (overlay-only marker).
-            logger.warning(
-                "dedup outcome unknown (attempt %d of %d); tool %r dispatches "
-                "degraded for key=%s",
-                acq.attempt_number,
-                store.max_attempts,
-                name,
-                key,
-            )
-            return None, "store_error"
+    if acq.status in NO_AUTO_RETRY_OUTCOMES:
+        # Outcome-based rule (REQ-003, AC-4): a member of the no-auto-retry set
+        # is refused for every retry class, so `retryable` cannot authorize a
+        # replay here; the call is routed to reconciliation and the stored row
+        # is not mutated (AC-3).
         logger.warning(
-            "Dedup outcome unknown (attempt cap reached); call to tool %r refused "
-            "(non-retryable): key=%s",
+            "Dedup outcome %s is never retried automatically (attempt %d of %d); "
+            "call to tool %r refused and routed to reconciliation: key=%s",
+            acq.status,
+            acq.attempt_number,
+            store.max_attempts,
             name,
             key,
         )
         return (
             DispatchResult(
                 output=(
-                    f"Outcome unknown for idempotency key {key!r} (attempt cap "
-                    f"reached); call to tool {name!r} refused (non-retryable)"
+                    f"Outcome {acq.status} for idempotency key {key!r} (attempt "
+                    f"cap reached) is never retried automatically; call to tool "
+                    f"{name!r} refused and needs reconciliation before retry"
                 ),
                 is_error=True,
                 error_type="dedup_unreplayable",
-                dedup_state="outcome_unknown",
+                dedup_state="reconciliation_required",
             ),
-            "outcome_unknown",
+            "reconciliation_required",
         )
     # replay_unavailable: terminal evidence (completed with a snapshot
     # mismatch or a truncated payload, or failed). Refused in every retry

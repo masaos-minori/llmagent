@@ -591,13 +591,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Vocabulary decision and its consumers | In Progress | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
-| 2 | Phase 2: State vocabulary and the persisted schema decision | In Progress | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
-| 3 | Phase 3: Intent gate in the Agent execution path | Blocked | 2026-12-03 | — | Blocked by the Writer, the event contract, and the emission client |
-| 4 | Phase 4: Replay and recovery gate | In Progress | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
-| 5 | Phase 5: Outcome propagation at the transport boundary | In Progress | 2026-12-03 | — | Blocked by the intent gate and mapping rows; the transport field landed in 491371c1b |
-| 6 | Phase 6: Tests | In Progress | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
-| 7 | Phase 7: Documentation | In Progress | 2026-12-03 | — | Unblocked 2026-12-04: decision recorded |
+| 1 | Phase 1: Vocabulary decision and its consumers | Completed | 2026-12-03 | 20261206-191338 | Unblocked 2026-12-04: decision recorded |
+| 2 | Phase 2: State vocabulary and the persisted schema decision | Completed | 2026-12-03 | 20261206-191338 | Unblocked 2026-12-04: decision recorded |
+| 3 | Phase 3: Intent gate in the Agent execution path | Blocked | 2026-12-03 | — | Blocked by the Writer, the event contract, and the emission client Procedure rows 5, 6, 7 landed at the audit client boundary; the row stays Blocked because the Audit Writer and the event contract are not implemented, so no doc claims the audit.sqlite destination is implemented. |
+| 4 | Phase 4: Replay and recovery gate | Completed | 2026-12-03 | 20261206-191338 | Unblocked 2026-12-04: decision recorded |
+| 5 | Phase 5: Outcome propagation at the transport boundary | Completed | 2026-12-03 | 20261206-191338 | Blocked by the intent gate and mapping rows; the transport field landed in 491371c1b |
+| 6 | Phase 6: Tests | Completed | 2026-12-03 | 20261206-191338 | Unblocked 2026-12-04: decision recorded |
+| 7 | Phase 7: Documentation | Completed | 2026-12-03 | 20261206-191338 | Unblocked 2026-12-04: decision recorded |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -611,29 +611,29 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261204-120758_01_scripts_shared_write_outcome.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261204-120758_03_scripts_agent_workflow_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261204-120758_04_scripts_db_schema_sql.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261204-120758_05_scripts_agent_workflow_tool_call_state_ops.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-120758_06_scripts_agent_tool_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-120758_07_scripts_agent_tool_result_audit.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261204-120758_08_scripts_agent_mcp_call_recovery.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-120758_09_scripts_agent_workflow_workflow_engine.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261204-120758_10_scripts_shared_mcp_call_state_contract.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261204-120758_11_scripts_mcp_servers_dedup_gate.py.md | 5,7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_12_scripts_mcp_servers_dispatch.py.md | 5,7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_16_tests_agent_test_tool_preparation.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-120758_17_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-120758_20_tests_integration_test_call_state_crash_injection_across_processes.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261204-120758_21_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_22_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_23_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_24_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_25_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_26_docs_22_mcp_mcp_04_05_git.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_27_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_28_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261204-120758_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261204-120758_01_scripts_shared_write_outcome.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261204-120758_03_scripts_agent_workflow_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261204-120758_04_scripts_db_schema_sql.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261204-120758_05_scripts_agent_workflow_tool_call_state_ops.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-120758_06_scripts_agent_tool_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-120758_07_scripts_agent_tool_result_audit.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261204-120758_08_scripts_agent_mcp_call_recovery.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-120758_09_scripts_agent_workflow_workflow_engine.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261204-120758_10_scripts_shared_mcp_call_state_contract.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261204-120758_11_scripts_mcp_servers_dedup_gate.py.md | 5,7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_12_scripts_mcp_servers_dispatch.py.md | 5,7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_16_tests_agent_test_tool_preparation.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-120758_17_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-120758_20_tests_integration_test_call_state_crash_injection_across_processes.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261204-120758_21_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_22_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_23_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_24_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_25_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_26_docs_22_mcp_mcp_04_05_git.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_27_docs_41_db_db_09_mcp_dedup_and_execution_snapshot.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_28_docs_41_db_db_02_architecture_and_schema-schema-reference.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261204-120758_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
