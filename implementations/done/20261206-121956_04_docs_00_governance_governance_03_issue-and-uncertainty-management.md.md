@@ -9,7 +9,7 @@ Phase 4 (row 4) of Plan `plans/20261206-111649_amem010_final-validation-gate.md`
 
 ## Assumptions
 
-- Active documents must not cite `issues/`/`plans/`/`implementations/` `done/` paths (`docs/00_governance/governance_04_documentation-checks.md:41`), and the source issue `issues/20261127-085938_amem010_final-validation-gate.md` is archived in `issues/done/`, so the current workitem-path citation in the SHARED-003 entry must be replaced by the ADR-008 Verification section as the evidence record.
+- Active documents must not cite `issues/`/`plans/`/`implementations/` `done/` paths (`docs/00_governance/governance_04_documentation-checks.md:41`). Step 3a finding: the current citation in the SHARED-003 entry names `issues/20261127-085938_amem010_final-validation-gate.md` without `done/`, so no checker error exists today; the reason to change it is that the file has moved to `issues/done/` and the citation no longer resolves, while writing the archived `done/` path form is rejected by the rule. The ADR-008 Verification section is the conforming evidence record.
 - The overlap on this file with Plan `plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md` (its procedure `implementations/20261204-120758_29_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md`, Needs Confirmation entries at other lines) is compatible, not a conflict: that procedure adds entries, this document changes one `Recommended Action` line.
 - The pre-existing `tools/check_issue_inventory_conformance.py` error at line 94 (MCP-003 `Related` value citing ADR-004) is reported, not fixed, by this Plan.
 
@@ -65,8 +65,8 @@ Fixing the pre-existing MCP-003 conformance error; removing the SHARED-003 entry
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Single-line change |
-| 2 | Run the documentation checkers per Validation plan (`rules/tool-gates.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261206-125724 | Single-line change Completed. SHARED-003 Recommended Action now cites the ADR-008 Verification section (### Manual Review) as the evidence record instead of the archived issue path; the open scope is stated, not claimed as verified. |
+| 2 | Run the documentation checkers per Validation plan (`rules/tool-gates.md`) | Completed | — | 20261206-125724 | check_known_deviation_sync passes; check_docs_quality and check_docs_structure pass; check_issue_inventory_conformance reports only the pre-existing MCP-003 conformance error recorded in the Validation plan, reported not fixed (AC-7); tests/tools/test_check_issue_inventory_conformance.py passes. Coverage gate N/A: docs-only change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -421,26 +421,26 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reconcile the ADR-008 evidence record (row 1) | In Progress | — | — | Needs owner approval of the intentional amendment before the change lands |
-| 2 | Mirror the change in the index (row 2) | In Progress | — | — | Depends on the Phase 1 citations |
-| 3 | Regenerate the coverage manifest (row 3) | In Progress | — | — | Generator-owned; no hand edit |
-| 4 | Canonical Issue Inventory entry (row 4) | In Progress | — | — | Single-line change |
-| 5 | Gate execution and reporting | In Progress | 2026-12-06 | — | Re-verification and the full gate run at `697747c98`, re-checked at `9c5d0ab74`, are recorded in this Plan; the CI membership classification (REQ-006) is recorded in Background. The follow-up issue is still to be filed (UNK-04) |
+| 1 | Reconcile the ADR-008 evidence record (row 1) | Completed | — | 20261206-131335 | Needs owner approval of the intentional amendment before the change lands Landed with owner approval. Preservation mapping recorded in the procedure. Preservation check reports ERROR for the Known Deviations change, which is the intended record of an approved amendment. |
+| 2 | Mirror the change in the index (row 2) | Completed | — | 20261206-131335 | Depends on the Phase 1 citations Rows 229-231 mirror the body citations; the INV-20 node citation was dropped because the body records no test evidence for that invariant. check_adr_invariant_matrix reports no issues. |
+| 3 | Regenerate the coverage manifest (row 3) | Completed | — | 20261206-131335 | Generator-owned; no hand edit Regenerated through the generator after row 2 landed; two citations added; --check reports no drift. |
+| 4 | Canonical Issue Inventory entry (row 4) | Completed | — | 20261206-131335 | Single-line change SHARED-003 Recommended Action cites the ADR-008 Verification section instead of the archived issue path; the conformance checker still reports only the pre-existing MCP-003 error. |
+| 5 | Gate execution and reporting | In Progress | 2026-12-06 | — | Re-verification and the full gate run at `697747c98`, re-checked at `9c5d0ab74`, are recorded in this Plan; the CI membership classification (REQ-006) is recorded in Background. The follow-up issue is still to be filed (UNK-04). End-of-batch run 2026-12-06: all applicable gates pass for the changed files; the full suite shows only the baselined known failure; coverage is N/A (documentation-only change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | `tools/check_adr_preservation.py` reports the Known Deviations wording change as ERROR; owner approval is required | No | — |
+| 1 | `tools/check_adr_preservation.py` reports the Known Deviations wording change as ERROR; owner approval is required | Yes | 2026-12-06 |
 | 5 | Acceptance criterion "all mandatory checks pass" cannot be met while bandit `B608`, the CI docs-consistency `pyyaml` import failure, the pytest gate failing on the baselined known failure plus a flaky test, and the MCP-003 conformance error remain open | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up issue for the pre-existing failing gate checks (bandit `B608`, CI docs-consistency `pyyaml`, the baselined known failure with no CI baseline step, the flaky `tests/agent/test_agent_session.py::TestSessionIdConcurrency::test_concurrent_starts_all_persisted`, the `ruff-format` hook scope difference, and the MCP-003 conformance error) | 5 | Issue | To create | Repository owner | — |
-| implementations/20261206-121956_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261206-121956_02_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261206-121956_03_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261206-121956_04_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261206-121956_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261206-121956_02_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261206-121956_03_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261206-121956_04_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

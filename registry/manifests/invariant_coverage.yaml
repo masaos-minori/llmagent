@@ -385,6 +385,7 @@ entries:
   - tests/db/test_episodic_retention.py::TestPostRunConsistency::test_completed_run_leaves_no_orphan_rows
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_importance_at_the_threshold_is_protected
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_unresolved_state_is_protected_before_age
+  - tests/tools/test_check_db_separation.py::test_live_repository_has_no_violations
   gate: Non-Blocking
   invariant: INV-21
   status: Partial
@@ -393,6 +394,7 @@ entries:
   check_type: Static Check
   cited:
   - tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path
+  - tests/tools/test_removed_memory_surface_scan.py
   gate: Non-Blocking
   invariant: INV-22
   status: Partial
