@@ -20,7 +20,7 @@ Source: the source Issue, verified against current source in Step 2 of this cycl
 - The exact-token path is asynchronous: `get_exact_token_count()` at `scripts/shared/token_counter.py:196` needs `tokenize_url`, an `httpx.AsyncClient`, a timeout, and a caller-supplied reason, and raises `TokenizerUnavailableError`; `select()` is synchronous.
 
 ## Problem
-The only production caller calls `select(snapshot, line, budget)` with no callback at `scripts/agent/conversation_state_manager.py:171` (the Issue cites `:207`; the current line is 171), so the stage fails closed on every turn: nothing is selected and no block is appended. Three cases in `tests/agent/test_conversation_state_manager.py` assert that outcome (lines 100, 120, 184) and the appended-block shape on the caller path has no caller-path coverage; the file's docstring also cites `issues/20261204-153744_amem012_selector-exact-count-supply.md`, which does not exist, while this Issue is `issues/20261204-154038_amem012_selector-exact-count-supply.md`.
+The only production caller calls `select(snapshot, line, budget)` with no callback at `scripts/agent/conversation_state_manager.py:171` (the Issue cites `:207`; the current line is 171), so the stage fails closed on every turn: nothing is selected and no block is appended. Three cases in `tests/agent/test_conversation_state_manager.py` assert that outcome (lines 100, 120, 184) and the appended-block shape on the caller path has no caller-path coverage; the file's docstring also cites `issues/20261204-153744_amem012_selector-exact-count-supply.md`, which does not exist, while this Issue is `issues/done/20261204-154038_amem012_selector-exact-count-supply.md` (archived after this Plan's `Evidence revision`; content unchanged, so the claims it backs still hold). The citation must use the archived path, the form `tools/check_test_taxonomy.py` accepts.
 
 The caller cannot bridge the async measurement and the synchronous callback without a decision on where the counts are measured. That decision is recorded below and is the basis of this Plan.
 
@@ -45,9 +45,9 @@ implementation sequence, `audit_plan_target_paths.py` reports no missing path).
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/agent/repository_context/__init__.py` | Modify | Add `rank_sections` to the re-export surface and to `__all__`, and name the ranking entry point in the module docstring, which currently lists only the snapshot types, the candidate-build and swap entry point, the selection entry point, the framing entry point, and the aggregate-counter accessor | REQ-002 / AC-2 | 1,659 B; the file is a re-export surface only and already imports `select` from `agent.repository_context.selector`, so a `rank_sections` import stays inside the package and `shared` (the layer contract in `.importlinter`); consumers must import the package, not its modules (Decision D1, quoted in the module docstring) (checked in Step 3) | `tests/agent/repository_context/test_loader.py` | Verified |
-| `tests/agent/repository_context/test_loader.py` | Modify | `test_the_public_api_exposes_the_entry_points` pins the entry points as `build_candidate`, `swap`, `select`, `frame`; it must gain `rank_sections` so the new export is asserted | REQ-003 / AC-3 | Assertion at `tests/agent/repository_context/test_loader.py:482-490`; the same file's `test_no_consumer_imports_a_package_module_directly` (`:461`, `pytest.mark.repo_scan`) forbids a consumer importing `agent.repository_context.<module>` directly, which is why the caller cannot read ranking through an internal module (checked in Step 3) | `tests/agent/repository_context/test_loader.py` | Verified |
+| `tests/agent/repository_context/test_loader.py` | Modify | `test_the_public_api_exposes_the_entry_points` pins the entry points as `build_candidate`, `swap`, `select`, `frame`; it must gain `rank_sections` so the new export is asserted | REQ-003 / AC-3 | Assertion at `tests/agent/repository_context/test_loader.py:482-490`; the same file's `test_no_consumer_imports_a_package_module_directly` (`:461`, `pytest.mark.repo_scan`) forbids a consumer importing `agent.repository_context.<module>` directly, which is why the caller cannot read ranking through an internal module (checked in Step 3) | N/A: this file is the test file itself | Verified |
 | `scripts/agent/conversation_state_manager.py` | Modify | Implement the supply path in the caller's turn step: resolve the candidate set through the package public API, measure each candidate once with the exact tokenizer, pass the read-only lookup to `select()`, keep the fail-closed path that calls `select()` with no callback, and state the per-turn cost in the module docstring | REQ-001, REQ-004, REQ-006 / AC-1, AC-4, AC-6 | `select(snapshot, line, budget)` is called at `scripts/agent/conversation_state_manager.py:171` with no callback; the module is 10,450 B, inside the 32,768 B gate, so growth does not need a split row; it can reach `ctx.services_required.http` and `ctx.cfg.llm.tokenize_url`, which `scripts/agent/llm_turn_runner.py:280` already uses, and `REASON_TOKENIZER_FAILURE` is defined at `scripts/agent/context_budget.py:108` (checked in Step 3) | `tests/agent/test_conversation_state_manager.py` | Verified |
-| `tests/agent/test_conversation_state_manager.py` | Modify | Add the caller-path cases: the supplied lookup, the fail-closed cases, and the appended-block shape; extend the stub fixtures, which currently expose no `http` and no `tokenize_url` (`_config` sets only `context_token_limit`, `_StubCtx.services` only `repository_context`); correct the stale Issue citation and the docstring statement that the caller supplies no callback | REQ-004, REQ-005 / AC-4, AC-5 | Cases at `tests/agent/test_conversation_state_manager.py:100,120,184` assert the fail-closed outcome (`exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")`, empty history); no caller-path appended-block case exists; the docstring at `:13` cites `issues/20261204-153744_amem012_selector-exact-count-supply.md`, which does not exist (checked in Step 2) | `tests/agent/test_conversation_state_manager.py` | Verified |
+| `tests/agent/test_conversation_state_manager.py` | Modify | Add the caller-path cases: the supplied lookup, the fail-closed cases, and the appended-block shape; extend the stub fixtures, which currently expose no `http` and no `tokenize_url` (`_config` sets only `context_token_limit`, `_StubCtx.services` only `repository_context`); correct the stale Issue citation to the archived path `issues/done/20261204-154038_amem012_selector-exact-count-supply.md` and the docstring statement that the caller supplies no callback | REQ-004, REQ-005 / AC-4, AC-5 | Cases at `tests/agent/test_conversation_state_manager.py:100,120,184` assert the fail-closed outcome (`exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")`, empty history); no caller-path appended-block case exists; the docstring at `:13` cites `issues/20261204-153744_amem012_selector-exact-count-supply.md`, which does not exist (checked in Step 2) | N/A: this file is the test file itself | Verified |
 | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | Modify | The Repository Context section must state that the fill stage now receives exact counts from the caller, the per-turn request cost, and the fail-closed behavior when the tokenizer is unavailable | REQ-006 / AC-6 | The section (`docs/23_agent/agent_11_01_memory-overview-and-modes.md:40-48`) documents the stage as the reduction step named by `docs/23_agent/agent_07_08_cli-and-commands-slash-commands-context-plan.md:43` ("The full definition is in agent_11_01"), and currently says nothing about where the exact count comes from (checked in Step 3) | N/A: documentation, verified by `uv run python tools/generate_reference_table.py --check` and `uv run python tools/check_docs_quality.py` | Verified |
 
 ## Reference Files
@@ -62,7 +62,7 @@ Files that must be read to implement the targets above, but MUST NOT be modified
 | `scripts/agent/context_budget.py` | `REASON_TOKENIZER_FAILURE` is the fail-closed reason code the caller supplies to the leaf tokenizer module | REQ-004 |
 | `tests/agent/test_import_smoke.py` | Pins that the top-level `agent` package does not re-export `ConversationStateManager`; the new export must stay inside `agent.repository_context` | REQ-002 |
 | `docs/23_agent/agent_14_reference-api-subpackages-generated.md` | Generated reference domain; the `rank_sections` row already exists at line 79 and the generator skips `__init__.py` files and private names, so the export adds no generated row | REQ-006 / AC-6 |
-| `config/agent.toml` | `tokenize_url = ""` (line 113) and `repository_context_max_files = 0` (line 116) record that the exact path is inactive in this deployment and that the candidate count is uncapped; the file is not modified by this Plan | REQ-001, REQ-006 |
+| `config/agent.toml` | `tokenize_url = ""` (line 113) and `repository_context_max_files = 0` (line 153; corrected in Step 3a, the Plan said 116) record that the exact path is inactive in this deployment and that the candidate count is uncapped; the file is not modified by this Plan | REQ-001, REQ-006 |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Known Issues format for the Area: Agent inventory, per the `docs/00_index.md` task mapping; no entry for this supply path exists at HEAD | REQ-006, Unknowns UNK-01 |
 | `.importlinter` | The declared layer contract that permits `agent → shared` and forbids the selector's forbidden imports | REQ-001, REQ-002 |
 
@@ -203,17 +203,17 @@ Populated from `tools/fill_affected_areas.py`; `Blast Radius` from the Step 5 de
 - **Risk**: the caller ranks to identify candidates and `select()` ranks again, so a change to ranking determinism could make the measured set differ from the decided set → **Mitigation**: ranking is deterministic for the same snapshot and query (recorded in the selector docstring and asserted by `tests/agent/repository_context/test_selector.py`), and the lookup is keyed by `content_hash`, so a section the stage did not measure cannot receive a count from another section.
 - **Risk**: the fail-closed path that returns before `select()` would break the three existing assertions on the recorded counters → **Mitigation**: the caller's unavailable-tokenizer path calls `select()` with no callback, so the stage itself records `exact-count-unavailable`; the existing cases stay as characterization guards.
 - **Risk**: the `bandit` gate already fails at HEAD (4 Medium findings, none in a target file) → **Mitigation**: the Plan requires no new finding in a target file; the pre-existing Medium findings are owned by the amem007 plan's recorded baseline.
-- **Risk**: the stale Issue citation in `tests/agent/test_conversation_state_manager.py:13` could be copied into a procedure document → **Mitigation**: Phase 3 corrects the citation to `issues/20261204-154038_amem012_selector-exact-count-supply.md` as part of that row's work.
+- **Risk**: the stale Issue citation in `tests/agent/test_conversation_state_manager.py:13` could be copied into a procedure document → **Mitigation**: Phase 3 corrects the citation to the archived path `issues/done/20261204-154038_amem012_selector-exact-count-supply.md`, the form `tools/check_test_taxonomy.py` accepts, as part of that row's work.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: package public API entry point — rows 1 to 2 | Pending | — | — | |
-| 2 | Phase 2: caller supply path and module documentation — row 3 | Pending | — | — | |
-| 3 | Phase 3: caller-path tests and fixtures — row 4 | Pending | — | — | Release unit with Phase 2 |
-| 4 | Phase 4: documentation — row 5 | Pending | — | — | |
+| 1 | Phase 1: package public API entry point — rows 1 to 2 | In Progress | — | — |  |
+| 2 | Phase 2: caller supply path and module documentation — row 3 | In Progress | — | — |  |
+| 3 | Phase 3: caller-path tests and fixtures — row 4 | In Progress | — | — | Release unit with Phase 2 |
+| 4 | Phase 4: documentation — row 5 | In Progress | — | — |  |
 | 5 | Phase 5: deployment & verification — row 3 | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
@@ -224,11 +224,14 @@ Populated from `tools/fill_affected_areas.py`; `Blast Radius` from the Step 5 de
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261206-142500_01_scripts_agent_repository_context___init__.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261206-142500_03_scripts_agent_conversation_state_manager.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261206-142500_04_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261206-142500_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: `issues/20261204-154038_amem012_selector-exact-count-supply.md`
+- **Source issue**: `issues/done/20261204-154038_amem012_selector-exact-count-supply.md` (archived after this Plan's `Evidence revision`; path corrected in Step 3a, content unchanged)
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -248,3 +251,5 @@ Populated from `tools/fill_affected_areas.py`; `Blast Radius` from the Step 5 de
 | REQ-005 | Required Changes and Testing Expectations; confirmed by the absence of caller-path block coverage | `tests/agent/test_conversation_state_manager.py` | 3 | AC-5 | `tests/agent/test_conversation_state_manager.py` (T-3, T-4) | Explicit in issue |
 | REQ-006 | Required Changes and Documentation Impact, read through the `docs/00_index.md` Domain specs mapping | `scripts/agent/conversation_state_manager.py` | 2 | AC-6 | `uv run python tools/check_docstrings.py` | Explicit in issue |
 | REQ-006 | Required Changes and Documentation Impact, read through the `docs/00_index.md` Domain specs mapping | `docs/23_agent/agent_11_01_memory-overview-and-modes.md` | 4 | AC-6 | `uv run python tools/check_docs_quality.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261206-142500 -->
