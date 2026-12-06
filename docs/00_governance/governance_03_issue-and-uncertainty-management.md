@@ -91,46 +91,6 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly (`gover
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
-#### MCP-001
-
-- **ID:** MCP-001
-- **Title:** ADR-004 overlay-only fail-open exception has no maintainer approval reference
-- **Status**: open
-- **Severity:** Medium
-- **Area:** MCP
-- **Type:** missing-documentation
-- **Source:** `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` `## Exceptions`, retryable fail-open bullet
-- **Owner:** Repository owner
-- **First Found:** adrchk011 ADR approval governance re-verification
-- **Target:** `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md`
-- **Related:** None
-- **Summary:** For a retryable tool whose dedup store is unavailable, lost, or recreated, the shared MCP dispatcher proceeds overlay-only with a `store_error` marker instead of failing closed, and the ADR records no maintainer approval for this exception.
-- **Current Description:** ADR-004 `## Exceptions` states a rationale and leaves the approval to a maintainer; the exception was added after the task-level approvals in `### Approval Record`, so none covers it.
-- **Observed Implementation:** `scripts/mcp_servers/dispatch.py` degrades to the overlay when the durable store is unavailable, as the ADR describes.
-- **Impact:** A relaxation of fail-closed handling stands without an approval record.
-- **Recommended Action:** The maintainer states the approval and the ADR records it, or the exception is removed; no approval is written here.
-- **Resolution Target:** maintainer approval in the ADR-004 `### Approval Record`, or removal of the exception
-
-#### MCP-002
-
-- **ID:** MCP-002
-- **Title:** ADR-004 post-open warning-only exception has no maintainer approval reference
-- **Status**: open
-- **Severity:** Medium
-- **Area:** MCP
-- **Type:** missing-documentation
-- **Source:** `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` `## Exceptions`, post-open write-failure bullet
-- **Owner:** Repository owner
-- **First Found:** adrchk011 ADR approval governance re-verification
-- **Target:** `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md`
-- **Related:** MCP-001
-- **Summary:** For a retryable tool, a failed dedup store write after a successful open is warning-only instead of fail-closed, and the ADR records no maintainer approval for this exception.
-- **Current Description:** ADR-004 `## Exceptions` states a rationale and leaves the approval to a maintainer; the exception was added after the task-level approvals in `### Approval Record`, so none covers it.
-- **Observed Implementation:** `scripts/shared/mcp_dedup.py` `_write()` and `scripts/mcp_servers/dispatch.py` `_store_op` degrade a failed write to the overlay, as the ADR describes.
-- **Impact:** A relaxation of fail-closed handling stands without an approval record.
-- **Recommended Action:** The maintainer states the approval and the ADR records it, or the exception is removed; no approval is written here.
-- **Resolution Target:** maintainer approval in the ADR-004 `### Approval Record`, or removal of the exception
-
 #### MCP-003
 
 - **ID:** MCP-003

@@ -255,8 +255,8 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
 ## Exceptions
 
 - An Agent-launched MCP subprocess that fails to start after its single retry aborts startup regardless of `required`. This exception holds only while every MCP server with `startup_mode = "subprocess"` is classified required; startup validation rejects a configuration in which such a server sets `required = false`. Before any subprocess server is reclassified non-required, the spawn path must apply `required` to spawn failures, and this exception must be removed. Approval: `### Approval Record`.
-- **Retryable fail-open (overlay-only `store_error`).** For a *retryable* dispatch-capable MCP tool whose `mcp_dedup.sqlite` is unavailable or freshly recreated, the MCP layer (final pre-handler enforcement, owner lease, terminal evidence) proceeds overlay-only with a `store_error` marker instead of failing closed. Registered exception with rationale: a retryable tool is replayable on recovery by the Agent's retry orchestration, so the fail-open preserves availability without risking an unreplayable duplicate; the non-retryable counterpart fails closed (see ADR-008). Applies to the empty-store and lookup-exception paths (`scripts/mcp_servers/dispatch.py`). (MCP-001)
-- **Post-open write-failure warning-only (retryable).** For a *retryable* tool, a failed write to `mcp_dedup.sqlite` after a successful open (e.g. a failed `record_pending`) is warning-only rather than fail-closed. Registered exception with rationale: the pending record for a retryable call is not authoritative terminal evidence — the call is replayable by the Agent's retry orchestration, so warning-only risks no unreplayable duplicate; the non-retryable counterpart fails closed (`scripts/mcp_servers/dispatch.py` `_store_op()`). (MCP-002)
+- **Retryable fail-open (overlay-only `store_error`).** For a *retryable* dispatch-capable MCP tool whose `mcp_dedup.sqlite` is unavailable or freshly recreated, the MCP layer (final pre-handler enforcement, owner lease, terminal evidence) proceeds overlay-only with a `store_error` marker instead of failing closed. Registered exception with rationale: a retryable tool is replayable on recovery by the Agent's retry orchestration, so the fail-open preserves availability without risking an unreplayable duplicate; the non-retryable counterpart fails closed (see ADR-008). Applies to the empty-store and lookup-exception paths (`scripts/mcp_servers/dispatch.py`).
+- **Post-open write-failure warning-only (retryable).** For a *retryable* tool, a failed write to `mcp_dedup.sqlite` after a successful open (e.g. a failed `record_pending`) is warning-only rather than fail-closed. Registered exception with rationale: the pending record for a retryable call is not authoritative terminal evidence — the call is replayable by the Agent's retry orchestration, so warning-only risks no unreplayable duplicate; the non-retryable counterpart fails closed (`scripts/mcp_servers/dispatch.py` `_store_op()`).
 
 ## Verification
 
@@ -321,8 +321,7 @@ The unconditional startup checks enforce INV-01 and INV-02 at startup time:
 
 ## Known Deviations
 
-- MCP-001
-- MCP-002
+Not applicable
 
 ## Review Triggers
 
@@ -361,6 +360,7 @@ Re-evaluate when:
 - **Current Decision Approval (amendment, 2026-12-04)**: The INV-14 verification text that cites the startup-abort and registry tests. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-003.
 - **Current Decision Approval (amendment, 2026-12-04)**: The classification of the RAG derived-index results as availability failures in Decision Group 2 item 7: Degraded consistency findings, a failed consistency check, and a timed-out consistency check are warnings and startup continues; Fatal consistency findings remain safety/integrity failures. This approval does not answer NC-002 (whether every affected function can be safely disabled), which stays open. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-019.
 - **Current Decision Approval (amendment, 2026-12-04)**: Stating the ADR-008 store count in the Related ADRs entry as seven stores, following the ADR-008 title. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (amendment, 2026-12-06)**: The three Exceptions are approved as written: the Agent-launched MCP subprocess that fails to start after its single retry aborts startup regardless of `required`; the retryable fail-open (overlay-only `store_error`) when `mcp_dedup.sqlite` is unavailable or freshly recreated; and the retryable post-open write-failure warning-only, each with its non-retryable counterpart failing closed. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

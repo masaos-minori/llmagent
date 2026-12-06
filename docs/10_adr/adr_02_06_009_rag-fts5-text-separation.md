@@ -197,7 +197,7 @@ INV-09 is not used.
 
 ### Fail-Open or Degraded Conditions
 
-- None: ADR-004 defines a single common failure-handling policy, and no environment-specific downgrade to warnings exists
+- The startup classification of the consistency check results is owned by ADR-004 Decision Group 2 item 7 and described in ADR-005; this ADR defines no additional Fail-Open or Degraded condition
 
 ### Retry Policy
 
@@ -237,7 +237,7 @@ Not applicable (no failure Fallback exists). The `COALESCE(normalized_content, c
 ### Startup Validation
 
 - `check_rag_consistency()` runs at startup
-- A warning is recorded when there is a mismatch
+- Degraded findings, a failed check, and a timed-out check are recorded as warnings and startup continues; a Fatal finding aborts startup (ADR-004 Decision Group 2 item 7)
 
 ### Deployment Validation
 
@@ -306,6 +306,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-08; individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-04)**: Folding INV-09 into INV-04, the Failure Conditions relabel, and the normalization-failure and existing-chunk reword, stating that a file whose normalization fails is counted as failed (`ChunkRunResult.failed`) and not as skipped. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-012.
 - **Current Decision Approval (Shape B, English normalization)**: Approved as of 2026-11-19 under the task-level approval decision (repository owner). Scope: English `chunks.normalized_content` is `NULL` and `chunks.content` is the original crawled text (Shape B); records the rejected Shape-A tradeoff. Individual reviewer names are not recorded.
+- **Current Decision Approval (amendment, 2026-12-06)**: The Startup Validation verification bullet states the startup classification as ADR-004 Decision Group 2 item 7 defines it, and the Fail-Open or Degraded Conditions entry refers to ADR-004 item 7 and ADR-005 instead of stating that no downgrade to warnings exists. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 

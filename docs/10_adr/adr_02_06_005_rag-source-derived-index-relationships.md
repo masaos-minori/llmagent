@@ -219,7 +219,7 @@ Not applicable (no Fallback exists: a mismatch is reported and repaired through 
 ### Startup Validation
 
 - `check_rag_consistency()` runs at startup
-- A warning is recorded when there is a mismatch
+- Degraded findings, a failed check, and a timed-out check are recorded as warnings and startup continues; a Fatal finding aborts startup (ADR-004 Decision Group 2 item 7)
 
 ### Deployment Validation
 
@@ -286,6 +286,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Current Decision Approval (amendment, 2026-12-04)**: Rewriting Decision 8 and the `RagMaintenanceService.rebuild_fts()` Implementation Note to reference ADR-009 (INV-03, INV-07) instead of restating the text-selection expression. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-005.
 - **Current Decision Approval (amendment, 2026-12-04)**: Moving the startup classification of the consistency check results from the RAG guide to ADR-004 in Fail-Open or Degraded Conditions. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-020.
 - **Current Decision Approval (amendment, 2026-12-04)**: Referencing the ADR-009 text-selection invariants (INV-03, INV-07) from INV-03. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (amendment, 2026-12-06)**: The Startup Validation verification bullet states the startup classification as ADR-004 Decision Group 2 item 7 defines it (Degraded findings, a failed check, and a timed-out check are warnings and startup continues; a Fatal finding aborts startup), replacing the statement that a mismatch records only a warning. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
