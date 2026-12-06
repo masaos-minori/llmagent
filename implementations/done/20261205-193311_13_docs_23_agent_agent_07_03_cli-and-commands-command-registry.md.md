@@ -47,6 +47,17 @@ ADR-008: not a supported command and not a compatibility alias; still registered
 retired-command history stays in `docs/23_agent/agent_07_01_cli-and-commands-cli-reference.md` (row 15), which is
 where the marker-based exemption applies.
 
+Step 3a findings recorded before execution:
+- `:58` is confirmed at HEAD. After the removal the table has 14 rows and they are exactly the 14 commands registered
+  in `scripts/agent/commands/command_defs_list.py` `_COMMANDS`, so the Method's confirmation holds.
+- `check_docs_consistency.py --domain agent` reports 0 errors after the change and 12 warnings, all from row 15's
+  generated file `agent_14_reference-api-subpackages-generated.md`, so the 0-findings state is confirmed at the
+  end-of-unit run.
+- `tests/docs/test_command_docs_sync.py` still fails 2 tests. `test_memory_commands_in_registry` is the baseline
+  failure recorded for `issues/20261127-085938_amem010_final-validation-gate.md`. `test_active_docs_match_registered_commands`
+  now fails for `docs/23_agent/agent_07_01_cli-and-commands-cli-reference.md`, which names `/memory` as a current
+  command; that line is row 15's change scope, so the assertion this row satisfies is confirmed only after row 15.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain agent` (ERROR level, currently reporting this line) and
@@ -83,8 +94,8 @@ command-test failure is recorded as belonging to the validation-gate issue (AC-0
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the `/memory` index row at `:58` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 13; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Delete the `/memory` index row at `:58` per Procedure/Method/Details | Completed | 20261205-234545 | 20261205-234545 | Plan step 6, frozen row 13; release unit "documentation symbol references" removed the /memory row at :58. The table now has 14 rows equal to the 14 commands in _COMMANDS |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-234545 | 20261205-234545 | `rules/tool-gates.md` docs rows documentation-only case. check_docs_consistency --domain agent reports 0 errors and 12 warnings, all from row 15. Structure passes and gates pass. tests/docs/test_command_docs_sync.py still fails 2 tests, and test_active_docs_match_registered_commands now fails for agent_07_01 which is row 15 scope, so AC-003 is confirmed at the end-of-unit run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

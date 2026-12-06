@@ -14,8 +14,11 @@ one tool keeps a historical exception list naming the deleted test files. The re
 survive in prose that describes the retained report shape. Single-word retired function names are
 not scan names either, because they collide with retained code (`rebuild_fts` is the retained RAG
 maintenance accessor, `unpin` appears in a command-argument pattern).
-Historical records outside the scan roots (plans, issues, implementations, docs) are not scanned;
-`docs/` is amem009's row.
+Historical records outside the scan roots (plans, issues, implementations, docs) are not scanned. `docs/` is kept out
+of `SCAN_ROOTS` by decision (plan 20261205-193311_amem009_docs-manifests-sync.md, A8): a scan asserts absence inside
+its roots, while documentation is required to name retired identifiers as historical record, so the two cannot share a
+root. The docs-side enforcement is the `removedfiles` check in `tools/check_docs_consistency.py`, which exempts lines
+that `tools/_docs_consistency_lib.py` `is_historical_line` accepts.
 
 The test reads repository text only and imports nothing from `scripts/`.
 """

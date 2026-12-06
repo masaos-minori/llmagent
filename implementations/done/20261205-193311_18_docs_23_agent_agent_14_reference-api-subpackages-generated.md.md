@@ -42,6 +42,18 @@ The current block names `scripts/agent/commands/cmd_memory.py`, `memory_data_ops
 `memory_status.py`, none of which exists at HEAD. Rows 16 and 17 are regenerated in the same pass; all three must
 report no drift.
 
+Step 3a findings recorded before execution:
+- The regenerated block removes the four retired module rows, so the row's change is the generator output only, and
+  `--check` exits 0.
+- `check_docs_consistency.py --domain agent` reports 1 WARNING at `:47` for the `DbAction` row, whose text is the
+  docstring copied from `scripts/agent/commands/enums.py:24`, "Actions available under the /db command group", while
+  `/db` is not in `_COMMANDS`. The warning existed at HEAD too, at line 49 of the committed block.
+- `check_command_drift` in `tools/_docs_consistency_lib.py` skips lines that `is_historical_line` accepts, so the only
+  ways to clear this warning are a marker word in the source docstring or a reword that does not name a slash command.
+  Both require changing `scripts/agent/commands/enums.py`, which is not a row of this Plan and is a source change, so
+  the warning is reported to the user rather than fixed inside this row: ADR-015 INV-01 forbids hand-editing the block.
+- `DbAction` has no consumer under `scripts/`, so the command group the docstring describes is not implemented at HEAD.
+
 ## Compatibility considerations
 
 Read by `tools/generate_reference_table.py` and cited by 4 files in `docs/`. The block is inside the release unit, so
@@ -77,8 +89,8 @@ The committed block equals the generator output for `registry/manifests/agent_ap
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `uv run python tools/generate_reference_table.py --type agent_subpackages` and commit the regenerated block | Pending | — | — | Plan step 7, frozen row 18; generator-only change |
-| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` generated-reference row |
+| 1 | Run `uv run python tools/generate_reference_table.py --type agent_subpackages` and commit the regenerated block | Completed | 20261206-082950 | 20261206-082950 | Plan step 7, frozen row 18; generator-only change generator run after rows 3-15 were corrected. The block now comes from its manifest and the stale rows for modules absent at HEAD are gone |
+| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Completed | 20261206-082950 | 20261206-083025 | `rules/tool-gates.md` generated-reference row documentation-only case, generator-owned row. generate_reference_table --check exits 0, tests/tools/test_generate_reference_table.py passes 33 tests, check_docs_structure and check_docs_quality pass on the file, gates pass additional note for the recorded finding. check_docs_consistency --domain agent reports 1 warning at agent_14 :47 from the DbAction docstring in scripts/agent/commands/enums.py :24. The warning existed at HEAD at line 49. The generator copies the docstring, so the warning cannot be cleared inside a generator-owned row. Reported to the user |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

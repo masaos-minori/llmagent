@@ -29,6 +29,9 @@ accurate wording.
 - A retired name may remain in the item only as historical record with a marker from
   `tools/_docs_consistency_lib.py`; the `Needs-Confirmation` marker itself is not removed, because the
   governance file is the inventory the checker reads.
+- The marker list was read at HEAD during Step 3a: `_HISTORICAL_MARKERS` is `legacy`, `historical`,
+  `archive only`, `resolved`, `was:`, `removed`, `deprecated`, `no separate`, `削除済み`, `旧`. `retired` is
+  not in it, so a reworded line must use one of the listed markers, not `retired`.
 
 ## Alternatives considered
 
@@ -45,9 +48,9 @@ is either present at HEAD or stated as historical; rewrite the `SHARED-004` Titl
 sub-claim; replace the reference to the deleted test file.
 
 ### Method
-For each named path in the item, check presence at HEAD; a path that is absent is stated with a
-historical marker (`removed`, `retired`) rather than deleted, so the statement stays verifiable. Keep the
-`Needs-Confirmation` marker and the item's ledger entry unchanged.
+For each named path in the item, check presence at HEAD; a path that is absent is stated with a marker from
+`_HISTORICAL_MARKERS` (`removed`, `legacy`, `historical`, `was:`, `deprecated`) rather than deleted, so the
+statement stays verifiable. Keep the `Needs-Confirmation` marker and the item's ledger entry unchanged.
 
 ### Details
 Lines to correct: `docs/00_governance/governance_03_issue-and-uncertainty-management.md:177` (Title
@@ -56,6 +59,30 @@ asserts the retired model is implemented), `:187` and `:189` (name `scripts/db/s
 absent at HEAD), `:191` (names `tests/tools/test_legacy_memory_surface_inventory.py`, which does not exist),
 `:197` (states retention is not implemented). `SHARED-007` is closed by commit `510951768` and its closed
 state is recorded in Part 5, not by re-adding an item to Part 1.
+
+Step 3a verification at HEAD (re-verification was triggered only by the changed issue, per
+`check_evidence_freshness.py`): the cited governance lines resolve as claimed (`:177` Title, `:187` Summary,
+`:189` Observed Implementation, `:191` Recommended Action, `:197` `SHARED-004` Title). `config/agent.toml:138`
+is `memory_episodic_retention_periods` and `scripts/db/episodic_retention.py` exists. `scripts/agent/memory/`
+holds 19 `.py` modules, not 25, and none implements the historical surface; the historical module names
+jsonl_store.py, import_ops.py, pin_ops.py, config_path.py, rebuild_ops.py, count_ops.py are absent;
+`scripts/db/schema_sql.py` declares no memory table; `config/agent.toml` defines none of the three historical
+keys; the /memory command is not in _COMMANDS; delete_memories_before and prune_old_memories are not defined
+under scripts/. Names of the historical surface are written without backticks here, because
+`detect_stale_references.py` reports a backticked name that is absent from `scripts/` as `symbol_missing`.
+tests/tools/test_legacy_memory_surface_inventory.py is absent and
+tests/tools/test_removed_memory_surface_scan.py is the surviving historical-name evidence. The surviving open
+sub-claim of `SHARED-003` is the `session` `vec0` enablement condition (`scripts/db/helper.py:137` loads
+`vec0` for `rag` and `session` unconditionally).
+
+Row 2 findings: `SHARED-005` and `SHARED-006` statements match HEAD, including the five retention keys, the
+registry and validator files, and that no configuration file carries a capacity value. `SHARED-008` cites
+`scripts/agent/http_lifecycle.py:355` and `scripts/agent/services/mcp_health.py:259`; the call sites are at
+`:361` and `:260` at HEAD (`:248` and `:169` are correct), so the two numbers are corrected. `SHARED-009`
+Title and Observed Implementation claim the store does not exist, while `scripts/audit_store/` implements the
+event contract, DDL, identity check and append-only connection; the surviving open sub-claim is the Audit
+Writer process and its IPC surface. `UNK-05` read through the item's Target: `docs/41_db/db_10_audit_store.md`
+splits the query interface to `NC-004`, so `SHARED-009` covers the Writer process only.
 
 ## Compatibility considerations
 
@@ -93,9 +120,9 @@ The Part 5 ledger rows and the ADR index invariant evidence rows owned by
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `SHARED-003` and `SHARED-004` wording and the deleted-test-file reference per Procedure/Method/Details | Pending | — | — | Plan step 1, frozen row 1 |
-| 2 | Confirm `SHARED-005`, `SHARED-006`, `SHARED-008`, `SHARED-009` statements against `scripts/` without closing them | Pending | — | — | Plan A5, `UNK-05` |
-| 3 | Run the documentation checkers (`check_needs_confirmation_inventory`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Rewrite the `SHARED-003` and `SHARED-004` wording and the deleted-test-file reference per Procedure/Method/Details | Completed | 20261205-222759 | 20261205-223816 | Plan step 1, frozen row 1 Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md row 1 - SHARED-003 Title, Summary, Observed Implementation, Recommended Action, SHARED-004 Title, deleted-test-file reference rewritten. Retired names are written without backticks here because detect_stale_references reports an absent backticked name as symbol_missing |
+| 2 | Confirm `SHARED-005`, `SHARED-006`, `SHARED-008`, `SHARED-009` statements against `scripts/` without closing them | Completed | 20261205-223816 | 20261205-223816 | Plan A5, `UNK-05` documentation-only case, no test change. SHARED-005, 006, 008, 009 verified against scripts/ and kept open. SHARED-008 call sites corrected to http_lifecycle.py 361 and mcp_health.py 260 |
+| 3 | Run the documentation checkers (`check_needs_confirmation_inventory`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-223816 | 20261205-223816 | `rules/tool-gates.md` docs rows documentation-only replacement checkers pass - check_needs_confirmation_inventory, check_canonical_source_registry, check_canonical_source_conflicts, check_glossary_term_classification, run_validation_gates. Targeted test tests/tools/test_check_needs_confirmation_inventory.py 32 passed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

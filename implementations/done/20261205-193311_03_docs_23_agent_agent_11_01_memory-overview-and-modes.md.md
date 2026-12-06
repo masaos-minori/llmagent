@@ -50,6 +50,19 @@ per Episodic event type is undecided (SHARED-005) and the context-overflow failu
 (SHARED-007)"). `docs/23_agent/agent_07_08_cli-and-commands-slash-commands-context-plan.md:43` carries the
 same claim and is row 14.
 
+Step 3a findings recorded before execution:
+- `:118` ("The code still implements the old memory model (SHARED-003)") is stale at HEAD and is in the same
+  `## Known Limitations / Unresolved Issues` list as `:119`, so it is reworded to the surviving sub-claim. The
+  two bullets state only open items, which is what that section may hold under the Current-Specification-Only
+  Policy.
+- `:61` and `:119` state the implemented behavior with the implementing module named, per Method.
+- The retention clause cites `NC-005` under `SHARED-005` rather than `SHARED-005` alone, because the periods are
+  approved configuration and only the recurrence step value is undecided.
+- `check_docs_consistency.py --domain agent` still reports 1 error and 15 warnings for other files, all
+  attributed to later rows of the same Plan (row 13 `/memory`, rows 16-18 generated blocks, rows 10-12 symbol
+  references); `agent_11_01` itself reports no finding. The domain check reaches 0 findings only at the
+  end-of-unit run.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain agent`; cited by 9 files in `docs/`. The `SHARED-007` and
@@ -87,8 +100,8 @@ The ADR index invariant evidence rows owned by
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword `:61` and `:119` per Procedure/Method/Details | Pending | — | — | Plan step 3, frozen row 3 |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Reword `:61` and `:119` per Procedure/Method/Details | Completed | 20261205-231408 | 20261205-231408 | Plan step 3, frozen row 3 :61 and :119 reworded, plus :118 in the same list (Step 3a finding). Retention clause cites NC-005 under SHARED-005. Files: docs/23_agent/agent_11_01_memory-overview-and-modes.md |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-231408 | 20261205-231408 | `rules/tool-gates.md` docs rows documentation-only case. agent_11_01 reports no finding in the agent domain. The domain still reports 1 error and 15 warnings attributed to later rows of this Plan, so the 0-findings state is confirmed at the end-of-unit run. Targeted test tests/tools/test_check_agent_docs_consistency.py 28 passed. Gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

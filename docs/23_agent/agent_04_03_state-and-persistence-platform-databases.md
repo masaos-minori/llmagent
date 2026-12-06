@@ -57,11 +57,11 @@ Maintenance is split by database: `DbMaintenanceService` (`agent/services/db_mai
 Boundaries:
 
 - `/session stats|health|checkpoint|vacuum|purge|recover|retention` target `DbMaintenanceService`; `/session rag-consistency|rag-rebuild-fts|rag-prune-vec` target `RagMaintenanceService`.
-- `prune_old_memories()` belongs to neither service; it is retired with the `/memory` commands and removal-pending (SHARED-003).
+- Memory has no service-owned delete method. The retired memory shape's age-based delete path is historical record and is not defined under `scripts/`; retention runs through `DbMaintenanceService.run_retention()`, which delegates to `run_retention()` in `db/episodic_retention.py`, and age alone never authorizes deletion (SHARED-003, ADR-008 DD-23).
 
 ## Session and Episodic Memory logical ownership
 
-The memory layer (`MemoryStore` in `agent/memory/store.py`) uses `SQLiteHelper("session")` and persists Episodic Memory in `session.sqlite`: events and relations are authoritative, and the FTS and Vector indexes are derived (ADR-008). No JSONL file exists for Agent memory; `JsonlMemoryStore` is retired by ADR-008 and removal-pending (SHARED-003). The layer is separate from `rag.sqlite` and independent from the RAG document/chunk embedding store.
+The memory layer (`MemoryStore` in `agent/memory/store.py`) is read-only at HEAD and uses `SQLiteHelper("session")`: `get_event()` and `search_events()` are its contract, and it performs no write. Episodic Memory is persisted in `session.sqlite` by `save_event()` in `agent/memory/write_ops.py`, where events and relations are authoritative and the FTS and Vector indexes are derived (ADR-008). No JSONL file exists for Agent memory; `JsonlMemoryStore` is the historical name of the retired store and is not present in `scripts/agent/memory/` (SHARED-003). The layer is separate from `rag.sqlite` and independent from the RAG document/chunk embedding store.
 
 The file is shared physically, but the data has separate logical owners. `AgentSession` owns `sessions`, `messages`, and `session_diagnostics`; Episodic Memory has its own logical owner. Session operations never write Episodic Memory data, and Episodic Memory operations never write the session tables. Deleting a session leaves Episodic Memory in place; there is no session-scoped Episodic deletion and no user-level deletion API.
 

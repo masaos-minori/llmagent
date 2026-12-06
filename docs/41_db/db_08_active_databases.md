@@ -53,7 +53,7 @@ The axes are defined once here; each store section carries its own role and stat
 - **Config source**: `session_db_path` in `config/agent.toml`
 - **Schema authority**: `scripts/db/schema_sql.py` (`build_session_schema_sql(dims)`)
 - **Lifecycle**: Created on first agent use; persists until deleted
-- **Vector schema**: `memories_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`
+- **Vector schema**: `episodic_events_vec` with an L2 distance metric; the embedding dimension is the code-level constant `QWEN3_EMBEDDING_DIMS`. `memories_vec` is the legacy name of the session vector table and `scripts/db/schema_sql.py` declares no such table
 - **Role**: authoritative system of record for sessions, messages, and conversation state; its Episodic FTS and vector indexes are derived data
 - **Status**: active database
 - **Capacity policy**: `config/agent.toml` is the capacity owner for this store. On the Agent readiness path (`scripts/agent/http_lifecycle_health_checker.py`) a warning level reports degraded, a critical level adds the capacity reason code and makes readiness false, and critical refuses the write at the owning path (`scripts/agent/session_persister.py`, `scripts/agent/memory/write_ops.py`).

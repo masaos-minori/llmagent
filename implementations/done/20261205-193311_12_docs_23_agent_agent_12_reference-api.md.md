@@ -41,6 +41,18 @@ Take the accessor list from `scripts/agent/memory/services.py` at HEAD.
 Line to correct: `docs/23_agent/agent_12_reference-api.md:210` ("**Primary API:** `memory.on_session_start()`,
 `memory.on_user_prompt(query, session_id)`, `memory.on_session_stop()`").
 
+Step 3a findings recorded before execution:
+- `:210` is confirmed at HEAD. `on_session_start()` is not defined under `scripts/`, and the surviving accessors are
+  `get_activation_mode()` (`scripts/agent/memory/services.py:48`), `on_session_stop()` (`:62`) and
+  `on_user_prompt()` (`:71`), so the entry is replaced by those three.
+- The Caller line ("`Orchestrator`, `AgentREPL` (at startup/shutdown)") is outside this row's change scope and is
+  reported only: neither `memory.on_user_prompt()` nor `memory.on_session_stop()` is called anywhere in `scripts/`
+  outside `scripts/agent/memory/`, so the memory facade has no production caller at HEAD. `Orchestrator` and
+  `AgentREPL` themselves resolve (`scripts/agent/orchestrator.py:58`, `scripts/agent/repl.py:64`).
+- After the change `check_compat_shims.py --check-doc-symbols` reports no issue for the file and 0 issues overall, so
+  `tests/tools/test_check_compat_shims.py` passes 191 tests: rows 2, 6, 7, 10, 11 and 12 of the release unit are done,
+  and AC-006 holds for the compat-shims side before rows 14-18 remain.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain agent` and `tools/check_compat_shims.py --check-doc-symbols`; cited
@@ -76,8 +88,8 @@ findings (AC-002, AC-003, AC-006).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the `on_session_start()` entry at `:210` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 12; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and compat rows |
+| 1 | Remove the `on_session_start()` entry at `:210` per Procedure/Method/Details | Completed | 20261205-234429 | 20261205-234429 | Plan step 6, frozen row 12; release unit "documentation symbol references" removed the on_session_start entry at :210 and listed the surviving accessors get_activation_mode, on_user_prompt, on_session_stop per services.py:48, 71, 62. The Caller line claim of a startup caller is reported as a finding, not changed: no production caller exists in scripts |
+| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-234429 | 20261205-234429 | `rules/tool-gates.md` docs and compat rows documentation-only case. check_compat_shims --check-doc-symbols reports 0 issues overall after this row, so tests/tools/test_check_compat_shims.py passes 191 tests. check_docs_consistency --domain agent still reports 13 findings from row 15, none from this file. Structure passes and gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

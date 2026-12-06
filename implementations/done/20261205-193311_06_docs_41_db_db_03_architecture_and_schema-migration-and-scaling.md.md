@@ -44,6 +44,16 @@ Line to correct: `docs/41_db/db_03_architecture_and_schema-migration-and-scaling
 (`rag.sqlite`) and `memories_vec` (`session.sqlite`) tables defined in `db/schema_sql.py`"). Rows 8 and 9 name
 the same table and must agree with this wording.
 
+Step 3a findings recorded before execution:
+- `:66` is confirmed at HEAD and is reworded to `episodic_events_vec`; the retired name is kept as a legacy
+  sentence, which is what Method requires.
+- Rows 8 and 9 do not agree at HEAD: `docs/41_db/db_08_active_databases.md:56` states the vector schema as
+  `memories_vec`, and `docs/01_overview/overview_01_03-arch-features.md:61` states that `session` owns
+  `memories_vec`. The divergence is closed by procedures 08 and 09, which are later rows, and confirmed at the
+  end-of-unit run.
+- `check_docs_consistency.py --domain db` reports 3 warnings at HEAD, all from
+  `db_05_api_and_operations-protocol-and-backend.md:34` (row 7); this file reports no finding.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain db`; cited by 12 files in `docs/`. The same fact is stated in
@@ -81,8 +91,8 @@ DDL itself, which is not changed by this Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword `:66` per Procedure/Method/Details | Pending | — | — | Plan step 4, frozen row 6 |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Reword `:66` per Procedure/Method/Details | Completed | 20261205-232618 | 20261205-232618 | Plan step 4, frozen row 6 reworded :66 to chunks_vec and episodic_events_vec, with memories_vec kept as a legacy name on a separate sentence. Rows 8 and 9 still name memories_vec at HEAD, so agreement is confirmed when procedures 08 and 09 run |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-232618 | 20261205-232618 | `rules/tool-gates.md` docs rows documentation-only case. check_docs_consistency --domain db reports 3 warnings, all from db_05 row 7, none from this file; check_docs_structure on the file passes; check_docs_quality and check_docs_content_policy pass. Targeted test tests/tools/test_check_docs_consistency_checks.py 16 passed. Gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

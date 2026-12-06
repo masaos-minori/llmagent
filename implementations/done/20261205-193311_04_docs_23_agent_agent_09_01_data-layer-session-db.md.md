@@ -48,6 +48,18 @@ Line to correct: `docs/23_agent/agent_09_01_data-layer-session-db.md:48` ("the J
 command are still implemented today and are tracked as removal-pending (SHARED-003)"). The file is read by
 `tools/check_docs_consistency.py --domain agent`, which currently reports it among the 15 warnings.
 
+Step 3a findings recorded before execution:
+- The claim above is not true at HEAD: `check_docs_consistency.py --domain agent` reports no finding for this
+  file. The 15 warnings and 1 error belong to other files (rows 13 and 16-18, and the symbol references in rows
+  6-12). The file's own validation is that it reports no finding, and the domain reaches 0 findings only at the
+  end-of-unit run.
+- `:48` keeps the `historical` marker on the same line as the retired names, as Method requires, and keeps the
+  `SHARED-003` citation for the surviving sub-claims.
+- `:51` names the tables `memories`, `memories_fts`, `memories_vec`, and `memory_links` as belonging to the
+  retired model. `scripts/db/schema_sql.py` declares none of them, so the wording reads as though the tables
+  still exist. This line is outside frozen row 4's change and is reported, not changed. `pinned` is not a
+  retired name (Plan A3) and does not appear in this file.
+
 ## Compatibility considerations
 
 Cited by 17 files in `docs/`; the wording change does not alter the governance citation graph, so no other
@@ -84,8 +96,8 @@ by `issues/20261127-085938_amem010_final-validation-gate.md`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword `:48` per Procedure/Method/Details | Pending | — | — | Plan step 3, frozen row 4 |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Reword `:48` per Procedure/Method/Details | Completed | 20261205-231847 | 20261205-231847 | Plan step 3, frozen row 4 reworded :48 to present state with the historical marker, keeping the SHARED-003 citation for the surviving sub-claims. Step 3a finding - line 49 claim that the agent domain reports this file among the 15 warnings is not true at HEAD, and :51 names the retired memory tables as if they still exist, reported only because it is outside frozen row 4 |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-231847 | 20261205-231847 | `rules/tool-gates.md` docs rows documentation-only case. check_docs_consistency --domain agent reports no finding for this file, check_docs_structure on the file passes, check_docs_quality and check_docs_content_policy pass, gates pass. Targeted test tests/tools/test_check_agent_docs_consistency.py 28 passed. Domain still reports 1 error and 15 warnings from later rows, confirmed 0 at the end-of-unit run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

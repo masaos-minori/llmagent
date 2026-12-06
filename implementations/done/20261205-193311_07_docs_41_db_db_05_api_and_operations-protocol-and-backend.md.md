@@ -51,6 +51,22 @@ Line to correct: `docs/41_db/db_05_api_and_operations-protocol-and-backend.md:34
 and `agent/memory/count_ops.py` raise `sqlite3.OperationalError`. The reference source is
 `scripts/agent/memory/store.py`.
 
+Step 3a findings recorded before execution:
+- Two more unresolvable symbols are in the same paragraph and are not in the Assumptions list: `add()` and
+  `SQLiteMemoryDeleteStore`. Neither is defined under `scripts/`, so both are removed, which is what Method
+  requires even though the frozen row names only `upsert()` and `count_vec()`.
+- The surviving contract recorded in place of the retired write path is `MemoryStore` as read-only
+  (`get_event()`, `search_events()`), `save_event()` in `scripts/agent/memory/write_ops.py` as the write path, and
+  `run_retention()` in `scripts/db/episodic_retention.py` as the deletion path. The error behavior is the FTS-only
+  fallback in `scripts/agent/memory/retriever.py:286`, not a write rollback, so the paragraph's rollback claim is
+  replaced.
+- The retired `/memory` sentence is dropped: the command is not registered in `_COMMANDS`, and the paragraph does
+  not need it to state the surviving contract. Row 13 owns the command index.
+- After the change `check_compat_shims.py --check-doc-symbols` reports 3 warnings, all from rows 10, 11 and 12;
+  this file reports none, and `check_docs_consistency.py --domain db` is clean for it.
+  `tests/tools/test_check_compat_shims.py` still fails 2 tests for the same three files, as Compatibility
+  considerations predicted, so AC-006 is confirmed at the end-of-unit run.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain db` and `tools/check_compat_shims.py --check-doc-symbols`;
@@ -88,8 +104,8 @@ reference row (Plan A7, `UNK-04`).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the `:34` paragraph and remove `upsert()`, `count_vec()` per Procedure/Method/Details | Pending | — | — | Plan step 4, frozen row 7; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and compat rows |
+| 1 | Rewrite the `:34` paragraph and remove `upsert()`, `count_vec()` per Procedure/Method/Details | Completed | 20261205-233120 | 20261205-233120 | Plan step 4, frozen row 7; release unit "documentation symbol references" rewrote :34 to the surviving contract. Removed upsert, count_vec, agent/memory/count_ops.py, and also add() and SQLiteMemoryDeleteStore, which are unresolvable symbols in the same paragraph and were not in the procedure Assumptions. The write rollback claim is replaced by the FTS-only fallback at retriever.py:286. The retired /memory sentence is dropped because the command is not registered |
+| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-233120 | 20261205-233120 | `rules/tool-gates.md` docs and compat rows documentation-only case with the compat checker. check_compat_shims --check-doc-symbols reports no issue for this file and 3 warnings from rows 10, 11, 12. check_docs_consistency --domain db is clean, check_docs_structure on the file passes, check_docs_quality and check_docs_content_policy pass, gates pass. tests/tools/test_check_compat_shims.py still fails 2 tests for the remaining rows, so AC-006 is confirmed at the end-of-unit run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

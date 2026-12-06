@@ -63,7 +63,7 @@ The EventBus service (`open_db()`) and the EventBus-owned tool (`python -m event
 
 `scripts/mcp_servers/mdq/db_schema.py::create_production_tables()` creates the `mdq.sqlite` tables, triggers, and index state with `IF NOT EXISTS` statements every time the MDQ service starts; nothing is dropped or rewritten. An existing `mdq.sqlite` is accepted only when each stored definition matches the canonical DDL after normalization — the tables, the FTS5 table, and the three `chunks` trigger bodies — so a name-only match is not acceptance, and a mismatch is refused. The canonical text the stored definitions are compared against has one source, `scripts/shared/mdq_schema.py`, and its shape identity is the value the health body and the execution snapshot publish. `mdq.sqlite` is a derived store: a store older than the supported baseline is recovered by deleting the file and re-indexing the Markdown files (section 8e).
 
-The `chunks_vec` (`rag.sqlite`) and `memories_vec` (`session.sqlite`) tables defined in `db/schema_sql.py` are unrelated to the MDQ schema and are unaffected.
+The `chunks_vec` (`rag.sqlite`) and `episodic_events_vec` (`session.sqlite`) tables defined in `db/schema_sql.py` are unrelated to the MDQ schema and are unaffected. `memories_vec` is the legacy name of the session vector table and `db/schema_sql.py` declares no such table.
 
 ### 8e. Supported Baseline and Archive-and-Recreate Runbook
 

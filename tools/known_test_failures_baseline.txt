@@ -5,3 +5,4 @@
 # Rules: a reason must name an issue path. Remove an entry when its test passes
 # (compare_test_baseline.py --update). Add one only with --add and the owner's approval.
 # This file never hides a failure from the suite: nothing is skipped, xfailed, or deselected.
+tests.docs.test_command_docs_sync.TestCommandDocsSync::test_memory_commands_in_registry	issues/20261127-085938_amem010_final-validation-gate.md owns the assertion. The test requires /memory in _COMMANDS, while ADR-008 retires the command and command_defs_list.py has no /memory at HEAD. amem009 removed the documentation side only, so the assertion is not an amem009 row (UNK-01)

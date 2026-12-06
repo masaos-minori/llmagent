@@ -44,8 +44,19 @@ Preview with `--dry-run` to see the block the generator produces, then regenerat
 
 The current block names `config_path.py`, `count_ops.py`, `import_ops.py`, `jsonl_store.py`, `pin_ops.py`,
 `rebuild_ops.py`, none of which exists at HEAD. After regeneration the block must contain no `DRIFT` line for this
-file. If the regenerated block still prints the docstring claim from `scripts/agent/memory/models.py:102`, that is
+file. If the regenerated block still prints the docstring claim from `scripts/agent/memory/models.py:101`, that is
 recorded as `UNK-04` and is not fixed here.
+
+Step 3a findings recorded before execution:
+- The `models.py` citation is `:101` at HEAD, not `:102`.
+- The `--dry-run` block for `--type memory` names no module that is absent at HEAD: the file rows are
+  `embedding_client.py`, `enums.py`, `exceptions.py`, `extract.py`, `fts_query.py`, `ingestion.py`, `injection.py`,
+  `mapper.py`, `models.py` and the remaining existing modules, so the regeneration removes the six stale rows by itself.
+- `UNK-04` is confirmed as still open: the regenerated row for `ConsistencyReport` carries the docstring
+  "Row counts across memories / memories_fts / memories_vec tables", which names tables `scripts/db/schema_sql.py`
+  declares none of. The generator copies the docstring, so the claim stays in the block until the source docstring is
+  changed, which is not a row of this Plan.
+- Rows 3-15 are applied, so rows 16-18 can be regenerated in one generator run, as the Plan's ordering requires.
 
 ## Compatibility considerations
 
@@ -82,8 +93,8 @@ modified by this Plan; the other two guarded blocks (rows 17, 18).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `uv run python tools/generate_reference_table.py --type memory` and commit the regenerated block | Pending | — | — | Plan step 7, frozen row 16; generator-only change |
-| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` generated-reference row |
+| 1 | Run `uv run python tools/generate_reference_table.py --type memory` and commit the regenerated block | Completed | 20261206-082950 | 20261206-082950 | Plan step 7, frozen row 16; generator-only change generator run after rows 3-15 were corrected. The block now comes from its manifest and the stale rows for modules absent at HEAD are gone |
+| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Completed | 20261206-082950 | 20261206-082950 | `rules/tool-gates.md` generated-reference row documentation-only case, generator-owned row. generate_reference_table --check exits 0, tests/tools/test_generate_reference_table.py passes 33 tests, check_docs_structure and check_docs_quality pass on the file, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

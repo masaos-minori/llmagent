@@ -39,8 +39,18 @@ Preview with `--dry-run` to see the block the generator produces, then regenerat
 ### Details
 
 The block currently reports `DRIFT` for this file. The regenerated content must come from
-`registry/manifests/agent_api.yaml`; if it still prints the retired-table claim read from `scripts/agent/memory/models.py:102`,
+`registry/manifests/agent_api.yaml`; if it still prints the retired-table claim read from `scripts/agent/memory/models.py:101`,
 that is recorded as `UNK-04` and is not fixed in this row.
+
+Step 3a findings recorded before execution:
+- The `models.py` citation is `:101` at HEAD, not `:102`.
+- The regenerated block does not print the retired-table claim: the `ConsistencyReport` row is not in this file, so
+  `UNK-04` applies only to the `agent_11_04` block (row 16).
+- The only content change for this row is one summary line, `PromptSetup`, which now reads "Owns the initial system
+  prompt." as the source docstring says, so the memory-setup claim is gone. `--check` exits 0 after the run.
+- `--manifests` wrote the manifest files but their content is unchanged at HEAD, so the row's Out of Scope statement
+  that `registry/manifests/agent_api.yaml` is not modified holds: the drift was in the documentation blocks, not in the
+  manifests.
 
 ## Compatibility considerations
 
@@ -76,8 +86,8 @@ modified; the memory and subpackages blocks (rows 16, 18).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run `uv run python tools/generate_reference_table.py --type agent` and commit the regenerated block | Pending | — | — | Plan step 7, frozen row 17; generator-only change |
-| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` generated-reference row |
+| 1 | Run `uv run python tools/generate_reference_table.py --type agent` and commit the regenerated block | Completed | 20261206-082950 | 20261206-082950 | Plan step 7, frozen row 17; generator-only change generator run after rows 3-15 were corrected. The block now comes from its manifest and the stale rows for modules absent at HEAD are gone |
+| 2 | Run `uv run python tools/generate_reference_table.py --check` and `uv run python tools/run_validation_gates.py` | Completed | 20261206-082950 | 20261206-082950 | `rules/tool-gates.md` generated-reference row documentation-only case, generator-owned row. generate_reference_table --check exits 0, tests/tools/test_generate_reference_table.py passes 33 tests, check_docs_structure and check_docs_quality pass on the file, gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -207,7 +207,8 @@ Full details: [agent_08_01_configuration-loading-agent-config.md](agent_08_01_co
 ## MemoryServices (`agent/memory/`)
 
 - **Role:** Optional Episodic Memory subsystem (persistent in `session.sqlite`).
-- **Primary API:** `memory.on_session_start()`, `memory.on_user_prompt(query, session_id)`, `memory.on_session_stop()`
+- **Primary API:** `memory.get_activation_mode()`, `memory.on_user_prompt(query, session_id)`,
+  `memory.on_session_stop(session_id, history)`
 - **Caller:** `Orchestrator`, `AgentREPL` (at startup/shutdown)
 - **Callee:** `MemoryStore`, `HybridRetriever`, `EmbeddingClient`
 - **Configuration:** `cfg.memory.*`

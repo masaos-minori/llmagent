@@ -47,6 +47,20 @@ Lines to correct: `docs/23_agent/agent_04_03_state-and-persistence-platform-data
 removal-pending (SHARED-003)") and `:64` ("The memory layer (`MemoryStore` in `agent/memory/store.py`) uses
 `SQLiteHelper("session")` and persists Episodic Memory ...").
 
+Step 3a findings recorded before execution:
+- Both lines are confirmed at HEAD. `prune_old_memories()` does not resolve, so the bullet is replaced by the
+  implemented path: `DbMaintenanceService.run_retention()` (`scripts/agent/services/db_maintenance_service.py:172`)
+  delegating to `run_retention()` in `scripts/db/episodic_retention.py` (`:158`), called from
+  `scripts/agent/commands/db_session_ops.py:101`.
+- `:64` claimed `MemoryStore` persists Episodic Memory. At HEAD the class is read-only, so the write is attributed
+  to `save_event()` in `scripts/agent/memory/write_ops.py:73`, and `MemoryStore` is stated as read-only with its two
+  read accessors.
+- `JsonlMemoryStore` is a class name written without parentheses, so `check_compat_shims.py --check-doc-symbols`
+  does not evaluate it; it is still reworded to historical record because `scripts/agent/memory/jsonl_store.py` is
+  not present.
+- The `/memory` mention in `:60` is dropped: the command is not in `_COMMANDS`, and the command registry (row 13)
+  and `agent_09_01:48` keep the historical statement. Row 10's scope is the symbol reference.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain agent` and `tools/check_compat_shims.py --check-doc-symbols`;
@@ -84,8 +98,8 @@ reference row; `tools/check_compat_shims.py` allowlists, which this Plan does no
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the `prune_old_memories()` reference at `:60` and reword `:64` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 10; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and compat rows |
+| 1 | Remove the `prune_old_memories()` reference at `:60` and reword `:64` per Procedure/Method/Details | Completed | 20261205-233618 | 20261205-233618 | Plan step 6, frozen row 10; release unit "documentation symbol references" removed the prune_old_memories reference at :60 and replaced the bullet with the implemented retention path, DbMaintenanceService.run_retention() delegating to db/episodic_retention.py run_retention(). :64 states MemoryStore as read-only with get_event and search_events and attributes the write to save_event in agent/memory/write_ops.py. JsonlMemoryStore reworded to historical record |
+| 2 | Run the documentation checkers (`check_compat_shims.py --check-doc-symbols`, `check_docs_consistency.py --domain agent`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-233618 | 20261205-233618 | `rules/tool-gates.md` docs and compat rows documentation-only case with the compat checker. check_compat_shims --check-doc-symbols reports no issue for this file and 2 warnings from rows 11 and 12. check_docs_consistency --domain agent still reports 1 error and warnings from rows 11 to 18, so the 0-findings state is confirmed at the end-of-unit run. Gates pass, structure passes, check_docs_quality and check_docs_content_policy pass. tests/tools/test_check_compat_shims.py still fails 2 tests for the remaining rows |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

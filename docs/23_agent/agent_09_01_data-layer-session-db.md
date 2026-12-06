@@ -45,7 +45,7 @@ The message repository is (re)bound lazily to the `AgentSession` facade's curren
 Episodic Memory is the Agent's only persistent long-term memory (ADR-008 Decision Detail #24):
 
 - Episodic Memory events and relations are authoritative data in `session.sqlite`; the Episodic FTS and Vector indexes are derived data.
-- The approved model keeps no JSONL file for Agent memory; the JSONL store and the `/memory` command are still implemented today and are tracked as removal-pending (SHARED-003). Repository Context is not stored in the Session DB.
+- The approved model keeps no JSONL file for Agent memory; the JSONL store and the `/memory` command are historical record and are not implemented in current code, which is the retired surface SHARED-003 tracks. Repository Context is not stored in the Session DB.
 - Episodic Memory is recovered only from a verified SQLite backup.
 
 The canonical tables are `episodic_events` and `episodic_relations`, with the derived `episodic_events_fts` and `episodic_events_vec` indexes (Explicit in code — `scripts/db/schema_sql.py`). The legacy `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired model and are tracked under SHARED-003. Each event records its provenance session and turn without a foreign key to `sessions`.

@@ -21,7 +21,7 @@ class CommandKind(StrEnum):
 
 
 class DbAction(StrEnum):
-    """Actions available under the /db command group."""
+    """Actions available under the legacy /db command group, absent from _COMMANDS."""
 
     STATS = "stats"
     HEALTH = "health"

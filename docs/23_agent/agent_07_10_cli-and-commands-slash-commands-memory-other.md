@@ -25,28 +25,32 @@ related:
 
 ## Purpose
 
-Documents the retired `/memory` command and the purpose of the slash commands in the Other category.
+Documents the legacy `/memory` command and the purpose of the slash commands in the Other category.
 
 ## Design Intent
 
-### Retired Memory Commands
+### Legacy Memory Commands
 
-The `/memory` command and its subcommands (status, list, delete, pin, unpin, prune, reindex, rebuild) are retired by ADR-008. No compatibility alias is retained, and the command is not part of the supported CLI contract. It is still registered in code until it is removed (SHARED-003): while it is registered, the command registry dispatches it and `/help` lists it, which differs from the supported CLI contract.
+The legacy `/memory` command and its subcommands (status, list, delete, pin, unpin, prune, reindex, rebuild) are no
+longer defined in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, so the command registry does not
+dispatch them and `/help` does not list them. No compatibility alias is retained, and the command is not part of the
+supported CLI contract. The name stays in this chapter as the historical record (SHARED-003).
 
 Episodic Memory has no user-facing add, list, search, pin, delete, prune, or rebuild operation: it is generated and managed internally. Its diagnostics belong to `/stats`, `/context`, `/debug verbose`, and `/reload`, and Repository Context reload belongs to `/reload` (see [agent_07_06](agent_07_06_cli-and-commands-hot-reload.md)).
 
-The usage forms below are listed only because the command registry still registers them and the documentation checks require every registered usage to appear in a chapter. They are retired, have no documented effect, and are removed from this list when the code removal lands (SHARED-003).
+The usage forms below are the historical shape only; the command registry does not register them, and they have no
+documented effect. They are kept as the legacy record until the code removal lands (SHARED-003).
 
-| Retired usage form | Status |
+| Legacy usage form | Status |
 |---|---|
-| `/memory status` | Retired |
-| `/memory list [n] [--type semantic\|episodic] [--pinned] [--query <text>]` | Retired (default 20) |
-| `/memory delete <memory_id>` | Retired |
-| `/memory pin <memory_id>` | Retired |
-| `/memory unpin <memory_id>` | Retired |
-| `/memory prune [--days <n>]` | Retired |
-| `/memory reindex [--fts\|--vec]` | Retired |
-| `/memory rebuild [--confirm] [--allow-loss]` | Retired |
+| `/memory status` | Legacy |
+| `/memory list [n] [--type semantic\|episodic] [--pinned] [--query <text>]` | Legacy (default 20) |
+| `/memory delete <memory_id>` | Legacy |
+| `/memory pin <memory_id>` | Legacy |
+| `/memory unpin <memory_id>` | Legacy |
+| `/memory prune [--days <n>]` | Legacy |
+| `/memory reindex [--fts\|--vec]` | Legacy |
+| `/memory rebuild [--confirm] [--allow-loss]` | Legacy |
 
 ### Other Category
 
@@ -54,9 +58,9 @@ The usage forms below are listed only because the command registry still registe
 
 ## Responsibility Boundary
 
-- **Memory**: None; the memory commands are retired
+- **Memory**: None; the legacy memory commands are not registered
 - **Other**: Help display
 
 ## Keywords
 
-- retired memory commands
+- legacy memory commands

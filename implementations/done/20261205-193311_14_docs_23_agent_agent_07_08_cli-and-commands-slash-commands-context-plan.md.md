@@ -43,6 +43,18 @@ order unchanged.
 Line to correct: `docs/23_agent/agent_07_08_cli-and-commands-slash-commands-context-plan.md:43`. The same claim is
 in `docs/23_agent/agent_11_01_memory-overview-and-modes.md:61` (row 3); the two must read consistently.
 
+Step 3a findings recorded before execution:
+- `:43` is confirmed at HEAD and the reduction order in the sentence is correct, so only the undefined-behavior
+  sentence is replaced.
+- `SHARED-007` is closed by commit `510951768` and the contract is implemented: `REASON_IRREDUCIBLE_OVERFLOW` at
+  `scripts/agent/context_budget.py:107`, `FAIL_CLOSED_REASONS` at `:112`, `is_fail_closed()` at `:196`. The new
+  sentence names the constant, so the claim is verifiable from `scripts/`.
+- The wording matches the corrected `agent_11_01:61` from procedure 03, which states the same fail-closed behavior
+  with the same reason constant.
+- `check_docs_consistency.py --domain agent` reports no finding for this file; `check_needs_confirmation_inventory.py`
+  reports 0 findings, and `tests/tools/test_check_agent_docs_consistency.py` passes 28 tests. The agent domain keeps 12
+  findings from row 15, which are confirmed at the end-of-unit run.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain agent`; cited by 10 files in `docs/`. The citation change does not
@@ -78,8 +90,8 @@ No documentation in this file cites a closed governance item as open and the sen
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword `:43` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 14; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_needs_confirmation_inventory.py`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Reword `:43` per Procedure/Method/Details | Completed | 20261205-234644 | 20261205-234644 | Plan step 6, frozen row 14; release unit "documentation symbol references" reworded :43. The undefined-behavior sentence is replaced by the implemented fail-closed behavior naming REASON_IRREDUCIBLE_OVERFLOW in scripts/agent/context_budget.py. The reduction order is unchanged |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_needs_confirmation_inventory.py`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-234644 | 20261205-234644 | `rules/tool-gates.md` docs rows documentation-only case. check_docs_consistency --domain agent reports no finding for this file, check_needs_confirmation_inventory reports 0 findings, check_docs_structure passes, tests/tools/test_check_agent_docs_consistency.py 28 passed, gates pass. The wording matches the corrected agent_11_01:61 from procedure 03 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

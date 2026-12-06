@@ -52,11 +52,40 @@ as a Known Issue), `:375` (states the code still implements the dual memory mode
 `:331` (states the `session` enablement condition is not implemented while `scripts/db/helper.py:137` loads
 `vec0` for `rag` and `session`), `:78` (references `rebuild_vec()`, not defined under `scripts/`).
 
+Step 3b corrections from Step 3a verification at HEAD:
+- `:331` is accurate at HEAD and is not changed. Loading `vec0` for `session` unconditionally is the absence
+  of the enablement condition, not its implementation, so the row keeps "(the Episodic Vector enablement
+  condition for `session` is not implemented, SHARED-003)" and INV-08's `Not verified` scope. The procedure's
+  earlier wording ("state the `session` vector enablement as implemented") is corrected.
+- `:379` is deleted rather than rewritten as a closed-state sentence, per `docs/00_governance/governance_01_documentation-policy.md`
+  Current-Specification-Only classification (`Remove` class) and `tools/check_known_deviation_sync.py` rule 1, which
+  keep no resolved item in an active document. `SHARED-007` has no heading left in `governance_03` Part 1 (commit
+  `510951768`), so the citation is a dangling reference. The failure contract is implemented in
+  `scripts/agent/context_budget.py` (`REASON_IRREDUCIBLE_OVERFLOW` at `:107`, `FAIL_CLOSED_REASONS` at `:112`),
+  and no still-applicable requirement is lost by removing the bullet.
+- `:375` is reworded to the surviving sub-claim with the `historical` marker, and keeps the file's existing
+  citation set so no DD attribution is added.
+- `:78` loses the `rebuild_vec()` reference because `scripts/agent/services/rag_maintenance_service.py` defines
+  `rebuild_fts()` (`:50`) and `prune_orphan_vectors()` (`:130`) and states at `:136` that the vector table cannot
+  be rebuilt. Finding reported, not changed: the Recovery Policy Matrix at `:89` still lists the Vector Index as
+  rebuildable from `chunks`, which contradicts `:136`.
+- `:376` and `:380` (`SHARED-004`, `SHARED-009`) are stale at HEAD but are outside this frozen row's change; the
+  maintainer decided to leave them and receive the report only.
+
 ## Compatibility considerations
 
 Read by `tools/check_adr_reference.py` and `tools/check_adr_structure.py`; cited by 21 files in `docs/`.
 `check_adr_preservation.py` reports an ERROR for any change to the `Known Deviations` section text, so the
 rewording of `:379` is a flagged change, not a silent one.
+
+Findings recorded at execution (intended content change for maintainer approval, not suppressed):
+`check_adr_preservation.py` reports ERROR `section 'Known Deviations' text changed` for the `SHARED-003` reword
+and the `SHARED-007` removal, and WARNING `section 'Decision' text changed` for the `rebuild_vec()` reference
+removed from the `derived-data-rebuild` definition. Sentence-level mapping for the Decision WARNING: only the
+`rebuild_vec()` symbol in that definition changed; its normative content (derived data is recreated from an
+authoritative source, `rag.sqlite`-only per DD-20) and the normative keyword counts are unchanged.
+`check_adr_reference.py`, `check_adr_structure.py`, and `check_known_deviation_sync.py` report no findings after
+the change, and `check_compat_shims.py --check-doc-symbols` no longer reports `:78`.
 
 ## Security considerations
 
@@ -88,9 +117,9 @@ The `docs/10_adr/adr_01_index.md` invariant evidence rows (`:226`, `:228`) owned
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the `SHARED-007` citation with the closed state per Procedure | Pending | — | — | Plan step 2, frozen row 2; release unit "documentation symbol references" |
-| 2 | Reword `:375` and `:331` as historical or implemented, and remove the `rebuild_vec()` reference at `:78` | Pending | — | — | Part of the release unit, so the compat-shims test is verified with rows 10-18 |
-| 3 | Run the ADR checkers (`check_adr_reference`, `check_adr_structure`, `check_adr_preservation`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and ADR rows |
+| 1 | Replace the `SHARED-007` citation with the closed state per Procedure | Completed | 20261205-231147 | 20261205-231147 | Plan step 2, frozen row 2; release unit "documentation symbol references" SHARED-007 Known Issue bullet deleted, not rewritten, per governance_01 Current-Specification-Only Remove class and check_known_deviation_sync rule 1. SHARED-007 has no heading left in governance_03 Part 1 (commit 510951768) |
+| 2 | Reword `:375` and `:331` as historical or implemented, and remove the `rebuild_vec()` reference at `:78` | Completed | 20261205-231147 | 20261205-231147 | Part of the release unit, so the compat-shims test is verified with rows 10-18 :375 reworded to the surviving sub-claim with the historical marker. :331 verified accurate at HEAD and left unchanged, so the procedure is corrected - helper.py:137 loads vec0 for session unconditionally, which is the absence of the enablement condition. :78 rebuild_vec reference removed. :376 and :380 left unchanged by maintainer decision, reported only |
+| 3 | Run the ADR checkers (`check_adr_reference`, `check_adr_structure`, `check_adr_preservation`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-231147 | 20261205-231147 | `rules/tool-gates.md` docs and ADR rows check_adr_preservation ERROR on Known Deviations text and WARNING on Decision text reported as intended content change for maintainer approval, not suppressed. check_adr_reference, check_adr_structure, check_known_deviation_sync clean. tests/tools/test_check_adr_reference.py 15 passed. Gates pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

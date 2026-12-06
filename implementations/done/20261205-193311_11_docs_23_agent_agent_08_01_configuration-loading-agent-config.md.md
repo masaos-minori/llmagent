@@ -47,8 +47,24 @@ into a sentence carrying a marker from `tools/_docs_consistency_lib.py`.
 ### Details
 
 Lines to correct: `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:60`, `:200`, `:201`, `:203`,
-`:204`, `:210`, `:211`. `docs/23_agent/agent_08_03_configuration-tools-memory.md:70` already carries a `retired`
+`:204`, `:211`, `:212`. `docs/23_agent/agent_08_03_configuration-tools-memory.md:70` already carries a `retired`
 marker and is a reference row.
+
+Step 3a findings recorded before execution:
+- The Assumptions line numbers for the last two rows are off by one at HEAD: `memory_retention_days` is `:211` and
+  `memory_max_pinned` is `:212`; `:60` and the other rows are confirmed.
+- The claim that the default value is stale does not hold for the Code default column: `0.3` is the code default at
+  HEAD (`scripts/agent/config_dataclasses.py:231`), and the `0.5` in `config/agent.toml:130` is the configured value,
+  which this table has no column for. The row keeps `0.3` and names `0.5` as the agent.toml value.
+- The reading component for `memory_max_content_chars` (`memory store`) has no consumer at HEAD, only
+  `config_section_builders.py` and `config_dataclasses.py`, so it is a stale claim outside this row's change scope and
+  is reported here, not changed.
+- `memory_min_importance` and `memory_max_inject_semantic` are live keys with no applying consumer
+  (`config_section_builders.py`, `config_validators.py`, `cmd_config_display.py` only), so their rows state the reader
+  and the absence of a consumer instead of the retired claim.
+- `:60` lists only keys `config/agent.toml` defines after the change; the retired names are removed rather than kept
+  with a marker, because `tests/agent/test_removed_config_keys_rejected.py` asserts the keys are rejected by config
+  loading and the table's purpose is the key inventory.
 
 ## Compatibility considerations
 
@@ -86,8 +102,8 @@ by this Plan.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the three retired-key rows and rewrite `:201`, `:203`, `:204`, `:60` per Procedure/Method/Details | Pending | — | — | Plan step 6, frozen row 11; release unit "documentation symbol references" |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_compat_shims.py --check-doc-symbols`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs and compat rows |
+| 1 | Delete the three retired-key rows and rewrite `:201`, `:203`, `:204`, `:60` per Procedure/Method/Details | Completed | 20261205-234226 | 20261205-234226 | Plan step 6, frozen row 11; release unit "documentation symbol references" removed the rows for memory_jsonl_dir, memory_retention_days and memory_max_pinned; rewrote memory_max_inject_semantic and memory_min_importance as live keys with their reading components and the absence of a consumer; the _link_duplicates reference is replaced by _canonical_dedup_threshold in agent/memory/ingestion.py; :60 now lists only keys config/agent.toml defines |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain agent`, `check_compat_shims.py --check-doc-symbols`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-234226 | 20261205-234226 | `rules/tool-gates.md` docs and compat rows documentation-only case. check_compat_shims --check-doc-symbols reports no issue for this file and 1 warning from row 12. check_docs_consistency --domain agent reports 14 findings, none from this file, so the 0-findings state is confirmed at the end-of-unit run. Structure passes and gates pass. tests/tools/test_check_compat_shims.py still fails 2 tests for row 12 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

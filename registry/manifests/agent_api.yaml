@@ -85,7 +85,7 @@ entries:
   kind: class
   name: DbAction
   signature: class DbAction
-  summary: Actions available under the /db command group.
+  summary: Actions available under the legacy /db command group, absent from _COMMANDS.
 - file: scripts/agent/commands/enums.py
   kind: class
   name: McpAction

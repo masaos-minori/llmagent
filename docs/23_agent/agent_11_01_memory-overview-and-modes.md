@@ -58,7 +58,7 @@ Episodic Memory is the Agent's only persistent long-term memory.
 
 ## Context Budget
 
-The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. Reduction order: low-ranked Episodic Memory first, then low-ranked Repository Context sections, then older conversation history. Mandatory canonical Repository Context is never silently removed. The failure behavior when mandatory input alone exceeds the context limit is undefined (SHARED-007). `/context` reports the usage (see agent_07_08).
+The final payload is budgeted across the system prompt, Repository Context, Episodic Memory, conversation history, tool schemas, the current input, and the response reserve. Reduction order: low-ranked Episodic Memory first, then low-ranked Repository Context sections, then older conversation history. Mandatory canonical Repository Context is never silently removed. When mandatory input alone still exceeds the context limit after that order, the payload is refused fail-closed rather than trimmed silently, recorded as `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. `/context` reports the usage (see agent_07_08).
 
 ## Key Constraints
 
@@ -115,8 +115,8 @@ Automatic extraction (`on_session_stop`) first compares normalized content hashe
 
 ## Known Limitations / Unresolved Issues
 
-- The code still implements the old memory model (SHARED-003).
-- The retention period per Episodic event type is undecided (SHARED-005) and the context-overflow failure behavior is undefined (SHARED-007); the Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
+- The legacy Semantic Memory model and memory JSONL are historical record and are not implemented in current code; what is open under SHARED-003 is the `session` `vec0` enablement condition, which `scripts/db/helper.py` does not gate (ADR-008 DD-09).
+- Only the retention recurrence step value is undecided (`NC-005` under SHARED-005); the period per Episodic event type is approved configuration in `config/agent.toml` and is applied by `scripts/db/episodic_retention.py`. The context-overflow behavior is the fail-closed reason `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. The Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
 
 ## Keywords
 

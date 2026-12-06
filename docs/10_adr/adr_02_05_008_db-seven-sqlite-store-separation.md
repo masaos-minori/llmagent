@@ -75,7 +75,7 @@ Without an explicit safety contract, recovery across several SQLite files is dan
 - **initialization**: Creating a fresh, empty database or required schema when no valid database exists (`scripts/db/create_schema.py`; section 11 "DB Recreation Procedure").
 - **schema-repair**: Correcting a missing or incompatible schema by archiving the refused file and recreating it from the current canonical DDL (section 11 "DB Recreation Procedure"); recreation is the only repair path.
 - **logical-repair**: Correcting application-level inconsistencies while the SQLite file remains physically valid (`RagMaintenanceService.consistency()` in `scripts/agent/services/rag_maintenance_service.py`).
-- **derived-data-rebuild**: Recreating data derived from an authoritative source (`RagMaintenanceService.rebuild_fts()` / `rebuild_vec()` in `scripts/agent/services/rag_maintenance_service.py`; `rag.sqlite`-only per ADR-008 DD-20).
+- **derived-data-rebuild**: Recreating data derived from an authoritative source (`RagMaintenanceService.rebuild_fts()` in `scripts/agent/services/rag_maintenance_service.py`; `rag.sqlite`-only per ADR-008 DD-20).
 - **physical-recovery**: Restoring usability after SQLite file corruption (`DbCondition.CORRUPTION` path in `scripts/db/recovery.py`; the `DbCondition` states are listed in ADR-008 DD-14).
 - **operator-restore**: Restoring a validated backup through an operator-controlled procedure (ADR-008 DD-15 to ADR-008 DD-17 and ADR-008 DD-20; Invariant INV-18).
 
@@ -372,11 +372,10 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-- **Known Issue:** SHARED-003 — current code still implements the old Semantic/Episodic dual memory model and the memory JSONL archive, which this ADR no longer permits (INV-20 to INV-22).
+- **Known Issue:** SHARED-003 — the legacy Semantic Memory model and the memory JSONL archive are historical record and are not implemented in current code; what stays open is the `session` `vec0` enablement condition for Episodic Vector support, which ADR-008 DD-09 requires and current code does not implement (INV-20 to INV-22).
 - **Known Issue:** SHARED-004 — Episodic retention is not implemented (ADR-008 DD-23 and ADR-008 DD-24).
 - **Known Issue:** SHARED-005 — Episodic retention configuration (periods per event type) is not defined.
 - **Known Issue:** SHARED-006 — the capacity policy is implemented for the five non-EventBus stores that exist in code; `audit.sqlite` has none because no process opens it (SHARED-009); the numeric thresholds remain unconfirmed (ADR-008 DD-26, INV-23).
-- **Known Issue:** SHARED-007 — the failure contract when mandatory input exceeds the context budget is not defined.
 - **Known Issue:** SHARED-009 — the Audit Writer process and `audit.sqlite` (ADR-008 DD-28, ADR-018) are not implemented.
 
 ## Review Triggers

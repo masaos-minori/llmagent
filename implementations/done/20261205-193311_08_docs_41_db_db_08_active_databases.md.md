@@ -44,6 +44,16 @@ they are, since they still match the code.
 Line to correct: `docs/41_db/db_08_active_databases.md:56` ("**Vector schema**: `memories_vec` with an L2
 distance metric"). Rows 6 and 9 state the same fact and must agree with this wording.
 
+Step 3a findings recorded before execution:
+- `:56` is confirmed at HEAD and the metric and dimension statements still match the code: `episodic_events_vec`
+  uses `distance_metric=L2` (`scripts/db/schema_sql.py:161`) and `QWEN3_EMBEDDING_DIMS` resolves at
+  `scripts/db/store_protocols.py:22`, so both are kept.
+- The Compatibility claim that the domain check compares this line against `scripts/` did not produce a finding at
+  HEAD: table names are not symbol references, so the stale name was not reported. The change is a content
+  correction, not a checker-detected fix, and the db domain was clean before and after it.
+- Row 6 (procedure 06) now agrees with this wording; row 9 (`docs/01_overview/overview_01_03-arch-features.md:61`)
+  still names `memories_vec` at HEAD and is converged by procedure 09.
+
 ## Compatibility considerations
 
 Read by `tools/check_docs_consistency.py --domain db`; cited by 16 files in `docs/`. The three documents that
@@ -81,8 +91,8 @@ The active-databases document names the table the schema declares, and the db do
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword `:56` per Procedure/Method/Details | Pending | — | — | Plan step 4, frozen row 8 |
-| 2 | Run the documentation checkers (`check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Pending | — | — | `rules/tool-gates.md` docs rows |
+| 1 | Reword `:56` per Procedure/Method/Details | Completed | 20261205-233250 | 20261205-233250 | Plan step 4, frozen row 8 reworded :56 to episodic_events_vec and kept the L2 and QWEN3_EMBEDDING_DIMS statements, which still match schema_sql.py:161 and store_protocols.py:22. memories_vec is kept as a legacy name in a separate sentence |
+| 2 | Run the documentation checkers (`check_docs_consistency.py --domain db`, `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`) and `uv run python tools/run_validation_gates.py` | Completed | 20261205-233250 | 20261205-233250 | `rules/tool-gates.md` docs rows documentation-only case. check_docs_consistency --domain db reports no issues. Targeted test tests/tools/test_check_docs_consistency_checks.py 16 passed. Gates pass. Row 9 still names memories_vec and is converged by procedure 09 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -174,7 +174,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-003
 
 - **ID:** SHARED-003
-- **Title:** Agent memory code still implements the old Semantic/Episodic model and memory JSONL
+- **Title:** The retired memory layers are removed; the `session` `vec0` enablement condition is not implemented
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -184,17 +184,17 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
-- **Summary:** ADR-008 no longer permits Semantic Memory, memory JSONL, pin state, manual memory writes, or /memory data (INV-20 to INV-22), and the code still implements them across four coupled layers: the session schema and storage services (6 files under `scripts/db/`), the Agent memory modules (25 `.py` modules under `scripts/agent/memory/`, 16 of them referencing `pinned` or the `semantic` type), the configuration keys and builders (4 files), and the `/memory` command path (7 files). The layers are one cutover: removing part of them leaves a half-retired surface, and Decision Detail 27 blocks the destructive removal until the decisions it names are recorded in the ADR Approval Record.
-- **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:140`). Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:139`). Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:143`, Approval Record `:425`).
-- **Observed Implementation:** Session schema and storage services (6 files): `scripts/db/schema_sql.py` declares `memories` (`:100-118`), `memories_fts` (`:119-124`), `memory_links` (`:125-129`), and `memories_vec` (`:142-146`), with the `semantic` alternative of the `memory_type` CHECK (`:102`) and the `pinned` column (`:115`); `scripts/db/store_impl.py`, `scripts/db/store_protocols.py`, `scripts/db/maintenance.py`, `scripts/db/session_consistency.py`, and `scripts/db/__init__.py` maintain that shape. Agent memory modules (25 `.py` modules under `scripts/agent/memory/`, 16 referencing `pinned` or the `semantic` type): `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, and `rebuild_ops.py` implement only the retired surface, and `scripts/agent/factory.py:46,202,212,274-278` builds a `JsonlMemoryStore` from `memory_jsonl_dir`. Configuration keys and builders (4 files): `config/agent.toml:90,100,101` (`memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`), `scripts/agent/config_dataclasses.py:215,230,232`, `scripts/agent/config_section_builders.py:194,215-216,224,233-234`, and `scripts/agent/commands/cmd_config_display.py`. Command path (7 files): `scripts/agent/commands/command_defs_list.py:163-206` (`name="/memory"` at `:164`, handler `"_cmd_memory"` at `:167`) wired through `scripts/agent/commands/registry.py:17,36,61` to `cmd_memory.py`, `memory_data_ops.py`, `memory_rebuild_ops.py`, `memory_status.py`, and `enums.py`. Age-based purge: `scripts/db/store_impl.py:177-213` (`delete_memories_before`, `pinned = 0` guards at `:188,198`, deletions across `memories`, `memories_fts`, `memories_vec`, and `memory_links` at `:197-210`), `scripts/db/store_protocols.py:144-154,157-170` (`MemoryDeleteResult`, `MemoryDeleteStore`), and `scripts/db/maintenance.py:601-637` (`prune_old_memories`) each delete on elapsed age alone, which Decision Detail 23 (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:139`) forbids. `sqlite-vec` is still loaded into `session.sqlite` by default instead of only when Episodic Vector support is enabled (ADR-008 Decision Details 9 and 24).
-- **Impact:** Operators can rely on memory JSONL as a recovery source that the ADR no longer recognizes, and the three age-purge sites delete memory rows on elapsed age alone, a retention behaviour Decision Detail 23 forbids; because the four layers are coupled, a partial removal leaves commands, configuration keys, and DDL that report a retired surface as still available.
-- **Recommended Action:** amem003 decides the canonical Episodic shape and the `memory_links` disposition, and amem008 carries the cutover that removes the four layers in one commit, including the three age-deletion sites; `tests/tools/test_legacy_memory_surface_inventory.py` enumerates the surface and fails when a legacy memory path appears outside the recorded inventory, so a partial removal cannot pass CI. The cutover waits for Decision Detail 27, and this entry is removed when the layers are gone.
-- **Resolution Target:** code matches Decision Detail 24 and INV-20 to INV-22 are verified
+- **Summary:** ADR-008 does not permit the legacy Semantic Memory model, memory JSONL, pin state, manual memory writes, or `/memory` data (INV-20 to INV-22), and current code does not implement those four coupled layers. What this item keeps open is the Episodic Vector enablement condition for `session.sqlite` (Decision Details 9 and 24) and the memory-model scope of INV-21 recorded under `SHARED-004`.
+- **Current Description:** ADR-008 Decision Detail 24 defines Repository Context and Episodic Memory as the only memory model (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:140`). Decision Detail 23 is the retention rule that state-aware retention replaces: age alone never authorizes deletion (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:139`). Decision Detail 27 is the gate: destructive implementation does not start until every required decision is recorded in the ADR Approval Record (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:143`, Approval Record `:421`), and the memory cutover commit `34e285b12` implements the decision that record covers.
+- **Observed Implementation:** The four layers are historical record: `scripts/db/schema_sql.py` declares no memory table, and its session group is `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations`, `episodic_events_fts`, `episodic_events_vec`; `scripts/agent/memory/` holds 19 `.py` modules, and none of `jsonl_store.py`, `import_ops.py`, `pin_ops.py`, `config_path.py`, `rebuild_ops.py`, `count_ops.py` is present there; `config/agent.toml` defines none of the historical keys `memory_jsonl_dir`, `memory_retention_days`, `memory_max_pinned`; `/memory` is not in `_COMMANDS` in `scripts/agent/commands/command_defs_list.py`, and the command modules that served it are not in `scripts/agent/commands/`; `scripts/db/` defines neither `delete_memories_before` nor `prune_old_memories`, so age alone does not authorize deletion. The session consistency report keeps the historical `memories` and `memory_links` counts at their defaults (`scripts/db/models.py:190`, `scripts/db/session_consistency.py:10`). Only the enablement condition is unimplemented: `scripts/db/helper.py:137` sets the default `vec0` load for `rag` and `session` unconditionally, so `session.sqlite` loads `sqlite-vec` even when Episodic Vector support is off (ADR-008 Decision Details 9 and 24).
+- **Impact:** A reader can still treat the removed surface as available where documentation or a retained report field names it, and `session.sqlite` carries `sqlite-vec` even when the optional Episodic Vector feature is off, so the store's behavior does not match Decision Detail 24's enablement condition.
+- **Recommended Action:** Implement the `session` `vec0` enablement switch Decision Details 9 and 24 require. `tests/tools/test_removed_memory_surface_scan.py` is the surviving evidence for the historical memory names: it asserts each name is absent from its scan roots (`scripts`, `config`, `deploy`, `tools`), while `docs/` stays outside the scan roots because documentation names the historical identifiers as historical record and is checked by `tools/check_docs_consistency.py` (`removedfiles` with the `is_historical_line` exemption). `tests/tools/test_legacy_memory_surface_inventory.py` is historical record and is not present in `tests/tools/`; the scan test replaced it. The memory-model scope of INV-21 is verified by `issues/20261127-085938_amem010_final-validation-gate.md`, and this entry is removed once the enablement switch and that scope are verified.
+- **Resolution Target:** the `session` `vec0` enablement condition is implemented and INV-20 to INV-22 are verified
 
 #### SHARED-004
 
 - **ID:** SHARED-004
-- **Title:** Episodic retention is not implemented
+- **Title:** Episodic retention is implemented; the memory-model scope of INV-21 is not verified
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -205,7 +205,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
 - **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039)
 - **Summary:** State-aware Episodic Memory retention (ADR-008 Decision Details 23 and 24, INV-21) is implemented and tested; the memory-model scope of the same invariant stays open.
-- **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title records the state at First Found; the implementation and its contract test now exist, so only the memory-model scope of INV-21 remains open.
+- **Current Description:** ADR-008 states that Episodic retention is state-aware and that age alone never authorizes deletion. The Title was rewritten to the surviving open sub-claim because the implementation and its contract test exist; only the memory-model scope of INV-21 remains open.
 - **Observed Implementation:** `scripts/db/episodic_retention.py` implements the state-aware selection and the bounded delete, and `tests/db/test_episodic_retention.py` asserts protection precedence, relation protection, fail-closed unmapped types, the batch and per-cycle bounds, and post-run consistency. `docs/10_adr/adr_01_index.md` records INV-21 as Partial for that reason.
 - **Impact:** The state-aware rule is verified for the retention half of INV-21; the unverified scope is that Episodic Memory tables exist only in `session.sqlite` and that recovery happens only from a verified SQLite backup.
 - **Recommended Action:** Verify the memory-model scope of INV-21 under SHARED-003; the retention half is implemented and tested, so this entry is removed once that scope is verified.
@@ -266,7 +266,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Related:** None
 - **Summary:** Decision 1 and Decision 10 state that the Agent reads only `config/agent.toml`, but the Agent process also reads `config/tool_catalog.toml` at runtime through `scripts/shared/tool_catalog.py`, outside `ConfigLoader`.
 - **Current Description:** The ADR records the catalog as a static ownership/capability registry read as data rather than a process configuration file, and registers the difference in Known Deviations.
-- **Observed Implementation:** `scripts/shared/tool_catalog.py` reads the file with `tomllib` directly, so no `ConfigPermissionError` check runs for it. Call sites: `scripts/agent/startup_mcp_starter.py:248`, `scripts/agent/http_lifecycle.py:355`, `scripts/agent/services/mcp_health.py:259`, `scripts/agent/services/mcp_tool_discovery.py:169`.
+- **Observed Implementation:** `scripts/shared/tool_catalog.py` reads the file with `tomllib` directly, so no `ConfigPermissionError` check runs for it. Call sites: `scripts/agent/startup_mcp_starter.py:248`, `scripts/agent/http_lifecycle.py:361`, `scripts/agent/services/mcp_health.py:260`, `scripts/agent/services/mcp_tool_discovery.py:169`.
 - **Impact:** The per-process file-ownership contract has one unapproved exception, and no test pins the single-reader contract.
 - **Recommended Action:** Maintainer decides whether Decision 1 and Decision 10 are amended to name the catalog exception or the reader is brought under `ConfigLoader`; then this entry is removed.
 - **Resolution Target:** the exception is approved and documented, and the single-reader contract is either tested or this entry is closed
@@ -274,7 +274,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-009
 
 - **ID:** SHARED-009
-- **Title:** The Audit Writer and `audit.sqlite` are not implemented
+- **Title:** The Audit Writer process is not implemented; the `audit.sqlite` store module is
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -283,13 +283,13 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** ADR-018 approval
 - **Target:** `docs/41_db/db_10_audit_store.md`
-- **Related:** None
-- **Summary:** ADR-018 requires one Audit Writer as the only writer of `audit.sqlite`.
-- **Current Description:** The approved decision set is design only.
-- **Observed Implementation:** Audit records are still JSON lines; no Writer or store exists.
-- **Impact:** Audit evidence stays in JSON lines.
-- **Recommended Action:** Implement it, then remove this entry.
-- **Resolution Target:** the Writer and store exist per ADR-018
+- **Related:** `NC-004` (the audit query interface, split from this item by the Target document)
+- **Summary:** ADR-018 requires one Audit Writer as the only writer of `audit.sqlite`. The store-side contract is implemented in `scripts/audit_store/`; what remains open is the Writer process and its IPC surface, which no code path runs, while the audit query interface is a separate question tracked as `NC-004`.
+- **Current Description:** The process boundary is design only; the store-level behavior is current code, which `docs/41_db/db_10_audit_store.md` records, and no deployed store file exists yet.
+- **Observed Implementation:** `scripts/audit_store/` implements the event contract, the canonical DDL, store identity handling, and the append-only connection whose authorizer denies `DELETE`, `UPDATE`, and DDL. No process opens `audit.sqlite`, so no store file is deployed. Audit records are still JSON lines, written by `scripts/agent/factory.py` (`_build_audit_logger()`) to the file named by `audit_log_file`.
+- **Impact:** Audit evidence stays in JSON lines, and the append-only guarantee has no process boundary around it, because the store module has no runtime writer.
+- **Recommended Action:** Implement the Writer process and its IPC surface, then remove this entry; the query interface stays tracked by `NC-004`.
+- **Resolution Target:** the Writer process exists per ADR-018 and is the only writer of `audit.sqlite`
 
 ## Part 2: Needs Confirmation Inventory
 
