@@ -9,7 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent.parent.parent / "tools" / "fix_rebase_conflicts.py"
+TOOL = (
+    Path(__file__).resolve().parent.parent.parent / "tools" / "fix_rebase_conflicts.py"
+)
 
 
 def _conflicted(tmp_path: Path, hunk: str) -> Path:

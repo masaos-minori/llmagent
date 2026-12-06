@@ -46,11 +46,19 @@ def _resolve_text(text: str, decisions: list[str], drop: str | None) -> str:
             continue
         head_start = position + 1
         separator = next(
-            (index for index in range(head_start, len(lines)) if SEP.match(lines[index])),
+            (
+                index
+                for index in range(head_start, len(lines))
+                if SEP.match(lines[index])
+            ),
             None,
         )
         end = next(
-            (index for index in range(head_start, len(lines)) if END.match(lines[index])),
+            (
+                index
+                for index in range(head_start, len(lines))
+                if END.match(lines[index])
+            ),
             None,
         )
         if separator is None or end is None:
@@ -73,7 +81,9 @@ def _resolve_text(text: str, decisions: list[str], drop: str | None) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--decisions", required=True, help="JSON array of {path, decisions, drop?}")
+    ap.add_argument(
+        "--decisions", required=True, help="JSON array of {path, decisions, drop?}"
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

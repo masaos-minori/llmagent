@@ -8,6 +8,7 @@ Runs `tools/detect_stale_references.py` on every implementation procedure docume
 matching the plan's shared pass timestamp marker (or --pattern), in row order,
 then prints a per-document summary. Exit code 1 if any document reports findings.
 """
+
 from __future__ import annotations
 
 import re
@@ -50,7 +51,11 @@ def main() -> int:
     failed = False
     for doc in docs:
         result = subprocess.run(
-            [sys.executable, str(ROOT / "tools" / "detect_stale_references.py"), str(doc)],
+            [
+                sys.executable,
+                str(ROOT / "tools" / "detect_stale_references.py"),
+                str(doc),
+            ],
             capture_output=True,
             text=True,
         )
