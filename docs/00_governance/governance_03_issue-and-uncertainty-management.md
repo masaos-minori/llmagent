@@ -549,24 +549,6 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 ### Active Items
 
-#### AAL-014
-
-- **ID:** AAL-014
-- **ADR:** ADR-012
-- **Decision:** Safe exception (`dry_run`) and Detached HEAD policy
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 5
-
-#### AAL-015
-
-- **ID:** AAL-015
-- **ADR:** ADR-012
-- **Decision:** Stages 1 to 3 (path validation, write guard, authorization)
-- **Approver:** Not recorded
-- **Date:** Not recorded
-- **Scope:** Decision Detail 9
-
 #### AAL-021
 
 - **ID:** AAL-021
