@@ -111,7 +111,7 @@ Resolving the same environment variable on the Agent side and the server side re
 - New server modules or middleware call sites must keep routing through the shared enforcement point; the completeness tests in `tests/mcp_servers/test_require_auth_token.py` guard this.
 
 ### Operational Consequences
-- Operators set one environment variable per server before starting the Agent; `mcp_06_14_mcp-authentication-setup.md` documents the setup.
+- Operators set the tool-API variable and the Agent-only control variable for each server before starting the Agent; `mcp_06_14_mcp-authentication-setup.md` documents the setup.
 
 ### Security Consequences
 - Unauthenticated requests are rejected with 401 on every endpoint, including when the token is empty (Explicit in code — `scripts/mcp_servers/server.py` `attach_auth_middleware()`, `require_auth_token()`).
@@ -161,7 +161,7 @@ Not applicable
 ## Review Triggers
 
 - A server is exposed beyond the loopback address, or TLS is implemented (interacts with ADR-007).
-- A caller other than the single Agent process is added, or a second environment variable for the same server becomes necessary.
+- A caller other than the single Agent process is added, or a further environment variable beyond the tool token and the Agent-only control credential becomes necessary.
 - A token hot-reload or rotation-without-restart capability is proposed (Decision Details #5).
 
 ## Approval
@@ -177,6 +177,7 @@ Not applicable
 - **Approval Reference**: Reviewed and approved by the repository owner through a task-level approval decision issued 2026-11-12 as part of the MCP audit and authentication documentation task (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard)
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text; individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-04)**: Decision Details 1 and 2 and the Assumptions line state that the Agent-only control credential is a separate variable outside the tool-token contract and that each side resolves the shared tool variable through the reference in its own configuration file; INV-05 is unchanged. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
+- **Current Decision Approval (amendment, 2026-12-06)**: The Review Trigger now reads "a further environment variable beyond the tool token and the Agent-only control credential becomes necessary", and the Operational Consequences bullet now states that operators set the tool-API variable and the Agent-only control variable for each server, so both statements account for the separate control credential that Decision Detail 1 defines. Decision Details and INV-05 are unchanged. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision of 2026-11-12 defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names was created.
 
