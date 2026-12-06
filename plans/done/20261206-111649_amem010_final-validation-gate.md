@@ -179,7 +179,7 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Modify | Rewrite the `## Known Deviations` entry for SHARED-004 and narrow the Verification `Manual Review` sentence for INV-20, INV-21, INV-22 to evidence that exists; add the citations the narrowed sentence names | REQ-001, REQ-002, REQ-007; AC-1, AC-2 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:377` states retention is not implemented against `docs/00_governance/governance_03_issue-and-uncertainty-management.md:157`; `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md:365` lists the retired-name scan as expected evidence although `tests/tools/test_removed_memory_surface_scan.py` exists (checked in Step 2) | `tests/db/test_episodic_retention.py`, `tests/tools/test_removed_memory_surface_scan.py`, `tests/tools/test_check_adr_preservation.py` | Verified |
-| `docs/10_adr/adr_01_index.md` | Modify | Mirror the changed ADR-008 citations in the `## ADR Invariant Verification Matrix` rows for INV-19 to INV-22 so the containment rule holds | REQ-003; AC-3 | `docs/10_adr/adr_01_index.md:226-229`; containment rule 3 and rule 4 in `tools/check_adr_invariant_matrix.py:25-45` (checked in Step 2) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
+| `docs/10_adr/adr_01_index.md` | Modify | Mirror the changed ADR-008 citations in the `## ADR Invariant Verification Matrix` rows for INV-19 to INV-22 so the containment rule holds | REQ-003; AC-3 | `docs/10_adr/adr_01_index.md:228-231` (corrected in `plan-to-implementation-procedure` Step 3a: the previous `:226-229` range covered the INV-01 and INV-19/INV-20 rows only and did not contain the INV-21 and INV-22 rows); containment rule 3 and rule 4 in `tools/check_adr_invariant_matrix.py:25-45` (checked in Step 2) | `tests/tools/test_check_adr_invariant_matrix.py` | Verified |
 | `registry/manifests/invariant_coverage.yaml` | Modify | Regenerate the manifest content from the changed index rows; no hand edit | REQ-003; AC-3 | `tools/generate_reference_table.py:946` `_invariant_coverage_entries()` parses `docs/10_adr/adr_01_index.md`; CI step `Regenerate contract manifests` and `git diff --exit-code registry/manifests/` in `.github/workflows/ci.yml:36-39` (checked in Step 5) | `tests/tools/test_generate_reference_table.py` | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify | Replace the workitem path citation in the SHARED-003 `Recommended Action` line with the ADR-008 Verification section as the evidence record; keep the open scope of INV-21 stated | REQ-009; AC-7 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md:151` names `issues/20261127-085938_amem010_final-validation-gate.md` as the verifier of the memory-model scope of INV-21, and `docs/00_governance/governance_04_documentation-checks.md:41` rejects `done/` path citations in active documents (checked in Step 2) | `tests/tools/test_check_issue_inventory_conformance.py` | Verified |
 
@@ -421,10 +421,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reconcile the ADR-008 evidence record (row 1) | Pending | — | — | Needs owner approval of the intentional amendment before the change lands |
-| 2 | Mirror the change in the index (row 2) | Pending | — | — | Depends on the Phase 1 citations |
-| 3 | Regenerate the coverage manifest (row 3) | Pending | — | — | Generator-owned; no hand edit |
-| 4 | Canonical Issue Inventory entry (row 4) | Pending | — | — | Single-line change |
+| 1 | Reconcile the ADR-008 evidence record (row 1) | In Progress | — | — | Needs owner approval of the intentional amendment before the change lands |
+| 2 | Mirror the change in the index (row 2) | In Progress | — | — | Depends on the Phase 1 citations |
+| 3 | Regenerate the coverage manifest (row 3) | In Progress | — | — | Generator-owned; no hand edit |
+| 4 | Canonical Issue Inventory entry (row 4) | In Progress | — | — | Single-line change |
 | 5 | Gate execution and reporting | In Progress | 2026-12-06 | — | Re-verification and the full gate run at `697747c98`, re-checked at `9c5d0ab74`, are recorded in this Plan; the CI membership classification (REQ-006) is recorded in Background. The follow-up issue is still to be filed (UNK-04) |
 
 ### Blocker Log
@@ -437,6 +437,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | Follow-up issue for the pre-existing failing gate checks (bandit `B608`, CI docs-consistency `pyyaml`, the baselined known failure with no CI baseline step, the flaky `tests/agent/test_agent_session.py::TestSessionIdConcurrency::test_concurrent_starts_all_persisted`, the `ruff-format` hook scope difference, and the MCP-003 conformance error) | 5 | Issue | To create | Repository owner | — |
+| implementations/20261206-121956_01_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261206-121956_02_docs_10_adr_adr_01_index.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261206-121956_03_registry_manifests_invariant_coverage.yaml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261206-121956_04_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -469,3 +473,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 Validation quality analysis baseline: `N/A: no Python target` — no `scripts/`, `tools/`, or `tests/` file is a
 modification target, so the coverage, mutation, and diff-cover gates apply to the unchanged code only; the
 gate run at HEAD is recorded above.
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261206-121956 -->
