@@ -332,6 +332,7 @@ Re-evaluate this ADR when any of the following conditions occurs.
 - **Approval Date**: Not recorded (individual approval dates are not recorded for a task-level approval decision)
 - **Approval Reference**: `docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-15; individual reviewer names are not recorded.
+- **Current Decision Approval (amendment, 2026-12-06)**: Decision Detail 10 states that each MCP configuration file holds only the `${ENV:MCP_<SERVER_KEY>_AUTH_TOKEN}` reference, that the secret value lives in that environment variable, and that the Agent and the server resolve the same variable (ADR-017 Decision Detail 2); the matching Implementation Notes wording says each server's token is resolved through that reference in its own configuration file. The file-ownership rule of Decision Detail 10 and Decision Detail 9 are unchanged. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 
 This ADR's `Accepted` status uses the task-level approval decision defined by the governance document above as its acceptance evidence. No formal Approval Record with individual reviewer names and approval dates has been created.
 
