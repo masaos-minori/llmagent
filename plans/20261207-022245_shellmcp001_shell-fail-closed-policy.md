@@ -7,12 +7,7 @@ High
 ## Scope
 - **In-Scope**: REQ-001..REQ-014 — argv-only public input, mandatory per-command argument contract with startup drift check, `PATH` and loader-variable protection, executable resolution from the server-controlled `shell_path`, required validated CWD, complete execution-identity application, configuration-value and unknown-key handling aligned across parser, `ShellPolicy`, posture, discovery, and service, the Agent-side consumers of the normalized vector, the shipped allowlist change, the shell fail-closed policy statement, and replacement of the characterization tests that preserve the current pass-through behavior.
 - **Out-of-Scope**: the general MCP dedup fail-open policy for retryable non-shell tools; the Audit Writer implementation and the Shell audit migration; Runtime Tool Registry diagnostics unrelated to shell execution; the typed outcome and error-code response envelope (its vocabulary owner is `shellmcp002`; this Plan emits only the codes it needs); new deployment artifacts or service-unit files (the issue's own instruction is to stop and report rather than invent them); other MCP servers.
-- **Dependencies**: the issue blocks the five sibling Shell issues (002..06 in memo order 002, 003, 004, 005, 006), so this Plan lands first; it builds on the archived per-command argument contracts (`shellarg001`, commit `d5407522e`); a coordination dependency exists with `auditsql006` over the same two files (see Assumptions).
-  - **Depends on**: issues/20261202-145116_shellmcp002_shell-typed-outcome-contract.md | all | this Plan defines the denial codes 002's vocabulary must carry, and 002's typed outcome cannot classify a denial that this Plan has not defined
-  - **Depends on**: issues/20261202-145117_shellmcp003_shell-audit-writer-events.md | all | the audit identity this Plan normalizes is the input 003's writer records; the response envelope that carries a denial code is 002/003 work, not this Plan's
-  - **Depends on**: issues/20261202-145118_shellmcp004_shell-preview-schema-parity.md | all | preview parity is defined against this Plan's normalized vector and its post-check preview order
-  - **Depends on**: issues/20261202-145119_shellmcp005_shell-firejail-health-readiness.md | all | the shell posture check set this Plan extends is what 005 reports as readiness
-  - **Depends on**: issues/20261202-145120_shellmcp006_shell-test-docs-cleanup.md | all | 006 removes the characterization tests this Plan replaces; the replacement must land in this Plan's pull request, so 006 cannot act on them first
+- **Dependencies**: this Plan lands first and blocks the five sibling Shell issues (shellmcp002, shellmcp003, shellmcp004, shellmcp005, shellmcp006): the denial codes, the normalized argv vector, and the audit identity defined here are what those Plans consume, so each of them carries the dependency on this Plan in its own Scope; no dependency is recorded here. It builds on the archived per-command argument contracts (`shellarg001`, commit `d5407522e`); a coordination dependency exists with `auditsql006` over the same two files (see Assumptions).
   - **Depends on**: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md | all | it edits the `audit_log_path` field in the same two rows as this Plan; coordinate so the two do not conflict on the same lines
 
 ## Background
@@ -316,6 +311,7 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
 - **Generated at**: 20261207-022245
 - **Evidence revision**: 588a4e8e1318a9791ac72626e39e4f30b0ae65ef
 - **Related target files**: rows 1-29 of `Implementation Target Files`
+- **Revision note**: 2026-12-07 — the five sibling Shell issues were written as `Depends on` paths in Scope, which `tools/compute_plan_dependency_order.py` read as dependencies on phase `all` and gated this Plan behind shellmcp002 and shellmcp003. The direction was the opposite: this Plan lands first, so the blocking relation is now stated in prose and each sibling Plan carries the dependency on this Plan in its own Scope.
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
