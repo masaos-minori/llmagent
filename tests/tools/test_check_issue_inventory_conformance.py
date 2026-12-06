@@ -19,6 +19,10 @@ from tools.check_issue_inventory_conformance import (
     GOVERNANCE_DOC_NAME,
     GOVERNANCE_DOC_PATH,
     check_closing_summary,
+    check_ledger_approved_active,
+    check_ledger_duplicate_ids,
+    check_ledger_fields,
+    check_ledger_order,
     check_orphaned_bullets,
     check_referential_integrity,
     check_status_values,
@@ -236,6 +240,150 @@ def valid_part2_doc(tmp_path: Path) -> Path:
         "- **Related NC**: None\n"
         "- **Resolution Target**: Confirm test target\n"
         "- **Blocking**: No\n"
+    )
+    return doc
+
+
+# ── Part 5 fixtures ───────────────────────────────────────────────────────────────
+
+
+@pytest.fixture()
+def valid_part5_doc(tmp_path: Path) -> Path:
+    """Valid Part 5 Active Items entry with the six named fields and no violation."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Entry Fields\n\n"
+        "Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Scope.\n\n"
+        "### Active Items\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_missing_field_doc(tmp_path: Path) -> Path:
+    """Part 5 entry missing the Scope field."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_id_mismatch_doc(tmp_path: Path) -> Path:
+    """Part 5 entry whose ID field value differs from its heading."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### AAL-022\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_non_aal_heading_doc(tmp_path: Path) -> Path:
+    """Part 5 Active Items entry with a heading that is not an AAL-NNN id."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### NC-036\n\n"
+        "- **ID:** NC-036\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_duplicate_id_doc(tmp_path: Path) -> Path:
+    """Part 5 with the same entry id twice."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Second test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #16\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_order_violation_doc(tmp_path: Path) -> Path:
+    """Part 5 entries that do not ascend in document order."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### AAL-022\n\n"
+        "- **ID:** AAL-022\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Second test decision\n"
+        "- **Approver:** Not recorded\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #16\n"
+    )
+    return doc
+
+
+@pytest.fixture()
+def part5_recorded_approval_doc(tmp_path: Path) -> Path:
+    """Part 5 Active Items entry with a recorded Approver (removal condition already met)."""
+    doc = tmp_path / GOVERNANCE_DOC_NAME
+    doc.write_text(
+        "## Part 5: ADR Approval Ledger\n\n"
+        "### Active Items\n\n"
+        "#### AAL-021\n\n"
+        "- **ID:** AAL-021\n"
+        "- **ADR:** ADR-003\n"
+        "- **Decision:** Test decision\n"
+        "- **Approver:** Repository owner\n"
+        "- **Date:** Not recorded\n"
+        "- **Scope:** Decision Detail #15\n"
     )
     return doc
 
@@ -690,6 +838,108 @@ class TestReferentialIntegrity:
         assert not any("None" in i.message for i in issues), (
             "Related: None should not be flagged as a dangling reference"
         )
+
+
+class TestLedgerFields:
+    """Verify the Part 5 entry-field check."""
+
+    def test_missing_field_detected(self, part5_missing_field_doc: Path) -> None:
+        issues = check_ledger_fields(_make_doc(part5_missing_field_doc))
+        assert len(issues) == 1
+        assert "missing ledger field 'Scope'" in issues[0].message
+
+    def test_id_field_mismatch_detected(self, part5_id_mismatch_doc: Path) -> None:
+        issues = check_ledger_fields(_make_doc(part5_id_mismatch_doc))
+        assert len(issues) == 1
+        assert "does not equal the heading" in issues[0].message
+
+    def test_non_aal_heading_detected(self, part5_non_aal_heading_doc: Path) -> None:
+        issues = check_ledger_fields(_make_doc(part5_non_aal_heading_doc))
+        assert len(issues) == 1
+        assert "not AAL-NNN" in issues[0].message
+
+    def test_valid_entry_is_not_flagged(self, valid_part5_doc: Path) -> None:
+        assert check_ledger_fields(_make_doc(valid_part5_doc)) == []
+
+    def test_fields_outside_active_items_are_not_scanned(self, tmp_path: Path) -> None:
+        """The Entry Fields definition section is not an entry, so its bullets are ignored."""
+        doc = tmp_path / GOVERNANCE_DOC_NAME
+        doc.write_text(
+            "## Part 5: ADR Approval Ledger\n\n"
+            "### Entry Fields\n\n"
+            "- **ID:** not an entry\n"
+        )
+        assert check_ledger_fields(_make_doc(doc)) == []
+
+    def test_live_governance_document_is_clean(self) -> None:
+        for check in (
+            check_ledger_fields,
+            check_ledger_duplicate_ids,
+            check_ledger_order,
+            check_ledger_approved_active,
+        ):
+            assert check(_make_doc(GOVERNANCE_DOC_PATH)) == []
+
+
+class TestLedgerDuplicateIds:
+    """Verify the Part 5 duplicate-id check."""
+
+    def test_duplicate_id_detected(self, part5_duplicate_id_doc: Path) -> None:
+        issues = check_ledger_duplicate_ids(_make_doc(part5_duplicate_id_doc))
+        assert len(issues) == 1
+        assert "duplicate ledger entry id" in issues[0].message
+
+    def test_distinct_ids_are_not_flagged(
+        self, part5_order_violation_doc: Path
+    ) -> None:
+        assert check_ledger_duplicate_ids(_make_doc(part5_order_violation_doc)) == []
+
+
+class TestLedgerOrder:
+    """Verify the Part 5 ascending-id check."""
+
+    def test_non_ascending_ids_detected(self, part5_order_violation_doc: Path) -> None:
+        issues = check_ledger_order(_make_doc(part5_order_violation_doc))
+        assert len(issues) == 1
+        assert "must ascend" in issues[0].message
+
+    def test_equal_ids_are_flagged_as_non_ascending(
+        self, part5_duplicate_id_doc: Path
+    ) -> None:
+        """Strictly ascending means a repeated id is also an ordering violation."""
+        issues = check_ledger_order(_make_doc(part5_duplicate_id_doc))
+        assert len(issues) == 1
+        assert "must ascend" in issues[0].message
+
+    def test_ascending_ids_are_not_flagged(self, valid_part5_doc: Path) -> None:
+        assert check_ledger_order(_make_doc(valid_part5_doc)) == []
+
+    def test_heading_that_is_not_an_aal_id_is_skipped(self, tmp_path: Path) -> None:
+        """Shape belongs to the field check, so the order check ignores a non-AAL heading."""
+        doc = tmp_path / GOVERNANCE_DOC_NAME
+        doc.write_text(
+            "## Part 5: ADR Approval Ledger\n\n"
+            "### Active Items\n\n"
+            "#### SHARED-001\n\n"
+            "- **ID:** SHARED-001\n\n"
+            "#### AAL-021\n\n"
+            "- **ID:** AAL-021\n"
+        )
+        assert check_ledger_order(_make_doc(doc)) == []
+
+
+class TestLedgerApprovedActive:
+    """Verify the Part 5 recorded-approval-in-Active-Items check."""
+
+    def test_recorded_approver_detected(
+        self, part5_recorded_approval_doc: Path
+    ) -> None:
+        issues = check_ledger_approved_active(_make_doc(part5_recorded_approval_doc))
+        assert len(issues) == 1
+        assert "should have been removed" in issues[0].message
+
+    def test_not_recorded_values_are_not_flagged(self, valid_part5_doc: Path) -> None:
+        assert check_ledger_approved_active(_make_doc(valid_part5_doc)) == []
 
 
 class TestGovernanceDocPathIntegration:

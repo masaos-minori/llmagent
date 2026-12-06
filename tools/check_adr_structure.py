@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_adr_structure.py — Structural checks for docs/10_adr/*.md.
 
-Seven checks, all operating over docs/10_adr/*.md:
+Eight checks, all operating over docs/10_adr/*.md:
 
 (a) `## Known Deviations` heading presence (ERROR). Every ADR must carry this
     heading per docs/00_governance/governance_04_documentation-checks.md's "ADR Section
@@ -28,7 +28,9 @@ Seven checks, all operating over docs/10_adr/*.md:
     one of the values "ADR Status Definitions" in governance_01 defines.
 (f) Pending approval bullets (ERROR): a `Current Decision Approval (pending)`
     bullet under `### Approval Record` must cite an `AAL-NNN` entry that exists
-    in the ADR approval ledger (Part 5 of governance_03).
+    in the ADR approval ledger (Part 5 of governance_03); an `AAL-NNN` cited by
+    any other bullet of that same section must not still have an entry there,
+    because a recorded approval means the entry should have been removed.
 (g) Decision-item identifiers (ERROR): a `DD-NN` identifier in an ADR body must
     sit immediately after its decision-item number and equal it, one identifier
     names exactly one item, every item of a list that carries one identifier
@@ -39,6 +41,9 @@ Seven checks, all operating over docs/10_adr/*.md:
     `## Approval` and `## Known Deviations` bodies are not read. The rule group and
     its notation constants live in `tools/_adr_decision_identifier_rules.py` (the
     module size gate split); this module imports it and chains it below.
+(h) Reverse ledger references (ERROR): every Active Items entry of the ADR approval
+    ledger must be cited by a `Current Decision Approval (pending)` bullet in the
+    ADR its `ADR` field names — the reverse direction of check (f).
 
 Usage:
     python tools/check_adr_structure.py
@@ -50,6 +55,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import orjson
@@ -191,7 +197,7 @@ _TEMPLATE_RESIDUE_RE = re.compile(
     r"Record any discrepancy between this ADR|Register any Invariant without",
 )
 _GLOBAL_INV_RE = re.compile(r"\bINV-\d{3}\b")
-_ADR_FILE_RE = re.compile(r"^adr_02_\d{2}_\d{3}_.*\.md$")
+_ADR_FILE_RE = re.compile(r"^adr_02_\d{2}_(\d{3})_.*\.md$")
 
 
 # "ADR Status Definitions" (governance_01); a test pins the two lists together.
@@ -200,6 +206,11 @@ _APPROVAL_RECORD_RE = re.compile(r"^### Approval Record\s*$")
 _PENDING_BULLET_RE = re.compile(r"^- \*\*Current Decision Approval \(pending\)\*\*:")
 _LEDGER_ID_RE = re.compile(r"\bAAL-\d{3}\b")
 _LEDGER_HEADING_RE = re.compile(r"^#### (AAL-\d{3})\s*$")
+# Part 5 Active Items scope for the reverse check (REQ-005): only entries under
+# `### Active Items` are active, so only those must be cited.
+_LEDGER_PART_HEADING_RE = re.compile(r"^## Part 5\b")
+_LEDGER_ACTIVE_ITEMS_RE = re.compile(r"^### Active Items\s*$")
+_LEDGER_ADR_FIELD_RE = re.compile(r"^- \*\*ADR:\*\*\s*(\S+)")
 _LEDGER_DOC = (
     REPO_ROOT
     / "docs"
@@ -331,25 +342,35 @@ def check_status_values(docs: list[DocFile]) -> list[Issue]:
     return issues
 
 
+def _approval_record_lines(doc: DocFile) -> Iterator[tuple[int, str]]:
+    """The `(line number, text)` pairs under `### Approval Record`, outside fenced blocks."""
+    in_record = False
+    in_fence = False
+    for line_no, line in enumerate(doc.lines, start=1):
+        if line.startswith("```"):
+            in_fence = not in_fence
+        elif in_fence:
+            continue
+        elif line.startswith("#"):
+            in_record = bool(_APPROVAL_RECORD_RE.match(line))
+        elif in_record:
+            yield line_no, line
+
+
 def check_pending_approval_form(
     docs: list[DocFile], ledger_ids: frozenset[str]
 ) -> list[Issue]:
-    """Flag (ERROR) a pending approval bullet without a resolving ledger ID."""
+    """Flag (ERROR) a pending approval bullet without a resolving ledger ID, and a
+    non-pending `### Approval Record` bullet that cites an ID still listed in the ledger:
+    a recorded approval means the entry should have been removed (REQ-004, ADR-side half).
+    """
     issues: list[Issue] = []
     for doc in docs:
         if not _ADR_FILE_RE.match(Path(doc.rel_path).name):
             continue
-        in_record = False
-        in_fence = False
-        for line_no, line in enumerate(doc.lines, start=1):
-            if line.startswith("```"):
-                in_fence = not in_fence
-            elif in_fence:
-                continue
-            elif line.startswith("#"):
-                in_record = bool(_APPROVAL_RECORD_RE.match(line))
-            elif in_record and _PENDING_BULLET_RE.match(line):
-                cited = _LEDGER_ID_RE.findall(line)
+        for line_no, line in _approval_record_lines(doc):
+            cited = _LEDGER_ID_RE.findall(line)
+            if _PENDING_BULLET_RE.match(line):
                 if not cited:
                     issues.append(
                         Issue(
@@ -369,6 +390,65 @@ def check_pending_approval_form(
                     for ledger_id in cited
                     if ledger_id not in ledger_ids
                 )
+            elif cited:
+                issues.extend(
+                    Issue(
+                        file=doc.rel_path,
+                        line_no=line_no,
+                        severity="ERROR",
+                        message=(
+                            f"ledger ID {ledger_id} is approved by this record but is "
+                            "still listed in the ledger"
+                        ),
+                    )
+                    for ledger_id in cited
+                    if ledger_id in ledger_ids
+                )
+    return issues
+
+
+def _pending_citations_by_adr(docs: list[DocFile]) -> dict[str, set[str]]:
+    """`ADR-NNN` -> the ledger ids its `### Approval Record` pending bullets cite."""
+    citations: dict[str, set[str]] = {}
+    for doc in docs:
+        match = _ADR_FILE_RE.match(Path(doc.rel_path).name)
+        if not match:
+            continue
+        cited = citations.setdefault(f"ADR-{int(match.group(1)):03d}", set())
+        in_record = False
+        in_fence = False
+        for line in doc.lines:
+            if line.startswith("```"):
+                in_fence = not in_fence
+            elif in_fence:
+                continue
+            elif line.startswith("#"):
+                in_record = bool(_APPROVAL_RECORD_RE.match(line))
+            elif in_record and _PENDING_BULLET_RE.match(line):
+                cited.update(_LEDGER_ID_RE.findall(line))
+    return citations
+
+
+def check_reverse_references(
+    docs: list[DocFile], entry_adrs: dict[str, tuple[str, int]]
+) -> list[Issue]:
+    """Flag (ERROR) an active ledger entry that no pending approval bullet in the ADR it
+    names cites — the reverse direction of check_pending_approval_form."""
+    issues: list[Issue] = []
+    citations = _pending_citations_by_adr(docs)
+    for entry_id, (adr_id, line_no) in sorted(entry_adrs.items()):
+        if entry_id not in citations.get(adr_id, set()):
+            issues.append(
+                Issue(
+                    file=_LEDGER_DOC.name,
+                    line_no=line_no,
+                    severity="ERROR",
+                    message=(
+                        f"ledger entry {entry_id} is not cited by a pending approval "
+                        f"bullet in {adr_id}"
+                    ),
+                )
+            )
     return issues
 
 
@@ -377,6 +457,51 @@ def _ledger_ids_from_lines(lines: list[str]) -> frozenset[str]:
     return frozenset(
         match.group(1) for line in lines if (match := _LEDGER_HEADING_RE.match(line))
     )
+
+
+def _ledger_active_item_lines(lines: list[str]) -> list[tuple[int, str]]:
+    """Line numbers and text of the Part 5 `### Active Items` subsection."""
+    section: list[tuple[int, str]] = []
+    in_part5 = False
+    in_active_items = False
+    for line_no, line in enumerate(lines, start=1):
+        if _LEDGER_PART_HEADING_RE.match(line):
+            in_part5, in_active_items = True, False
+        elif not in_part5:
+            continue
+        elif line.startswith("## "):
+            break
+        elif _LEDGER_ACTIVE_ITEMS_RE.match(line):
+            in_active_items = True
+        elif line.startswith("### "):
+            in_active_items = False
+        elif in_active_items:
+            section.append((line_no, line))
+    return section
+
+
+def parse_ledger_entry_adrs(lines: list[str]) -> dict[str, tuple[str, int]]:
+    """Active Items entry id -> (ADR name, entry heading line number).
+
+    Only entries under Part 5's `### Active Items` are active, so only those are returned;
+    an entry with no `ADR` field bullet is skipped, because field completeness is the
+    inventory checker's finding (`check_issue_inventory_conformance.py`).
+    """
+    entries: dict[str, tuple[str, int]] = {}
+    entry_id = ""
+    entry_line = 0
+    for line_no, line in _ledger_active_item_lines(lines):
+        match = _LEDGER_HEADING_RE.match(line)
+        if match:
+            entry_id, entry_line = match.group(1), line_no
+        elif entry_id and (match := _LEDGER_ADR_FIELD_RE.match(line)):
+            entries[entry_id] = (match.group(1), entry_line)
+    return entries
+
+
+def load_ledger_entry_adrs() -> dict[str, tuple[str, int]]:
+    """Active Items entries of the live ledger document."""
+    return parse_ledger_entry_adrs(_LEDGER_DOC.read_text(encoding="utf-8").splitlines())
 
 
 def _load_ledger_ids() -> frozenset[str]:
@@ -392,6 +517,7 @@ def collect_issues() -> list[Issue]:
         + check_template_residue(docs)
         + check_status_values(docs)
         + check_pending_approval_form(docs, _load_ledger_ids())
+        + check_reverse_references(docs, load_ledger_entry_adrs())
         + check_decision_identifiers(docs)
     )
 

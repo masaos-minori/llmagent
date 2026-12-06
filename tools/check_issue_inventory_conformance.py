@@ -10,6 +10,9 @@ Validates:
   (c) Orphaned bullets — - **Field:** bullets after removal placeholders
   (d) Closing-summary consistency — Part 1 closing ID list vs. actual headings
   (e) Referential integrity — Related/Related NC/Target ID resolution
+  (f) Part 5 ADR approval ledger — the six named fields per entry (ID, ADR, Decision,
+      Approver, Date, Scope), no duplicated AAL ids, strictly ascending ids in document
+      order, and no recorded Approver or Date value in an Active Items entry
 
 Removal placeholders (prose paragraphs ending in 'do not create a #### {ID} heading')
 are exempt from field-count checks and classified as Warning (not Blocking) for
@@ -82,6 +85,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
 GOVERNANCE_DOC_PATH = DOCS_DIR / "00_governance" / GOVERNANCE_DOC_NAME
 REMOVAL_PLACEHOLDER_RE = re.compile(r"do not create a `#### ([A-Z]+-\d+)` heading")
+LEDGER_PART = "Part 5"
+_PART5_HEADING_RE = re.compile(r"^## Part 5\b")
+_ACTIVE_ITEMS_HEADING_RE = re.compile(r"^### Active Items\s*$")
+LEDGER_FIELD_NAMES = ("ID", "ADR", "Decision", "Approver", "Date", "Scope")
+AAL_ID_RE = re.compile(r"^AAL-\d{3}$")
+NOT_RECORDED = "Not recorded"
 FIELD_BULLET_RE = re.compile(r"- \*\*([^*]+):\*\*|- \*\*([^*]+)\*\*: ")
 HEADING_RE = re.compile(r"^#### (.+)$")
 CLOSING_SUMMARY_RE = re.compile(
@@ -177,6 +186,57 @@ def parse_entries(doc: DocFile) -> list[Entry]:
     if current_entry is not None:
         entries.append(current_entry)
 
+    return entries
+
+
+def _ledger_section_lines(doc: DocFile) -> list[tuple[int, str]]:
+    """Line numbers and text of Part 5's `### Active Items` subsection."""
+    lines: list[tuple[int, str]] = []
+    in_part5 = False
+    in_active_items = False
+    for line_no, line in enumerate(doc.lines, start=1):
+        if _PART5_HEADING_RE.match(line):
+            in_part5, in_active_items = True, False
+        elif not in_part5:
+            continue
+        elif line.startswith("## "):
+            break
+        elif _ACTIVE_ITEMS_HEADING_RE.match(line):
+            in_active_items = True
+        elif line.startswith("### "):
+            in_active_items = False
+        elif in_active_items:
+            lines.append((line_no, line))
+    return lines
+
+
+def parse_ledger_entries(doc: DocFile) -> list[Entry]:
+    """Parse the Part 5 Active Items entries (the ADR approval ledger) as Entry records."""
+    entries: list[Entry] = []
+    current: Entry | None = None
+    for line_no, line in _ledger_section_lines(doc):
+        heading = HEADING_RE.match(line.strip())
+        if heading:
+            if current is not None:
+                entries.append(current)
+            current = Entry(
+                id=heading.group(1).strip(),
+                part=LEDGER_PART,
+                line_start=line_no,
+                line_end=line_no,
+                fields={},
+                is_removal_placeholder=False,
+            )
+            continue
+        if current is None:
+            continue
+        field_match = FIELD_BULLET_RE.match(line.strip())
+        if field_match:
+            field_name = (field_match.group(1) or field_match.group(2)).strip()
+            current.fields[field_name] = line.strip()[field_match.end() :].strip()
+            current = replace(current, line_end=line_no)
+    if current is not None:
+        entries.append(current)
     return entries
 
 
@@ -525,6 +585,104 @@ def check_referential_integrity(doc: DocFile) -> list[Issue]:
     return issues
 
 
+def check_ledger_fields(doc: DocFile) -> list[Issue]:
+    """Flag (ERROR) a Part 5 entry missing one of the six named fields, an id that is not
+    `AAL-NNN`, or an ID field value that does not equal its heading."""
+    issues: list[Issue] = []
+    for entry in parse_ledger_entries(doc):
+        if not AAL_ID_RE.match(entry.id):
+            issues.append(
+                Issue(
+                    file=doc.rel_path,
+                    line_no=entry.line_start,
+                    severity="ERROR",
+                    message=f"{entry.id}: ledger heading is not AAL-NNN",
+                )
+            )
+        for field_name in LEDGER_FIELD_NAMES:
+            if field_name not in entry.fields:
+                issues.append(
+                    Issue(
+                        file=doc.rel_path,
+                        line_no=entry.line_start,
+                        severity="ERROR",
+                        message=f"{entry.id}: missing ledger field '{field_name}'",
+                    )
+                )
+        id_value = entry.fields.get("ID", "")
+        if id_value != entry.id:
+            issues.append(
+                Issue(
+                    file=doc.rel_path,
+                    line_no=entry.line_start,
+                    severity="ERROR",
+                    message=f"{entry.id}: ID field value '{id_value}' does not equal the heading",
+                )
+            )
+    return issues
+
+
+def check_ledger_duplicate_ids(doc: DocFile) -> list[Issue]:
+    """Flag (ERROR) a Part 5 entry heading id that appears more than once."""
+    issues: list[Issue] = []
+    seen: set[str] = set()
+    for entry in parse_ledger_entries(doc):
+        if entry.id in seen:
+            issues.append(
+                Issue(
+                    file=doc.rel_path,
+                    line_no=entry.line_start,
+                    severity="ERROR",
+                    message=f"{entry.id}: duplicate ledger entry id",
+                )
+            )
+        seen.add(entry.id)
+    return issues
+
+
+def check_ledger_order(doc: DocFile) -> list[Issue]:
+    """Flag (ERROR) a Part 5 entry whose id is not greater than the one before it."""
+    issues: list[Issue] = []
+    previous: Entry | None = None
+    for entry in parse_ledger_entries(doc):
+        if not AAL_ID_RE.match(entry.id):
+            # Shape is reported by check_ledger_fields; ordering needs an AAL-NNN id.
+            continue
+        if previous is not None and int(entry.id[4:]) <= int(previous.id[4:]):
+            issues.append(
+                Issue(
+                    file=doc.rel_path,
+                    line_no=entry.line_start,
+                    severity="ERROR",
+                    message=f"{entry.id}: ledger ids must ascend (previous {previous.id})",
+                )
+            )
+        previous = entry
+    return issues
+
+
+def check_ledger_approved_active(doc: DocFile) -> list[Issue]:
+    """Flag (ERROR) an Active Items entry whose Approver or Date value is recorded: the
+    policy's removal condition already holds, so the entry should have been removed."""
+    issues: list[Issue] = []
+    for entry in parse_ledger_entries(doc):
+        for field_name in ("Approver", "Date"):
+            value = entry.fields.get(field_name, NOT_RECORDED)
+            if value != NOT_RECORDED:
+                issues.append(
+                    Issue(
+                        file=doc.rel_path,
+                        line_no=entry.line_start,
+                        severity="ERROR",
+                        message=(
+                            f"{entry.id}: {field_name} is recorded ({value}), so the entry "
+                            "should have been removed"
+                        ),
+                    )
+                )
+    return issues
+
+
 # ── Main ─────────────────────────────────────────────────────────────────────────
 
 
@@ -549,6 +707,10 @@ def main() -> None:
     issues.extend(check_orphaned_bullets(doc))
     issues.extend(check_closing_summary(doc))
     issues.extend(check_referential_integrity(doc))
+    issues.extend(check_ledger_fields(doc))
+    issues.extend(check_ledger_duplicate_ids(doc))
+    issues.extend(check_ledger_order(doc))
+    issues.extend(check_ledger_approved_active(doc))
 
     if issues:
         print(f"\nFound {len(issues)} conformance violation(s):\n", file=sys.stderr)

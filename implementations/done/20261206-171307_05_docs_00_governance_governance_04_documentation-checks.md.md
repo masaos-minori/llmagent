@@ -17,7 +17,16 @@ Modify only `docs/00_governance/governance_04_documentation-checks.md`. Write in
 - Section numbering does not change; the new items are bullets/sentences inside the existing
   `### 10. ADR Structure Check` and `### 14. Issue Inventory Conformance Check` sections.
 - The GV-007 matrix row already attributes the inventory checker; its rule description text is
-  the only matrix content this procedure may extend, in that row's scope.
+  the only matrix content this procedure may extend, in that row's scope (row at line 300).
+- Step 3a (2026-12-06): `governance_04` has no remediation-guidance precedent — `remediat*`
+  matches zero lines, and each checker section is a check list plus an `**Enforcement:**` line.
+  The remediation sentence required by REQ-007 is therefore a new element in these two sections
+  and must state the content action without copying `governance_03` wording verbatim, which
+  `check_docs_quality.py`'s content-similarity rule would flag. §10 is bullet-style, §14 is
+  prose; each section keeps its own style.
+- The cross-file GV drift (the `TOOL_DESCRIPTIONS.md` detailed row for this checker cites GV-008
+  instead of GV-007) is corrected by seq 06 in the same row, per the user's decision; this
+  procedure does not touch it.
 
 ## Design decisions
 
@@ -98,8 +107,8 @@ Modify only `docs/00_governance/governance_04_documentation-checks.md`. Write in
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the §14 Part 5 check items, the §10 reverse-reference and recorded-approval items, remediation sentences, and the GV-007 row description | Pending | — | — | |
-| 2 | Run the documentation checkers (`check_docs_quality.py`, `run_validation_gates.py`) | Pending | — | — | |
+| 1 | Add the §14 Part 5 check items, the §10 reverse-reference and recorded-approval items, remediation sentences, and the GV-007 row description | Completed | 20261206-182846 | 20261206-182947 | 2 bullets + remediation bullet in §10, Part 5 paragraph + **Remediation:** label in §14, GV-007 rule description extended. Wording is paraphrased from governance_03 (no verbatim copy); §10 keeps bullet style, §14 prose. The remediation element is new for this document, written per the procedure's Design decisions. |
+| 2 | Run the documentation checkers (`check_docs_quality.py`, `run_validation_gates.py`) | Completed | — | 20261206-182947 | check_docs_quality.py clean (178 files), run_validation_gates.py passes for the changed docs file (docs gates + workitem + stale-reference rows all Pass); check_docs_structure.py size limit 65536 B, file 32041 B |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -114,9 +123,9 @@ Modify only `docs/00_governance/governance_04_documentation-checks.md`. Write in
 ## Traceability
 - **Workflow phase**: plan-to-implementation-procedure
 - **Requirement ID**: REQ-007 (documentation of the new checks and remediation guidance)
-- **Source issue**: issues/20261127-085939_amem011_approval-ledger-checks.md
+- **Source issue**: issues/done/20261127-085939_amem011_approval-ledger-checks.md
 - **Source requirement**: N/A: no standalone requirement document is generated
-- **Source plan**: plans/20261206-164638_amem011_approval-ledger-checks.md
+- **Source plan**: plans/done/20261206-164638_amem011_approval-ledger-checks.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261206-171307
 - **Related target files**: `docs/00_governance/governance_04_documentation-checks.md`

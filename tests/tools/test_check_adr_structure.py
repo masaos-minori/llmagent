@@ -25,9 +25,11 @@ from tools.check_adr_structure import (
     check_known_deviations_heading,
     check_notes_references_drift,
     check_pending_approval_form,
+    check_reverse_references,
     check_section_headings,
     check_status_values,
     check_template_residue,
+    parse_ledger_entry_adrs,
 )
 
 
@@ -306,6 +308,120 @@ class TestCheckPendingApprovalForm:
             lines=["### Approval Record", _PENDING],
         )
         assert check_pending_approval_form([doc], frozenset()) == []
+
+    def test_recorded_approval_of_an_existing_entry_is_reported(self) -> None:
+        """A non-pending Approval Record bullet citing a listed entry is an approved-but-active entry."""
+        bullet = (
+            "- **Current Decision Approval (amendment, 2026-12-04)**: Reworded text. "
+            "Was AAL-001."
+        )
+        issues = check_pending_approval_form(
+            [_approval_doc(bullet)], frozenset({"AAL-001"})
+        )
+        assert [i.severity for i in issues] == ["ERROR"]
+        assert "still listed in the ledger" in issues[0].message
+
+    def test_historical_id_without_an_entry_is_not_reported(self) -> None:
+        """A citation of an id that is no longer listed is not an approved-but-active entry."""
+        bullet = (
+            "- **Current Decision Approval (amendment, 2026-12-04)**: Reworded text. "
+            "Was AAL-002."
+        )
+        assert (
+            check_pending_approval_form([_approval_doc(bullet)], frozenset({"AAL-001"}))
+            == []
+        )
+
+    def test_pending_bullet_behaviour_is_unchanged_by_the_new_condition(self) -> None:
+        issues = check_pending_approval_form(
+            [_approval_doc(_PENDING)], frozenset({"AAL-001"})
+        )
+        assert issues == []
+
+
+class TestCheckReverseReferences:
+    """The reverse direction: every active entry must be cited by a pending bullet."""
+
+    def test_bidirectionally_consistent_fixture_passes(self) -> None:
+        doc = _approval_doc(_PENDING)
+        assert check_reverse_references([doc], {"AAL-001": ("ADR-999", 6)}) == []
+
+    def test_uncited_entry_is_reported(self) -> None:
+        doc = _approval_doc(_PENDING)
+        issues = check_reverse_references([doc], {"AAL-002": ("ADR-999", 6)})
+        assert [i.severity for i in issues] == ["ERROR"]
+        assert "AAL-002" in issues[0].message
+        assert issues[0].file == _LEDGER_DOC.name
+        assert issues[0].line_no == 6
+
+    def test_a_name_outside_the_approval_record_does_not_count(self) -> None:
+        doc = _doc("## Decision", "", "It is tracked by AAL-001.")
+        issues = check_reverse_references([doc], {"AAL-001": ("ADR-999", 3)})
+        assert len(issues) == 1
+
+    def test_pending_bullet_inside_a_fenced_block_does_not_count(self) -> None:
+        doc = _approval_doc("```", _PENDING, "```")
+        issues = check_reverse_references([doc], {"AAL-001": ("ADR-999", 6)})
+        assert len(issues) == 1
+
+    def test_pending_bullet_in_another_adr_does_not_cover_the_entry(self) -> None:
+        doc = _approval_doc(_PENDING)
+        issues = check_reverse_references([doc], {"AAL-001": ("ADR-100", 3)})
+        assert len(issues) == 1
+        assert "ADR-100" in issues[0].message
+
+    def test_non_adr_files_are_ignored(self) -> None:
+        doc = DocFile(
+            path=Path("adr_01_index.md"),
+            rel_path="adr_01_index.md",
+            lines=["### Approval Record", _PENDING],
+        )
+        assert check_reverse_references([doc], {}) == []
+
+
+class TestParseLedgerEntryAdrs:
+    """Only Part 5 Active Items entries are active, so only those are returned."""
+
+    def test_active_items_entries_are_collected(self) -> None:
+        lines = [
+            "## Part 5: ADR Approval Ledger",
+            "",
+            "### Rules",
+            "",
+            "### Active Items",
+            "",
+            "#### AAL-001",
+            "",
+            "- **ID:** AAL-001",
+            "- **ADR:** ADR-003",
+        ]
+        assert parse_ledger_entry_adrs(lines) == {"AAL-001": ("ADR-003", 7)}
+
+    def test_entries_outside_active_items_are_skipped(self) -> None:
+        lines = [
+            "## Part 5: ADR Approval Ledger",
+            "",
+            "### Entry Fields",
+            "",
+            "#### AAL-001",
+            "",
+            "- **ID:** AAL-001",
+            "- **ADR:** ADR-003",
+        ]
+        assert parse_ledger_entry_adrs(lines) == {}
+
+    def test_entry_without_an_adr_field_is_skipped(self) -> None:
+        lines = [
+            "## Part 5: ADR Approval Ledger",
+            "",
+            "### Active Items",
+            "",
+            "#### AAL-001",
+            "",
+            "- **ID:** AAL-001",
+            "- **Approver:** Not recorded",
+        ]
+        assert parse_ledger_entry_adrs(lines) == {}
 
 
 class TestLedgerIds:

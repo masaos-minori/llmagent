@@ -183,6 +183,12 @@ Validates `docs/10_adr/*.md` structure:
 - A decision list that carries an identifier for one item must carry one for every item (Error)
 - A `DD-NN` citation must name the ADR whose item it refers to; a `DD-NN` written with no ADR name is not a
   citation (Error)
+- Every entry under the ledger's `### Active Items` must be cited by a `Current Decision Approval (pending)`
+  bullet in the ADR the entry names (Error)
+- A ledger ID cited by a `### Approval Record` bullet that is not a pending bullet must have no entry still
+  listed, because such a citation records the approval (Error)
+- Remediation: add the missing pending-bullet citation for an entry that has none, and delete an entry whose
+  approval is already recorded in the ADR it names
 
 ### 11. Known Deviation Sync Check (`check_known_deviation_sync.py`)
 
@@ -206,7 +212,11 @@ Validate `config/documentation_canonical_sources.toml`: schema conformance, path
 
 Verifies `governance_03_issue-and-uncertainty-management.md` against its own template: vocabulary values (including the Status value sets of every Part, so no closed-out status such as `resolved` is accepted), per-entry field counts, and referential integrity (`GV-007`).
 
+For the ADR approval ledger it checks each entry under `### Active Items`: every field the ledger names is present and the `ID` value equals the entry heading, no entry id repeats, entry ids ascend in document order, and no Approver or Date value is recorded, because a recorded value means the entry's removal condition already holds (Error).
+
 **Enforcement:** `.github/workflows/governance-docs-consistency.yml`.
+
+**Remediation:** complete the missing field or make the `ID` value equal its heading, renumber or merge a repeated id so the entries ascend in document order, and delete an entry once its approval is recorded in the ADR it names.
 
 ### 15. ADR Authority Model Checks (`check_adr_authority.py`, `generate_adr_authority.py --check`)
 
@@ -297,7 +307,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-004 | Related section placement (no body Related section anywhere; ADRs keep `## Related ADRs`/`## Implementation References`; ADR front matter `related:` covers body `.md` references; general documents are not required to) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
 | GV-005 | Self-reference prohibition (Metadata Related Rules) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
 | GV-006 | Duplicate Related Link prohibition (Metadata Related Rules) | Meta | Auto | `check_docs_structure.py` | PR | Warning | Existing | None |
-| GV-007 | Issue inventory conformance: vocabulary, template, referential integrity | Iss | Auto | `check_issue_inventory_conformance.py` | PR | Blocking | Existing | None |
+| GV-007 | Issue inventory conformance: vocabulary, template, referential integrity, and the ADR approval-ledger entry checks (six fields, no repeated id, ascending ids, no recorded Approver or Date in an Active Items entry) | Iss | Auto | `check_issue_inventory_conformance.py` | PR | Blocking | Existing | None |
 | GV-008 | Needs Confirmation assignment, review metadata, priority, and resolution target (`Assigned To`, `Last Reviewed`, `Priority`, `Resolution Target`, and Status/Blocking consistency) | Iss | Auto | `check_needs_confirmation_inventory.py` | PR | Warning | Existing | None |
 | GV-009 | Duplicate canonical document specification | Pol | Manual | Human review | PR | Warning | Existing | Manual review by design (warning-only) |
 | GV-010 | Multiple Primary Canonical Sources within the same area | Pol | Manual | Human review | PR | Warning | Existing | Manual review by design (warning-only) |
