@@ -13,7 +13,7 @@ Phase 3 of Plan `plans/20261206-134710_amem012_selector-exact-count-supply.md`. 
 - Confirmed in Step 3a: the three existing cases at `:100`, `:120`, `:184` assert the fail-closed outcome (`exclusion_reasons == ("no-match:2", "exact-count-unavailable:1")`, empty history) and must keep passing.
 - Confirmed in Step 3a: the docstring at `:13` cites `issues/20261204-153744_amem012_selector-exact-count-supply.md`, which does not exist. The corrected citation is the archived path `issues/done/20261204-154038_amem012_selector-exact-count-supply.md`, the form `tools/check_test_taxonomy.py` accepts for a `contract` module, so the module keeps its requirement citation.
 - This row keeps a document of its own: `tools/check_plan_target_rows.py` reports it as a companion of row 3 under condition (2), but it fails condition (3) of `skills/plan-to-implementation-procedure/SKILL.md` because it needs its own decisions (how to stub an async tokenizer for a synchronous stage, which fixture fields to add).
-- Needs confirmation (non-blocking): the plan's `T-4` "integration case" is one turn through the caller with the tokenizer stubbed, which starts no real subprocess, so it does not match `pyproject.toml`'s `integration` marker definition. This procedure keeps it as a case in this file without `pytest.mark.integration`; the marker decision belongs to the owner.
+- Confirmed by the owner (2026-12-06): the plan's `T-4` "integration case" is one turn through the caller with the tokenizer stubbed, which starts no real subprocess, so it does not match `pyproject.toml`'s `integration` marker definition. This procedure keeps it as a case in this file without `pytest.mark.integration`, which is the approved decision.
 - The fixture patch target is the caller module, `agent.conversation_state_manager.get_exact_token_count`, because the caller imports the function at module level.
 
 ## Design decisions
@@ -82,8 +82,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Needs confirmation: T-4 marker decision (Assumptions) |
-| 2 | Run the validation sequence (`rules/toolchain.md`, plus `tools/check_test_taxonomy.py`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-155305 | 20261206-155305 | Approved: no `pytest.mark.integration`. Changed file: `tests/agent/test_conversation_state_manager.py` — `_config` gains `llm.tokenize_url`, `_StubCtx.services` gains `http`, `_TokenizerStub` call recorder, `TestCallerSupplyPath` (7 cases: supplied lookup, three fail-closed, appended-block shape, one turn), docstring citation corrected to `issues/done/20261204-154038_amem012_selector-exact-count-supply.md` and the no-callback statement replaced. |
+| 2 | Run the validation sequence (`rules/toolchain.md`, plus `tools/check_test_taxonomy.py`) | Completed | 20261206-155305 | 20261206-155305 | 13 passed; ruff format/check, mypy, `check_test_taxonomy.py` (no findings), `check_mock_patch_targets` pass; end-of-batch run: 1 failed (baselined `tests/docs/test_command_docs_sync.py::TestCommandDocsSync::test_memory_commands_in_registry`), 17609 passed, 4 skipped; 2 flaky failures in `tests/agent/test_agent_session.py::TestSessionIdConcurrency` pass in 3 isolated re-runs and are not baselined; diff-cover 100% on the 30 changed lines (threshold 90). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

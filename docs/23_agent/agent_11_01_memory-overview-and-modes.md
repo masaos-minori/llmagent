@@ -44,6 +44,8 @@ Repository Context is read-only context taken from explicitly configured reposit
 - It is not persisted: it is not stored in SQLite or JSONL, it is not part of the Session DB backup, and it has no persistent FTS or Vector index.
 - When enabled, the first turn that needs it builds the initial snapshot, and `/reload` rebuilds it atomically (all sources load into a candidate snapshot; a validation failure rejects the complete reload and keeps the active snapshot; the next turn reads the new snapshot).
 - Selected sections are injected only for the active turn.
+- The exact token counts the fill stage decides on are measured by the caller, one tokenizer request per candidate section per turn with the retained 3.0 s default request timeout. The candidate count is uncapped when `repository_context_max_files = 0`, so the operator bounds the per-turn cost through the configured source list.
+- An unconfigured `tokenize_url`, an unavailable shared HTTP client, or a tokenizer that raises leaves the stage with no exact count to decide on, so it fills nothing and records `exact-count-unavailable` in the same `stage:count` shape as `no-match` and `budget`, and no block is injected. The length estimate is display-only and is never used for this decision.
 - The source list, the per-source `authority`, and the limits are set by the `repository_context_*` keys of `config/agent.toml`; the section is disabled by default.
 
 ## Episodic Memory

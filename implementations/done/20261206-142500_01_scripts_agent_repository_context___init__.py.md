@@ -75,9 +75,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion `tests/agent/repository_context/test_loader.py`) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-155305 | 20261206-155305 | Changed file: `scripts/agent/repository_context/__init__.py` (re-export, `__all__` between `frame` and `select`, docstring entry list names the ranking entry point). The Plan is archived at `plans/done/20261206-134710_amem012_selector-exact-count-supply.md`. |
+| 2 | Add or update tests per Validation plan (companion `tests/agent/repository_context/test_loader.py`) | Completed | 20261206-155305 | 20261206-155305 | Changed file: `tests/agent/repository_context/test_loader.py:485` names `rank_sections`; 27 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261206-155305 | 20261206-155305 | ruff format/check, mypy, `lint-imports` (10 kept, 0 broken), `check_module_size`, `check_docstrings`, `check_test_taxonomy` pass; end-of-batch run: 1 failed (baselined `tests/docs/test_command_docs_sync.py::TestCommandDocsSync::test_memory_commands_in_registry`), 17609 passed, 4 skipped; 2 flaky failures in `tests/agent/test_agent_session.py::TestSessionIdConcurrency` pass in 3 isolated re-runs and are not baselined; diff-cover 100% on the 30 changed lines (threshold 90). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

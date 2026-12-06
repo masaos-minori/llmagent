@@ -4,6 +4,11 @@
 Conversation history manipulation: ephemeral cleanup, system prompt sync,
 user message append, memory injection, repository reference injection, and
 history compression.
+
+Repository reference injection measures one tokenizer request per candidate section per
+turn (REQ-001), with the retained 3.0 s default timeout. An empty `tokenize_url`, an
+unavailable client, or a raising tokenizer keeps the stage fail closed with no injection
+(REQ-004, REQ-006).
 """
 
 from __future__ import annotations
@@ -14,12 +19,23 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
+import httpx
 from shared.runtime_paths import resolve_repo_root
+from shared.token_counter import TokenizerUnavailableError, get_exact_token_count
 from shared.types import LLMMessage
 
 from agent.bg_task_monitor import bind_task_identity, new_task_identity
+from agent.context_budget import REASON_TOKENIZER_FAILURE
 from agent.message_schema import validate_message
-from agent.repository_context import build_candidate, frame, select, swap
+from agent.repository_context import (
+    RepositoryContextSnapshot,
+    SnapshotSection,
+    build_candidate,
+    frame,
+    rank_sections,
+    select,
+    swap,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +184,11 @@ class ConversationStateManager:
             snapshot = ctx.repository_context
             if snapshot is None:
                 snapshot = swap(None, build_candidate(repo_cfg, resolve_repo_root()))
-            result = select(snapshot, line, budget)
+            lookup = await self._exact_count_lookup(line, snapshot)
+            if lookup is None:
+                result = select(snapshot, line, budget)
+            else:
+                result = select(snapshot, line, budget, exact_count=lookup)
             # The per-turn counters live on the copy the selector returns, and the
             # diagnostics rows read that copy through the accessor (Decision D3).
             ctx.services_required.repository_context = result.snapshot
@@ -185,6 +205,62 @@ class ConversationStateManager:
             )
         except Exception as e:  # noqa: BLE001 — an unsafe or rejected candidate must not block the turn
             logger.debug("Repository context injection skipped: %s", e)
+
+    async def _exact_count_lookup(
+        self, query: str, snapshot: RepositoryContextSnapshot
+    ) -> Callable[[str], int] | None:
+        """Measure the turn's candidates and return the read-only lookup for the stage.
+
+        None is the fail-closed condition: no `tokenize_url`, no client, or a raising
+        tokenizer, so the turn step gives `select()` no callback and the stage names
+        itself `exact-count-unavailable` (REQ-001, REQ-004).
+
+        The lookup performs no request and returns only what it measured here; a
+        content it did not measure has no count, so the failure boundary keeps
+        no injection rather than deciding on an estimate.
+        """
+        ctx = self._ctx
+        llm_cfg = ctx.cfg.llm
+        http = ctx.services_required.http
+        if not llm_cfg.tokenize_url or http is None:
+            return None
+        candidates = rank_sections(snapshot, query)
+        try:
+            measured = await self._measure_candidate_counts(
+                candidates, llm_cfg.tokenize_url, http
+            )
+        except TokenizerUnavailableError as e:
+            logger.debug("Repository context exact count unavailable: %s", e)
+            return None
+        key_by_content = {
+            section.content: section.content_hash for section in candidates
+        }
+
+        def lookup(content: str) -> int:
+            return measured[key_by_content[content]]
+
+        return lookup
+
+    async def _measure_candidate_counts(
+        self,
+        candidates: list[SnapshotSection],
+        tokenize_url: str,
+        http: httpx.AsyncClient,
+    ) -> dict[str, int]:
+        """Request one exact token count per candidate section (REQ-001).
+
+        Keys are the `content_hash` the loader records, the lookup key. One request
+        per candidate, so the cost grows with the configured source list.
+        """
+        counts: dict[str, int] = {}
+        for section in candidates:
+            counts[section.content_hash] = await get_exact_token_count(
+                section.content,
+                tokenize_url,
+                http,
+                reason=REASON_TOKENIZER_FAILURE,
+            )
+        return counts
 
     async def handle_history_compression(self) -> None:
         """Compress conversation history if it exceeds configured limits.

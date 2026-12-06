@@ -482,7 +482,7 @@ class TestRow8ImportBoundary:
     def test_the_public_api_exposes_the_entry_points(self) -> None:
         import agent.repository_context as package
 
-        for name in ("build_candidate", "swap", "select", "frame"):
+        for name in ("build_candidate", "swap", "rank_sections", "select", "frame"):
             assert getattr(package, name) is not None, name
         assert isinstance(
             RepositoryContextSnapshot(),

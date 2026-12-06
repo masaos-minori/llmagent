@@ -66,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261206-155305 | 20261206-155305 | Changed file: `docs/23_agent/agent_11_01_memory-overview-and-modes.md` — the Repository Context section now states the caller-measured exact counts, one tokenizer request per candidate section per turn with the retained 3.0 s timeout, and the fail-closed behavior recording `exact-count-unavailable`. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` "When to run which tool" | Completed | 20261206-155305 | 20261206-155305 | `check_docs_quality`, `check_docs_structure`, `check_docs_content_policy`, `check_docs_japanese`, `check_metadata_field_policy`, `generate_reference_table.py --check`, `check_docs_consistency.py --domain agent` pass; end-of-batch run: 1 failed (baselined `tests/docs/test_command_docs_sync.py::TestCommandDocsSync::test_memory_commands_in_registry`), 17609 passed, 4 skipped; 2 flaky failures in `tests/agent/test_agent_session.py::TestSessionIdConcurrency` pass in 3 isolated re-runs and are not baselined; diff-cover 100% on the 30 changed lines (threshold 90) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

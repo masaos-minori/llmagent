@@ -210,10 +210,10 @@ Populated from `tools/fill_affected_areas.py`; `Blast Radius` from the Step 5 de
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: package public API entry point — rows 1 to 2 | In Progress | — | — |  |
-| 2 | Phase 2: caller supply path and module documentation — row 3 | In Progress | — | — |  |
-| 3 | Phase 3: caller-path tests and fixtures — row 4 | In Progress | — | — | Release unit with Phase 2 |
-| 4 | Phase 4: documentation — row 5 | In Progress | — | — |  |
+| 1 | Phase 1: package public API entry point — rows 1 to 2 | Completed | — | 20261206-155548 | archived implementations/done/20261206-142500_01_scripts_agent_repository_context___init__.py.md; 27 passed in tests/agent/repository_context/test_loader.py; procedures cite plans/20261206-134710_amem012_selector-exact-count-supply.md, the plan is at plans/done/ |
+| 2 | Phase 2: caller supply path and module documentation — row 3 | Completed | — | 20261206-155548 | archived implementations/done/20261206-142500_03_scripts_agent_conversation_state_manager.py.md; lookup route approved (content resolved through the measured candidate list); 13 passed |
+| 3 | Phase 3: caller-path tests and fixtures — row 4 | Completed | — | 20261206-155548 | archived implementations/done/20261206-142500_04_tests_agent_test_conversation_state_manager.py.md; T-4 kept without the integration marker (approved); 13 passed |
+| 4 | Phase 4: documentation — row 5 | Completed | — | 20261206-155548 | archived implementations/done/20261206-142500_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md; docs checkers pass |
 | 5 | Phase 5: deployment & verification — row 3 | Pending | — | — | Deploy is the user's decision |
 
 ### Blocker Log
@@ -224,10 +224,10 @@ Populated from `tools/fill_affected_areas.py`; `Blast Radius` from the Step 5 de
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261206-142500_01_scripts_agent_repository_context___init__.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261206-142500_03_scripts_agent_conversation_state_manager.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261206-142500_04_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261206-142500_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261206-142500_01_scripts_agent_repository_context___init__.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261206-142500_03_scripts_agent_conversation_state_manager.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261206-142500_04_tests_agent_test_conversation_state_manager.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261206-142500_05_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

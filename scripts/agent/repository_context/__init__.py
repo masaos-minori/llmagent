@@ -5,11 +5,11 @@ loading, selection, and framing, so a consumer cannot reach a selection result w
 framing boundary. This file is a re-export surface only; no function is defined here.
 
 The entries join this block as their modules land. The snapshot types are here now; the
-candidate-build and atomic-swap entry point, the selection entry point, the framing entry
-point, and the aggregate-counter accessor are added by their own rows, because a re-export
-of a module that does not exist yet breaks the package import. The two framing boundary
-markers are re-exported here as well, so a consumer that classifies an injected block uses
-this surface rather than the framing module.
+candidate-build and atomic-swap entry point, the ranking entry point, the selection entry
+point, the framing entry point, and the aggregate-counter accessor are added by their own
+rows, because a re-export of a module that does not exist yet breaks the package import.
+The two framing boundary markers are re-exported here as well, so a consumer that
+classifies an injected block uses this surface rather than the framing module.
 
 Import direction: this module imports only within the package and `shared`; it must not
 import `agent.commands` (Decision D1, no cycle).
@@ -29,7 +29,7 @@ from agent.repository_context.models import (
     SnapshotSection,
     SnapshotSourceEntry,
 )
-from agent.repository_context.selector import select
+from agent.repository_context.selector import rank_sections, select
 
 __all__ = [
     "BLOCK_END",
@@ -41,6 +41,7 @@ __all__ = [
     "SnapshotSourceEntry",
     "build_candidate",
     "frame",
+    "rank_sections",
     "select",
     "swap",
 ]
