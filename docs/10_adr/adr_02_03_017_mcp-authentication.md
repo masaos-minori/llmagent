@@ -27,7 +27,7 @@ Accepted
 
 ## Summary
 
-ADR-017 is the single authoritative record of MCP Bearer authentication: one environment variable per MCP server resolved identically on the Agent side and the server side, an empty token aborts startup on both sides, the middleware is fail-closed with no bypass or accept-all mode, token changes take effect only on restart, and tokens are never logged. ADR-007 Decision 9 established that every MCP server carries Bearer authentication and deferred the details to a separate ADR; this ADR is that record. It documents rules already implemented in code; it does not introduce them.
+ADR-017 is the single authoritative record of MCP Bearer authentication: one tool-API environment variable per MCP server resolved identically on the Agent side and the server side (the separate Agent-only control credential is defined in Decision 1), an empty token aborts startup on both sides, the middleware is fail-closed with no bypass or accept-all mode, token changes take effect only on restart, and tokens are never logged. ADR-007 Decision 9 established that every MCP server carries Bearer authentication and deferred the details to a separate ADR; this ADR is that record. It documents rules already implemented in code; it does not introduce them.
 
 ## Context
 

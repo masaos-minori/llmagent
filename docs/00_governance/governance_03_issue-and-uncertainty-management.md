@@ -266,7 +266,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Related:** None
 - **Summary:** Decision 1 and Decision 10 state that the Agent reads only `config/agent.toml`, but the Agent process also reads `config/tool_catalog.toml` at runtime through `scripts/shared/tool_catalog.py`, outside `ConfigLoader`.
 - **Current Description:** The ADR records the catalog as a static ownership/capability registry read as data rather than a process configuration file, and registers the difference in Known Deviations.
-- **Observed Implementation:** `scripts/shared/tool_catalog.py` reads the file with `tomllib` directly, so no `ConfigPermissionError` check runs for it. Call sites: `scripts/agent/startup_mcp_starter.py:248`, `scripts/agent/http_lifecycle.py:361`, `scripts/agent/services/mcp_health.py:260`, `scripts/agent/services/mcp_tool_discovery.py:169`.
+- **Observed Implementation:** `scripts/shared/tool_catalog.py` reads the file with `tomllib` directly, so no `ConfigPermissionError` check runs for it. Call sites: `scripts/agent/startup_mcp_starter.py`, `scripts/agent/http_lifecycle.py`, `scripts/agent/services/mcp_health.py`, `scripts/agent/services/mcp_tool_discovery.py`.
 - **Impact:** The per-process file-ownership contract has one unapproved exception, and no test pins the single-reader contract.
 - **Recommended Action:** Maintainer decides whether Decision 1 and Decision 10 are amended to name the catalog exception or the reader is brought under `ConfigLoader`; then this entry is removed.
 - **Resolution Target:** the exception is approved and documented, and the single-reader contract is either tested or this entry is closed
@@ -334,7 +334,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-001
 - **Source File:** `adr_02_01_004_platform-environment-failure-handling-policy.md`
 - **Section:** Decision > Group 1 (Registered exception, empty `path_denylist`)
-- **Line Number:** 67
+- **Line Number:** 69
 - **Question:** Why is an empty `path_denylist` on the GitHub server permitted as the only empty-safety-list relaxation when every other boundary control is fail-closed?
 - **Evidence:** The ADR-004 Group 1 exception record (PENDING placeholder); `config/github_mcp_server.toml` ships `path_denylist = []`; config build accepts it while `allowed_root` and `protected_branches` are rejected when empty.
 - **Impact:** A maintainer-declared exception without a written rationale weakens the ADR's auditability; the exception stands until the rationale is supplied or the exception is removed.
@@ -352,7 +352,7 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **ID:** NC-002
 - **Source File:** `adr_02_01_004_platform-environment-failure-handling-policy.md`
 - **Section:** Decision > Group 2 (item 7, RAG derived-index results)
-- **Line Number:** 73
+- **Line Number:** 76
 - **Question:** Can every function that the RAG derived-index results affect be safely disabled while the RAG search path stays available, as Decision Group 2 item 8 requires for continuing startup after an availability failure?
 - **Evidence:** The startup check reports Degraded findings, a failed check, and a timed-out check as warnings and startup continues; the RAG search path is not disabled on those results.
 - **Impact:** The conditions of item 8 are not shown to hold for the classification of these results as availability failures.

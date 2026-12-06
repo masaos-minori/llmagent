@@ -175,15 +175,15 @@ Keeping `content` as a separate, never-replaced field guarantees that every stor
 
 INV-09 is not used.
 
-### English Normalization Shape (Shape B)
+### English Text Selection
 
 - **Decision.** For English, `chunks.normalized_content` is `NULL` and `chunks.content`
   is the original crawled text region (every word retained, including stopwords).
   English therefore follows INV-04 exactly; no exception is made.
-- **Basis.** INV-04 already dictates `NULL` for English, so Shape B follows the documented
-  invariant without an exception. The rejected alternative (Shape A) is recorded in
+- **Basis.** INV-04 already dictates `NULL` for English, so this follows the documented
+  invariant without an exception. The rejected alternative is recorded in
   Alternative D.
-- **Tradeoff.** Under Shape B, FTS5 indexes the original `content` via
+- **Tradeoff.** Under this rule, FTS5 indexes the original `content` via
   `COALESCE(normalized_content, content)` (INV-03); search-time tokenization no longer
   drops stopwords, which may change English BM25 ranking but preserves the
   LLM-facing original.

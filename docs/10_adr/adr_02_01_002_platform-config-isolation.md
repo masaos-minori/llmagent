@@ -262,10 +262,11 @@ Not applicable (this ADR defines no retry policy of its own)
 
 - **Known Issue:** SHARED-008 — `config/tool_catalog.toml` is read at runtime by the Agent process in addition to
   `config/agent.toml`, through `scripts/shared/tool_catalog.py` (call sites:
-  `scripts/agent/startup_mcp_starter.py:248`, `scripts/agent/http_lifecycle.py:355`,
-  `scripts/agent/services/mcp_health.py:259`, `scripts/agent/services/mcp_tool_discovery.py:169`). Decision 1
+  `scripts/agent/startup_mcp_starter.py`, `scripts/agent/http_lifecycle.py`,
+  `scripts/agent/services/mcp_health.py`, `scripts/agent/services/mcp_tool_discovery.py`). Decision 1
   and Decision 10 predate it. The catalog is a static ownership/capability registry read as data
-  — it carries no runtime behavior values, crosses no import boundary, and is read outside
+  — it carries static ownership and capability declarations (including the `required_capability`
+  that the ADR-004 startup check uses) and no tunable runtime parameters, crosses no import boundary, and is read outside
   `ConfigLoader`, so no `ConfigPermissionError` check runs for it; the per-process ownership
   contract is unchanged for every other file. No test pins the single-reader contract; the tests
   that exercise the catalog read patch the shared reader symbol at each call site
