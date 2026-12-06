@@ -7,6 +7,7 @@ tags:
   - reference
 related:
   - governance_01_documentation-policy.md
+  - agent_08_01_configuration-loading-agent-config.md
   - agent_08_04_configuration-mcp-approval-obs.md
   - agent_11_04_memory-module-reference-generated.md
   - agent_13_reference-api-generated.md
@@ -127,6 +128,7 @@ Documents carrying a generated guarded block (Explicit in code — `tools/genera
 - `eventbus` — `docs/24_eventbus/eventbus_08_reference_api.md`
 - `memory` — `docs/23_agent/agent_11_04_memory-module-reference-generated.md`
 - `mandatoriness` — `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md`
+- `agent_config_migration` — `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
 
 See Implementation References for the tool list.
 
@@ -134,7 +136,7 @@ See Implementation References for the tool list.
 
 `generate_reference_table.py` manifest mode extends this document class with machine-readable outputs: `registry/manifests/*.yaml` (schema `schemas/contract_manifest.json`) hold the entries that the guarded Markdown blocks are rendered from, so the guard-block renderers consume manifests instead of regenerating tables directly. Manifests follow the same rule as the blocks — generated from live code, never hand-edited, drift-checked by the same tool: `--check` fails when a committed manifest diverges from its live sources or a guarded block diverges from its committed manifest.
 
-- Fact manifests: `tool_ownership`, `mcp_endpoints`, `eventbus_route_roles`, `db_schema_versions`, `config_ownership`, `health_contracts`, `invariant_coverage`, `component_mandatoriness`.
+- Fact manifests: `tool_ownership`, `mcp_endpoints`, `eventbus_route_roles`, `db_schema_versions`, `config_ownership`, `health_contracts`, `invariant_coverage`, `component_mandatoriness`, `agent_config_migration`.
 - Rendering manifests for the symbol reference documents (`agent_api`, `eventbus_api`, `memory_api`) are internal to the class mechanism; they are inputs to the guarded blocks, not separate published outputs.
 - The `component_mandatoriness` manifest renders the component-mandatoriness table of `agent_08_04`; `adr_authority` has its source (`config/adr_authority.toml`) and no manifest, and whether one is produced is a maintainer decision.
 - The `architecture_assumptions` manifest is deferred until its source module lands; its absence is an explicit deferred-state, not a pipeline failure.
@@ -166,6 +168,7 @@ Not applicable
 - **Current Decision Approval**: Task-level approval decision (repository owner instruction) covers the current decision text as of 2026-10-08; individual reviewer names are not recorded.
 - **Current Decision Approval (amendment, 2026-12-04)**: The correction of the manifest status (the `component_mandatoriness` manifest is produced, the `adr_authority` manifest is undecided) and the addition of `agent_08_04` to the generated-document list. Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-017.
 - **Current Decision Approval (amendment, 2026-12-04)**: Attributing the `tools/generate_adr_authority.py` guard blocks cited by this ADR's Scope to ADR-016 (Decision 6, INV-03). Approved by the maintainer (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-04 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard). Was AAL-038.
+- **Current Decision Approval (amendment, 2026-12-06)**: Adding the `agent_config_migration` domain to the generated-document list (its guarded block in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`) and the `agent_config_migration` manifest to the fact-manifest list in Implementation Notes, so the lists match the domains and manifests that `tools/generate_reference_table.py` produces. Approved by the repository owner (individual reviewer names are not recorded); reference: Maintainer statement, session of 2026-12-06 (`docs/00_governance/governance_01_documentation-policy.md` ADR Acceptance Evidence Standard).
 - **Current Decision Approval (2026-11-19)**: The entry field contract recorded in Implementation Notes (envelope `version: 2`, the enumerated `gate` values, the `check_type` field, the `eventbus_route_roles` `method` field, the removed `health_contracts` `disposition`) and the addition of `agent_14_reference-api-subpackages-generated.md` to the generated-document list were approved by the repository owner via chat on 2026-11-19 under plan `20261119-181257_adrchk014_contract-manifest-sources`; individual reviewer names are not recorded.
 
 This ADR reached `Accepted` via a Named Approval Record per the ADR Acceptance Evidence Standard (`docs/00_governance/governance_01_documentation-policy.md`) — not the task-level fallback path.

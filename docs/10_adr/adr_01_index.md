@@ -71,7 +71,7 @@ The number ADR-011 is unassigned: no ADR file carries it, and it is not referenc
 
 This graph is generated from `config/adr_authority.toml`; normative and informational edges both appear here.
 
-ADR-015 references no other ADR. ADR-018 is registered in the model (maintainer approval of 2026-12-04; see ADR-018 Approval Record) and appears in the graphs below.
+ADR-015 has no outgoing model edge; it cites ADR-016 only as an informational reference, because ADR-016 owns the generated index sections. ADR-018 is registered in the model (maintainer approval of 2026-12-04; see ADR-018 Approval Record) and appears in the graphs below.
 
 <!-- AUTO-GENERATED: generate_adr_authority.py adr-reference-graph -->
 Generated from `config/adr_authority.toml` by `tools/generate_adr_authority.py`. Do not hand-edit between the guard comments; run `python tools/generate_adr_authority.py` to refresh.
