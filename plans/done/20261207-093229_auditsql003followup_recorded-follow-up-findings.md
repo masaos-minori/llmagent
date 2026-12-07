@@ -218,10 +218,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Single exception definition in `scripts/agent/tool_exceptions.py` | In Progress | — | — |  |
-| 2 | Phase 2: Retire the file-server audit path and its posture check in `scripts/shared/security/posture_contract.py`, `scripts/mcp_servers/file/delete_service.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/mcp_servers/file/write_service.py` and their tests | In Progress | — | — |  |
-| 3 | Phase 3: Align the retired-command test in `tests/docs/test_command_docs_sync.py` | In Progress | — | — |  |
-| 4 | Phase 4: Documentation in the six documents, `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` and the regenerated `docs/23_agent/agent_13_reference-api-generated.md` | In Progress | — | — |  |
+| 1 | Phase 1: Single exception definition in `scripts/agent/tool_exceptions.py` | Completed | — | 20261207-134725 |  |
+| 2 | Phase 2: Retire the file-server audit path and its posture check in `scripts/shared/security/posture_contract.py`, `scripts/mcp_servers/file/delete_service.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/mcp_servers/file/write_service.py` and their tests | Completed | — | 20261207-134725 |  |
+| 3 | Phase 3: Align the retired-command test in `tests/docs/test_command_docs_sync.py` | Completed | — | 20261207-134725 |  |
+| 4 | Phase 4: Documentation in the six documents, `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` and the regenerated `docs/23_agent/agent_13_reference-api-generated.md` | Completed | — | 20261207-134725 |  |
 | 5 | Phase 5: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
 
 ### Blocker Log
@@ -232,24 +232,24 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261207-094054_01_scripts_agent_tool_exceptions.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-094054_02_scripts_shared_security_posture_contract.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_03_scripts_mcp_servers_file_delete_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_04_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_05_scripts_mcp_servers_file_write_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_07_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_08_tests_mcp_servers_file_test_file_security_validation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_09_tests_mcp_servers_file_test_delete_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_10_tests_mcp_servers_file_test_file_delete_mcp_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-094054_12_tests_docs_test_command_docs_sync.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-094054_13_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_14_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_15_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_16_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_17_docs_91_security_security_02_high-risk-tool-common-policy.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_18_docs_23_agent_agent_10_03_operations-and-observability-workflow-observability.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_19_docs_23_agent_agent_08_04_configuration-mcp-approval-obs.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-094054_20_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-094054_01_scripts_agent_tool_exceptions.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-094054_02_scripts_shared_security_posture_contract.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_03_scripts_mcp_servers_file_delete_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_04_scripts_mcp_servers_file_delete_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_05_scripts_mcp_servers_file_write_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_07_tests_mcp_servers_file_test_file_delete_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_08_tests_mcp_servers_file_test_file_security_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_09_tests_mcp_servers_file_test_delete_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_10_tests_mcp_servers_file_test_file_delete_mcp_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-094054_12_tests_docs_test_command_docs_sync.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-094054_13_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_14_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_15_docs_22_mcp_mcp_06_06_end-to-end-tool-call-tracing.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_16_docs_91_security_security_01_architecture-and-trust-boundaries.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_17_docs_91_security_security_02_high-risk-tool-common-policy.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_18_docs_23_agent_agent_10_03_operations-and-observability-workflow-observability.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_19_docs_23_agent_agent_08_04_configuration-mcp-approval-obs.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-094054_20_docs_23_agent_agent_13_reference-api-generated.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

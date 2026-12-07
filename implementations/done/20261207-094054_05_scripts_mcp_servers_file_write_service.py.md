@@ -64,9 +64,9 @@ N/A: revert the commit (one module and its test file).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-102708 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: constant at line 53 with its comment, parameter with AUDIT_LOG_PATH default, field read nowhere in scripts/ (grep: only the assignment), write_server.py does not import the constant. No procedure correction needed. Applied all 3 steps. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-102708 | Companion test edited: dropped audit_log_path= at the two WriteFileService constructions and the unused audit_path variable. pytest tests/mcp_servers/file/test_file_write_mcp_service.py: 57 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-102708 | ruff format/check, mypy, bandit pass on both files (bandit: no findings in write_service.py). rg returns no match in either file (completion criteria met). Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A: no docs/00_index.md task scope applies to this code change. Full suite + diff-cover deferred to end of plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

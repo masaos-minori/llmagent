@@ -32,6 +32,8 @@ Test edits only; no production change.
 ### Details
 - The helper is `_delete_results`; other test classes in the module call it with a positional `allowed_dirs` tuple, which stays valid.
 - `REASON_NOT_APPLICABLE` and `SecurityCheckStatus` are used by the allowed-root cases and stay imported.
+- Correction (adversarial verification): `test_no_message_names_a_configured_path` is in `TestFileDeleteMessages`, not in `TestFileDeleteCheckSet`; the negative assertion is added to `test_never_raises_for_a_policy_violation` in `TestFileDeleteCheckSet`, and that test also passed `audit_log_path="/"`, which is removed here. `REASON_DEPENDENCY_UNREACHABLE` stays imported (used by the write-writability test outside the deleted class); `os` stays imported (used by `monkeypatch.setattr(os, "access", ...)` in the write tests).
+- Correction: the module docstring says `validate_file_delete_security()` adds "root protection and the audit-log dependency" and that "no ... audit log path is echoed", both stale after this row; reworded.
 
 ## Compatibility considerations
 N/A: test-only.
@@ -61,9 +63,9 @@ N/A: revert the commit together with the code rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-103431 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Corrections recorded in Details: the named test is in TestFileDeleteMessages, not TestFileDeleteCheckSet, and test_never_raises_for_a_policy_violation also carried an audit_log_path argument (removed). Module docstring stale claim about the audit-log dependency reworded. All steps applied; AUDIT_LOG_PATH import removed (os and REASON_DEPENDENCY_UNREACHABLE kept, still used by the write tests). |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-103513 | This row is itself the test row. pytest tests/mcp_servers/file/test_file_security_validation.py: 44 passed after the code rows were applied (TestAuditLogWritable removed, negative assertion added). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-103513 | ruff format/check and mypy pass on the file. rg matches only the new negative assertion. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

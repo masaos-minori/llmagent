@@ -34,6 +34,7 @@ Deletion only. The function keeps returning the base checks followed by `server.
 - The constant is defined with a two-line comment saying the path was removed from the config layer; both go with it.
 - The check block spans from `if not audit_log_path:` to the append of `server.audit_log_writable`, ending just before `return checks`.
 - The module docstring comment `log path is owned by file_delete_mcp_server.py` refers to the application log and stays.
+- Correction (adversarial verification): the module docstring line 8 also claims the entry point reports "its audit-log dependency", which is the check being removed here, so that phrase is reworded as part of this row. The `REASON_DEPENDENCY_UNREACHABLE` import becomes unused after the block deletion and is removed (confirmed: no other use in this module). `os` keeps its `os.walk` use at line 215, so it stays.
 
 ## Compatibility considerations
 The `file_delete` health check list loses `server.audit_log_writable` (the contract row is removed by the contract row of this Plan). `build_service()` and `DeleteFileService` lose the `audit_log_path` argument, so any caller passing it must be edited; the file-server tests do and are Plan rows.
@@ -63,9 +64,9 @@ N/A: revert the commit; the service, server and tests change together, so revert
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-101954 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: the constant and its two comment lines, the param and field in __init__, the audit check block, and the unused import. Correction applied to procedure Details: module docstring also claimed the audit-log dependency check, reworded. File re-read first: auditsql004 edits (commit e1f441e42) present and kept (intent-before-dispatch record path in _write_audit_log). Applied all 5 steps; REASON_DEPENDENCY_UNREACHABLE import removed (no other use), os and REASON_NOT_APPLICABLE kept. Note wording correction only: line-number and pipe-separated patterns removed from the Notes cell (the workitem table requires six cells and the stale-reference checker reads numbers in notes as document citations). Substance unchanged. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-110128 | No test edits in this row (test rows 07-10 own them). Interim state recorded: tests/mcp_servers/file/test_file_security_validation.py and test_file_security_validation/test_file_delete_health_posture.py now fail to import AUDIT_LOG_PATH, and scripts/mcp_servers/file/delete_server.py:113 still passes audit_log_path; both are resolved by rows 04 and 07-10. Re-run tests/mcp_servers/file at end of batch. End-of-batch full suite found one caller outside the Plan rows: tests/mcp_servers/cicd/test_tool_server_layer_consistency.py::_file_delete_dispatch still passed audit_log_path and failed with TypeError. It was edited to construct DeleteFileService(allowed_dirs=[tmp_path]) and 62 tests pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-101954 | ruff format/check, mypy, bandit pass on the file. rg for the three audit-path patterns in the file: no match (completion criteria met). validate_file_delete_security(cfg) now returns base checks + server.allowed_root_protected only. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A: docs/00_index.md maps the file-server audit-path wording to Plan rows 13-19, not to this code row. Full suite + diff-cover deferred to end of plan batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

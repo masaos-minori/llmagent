@@ -33,6 +33,7 @@ Test edits only. After editing, run ruff to remove any import that became unused
 ### Details
 - The root-directory test in the same class (`test_root_allowed_dir_is_a_startup_failure`) is untouched and still proves a failed check blocks the bind.
 - The fingerprint tests assert the format and that it changes with the `allowed_dirs` count; neither depends on the removed key.
+- Correction (adversarial verification): the module docstring said the row does not detect "a log directory that becomes unwritable after startup", which describes the removed check; reworded to a startup-time statement. Findings recorded without change: `test_view_carries_counts_and_presence_flags` keeps its name although no presence flag remains in the view (procedure prescribes only the step 3 rename), and `mypy` reports two pre-existing `arg-type` errors on the unchanged `_posture_with()` helper (line 62), outside the gate's mypy scope (`scripts/ tests/eventbus tools`).
 
 ## Compatibility considerations
 N/A: test-only; the production behavior change is in the code rows.
@@ -62,9 +63,9 @@ N/A: revert the commit together with the code rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-102840 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). All 5 procedure steps applied. Corrections recorded in Details: module docstring reworded (stale unwritable-log-directory claim). Findings: test name test_view_carries_counts_and_presence_flags kept per procedure scope. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-103203 | This row is itself the test row; no additional test file. pytest tests/mcp_servers/file/test_file_delete_health_posture.py: 12 passed (run after code rows 02-04 were applied). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-103203 | ruff format/check pass; mypy reports two pre-existing arg-type findings on the unchanged _posture_with() helper, outside the gate mypy scope. rg matches only the new negative assertion. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -30,7 +30,7 @@ Documents observability (spans, status, state transitions) during workflow execu
 Workflow observability is divided into three layers:
 
 1. **OTel Spans** — Records execution time, errors, and metadata for workflow execution through the `workflow.run`, `workflow.stage`, and `workflow.retry` spans.
-2. **Audit Events** — Outputs `turn_start`/`turn_end` and workflow-specific events (`workflow_start`, `stage_completed`) in JSON-lines format.
+2. **Audit Events** — Appends `turn_start`/`turn_end` and workflow-specific records (`workflow_start`, `stage_completed`) as contract audit events through the client.
 3. **Workflow State** — Persists the task status and the attempt records, including the failure kind of a failed attempt, in `workflow.sqlite` (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md)).
 
 These three layers support three use cases: real-time execution monitoring, post-mortem failure investigation, and long-term operational metrics.
@@ -55,7 +55,7 @@ Span names (`workflow.run`, `workflow.stage`, `workflow.retry`) are defined in [
 
 ### Troubleshooting Failure
 
-1. Check `audit.log` for `workflow_start`/`stage_completed` events to identify which stage failed.
+1. Look for the `workflow_start` and `stage_completed` audit records of the run to identify which stage failed; no tool reads the store yet, so the reading interface is tracked by NC-004 and is not available.
 2. Check the task status and the failed attempt's failure kind in `workflow.sqlite` (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md)).
 3. Refer to OTel spans for detailed execution time and metadata.
 
@@ -67,7 +67,7 @@ Span names (`workflow.run`, `workflow.stage`, `workflow.retry`) are defined in [
 ## Known Limitations / Unresolved Issues
 
 - Workflow-specific events are additional to `turn_start`/`turn_end` and should be distinguished from them when analyzing logs.
-- Workflow information is recorded in audit events and in workflow state; the audit log is not the source of task status.
+- Workflow information is recorded in audit records and in workflow state; the audit store is not the source of task status.
 
 ## Keywords
 

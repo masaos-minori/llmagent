@@ -14,32 +14,21 @@ related:
 
 To trace a failed tool call through agent, transport, and server logs, follow these steps:
 
-1. Find the `mcp_request_id` in the agent-side audit log:
-    ```bash
-    jq 'select(.mcp_request_id == "<id>")' <log_dir>/audit.log
-    ```
-2. Search for the same `request_id` in the MCP server's own application log, where the `mcp_tool_exec` record is a JSON line:
-    ```bash
-    grep '"request_id":"<id>"' <log_dir>/<server>-mcp.log
-    ```
-3. Search for the `X-Request-Id` response header in the specific server logs:
-    ```bash
-    grep "<id>" <log_dir>/github-mcp.log  # or relevant server log
-    ```
+1. The Agent records the call identity as `request_id` (the contract field renamed from `mcp_request_id`) on its audit records. Records are read through the store, and the query interface for it is not available yet (tracked by NC-004); the record shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), so this step names the identifier to join on rather than a command to run.
+2. The server-side `mcp_tool_exec` record for the same call carries the same `request_id`, so the Agent-side record and the server-side record join on it.
+3. The same value is returned as the `X-Request-Id` response header, which is the header the server read for its record.
 4. Check the health status of the `server_key` at that time in `<log_dir>/agent.log`.
 5. If the health status has changed: check the current DEGRADED/UNAVAILABLE state and `health_reason` via `/mcp status`. Note that automatic restarts are not performed (for subprocess-mode servers, `ensure_ready()` will only attempt a restart during the next tool dispatch).
 
 ---
 
-## Error Type Distinction in Audit Logs (Agent Side)
+## Error Type Distinction in Audit Records (Agent Side)
 
-**Regarding cross-layer correlation:** Per-server audit logs (`shell_audit.log`, `delete_audit.log`) do not contain correlation fields like `X-Session-Id` or `X-Request-Id`; correlation between those logs and the agent-side trace must be established using the agent-side audit log as the reference. `github_audit.log` is the exception: each record carries the bound call identifiers (`session`, `request`, `call`) produced by `build_write_audit_fields()` (`scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py::test_field_order_is_op_phase_session_request_call`), so a GitHub record can be joined to the agent-side record on `call` (`idempotency_key`).
+**Regarding cross-layer correlation:** every audit record is one contract event appended through the single client entry point to one store, owned by the Audit Writer (ADR-018), so all records carry the same correlation fields — `session_id`, `task_id`, `request_id`, and the hashed logical call key — and join to each other on them (see [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#approval-correlation)). The GitHub writer additionally binds the call identifiers in its record fields (`session`, `request`, `call`) through `build_write_audit_fields()` (`scripts/shared/write_outcome.py`, `tests/shared/test_write_outcome.py::test_field_order_is_op_phase_session_request_call`), so a GitHub record can be joined to the Agent-side record on `call` (`idempotency_key`).
 
-The agent-side audit event includes an `error_type` field distinguishing transport
-failures from tool-level failures — see `scripts/agent/tool_audit.py` for the exact
-values and their assignment logic.
+The agent-side audit event carries the error classification in `error_code` — `error_type` is the argument name in `scripts/agent/tool_audit.py`, which records it as the contract field. See `scripts/agent/tool_audit.py` for the exact values and their assignment logic.
 
-`error_type` is `transport` (server or network issue) or `tool` (tool-level failure); filter with `grep '"error_type":"transport"' <log_dir>/audit.log`.
+`error_code` is `transport` (server or network issue) or `tool` (tool-level failure). Both values are part of the closed vocabulary owned by `scripts/audit_store/events.py`.
 
 ## Idempotency and Dedup Fields in the Audit Trace
 
@@ -83,13 +72,12 @@ operation are the record shape described in
 
 Replay identity is Agent-managed: a reissued call keeps the interrupted call's id — `_resolve_replay_call_id()` (`scripts/agent/tool_preparation.py`) returns the `ReplayDirective.original_call_id` instead of generating a new one, and the directive is built at turn entry from a persisted `interrupted` replayable `tool_call_state` row, so the LLM never sees the id the call carries (`tests/agent/test_tool_preparation.py::test_replay_directive_id_is_kept_on_the_prepared_context`). A claimed `X-Idempotency-Key` header is accepted only when it agrees with the resolved identity (`tests/mcp_servers/test_execution_context.py::test_agreeing_header_is_accepted`).
 
-Dedup outcome tags arrive through `error_type` when the dispatcher refuses a call:
+Dedup outcome tags arrive as `error_code` values when the dispatcher refuses a call:
 `idempotency_key_reused` (key seen with different content), `dedup_unreplayable` (interrupted
 call refused for a `non_retryable` tool, or a member of the no-auto-retry set refused for any
 retry class; the routing rule is owned by
 [mcp_03_01](./mcp_03_01_dispatch-and-routing.md#idempotency-and-retry)), and `dedup_store_error`
-(store unavailable, `non_retryable` tool fails closed). Filter with, for example,
-`grep '"error_type":"dedup_unreplayable"' <log_dir>/audit.log`.
+(store unavailable, `non_retryable` tool fails closed).
 
 Snapshot equality decides replay: a completed row is served from the store only when its stored
 snapshot equals the snapshot built at the new call's start, compared per component —

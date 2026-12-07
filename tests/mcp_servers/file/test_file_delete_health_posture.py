@@ -3,9 +3,9 @@
 Security Posture publication and the HTTP bind gate for
 scripts/mcp_servers/file/delete_server.py (REQ-002, REQ-003, REQ-013).
 
-The posture is built once at module import from the already loaded config, so a log directory
-that becomes unwritable after startup is not detected by this row; the existing
-log-and-continue behavior of the audit writer remains the runtime behavior. FileDeleteConfig is
+The posture is built once at module import from the already loaded config, so a change made after
+startup is not detected by this row; the existing log-and-continue behavior of the audit writer
+remains the runtime behavior. FileDeleteConfig is
 frozen, so a failing posture is produced with `dataclasses.replace()`.
 """
 
@@ -28,10 +28,8 @@ _DELETE_CHECK_IDS = {
     "server.allowed_dirs_configured",
     "server.allowed_dirs_exist",
     "server.allowed_root_protected",
-    "server.audit_log_writable",
 }
 _FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
-_BROKEN_AUDIT_PATH = "/nonexistent-parent-dir/delete_audit.log"
 
 
 @pytest.fixture
@@ -94,7 +92,10 @@ class TestPosturePublication:
     def test_published_check_ids_cover_file_delete_s_own_rules(
         self, client: TestClient
     ) -> None:
-        assert _DELETE_CHECK_IDS <= set(_published_checks(client))
+        published = set(_published_checks(client))
+
+        assert _DELETE_CHECK_IDS <= published
+        assert "server.audit_log_writable" not in published
 
     def test_shipped_config_produces_a_validated_posture(self) -> None:
         posture = delete_server._security_posture
@@ -102,26 +103,22 @@ class TestPosturePublication:
         assert posture.validated is True
         assert posture.ready is True
 
-    def test_block_carries_no_allowed_dir_audit_path_or_token(
-        self, client: TestClient
-    ) -> None:
+    def test_block_carries_no_allowed_dir_or_token(self, client: TestClient) -> None:
         text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = delete_server._cfg
-        forbidden = [cfg.auth_token, delete_server.AUDIT_LOG_PATH, *cfg.allowed_dirs]
+        forbidden = [cfg.auth_token, *cfg.allowed_dirs]
 
         assert all(value not in text for value in forbidden if value)
 
 
 class TestFingerprintView:
-    """The view row 49 hashes the audit path as a presence flag only (REQ-009)."""
+    """The view hashes non-secret counts and names only (REQ-009)."""
 
     def test_view_carries_counts_and_presence_flags(self) -> None:
-        view = delete_server._delete_security_view(
-            delete_server._cfg, delete_server.AUDIT_LOG_PATH
-        )
+        view = delete_server._delete_security_view(delete_server._cfg)
 
         assert view["allowed_dirs_count"] == len(delete_server._cfg.allowed_dirs)
-        assert view["audit_log_path_configured"] is True
+        assert "audit_log_path_configured" not in view
         assert not any(isinstance(value, list) for value in view.values())
 
     def test_fingerprint_is_64_lowercase_hex(self) -> None:
@@ -159,16 +156,6 @@ class TestBindGate:
 
         assert (
             _failed_checks(posture)["server.allowed_root_protected"] == "config_invalid"
-        )
-
-    def test_unwritable_audit_log_is_a_startup_failure(self) -> None:
-        posture = delete_server._build_security_posture(
-            delete_server._cfg, _BROKEN_AUDIT_PATH
-        )
-
-        assert (
-            _failed_checks(posture)["server.audit_log_writable"]
-            == "dependency_unreachable"
         )
 
     def test_gate_refuses_bind_and_logs_reason_codes(

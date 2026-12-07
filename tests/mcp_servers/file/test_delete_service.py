@@ -8,7 +8,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 import stat as stat_module
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
@@ -50,7 +49,6 @@ def service(tmp_path: Path) -> tuple:
 
     svc = DeleteFileService(
         allowed_dirs=[tmp_path],
-        audit_log_path=str(tmp_path / "audit.log"),
     )
     return svc, tmp_path
 
@@ -117,19 +115,6 @@ class TestAuditLog:
         lines = records(audit)
         assert len(lines) == 2
 
-    def test_write_audit_log_handles_os_error(
-        self, service: tuple, audit: AuditClientFixture
-    ):
-        svc, _ = service
-        svc._audit_log_path = "/nonexistent/dir/that/does/not/exist.log"
-        with patch.object(svc, "_write_audit_log"):
-            # Force an OSError by writing to a path that doesn't exist
-            ts = time.strftime("%Y-%m-%dT%H:%M:%S+00:00")
-            record = f"{ts} op=test path=/test user=llm-agent\n"
-            with pytest.raises(OSError):
-                with open(svc._audit_log_path, "a", encoding="utf-8") as fh:
-                    fh.write(record)
-
     def test_refused_append_is_counted_and_not_propagated(
         self,
         service: tuple,
@@ -189,9 +174,7 @@ class TestDryRunAuthorizationParity:
 
         root_file = tmp_path / "root.txt"
         root_file.write_text("x")
-        svc = DeleteFileService(
-            allowed_dirs=[root_file], audit_log_path=str(tmp_path / "audit.log")
-        )
+        svc = DeleteFileService(allowed_dirs=[root_file])
         for dry_run in (True, False):
             with pytest.raises(FileAuthorizationError, match="allowed root"):
                 svc.delete_file(
@@ -743,7 +726,6 @@ class TestBuildService:
         cfg = FileDeleteConfig(allowed_dirs=[str(tmp_path)])
         svc = build_service(cfg)
         assert svc._allowed_dirs == [Path(str(tmp_path))]
-        assert svc._audit_log_path == "/opt/llm/logs/delete_audit.log"
 
 
 # ── Post-delete verification (REQ-006) ────────────────────────────────────────

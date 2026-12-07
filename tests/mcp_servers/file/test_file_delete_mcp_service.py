@@ -40,10 +40,7 @@ def audit() -> Iterator[AuditClientFixture]:
 
 @pytest.fixture()
 def service(tmp_path: Path) -> DeleteFileService:
-    return DeleteFileService(
-        allowed_dirs=[tmp_path],
-        audit_log_path=str(tmp_path / "audit.log"),
-    )
+    return DeleteFileService(allowed_dirs=[tmp_path])
 
 
 # ── delete_file dry_run ───────────────────────────────────────────────────────
@@ -412,10 +409,7 @@ class TestDeleteDirectoryRecursiveSafety:
     ) -> None:
         from mcp_servers.file.common import FileAuthorizationError
 
-        svc = DeleteFileService(
-            allowed_dirs=[tmp_path],
-            audit_log_path=str(tmp_path / "audit.log"),
-        )
+        svc = DeleteFileService(allowed_dirs=[tmp_path])
         (tmp_path / "subdir").mkdir()
         req = DeleteDirectoryRequest(path=str(tmp_path), recursive=True)
         with pytest.raises(FileAuthorizationError, match="allowed root"):
@@ -438,10 +432,7 @@ class TestDeleteDirectoryRecursiveSafety:
         """REQ-007: the allowed-root guard fires for non-recursive deletes too."""
         from mcp_servers.file.common import FileAuthorizationError
 
-        svc = DeleteFileService(
-            allowed_dirs=[tmp_path],
-            audit_log_path=str(tmp_path / "audit.log"),
-        )
+        svc = DeleteFileService(allowed_dirs=[tmp_path])
         req = DeleteDirectoryRequest(path=str(tmp_path), recursive=False)
         with pytest.raises(FileAuthorizationError, match="allowed root"):
             svc.delete_directory(req)

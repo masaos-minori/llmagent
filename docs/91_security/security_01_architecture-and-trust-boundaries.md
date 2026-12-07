@@ -62,7 +62,7 @@ The following assets are protected by the security architecture:
 - **GitHub repositories**: GitHub MCP server restricts to `allowed_repos`
 - **CI/CD workflows**: CI/CD MCP server restricts to allowed workflows/repos
 - **DB files**: SQLite databases (agent, RAG, EventBus) protected by filesystem permissions and SQLite-level constraints
-- **Audit logs**: JSON-lines audit log files protected by filesystem permissions; no application-level retention or rotation is applied
+- **Audit records**: contract events appended through the single client entry point to the audit store owned by the Audit Writer (ADR-018), protected by filesystem permissions; no application-level retention or rotation is applied
 - **Secrets**: API keys and tokens held in the process environment and referenced from config files as `${ENV:VAR_NAME}`; config files contain references, not secret values
 
 ## Threat model
@@ -122,8 +122,8 @@ Log redaction follows these rules:
 
 Audit retention policy:
 
-- **Audit log files**: JSON-lines files at the `audit_log_file` path. No application-level retention, rotation, or cleanup exists; rotation and removal are left to the operator (no logrotate configuration is provided by the repository). (Explicit in code — `scripts/mcp_servers/audit.py`, `scripts/eventbus/audit.py`)
-- **Session diagnostics (separate from audit log files)**: `retention_days` in the `[diagnostics]` section of `config/agent.toml` governs `session_diagnostics` rows only. Rows older than `retention_days` are purged lazily on each `DiagnosticStore.save()`; `retention_days <= 0` disables the purge. (Explicit in code — `scripts/agent/config_dataclasses.py`)
+- **Audit store**: audit records are contract events appended through the single client entry point to one store, owned by the Audit Writer (ADR-018); the Writer process is not implemented yet (SHARED-009) and the store is append-only at the write path. No application-level retention, rotation or cleanup exists: nothing deletes audit rows, and the retention work is a separate Issue. The EventBus audit functions in `scripts/eventbus/audit.py` log JSON records through the standard logger and are not part of the audit store. (Explicit in code — `scripts/mcp_servers/audit.py`, `scripts/audit_store/client.py`, `scripts/eventbus/audit.py`)
+- **Session diagnostics (separate from the audit store)**: `retention_days` in the `[diagnostics]` section of `config/agent.toml` governs `session_diagnostics` rows only. Rows older than `retention_days` are purged lazily on each `DiagnosticStore.save()`; `retention_days <= 0` disables the purge. (Explicit in code — `scripts/agent/config_dataclasses.py`)
 
 *Source: `mcp_06_05_reading-audit-logs.md`, `agent_10_02_operations-and-observability-audit-and-otel.md`*
 

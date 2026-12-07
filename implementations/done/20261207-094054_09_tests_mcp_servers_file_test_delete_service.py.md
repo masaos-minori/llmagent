@@ -60,9 +60,9 @@ N/A: revert the commit together with the code rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-103621 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). All 4 steps applied; import time removed (no remaining use), patch kept. No procedure correction needed. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-103621 | This row is itself the test row. pytest tests/mcp_servers/file/test_delete_service.py: 51 passed after the code row was applied. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-103621 | ruff format/check pass. mypy: 11 findings, all pre-existing in the unchanged part of the file (14 on the HEAD copy); tests are outside the gate mypy scope (scripts/ tests/eventbus tools). rg for the audit-path patterns: no match (completion criteria met). Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

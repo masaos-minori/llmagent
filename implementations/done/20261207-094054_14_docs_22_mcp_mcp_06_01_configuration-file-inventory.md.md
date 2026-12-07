@@ -27,6 +27,7 @@ One-bullet edit; no other line changes.
 
 ### Details
 - The bullet also lists `allowed_dirs` and `auth_token` as the `FileDeleteConfig` keys; they are unchanged.
+- Finding (adversarial verification, out of this row's scope): `config/file_delete_mcp_server.toml` still has a comment saying the delete-audit path is hardcoded in `delete_service.py`; that constant is removed by Plan row 03, so the comment is stale. Recorded here for the config-comment follow-up; the file was not edited by this row.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -54,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-104435 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: FileDeleteConfig has only allowed_dirs and auth_token, and validate_file_delete_security(cfg) now returns base checks plus server.allowed_root_protected. Both procedure steps applied; the bullet is the only changed line. Finding recorded in Details: the config file comment still names the retired hardcoded path. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-104435 | check_docs_consistency --domain mcp: no issues; check_docs_structure: all checks passed. rg for audit_log_writable: no match. git diff shows one line changed. Gates pass except generate_reference_table_check pending drift (Plan row 20). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -5,7 +5,7 @@ MCP server for delete filesystem operations (port 8008).
 
 Provides an HTTP API via FastAPI for deleting files and directories.
 Security: Only paths under directories listed in allowed_dirs are accessible.
-All operations are audit-logged to /opt/llm/logs/delete_audit.log.
+All operations are recorded as audit contract records emitted through the audit client.
 
 Provided endpoints:
   GET  /health             Health check
@@ -50,7 +50,6 @@ from mcp_servers.file.delete_models import (
     FileDeleteConfig,
 )
 from mcp_servers.file.delete_service import (
-    AUDIT_LOG_PATH,
     DeleteFileService,
     build_service,
     validate_file_delete_security,
@@ -77,24 +76,19 @@ FILE_DELETE_SERVER_KEY = "file_delete"
 FILE_DELETE_OWN_CONFIG_FILE = "file_delete_mcp_server.toml"
 
 
-def _delete_security_view(
-    cfg: FileDeleteConfig, audit_log_path: str
-) -> dict[str, object]:
+def _delete_security_view(cfg: FileDeleteConfig) -> dict[str, object]:
     """Build the non-secret view the posture fingerprint is computed from.
 
-    Only counts and presence flags are carried: `auth_token` is a Secret, every
-    `allowed_dirs` value is a path, and the audit log path is a deployment path.
+    Only counts and presence flags are carried: `auth_token` is a Secret and every
+    `allowed_dirs` value is a path.
     """
     return {
         "own_config_file": FILE_DELETE_OWN_CONFIG_FILE,
         "allowed_dirs_count": len(cfg.allowed_dirs),
-        "audit_log_path_configured": bool(audit_log_path),
     }
 
 
-def _build_security_posture(
-    cfg: FileDeleteConfig, audit_log_path: str = AUDIT_LOG_PATH
-) -> SecurityPosture:
+def _build_security_posture(cfg: FileDeleteConfig) -> SecurityPosture:
     """Run the shared ordering against the already loaded config and return the posture.
 
     The flow never raises, so a policy violation still produces a posture the Agent can
@@ -107,10 +101,10 @@ def _build_security_posture(
     return run_startup_validation(
         FILE_DELETE_SERVER_KEY,
         own_config_file=FILE_DELETE_OWN_CONFIG_FILE,
-        config_view=_delete_security_view(cfg, audit_log_path),
+        config_view=_delete_security_view(cfg),
         auth_token=cfg.auth_token,
         declared_tools=tuple(tool["name"] for tool in TOOL_LIST),
-        server_checks=lambda: validate_file_delete_security(cfg, audit_log_path),
+        server_checks=lambda: validate_file_delete_security(cfg),
     )
 
 

@@ -32,6 +32,7 @@ Edit the named bullets only; keep the source line of the section.
 ### Details
 - A search for `audit_log_file`, JSON-lines audit files and logrotate in the document must return no match for the retired model afterwards.
 - The session diagnostics retention statement is a different mechanism and stays as written.
+- Correction (adversarial verification): `check_docs_consistency.py` requires `--domain`, and `security` is not one of its domains, so the validation plan as written cannot run. It was run with `--domain shared`, which is the domain this document's claims fall under; the other docs gates (quality, structure, content policy) run through `run_validation_gates.py`.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -60,8 +61,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-105108 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: the audit store is append-only at the client write path and nothing deletes audit rows; scripts/eventbus/audit.py logs JSON records through the standard logger and is not part of the store. All three procedure steps applied; correction recorded in Details (check_docs_consistency requires --domain and security is not a domain, so it ran with --domain shared). |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-105108 | check_docs_quality: no findings; check_docs_structure: all checks passed; check_docs_content_policy: no issues; check_docs_consistency --domain shared: no issues. rg for the retired model terms: no match. git diff shows only the named bullets. Gates pass except generate_reference_table_check pending drift (Plan row 20). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

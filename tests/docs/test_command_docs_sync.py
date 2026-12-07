@@ -106,7 +106,7 @@ class TestCommandDocsSync:
         registered = self.get_registered_commands()
         assert "/debug" in registered, "/debug should be registered"
 
-    def test_memory_commands_in_registry(self) -> None:
-        """/memory is registered as a built-in command."""
+    def test_memory_commands_not_in_registry(self) -> None:
+        """/memory is no longer registered as a built-in command (retired by ADR-008 INV-20 to INV-22)."""
         registered = self.get_registered_commands()
-        assert "/memory" in registered, "/memory should be registered"
+        assert "/memory" not in registered, "/memory should not be registered"

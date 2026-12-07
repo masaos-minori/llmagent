@@ -2100,11 +2100,6 @@ entries:
   summary: Raised when dry-run preview returns an explicit error result.
 - file: scripts/agent/tool_exceptions.py
   kind: class
-  name: AuditUnavailableError
-  signature: class AuditUnavailableError
-  summary: Raised when a mandatory audit record cannot be written for a
-- file: scripts/agent/tool_exceptions.py
-  kind: class
   name: IntentRecordUnavailableError
   signature: class IntentRecordUnavailableError
   summary: Raised when the tool_call_state intent row cannot be written for a

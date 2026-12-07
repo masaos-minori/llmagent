@@ -85,7 +85,6 @@ REQUIRED_CHECK_IDS: Mapping[str, tuple[str, ...]] = {
         "server.allowed_dirs_configured",
         "server.allowed_dirs_exist",
         "server.allowed_root_protected",
-        "server.audit_log_writable",
     ),
     "rag_pipeline": COMMON_CHECK_IDS
     + (

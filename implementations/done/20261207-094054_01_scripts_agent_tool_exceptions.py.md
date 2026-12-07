@@ -58,9 +58,9 @@ N/A: revert the commit (one class).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-101338 | Files: scripts/agent/tool_exceptions.py; stale check clean; freshness re-verified issue REQ-002/AC-2/AC-5 (only its own archived note); import scan confirms no consumer of the tool_exceptions copy (only scripts/agent/orchestrator.py:45 uses audit_store.client's class) |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-101431 | No new test required by the procedure (Step 2 is the Validation-plan check only). tests/agent/test_tool_approval_preflight.py: 82 passed. Existing test importing the client class: tests/agent/test_tool_runner.py:47. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-101338 | 20261207-101517 | Import scan re-run before editing (Step 1.1): only scripts/audit_store/client.py defines the class; no test imports it from tool_exceptions (tests/agent/test_tool_runner.py imports it from audit_store.client). No correction to the procedure was needed. Gates: all Pass except generate_reference_table_check (DRIFT registry/manifests/agent_api.yaml) = expected pending fallout per Assumptions, resolved by Plan row 20 generator run at end of batch. Definition count after change: 1 (scripts/audit_store/client.py:42). Docs steps N/A: no docs/00_index.md task scope applies to this code change (generated reference owned by row 20). Full suite + diff-cover deferred to end of plan batch (plan batch mode). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

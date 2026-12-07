@@ -110,7 +110,7 @@ The safety tier (`READ_ONLY` / `WRITE_SAFE` / `WRITE_DANGEROUS` / `ADMIN`) is no
 
 ### Observability Configuration
 
-OpenTelemetry, the audit log path (JSON-lines) and structured logging are configured in `config/agent.toml`. An empty `otel_endpoint` selects the console span exporter.
+OpenTelemetry and structured logging are configured in `config/agent.toml`. An empty `otel_endpoint` selects the console span exporter. Audit emission has no setting in this file: audit records are contract events appended to the audit store, and the Agent-side audit description is owned by [agent_10_02](agent_10_02_operations-and-observability-audit-and-otel.md).
 
 ### Diagnostics Configuration
 

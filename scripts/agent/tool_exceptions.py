@@ -38,16 +38,6 @@ class ApprovalPreviewBlockingError(ApprovalPreviewError):
     """
 
 
-class AuditUnavailableError(RuntimeError):
-    """Raised when a mandatory audit record cannot be written for a
-    side-effecting tool call (mcpdl001 REQ-007, AC-5).
-
-    Callers treat this as a denial: the side effect must not complete when its
-    audit record is unwritable. Read-only calls keep the silent-return
-    best-effort policy and never raise this.
-    """
-
-
 class IntentRecordUnavailableError(RuntimeError):
     """Raised when the tool_call_state intent row cannot be written for a
     side-effecting tool call (mcpdl001 REQ-005/REQ-007, AC-6).

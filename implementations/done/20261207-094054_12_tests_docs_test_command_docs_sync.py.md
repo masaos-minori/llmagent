@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-103927 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: the test asserted /memory in the registry; ADR-008 INV-21 states Episodic Memory is the only persistent Agent memory with no user-facing CRUD contract, and the registry has no /memory command. Renamed and inverted per the procedure, mirroring test_db_commands_not_in_registry. No procedure correction needed. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-103927 | This row is itself the test row. pytest tests/docs/test_command_docs_sync.py: 5 passed (the previously failing module failure cleared). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-104001 | ruff format/check and mypy pass on the file. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A: this row is the test row; the docs rows are Plan rows 13-19. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

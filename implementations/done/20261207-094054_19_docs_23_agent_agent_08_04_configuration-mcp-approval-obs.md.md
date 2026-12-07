@@ -27,6 +27,8 @@ One sentence edit.
 
 ### Details
 - The pointer target exists and owns the Agent audit description (`docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`).
+- Finding, not changed (outside this row): the MCP server config bullet still lists "audit paths" among the settings in `config/*_mcp_server.toml`. That is not the retired model: `audit_log_path` is a live key in the per-server files for github and shell, and both parse it (`scripts/mcp_servers/github/github_models_config.py`), so the bullet stays.
+- Correction: the pointer is written as an internal link to the owner document rather than a plain path, consistent with the links already used in this document.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -54,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-105426 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: no audit key in config/agent.toml, and the client reaches the Writer without a store path key. Both procedure steps applied; findings recorded in Details (the MCP server config bullet lists audit paths, which is a live key for github and shell, so it stays). |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-105426 | check_docs_quality: no findings; check_docs_content_policy: no issues; check_docs_consistency --domain agent: no issues; check_docs_structure: all checks passed. rg for audit log path and json-lines: no match. git diff shows only the one sentence. Gates pass except generate_reference_table_check pending drift (Plan row 20). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

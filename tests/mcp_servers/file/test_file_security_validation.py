@@ -4,8 +4,8 @@ Tests for scripts/mcp_servers/file/common.py and the per-server validators built
 validate_file_security_base() reports the allowed-directories rules the three file servers share,
 validate_file_read_security() adds the read byte limit, validate_file_write_security() adds the
 write limit, writability and the unenforced extension setting, validate_file_delete_security() adds
-root protection and the audit-log dependency, an empty allowlist stays fatal, and no configured
-directory path, extension value, or audit log path is echoed.
+root protection, an empty allowlist stays fatal, and no configured directory path or extension
+value is echoed.
 """
 
 from __future__ import annotations
@@ -16,10 +16,7 @@ from pathlib import Path
 import pytest
 from mcp_servers.file.common import validate_file_security_base
 from mcp_servers.file.delete_models import FileDeleteConfig
-from mcp_servers.file.delete_service import (
-    AUDIT_LOG_PATH,
-    validate_file_delete_security,
-)
+from mcp_servers.file.delete_service import validate_file_delete_security
 from mcp_servers.file.read_models import FileReadConfig
 from mcp_servers.file.read_security import validate_file_read_security
 from mcp_servers.file.write_models import FileWriteConfig
@@ -45,10 +42,7 @@ WRITE_CHECK_IDS = BASE_CHECK_IDS + (
     "server.max_write_bytes",
     "server.write_dirs_writable",
 )
-DELETE_CHECK_IDS = BASE_CHECK_IDS + (
-    "server.allowed_root_protected",
-    "server.audit_log_writable",
-)
+DELETE_CHECK_IDS = BASE_CHECK_IDS + ("server.allowed_root_protected",)
 FILE_SERVER_KEYS = ("file_read", "file_write", "file_delete")
 
 
@@ -380,16 +374,10 @@ class TestFileWriteMessages:
             assert str(tmp_path) not in result.message
 
 
-def _delete_results(
-    allowed_dirs: tuple[str, ...],
-    audit_log_path: str = AUDIT_LOG_PATH,
-) -> dict[str, SecurityCheckResult]:
+def _delete_results(allowed_dirs: tuple[str, ...]) -> dict[str, SecurityCheckResult]:
     """The file-delete check results keyed by check id."""
     cfg = FileDeleteConfig(allowed_dirs=list(allowed_dirs))
-    return {
-        result.check_id: result
-        for result in validate_file_delete_security(cfg, audit_log_path)
-    }
+    return {result.check_id: result for result in validate_file_delete_security(cfg)}
 
 
 class TestAllowedRootProtected:
@@ -426,57 +414,6 @@ class TestAllowedRootProtected:
         )
 
 
-class TestAuditLogWritable:
-    """A delete server that cannot record what it deleted must not report Ready (REQ-009)."""
-
-    def test_writable_parent_is_ok(self, tmp_path: Path) -> None:
-        logs = tmp_path / "logs"
-        logs.mkdir()
-        result = _delete_results((str(tmp_path),), str(logs / "audit.log"))[
-            "server.audit_log_writable"
-        ]
-        assert result.status is SecurityCheckStatus.OK
-        assert result.reason_code == REASON_OK
-
-    def test_missing_parent_fails(self, tmp_path: Path) -> None:
-        result = _delete_results(
-            (str(tmp_path),), str(tmp_path / "gone" / "audit.log")
-        )["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_unwritable_parent_fails(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        logs = tmp_path / "logs"
-        logs.mkdir()
-        monkeypatch.setattr(os, "access", lambda path, mode: False)
-        result = _delete_results((str(tmp_path),), str(logs / "audit.log"))[
-            "server.audit_log_writable"
-        ]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_audit_path_that_is_a_directory_fails(self, tmp_path: Path) -> None:
-        result = _delete_results((str(tmp_path),), str(tmp_path))[
-            "server.audit_log_writable"
-        ]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_empty_audit_path_is_not_applicable(self, tmp_path: Path) -> None:
-        result = _delete_results((str(tmp_path),), "")["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.NOT_APPLICABLE
-        assert result.reason_code == REASON_NOT_APPLICABLE
-
-    def test_failure_does_not_name_the_audit_path(self, tmp_path: Path) -> None:
-        result = _delete_results(
-            (str(tmp_path),), str(tmp_path / "gone" / "delete_audit.log")
-        )["server.audit_log_writable"]
-        assert "delete_audit.log" not in result.message
-        assert str(tmp_path) not in result.message
-
-
 class TestFileDeleteCheckSet:
     """The delete validator keeps the shared prefix and appends only delete-specific checks."""
 
@@ -509,23 +446,23 @@ class TestFileDeleteCheckSet:
 
     def test_never_raises_for_a_policy_violation(self) -> None:
         produced = validate_file_delete_security(
-            FileDeleteConfig(allowed_dirs=["/", ""]),
-            audit_log_path="/",
+            FileDeleteConfig(allowed_dirs=["/", ""])
         )
         assert all(isinstance(result, SecurityCheckResult) for result in produced)
+        assert "server.audit_log_writable" not in [
+            result.check_id for result in produced
+        ]
 
 
 class TestFileDeleteMessages:
-    """Allowed directory paths and the audit log path stay out of the posture (REQ-002)."""
+    """Allowed directory paths stay out of the posture (REQ-002)."""
 
     def test_no_message_names_a_configured_path(self, tmp_path: Path) -> None:
         private = tmp_path / "private_dir"
         private.mkdir()
         produced = validate_file_delete_security(
-            FileDeleteConfig(allowed_dirs=[str(private), str(tmp_path / "gone")]),
-            audit_log_path=str(tmp_path / "gone" / "delete_audit.log"),
+            FileDeleteConfig(allowed_dirs=[str(private), str(tmp_path / "gone")])
         )
         for result in produced:
             assert "private_dir" not in result.message
             assert str(tmp_path) not in result.message
-            assert AUDIT_LOG_PATH not in result.message

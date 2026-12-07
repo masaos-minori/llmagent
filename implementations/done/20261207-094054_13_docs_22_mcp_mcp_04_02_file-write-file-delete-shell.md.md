@@ -35,6 +35,8 @@ Edit only the sentences named above; leave the document's other paragraphs, link
 ### Details
 - The statements to rewrite are on the file-write audit line, the file-delete audit and failure-policy lines, the postcondition line, the delete posture paragraph and four shell statements; a search for the retired file names and for `server.audit_log_writable` must return no match afterwards, except the unused shell key described as such.
 - Each rewritten sentence keeps its Evidence label if it had one.
+- Correction (adversarial verification): the `rg` validation as written also matches method names that the procedure itself keeps (`WriteFileService._write_audit_log()`, `DeleteFileService._write_audit_log()`) and the cited test name `tests/mcp_servers/file/test_delete_service.py::test_write_audit_log_creates_file_and_appends`. Read as retired file names, no match remains; the surviving matches are those live constructs.
+- Finding: the cited test name still says "creates_file" although the test now asserts the client append; renaming it is outside this row (owned by Plan row 09, which is Completed).
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -64,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-104253 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing against source: write and delete writers append through the client, delete completion refusal goes through count_and_report, shell keeps an unused _audit_log_path assignment and appends through the client. The auditsql004 intent-before-delete sentence was kept. All 6 procedure steps applied; corrections recorded in Details (the rg check also matches live method and test names, and one cited test name is stale). |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-104253 | check_docs_consistency --domain mcp: no issues; check_docs_structure: all checks passed. git diff shows 9 changed lines, only the named sentences. Docs content in English per rules/skill-runtime.md. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

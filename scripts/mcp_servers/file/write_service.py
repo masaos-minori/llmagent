@@ -49,9 +49,6 @@ from mcp_servers.server import ToolArgs
 # Standard library logger; log path is owned by mcp/file/write_server.py
 logger = logging.getLogger(__name__)
 
-# Audit log destination. Not configuration: a deployment path, not a Secret.
-AUDIT_LOG_PATH = "/opt/llm/logs/write_audit.log"
-
 
 class WriteFileService(FileSecurityMixin):
     """Encapsulates write/create/move filesystem operations with security boundaries."""
@@ -60,12 +57,10 @@ class WriteFileService(FileSecurityMixin):
         self,
         allowed_dirs: list[Path],
         max_write_bytes: int,
-        audit_log_path: str = AUDIT_LOG_PATH,
     ) -> None:
-        """Initialize with allowed directories, maximum write byte limit, and audit log path."""
+        """Initialize with allowed directories and the maximum write byte limit."""
         self._allowed_dirs = allowed_dirs
         self._max_write_bytes = max_write_bytes
-        self._audit_log_path = audit_log_path
 
     # ── Static helpers ──
 
@@ -500,5 +495,4 @@ def build_service(cfg: FileWriteConfig) -> WriteFileService:
     return WriteFileService(
         allowed_dirs=allowed_dirs,
         max_write_bytes=cfg.max_write_bytes,
-        audit_log_path=AUDIT_LOG_PATH,
     )

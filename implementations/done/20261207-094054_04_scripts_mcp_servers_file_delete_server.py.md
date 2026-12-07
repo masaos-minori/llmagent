@@ -32,6 +32,7 @@ Signature and call-site edits plus one dictionary key removal; no new logic.
 ### Details
 - The view keeps `own_config_file` and `allowed_dirs_count`; both are non-secret counts and names.
 - `_build_security_posture` accepts `cfg` as a parameter because `FileDeleteConfig` is frozen; that property is unchanged.
+- Correction (adversarial verification, owner decision 2026-12-07): the module docstring line 8 claimed "All operations are audit-logged to /opt/llm/logs/delete_audit.log", a stale claim about the retired file; rewritten to the contract-record model in this row.
 
 ## Compatibility considerations
 The health security block of file-delete-mcp no longer publishes the `server.audit_log_writable` check (it follows the contract row), and the fingerprint inputs lose one key. The shipped config still validates.
@@ -61,9 +62,9 @@ N/A: revert the commit together with the service and contract rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-102108 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Applied: import line, _delete_security_view(cfg) + key removal + docstring clause, _build_security_posture(cfg), both call sites. New finding (reported, not applied): the module docstring line 8 still says 'All operations are audit-logged to /opt/llm/logs/delete_audit.log', a stale claim about the retired file; the code emits records through the client (_audit_log_safe). This row's scope does not cover the docstring; awaiting owner decision. Also note the view loses a key, so the shipped fingerprint changes once (no test pins it). |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-102108 | No test edits in this row (row 07 owns tests/mcp_servers/file/test_file_delete_health_posture.py, currently an import error until its row runs). Import-time posture call verified statically: `_build_security_posture(_cfg)` matches the one-parameter signature and mypy reports no issue. A live import of the module fails here for an unrelated reason (`MCP_FILE_DELETE_AUTH_TOKEN` not set in this environment), so runtime verification is deferred to row 07. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-102108 | ruff format/check, mypy, bandit pass (bandit: one pre-existing low-severity finding in the dispatch handler). rg for the audit-path patterns returns no match (completion criteria met). Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A: health-view wording is owned by Plan rows 13-19. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

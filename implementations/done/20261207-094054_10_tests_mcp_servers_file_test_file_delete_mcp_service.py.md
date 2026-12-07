@@ -54,9 +54,9 @@ N/A: revert the commit together with the code rows.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-103731 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Three construction sites verified before editing and all edited (fixture + two inline). No imports became unused. No procedure correction needed. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-103731 | This row is itself the test row. pytest tests/mcp_servers/file/test_file_delete_mcp_service.py: 21 passed; the allowed-root tests still assert FileAuthorizationError with match='allowed root'. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-103731 | ruff format/check pass. mypy: 3 findings, all pre-existing on unchanged lines. rg for audit_log_path: no match. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

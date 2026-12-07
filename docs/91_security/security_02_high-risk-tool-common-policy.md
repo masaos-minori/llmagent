@@ -161,9 +161,9 @@ The Git MCP endpoint does not consult Agent-side approval state: the two checks 
 
 ## Audit fields
 
-All high-risk tool executions emit audit log entries with the following fields:
+All high-risk tool executions append one audit record per call through the client; the record shape is owned by `mcp_02_03_audit-logging-and-errors.md` Audit Log Format and is not restated here.
 
-Each MCP server emits one JSON-lines audit record per tool call. The record's field definitions (including `event`, `source`, `ts`, `session_id`, `request_id`, `tool`, `target`, `outcome`, `server_key`, `error_type`, and the optional `detail`) are owned by `mcp_02_03_audit-logging-and-errors.md` Audit Log Format and are not restated here. The record carries a server-specific `target` (repository slug, truncated command, or truncated query) rather than the full tool arguments.
+The record carries a server-specific `target_id` (repository slug, truncated command, a query or pattern hash, or a root-relative identifier for a path inside an authorized root) rather than the full tool arguments.
 
 *Source: `mcp_02_03_audit-logging-and-errors.md`*
 

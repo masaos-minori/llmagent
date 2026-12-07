@@ -28,6 +28,7 @@ Run the generator; commit its output. No manual edit.
 
 ### Details
 - If the generator also rewrites other generated documents because of this Plan's code rows, those diffs are expected fallout of the same change and are reported, not reverted.
+- Correction: the generator requires `--type`; it was run as `--type agent` for this target file. The manifest copies the reference table reads were stale from this Plan's code rows, so `--manifests` was also run as the checker instructed; the resulting diff is the same two removals (the duplicate exception row in `agent_api.yaml`, the retired posture check in `health_contracts.yaml`). No hand edit was made.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -55,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-113144 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0), plus tool_exceptions.py listed as uncommitted because this Plan's code row 01 removed the class before this generator run, as this row assumes. Generator run with --type agent (the tool requires --type, recorded as a correction in Details); the manifests it reads were stale from rows 01 and 02, so --manifests was also run as the checker instructed. The diff is exactly the two removals: the AuditUnavailableError row in the reference table and agent_api.yaml, and server.audit_log_writable for file_delete in health_contracts.yaml. No hand edit. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-133843 | generate_reference_table.py --check: no drift found. check_docs_structure on the target: all checks passed. run_validation_gates: all listed gates pass, including generate_reference_table_check and check_workitem_structure. Completion criteria met: the reference no longer lists the removed class and no hand edit was made. Full suite run for the batch-close gate (this row is not part of a release unit, so the plan-batch boundary run applies): 17652 passed, 4 skipped, 0 failed, 249.75 s with -n logical and the section 7 marker filter. diff-cover on the working diff: 100 percent on the added executable line (scripts/mcp_servers/file/delete_service.py). The pre-existing docs failure reported at HEAD 7df285b9c3aa does not reproduce. Full-suite run recorded here; the batch close stays with the other rows, which are still Pending. Verification re-run 20261207-134709 (freshness exit 1 re-verify): all claims confirmed against current source. Single AuditUnavailableError definition at scripts/audit_store/client.py:42; reference row and agent_api.yaml entry removed; health_contracts.yaml file_delete entry cleared, remaining server.audit_log_writable belongs to the github block. Generator --check no drift; check_docs_structure passed; no hand edit; diff is the removal only. AC-1/AC-3 rg hits are live names (build_write_audit_fields, _write_audit_log, the negative assertion in test_file_delete_health_posture.py), not retired-file claims. No correction needed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

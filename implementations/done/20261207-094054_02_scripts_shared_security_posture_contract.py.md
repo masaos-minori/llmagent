@@ -66,9 +66,9 @@ N/A: revert the commit (one tuple entry and its pinned test).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-101552 | Stale check clean; freshness: source issue already archived in issues/done/ (only difference from revision 0490a61b9402 is the archival move, unrecorded=0); source verified before editing: file_delete tuple ended with server.audit_log_writable, github tuple keeps it. Applied: removed the item from the file_delete tuple. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261207-101750 | Companion test updated: removed server.audit_log_writable from the expected file_delete tuple (tests/shared/test_security_posture_contract.py); github tuple entry kept (line 53). tests/shared: 1823 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261207-101750 | ruff format/check, mypy, bandit pass. rg shows only the github entry in both the contract and the pinned test = completion criteria met. Expected interim failure: tests/mcp_servers/file/test_file_security_validation.py::TestFileDeleteCheckSet::test_ids_match_the_frozen_contract still fails because the validator emits the id until Plan row 03 (delete_service.py) is applied; re-run at end of batch. Gates pass except generate_reference_table_check pending drift (Plan row 20). Docs steps N/A: the configuration inventory line is owned by Plan row 14. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

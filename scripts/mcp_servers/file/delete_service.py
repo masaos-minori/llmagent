@@ -5,8 +5,8 @@ DeleteFileService business logic, audit log, and lazy singleton proxy for file-d
 path policy violation raises a domain exception.
 
 validate_file_delete_security() is the startup-time entry point: it reports this server's own
-configuration and its audit-log dependency as a Security Posture, so file-delete-mcp validates
-itself before HTTP bind instead of being audited by the Agent.
+configuration as a Security Posture, so file-delete-mcp validates itself before HTTP bind instead
+of being audited by the Agent.
 
 Dependency direction: file_delete_mcp_models → file_delete_mcp_service → file_delete_mcp_server
 """
@@ -25,7 +25,6 @@ from pathlib import Path
 from audit_store.client import AuditUnavailableError
 from shared.security.result_dto import (
     REASON_CONFIG_INVALID,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_NOT_APPLICABLE,
     REASON_OK,
     SecurityCheckResult,
@@ -65,10 +64,6 @@ logger = logging.getLogger(__name__)
 # Upper bound on files scanned during delete_directory dry_run to avoid hanging
 _DRY_RUN_MAX_FILES = 1000
 
-# Audit log destination. Not configuration: config/file_delete_mcp_server.toml records that
-# audit_log_path was removed from the config layer. A deployment path, not a Secret.
-AUDIT_LOG_PATH = "/opt/llm/logs/delete_audit.log"
-
 
 class DeleteFileService(FileSecurityMixin):
     """Encapsulates delete filesystem operations with security boundaries and audit logging."""
@@ -76,11 +71,9 @@ class DeleteFileService(FileSecurityMixin):
     def __init__(
         self,
         allowed_dirs: list[Path],
-        audit_log_path: str,
     ) -> None:
-        """Initialize the delete file service with allowed directories and audit log path."""
+        """Initialize the delete file service with the allowed directories."""
         self._allowed_dirs = allowed_dirs
-        self._audit_log_path = audit_log_path
 
     # ── Audit log ──
 
@@ -361,27 +354,17 @@ def build_service(cfg: FileDeleteConfig) -> DeleteFileService:
         logger.warning("ALLOWED_DIRS is empty — all paths will be rejected")
     return DeleteFileService(
         allowed_dirs=allowed_dirs,
-        audit_log_path=AUDIT_LOG_PATH,
     )
 
 
-def validate_file_delete_security(
-    cfg: FileDeleteConfig,
-    audit_log_path: str = AUDIT_LOG_PATH,
-) -> list[SecurityCheckResult]:
+def validate_file_delete_security(cfg: FileDeleteConfig) -> list[SecurityCheckResult]:
     """File-delete's own configuration checks, in the order the posture contract expects.
 
     The allowed-directories part is delegated to validate_file_security_base() so one definition of
     those rules serves all three file servers. The function never raises for a policy violation and
-    performs no filesystem mutation: audit-log writability is tested with os.access on the parent
-    directory instead of by appending a probe record.
+    performs no filesystem mutation.
 
-    An audit log that cannot be written is FAILED, not a warning. Delete is the one file server
-    whose destructive operations are recorded, so a server that cannot record them must not start;
-    this matches the same dependency reported FAILED by github-mcp (row `09`).
-
-    Messages report counts and setting names only: allowed directory paths and the audit log path
-    are sensitive values.
+    Messages report counts and setting names only: allowed directory paths are sensitive values.
     """
     checks = validate_file_security_base(cfg.allowed_dirs)
 
@@ -414,34 +397,4 @@ def validate_file_delete_security(
         )
     )
 
-    if not audit_log_path:
-        audit_status = SecurityCheckStatus.NOT_APPLICABLE
-        audit_reason = REASON_NOT_APPLICABLE
-        audit_message = "audit_log_path is empty so audit records are not written"
-    elif Path(audit_log_path).is_dir():
-        audit_status = SecurityCheckStatus.FAILED
-        audit_reason = REASON_DEPENDENCY_UNREACHABLE
-        audit_message = (
-            "audit log path is an existing directory so no audit file can be written"
-        )
-    elif not Path(audit_log_path).parent.is_dir():
-        audit_status = SecurityCheckStatus.FAILED
-        audit_reason = REASON_DEPENDENCY_UNREACHABLE
-        audit_message = "audit log parent directory does not exist"
-    elif not os.access(Path(audit_log_path).parent, os.W_OK):
-        audit_status = SecurityCheckStatus.FAILED
-        audit_reason = REASON_DEPENDENCY_UNREACHABLE
-        audit_message = "audit log parent directory is not writable"
-    else:
-        audit_status = SecurityCheckStatus.OK
-        audit_reason = REASON_OK
-        audit_message = "configured audit log path has a writable parent directory"
-    checks.append(
-        SecurityCheckResult(
-            check_id="server.audit_log_writable",
-            status=audit_status,
-            reason_code=audit_reason,
-            message=audit_message,
-        )
-    )
     return checks

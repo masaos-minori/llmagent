@@ -168,9 +168,7 @@ def _file_write_dispatch(tmp_path: Path) -> set[str]:
 def _file_delete_dispatch(tmp_path: Path) -> set[str]:
     from mcp_servers.file.delete_service import DeleteFileService
 
-    svc = DeleteFileService(
-        allowed_dirs=[tmp_path], audit_log_path=str(tmp_path / "audit.log")
-    )
+    svc = DeleteFileService(allowed_dirs=[tmp_path])
     return _dispatch_keys(svc.get_dispatch_table())
 
 

@@ -76,7 +76,6 @@ SERVER_CHECK_IDS: dict[str, tuple[str, ...]] = {
         "server.allowed_dirs_configured",
         "server.allowed_dirs_exist",
         "server.allowed_root_protected",
-        "server.audit_log_writable",
     ),
     "rag_pipeline": (
         "server.embed_url_configured",

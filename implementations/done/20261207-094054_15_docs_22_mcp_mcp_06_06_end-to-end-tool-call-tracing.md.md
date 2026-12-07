@@ -34,6 +34,9 @@ Edit only the five places above; do not restructure the document.
 ### Details
 - A search for the retired agent audit file name, `jq` over it and `grep` over it must return no match afterwards.
 - The three error-code explanations stay as definitions of values, which the closed vocabulary owns (`scripts/audit_store/events.py`).
+- Correction (adversarial verification): tracing steps 2 and 3 also claimed the audit record is a JSON line in a per-server application log. `scripts/audit_store` is the store and the client writes only there, so those two steps were reworded to the identifier join (`request_id`, the `X-Request-Id` header) with no command.
+- Correction: step 3 named only the filter command, but the same section named the field `error_type` and a heading with "Audit Logs". The contract field is `error_code` (`error_type` is the argument name in `scripts/agent/tool_audit.py`, recorded as `error_code`), so the field name, the heading, and the dedup sentence were reworded; the value definitions were kept.
+- Finding, not changed (outside this row): the "Example line (synthetic values)" block still uses the retired log-line field names (`event`, `error_type`, `mcp_request_id`, `ts`), and the health note still writes `error_type=tool`. Retired-format wording, owned by the legacy cutover Issue that owns `mcp_06_05_reading-audit-logs.md`.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -63,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-104912 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: the audit client writes only to the store, so no audit record is greppable in a per-server log; the contract field is error_code and error_type is the tool_audit.py argument name; the auditsql004 correlation-key paragraphs were kept and links stay valid. All procedure steps applied plus the two corrections recorded in Details. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-104912 | check_docs_consistency --domain mcp: no issues; check_docs_structure: all checks passed. rg for the retired file name, audit logs and jq: no match. git diff shows only the named places. Gates pass except generate_reference_table_check pending drift (Plan row 20). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

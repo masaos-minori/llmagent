@@ -15,7 +15,6 @@ entries:
   - server.allowed_dirs_configured
   - server.allowed_dirs_exist
   - server.allowed_root_protected
-  - server.audit_log_writable
   server: file_delete
 - checks:
   - common.auth_token

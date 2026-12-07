@@ -207,7 +207,6 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/*.py` top-lev
 |  | `PolicyViolationError` | `class PolicyViolationError` | Raised when a pre-flight policy check denies the tool call. |
 |  | `ApprovalPreviewError` | `class ApprovalPreviewError` | Raised when dry-run preview execution fails. |
 |  | `ApprovalPreviewBlockingError` | `class ApprovalPreviewBlockingError` | Raised when dry-run preview returns an explicit error result. |
-|  | `AuditUnavailableError` | `class AuditUnavailableError` | Raised when a mandatory audit record cannot be written for a |
 |  | `IntentRecordUnavailableError` | `class IntentRecordUnavailableError` | Raised when the tool_call_state intent row cannot be written for a |
 |  | `LifecycleConfigurationError` | `class LifecycleConfigurationError` | Raised when a lifecycle operation is attempted with missing configuration. |
 | `scripts/agent/tool_loop_guard.py` | `TurnLoopState` | `class TurnLoopState` | Mutable per-turn loop state passed through each inner turn. |

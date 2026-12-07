@@ -853,7 +853,6 @@ class TestWriteFileAuditLog:
         return WriteFileService(
             allowed_dirs=[tmp_path],
             max_write_bytes=1024 * 1024,
-            audit_log_path=str(tmp_path / "write_audit.log"),
         )
 
     def test_successful_write_emits_audit_record_with_before_after_and_user(
@@ -923,11 +922,9 @@ class TestRejectedWriteNoSuccessAudit:
     def test_write_outside_allowed_dir_rejected_without_audit(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "write_audit.log"
         svc = WriteFileService(
             allowed_dirs=[tmp_path],
             max_write_bytes=1024 * 1024,
-            audit_log_path=str(audit_path),
         )
         req = WriteFileRequest(path="/etc/passwd", content="x", dry_run=False)
         with pytest.raises(FileAuthorizationError):

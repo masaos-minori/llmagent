@@ -29,6 +29,8 @@ Three sentence edits; the layer count and the use cases stay.
 
 ### Details
 - The three layers are observability layers of this document, not the retired three-layer audit writer model; do not change that count.
+- Finding (adversarial verification, not changed): the bullet above the closing note says the workflow events "should be distinguished from them when analyzing logs". It names no audit file, so it stays inside the log layer of this document; the wording is retired-model flavored and is left to the log-layer scope, which this row does not cover.
+- Correction: `check_docs_consistency.py` requires `--domain`; it was run with `--domain agent`.
 
 ## Compatibility considerations
 N/A: prose only; no front matter, link target or contract changes.
@@ -56,8 +58,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261207-105300 | Stale check clean; freshness: source issue archived in issues/done/ (archival move only, unrecorded=0). Verified before editing: turn_start, turn_end, workflow_start and stage_completed are contract event types in scripts/audit_store/events.py, and the client has no read path, so the troubleshooting step names the records and NC-004 with no command. All three procedure steps applied; findings recorded in Details. |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | — | 20261207-105300 | check_docs_quality: no findings; check_docs_content_policy: no issues; check_docs_consistency --domain agent: no issues; check_docs_structure: all checks passed. rg for json-lines and audit.log: no match. git diff shows only the three places. Gates pass except generate_reference_table_check pending drift (Plan row 20). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
