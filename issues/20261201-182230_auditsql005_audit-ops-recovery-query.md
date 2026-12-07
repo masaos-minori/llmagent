@@ -63,7 +63,9 @@ Add or update the audit query runbook, backup and restore runbook, monitoring gu
 - The Writer core and event contract, emission migration, intent and completion flow, and legacy removal; changing generic recovery code for the other stores.
 
 ## Dependencies
-- Depends on issues/20261201-182227_auditsql002_audit-event-store-contract.md and issues/20261201-182229_auditsql004_audit-intent-before-dispatch.md; depended on by issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md.
+- Depends on issues/done/20261201-182227_auditsql002_audit-event-store-contract.md (done) and issues/done/20261201-182229_auditsql004_audit-intent-before-dispatch.md (its intent gate landed in commit `e1f441e42`).
+- Depends on issues/20261207-093603_auditwriter001_audit-writer-process-ipc.md: the Writer process and IPC that this Issue extends with a maintenance socket do not exist yet (added 2026-12-07). Plan this Issue only after that Issue has a Plan.
+- Depended on by issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md.
 - Unblocks the audit-query delegation in `issues/20261201-180801_healthdocs003_mcp-health-doc-rebuild.md` (that issue must not document a SQLite query command until this interface exists).
 
 ## Unresolved Questions
@@ -86,6 +88,13 @@ Add or update the audit query runbook, backup and restore runbook, monitoring gu
 - Defect: "audit the export operation itself" and "DELETE permission limited to the maintenance path" require maintenance operations to also emit audit events; the retention purge must append a `retention_purged` event inside the same Writer, which means maintenance both appends and deletes. The runtime-versus-maintenance connection split from issue 002 must allow append on both and delete only on the maintenance connection.
 - Defect: the `healthdocs003` dependency is one-way (this issue unblocks it), but `mcp_06_05` is also in issue 006's removal scope; two issues edit the same document. Order: 005 rewrites it for the SQLite query interface, 006 removes remaining legacy text.
 - Not confirmed: the Priority Medium claim "does not change dispatch safety" is only partly true, because capacity-critical and queue-full states stop side-effecting dispatch (stated in the issue's own Required Changes). Treat the availability mapping as safety-relevant and review it with issue 004.
+
+## Adversarial Verification (2026-12-07)
+- Confirmed at HEAD `0490a61b9`: `scripts/audit_store/` implements the store contract (event contract, canonical DDL with `audit_retention_state` and `audit_legal_holds`, identity check, append-only connection whose authorizer denies `DELETE`, `UPDATE` and DDL). `scripts/audit_store/store.py` states that the maintenance connection for retention is out of its scope, so this Issue still owns it. The five tables the 2026-12-02 notes rely on exist.
+- Defect (the prerequisite is missing): the Writer process and its IPC do not exist. `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` bind `UnavailableWriter()`, no Unix domain socket code exists in `scripts/`, and `SHARED-009` is open. The "maintenance socket", the query IPC request and the capacity sampler "in the Writer" in the Proposed Realization Approach all assume that process. No Issue implemented it, so `issues/20261207-093603_auditwriter001_audit-writer-process-ipc.md` was filed and is now a dependency.
+- Confirmed: the other 2026-12-02 findings hold unchanged (the maintenance job registry is Agent-layer and must not host audit maintenance; there is no capacity monitor and no backup script; the restore-needs-Writer-stopped, retention-anchor and maintenance-also-appends defects).
+- Confirmed: the auditsql004 dependency is met for code (the intent gate landed in `e1f441e42`), while that Plan's Execution Status still records its Writer-dependent phase as blocked.
+- Still open: retention periods, capacity thresholds and the READ-when-Writer-down policy remain unapproved. The planning decision of 2026-12-07 is to hold this Issue until the Writer Issue has a Plan, then plan it with a structured dependency on it; a split into store-level work and Writer-level work remains an option for that planning step.
 
 ## Proposed Realization Approach
 - Placement: `scripts/audit_store/maintenance.py` (retention, verify, backup, restore), `capacity.py` (sampler), `query.py` (filters), `export.py`. A separate maintenance entry point `python -m audit_store.maintenance <command>` run by an operator (and optionally scheduled), connecting to the Writer's maintenance socket (second socket with a stricter mode and a separate allow-list) so the runtime socket still cannot request deletion. Do not reuse `scripts/db/recovery_*` code; it may be read for the drill structure (`recovery_drill.py`) only.
