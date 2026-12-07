@@ -312,23 +312,31 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Registry: `audit_unavailable` in `ERROR_CODES` | Pending | — | — | REQ-009 |
-| 2 | Shell redaction module | Pending | — | — | REQ-003, REQ-004, REQ-005 |
-| 3 | Call-boundary emission and failure propagation | Pending | — | — | REQ-001, REQ-002, REQ-006, REQ-008, REQ-010, REQ-011; release unit with step 4 |
-| 4 | Remove the second writer | Pending | — | — | REQ-007, REQ-012; release unit with step 3 |
-| 5 | Typed audit-event tests | Pending | — | — | REQ-013 |
-| 6 | Documentation | Pending | — | — | REQ-014 |
+| 1 | Registry: `audit_unavailable` in `ERROR_CODES` | In Progress | — | — | rows 1 |
+| 2 | Shell redaction module | In Progress | — | — | rows 2 |
+| 3 | Call-boundary emission and failure propagation | In Progress | — | — | rows 3 |
+| 4 | Remove the second writer | In Progress | — | — | rows 4 |
+| 5 | Typed audit-event tests | In Progress | — | — | rows 5, 6, 7, 8, 9 |
+| 6 | Documentation | In Progress | — | — | rows 10, 11, 12 |
 | 7 | Deployment and verification | Pending | — | — | rsynced, no `cp` line |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | The same condition has two names across this batch: this Plan registers `audit_unavailable` for a Writer that cannot be reached at append time, while the archived typed outcome contract Plan registers `audit_persist_failed` for a refused persist. Both are additive members of the same closed union and the Step 8b judgment recorded them compatible, but the documentation row that lists the codes must state which condition each name answers before the vocabulary is read as one. Needs owner confirmation. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261207-174147_01_scripts_audit_store_events.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-174147_02_scripts_mcp_servers_shell_shell_audit_details.py.md | 2,7 | Procedure | Pending | — | — |
+| implementations/20261207-174147_03_scripts_mcp_servers_shell_shell_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-174147_04_scripts_mcp_servers_shell_shell_service.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-174147_05_tests_mcp_servers_shell_test_shell_audit_emission.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-174147_09_tests_integration_test_shell_audit_correlation.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-174147_10_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261207-174147_11_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261207-174147_12_docs_41_db_db_10_audit_store.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

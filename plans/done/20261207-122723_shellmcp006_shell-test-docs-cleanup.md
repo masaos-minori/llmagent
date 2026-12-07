@@ -80,9 +80,12 @@ Documentation and generated output:
   the Issue's claim that the shell sections are generator-produced is unconfirmed, and the only surviving
   obligation is "fix at the source manifest and regenerate, never hand-edit a guard region".
 - `shell_audit.log` is still stated in `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md:92,101,108` and
-  in `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md:36`. Those rows belong to the shellmcp003 Plan and
-  to `issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md`; this Plan re-runs the search at
-  execution time and does not re-decide them.
+  in `docs/22_mcp/mcp_06_06_end-to-end-tool-call-tracing.md:36`. The `mcp_04_02` row belongs to the shellmcp003
+  Plan (its row 10); the `mcp_06_06` row does not — shellmcp003 has no row for that file. It belongs to the
+  Frozen auditsql004 Plan (`plans/20261203-094337_auditsql004_audit-intent-before-dispatch.md`, row 23) and to the
+  documentation-synchronization scope of `issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md`, which
+  has no Plan of its own. Corrected in Step 3a on 2026-12-07; this Plan re-runs the search at execution time and
+  does not re-decide either row.
 
 Architecture (import graph): `uv run lint-imports` reports 10 contracts kept and 0 broken.
 `scripts/mcp_servers/shell/shell_models.py` is named in the `.importlinter` contract group at line 89, and the
@@ -476,10 +479,10 @@ table's row order.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: re-verification before any removal | Pending | — | — | |
-| 2 | Phase 2: source wording and the proven-unused parameter | Pending | — | — | |
-| 3 | Phase 3: test wording | Pending | — | — | |
-| 4 | Phase 4: baseline sync and the gate pass | Pending | — | — | |
+| 1 | Phase 1: re-verification before any removal | In Progress | — | — | rows 1-3; the stop condition covers rows 4-11 |
+| 2 | Phase 2: source wording and the proven-unused parameter | In Progress | — | — | rows 1-3 |
+| 3 | Phase 3: test wording | In Progress | — | — | rows 4-11 |
+| 4 | Phase 4: baseline sync and the gate pass | In Progress | — | — | rows 1-12 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -489,7 +492,18 @@ table's row order.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261207-203741_01_scripts_mcp_servers_shell_shell_service.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261207-203741_02_scripts_mcp_servers_shell_shell_server.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261207-203741_03_scripts_mcp_servers_shell_subprocess_runner.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261207-203741_04_tests_mcp_servers_shell_test_shell_command_arg_contract.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_05_tests_mcp_servers_shell_test_shell_command_env.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_06_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_07_tests_mcp_servers_shell_test_shell_health_posture.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_08_tests_mcp_servers_shell_test_shell_security_validation.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_09_tests_mcp_servers_shell_test_shell_server_auth.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_10_tests_mcp_servers_shell_test_shell_server_endpoints.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_11_tests_mcp_servers_shell_test_subprocess_runner.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-203741_12_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 
@@ -552,3 +566,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-011 | Required Changes F and Acceptance Criteria D; Dependencies names `issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md` as an overlap whose results must not be assumed | N/A: verification-only requirement; no `docs/*.md` file is a target row of this Plan | 4 | AC-8 | the search for the removed names before and after the change | Explicit in issue |
 | REQ-013 | Testing Expectations A | N/A: verification-only requirement; no `docs/*.md` file is a target row of this Plan | 4 | AC-7, AC-9 | the full `rules/toolchain.md` sequence, including `uv run diff-cover` against the shell scope | Explicit in issue |
 | REQ-014 | Unresolved Questions: the two shared issues were not found in `issues/` or `issues/done/` by search; recorded as `UNK-01` | N/A: verification-only requirement; no `docs/*.md` file is a target row of this Plan | 1, 4 | AC-10 | N/A: no behavior is implemented for the two shared issues until each is filed with evidence | Needs confirmation |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261207-203741 -->
