@@ -87,8 +87,8 @@ N/A: revert the commit (single file, one clause).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report the REQ-005 findings | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-090506 | 20261207-090533 | Agent-side clause rewritten; docs/22_mcp/mcp_02_03_audit-logging-and-errors.md only |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` and report the REQ-005 findings | Completed | 20261207-090533 | 20261207-090533 | N/A tests (docs-only); consistency (cmd_memory warning gone, 1 remaining is adrfu002), structure, quality, content_policy, needs_confirmation, run_validation_gates all Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

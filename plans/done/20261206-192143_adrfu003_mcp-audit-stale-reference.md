@@ -284,8 +284,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Consumer clause rewrite | In Progress | — | — | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` |
-| 2 | Phase 2: Verification and report | Pending | — | — | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`; deploy is the user's decision |
+| 1 | Phase 1: Consumer clause rewrite | Completed | — | 20261207-090544 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` |
+| 2 | Phase 2: Verification and report | Completed | — | 20261207-090544 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`; deploy is the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -295,7 +295,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261206-201141_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261206-201141_01_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
