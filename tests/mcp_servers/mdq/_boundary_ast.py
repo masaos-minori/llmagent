@@ -19,7 +19,8 @@ from pathlib import Path
 @dataclass(frozen=True)
 class ExceptionRecord:
     """One interface-level exception in the Exception Record Fields shape
-    (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:694`): the rule
+    (section `Exception Record Fields` of
+    `docs/00_governance/governance_03_issue-and-uncertainty-management.md`): the rule
     it covers, the scanned module it names, the reason the finding is not fixed now, who
     accepted it, and when it must be re-reviewed. An exception without an expiration date
     is not valid."""
