@@ -21,6 +21,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from audit_store import capacity
 from audit_store import ipc_protocol as proto
 from audit_store.client import AuditUnavailableError
 from audit_store.events import AuditEvent
@@ -54,7 +55,9 @@ class SocketWriter:
         self._lock = threading.Lock()
         self._sock: socket.socket | None = None
         self._identity = ""
-        self._available: tuple[float, bool] | None = None
+        # One entry per window answers both reads: the availability answer and the state the
+        # same `status` reply carried. Both parts expire together.
+        self._available: tuple[float, bool, str | None] | None = None
 
     # -- connection -------------------------------------------------------------
 
@@ -118,17 +121,44 @@ class SocketWriter:
 
     def is_available(self) -> bool:
         """Whether the Writer answers and its store is open (cached briefly)."""
+        return self._status_entry()[1]
+
+    def capacity_state(self) -> str | None:
+        """The state the Writer reported for its store, read from the same cached entry.
+
+        None when the reply carried no state or the Writer is unreachable, so a consumer can
+        tell "no state reported" from a healthy state. The entry is not read longer than the
+        availability window, so the state is never older than the availability answer.
+        """
+        return self._status_entry()[2]
+
+    def accepts_new_operations(self) -> bool:
+        """Whether a new operation may start here (REQ-004, AC-4).
+
+        Read from the cache, so a consumer that checks availability and then this decision
+        does not send two requests inside one window. A completion record is appended
+        regardless, which is why this is not the same question as `is_available`: an
+        unreachable Writer answers false, the same fail-closed reading availability has.
+        """
+        _, available, state = self._status_entry()
+        return available and state != capacity.STATE_CRITICAL
+
+    def _status_entry(self) -> tuple[float, bool, str | None]:
+        """The cached status entry, refreshed by one `status` exchange when it is stale."""
         now = self._clock()
         cached = self._available
         if cached is not None and now - cached[0] < self._cache_seconds:
-            return cached[1]
+            return cached
         try:
             reply = self._exchange({"kind": proto.KIND_STATUS})
             available = reply.get("ok") is True and reply.get("store_open") is True
+            state = reply.get("capacity_state")
         except AuditUnavailableError:
             available = False
-        self._available = (now, available)
-        return available
+            state = None
+        entry = (now, available, state if isinstance(state, str) else None)
+        self._available = entry
+        return entry
 
     def caller_identity(self) -> str:
         """The identity the Writer derived for this connection; empty when unreachable."""

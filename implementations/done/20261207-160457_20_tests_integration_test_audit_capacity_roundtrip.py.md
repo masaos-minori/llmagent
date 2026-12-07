@@ -9,6 +9,8 @@
 ## Assumptions
 - The Writer runs as a subprocess with a temporary configuration file, the way `tests/integration/test_audit_writer_roundtrip.py` does: the test writes its own `audit_writer.toml` and passes `--config`, so the shipped file is not read.
 - The critical state is induced by thresholds written in that temporary file, not by filling the filesystem, so the run does not depend on the host's free space and stays deterministic.
+  Verification 2026-12-07: the thresholds alone do not classify a test store as critical. A store the Writer creates is about 57 KB, and `store_size_*_mb` are positive integers, so the smallest possible pair (warning 1, critical 2) is not crossed by a store of that size. The run therefore extends the store file to the critical value with `os.truncate` after the process has opened it, which keeps the classification the Writer's own reading of the file it holds and keeps the run deterministic without writing thousands of rows. Extending the file leaves the store valid: `PRAGMA integrity_check` reports `ok` and later appends are acknowledged.
+  Verification 2026-12-07: the other two pairs cannot be left at the approved values if the assertion is that the store-size measure alone decides the state, because the host's free space can cross `free_disk_critical_percent` on its own. The test pins the free-disk pair below any reading a test filesystem produces and asserts that the wal and free-disk readings stay below their warning values, so the contributor the test names is the one that decides.
 - The `integration` marker keeps the run out of the default suite, as the model file states.
 - The readiness wait reuses the model file's timeout (20 seconds).
 
@@ -36,10 +38,10 @@
 ### Method
 - Test-only change; no production module is imported for its behavior beyond the public entry points and the client seam.
 ### Details
-- The test waits for the first sample before asserting, so the first `status` answer is not empty.
+- The test waits for the first sample before asserting, so the first `status` answer is not empty. The sampling interval is set to 1 second in the temporary file so the extended store is reflected in the state without waiting the default 10 seconds.
 
 ## Compatibility considerations
-- `tests/integration/test_capacity_policy_invariant.py` (INV-23) asserts that every store it covers has a `CAPACITY_STORE_PATH_KEYS` entry, and `audit.sqlite` has none, so this behavior cannot be covered there; the exclusion is recorded in `docs/41_db/db_08_active_databases.md` (row 22).
+- `tests/integration/test_capacity_policy_invariant.py` (INV-23) asserts that every store it covers has a `CAPACITY_STORE_PATH_KEYS` entry, and `audit.sqlite` has none, so this behavior cannot be covered there; the exclusion is recorded in `docs/41_db/db_08_active_databases.md` (row 22). Verification 2026-12-07: the assertion is `test_every_store_in_the_invariant_has_a_path_key` at `tests/integration/test_capacity_policy_invariant.py:291-300`; the map itself is `scripts/db/config.py:150` and holds the five keys `rag`, `session`, `workflow`, `mcp_dedup`, `mdq`, with no audit key.
 - The fixture client used through `dispatch` comes from the shared factory, so this row depends on the stand-in writer change recorded in row 13's document.
 
 ## Security considerations
@@ -64,8 +66,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the roundtrip test per Procedure | Pending | — | — | |
-| 2 | Run the targeted tests | Pending | — | — | |
+| 1 | Create the roundtrip test per Procedure | Completed | 20261208-000335 | 20261208-000335 | tests/integration/test_audit_capacity_roundtrip.py created with the subprocess helper in the model file's shape and class TestCapacityRoundtrip, 6 cases: status reports critical with the readings and no path or identity, intent append refused with ERR_CAPACITY_CRITICAL (not queue_full), completion append of the same operation_id succeeds, client gate false while is_available stays true, dispatch_tool refuses a side-effecting call and runs a read-only call, --status prints the state as JSON and --check still exits 0. The store-size assumption and the other pairs were corrected by Step 3b; the store is extended to the critical value after the process opens it. |
+| 2 | Run the targeted tests | Completed | 20261208-000335 | 20261208-000335 | uv run pytest tests/integration/test_audit_capacity_roundtrip.py -q: 6 passed. Model run tests/integration/test_audit_writer_roundtrip.py -q: 11 passed, unchanged. ruff format and check pass; mypy clean on this file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -7,6 +7,7 @@
 - `docs/41_db/db_08_active_databases.md`: the capacity paragraph (line 27) and the `audit.sqlite` entry. The other store entries and the backup and recovery sentences are not changed.
 
 ## Assumptions
+- Verification 2026-12-07: the capacity paragraph is at `docs/41_db/db_08_active_databases.md:27` as stated; its stale clause is `audit.sqlite` has no capacity policy because no process opens it, and the sentence naming the five `scripts/db/config.py` store-path keys is the one the coverage note must qualify. The prior batch committed this file in commit 485816540, so the audit entry's existing lines are present and unchanged by this row.
 - The clause "and `audit.sqlite` has no capacity policy because no process opens it" is stale against the audit entry in the same document, which records that `scripts/audit_store/writer_main.py` opens the store.
 - The inventory states no numeric threshold, so the new sentences name the policy and the configuration keys, not the values.
 
@@ -53,8 +54,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the stale clause and add the audit entry lines | Pending | — | — | |
-| 2 | Run the documentation checker named in Validation plan | Pending | — | — | |
+| 1 | Rewrite the stale clause and add the audit entry lines | Completed | 20261208-000924 | 20261208-000924 | Replaced the stale clause 'audit.sqlite has no capacity policy because no process opens it' with the audit exception measured by the Writer itself, added the coverage note for tests/integration/test_capacity_policy_invariant.py and tests/integration/test_audit_capacity_roundtrip.py, and appended two lines to the audit.sqlite entry: Capacity policy and Readiness. Existing lines unchanged. |
+| 2 | Run the documentation checker named in Validation plan | Completed | 20261208-000924 | 20261208-000924 | uv run python tools/check_docs_consistency.py --domain db: No issues found. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

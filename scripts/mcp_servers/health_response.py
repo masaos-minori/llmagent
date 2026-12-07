@@ -23,6 +23,7 @@ import logging
 import sqlite3
 from collections.abc import Mapping, Sequence
 
+from audit_store import capacity
 from fastapi.responses import JSONResponse
 from shared.capacity_metrics import CapacityLevel
 from shared.mcp_dedup import collect_dedup_metrics
@@ -71,22 +72,34 @@ def capability_state_for_level(level: CapacityLevel | None) -> CapabilityState:
 def audit_availability_state() -> CapabilityStateName:
     """Report the audit capability from the client bound at the call boundary (REQ-010, AC-10).
 
-    The client is the single source of the state; this module maps its availability to the
-    contract's state names and decides nothing else: a bound client that can be reached reports
-    `ok`, an unbound or unreachable one reports `unavailable`, which is the state the Agent reads
-    to drop side-effecting tools. The state is the append path's state, not a per-tool one, so a
-    read-only server reports the same value (option C, 2026-12-04).
+    The client is the single source of the state; this module maps that state to the contract's
+    capability names and decides nothing about thresholds. The mapping is three-way plus the
+    unreachable case: a bound, reachable client reports `healthy` as `ok` and `degraded` as
+    `degraded`; `critical` reports `unavailable`, because that state means new side-effecting
+    operations are refused even though the store may still serve an append, and that is the state
+    the Agent reads to drop side-effecting tools. A client that reports no state reports `ok`, the
+    state a Writer that answers without the field has always reported, and an unbound or
+    unreachable client reports `unavailable`, the fail-closed reading AC-5 keeps.
+
+    The state names are the capacity module's constants, so a mistyped name fails at import. Only
+    a state name is returned here: no reason code can be attached to the audit field, since the
+    closed vocabulary's capacity code names the store-level condition of the capability block, not
+    this field.
 
     The boundary import is function-local, as in `dedup_health_details()`, so module import order
     stays as it is.
     """
     from mcp_servers import dispatch
 
-    return (
-        CAPABILITY_STATE_OK
-        if dispatch.audit_client_available()
-        else CAPABILITY_STATE_UNAVAILABLE
-    )
+    client = dispatch.audit_client()
+    if client is None or not client.is_available():
+        return CAPABILITY_STATE_UNAVAILABLE
+    state = client.capacity_state()
+    if state == capacity.STATE_DEGRADED:
+        return CAPABILITY_STATE_DEGRADED
+    if state == capacity.STATE_CRITICAL:
+        return CAPABILITY_STATE_UNAVAILABLE
+    return CAPABILITY_STATE_OK
 
 
 def make_health_response(

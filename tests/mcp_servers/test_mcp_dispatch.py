@@ -9,7 +9,10 @@ from collections.abc import Iterator
 from dataclasses import replace
 from typing import Any
 
+import mcp_servers.dispatch as dispatch_mod
 import pytest
+from audit_store import capacity
+from audit_store.client import AuditUnavailableError
 from mcp_servers.dispatch import (
     _IDEMPOTENCY_CACHE_MAX_ENTRIES,
     _IDEMPOTENCY_CACHE_TTL_SECONDS,
@@ -1589,6 +1592,63 @@ class TestKeylessRejectionOverRealSideEffectingSet:
 
         assert not r.is_error
         assert calls == [1]
+
+
+class TestCapacityGate:
+    """The side-effecting gate reads the capacity decision, not only reachability (REQ-004, AC-4).
+
+    The cases run through the autouse fixture above, so the gate is exercised with the same
+    client a process binds, and the stand-in writer is the only thing that changes state.
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_critical_state_refuses_the_call_before_the_handler_runs(
+        self, audit: AuditClientFixture
+    ) -> None:
+        calls: list[int] = []
+
+        async def handler(args: dict) -> str:
+            calls.append(1)
+            return "wrote"
+
+        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        # The store is still reachable for an append, so the refusal is the decision alone.
+        assert audit.client.is_available() is True
+        assert dispatch_mod.audit_client_available() is False
+        with pytest.raises(AuditUnavailableError):
+            await dispatch_tool(
+                {"write_file": handler},
+                "write_file",
+                {"p": "a"},
+                context=_ctx("k-critical"),
+            )
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_a_critical_state_leaves_a_read_only_call_running(
+        self, audit: AuditClientFixture
+    ) -> None:
+        calls: list[int] = []
+
+        async def handler(args: dict) -> str:
+            calls.append(1)
+            return "contents"
+
+        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        tool = "read_text_file"
+        assert not _is_side_effecting(tool)
+        r = await dispatch_tool({tool: handler}, tool, {"p": "a"}, context=_ctx())
+        assert not r.is_error
+        assert calls == [1]
+
+    def test_an_unbound_process_still_reports_false(self) -> None:
+        """A process with no bound client is refused, whatever state it would report (INV-04)."""
+        previous = dispatch_mod.audit_client()
+        dispatch_mod.configure_audit_client(None)
+        try:
+            assert dispatch_mod.audit_client_available() is False
+        finally:
+            dispatch_mod.configure_audit_client(previous)
 
 
 if __name__ == "__main__":

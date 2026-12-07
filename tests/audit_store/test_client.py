@@ -7,7 +7,9 @@ Covers: one append path; the typed unavailable state raised before the audit-req
 operation runs; caller identity taken from the writer side and never from the caller
 (ADR-018 Decision 5, INV-03); the contract shape passed through with no local shape;
 the identity fields stamped from the connection (owner decision of 2026-12-04, AC-9);
-the shutdown flush completed or refused (REQ-012, AC-12); no file write (AC-1, AC-2, AC-9).
+the shutdown flush completed or refused (REQ-012, AC-12); the two capacity reads passed
+through from the seam, with `append` still allowed at critical (REQ-004, AC-4); no file
+write (AC-1, AC-2, AC-9).
 The assertion fails before the client module exists.
 """
 
@@ -18,6 +20,7 @@ import hashlib
 import inspect
 
 import pytest
+from audit_store import capacity
 from audit_store import client as mod
 from audit_store.events import AuditEvent
 
@@ -57,17 +60,54 @@ class TestUnavailableState:
         fixture.writer.set_unavailable()
         assert fixture.client.is_available() is False
 
+    def test_the_capacity_reads_are_passed_through_from_the_seam(
+        self, audit_client_fixture
+    ) -> None:
+        """The client delegates both reads and decides nothing about thresholds (REQ-004)."""
+        fixture = audit_client_fixture()
+        assert fixture.client.capacity_state() is None
+        assert fixture.client.accepts_new_operations() is True
+
+        fixture.writer.set_capacity_state(capacity.STATE_DEGRADED)
+        assert fixture.client.capacity_state() == capacity.STATE_DEGRADED
+        assert fixture.client.accepts_new_operations() is True
+
+        fixture.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        assert fixture.client.capacity_state() == capacity.STATE_CRITICAL
+        assert fixture.client.accepts_new_operations() is False
+
+    def test_append_still_runs_at_a_critical_state(self, audit_client_fixture) -> None:
+        """AC-4: the refusal rule is at the call boundary, so a completion record is written."""
+        fixture = audit_client_fixture()
+        fixture.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        fixture.client.append(_event())
+        assert len(fixture.events) == 1
+
+    def test_the_unavailable_writer_answers_no_state_and_no_decision(self) -> None:
+        """An unreachable Writer is never read as accepting work (REQ-004)."""
+        writer = mod.UnavailableWriter()
+        assert writer.capacity_state() is None
+        assert writer.accepts_new_operations() is False
+
 
 class TestOneAppendPath:
     def test_append_is_the_only_write_path(self, audit_client_fixture) -> None:
-        """The client exposes no second write path (AC-1); `flush` is the shutdown assertion, not a write path (REQ-012), and `is_available` is a read of the state, not a write path (REQ-002, REQ-010)."""
+        """The client exposes no second write path (AC-1); `flush` is the shutdown assertion, not a write path (REQ-012), and the state reads are reads, not write paths (REQ-002, REQ-004, REQ-010)."""
         fixture = audit_client_fixture()
         public_calls = sorted(
             name
             for name, value in inspect.getmembers(fixture.client, callable)
             if not name.startswith("_")
         )
-        assert public_calls == ["append", "flush", "is_available"]
+        # Row 13 added the two capacity reads, so the write path is still `append` alone and
+        # the rest of the public surface is state reads.
+        assert public_calls == [
+            "accepts_new_operations",
+            "append",
+            "capacity_state",
+            "flush",
+            "is_available",
+        ]
 
     def test_the_writer_seam_exposes_no_query_or_mutation_beyond_append(
         self, audit_client_fixture

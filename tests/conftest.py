@@ -549,6 +549,7 @@ class _StandInAuditWriter:
         self._available = True
         self._caller_identity = caller_identity
         self._append_error: BaseException | None = None
+        self._capacity_state: str | None = None
 
     def append(self, event: Any) -> str:
         if self._append_error is not None:
@@ -560,6 +561,16 @@ class _StandInAuditWriter:
 
     def is_available(self) -> bool:
         return self._available
+
+    def capacity_state(self) -> str | None:
+        """The state the fixture was told to report; None means the writer reported none."""
+        return self._capacity_state
+
+    def accepts_new_operations(self) -> bool:
+        """False only at the critical state, which is the gate the call boundary reads."""
+        from audit_store import capacity
+
+        return self._available and self._capacity_state != capacity.STATE_CRITICAL
 
     def caller_identity(self) -> str:
         return self._caller_identity
@@ -575,6 +586,10 @@ class _StandInAuditWriter:
     def set_caller_identity(self, identity: str) -> None:
         """Change the peer identity, as a different connection presents it (INV-03)."""
         self._caller_identity = identity
+
+    def set_capacity_state(self, state: str | None) -> None:
+        """Put the stand-in in a capacity state the consumer must report (REQ-004, AC-4)."""
+        self._capacity_state = state
 
 
 class AuditClientFixture(NamedTuple):

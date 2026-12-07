@@ -6,12 +6,14 @@ The real-process behavior (signals, exit codes of a started Writer) is covered b
 `tests/integration/test_audit_writer_roundtrip.py`; these tests call the functions
 directly so the diff-coverage gate sees them (REQ-004, AC-5). The maintenance socket's
 directory, stale-file and live-writer rules, and the exit code 4 path are covered here
-(REQ-002, REQ-004; AC-2, AC-4).
+(REQ-002, REQ-004; AC-2, AC-4), and `--status` prints the reply it reads through the same
+probe, including the capacity state and the readings (REQ-005, AC-5).
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shutil
 import signal
@@ -291,6 +293,55 @@ class TestCheck:
         live = _StatusServer(path, proto.ok_reply(store_open=True))
         try:
             assert mod.run_check(path) == mod.EXIT_OK
+        finally:
+            live.stop()
+
+
+class TestStatus:
+    def test_status_prints_the_reply_as_json(
+        self, workdir: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        reply = proto.ok_reply(
+            store_open=True,
+            capacity_state="degraded",
+            readings={"store_size_mb": 2000.0, "free_disk_percent": 15.0},
+        )
+        path = str(workdir / "w.sock")
+        live = _StatusServer(path, reply)
+        try:
+            assert mod.run_status(path) == mod.EXIT_OK
+            printed = json.loads(capsys.readouterr().out)
+            assert printed == reply
+            assert mod.main(["--socket", path, "--status"]) == mod.EXIT_OK
+            assert json.loads(capsys.readouterr().out)["capacity_state"] == "degraded"
+        finally:
+            live.stop()
+
+    def test_status_prints_nothing_when_no_writer_answers(
+        self, workdir: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert mod.run_status(str(workdir / "absent.sock")) == mod.EXIT_NOT_READY
+        assert capsys.readouterr().out == ""
+        assert mod.main(["--socket", str(workdir / "absent.sock"), "--status"]) == (
+            mod.EXIT_NOT_READY
+        )
+        assert capsys.readouterr().out == ""
+
+    def test_status_adds_no_new_exit_code(
+        self, workdir: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # The reply of a Writer whose store is closed is printed as it is, and the code is
+        # still the not-ready one `--check` uses.
+        path = str(workdir / "w.sock")
+        live = _StatusServer(path, proto.ok_reply(store_open=False))
+        try:
+            # A Writer that answers is printed as it answered: `--status` does not
+            # reinterpret readiness, so the not-ready code belongs to the no-answer path.
+            assert mod.run_status(path) == mod.EXIT_OK
+            assert json.loads(capsys.readouterr().out) == {
+                "ok": True,
+                "store_open": False,
+            }
         finally:
             live.stop()
 

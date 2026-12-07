@@ -15,6 +15,7 @@ from pathlib import Path
 
 import mcp_servers.dispatch as dispatch
 import pytest
+from audit_store import capacity
 from fastapi.responses import JSONResponse
 from mcp_servers.health_response import (
     HEALTH_STATUS_DEGRADED,
@@ -305,7 +306,9 @@ class TestAuditAvailability:
     """`/health` reports the client state through the contract field (REQ-010, AC-10).
 
     The builder states what the boundary client can reach and decides nothing else: readiness is
-    the dependencies and the posture, availability is the append path.
+    the dependencies and the posture, availability is the append path. The three-way mapping is
+    the client's state read through the same seam, so the field reports the state it was given
+    (REQ-004, AC-4, AC-5).
     """
 
     def test_an_unbound_boundary_reports_the_unavailable_state(self) -> None:
@@ -328,6 +331,53 @@ class TestAuditAvailability:
         body = _body(make_health_response({}, {"service": "shell-mcp"}))
 
         assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_a_degraded_state_maps_to_degraded(self, audit: AuditClientFixture) -> None:
+        audit.writer.set_capacity_state(capacity.STATE_DEGRADED)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_DEGRADED
+
+    def test_a_critical_state_maps_to_unavailable(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """Critical means new operations are refused, which is the state the Agent reads (AC-4)."""
+        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert audit.writer.is_available() is True
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_UNAVAILABLE
+
+    def test_a_writer_that_reports_no_state_maps_to_ok(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """A Writer that answers without the field is the state it has always reported."""
+        audit.writer.set_capacity_state(None)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
+
+    def test_no_reason_code_is_attached_to_the_audit_field(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """The field is a state name only, so the capacity code stays on the capability block."""
+        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        body = _body(
+            make_health_response(
+                {},
+                {"service": "mdq-mcp"},
+                capabilities={
+                    "db.write": capability_state_for_level(CapacityLevel.CRITICAL)
+                },
+            )
+        )
+        parsed = parse_health_body(body)
+
+        assert parsed.audit_availability == CAPABILITY_STATE_UNAVAILABLE
+        assert isinstance(body[HEALTH_FIELD_AUDIT_AVAILABILITY], str)
+        assert parsed.capabilities["db.write"].reason_code == (
+            HEALTH_REASON_CAPACITY_CRITICAL
+        )
 
     def test_availability_is_reported_even_when_the_body_is_degraded(
         self, audit: AuditClientFixture

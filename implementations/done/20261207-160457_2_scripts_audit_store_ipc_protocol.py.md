@@ -7,6 +7,7 @@
 - `scripts/audit_store/ipc_protocol.py`: one new reply-code constant and the reply set that carries it. The request kinds, the frame codec and the event contract are not changed.
 
 ## Assumptions
+- Verification 2026-12-07 (exit 0, evidence revision `516fb4f1d0980d9a6a0feaf14861ec6c7b0fcfca`): every citation in this document still resolves in commit 485816540 — `REPLY_ERRORS` at `scripts/audit_store/ipc_protocol.py:42`, the set check inside `error_reply` at 93, `HEALTH_REASON_CAPACITY_CRITICAL` at `scripts/shared/mcp_health_contract.py:37`, and the two test anchors at `tests/audit_store/test_ipc_protocol.py:132` and 142. No stale claim found.
 - The reply set is closed and `error_reply` refuses a code outside it at line 93, so the new code must be added to `REPLY_ERRORS` (line 42-51) and not merely defined.
 - The string value is `capacity_critical`, the same spelling as `HEALTH_REASON_CAPACITY_CRITICAL` in `scripts/shared/mcp_health_contract.py` line 37, which this Plan does not modify; the two names live in different namespaces and are not shared.
 
@@ -59,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the constant and the reply-set entry | Pending | — | — | |
-| 2 | Update the pinned reply set per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the constant and the reply-set entry | Completed | 20261207-231914 | 20261207-231914 | ERR_CAPACITY_CRITICAL added next to the existing constants and added to REPLY_ERRORS, which now has seven members. All citations verified at commit 485816540 (Step 3a, exit 0). |
+| 2 | Update the pinned reply set per Validation plan | Completed | 20261207-231914 | 20261207-231914 | test_reply_set_is_exactly_the_typed_codes gained `capacity_critical`; one explicit case asserts error_reply answers with the new code. The parametrized case over sorted(REPLY_ERRORS) picks the new code up automatically. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-231914 | 20261207-231914 | ruff format and check pass; mypy clean on this file. lint-imports runs once at the end of the batch. pytest targeted: 25 passed. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

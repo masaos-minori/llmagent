@@ -1,7 +1,7 @@
 """scripts/audit_store/writer_main.py — Entry point of the Audit Writer process.
 
 Run as `python -m audit_store.writer_main [--config PATH] [--socket PATH]
-[--maintenance-socket PATH] [--check]`.
+[--maintenance-socket PATH] [--check] [--status]`.
 
 Startup refuses, with a typed state and no socket, when the store is missing, drifted
 or corrupt (ADR-018 INV-05): the Writer never migrates or recreates a store. The run
@@ -10,7 +10,9 @@ removed only when no Writer answers on it (stale); a live Writer makes the start
 The maintenance socket is the runtime path with `MAINTENANCE_SOCKET_SUFFIX` unless
 `--maintenance-socket` names another path; both paths use the same run directory rule.
 SIGTERM and SIGINT stop accepting, drain the queue and remove the socket. `--check`
-exits 0 only when a Writer answers and its store is open.
+exits 0 only when a Writer answers and its store is open. `--status` prints the status
+reply as JSON, the reply that carries the capacity state and the readings, and prints
+nothing when no Writer answers.
 
 Exit codes: 0 clean stop or ready; 1 refused to start; 2 a live Writer owns the socket;
 3 `--check` found no ready Writer; 4 the bounded startup verification failed.
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import json
 import os
 import signal
 import socket
@@ -56,6 +59,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--check", action="store_true", help="exit 0 only when a Writer is ready"
+    )
+    parser.add_argument(
+        "--status", action="store_true", help="print the status reply as JSON"
     )
     return parser.parse_args(argv)
 
@@ -106,6 +112,21 @@ def run_check(socket_path: str, timeout: float = _PROBE_TIMEOUT_SECONDS) -> int:
     return EXIT_NOT_READY
 
 
+def run_status(socket_path: str, timeout: float = _PROBE_TIMEOUT_SECONDS) -> int:
+    """Exit code of `--status`: 0 when a Writer answers, printing its reply as JSON.
+
+    The reply is dumped as the Writer served it, so the output is not a reformatted view a
+    checker would have to match. Only the reply's own fields are printed, so no path, uid or
+    identity reaches standard output (AC-5). Nothing is printed when nobody answers, which is
+    the same not-ready code `--check` uses.
+    """
+    reply = _probe(socket_path, timeout)
+    if reply is None:
+        return EXIT_NOT_READY
+    print(json.dumps(reply), flush=True)
+    return EXIT_OK
+
+
 async def _serve(server: AuditWriterServer, socket_path: str) -> int:
     try:
         await server.start()
@@ -140,6 +161,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     socket_path = args.socket or resolve_socket_path()
     if args.check:
         return run_check(socket_path)
+    if args.status:
+        return run_status(socket_path)
     maintenance_path = args.maintenance_socket or (
         f"{socket_path}{MAINTENANCE_SOCKET_SUFFIX}"
     )

@@ -64,6 +64,14 @@ class UnavailableWriter:
         """Always unavailable."""
         return False
 
+    def capacity_state(self) -> str | None:
+        """No state is reported by a Writer that cannot be reached."""
+        return None
+
+    def accepts_new_operations(self) -> bool:
+        """False: an unreachable Writer is never read as accepting new work (REQ-004)."""
+        return False
+
     def caller_identity(self) -> str:
         """No peer credentials exist for an unreachable Writer."""
         return ""
@@ -73,7 +81,11 @@ ACTOR_TYPE = "service"  # the kind of actor a client-attached process is attribu
 
 
 class AuditWriter(Protocol):
-    """The no-SQL boundary the client is allowed to use: append, availability, peer identity."""
+    """The no-SQL boundary the client is allowed to use: append, availability, state, identity.
+
+    Five reads: append, availability, the capacity state, the decision that follows from it,
+    and the peer identity the Writer derived.
+    """
 
     def append(self, event: AuditEvent) -> str:
         """Append one validated event and return its record hash."""
@@ -81,6 +93,14 @@ class AuditWriter(Protocol):
 
     def is_available(self) -> bool:
         """Whether the Writer can be reached for an append."""
+        ...
+
+    def capacity_state(self) -> str | None:
+        """The capacity state the Writer reported, or None when it reported none."""
+        ...
+
+    def accepts_new_operations(self) -> bool:
+        """Whether a new operation may start; a completion record is appended regardless."""
         ...
 
     def caller_identity(self) -> str:
@@ -126,12 +146,30 @@ class AuditClient:
         """
         return self._writer.is_available()
 
+    def capacity_state(self) -> str | None:
+        """The capacity state of the connection, read from the seam (REQ-004).
+
+        The health body (Plan row 25) reports this value as it is, so the client decides
+        nothing about thresholds or state names.
+        """
+        return self._writer.capacity_state()
+
+    def accepts_new_operations(self) -> bool:
+        """Whether a new side-effecting operation may start, read from the seam (REQ-004).
+
+        The call boundary (Plan row 23) gates on this decision, so the client delegates it
+        rather than re-deciding it here.
+        """
+        return self._writer.accepts_new_operations()
+
     def append(self, event: AuditEvent) -> str:
         """Append one contract event through the Writer and return its record hash.
 
         Raises `AuditUnavailableError` when the Writer cannot be reached, before the
         audit-required operation runs, and `ValueError` for a value outside the contract
-        vocabularies, allow-list, or size limit (AC-7).
+        vocabularies, allow-list, or size limit (AC-7). A critical capacity state is not a
+        refusal here: the refusal rule lives at the call boundary, so the completion record
+        of an operation that already ran is still written (REQ-004).
         """
         if not self._writer.is_available():
             raise AuditUnavailableError("audit Writer is unavailable")

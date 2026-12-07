@@ -42,7 +42,7 @@
 
 ## Compatibility considerations
 - `scripts/agent/shared/health_models.py` reads the audit availability field, so the field shape is unchanged and only its value can differ.
-- The `AUDIT_AVAILABILITY_DEFAULT` for a body that carries no field stays `unavailable` (line 70), so a consumer that reads an older report is unaffected.
+- The `AUDIT_AVAILABILITY_DEFAULT` for a body that carries no field stays `unavailable`, so a consumer that reads an older report is unaffected. Verification 2026-12-07: that constant is defined in `scripts/shared/mcp_health_contract.py:70` and used as the dataclass default at 90; the citation here resolved to `health_response.py:70`, which is a docstring line, so the reference belongs to the contract module, not to this file.
 
 ## Security considerations
 - No trust-boundary change; the health body reports a state, not a path or an identity.
@@ -66,9 +66,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three-way mapping and the state imports | Pending | — | — | |
-| 2 | Add the cases to the companion test per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the three-way mapping and the state imports | Completed | 20261207-235519 | 20261207-235519 | audit_availability_state reads dispatch.audit_client(); unbound or unreachable reports unavailable, otherwise the three-way mapping with capacity.STATE_* constants (healthy->ok, degraded->degraded, critical->unavailable, no state->ok); docstring states the mapping and that critical means new operations are refused. Module-level import of audit_store.capacity added; AUDIT_AVAILABILITY_DEFAULT unchanged. |
+| 2 | Add the cases to the companion test per Validation plan | Completed | 20261207-235519 | 20261207-235519 | tests/mcp_servers/test_health_response.py, TestAuditAvailability: 4 new cases for degraded, critical, no state, and no reason code attached to the audit field; existing ok, unavailable and unbound cases unchanged. 34 passed, 4 new. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-235519 | 20261207-235519 | ruff format and check pass; mypy clean on this file; 9393 B, under the 32768 B gate. lint-imports kept the audit-store contract with the new import. check_docs_consistency for domain mcp runs when row 23 lands. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

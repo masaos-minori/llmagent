@@ -7,7 +7,7 @@
 - `scripts/audit_store/writer_main.py`: one new argument, one new read-only printer, and the module docstring line that lists the options. `--check` and the start path are not changed.
 
 ## Assumptions
-- `_probe` (line 62) already answers with the status reply, so this row reads through it and adds no second socket path.
+- `_probe` already answers with the status reply, so this row reads through it and adds no second socket path. Verification 2026-12-07: in commit 485816540 `_probe` is at `scripts/audit_store/writer_main.py:71`, not 62, and `parse_args` is at 48 rather than 45-51; the retention row moved both. The file is 6221 B, under the 32768 B gate.
 - The reply carries the state and the readings added by the server row; the printer dumps whatever the reply holds, so a reply without the new keys prints the existing three.
 
 ## Design decisions
@@ -21,10 +21,10 @@
 ### Target file
 `scripts/audit_store/writer_main.py`
 ### Procedure
-- Add `--status` to `parse_args` (line 45-51) with `action="store_true"`.
+- Add `--status` to `parse_args` (line 48 in commit 485816540, was 45-51) with `action="store_true"`.
 - Add `run_status` (new): probe once, print `json.dumps` of the reply, and return the existing not-ready exit code when nothing answers.
 - Dispatch `--status` in `main` before the start path, the way `--check` is dispatched.
-- Update the docstring usage line (line 3) to list `--status` and state that it prints the reply as JSON.
+- Update the docstring usage line (the option list is at line 4, the usage sentence at 3) to list `--status` and state that it prints the reply as JSON. The exit-code block at lines 6 and 16 documents 0/3/4; `--status` does not add a new code, so the docstring's code list stays as it is.
 ### Method
 - Read-only: no socket is created, no store is opened, no file is written.
 ### Details
@@ -59,9 +59,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the argument, the printer and the docstring line | Pending | — | — | |
-| 2 | Add the cases to the companion test per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the argument, the printer and the docstring line | Completed | 20261207-233353 | 20261207-233353 | --status added to parse_args as store_true, run_status added as the printing path (probe once, json.dumps of the reply, EXIT_NOT_READY when nothing answers), dispatched in main after --check, usage line lists --status and the sentence states it prints the reply as JSON. Exit-code block unchanged. Citations corrected by Step 3b (parse_args at 48, _probe at 71). |
+| 2 | Add the cases to the companion test per Validation plan | Completed | 20261207-233353 | 20261207-233353 | tests/audit_store/test_writer_main.py, class TestStatus: prints the reply as JSON through the stand-in listener (state and readings), prints nothing and returns the not-ready code when nobody answers, and keeps the existing --check cases unchanged; 26 passed, 3 new. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-233353 | 20261207-233353 | ruff format and check pass; mypy clean on this file; file is 6946 B, under the 32768 B gate. lint-imports runs once at the end of the batch. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

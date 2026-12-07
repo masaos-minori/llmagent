@@ -118,9 +118,13 @@ def audit_client() -> AuditClient | None:
 
 
 def audit_client_available() -> bool:
-    """Whether a side-effecting call can append: a bound client that can be reached."""
+    """Whether a new side-effecting call can append: a bound client that accepts new work.
+
+    The decision is the client's, so the gate reports the capacity state as the client decided
+    it (REQ-004); an unbound process still reports false (INV-04).
+    """
     client = _audit_client
-    return client is not None and client.is_available()
+    return client is not None and client.accepts_new_operations()
 
 
 # --- Durable dedup store -------------------------------------------

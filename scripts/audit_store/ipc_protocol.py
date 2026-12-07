@@ -39,6 +39,7 @@ ERR_FRAME_TOO_LARGE = "frame_too_large"
 ERR_INVALID_EVENT = "invalid_event"
 ERR_STORE_REFUSED = "store_refused"
 ERR_BAD_REQUEST = "bad_request"
+ERR_CAPACITY_CRITICAL = "capacity_critical"
 REPLY_ERRORS = frozenset(
     {
         ERR_QUEUE_FULL,
@@ -47,6 +48,7 @@ REPLY_ERRORS = frozenset(
         ERR_INVALID_EVENT,
         ERR_STORE_REFUSED,
         ERR_BAD_REQUEST,
+        ERR_CAPACITY_CRITICAL,
     }
 )
 

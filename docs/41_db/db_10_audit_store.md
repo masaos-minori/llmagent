@@ -173,6 +173,40 @@ The store is an authoritative record, so a lost file is not rebuilt from any sou
 creates an empty generation only when the operator runs the runbook, and the audit evidence in the
 archived file is retained as the archived copy, not as recoverable rows.
 
+### Capacity policy
+
+The Writer samples the store on its own interval and classifies each reading into `healthy`,
+`degraded`, or `critical` (`scripts/audit_store/capacity.py`). The classification is the single
+decision for this store: the reply, the client, and the call boundary report what it decided, and no
+other module re-decides it.
+
+- What is sampled: the store file size, the `-wal` sidecar size, and free disk at the store
+  directory decide the state, and the worst contributing measure wins. The queue depth, the last
+  commit time, the latency percentiles, and the timeout and busy counters are reported but decide no
+  state. A measure the sample cannot take is never healthy, so an unreadable measure classifies as
+  critical.
+- Thresholds: each measure carries a warning and critical pair read from the Writer configuration
+  (`store_size_warning_mb`, `store_size_critical_mb`, `wal_size_warning_mb`,
+  `wal_size_critical_mb`, `free_disk_warning_percent`, `free_disk_critical_percent`), validated so
+  each pair agrees with that measure's severity direction, and the interval is
+  `sampling_interval_seconds`. The values themselves are recorded in the inventory row of
+  [db_08](db_08_active_databases.md) and are not restated here.
+- Vocabulary: the state names and the unit of a size reading are the Writer's own and diverge from
+  the canonical vocabulary `scripts/shared/capacity_metrics.py` owns. The divergence is an open owner
+  decision recorded in Plan `auditops002`, so until the owner decides, the monitoring vocabulary in
+  [agent_10_05](../23_agent/agent_10_05_operations-and-observability-monitoring.md) does not name this
+  store's states.
+- Fail-closed rule: at critical a new intent record is refused with the typed capacity code, while the
+  completion record of an operation that already ran is still appended, so the audit trail stays
+  complete for work that happened. A saturated queue keeps its own code, so a full queue and a
+  critical store stay distinguishable. The rule is a state reported to the caller, not an action: no
+  alert, escalation, or operator step is defined here, which keeps this section consistent with the
+  monitoring document that only reports.
+
+The state reaches the consumer through the `status` reply, which carries the state and the readings
+with no path or identity in them, and through the client's decision on new operations that the call
+boundary reads before a side-effecting handler runs.
+
 ### Operator resolution runbook
 
 The runbook step is the same shape the dedup store's runbook has, in the vocabulary above: record the
@@ -291,3 +325,4 @@ invariant-matrix row for that evidence is added when the test exists.
 - legal hold
 - maintenance socket
 - operator runbook
+- capacity policy

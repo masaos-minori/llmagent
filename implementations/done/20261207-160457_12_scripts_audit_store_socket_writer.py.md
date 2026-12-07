@@ -9,9 +9,9 @@
 ## Assumptions
 - The reply keys `capacity_state` and `readings` are added by the server row (row 5); this row reads `capacity_state` only, so a reply from a Writer that predates that change reports no state.
 - The state strings are the ones the capacity module defines (`STATE_CRITICAL` and its peers), so the comparison here uses that module's constants and not a literal.
-- The cache window stays one second (`STATUS_CACHE_SECONDS`, line 24); the state is not cached longer than the availability answer, so both parts of the entry expire together.
+- The cache window stays one second (`STATUS_CACHE_SECONDS`); the state is not cached longer than the availability answer, so both parts of the entry expire together. Verification 2026-12-07: the constant is at `scripts/audit_store/socket_writer.py:28`, not 24, in commit 485816540.
 - A reply with no state is not critical, so `accepts_new_operations` (new) is true for it. This follows the Plan's rule literally; the Writer always reports a state after its first sample, so this case is the window before the server row lands.
-- `tests/conftest.py` is not a target row of this Plan, but the shared stand-in writer it defines must answer the two new protocol methods; recorded as a blocker.
+- `tests/conftest.py` is not a target row of this Plan, but the shared stand-in writer it defines must answer the two new protocol methods; recorded as a blocker. Verification 2026-12-07: the owner resolved this by adding `tests/conftest.py` as fallout target row 24, whose change lands with row 13.
 
 ## Design decisions
 - The cache entry holds the availability bool and the state together, so one `status` exchange answers both reads; `is_available` still returns only the bool, which keeps the cached-window case of the companion test unchanged.
@@ -26,8 +26,8 @@
 ### Target file
 `scripts/audit_store/socket_writer.py`
 ### Procedure
-- Extend the cached entry (field `_available`, line 51) to carry the state read from the reply, and keep one entry per window.
-- Add `capacity_state` (new): the cached state, or `None` when the cached reply carried none or the Writer is unreachable.
+- Extend the cached entry (field `_available`, line 57 in commit 485816540, was 51) to carry the state read from the reply, and keep one entry per window.
+- Add `capacity_state` (new): the cached state, or `None` when the cached reply carried none or the Writer is unreachable. Verification 2026-12-07: the Plan's Design section states an empty string here, which contradicts this procedure; the owner decided on 2026-12-07 to keep `None`, the reading this design decision requires to tell "no state" from a healthy state.
 - Add `accepts_new_operations` (new): the cached availability and the state is not `STATE_CRITICAL`; false for an unreachable Writer.
 - Read the state in the same `status` exchange that `is_available` (line 119) already performs, so no second request path is introduced.
 ### Method
@@ -67,14 +67,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the cached state and the two client-side reads | Pending | — | — | |
-| 2 | Add the cases to the companion test per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the cached state and the two client-side reads | Completed | 20261207-235519 | 20261207-235519 | Cache entry extended to (timestamp, available, state) as self._available; the exchange moved into _status_entry so both reads share one refresh; is_available delegates to it, capacity_state returns entry[2], accepts_new_operations is available and state != capacity.STATE_CRITICAL. Citations corrected by Step 3b (STATUS_CACHE_SECONDS at 28, entry initialized at 57). |
+| 2 | Add the cases to the companion test per Validation plan | Completed | 20261207-235519 | 20261207-235519 | tests/audit_store/test_socket_writer.py, class TestCapacityState: 5 cases (state from the status reply, no state read as None not healthy, state cached with the availability answer with one request inside the window, false at critical while append still runs, false for an unreachable writer). 29 passed, 5 new. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-235519 | 20261207-235519 | ruff format and check pass; mypy clean on this file; 7355 B, under the 32768 B gate. lint-imports runs once at the end of the batch. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | `tests/conftest.py` is not a target row of this Plan, but its shared stand-in writer must answer the two new protocol methods, so the plan-coverage gate cannot be satisfied without a target row or an approved exception | No | — |
+| 1 | `tests/conftest.py` is not a target row of this Plan, but its shared stand-in writer must answer the two new protocol methods, so the plan-coverage gate cannot be satisfied without a target row or an approved exception | Yes | 2026-12-07 | (owner decision: `tests/conftest.py` added as fallout target row 24)
 | 1 | The state names come from the frozen Plan's own vocabulary, pending the owner decision recorded in the Plan's Blocker Log | No | — |
 
 ### Work Items Created

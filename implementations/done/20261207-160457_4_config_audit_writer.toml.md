@@ -9,7 +9,7 @@
 ## Assumptions
 - The approved values are free space 20 and 5 percent, store size 1024 and 4096 MB, WAL size 64 and 256 MB, and a 10 second interval, recorded as owner decisions of 2026-12-07 in the Plan.
 - The key names match the loader row (`scripts/audit_store/writer_config.py`) and are pending the same owner decision recorded in the Plan's Blocker Log.
-- The file is written after the retention Plan's procedure for this file (`implementations/20261207-151253_16_config_audit_writer.toml.md`) lands, so the new keys are appended after its four.
+- The file is written after the retention Plan's procedure for this file (`implementations/done/20261207-151253_16_config_audit_writer.toml.md`), which landed and is committed in commit 485816540, so the new keys are appended after its four. Verification 2026-12-07: the shipped file now has nine keys, each with one comment line; the seven new blocks make sixteen.
 
 ## Design decisions
 - One comment line per new key, matching the file's existing style, so no comment block reaches the 5-comment-line threshold of `tools/check_config_comment_length.py`.
@@ -56,9 +56,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the seven key blocks to the shipped configuration | Pending | — | — | |
-| 2 | Run the configuration comment-length check and the targeted test | Pending | — | — | |
-| 3 | Run the validation gates for the changed path | Pending | — | — | |
+| 1 | Add the seven key blocks to the shipped configuration | Completed | 20261207-232149 | 20261207-232149 | Seven key blocks appended after the four retention keys, each with one comment line, in the stated order. No socket key, header unchanged. |
+| 2 | Run the configuration comment-length check and the targeted test | Completed | 20261207-232149 | 20261207-232149 | check_config_comment_length: 0 errors, 0 warnings. Targeted test (row 9 landed with this row): the shipped-file case sees the seven values, 46 passed. |
+| 3 | Run the validation gates for the changed path | Completed | 20261207-232149 | 20261207-232149 | run_validation_gates: every gate passes for this path; detect_stale_references reports new_target_exists only for procedure 1, whose declared new file now exists after implementation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

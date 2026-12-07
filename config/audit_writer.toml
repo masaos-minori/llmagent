@@ -27,3 +27,24 @@ startup_verify_events = 100
 
 # uids allowed to run maintenance. Empty: the Writer's own uid only.
 maintenance_allowed_uids = []
+
+# Sampling interval, in seconds.
+sampling_interval_seconds = 10
+
+# Free disk warning level, as a percentage of the filesystem holding the store.
+free_disk_warning_percent = 20
+
+# Free disk critical level, as a percentage of the filesystem holding the store.
+free_disk_critical_percent = 5
+
+# Store size warning level, in MB.
+store_size_warning_mb = 1024
+
+# Store size critical level, in MB.
+store_size_critical_mb = 4096
+
+# WAL sidecar warning level, in MB.
+wal_size_warning_mb = 64
+
+# WAL sidecar critical level, in MB.
+wal_size_critical_mb = 256

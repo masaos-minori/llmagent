@@ -9,6 +9,7 @@
 ## Assumptions
 - The state names are the Plan's as frozen. The canonical vocabulary owned by `scripts/shared/capacity_metrics.py` is `ok`, `warning` and `critical`, its canonical unit for size metrics is MB with the unit in the key name, and it excludes the filesystem percentage as a metric; this module does not reuse it until the owner decides, recorded as an unresolved blocker in the Plan.
 - Sizes are bytes of the store file and of its `-wal` sidecar; the free-space thresholds are a percentage of the filesystem that holds the data directory (the Plan's assumption).
+- Verification 2026-12-07: `Thresholds` receives the configuration values, which are MB (`store_size_warning_mb` and its peers in row 3), while `os.stat` yields bytes. `classify` compares in MB, so `sample` normalizes each size reading to MB before classification; this is also the canonical unit `scripts/shared/capacity_metrics.py` uses for size metrics, so the unit contract holds even while the state names do not reuse that vocabulary.
 - Latency and timeout counts are reported and decide no state, so `classify` takes them as part of the reading but never uses them.
 - The module imports only the standard library and `scripts/shared/`, per the layer contract enforced by `tests/audit_store/test_package_contract.py`.
 - A reading that cannot be taken classifies as `critical`, never `healthy` (the Plan's assumption), so `classify` needs an explicit unreadable case rather than a zero value.
@@ -30,7 +31,7 @@
 - Define `Thresholds` (new) with the approved pairs: free space 20 and 5 percent, store size 1 GiB and 4 GiB, WAL size 64 MiB and 256 MiB, passed in from the configuration row, not read here.
 - Define the state constants `STATE_HEALTHY` (new), `STATE_DEGRADED` (new) and `STATE_CRITICAL` (new) as the three strings the Plan names.
 - Define `classify` (new): for each measure compare the reading with its pair, take the worst level, and return the state with the reason strings naming the measure and the value that decided it; a `None` measure for a size or free-space reading contributes the critical reason.
-- Define `sample` (new): `os.stat` on the store file and its `-wal` sidecar, `shutil.disk_usage` on the data directory, and the caller-supplied queue depth, last commit time and window; returns a `Reading` (new).
+- Define `sample` (new): `os.stat` on the store file and its `-wal` sidecar, `shutil.disk_usage` on the data directory, and the caller-supplied queue depth, last commit time and window; returns a `Reading` (new) whose size fields are MB, converted from the byte readings as stated in Assumptions.
 - Define `Window` (new): appends one latency, keeps at most 256, counts timeouts and busy replies, and returns the percentiles for p50, p95 and p99.
 ### Method
 - Standard library only; `typing` annotations throughout, matching the style of `scripts/audit_store/writer_config.py`.
@@ -69,9 +70,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the reading, thresholds, classification, sampling helper and window | Pending | — | — | |
-| 2 | Add `tests/audit_store/test_capacity.py` per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Create the reading, thresholds, classification, sampling helper and window | Completed | 20261207-231837 | 20261207-231837 | Reading, Thresholds, Decision, the three state constants, classify, sample and Window implemented in scripts/audit_store/capacity.py. The Step 3b unit correction is applied: sample converts the byte sizes to MB before classify, so the classification compares the reading with the MB thresholds and keeps the canonical size unit. |
+| 2 | Add `tests/audit_store/test_capacity.py` per Validation plan | Completed | 20261207-231837 | 20261207-231837 | tests/audit_store/test_capacity.py: 25 cases, one per measure at each boundary and just inside it, worst measure winning, ties naming every measure, the unreadable reading, the empty window and the 257th entry, and the latency and counters changing no state. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-231837 | 20261207-231837 | ruff format and check pass; mypy clean on the new module; bandit on this file reports no finding. lint-imports runs once at the end of the batch. pytest targeted: 30 passed with the unchanged package-contract test. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

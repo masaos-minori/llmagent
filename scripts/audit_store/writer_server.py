@@ -33,12 +33,13 @@ import queue
 import socket
 import struct
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from concurrent.futures import Future
 from typing import Any
 
-from audit_store import integrity, retention
+from audit_store import capacity, integrity, retention
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_protocol as mp
 from audit_store.events import AuditEvent, validate_event
@@ -95,10 +96,35 @@ def ensure_store_not_lost(store_path: str) -> None:
         )
 
 
+# Intent records are the ones that name an operation before it runs, so they are the
+# records a critical store refuses; every other append is a completion record and is
+# still written (REQ-003, AC-3).
+INTENT_EVENT_TYPES: frozenset[str] = frozenset({"tool_exec", "mcp_tool_exec"})
+INTENT_OUTCOME = "allowed"
+
+
+def is_intent(event: AuditEvent) -> bool:
+    """Whether one event records the start of an operation rather than its completion."""
+    return event.event_type in INTENT_EVENT_TYPES and event.outcome == INTENT_OUTCOME
+
+
+def thresholds_from_config(config: WriterConfig) -> capacity.Thresholds:
+    """Build the classification thresholds from the validated configuration (REQ-002)."""
+    return capacity.Thresholds(
+        store_size_warning_mb=float(config.store_size_warning_mb),
+        store_size_critical_mb=float(config.store_size_critical_mb),
+        wal_size_warning_mb=float(config.wal_size_warning_mb),
+        wal_size_critical_mb=float(config.wal_size_critical_mb),
+        free_disk_warning_percent=config.free_disk_warning_percent,
+        free_disk_critical_percent=config.free_disk_critical_percent,
+    )
+
+
 @dataclasses.dataclass
 class _Request:
     event: AuditEvent
     future: Future[str]
+    enqueued_at: float = dataclasses.field(default_factory=time.monotonic)
 
 
 @dataclasses.dataclass
@@ -112,6 +138,7 @@ class _MaintenanceJob:
     request: mp.MaintenanceRequest
     job_id: str
     future: Future[dict[str, Any]]
+    enqueued_at: float = dataclasses.field(default_factory=time.monotonic)
 
 
 class AuditWriterServer:
@@ -123,6 +150,8 @@ class AuditWriterServer:
         socket_path: str,
         *,
         maintenance_socket_path: str | None = None,
+        thresholds: capacity.Thresholds | None = None,
+        window: capacity.Window | None = None,
         peer_reader: PeerReader = peer_uid,
         store_factory: StoreFactory = AuditStore,
         maintenance_factory: MaintenanceFactory = MaintenanceStore,
@@ -143,6 +172,12 @@ class AuditWriterServer:
         self._maintenance_factory = maintenance_factory
         self._allowed = effective_allowed_uids(config)
         self._maintenance_allowed = effective_uids(config.maintenance_allowed_uids)
+        self._thresholds = thresholds or thresholds_from_config(config)
+        self._window = window or capacity.Window()
+        self._state: str | None = None
+        self._reading: capacity.Reading | None = None
+        self._sampler: asyncio.Task[None] | None = None
+        self._last_commit_time: float | None = None
         self._queue: queue.Queue[_Request | _MaintenanceJob | None] = queue.Queue(
             maxsize=config.queue_bound
         )
@@ -193,10 +228,40 @@ class AuditWriterServer:
                         item.future.set_result(store.append(item.event))
                 except Exception as exc:  # noqa: BLE001 — returned to the requester
                     item.future.set_exception(exc)
+                else:
+                    self._record_commit(item.enqueued_at)
         finally:
             self._store_open = False
             maintenance.close()
             store.close()
+
+    # -- capacity -------------------------------------------------------------
+
+    def _record_commit(self, enqueued_at: float) -> None:
+        """Record the latency the client waited on and the time of the commit (REQ-001)."""
+        self._window.add((time.monotonic() - enqueued_at) * 1000.0)
+        self._last_commit_time = time.time()
+
+    def _sample(self) -> capacity.Reading:
+        """Take one reading and publish the state it classifies to.
+
+        Runs on an executor thread because `stat` and `disk_usage` can block the loop.
+        """
+        reading = capacity.sample(
+            self._config.store_path,
+            queue_depth=self._queue.qsize(),
+            last_commit_time=self._last_commit_time,
+            window=self._window,
+        )
+        self._reading = reading
+        self._state = capacity.classify(reading, self._thresholds).state
+        return reading
+
+    async def _sampling_task(self) -> None:
+        """Sample at the configured interval until the stop path cancels it (REQ-001)."""
+        while True:
+            await asyncio.sleep(self._config.sampling_interval_seconds)
+            await asyncio.to_thread(self._sample)
 
     # -- lifecycle ------------------------------------------------------------
 
@@ -214,6 +279,10 @@ class AuditWriterServer:
         await loop.run_in_executor(None, self._ready.wait)
         if self._store_error is not None:
             raise self._store_error
+        # The first reading is taken before the socket accepts, so the first `status`
+        # reply is never empty (AC-1).
+        await asyncio.to_thread(self._sample)
+        self._sampler = asyncio.create_task(self._sampling_task())
         self._server = await asyncio.start_unix_server(
             self._handle_connection, path=self._socket_path
         )
@@ -232,6 +301,11 @@ class AuditWriterServer:
         `wait_closed` waiting forever).
         """
         loop = asyncio.get_running_loop()
+        if self._sampler is not None:
+            self._sampler.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._sampler
+            self._sampler = None
         servers = [self._server, self._maintenance_server]
         self._server = None
         self._maintenance_server = None
@@ -258,6 +332,10 @@ class AuditWriterServer:
             store_open=self._store_open,
             queue_depth=self._queue.qsize(),
             protocol_version=proto.PROTOCOL_VERSION,
+            capacity_state=self._state,
+            readings=dataclasses.asdict(self._reading)
+            if self._reading is not None
+            else {},
         )
 
     # -- connections ----------------------------------------------------------
@@ -360,17 +438,30 @@ class AuditWriterServer:
         except ValueError:
             return proto.error_reply(proto.ERR_INVALID_EVENT)
         event = dataclasses.replace(event, actor_id_hash=actor_hash(identity))
+        # A saturated queue keeps its own reply, so the full check comes first: REQ-003 says
+        # a full queue answers `queue_full` even while the store is critical.
+        if self._queue.full():
+            self._window.count_busy()
+            return proto.error_reply(proto.ERR_QUEUE_FULL)
+        if is_intent(event) and self._state == capacity.STATE_CRITICAL:
+            # The completion record of an operation that already ran is never refused, so
+            # only an intent record is refused here (REQ-003, AC-3).
+            return proto.error_reply(proto.ERR_CAPACITY_CRITICAL)
         request = _Request(event=event, future=Future())
         try:
             self._queue.put_nowait(request)
         except queue.Full:
+            self._window.count_busy()
             return proto.error_reply(proto.ERR_QUEUE_FULL)
         try:
             record_hash = await asyncio.wait_for(
                 asyncio.wrap_future(request.future),
                 timeout=self._config.request_timeout_seconds,
             )
-        except Exception:  # noqa: BLE001 — a timeout or store failure is a typed refusal
+        except TimeoutError:
+            self._window.count_timeout()
+            return proto.error_reply(proto.ERR_STORE_REFUSED)
+        except Exception:  # noqa: BLE001 — a store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return proto.ok_reply(record_hash=record_hash)
 

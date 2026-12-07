@@ -129,6 +129,13 @@ class TestReplies:
         with pytest.raises(mod.ProtocolError):
             mod.error_reply("nope")
 
+    def test_capacity_refusal_builds_an_error_reply(self) -> None:
+        # A capacity refusal must be distinguishable from `queue_full` (REQ-003, AC-3).
+        assert mod.error_reply(mod.ERR_CAPACITY_CRITICAL) == {
+            "ok": False,
+            "error": "capacity_critical",
+        }
+
     def test_reply_set_is_exactly_the_typed_codes(self) -> None:
         assert mod.REPLY_ERRORS == {
             "queue_full",
@@ -137,6 +144,7 @@ class TestReplies:
             "invalid_event",
             "store_refused",
             "bad_request",
+            "capacity_critical",
         }
 
     def test_request_kinds_are_append_only(self) -> None:

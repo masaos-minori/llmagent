@@ -37,6 +37,13 @@ class TestShippedFile:
         assert config.batch_rows == 1000
         assert config.startup_verify_events == 100
         assert config.maintenance_allowed_uids == ()
+        assert config.sampling_interval_seconds == 10.0
+        assert config.free_disk_warning_percent == 20.0
+        assert config.free_disk_critical_percent == 5.0
+        assert config.store_size_warning_mb == 1024
+        assert config.store_size_critical_mb == 4096
+        assert config.wal_size_warning_mb == 64
+        assert config.wal_size_critical_mb == 256
 
     def test_shipped_file_has_no_socket_key(self) -> None:
         keys = tomllib.loads(SHIPPED.read_text(encoding="utf-8"))
@@ -53,6 +60,20 @@ class TestValidation:
         assert defaults.startup_verify_events == mod.DEFAULT_STARTUP_VERIFY_EVENTS
         # No constant exists for the maintenance list default, so the dataclass field is the rule.
         assert defaults.maintenance_allowed_uids == ()
+        assert (
+            defaults.sampling_interval_seconds == mod.DEFAULT_SAMPLING_INTERVAL_SECONDS
+        )
+        assert (
+            defaults.free_disk_warning_percent == mod.DEFAULT_FREE_DISK_WARNING_PERCENT
+        )
+        assert (
+            defaults.free_disk_critical_percent
+            == mod.DEFAULT_FREE_DISK_CRITICAL_PERCENT
+        )
+        assert defaults.store_size_warning_mb == mod.DEFAULT_STORE_SIZE_WARNING_MB
+        assert defaults.store_size_critical_mb == mod.DEFAULT_STORE_SIZE_CRITICAL_MB
+        assert defaults.wal_size_warning_mb == mod.DEFAULT_WAL_SIZE_WARNING_MB
+        assert defaults.wal_size_critical_mb == mod.DEFAULT_WAL_SIZE_CRITICAL_MB
 
     @pytest.mark.parametrize(
         "text",
@@ -75,11 +96,45 @@ class TestValidation:
             "maintenance_allowed_uids = 1000",
             "maintenance_allowed_uids = [-1]",
             "this is not toml",
+            "sampling_interval_seconds = 0",
+            "free_disk_warning_percent = 0",
+            "free_disk_critical_percent = 100",
+            "free_disk_warning_percent = 120",
+            "free_disk_warning_percent = -5",
+            "store_size_warning_mb = 1.5",
+            'store_size_critical_mb = "4096"',
+            "wal_size_warning_mb = 0",
+            "wal_size_critical_mb = true",
+            "store_size_warning_mb = 4096\nstore_size_critical_mb = 1024",
+            "wal_size_warning_mb = 256\nwal_size_critical_mb = 64",
+            "free_disk_warning_percent = 5\nfree_disk_critical_percent = 20",
         ],
     )
     def test_invalid_values_are_refused(self, tmp_path: Path, text: str) -> None:
         with pytest.raises(mod.WriterConfigError):
             mod.load_writer_config(_write(tmp_path, text))
+
+    @pytest.mark.parametrize(
+        ("text", "pair"),
+        [
+            (
+                "store_size_warning_mb = 4096\nstore_size_critical_mb = 1024",
+                "store_size",
+            ),
+            ("wal_size_warning_mb = 256\nwal_size_critical_mb = 64", "wal_size"),
+            (
+                "free_disk_warning_percent = 5\nfree_disk_critical_percent = 20",
+                "free_disk",
+            ),
+        ],
+    )
+    def test_swapped_pair_is_refused_and_names_the_pair(
+        self, tmp_path: Path, text: str, pair: str
+    ) -> None:
+        # The refusal names the pair, not one value, because the contradiction is between them.
+        with pytest.raises(mod.WriterConfigError) as info:
+            mod.load_writer_config(_write(tmp_path, text))
+        assert f"{pair} pair" in str(info.value)
 
     def test_missing_file_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(mod.WriterConfigError):

@@ -237,17 +237,30 @@ owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
   path cannot be reached: its record is best-effort, counted, and reported, never a denial. The
   health wording for that state is the server `degraded` with the side-effecting capabilities
   `unavailable`. `audit_availability` is the contract field that names the append path's state
-  (`scripts/mcp_servers/health_response.py`, `audit_availability_state()`): `ok` when the client
-  bound at the call boundary can be reached, `unavailable` when it cannot, and `unavailable` is the
-  fail-closed default for a body that carries no field. `degraded` is the state for a counted
-  best-effort failure that leaves the path serviceable. `scripts/agent/services/mcp_tool_discovery.py`
+  (`scripts/mcp_servers/health_response.py`, `audit_availability_state()`): `ok` when the client bound at
+  the call boundary can be reached and the store it reports is `healthy`; `degraded` when that store is
+  at warning and the path stays serviceable; `unavailable` when the client cannot be reached, when the
+  store reports `critical`, or for a body that carries no field, which is the fail-closed default.
+  `degraded` is also the state for a counted best-effort failure that leaves the path serviceable. The
+  state is the capacity decision the Writer's own classification made, reported through the client, not
+  a second decision taken here. `degraded` carries no reason code, consistent with the code table above,
+  and the audit field never carries one: `capacity_critical` belongs to a capability that reports
+  capacity through the producer-side mapping above, while the audit field reports only a state, so its
+  `critical` case reads `unavailable` rather than the `degraded` that mapping gives. The field states a
+  state, not an action: no alert, escalation, or operator step is attached to it, which keeps this
+  section consistent with the monitoring document that only reports. A saturated queue keeps its own
+  code, so queue saturation and a critical store stay distinguishable. The state is a gate on new
+  side-effecting calls: `scripts/mcp_servers/dispatch.py` (`audit_client_available()`) reads the
+  client's decision on new operations, so a critical store refuses a new side-effecting call, while a
+  read-only call still runs because its record is best-effort. `scripts/agent/services/mcp_tool_discovery.py`
   (`_audit_unavailable_servers()`) reads the field from the parsed report, so an emitting server
   that cannot prove audit availability never has its tools reported ready.
 - Needs confirmation: the `audit.sqlite` store is approved (ADR-018) and consumers append through
-  the client, but the Audit Writer process is not implemented and its query interface is undecided,
+  the client, the Audit Writer process is implemented (`scripts/audit_store/writer_main.py`) and no read interface exists for it, so its query interface is undecided,
   so this document states no SQLite query interface for audit data and delegates by reference only.
   Tracked as `NC-004` in
-  [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md).
+  [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md). The health mapping
+  above is current behavior and is not part of what that entry leaves open.
 
 ## Serialization And Statistics
 

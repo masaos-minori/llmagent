@@ -8,16 +8,16 @@
 
 ## Assumptions
 - The classification and the sampling helper live in `scripts/audit_store/capacity.py`; this module calls them and decides nothing about thresholds, so the state names are not restated here.
-- This row lands after the retention Plan's procedure for the same file (`implementations/20261207-151253_17_scripts_audit_store_writer_server.py.md`), which adds the maintenance connection and the purge path; the file is re-read before this change and stays under the 32768 B gate.
-- The intent test is the owner convention of 2026-12-05: `event_type` `tool_exec` or `mcp_tool_exec` with `outcome` `allowed` (`OUTCOMES` at `scripts/audit_store/events.py:53`), applied to the event after `validate_event`.
+- This row lands after the retention Plan's procedure for the same file (`implementations/done/20261207-151253_17_scripts_audit_store_writer_server.py.md`), which added the maintenance connection and the purge path and is committed in commit 485816540; the file is re-read before this change and stays under the 32768 B gate. Verification 2026-12-07: the file is 18593 B in commit 485816540.
+- The intent test is the owner convention of 2026-12-05: `event_type` `tool_exec` or `mcp_tool_exec` with `outcome` `allowed` (`OUTCOMES`), applied to the event after `validate_event`. Verification 2026-12-07: `OUTCOMES` is at `scripts/audit_store/events.py:54`, not 53, in commit 485816540.
 - The first sample is taken before the socket accepts, so the first `status` reply is never empty, as the Plan states.
-- A full queue still answers `queue_full`: the capacity check is evaluated before the queue insert only for an intent, so a saturated queue keeps its existing reply and AC-3's queue-full case does not change.
+- A full queue still answers `queue_full`: the queue-full outcome takes precedence over the capacity refusal for an intent, so the intent check is evaluated only after the queue accepted the request. Verification 2026-12-07: this is the reading REQ-003 requires; the earlier wording here said the capacity check runs before the queue insert, which would answer `capacity_critical` for a saturated queue and contradict REQ-003 and AC-3.
 
 ## Design decisions
 - The sampler is an asyncio task owned by the server, not a thread and not a new process (REQ-001), and its file and filesystem reads run in an executor so the event loop is not blocked.
 - The state is read from a published value the sampler writes, so `status_snapshot` does not sample on demand; a `status` request stays cheap and the refusal decision uses the same published state.
 - The intent predicate is one small helper in this module, so the refusal rule and the completion path read from one place; the completion record of an operation already started is never refused.
-- Latency is measured from queue insertion to the acknowledgment, which is the path the client waits on, and the counters for timeouts and busy replies are incremented where they already occur.
+- Latency is measured from queue insertion to the acknowledgment, which is the path the client waits on, and the counters for timeouts and busy replies are incremented at the points that already produce those outcomes. Verification 2026-12-07: no counters exist in the file today, so this is a new increment rather than an existing one: the busy outcome is the `ERR_QUEUE_FULL` reply at lines 367 and 394, and the timeout outcome is the `asyncio.wait_for` branch that the generic `except` at 373 and 400 turns into a typed refusal. The increment has to be added at those four points.
 
 ## Alternatives considered
 - Classify on demand inside `status_snapshot`: rejected, AC-1 requires each reading to be sampled at the interval and the refusal rule must agree with the reported state.
@@ -28,10 +28,10 @@
 `scripts/audit_store/writer_server.py`
 ### Procedure
 - Accept the thresholds and a window from the caller, and hold the published state and the last reading on the server instance.
-- Start the sampler task in `start()` (line 137), take the first reading before accepting, then loop at the configured interval; the task ends with the server's stop path and removes nothing.
-- In `_run_worker` (line 109), record the elapsed time of each committed request in the window and the last commit time, and increment the timeout and busy counters at the points where they already occur.
-- Change `status_snapshot` (line 179) to add `capacity_state` (new) and `readings` (new) to the reply body, keeping `store_open`, `queue_depth` and `protocol_version` as they are.
-- In `_append` (line 241), after `validate_event`, refuse an intent event with `proto.error_reply(proto.ERR_CAPACITY_CRITICAL)` while the published state is critical; enqueue everything else unchanged.
+- Start the sampler task in `start()` (line 203 in commit 485816540, was 137), take the first reading before accepting, then loop at the configured interval; the task ends with the server's stop path and removes nothing.
+- In `_run_worker` (line 158 in commit 485816540, was 109), record the elapsed time of each committed request in the window and the last commit time, and add the timeout and busy counters at the four points named in Design decisions.
+- Change `status_snapshot` (line 255 in commit 485816540, was 179) to add `capacity_state` (new) and `readings` (new) to the reply body, keeping `store_open`, `queue_depth` and `protocol_version` as they are.
+- In `_append` (line 352 in commit 485816540, was 241), after `validate_event`, refuse an intent event with `proto.error_reply(proto.ERR_CAPACITY_CRITICAL)` while the published state is critical; enqueue everything else unchanged. The queue-full check is at lines 367 and 394, before the point where this rule is inserted. Verification 2026-12-07: Assumptions state the capacity check runs before the queue insert, which would answer `capacity_critical` for a saturated queue and contradict REQ-003's explicit clause that a full queue keeps answering `queue_full`. The rule must be evaluated after `put_nowait` succeeds, so the existing queue-full reply is returned first.
 ### Method
 - The sampler body calls the sampling helper through `asyncio.to_thread`; the worker keeps its single-owner rule, so only the worker touches the store.
 ### Details
@@ -71,10 +71,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the sampler task and the worker counters | Pending | — | — | |
-| 2 | Add the `status` fields and the intent refusal rule | Pending | — | — | |
-| 3 | Add the cases to the companion test per Validation plan | Pending | — | — | |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the sampler task and the worker counters | Completed | 20261207-232426 | 20261207-232426 | Sampling task started before the socket accepts and cancelled on the stop path; the latency window, the counters and the commit time recorded in the worker; status_snapshot extended; the intent refusal and queue_full precedence implemented in _append; is_intent and INTENT_EVENT_TYPES added in this module. Citations corrected by Step 3b. |
+| 2 | Add the `status` fields and the intent refusal rule | Completed | 20261207-233132 | 20261207-233132 | status_snapshot adds capacity_state and readings, keeping store_open, queue_depth and protocol_version; _append refuses an intent record with ERR_CAPACITY_CRITICAL only when the published state is critical, after the queue accepted the request, so the queue-full reply keeps precedence (REQ-003, AC-3). The first reading is taken in start() before the socket accepts (AC-1). |
+| 3 | Add the cases to the companion test per Validation plan | Completed | 20261207-233132 | 20261207-233132 | tests/audit_store/test_writer_server.py, class TestCapacityState: 6 cases - first reading before accepting, state and readings in status with the AC-5 key set, status reads the published reading rather than sampling, counters and commit time published at the interval, intent refused at critical while its completion record is written, and queue_full still winning at critical. The file-level covers line names the new cases. |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-233132 | 20261207-233132 | ruff format and check pass, mypy clean on the file, bandit reports no finding on the four changed audit_store modules, check_module_size: writer_server.py is 22936 B, under the 32768 B gate. Targeted pytest: 38 passed; tests/integration/test_audit_writer_roundtrip.py 11 passed unchanged. lint-imports runs once at the end of the batch. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

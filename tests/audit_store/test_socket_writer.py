@@ -3,8 +3,9 @@ tests/audit_store/test_socket_writer.py
 Unit tests for audit_store/socket_writer.py (the client-side Writer).
 
 Covers: identity learned from `hello`, a reply timeout, a closed connection, each
-typed refusal mapped to `AuditUnavailableError`, the availability cache window, and
-the socket path resolver (REQ-005, REQ-006, AC-6).
+typed refusal mapped to `AuditUnavailableError`, the availability cache window, the
+capacity state carried by the same entry, the decision that follows from it, and the
+socket path resolver (REQ-004, REQ-005, REQ-006; AC-4, AC-6).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from audit_store import capacity
 from audit_store import ipc_protocol as proto
 from audit_store import socket_writer as mod
 from audit_store.client import AuditClient, AuditUnavailableError
@@ -234,6 +236,73 @@ class TestAvailability:
             sum(r["kind"] == proto.KIND_STATUS for r in server.requests)
             == status_count + 1
         )
+
+
+class TestCapacityState:
+    def test_state_comes_from_the_status_reply(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_STATUS:
+                return proto.ok_reply(
+                    store_open=True, capacity_state=capacity.STATE_CRITICAL
+                )
+            return _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        assert writer.capacity_state() == capacity.STATE_CRITICAL
+
+    def test_no_state_is_reported_as_none_not_as_healthy(self, stub: Any) -> None:
+        # A Writer that predates the reply change answers without the key; that is no state,
+        # not a healthy state, so the two readings stay distinguishable.
+        writer = mod.SocketWriter(stub(_normal).path, timeout=2)
+        assert writer.capacity_state() is None
+        assert writer.accepts_new_operations() is True
+
+    def test_state_is_cached_with_the_availability_answer(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_STATUS:
+                state = critical[0]
+                return proto.ok_reply(store_open=True, capacity_state=state)
+            return _normal(frame)
+
+        critical = [capacity.STATE_DEGRADED]
+        server = stub(behavior)
+        now = [100.0]
+        writer = mod.SocketWriter(
+            server.path, timeout=2, cache_seconds=1.0, clock=lambda: now[0]
+        )
+        assert writer.is_available() is True
+        assert writer.capacity_state() == capacity.STATE_DEGRADED
+        # Inside the window the cached entry answers both reads, so no second request runs.
+        critical[0] = capacity.STATE_CRITICAL
+        assert writer.capacity_state() == capacity.STATE_DEGRADED
+        assert writer.accepts_new_operations() is True
+        assert sum(frame["kind"] == proto.KIND_STATUS for frame in server.requests) == 1
+        now[0] += 5
+        assert writer.capacity_state() == capacity.STATE_CRITICAL
+        assert sum(frame["kind"] == proto.KIND_STATUS for frame in server.requests) == 2
+
+    def test_accepts_new_operations_is_false_at_critical(self, stub: Any) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_STATUS:
+                return proto.ok_reply(
+                    store_open=True, capacity_state=capacity.STATE_CRITICAL
+                )
+            return _normal(frame)
+
+        server = stub(behavior)
+        writer = mod.SocketWriter(server.path, timeout=2)
+        assert writer.is_available() is True
+        assert writer.accepts_new_operations() is False
+        # AC-4: the decision stops new work, but an append still goes through.
+        assert writer.append(_event()) == "h" * 64
+
+    def test_accepts_new_operations_is_false_for_an_unreachable_writer(
+        self, workdir: Path
+    ) -> None:
+        writer = mod.SocketWriter(str(workdir / "absent.sock"), timeout=1)
+        assert writer.is_available() is False
+        assert writer.capacity_state() is None
+        assert writer.accepts_new_operations() is False
 
 
 class TestWithAuditClient:

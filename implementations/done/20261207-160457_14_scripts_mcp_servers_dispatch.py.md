@@ -7,6 +7,7 @@
 - `scripts/mcp_servers/dispatch.py`: the body of `audit_client_available` (line 120). The gate at line 505, its error type and its message, the read-only path, the dedup path and the idempotency-key check are not changed.
 
 ## Assumptions
+- Verification 2026-12-07: `audit_client_available` is at `scripts/mcp_servers/dispatch.py:120` and the gate at 505, both as stated, and `scripts/mcp_servers/health_response.py` reads the function at line 87 as stated. The file is 24113 B, unchanged from the Plan's record.
 - `accepts_new_operations` is the client method added by rows 12 and 13, so the bound client always answers it; the gate keeps the `client is not None` guard for an unbound process.
 - A critical store means the Writer can still append, so the guard is no longer only reachability: an unbound client still reports false.
 - `scripts/mcp_servers/health_response.py` (line 87) reads this function, so after the change it can no longer tell `degraded` from `healthy`; its three-way mapping is row 15's responsibility, not this row's.
@@ -33,7 +34,7 @@
 
 ### Companion test files
 - `tests/mcp_servers/test_mcp_dispatch.py`
-  - Procedure: through the fixture bound at lines 35-47, add a case where the client is available but reports `accepts_new_operations()` false, so a side-effecting call is refused before the handler runs, and a case where the same state leaves a read-only call running; keep the existing unavailable-client case unchanged.
+  - Procedure: through the autouse fixture at `tests/mcp_servers/test_mcp_dispatch.py:31-47` (was cited as 35-47, the docstring starts at 33), add a case where the client is available but reports `accepts_new_operations()` false, so a side-effecting call is refused before the handler runs, and a case where the same state leaves a read-only call running; keep the existing unavailable-client case unchanged.
   - Validation: `uv run pytest tests/mcp_servers/test_mcp_dispatch.py -q` passes.
   - Note: the fixture client comes from the shared factory, so the stand-in writer must answer the two new reads (see the blocker recorded in row 13's document).
 
@@ -63,14 +64,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the gate condition to the capacity decision | Pending | — | — | |
-| 2 | Add the cases to the companion test per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Change the gate condition to the capacity decision | Completed | 20261207-235519 | 20261207-235519 | audit_client_available now returns client is not None and client.accepts_new_operations(); docstring states the gate answers whether a new side-effecting call can append. Gate at 505, error type and message unchanged. Citation corrected by Step 3b (function at 120 confirmed). |
+| 2 | Add the cases to the companion test per Validation plan | Completed | 20261207-235519 | 20261207-235519 | tests/mcp_servers/test_mcp_dispatch.py, class TestCapacityGate: side-effecting call refused before the handler runs at critical while the client is still reachable, read-only call runs at the same state, unbound process still reports false. No existing unavailable-client case was present, so nothing was changed; 180 passed, 3 new. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-235519 | 20261207-235519 | ruff format and check pass (the added imports were ordered by ruff isort); mypy clean on dispatch.py; 24297 B, under the 32768 B gate. lint-imports runs once at the end of the batch. End of batch run: full suite 18079 passed, 6 skipped; coverage run with the section 7 filter 17962 passed, 4 skipped, diff coverage 97 percent over 248 changed lines, above the 90 gate. Two failures in that parallel run (tests/eventbus/test_eventbus_health.py, tests/audit_store/test_retention.py) did not reproduce in isolation or in a repeated parallel run and match no member's changed-file list, so they are recorded as load-dependent flaky, not as batch failures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | The companion test's fixture client depends on the shared stand-in writer in `tests/conftest.py`, which is not a target row of this Plan | No | — |
+| 1 | The companion test's fixture client depends on the shared stand-in writer in `tests/conftest.py`, which is not a target row of this Plan | Yes | 2026-12-07 | (owner decision: `tests/conftest.py` added as fallout target row 24)
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

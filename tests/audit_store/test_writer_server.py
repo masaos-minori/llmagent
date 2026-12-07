@@ -5,10 +5,13 @@ Unit tests for audit_store/writer_server.py (the Audit Writer socket server).
 Covers: caller authentication against the allow-list with an injected peer reader,
 `queue_full` on a saturated queue, acknowledgment only after commit, the identity
 override of a client-stamped hash, refusal states of the store, typed protocol
-refusals, that only the worker thread touches the store, the maintenance socket serving
-only its own kinds, the maintenance allow-list, its error replies, the startup
-verification refusing before serving, and that the same worker owns both connections
-(REQ-002, REQ-004; AC-2, AC-4).
+refusals, that only the worker thread touches the store, the capacity state and readings
+in `status`, an intent append refused with `capacity_critical` while its completion
+record is still written, `queue_full` still winning at critical, the first reading being
+taken before the socket accepts, the maintenance socket serving only its own kinds, the
+maintenance allow-list, its error replies, the startup verification refusing before
+serving, and that the same worker owns both connections (REQ-002, REQ-003, REQ-004,
+REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5).
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from audit_store import integrity
+from audit_store import capacity, integrity
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_protocol as mp
 from audit_store import writer_server as mod
@@ -401,6 +404,223 @@ class TestFailuresAreTyped:
         finally:
             left.close()
             right.close()
+
+
+# Thresholds that classify a store file of any size as critical, so the published state is
+# deterministic without writing a large file; the free-disk pair sits far below any real
+# filesystem so only the store size decides here.
+CRITICAL_THRESHOLDS = capacity.Thresholds(
+    store_size_warning_mb=0.000001,
+    store_size_critical_mb=0.000001,
+    wal_size_warning_mb=0.000001,
+    wal_size_critical_mb=0.000001,
+    free_disk_warning_percent=0.000001,
+    free_disk_critical_percent=0.0000005,
+)
+
+# The same measures with limits no test file can reach, so a reading classifies as healthy.
+HEALTHY_THRESHOLDS = capacity.Thresholds(
+    store_size_warning_mb=1_000_000.0,
+    store_size_critical_mb=1_000_001.0,
+    wal_size_warning_mb=1_000_000.0,
+    wal_size_critical_mb=1_000_001.0,
+    free_disk_warning_percent=1.0,
+    free_disk_critical_percent=0.5,
+)
+
+_INTENT = {"event_type": "tool_exec", "outcome": "allowed"}
+_COMPLETION = {"event_type": "tool_exec", "outcome": "ok"}
+
+
+async def _published_reading(
+    instance: mod.AuditWriterServer, key: str, expected: object
+) -> dict[str, Any]:
+    """Wait for the sampler to publish a reading in which `key` reaches `expected`.
+
+    The handler and the worker only increment counters; the published reading changes at the
+    next interval, so a test that asserts a counter has to wait for the interval (AC-1).
+    """
+    snapshot = instance.status_snapshot()
+    for _ in range(100):
+        snapshot = instance.status_snapshot()
+        if snapshot["readings"][key] == expected:
+            return snapshot
+        await asyncio.sleep(0.05)
+    return snapshot
+
+
+class TestCapacityState:
+    async def test_the_first_reading_is_taken_before_the_socket_accepts(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), thresholds=HEALTHY_THRESHOLDS
+        )
+        await instance.start()
+        try:
+            # Nothing has been requested over the socket yet, so the reply is not empty.
+            snapshot = instance.status_snapshot()
+            assert snapshot["capacity_state"] == capacity.STATE_HEALTHY
+            assert snapshot["readings"]["store_size_mb"] > 0.0
+        finally:
+            await instance.stop()
+
+    async def test_status_reports_state_and_readings(self, workdir: Path) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), thresholds=HEALTHY_THRESHOLDS
+        )
+        await instance.start()
+        try:
+            reply = await _call(_socket(workdir), {"kind": proto.KIND_STATUS})
+            assert reply["capacity_state"] == capacity.STATE_HEALTHY
+            readings = reply["readings"]
+            assert readings["free_disk_percent"] > 0.0
+            assert readings["queue_depth"] == 0
+            # AC-5: the readings carry sizes and counts only, never a path or an identity.
+            assert set(readings) == {
+                "store_size_mb",
+                "wal_size_mb",
+                "free_disk_percent",
+                "queue_depth",
+                "last_commit_time",
+                "p50_ms",
+                "p95_ms",
+                "p99_ms",
+                "timeout_count",
+                "busy_count",
+            }
+            assert all(not isinstance(value, str) for value in readings.values())
+        finally:
+            await instance.stop()
+
+    async def test_status_reports_the_published_reading_not_a_new_sample(
+        self, workdir: Path
+    ) -> None:
+        window = capacity.Window()
+        instance = mod.AuditWriterServer(
+            _config(workdir, sampling_interval_seconds=0.2),
+            _socket(workdir),
+            thresholds=HEALTHY_THRESHOLDS,
+            window=window,
+        )
+        await instance.start()
+        try:
+            reply = await _call(_socket(workdir), {"kind": proto.KIND_STATUS})
+            assert reply["readings"]["p50_ms"] is None
+            # The sampler task publishes a new reading at the interval; `status` only reads it.
+            window.add(7.0)
+            snapshot = await _published_reading(instance, "p50_ms", 7.0)
+            assert snapshot["readings"]["p50_ms"] == 7.0
+        finally:
+            await instance.stop()
+
+    async def test_the_counters_and_the_commit_time_reach_the_published_reading(
+        self, workdir: Path
+    ) -> None:
+        """The handler increments a counter and the worker records the commit, so `status`
+        reports both at the next interval (AC-1)."""
+        _GatedStore.started.clear()
+        _GatedStore.gate.clear()
+        instance = mod.AuditWriterServer(
+            _config(
+                workdir, request_timeout_seconds=0.5, sampling_interval_seconds=0.2
+            ),
+            _socket(workdir),
+            store_factory=_GatedStore,
+            thresholds=HEALTHY_THRESHOLDS,
+        )
+        await instance.start()
+        try:
+            # The store is gated, so the handler times out before the commit happens.
+            refused = await _call(
+                _socket(workdir), _append_payload(_event(1, **_COMPLETION))
+            )
+            assert refused == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+            snapshot = await _published_reading(instance, "timeout_count", 1)
+            assert snapshot["readings"]["p50_ms"] is None
+            _GatedStore.gate.set()
+            reply = await _call(
+                _socket(workdir), _append_payload(_event(2, **_COMPLETION))
+            )
+            assert reply["ok"] is True
+            # The commit time and the latency of the committed request reach the reply at
+            # the next interval, both published by the sampler.
+            snapshot = instance.status_snapshot()
+            for _ in range(100):
+                snapshot = instance.status_snapshot()
+                if snapshot["readings"]["last_commit_time"] is not None:
+                    break
+                await asyncio.sleep(0.05)
+            assert snapshot["readings"]["last_commit_time"] is not None
+            assert snapshot["readings"]["p50_ms"] is not None
+        finally:
+            _GatedStore.gate.set()
+            await instance.stop()
+
+    async def test_an_intent_append_is_refused_at_critical_while_its_completion_is_written(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), thresholds=CRITICAL_THRESHOLDS
+        )
+        await instance.start()
+        try:
+            assert (
+                instance.status_snapshot()["capacity_state"] == capacity.STATE_CRITICAL
+            )
+            refused = await _call(
+                _socket(workdir), _append_payload(_event(1, **_INTENT))
+            )
+            assert refused == {"ok": False, "error": proto.ERR_CAPACITY_CRITICAL}
+            written = await _call(
+                _socket(workdir), _append_payload(_event(2, **_COMPLETION))
+            )
+            assert written["ok"] is True
+            assert [row["outcome"] for row in _rows(workdir)] == ["ok"]
+        finally:
+            await instance.stop()
+
+    async def test_a_full_queue_still_answers_queue_full_at_critical(
+        self, workdir: Path
+    ) -> None:
+        _GatedStore.started.clear()
+        _GatedStore.gate.clear()
+        instance = mod.AuditWriterServer(
+            _config(workdir, queue_bound=1),
+            _socket(workdir),
+            store_factory=_GatedStore,
+            thresholds=CRITICAL_THRESHOLDS,
+        )
+        await instance.start()
+        try:
+            assert (
+                instance.status_snapshot()["capacity_state"] == capacity.STATE_CRITICAL
+            )
+            first = asyncio.create_task(
+                _call(_socket(workdir), _append_payload(_event(1, **_COMPLETION)))
+            )
+            await asyncio.get_running_loop().run_in_executor(
+                None, _GatedStore.started.wait, 5
+            )
+            second = asyncio.create_task(
+                _call(_socket(workdir), _append_payload(_event(2, **_COMPLETION)))
+            )
+            for _ in range(100):
+                if instance.status_snapshot()["queue_depth"] == 1:
+                    break
+                await asyncio.sleep(0.02)
+            # REQ-003: a saturated queue keeps its own reply even at critical.
+            refused = await _call(
+                _socket(workdir), _append_payload(_event(3, **_INTENT))
+            )
+            assert refused == {"ok": False, "error": proto.ERR_QUEUE_FULL}
+            _GatedStore.gate.set()
+            assert (await first)["ok"] is True
+            assert (await second)["ok"] is True
+            assert len(_rows(workdir)) == 2
+        finally:
+            _GatedStore.gate.set()
+            await instance.stop()
 
 
 class _TrackingMaintenance(MaintenanceStore):
