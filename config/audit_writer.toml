@@ -15,3 +15,15 @@ request_timeout_seconds = 5
 
 # uids allowed to connect (kernel peer credentials). Empty: the Writer's own uid only.
 allowed_uids = []
+
+# Retention window, in days. Rows older than this are eligible for purge.
+retention_days = 365
+
+# Maximum rows a single purge batch deletes.
+batch_rows = 1000
+
+# Rows verified per stream at startup (bounded walk).
+startup_verify_events = 100
+
+# uids allowed to run maintenance. Empty: the Writer's own uid only.
+maintenance_allowed_uids = []

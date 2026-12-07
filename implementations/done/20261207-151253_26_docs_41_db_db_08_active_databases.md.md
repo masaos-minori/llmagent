@@ -56,8 +56,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the Lifecycle and Permissions lines | Pending | — | — | |
-| 2 | Run the db-domain docs check and the validation gates | Pending | — | — | |
+| 1 | Update the Lifecycle and Permissions lines | Completed | 2026-12-07 | 2026-12-07 | The two audit lines carry the added clauses in the inventory's line style; the Owner, Config source, Schema authority, Recovery classification, Role and Status lines are unchanged and `NC-004` stays. Verification findings: (1) "operator action, not a scheduled process" is verified: nothing in `scripts/`, `tools/` or `deploy.sh` invokes `scripts/audit_store/maintenance_cli.py`, so the added sentence names the command rather than a schedule. (2) `check_db_separation.py` reads the table inventory from `registry/manifests/db_schema_versions.yaml`, so the new table is not named in this inventory row, as the Assumptions say, and the row stays inside the fixed field set. (3) A stale claim was found outside this row's scope and not changed: the capacity section says `audit.sqlite` has no capacity policy "because no process opens it", while `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` open the store through the Writer. Reported for the owner; the scope of this row is the two lines. |
+| 2 | Run the db-domain docs check and the validation gates | Completed | 2026-12-07 | 2026-12-07 | `uv run python tools/check_docs_consistency.py --domain db` reports no issues, `check_docs_structure.py` passes on this file, `check_docs_quality.py` and `check_docs_content_policy.py` pass, `check_db_separation.py` exits 0, and `check_workitem_structure.py --file --kind implementation` reports no findings on this procedure. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

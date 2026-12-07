@@ -16,6 +16,7 @@
 - Maintenance kinds live in their own module rather than being added to `REQUEST_KINDS`, because that set is the guarantee that the runtime path is append-only by construction.
 - Every argument is a named typed field: `stream_id`, `hold_id`, `scope`. There is no field whose value could be read as SQL, so no parser is needed. The retention window and the batch size are not request fields: they come from the Writer configuration, so a request cannot widen a purge past the configured bound.
 - Replies carry counts and findings as plain fields (`deleted`, `blocked`, `batches`, `findings` with `stream_id`, `event_seq`, `reason`), which is what the operator commands and the tests need; the reply codes come from the existing closed set.
+- Amendment 2026-12-07 (owner decision, recorded in the Plan's Blocker Log and row 7): `created` and `released` are added to `REPLY_FIELDS` as count fields, because the set as written had no field that could carry the result of the two hold kinds. Every reply field is still a count or findings, so the shape of the contract does not change, only its members; the test that pins the set is updated with the amendment.
 
 ## Alternatives considered
 - One protocol module with a second kind set: rejected, the runtime test pins the closed set and the two sockets must refuse each other's kinds, so the separation has to be visible in the module boundary.
@@ -64,9 +65,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-07 | 2026-12-07 | Created the module: four kind constants, MAINTENANCE_KINDS, MAINTENANCE_ARGS, MAINTENANCE_ARGS required-argument map (_REQUIRED_ARGS), MaintenanceRequest, parse_maintenance_request, maintenance_reply. The scope grammar is checked inside parse_maintenance_request rather than as its own function, since the procedure listed no separate parser. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-07 | 2026-12-07 | Created tests/audit_store/test_maintenance_protocol.py, modelled on test_ipc_protocol.py: each kind, the runtime three-kind set unchanged, unknown kind, unknown argument, mistyped argument, missing required argument, the hold scope grammar, and a reply with counts and findings. 24 tests. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | ruff format/check pass; mypy clean on the new module; pytest 24 passed. lint-imports and bandit run once at the end of the batch. One test first asserted that every kind parses with no arguments, which contradicts the procedure's own requirement rule for hold and release; it now covers only the two kinds with no required argument. Counts before the amendment row below. |
+| 4 | Execute the reply-field set added by the Plan's Blocker Log row (rows 7 and 9) | Completed | 2026-12-07 | 2026-12-07 | Added `created` and `released` to REPLY_FIELDS with the comment naming them as the hold write results, and updated `tests/audit_store/test_maintenance_protocol.py`: the pinned set now names six members and one new test asserts a hold reply with `created=1` and a release reply with `released=0`. ruff format/check pass, mypy clean on the module, pytest 25 passed for this file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -10,11 +10,21 @@ intent write fails closed instead of waiting.
 
 The Writer owns identity-derived fields: the client-stamped `actor_id_hash` is replaced
 by the hash of the identity derived from the peer credentials.
+
+A second listener serves the maintenance socket with its own allow-list and its own kind
+vocabulary (REQ-002, AC-2). The two vocabularies cannot serve each other's kinds: the
+runtime dispatch refuses a maintenance kind and the maintenance dispatch refuses `append`,
+both as `bad_request`. The worker thread is the only thread that touches either
+connection, so a purge cannot run concurrently with an append, and the bounded startup
+verification runs in that worker before the first request is answered (REQ-004). This file
+only routes: the purge and verification algorithms live in `scripts/audit_store/retention.py`
+and `scripts/audit_store/integrity.py`.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import hashlib
 import logging
@@ -23,20 +33,33 @@ import queue
 import socket
 import struct
 import threading
+import uuid
 from collections.abc import Callable
 from concurrent.futures import Future
 from typing import Any
 
+from audit_store import integrity, retention
 from audit_store import ipc_protocol as proto
+from audit_store import maintenance_protocol as mp
 from audit_store.events import AuditEvent, validate_event
 from audit_store.identity import AuditStoreIdentityError, marker_path
+from audit_store.maintenance_store import MaintenanceStore
 from audit_store.store import AuditStore
-from audit_store.writer_config import WriterConfig, effective_allowed_uids
+from audit_store.writer_config import (
+    WriterConfig,
+    effective_allowed_uids,
+    effective_uids,
+)
 
 logger = logging.getLogger(__name__)
 
 PeerReader = Callable[[socket.socket], int]
 StoreFactory = Callable[[str], AuditStore]
+MaintenanceFactory = Callable[[str], MaintenanceStore]
+
+# The default maintenance path is the runtime path with this suffix in the same run
+# directory, the rule the entry point applies when `--maintenance-socket` is absent.
+MAINTENANCE_SOCKET_SUFFIX = ".maintenance"
 
 
 def peer_uid(sock: socket.socket) -> int:
@@ -78,6 +101,19 @@ class _Request:
     future: Future[str]
 
 
+@dataclasses.dataclass
+class _MaintenanceJob:
+    """One parsed maintenance request waiting for the worker that owns both connections.
+
+    `job_id` is the run the worker reports in the purge event, and the hold identifier when
+    the request did not name one: the protocol requires only the scope for a hold.
+    """
+
+    request: mp.MaintenanceRequest
+    job_id: str
+    future: Future[dict[str, Any]]
+
+
 class AuditWriterServer:
     """Unix socket server in front of one append-only store worker."""
 
@@ -86,16 +122,28 @@ class AuditWriterServer:
         config: WriterConfig,
         socket_path: str,
         *,
+        maintenance_socket_path: str | None = None,
         peer_reader: PeerReader = peer_uid,
         store_factory: StoreFactory = AuditStore,
+        maintenance_factory: MaintenanceFactory = MaintenanceStore,
     ) -> None:
-        """Bind the server to its configuration, socket path and collaborators."""
+        """Bind the server to its configuration, both sockets and collaborators.
+
+        The allow-list and the verification depth are configuration values, so they are read
+        from the config here rather than passed separately; the maintenance allow-list is the
+        maintenance list resolved by the same rule as the runtime one.
+        """
         self._config = config
         self._socket_path = socket_path
+        self._maintenance_socket_path = (
+            maintenance_socket_path or f"{socket_path}{MAINTENANCE_SOCKET_SUFFIX}"
+        )
         self._peer_reader = peer_reader
         self._store_factory = store_factory
+        self._maintenance_factory = maintenance_factory
         self._allowed = effective_allowed_uids(config)
-        self._queue: queue.Queue[_Request | None] = queue.Queue(
+        self._maintenance_allowed = effective_uids(config.maintenance_allowed_uids)
+        self._queue: queue.Queue[_Request | _MaintenanceJob | None] = queue.Queue(
             maxsize=config.queue_bound
         )
         self._ready = threading.Event()
@@ -103,16 +151,30 @@ class AuditWriterServer:
         self._store_open = False
         self._worker: threading.Thread | None = None
         self._server: asyncio.Server | None = None
+        self._maintenance_server: asyncio.Server | None = None
 
     # -- worker ---------------------------------------------------------------
 
     def _run_worker(self) -> None:
-        """Own the store: open it here, commit requests in order, close on exit."""
+        """Own both connections: open them here, serve jobs in order, close on exit."""
         try:
             ensure_store_not_lost(self._config.store_path)
             store = self._store_factory(self._config.store_path)
+            maintenance = self._maintenance_factory(self._config.store_path)
         except Exception as exc:  # noqa: BLE001 — re-raised by start(), never swallowed
             self._store_error = exc
+            self._ready.set()
+            return
+        try:
+            # REQ-004: the bounded window is proved before the process serves anything.
+            integrity.verify_recent(
+                maintenance.connection,
+                startup_depth=self._config.startup_verify_events,
+            )
+        except Exception as exc:  # noqa: BLE001 — re-raised by start(), never swallowed
+            self._store_error = exc
+            maintenance.close()
+            store.close()
             self._ready.set()
             return
         self._store_open = True
@@ -123,22 +185,26 @@ class AuditWriterServer:
                 if item is None:
                     break
                 if not item.future.set_running_or_notify_cancel():
-                    continue  # the requester gave up before the commit started
+                    continue  # the requester gave up before the job started
                 try:
-                    item.future.set_result(store.append(item.event))
+                    if isinstance(item, _MaintenanceJob):
+                        item.future.set_result(self._execute(store, maintenance, item))
+                    else:
+                        item.future.set_result(store.append(item.event))
                 except Exception as exc:  # noqa: BLE001 — returned to the requester
                     item.future.set_exception(exc)
         finally:
             self._store_open = False
+            maintenance.close()
             store.close()
 
     # -- lifecycle ------------------------------------------------------------
 
     async def start(self) -> None:
-        """Open the store in the worker, then start listening.
+        """Open both connections in the worker, then start listening on both sockets.
 
-        A store that fails its identity check re-raises its typed error here, before
-        any socket exists.
+        A store that fails its identity check, or a chain that fails the bounded startup
+        verification, re-raises its typed error here, before any socket exists.
         """
         self._worker = threading.Thread(
             target=self._run_worker, name="audit-writer-store", daemon=True
@@ -152,29 +218,39 @@ class AuditWriterServer:
             self._handle_connection, path=self._socket_path
         )
         os.chmod(self._socket_path, 0o600)
+        self._maintenance_server = await asyncio.start_unix_server(
+            self._handle_maintenance_connection, path=self._maintenance_socket_path
+        )
+        os.chmod(self._maintenance_socket_path, 0o600)
 
     async def stop(self) -> None:
-        """Stop accepting, drain queued requests, then close the open connections.
+        """Stop accepting on both sockets, drain queued jobs, then close the connections.
 
-        The listener closes first, the worker commits everything already queued while
+        The listeners close first, the worker commits everything already queued while
         the connections can still carry the replies, and only then are the remaining
         client connections closed (a persistent client would otherwise keep
         `wait_closed` waiting forever).
         """
         loop = asyncio.get_running_loop()
-        server, self._server = self._server, None
-        if server is not None:
-            server.close()
+        servers = [self._server, self._maintenance_server]
+        self._server = None
+        self._maintenance_server = None
+        for server in servers:
+            if server is not None:
+                server.close()
         if self._worker is not None:
             await loop.run_in_executor(None, self._queue.put, None)
             await loop.run_in_executor(None, self._worker.join)
             self._worker = None
-            await asyncio.sleep(
-                0.05
-            )  # let handlers send the replies of drained requests
-        if server is not None:
-            server.close_clients()
-            await server.wait_closed()
+            await asyncio.sleep(0.05)  # let handlers send the replies of drained jobs
+        for server in servers:
+            if server is not None:
+                server.close_clients()
+                await server.wait_closed()
+        # The maintenance socket file is removed here; the runtime socket file is removed
+        # by the entry point, which owns the lifecycle for both paths.
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(self._maintenance_socket_path)
 
     def status_snapshot(self) -> dict[str, Any]:
         """Store state and queue depth, as served to a `status` request."""
@@ -226,6 +302,40 @@ class AuditWriterServer:
         finally:
             writer.close()
 
+    async def _handle_maintenance_connection(
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> None:
+        """Serve the maintenance socket; the allow-list is read before any request is."""
+        sock = writer.get_extra_info("socket")
+        try:
+            uid = self._peer_reader(sock)
+        except OSError:
+            writer.close()
+            return
+        if uid not in self._maintenance_allowed:
+            await self._send(writer, proto.error_reply(proto.ERR_UNAUTHORIZED))
+            writer.close()
+            return
+        try:
+            while True:
+                try:
+                    frame = await proto.read_frame(reader, self._config.max_frame_bytes)
+                except proto.FrameTooLargeError:
+                    await self._send(
+                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE)
+                    )
+                    break
+                except proto.ProtocolError:
+                    if reader.at_eof():
+                        break
+                    await self._send(writer, proto.error_reply(proto.ERR_BAD_REQUEST))
+                    break
+                await self._send(writer, await self._maintenance_dispatch(frame))
+        except (ConnectionError, OSError):
+            logger.debug("audit writer maintenance connection closed by the peer")
+        finally:
+            writer.close()
+
     async def _dispatch(self, frame: dict[str, Any], identity: str) -> dict[str, Any]:
         kind = frame.get("kind")
         if kind == proto.KIND_HELLO:
@@ -236,6 +346,7 @@ class AuditWriterServer:
             return self.status_snapshot()
         if kind == proto.KIND_APPEND:
             return await self._append(frame, identity)
+        # AC-2: a maintenance kind is outside the runtime vocabulary, so it is refused here.
         return proto.error_reply(proto.ERR_BAD_REQUEST)
 
     async def _append(self, frame: dict[str, Any], identity: str) -> dict[str, Any]:
@@ -262,3 +373,73 @@ class AuditWriterServer:
         except Exception:  # noqa: BLE001 — a timeout or store failure is a typed refusal
             return proto.error_reply(proto.ERR_STORE_REFUSED)
         return proto.ok_reply(record_hash=record_hash)
+
+    async def _maintenance_dispatch(self, frame: dict[str, Any]) -> dict[str, Any]:
+        """Route one maintenance request to the worker that owns the maintenance connection.
+
+        A runtime kind cannot be routed here: `parse_maintenance_request` refuses a kind
+        outside the maintenance vocabulary, which is the AC-2 refusal for `append`. A full
+        queue answers `queue_full` for a maintenance job exactly as it does for an append.
+        """
+        try:
+            request = mp.parse_maintenance_request(frame)
+        except proto.ProtocolError:
+            return proto.error_reply(proto.ERR_BAD_REQUEST)
+        job = _MaintenanceJob(
+            request=request, job_id=str(uuid.uuid4()), future=Future()
+        )
+        try:
+            self._queue.put_nowait(job)
+        except queue.Full:
+            return proto.error_reply(proto.ERR_QUEUE_FULL)
+        try:
+            reply = await asyncio.wait_for(
+                asyncio.wrap_future(job.future),
+                timeout=self._config.request_timeout_seconds,
+            )
+        except Exception:  # noqa: BLE001 — a timeout or store failure is a typed refusal
+            return proto.error_reply(proto.ERR_STORE_REFUSED)
+        return reply
+
+    def _execute(
+        self, store: AuditStore, maintenance: MaintenanceStore, job: _MaintenanceJob
+    ) -> dict[str, Any]:
+        """Run one job on the maintenance connection; the algorithms are not here."""
+        request = job.request
+        conn = maintenance.connection
+        if request.kind == mp.KIND_PURGE:
+            results = retention.run_purge(
+                conn,
+                append=store.append,
+                retention_days=self._config.retention_days,
+                batch_rows=self._config.batch_rows,
+                run_id=job.job_id,
+                stream_id=request.stream_id or None,
+            )
+            return mp.maintenance_reply(
+                mp.KIND_PURGE,
+                deleted=sum(result.deleted for result in results),
+                blocked=sum(result.blocked for result in results),
+                batches=sum(result.batches for result in results),
+                findings=[],
+            )
+        if request.kind == mp.KIND_VERIFY:
+            findings = (
+                integrity.verify_stream(conn, request.stream_id)
+                if request.stream_id
+                else integrity.verify_all(conn)
+            )
+            return mp.maintenance_reply(
+                mp.KIND_VERIFY,
+                findings=[dataclasses.asdict(finding) for finding in findings],
+            )
+        if request.kind == mp.KIND_HOLD:
+            # The protocol requires the scope only, so an unnamed hold takes the job's id.
+            retention.create_hold(
+                conn, hold_id=request.hold_id or job.job_id, scope=request.scope
+            )
+            return mp.maintenance_reply(mp.KIND_HOLD, created=1)
+        return mp.maintenance_reply(
+            mp.KIND_RELEASE,
+            released=retention.release_hold(conn, hold_id=request.hold_id),
+        )

@@ -1,16 +1,19 @@
 """scripts/audit_store/writer_main.py — Entry point of the Audit Writer process.
 
-Run as `python -m audit_store.writer_main [--config PATH] [--socket PATH] [--check]`.
+Run as `python -m audit_store.writer_main [--config PATH] [--socket PATH]
+[--maintenance-socket PATH] [--check]`.
 
 Startup refuses, with a typed state and no socket, when the store is missing, drifted
 or corrupt (ADR-018 INV-05): the Writer never migrates or recreates a store. The run
 directory must be owner-only; the socket is created 0600. An existing socket file is
 removed only when no Writer answers on it (stale); a live Writer makes the start fail.
+The maintenance socket is the runtime path with `MAINTENANCE_SOCKET_SUFFIX` unless
+`--maintenance-socket` names another path; both paths use the same run directory rule.
 SIGTERM and SIGINT stop accepting, drain the queue and remove the socket. `--check`
 exits 0 only when a Writer answers and its store is open.
 
 Exit codes: 0 clean stop or ready; 1 refused to start; 2 a live Writer owns the socket;
-3 `--check` found no ready Writer.
+3 `--check` found no ready Writer; 4 the bounded startup verification failed.
 """
 
 from __future__ import annotations
@@ -26,16 +29,18 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from audit_store import integrity
 from audit_store import ipc_protocol as proto
 from audit_store.identity import AuditStoreIdentityError
 from audit_store.socket_writer import resolve_socket_path
 from audit_store.writer_config import WriterConfigError, load_writer_config
-from audit_store.writer_server import AuditWriterServer
+from audit_store.writer_server import MAINTENANCE_SOCKET_SUFFIX, AuditWriterServer
 
 EXIT_OK = 0
 EXIT_REFUSED = 1
 EXIT_LIVE_WRITER = 2
 EXIT_NOT_READY = 3
+EXIT_INTEGRITY_FAILURE = 4
 
 _PROBE_TIMEOUT_SECONDS = 1.0
 
@@ -45,6 +50,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="audit_store.writer_main")
     parser.add_argument("--config", help="path of audit_writer.toml")
     parser.add_argument("--socket", help="socket path (default: the shared constant)")
+    parser.add_argument(
+        "--maintenance-socket",
+        help="maintenance socket path (default: the runtime path plus the suffix)",
+    )
     parser.add_argument(
         "--check", action="store_true", help="exit 0 only when a Writer is ready"
     )
@@ -103,6 +112,10 @@ async def _serve(server: AuditWriterServer, socket_path: str) -> int:
     except AuditStoreIdentityError as exc:
         print(f"audit store refused: {exc.state}", file=sys.stderr)
         return EXIT_REFUSED
+    except integrity.IntegrityError as exc:
+        # A broken chain is reported as itself, so a shell check tells it from exit 1.
+        print(f"audit store refused: {exc}", file=sys.stderr)
+        return EXIT_INTEGRITY_FAILURE
     except (sqlite3.Error, OSError) as exc:
         # An unreadable or corrupt file is refused too; the file is never replaced.
         print(
@@ -127,17 +140,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     socket_path = args.socket or resolve_socket_path()
     if args.check:
         return run_check(socket_path)
+    maintenance_path = args.maintenance_socket or (
+        f"{socket_path}{MAINTENANCE_SOCKET_SUFFIX}"
+    )
     try:
         config = load_writer_config(args.config)
-        prepare_socket_dir(socket_path)
+        for path in (socket_path, maintenance_path):
+            prepare_socket_dir(path)
     except (WriterConfigError, PermissionError, OSError) as exc:
         print(f"audit writer cannot start: {exc}", file=sys.stderr)
         return EXIT_REFUSED
     os.umask(0o077)  # the store, its WAL files and the socket are owner-only
-    if not remove_stale_socket(socket_path):
-        print("a live audit writer already owns the socket", file=sys.stderr)
-        return EXIT_LIVE_WRITER
-    return asyncio.run(_serve(AuditWriterServer(config, socket_path), socket_path))
+    for path in (socket_path, maintenance_path):
+        if not remove_stale_socket(path):
+            print("a live audit writer already owns the socket", file=sys.stderr)
+            return EXIT_LIVE_WRITER
+    server = AuditWriterServer(
+        config, socket_path, maintenance_socket_path=maintenance_path
+    )
+    return asyncio.run(_serve(server, socket_path))
 
 
 if __name__ == "__main__":

@@ -53,8 +53,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the two version pins and the drift value | Pending | — | — | |
-| 2 | Run the targeted test and the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the two version pins and the drift value | Completed | 2026-12-07 | 2026-12-07 | Pins moved to 2, drift value to 3, test renamed to test_fresh_store_is_stamped_with_version_two. Line references verified as written (28, 32, 36, 70, 75). Correction recorded by Step 3b: the module docstring said 'stamped ... with version 1' and would have stayed stale after the bump, so it now says version 2; the procedure did not list the docstring, and Completion criteria required no literal contradicting the constant. |
+| 2 | Run the targeted test and the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | pytest tests/audit_store/test_identity.py: 10 passed; ruff format/check pass; mypy clean on the test file. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

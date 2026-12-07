@@ -206,6 +206,30 @@ class TestDetailsAllowList:
                 _event(event_type="turn_start", details_json={"duration_ms": "42"})
             )
 
+    def test_retention_purged_accepts_its_registered_keys(self) -> None:
+        """The purge event's five keys are string values, as the allow-list convention holds."""
+        mod.validate_event(
+            _event(
+                event_type="retention_purged",
+                details_json={
+                    "run_id": "0198f3a6-0000-7000-8000-000000000000",
+                    "stream_id": "shell",
+                    "rows_deleted": "4",
+                    "rows_blocked": "0",
+                    "batches_run": "1",
+                },
+            )
+        )
+
+    def test_retention_purged_rejects_a_key_outside_its_entry(self) -> None:
+        with pytest.raises(ValueError, match="allow-list"):
+            mod.validate_event(
+                _event(
+                    event_type="retention_purged",
+                    details_json={"rows_deleted": "4", "anchor_seq": "4"},
+                )
+            )
+
 
 class TestSizeLimit:
     def test_limit_constant_is_pinned(self) -> None:

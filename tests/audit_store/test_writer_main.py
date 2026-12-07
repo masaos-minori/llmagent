@@ -4,7 +4,9 @@ In-process unit tests for audit_store/writer_main.py (the Writer entry point).
 
 The real-process behavior (signals, exit codes of a started Writer) is covered by
 `tests/integration/test_audit_writer_roundtrip.py`; these tests call the functions
-directly so the diff-coverage gate sees them (REQ-004, AC-5).
+directly so the diff-coverage gate sees them (REQ-004, AC-5). The maintenance socket's
+directory, stale-file and live-writer rules, and the exit code 4 path are covered here
+(REQ-002, REQ-004; AC-2, AC-4).
 """
 
 from __future__ import annotations
@@ -20,9 +22,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from audit_store import integrity
 from audit_store import ipc_protocol as proto
 from audit_store import writer_main as mod
 from audit_store.store import AuditStore
+from audit_store.writer_config import WriterConfig
+from audit_store.writer_server import AuditWriterServer
 
 
 @pytest.fixture()
@@ -72,14 +77,69 @@ class _StatusServer:
         self._sock.close()
 
 
+def _stale_socket(path: str) -> None:
+    """Leave a socket file nobody listens on, the state `remove_stale_socket` accepts."""
+    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    stale.bind(path)
+    stale.close()
+
+
+class _CapturedServer:
+    """Stand in for the server constructor so main's two paths are observable in process."""
+
+    def __init__(self) -> None:
+        self.paths: dict[str, str] = {}
+
+    def __call__(self, config: WriterConfig, socket_path: str, **kwargs: str) -> object:
+        self.paths["runtime"] = socket_path
+        self.paths["maintenance"] = str(kwargs.get("maintenance_socket_path", ""))
+        return None
+
+
+async def _no_serve(server: object, socket_path: str) -> int:
+    """Stand in for the serving phase, so only main's socket work is observed."""
+    return mod.EXIT_OK
+
+
+class _IntegrityRefusingServer(AuditWriterServer):
+    """A server whose start reports the failure its worker recorded, like a broken chain."""
+
+    def __init__(self, socket_path: str, error: integrity.IntegrityError) -> None:
+        super().__init__(WriterConfig(store_path=f"{socket_path}.sqlite"), socket_path)
+        self._error = error
+
+    async def start(self) -> None:
+        raise self._error
+
+
 class TestArguments:
     def test_defaults(self) -> None:
         args = mod.parse_args([])
-        assert (args.config, args.socket, args.check) == (None, None, False)
+        assert (args.config, args.socket, args.maintenance_socket, args.check) == (
+            None,
+            None,
+            None,
+            False,
+        )
 
     def test_all_options(self) -> None:
-        args = mod.parse_args(["--config", "c.toml", "--socket", "s.sock", "--check"])
-        assert (args.config, args.socket, args.check) == ("c.toml", "s.sock", True)
+        args = mod.parse_args(
+            [
+                "--config",
+                "c.toml",
+                "--socket",
+                "s.sock",
+                "--maintenance-socket",
+                "m.sock",
+                "--check",
+            ]
+        )
+        assert (args.config, args.socket, args.maintenance_socket, args.check) == (
+            "c.toml",
+            "s.sock",
+            "m.sock",
+            True,
+        )
 
 
 class TestSocketDirectory:
@@ -118,6 +178,90 @@ class TestStaleSocket:
             live.stop()
 
 
+class TestMaintenanceSocketLifecycle:
+    def test_default_path_is_the_runtime_path_with_the_suffix(
+        self, workdir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        runtime = str(workdir / "w.sock")
+        captured = _CapturedServer()
+        monkeypatch.setattr(mod, "AuditWriterServer", captured)
+        monkeypatch.setattr(mod, "_serve", _no_serve)
+        assert mod.main(["--config", str(_config(workdir)), "--socket", runtime]) == (
+            mod.EXIT_OK
+        )
+        assert captured.paths["maintenance"] == str(
+            workdir / f"w.sock{mod.MAINTENANCE_SOCKET_SUFFIX}"
+        )
+
+    def test_the_option_overrides_the_derived_path(
+        self, workdir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        captured = _CapturedServer()
+        monkeypatch.setattr(mod, "AuditWriterServer", captured)
+        monkeypatch.setattr(mod, "_serve", _no_serve)
+        mod.main(
+            [
+                "--config",
+                str(_config(workdir)),
+                "--socket",
+                str(workdir / "run/w.sock"),
+                "--maintenance-socket",
+                str(workdir / "other/maint.sock"),
+            ]
+        )
+        assert captured.paths["runtime"] == str(workdir / "run/w.sock")
+        assert captured.paths["maintenance"] == str(workdir / "other/maint.sock")
+
+    def test_both_paths_are_cleaned_before_serving(
+        self, workdir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        runtime = str(workdir / "w.sock")
+        maintenance = str(workdir / f"w.sock{mod.MAINTENANCE_SOCKET_SUFFIX}")
+        _stale_socket(runtime)
+        _stale_socket(maintenance)
+        captured = _CapturedServer()
+        monkeypatch.setattr(mod, "AuditWriterServer", captured)
+        monkeypatch.setattr(mod, "_serve", _no_serve)
+        assert mod.main(["--config", str(_config(workdir)), "--socket", runtime]) == (
+            mod.EXIT_OK
+        )
+        assert not os.path.exists(runtime)
+        assert not os.path.exists(maintenance)
+        assert (workdir.stat().st_mode & 0o777) == 0o700
+
+    def test_the_run_directory_rule_applies_to_the_maintenance_path(
+        self, workdir: Path
+    ) -> None:
+        open_dir = workdir / "shared"
+        open_dir.mkdir()
+        open_dir.chmod(0o755)
+        code = mod.main(
+            [
+                "--config",
+                str(_config(workdir)),
+                "--socket",
+                str(workdir / "w.sock"),
+                "--maintenance-socket",
+                str(open_dir / "maint.sock"),
+            ]
+        )
+        assert code == mod.EXIT_REFUSED
+
+    def test_live_writer_on_the_maintenance_socket_stops_the_start(
+        self, workdir: Path
+    ) -> None:
+        runtime = str(workdir / "w.sock")
+        maintenance = str(workdir / f"w.sock{mod.MAINTENANCE_SOCKET_SUFFIX}")
+        live = _StatusServer(maintenance, proto.ok_reply(store_open=True))
+        try:
+            assert mod.main(
+                ["--config", str(_config(workdir)), "--socket", runtime]
+            ) == (mod.EXIT_LIVE_WRITER)
+            assert Path(maintenance).exists()
+        finally:
+            live.stop()
+
+
 class TestCheck:
     def test_ready_writer_exits_zero(self, workdir: Path) -> None:
         path = str(workdir / "w.sock")
@@ -138,6 +282,17 @@ class TestCheck:
 
     def test_no_writer_is_not_ready(self, workdir: Path) -> None:
         assert mod.run_check(str(workdir / "absent.sock")) == mod.EXIT_NOT_READY
+
+    def test_check_reports_readiness_only_on_the_maintenance_socket(
+        self, workdir: Path
+    ) -> None:
+        # The failure code belongs to the start path: `--check` never reads a chain.
+        path = str(workdir / f"w.sock{mod.MAINTENANCE_SOCKET_SUFFIX}")
+        live = _StatusServer(path, proto.ok_reply(store_open=True))
+        try:
+            assert mod.run_check(path) == mod.EXIT_OK
+        finally:
+            live.stop()
 
 
 class TestStartupRefusals:
@@ -197,6 +352,20 @@ class TestStartupRefusals:
         )
         assert code == mod.EXIT_REFUSED
         assert "legacy_or_unverified" in capsys.readouterr().err
+
+    async def test_failed_startup_verification_reports_code_four(
+        self, workdir: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # Code 4 is the only way a shell check tells a broken chain from a refused store.
+        sock = str(workdir / "w.sock")
+        server = _IntegrityRefusingServer(
+            sock,
+            integrity.IntegrityError("instance-a", 5, integrity.REASON_HASH_MISMATCH),
+        )
+        assert await mod._serve(server, sock) == mod.EXIT_INTEGRITY_FAILURE
+        err = capsys.readouterr().err
+        assert "instance-a" in err and "5" in err
+        assert not os.path.exists(sock)
 
 
 class TestServe:

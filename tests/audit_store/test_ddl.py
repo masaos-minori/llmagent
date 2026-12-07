@@ -2,7 +2,7 @@
 tests/audit_store/test_ddl.py
 Unit tests for audit_store/ddl.py (implementation procedure 3).
 
-Covers: canonical DDL builds the five tables through apply_ddl_in_memory, the
+Covers: canonical DDL builds the six tables through apply_ddl_in_memory, the
 INSERT-only guard holds, user_version is stamped at creation only (AC-3, AC-5).
 """
 
@@ -16,10 +16,11 @@ from audit_store import ddl as mod
 from audit_store import events as events_mod
 from shared.schema_fingerprint import apply_ddl_in_memory, expected_fingerprint
 
-FIVE_TABLES = {
+SIX_TABLES = {
     "audit_events",
     "audit_stream_heads",
     "audit_retention_state",
+    "audit_retention_anchors",
     "audit_legal_holds",
     "store_meta",
 }
@@ -47,13 +48,46 @@ def _insert(event_id: str) -> str:
 
 
 class TestCanonicalDDL:
-    def test_ddl_builds_exactly_the_five_tables(self) -> None:
+    def test_ddl_builds_exactly_the_six_tables(self) -> None:
         conn = _fresh_store()
         try:
             rows = conn.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).fetchall()
-            assert {row[0] for row in rows} == FIVE_TABLES
+            assert {row[0] for row in rows} == SIX_TABLES
+        finally:
+            conn.close()
+
+    def test_anchor_is_one_row_per_stream_with_its_record_hash(self) -> None:
+        conn = _fresh_store()
+        try:
+            sql = "INSERT INTO audit_retention_anchors VALUES (?, ?, ?)"
+            conn.execute(sql, ("s1", 4, "h4"))
+            with pytest.raises(sqlite3.IntegrityError):
+                conn.execute(sql, ("s1", 9, "h9"))
+            row = conn.execute(
+                "SELECT anchor_seq, anchor_record_hash "
+                "FROM audit_retention_anchors WHERE stream_id = 's1'"
+            ).fetchone()
+            assert row == (4, "h4")
+        finally:
+            conn.close()
+
+    def test_retention_counters_start_at_zero_by_default(self) -> None:
+        conn = _fresh_store()
+        try:
+            row = conn.execute(
+                "SELECT rows_deleted, rows_blocked, batches_failed "
+                "FROM audit_retention_state WHERE id = 1"
+            ).fetchone()
+            assert row is None
+            conn.execute("INSERT INTO audit_retention_state (id) VALUES (1)")
+            row = conn.execute(
+                "SELECT rows_deleted, rows_blocked, batches_failed "
+                "FROM audit_retention_state WHERE id = 1"
+            ).fetchone()
+            assert row == (0, 0, 0)
+            assert "earliest_available_seq" not in mod.AUDIT_CANONICAL_DDL
         finally:
             conn.close()
 
@@ -86,14 +120,14 @@ class TestCanonicalDDL:
 
 
 class TestUserVersion:
-    def test_first_value_is_one(self) -> None:
-        assert mod.AUDIT_USER_VERSION == 1
+    def test_first_value_is_two(self) -> None:
+        assert mod.AUDIT_USER_VERSION == 2
 
     def test_stamped_at_creation_only(self) -> None:
         conn = _fresh_store()
         try:
             conn.execute(f"PRAGMA user_version = {mod.AUDIT_USER_VERSION}")
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         finally:
             conn.close()
 

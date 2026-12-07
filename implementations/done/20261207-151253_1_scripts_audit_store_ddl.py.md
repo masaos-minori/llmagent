@@ -29,10 +29,23 @@
 - `audit_retention_state`: drop `earliest_available_seq`; add `rows_deleted` (new), `rows_blocked` (new) and `batches_failed` (new), each `INTEGER NOT NULL DEFAULT 0`.
 - Add the anchor table `audit_retention_anchors` (new), whose columns `stream_id` (new), `anchor_seq` (new) and `anchor_record_hash` (new) are the DDL text shown in Method.
 - Keep `audit_events`, `audit_stream_heads`, `audit_legal_holds` and `store_meta` byte-identical, including the indexes.
-- Update the docstring: six tables instead of five, and the sentence that defers the maintenance connection to this issue now points at the retention work rather than a future issue.
+- Update the docstring: six tables instead of five, the first stamped value becomes 2, and the sentence that defers the maintenance connection to this issue now points at the retention work rather than a future issue.
+
+Corrected by Step 3a verification on 2026-12-07 (this document previously cited "the DDL text shown in Method" without stating it, and omitted the docstring's version sentence): the anchor table's `stream_id` is the primary key, matching `audit_stream_heads`, so one anchor row per stream. The docstring's "the first value is 1" sentence is stale after the bump and becomes 2, which is why the companion test's name `test_first_value_is_one` changes.
 ### Method
 - The file is a string constant plus two module-level names read by `tools/check_db_separation.py` and `tools/generate_reference_table.py`; the change is a text edit inside `AUDIT_CANONICAL_DDL`, no symbol rename, so both gates keep working.
+- The anchor table text is:
+
+  ```sql
+  CREATE TABLE IF NOT EXISTS audit_retention_anchors (
+      stream_id            TEXT PRIMARY KEY,
+      anchor_seq           INTEGER NOT NULL,
+      anchor_record_hash   TEXT NOT NULL
+  );
+  ```
+
 - Statement order in the constant: `audit_events`, its indexes, `audit_stream_heads`, `audit_retention_state`, the anchor table, `audit_legal_holds`, `store_meta` — the fingerprint is computed from the statement set, so adding a table changes it, which is expected.
+- `tools/check_db_separation.py` checks the inventory in both directions, so the inventory name added by row 27 must land in the same change as this DDL; row 27's cycle runs first and its gate is re-run here.
 ### Details
 - The INSERT-only guard `_ALLOWED_STATEMENT_PREFIXES` is not touched: deletion is enforced by the maintenance connection's authorizer (`scripts/audit_store/maintenance_store.py`), not by this file.
 - `assert_insert_only_script` still refuses every non-INSERT statement in a post-creation script; the anchor table does not change that, because the guard is statement-prefix based.
@@ -65,10 +78,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-07 | 2026-12-07 | AUDIT_USER_VERSION 1 to 2; audit_retention_state gains rows_deleted/rows_blocked/batches_failed with DEFAULT 0 and drops earliest_available_seq; audit_retention_anchors added after audit_retention_state; docstring states six tables and value 2. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-07 | 2026-12-07 | test_first_value_is_one renamed to test_first_value_is_two; the module docstring says six tables; added test_anchor_is_one_row_per_stream_with_its_record_hash and test_retention_counters_start_at_zero_by_default. FIVE_TABLES renamed SIX_TABLES: the companion test procedure named only the test, not the constant, and was corrected on 2026-12-07. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | ruff format/check and mypy pass; pytest tests/audit_store/test_ddl.py 13 passed; generate_reference_table --check no drift; check_db_separation.py exit 0 with row 27's inventory name. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Docs rows 25 and 26 are separate Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -92,5 +105,5 @@
 
 ### Companion test files
 - `tests/audit_store/test_ddl.py`
-  - Procedure: `test_first_value_is_one` pins `AUDIT_USER_VERSION == 2` and the read-back at line 96; `test_ddl_builds_exactly_the_five_tables` becomes six tables and gains the anchor table and the three counters with their defaults.
+  - Procedure: `test_first_value_is_one` pins `AUDIT_USER_VERSION == 2` and the read-back at line 96, and its name becomes `test_first_value_is_two` because the first stamped value is now 2; `test_ddl_builds_exactly_the_five_tables` becomes six tables and gains the anchor table and the three counters with their defaults; the module docstring and the `FIVE_TABLES` constant follow the same wording change.
   - Validation: `uv run pytest tests/audit_store/test_ddl.py -q` passes with the new shape.

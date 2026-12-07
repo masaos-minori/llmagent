@@ -2,7 +2,7 @@
 tests/audit_store/test_identity.py
 Unit tests for audit_store/identity.py (implementation procedure 4).
 
-Covers: fresh store stamped from the canonical DDL with version 1; fingerprint
+Covers: fresh store stamped from the canonical DDL with version 2; fingerprint
 drift, missing stamp, foreign store, and missing marker refused before any
 write; no file is changed on refusal (AC-3, REQ-005).
 """
@@ -25,15 +25,15 @@ def _open(tmp_path, name: str = "audit.sqlite") -> sqlite3.Connection:
 
 
 class TestFreshStore:
-    def test_fresh_store_is_stamped_with_version_one(self, tmp_path) -> None:
+    def test_fresh_store_is_stamped_with_version_two(self, tmp_path) -> None:
         conn = _open(tmp_path)
         try:
             identity = mod.verify_identity(conn, str(tmp_path / "audit.sqlite"))
-            assert identity.user_version == mod.AUDIT_USER_VERSION == 1
+            assert identity.user_version == mod.AUDIT_USER_VERSION == 2
             assert identity.generation == 1
             assert identity.store_uuid
             assert identity.marker_name == ".audit_store_installed"
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
         finally:
             conn.close()
 
@@ -72,7 +72,7 @@ class TestRefusalStates:
         conn = _open(tmp_path)
         try:
             mod.verify_identity(conn, path)
-            conn.execute("PRAGMA user_version = 2")
+            conn.execute("PRAGMA user_version = 3")
             conn.commit()
         finally:
             conn.close()

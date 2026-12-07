@@ -7,7 +7,7 @@
 - `_KEYS`, `WriterConfig` and the loader in `scripts/audit_store/writer_config.py` only. The existing five keys, their validation helpers and the path resolution order are not changed.
 
 ## Assumptions
-- `retention_days` 365 and `batch_rows` (new) 1000 are the owner-approved values recorded in the Plan. `startup_verify_events` (new) and `maintenance_allowed_uids` (new) have no recorded owner value, so this procedure takes `startup_verify_events` (new) default 100 and `maintenance_allowed_uids` (new) default empty, meaning the Writer's own effective uid only, the same rule `allowed_uids` already has. These two defaults need owner confirmation before implementation.
+- `retention_days` 365 and `batch_rows` (new) 1000 are the owner-approved values recorded in the Plan. `startup_verify_events` (new) and `maintenance_allowed_uids` (new) have no recorded owner value, so this procedure takes `startup_verify_events` (new) default 100 and `maintenance_allowed_uids` (new) default empty, meaning the Writer's own effective uid only, the same rule `allowed_uids` already has. These two defaults need owner confirmation before implementation. Owner decision of 2026-12-07: both defaults are approved as this procedure chose them.
 - The maintenance allow-list is separate from the runtime allow-list: a peer allowed to append is not allowed to purge.
 
 ## Design decisions
@@ -28,11 +28,12 @@
 - Extend `load_writer_config` to read the new keys with `_positive_int` for the three integers and `_uids` for the list.
 - Keep the docstring statement that unknown keys are refused; no new exception type is introduced.
 ### Method
-- The loader is a key loop over `_KEYS`; adding a key to the set and a field to the dataclass is the whole change, no new branch, so the grade of every block stays as the Plan's baseline records.
-- Defaults live as module-level constants in the file's existing style (`DEFAULT_STORE_PATH`, `DEFAULT_QUEUE_BOUND`), so the empty-file test path keeps working.
+- The loader is a key loop over `_KEYS`; adding a key to the set and a field to the dataclass is the whole change, no new branch, so the grade of every block stays as the Plan's baseline records. (Verification 2026-12-07: `load_writer_config` is not a loop, it is one explicit expression per key, so the change adds four expressions. No branch is added, so the grade statement still holds.)
+- Defaults live as module-level constants in the file's existing style (`DEFAULT_STORE_PATH`, `DEFAULT_QUEUE_BOUND`), so the empty-file test path keeps working. Implemented as `DEFAULT_RETENTION_DAYS`, `DEFAULT_BATCH_ROWS` and `DEFAULT_STARTUP_VERIFY_EVENTS`; no constant for the uid lists, whose default is the empty tuple on the dataclass field.
 ### Details
-- The file is 4170 B; the addition keeps it well under the 32768 B gate, so no split is needed.
+- The file is 4170 B; the addition keeps it well under the 32768 B gate, so no split is needed. 5324 B after the change.
 - No socket path key is added: the maintenance socket path is an argument or the shared constant, not a configuration key.
+- `_uids` did not take the key name, so both of its messages named `allowed_uids`; the Completion criteria require the error message to name the key, so `_uids` now takes the key as its first argument and the messages name the key that failed. The existing assertions for `allowed_uids` messages still pass.
 
 ## Compatibility considerations
 - `config/audit_writer.toml` is the shipped file its own Plan row updates; `test_shipped_file_has_the_approved_values` in `tests/audit_store/test_writer_config.py` (the companion below) must be updated in the same change.
@@ -60,14 +61,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-07 | 2026-12-07 | Added the four keys to `_KEYS`, the four fields to `WriterConfig`, and the four expressions to `load_writer_config`. Verification findings recorded in Method and Details: the loader is per-key expressions not a loop; `_uids` now names the failing key so the Completion criteria's "the error message names the key" holds for both lists. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-07 | 2026-12-07 | No test file in this row: row 20 owns the assertions for the new keys. The existing 22 tests in `tests/audit_store/test_writer_config.py` pass unchanged, including the shipped-file case, so the loader defaults do not break the shipped values before row 16 lands. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | ruff format (reformatted the multi-line `_uids` call) and check pass; mypy clean on this file; bandit on this file reports no finding. lint-imports runs once at the end of the batch. pytest targeted: 22 passed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | No recorded owner decision for `startup_verify_events` (new) and `maintenance_allowed_uids` (new); the defaults above are this procedure's choice | No | — |
+| 1 | No recorded owner decision for `startup_verify_events` (new) and `maintenance_allowed_uids` (new); the defaults above are this procedure's choice | Yes | 2026-12-07 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

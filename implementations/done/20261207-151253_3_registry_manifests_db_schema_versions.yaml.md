@@ -52,8 +52,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the audit entry from the changed DDL | Pending | — | — | |
-| 2 | Run `tools/generate_reference_table.py --check` and the validation gates | Pending | — | — | |
+| 1 | Regenerate the audit entry from the changed DDL | Completed | 2026-12-07 | 2026-12-07 | Regenerated with `tools/generate_reference_table.py --manifests`; only the audit entry changed (version 1 to 2, content hash `df49fff53cf87d50a12d5858b5f722bc4665043272ae787108a95d6447900cb0` to `24c1fa438d7791155bab8cfabfc63d12d75ca7d1b6c38f08924042a360c51581`). |
+| 2 | Run `tools/generate_reference_table.py --check` and the validation gates | Completed | 2026-12-07 | 2026-12-07 | `--check` exits 0, no drift; `tools/run_validation_gates.py` passes on the changed paths. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

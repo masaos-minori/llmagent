@@ -1,0 +1,189 @@
+"""
+tests/audit_store/test_maintenance_store.py
+Unit tests for audit_store/maintenance_store.py (implementation procedure 8).
+
+Covers: each granted action passes on its granted table and is refused on a table the grant
+map does not name; DDL codes are refused; the runtime authorizer still denies DELETE and
+UPDATE on audit_events; the durability pragmas match the runtime connection; no statement
+text is built in the module (REQ-001, AC-1, AC-8).
+"""
+
+from __future__ import annotations
+
+import ast
+import pathlib
+import sqlite3
+
+import pytest
+from audit_store import maintenance_store as mod
+from audit_store import store as runtime_mod
+
+DB = "audit.sqlite"
+
+
+def _maintenance(tmp_path) -> mod.MaintenanceStore:
+    """Open the maintenance connection on a store created by the canonical DDL."""
+    return mod.MaintenanceStore(str(tmp_path / DB))
+
+
+class TestGrantMap:
+    def test_grants_cover_only_the_audit_tables(self) -> None:
+        assert set(mod.AUDIT_TABLES) == {
+            "audit_events",
+            "audit_stream_heads",
+            "audit_retention_state",
+            "audit_retention_anchors",
+            "audit_legal_holds",
+        }
+        assert set(mod._MUTABLE_TABLES) <= set(mod.AUDIT_TABLES)
+        # store_meta is not granted: its stamp is read before the authorizer is installed.
+        assert "store_meta" not in mod.AUDIT_TABLES
+
+    def test_delete_is_granted_on_audit_events(self) -> None:
+        assert "audit_events" in mod.MAINTENANCE_GRANTS[mod.AUTH_DELETE]
+
+    def test_insert_and_update_and_delete_are_granted_on_the_retention_tables(
+        self,
+    ) -> None:
+        for table in mod._MUTABLE_TABLES:
+            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_INSERT]
+            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_UPDATE]
+            assert table in mod.MAINTENANCE_GRANTS[mod.AUTH_DELETE]
+
+    def test_no_ddl_code_is_granted(self) -> None:
+        for code in (
+            mod.AUTH_CREATE_INDEX,
+            mod.AUTH_CREATE_TABLE,
+            mod.AUTH_DROP_TABLE,
+            mod.AUTH_ALTER_TABLE,
+        ):
+            assert code not in mod.MAINTENANCE_GRANTS
+
+    def test_codes_that_agree_with_the_runtime_module(self) -> None:
+        # The runtime constants are private there, so the equality is what keeps the two
+        # definitions aligned. DELETE and UPDATE are recorded one lower there, which is
+        # recorded in this module's comment and does not change the runtime denial.
+        assert mod.AUTH_INSERT == runtime_mod._AUTH_INSERT
+        assert mod.AUTH_PRAGMA == runtime_mod._AUTH_PRAGMA
+        assert mod.AUTH_READ == runtime_mod._AUTH_SELECT
+        assert mod.AUTH_CREATE_TABLE == runtime_mod._AUTH_CREATE_TABLE
+        assert mod.AUTH_CREATE_INDEX == runtime_mod._AUTH_CREATE_INDEX
+        assert mod.AUTH_ALTER_TABLE == runtime_mod._AUTH_ALTER_TABLE
+
+
+class TestAuthorizer:
+    def test_granted_actions_pass(self, tmp_path) -> None:
+        store = _maintenance(tmp_path)
+        try:
+            for statement in (
+                "DELETE FROM audit_events WHERE event_id = 'x'",
+                "DELETE FROM audit_retention_state WHERE id = 1",
+                "DELETE FROM audit_retention_anchors WHERE stream_id = 's1'",
+                "DELETE FROM audit_legal_holds WHERE hold_id = 'h1'",
+                "SELECT count(*) FROM audit_events",
+                "SELECT count(*) FROM audit_retention_anchors",
+                "UPDATE audit_retention_state SET rows_deleted = 0 WHERE id = 1",
+                "UPDATE audit_legal_holds SET scope = 'all' WHERE hold_id = 'h1'",
+                "BEGIN",
+                "COMMIT",
+            ):
+                store.connection.execute(statement)
+        finally:
+            store.close()
+
+    def test_transaction_control_passes_through(self, tmp_path) -> None:
+        # ROLLBACK needs an active transaction, so it runs after BEGIN.
+        store = _maintenance(tmp_path)
+        try:
+            store.connection.execute("BEGIN")
+            store.connection.execute("ROLLBACK")
+        finally:
+            store.close()
+
+    def test_update_on_audit_events_is_refused(self, tmp_path) -> None:
+        # Only the retention tables may be mutated by UPDATE; the event rows are immutable.
+        store = _maintenance(tmp_path)
+        try:
+            with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                store.connection.execute(
+                    "UPDATE audit_events SET outcome = 'error' WHERE event_id = 'x'"
+                )
+        finally:
+            store.close()
+
+    def test_granted_action_on_an_unlisted_table_is_refused(self, tmp_path) -> None:
+        # The allow-list denies by default, so a table outside the inventory is refused.
+        store = _maintenance(tmp_path)
+        try:
+            with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                store.connection.execute("DELETE FROM store_meta WHERE id = 1")
+        finally:
+            store.close()
+
+    def test_ddl_is_refused(self, tmp_path) -> None:
+        store = _maintenance(tmp_path)
+        try:
+            for statement in (
+                "DROP TABLE audit_legal_holds",
+                "CREATE TABLE unauthorized (id INTEGER PRIMARY KEY)",
+                "ALTER TABLE audit_stream_heads ADD COLUMN extra TEXT",
+                "CREATE INDEX unauthorized_index ON audit_events (task_id)",
+            ):
+                with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                    store.connection.execute(statement)
+        finally:
+            store.close()
+
+    def test_no_statement_text_is_built_in_the_module(self) -> None:
+        # AC-8: the caller passes typed arguments, so this module holds no statement text.
+        module = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "audit_store"
+        tree = ast.parse((module / "maintenance_store.py").read_text(encoding="utf-8"))
+        statements = [
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and node.value.startswith(
+                ("SELECT ", "INSERT INTO", "UPDATE ", "DELETE FROM")
+            )
+        ]
+        assert statements == []
+
+
+class TestRuntimeAuthorizerUnchanged:
+    def test_runtime_connection_still_denies_delete_and_update(self, tmp_path) -> None:
+        # AC-1: the append-only denial holds while maintenance is running.
+        runtime = runtime_mod.AuditStore(str(tmp_path / "runtime.sqlite"))
+        maintenance = _maintenance(tmp_path)
+        try:
+            for statement in (
+                "DELETE FROM audit_events WHERE event_id = 'x'",
+                "UPDATE audit_events SET outcome = 'error' WHERE event_id = 'x'",
+            ):
+                with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                    runtime._conn.execute(statement)
+            # The maintenance connection performs the same DELETE.
+            maintenance.connection.execute(
+                "DELETE FROM audit_events WHERE event_id = 'x'"
+            )
+        finally:
+            runtime.close()
+            maintenance.close()
+
+
+class TestPragmas:
+    def test_durability_pragmas_match_the_runtime_connection(self, tmp_path) -> None:
+        store = _maintenance(tmp_path)
+        try:
+            assert (
+                store.connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+            )
+            assert store.connection.execute("PRAGMA synchronous").fetchone()[0] == 2
+            assert store.connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+            assert (
+                store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
+                == runtime_mod.BUSY_TIMEOUT_MS
+            )
+            assert mod.BUSY_TIMEOUT_MS == runtime_mod.BUSY_TIMEOUT_MS
+        finally:
+            store.close()

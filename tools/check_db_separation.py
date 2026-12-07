@@ -110,6 +110,7 @@ TABLE_OWNERSHIP: dict[str, frozenset[str]] = {
             "audit_events",
             "audit_stream_heads",
             "audit_retention_state",
+            "audit_retention_anchors",
             "audit_legal_holds",
             "store_meta",
         }

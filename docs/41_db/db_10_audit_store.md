@@ -205,21 +205,75 @@ this store; the integrity-check and restoration sequence stays in
   timeout; a committed event stays visible after the connection is reopened without a clean close.
 - This store does not use the shared DB helper, which does not provide the durability, authorizer, and
   identity behavior the audit store requires.
-- Retention, backup, restore, and integrity verification sit behind separate authenticated maintenance
-  connections and are outside this contract; they must not share the runtime connection.
+- Retention, backup, restore, and integrity verification sit behind a separate authenticated maintenance
+  connection and are outside this contract. That connection's authorizer grants `DELETE` on `audit_events`,
+  writes on the retention tables, and reads on the audit tables, and refuses every DDL action; the runtime
+  authorizer keeps its denials. The two connections are never shared, so a maintenance run does not use the
+  runtime connection and an append does not use the maintenance one.
 - The import-layer contract keeps the package a leaf: it is importable by `agent` and `mcp_servers` and
   imports nothing from them, from `rag`, or from `db`. `tests/audit_store/test_package_contract.py` reads the
   contract from `.importlinter` rather than restating it.
+
+## Retention and verification
+
+Retention is the only path that removes audit rows, and it runs on the maintenance connection rather than on a
+runtime connection, so the guarantee above is not widened by it. `scripts/audit_store/retention.py` owns the run.
+
+- Each run removes a contiguous prefix per stream. The start of that prefix is the stream's retention anchor:
+  the last row the run deleted. The anchor is per stream rather than one store-wide counter because it is the
+  proof of what was removed, and every retained row after it has to be contiguous. Rows before the anchor are
+  gone by design and are not expected to be provable.
+- The run stops at the first protected row, so a protected row in the middle of a stream freezes the prefix
+  ahead of it. A row is protected when a legal hold covers its stream, when it is an intent record with no
+  completion in the same stream, or when its `write_outcome` is `outcome_unknown`.
+- `retention_days` bounds the window a run reads and `batch_rows` bounds how many rows a run removes. The
+  bound is counted across the whole run, so a run restricted to one stream cannot widen it.
+- The deletes, the anchor, and the counters in `audit_retention_state` share one transaction, so a failure
+  leaves either the deletes and the anchor together or neither. The completion event for a batch is appended
+  after the transaction commits through the normal append path, so the append path stays the only write owner.
+- A legal hold is recorded as a hold row and read as coverage from the same table. The `legal_hold` flag column
+  is not written: the hold rows are the source of truth, so the flag would be a copy that can go stale.
+
+Verification is read-only and never a repair, the same rule as the refusal-not-upgrade policy in
+`rules/persisted-schema-change.md`. `scripts/audit_store/integrity.py` owns the walk: it starts at the stream's
+anchor, requires the first retained row to be the sequence after the anchor and its `previous_hash` to be the
+stored anchor hash, checks each sequence step and each recomputed hash, and compares the last retained row with
+`audit_stream_heads`. A stream with no anchor starts at sequence one with an empty previous hash. A gap in a
+covered stream is named as a protected gap, because retention could not have produced it. Findings are data, so
+one run reports every stream. Startup runs the bounded variant over the configured window before the process
+serves, and a finding there stops the process with the integrity exit code.
+
+### Maintenance socket
+
+- The Writer serves a second Unix domain socket, and the request kinds on it are the maintenance vocabulary
+  only. A maintenance kind on the runtime socket and a runtime kind on the maintenance socket are each refused,
+  so the two vocabularies never share a connection.
+- Callers on that socket are authenticated against its own allow-list, which is separate from the runtime one:
+  a caller permitted on the runtime path is not therefore permitted on the maintenance path.
+- One worker thread owns both connections, so the maintenance connection never shares the runtime connection's
+  authorizer or its transaction.
+- The operator commands are the client surface for this socket. The path is the runtime path with the shared
+  suffix recorded in `scripts/audit_store/writer_server.py`, so a Writer started with a different maintenance
+  path is not reachable from the command.
 
 ## Verification references
 
 The contract, DDL, identity handling, and the append path are covered by tests under
 `tests/audit_store/`: closed vocabularies tested per value, the normalization map, validation refusal, DDL
 creation, identity refusal and drift, duplicate and stream-sequence refusal, the insert and stream-head
-transaction, the runtime authorizer, and the import-layer contract read from `.importlinter`. The expected
-writer-process evidence is still open: a test that a non-`healthy` classification refuses without changing
-the file, and a test that the archived copy is retained. The invariant-matrix rows for that evidence are
-added when the tests exist.
+transaction, the runtime authorizer, and the import-layer contract read from `.importlinter`. The behavior
+above is owned by `scripts/audit_store/retention.py`, `scripts/audit_store/integrity.py`,
+`scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py`,
+`scripts/audit_store/writer_config.py`, and `scripts/audit_store/maintenance_cli.py`, and each is covered under
+the same directory: the contiguous prefix rule and the batch bound, each protected-row condition, the anchor
+and counters written in one transaction, each finding reason, the bounded startup window, the argument allow-list
+per kind, the maintenance grants, the retention configuration values and their refusals, the operator commands
+and their exit codes, and the socket-path rule. The real-process run, including the two cross-socket refusals,
+is under `tests/integration/` and is kept out of the default suite by the `integration` marker.
+
+A non-`healthy` classification that refuses without changing the file is covered by
+`tests/audit_store/test_identity.py`; the test that the archived copy is retained is still open, and the
+invariant-matrix row for that evidence is added when the test exists.
 
 ## Keywords
 
@@ -233,4 +287,7 @@ added when the tests exist.
 - refused state
 - append-only
 - hash chain
+- retention anchor
+- legal hold
+- maintenance socket
 - operator runbook

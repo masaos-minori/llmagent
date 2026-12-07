@@ -5,7 +5,10 @@ Unit tests for audit_store/writer_server.py (the Audit Writer socket server).
 Covers: caller authentication against the allow-list with an injected peer reader,
 `queue_full` on a saturated queue, acknowledgment only after commit, the identity
 override of a client-stamped hash, refusal states of the store, typed protocol
-refusals, and that only the worker thread touches the store (REQ-003, AC-3, AC-4).
+refusals, that only the worker thread touches the store, the maintenance socket serving
+only its own kinds, the maintenance allow-list, its error replies, the startup
+verification refusing before serving, and that the same worker owns both connections
+(REQ-002, REQ-004; AC-2, AC-4).
 """
 
 from __future__ import annotations
@@ -22,10 +25,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from audit_store import integrity
 from audit_store import ipc_protocol as proto
+from audit_store import maintenance_protocol as mp
 from audit_store import writer_server as mod
 from audit_store.events import AuditEvent
 from audit_store.identity import AuditStoreIdentityError, marker_path
+from audit_store.maintenance_store import MaintenanceStore
 from audit_store.store import AuditStore
 from audit_store.writer_config import WriterConfig
 
@@ -90,6 +96,11 @@ async def server(workdir: Path) -> AsyncIterator[mod.AuditWriterServer]:
 
 def _socket(workdir: Path) -> str:
     return str(workdir / "w.sock")
+
+
+def _maintenance_socket(workdir: Path) -> str:
+    """The default maintenance path of a server bound to the runtime socket."""
+    return str(workdir / f"w.sock{mod.MAINTENANCE_SOCKET_SUFFIX}")
 
 
 def _rows(workdir: Path) -> list[sqlite3.Row]:
@@ -390,3 +401,311 @@ class TestFailuresAreTyped:
         finally:
             left.close()
             right.close()
+
+
+class _TrackingMaintenance(MaintenanceStore):
+    """A maintenance connection that records the thread that opened it."""
+
+    threads: set[int] = set()
+
+    def __init__(self, db_path: str) -> None:
+        type(self).threads.add(threading.get_ident())
+        super().__init__(db_path)
+
+
+class _FailingMaintenance(MaintenanceStore):
+    """A maintenance connection that fails when asked to run a job, not when opened.
+
+    The startup window reads the connection before serving, so the failure is raised only
+    after that first read: otherwise `start()` reports it instead of the request.
+    """
+
+    reads = 0
+
+    @property
+    def connection(self) -> sqlite3.Connection:
+        type(self).reads += 1
+        if type(self).reads == 1:
+            return super().connection
+        raise RuntimeError("maintenance connection lost")
+
+
+class TestMaintenanceSocket:
+    async def test_a_maintenance_kind_on_the_runtime_socket_is_refused(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        reply = await _call(_socket(workdir), {"kind": mp.KIND_PURGE, "arguments": {}})
+        assert reply == {"ok": False, "error": proto.ERR_BAD_REQUEST}
+
+    async def test_append_on_the_maintenance_socket_is_refused(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        reply = await _call(_maintenance_socket(workdir), _append_payload(_event()))
+        assert reply == {"ok": False, "error": proto.ERR_BAD_REQUEST}
+        assert _rows(workdir) == []
+
+    async def test_a_peer_outside_the_maintenance_allow_list_is_refused(
+        self, workdir: Path
+    ) -> None:
+        # The same peer is served on the runtime socket: the two lists are separate.
+        instance = mod.AuditWriterServer(
+            _config(workdir, maintenance_allowed_uids=(4242,)), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            assert (await _call(_socket(workdir), {"kind": proto.KIND_HELLO}))["ok"]
+            assert await _call(
+                _maintenance_socket(workdir), {"kind": mp.KIND_VERIFY, "arguments": {}}
+            ) == {"ok": False, "error": proto.ERR_UNAUTHORIZED}
+        finally:
+            await instance.stop()
+
+    async def test_hold_purge_and_release_run_through_the_maintenance_socket(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        assert (await _call(_socket(workdir), _append_payload(_event(1))))["ok"] is True
+        assert await _call(
+            _maintenance_socket(workdir),
+            {"kind": mp.KIND_HOLD, "arguments": {"hold_id": "h1", "scope": "all"}},
+        ) == {"ok": True, "kind": "hold", "created": 1}
+        # A held row cannot be deleted, so the batch reports it as blocked.
+        assert await _call(
+            _maintenance_socket(workdir), {"kind": mp.KIND_PURGE, "arguments": {}}
+        ) == {
+            "ok": True,
+            "kind": "purge",
+            "deleted": 0,
+            "blocked": 1,
+            "batches": 1,
+            "findings": [],
+        }
+        assert await _call(
+            _maintenance_socket(workdir),
+            {"kind": mp.KIND_RELEASE, "arguments": {"hold_id": "h1"}},
+        ) == {"ok": True, "kind": "release", "released": 1}
+        assert await _call(
+            _maintenance_socket(workdir),
+            {"kind": mp.KIND_PURGE, "arguments": {"stream_id": STREAM}},
+        ) == {
+            "ok": True,
+            "kind": "purge",
+            "deleted": 1,
+            "blocked": 0,
+            "batches": 1,
+            "findings": [],
+        }
+        # The deleted row is gone; only the two batch events remain.
+        stored = [row["event_type"] for row in _rows(workdir)]
+        assert stored.count("retention_purged") == 2
+        assert "turn_start" not in stored
+
+    async def test_verify_reports_the_chain_through_the_maintenance_socket(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        assert (await _call(_socket(workdir), _append_payload(_event(1))))["ok"] is True
+        assert await _call(
+            _maintenance_socket(workdir),
+            {"kind": mp.KIND_VERIFY, "arguments": {"stream_id": STREAM}},
+        ) == {"ok": True, "kind": "verify", "findings": []}
+
+    async def test_unreadable_peer_credentials_close_the_maintenance_connection(
+        self, workdir: Path
+    ) -> None:
+        def broken(sock: Any) -> int:
+            raise OSError("no credentials")
+
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), peer_reader=broken
+        )
+        await instance.start()
+        try:
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            writer.write(proto.encode_frame({"kind": mp.KIND_VERIFY, "arguments": {}}))
+            await writer.drain()
+            with pytest.raises((proto.ProtocolError, ConnectionError)):
+                await proto.read_frame(reader)
+            writer.close()
+        finally:
+            await instance.stop()
+
+    async def test_oversized_frame_on_the_maintenance_socket_is_refused(
+        self, workdir: Path
+    ) -> None:
+        # The limit is above the size of an error reply, so the refusal itself can be sent.
+        instance = mod.AuditWriterServer(
+            _config(workdir, max_frame_bytes=64), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            body = proto.encode_frame(
+                {"kind": mp.KIND_VERIFY, "arguments": {"stream_id": "s" * 80}}
+            )
+            assert len(body) > 64
+            writer.write(len(body).to_bytes(4, "big") + body)
+            await writer.drain()
+            reply = await proto.read_frame(reader)
+            writer.close()
+            assert reply == {"ok": False, "error": proto.ERR_FRAME_TOO_LARGE}
+        finally:
+            await instance.stop()
+
+    async def test_garbage_frame_on_the_maintenance_socket_is_a_bad_request(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(_config(workdir), _socket(workdir))
+        await instance.start()
+        try:
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            body = b"not json"
+            writer.write(len(body).to_bytes(4, "big") + body)
+            await writer.drain()
+            reply = await proto.read_frame(reader)
+            writer.close()
+            assert reply == {"ok": False, "error": proto.ERR_BAD_REQUEST}
+        finally:
+            await instance.stop()
+
+    async def test_maintenance_store_failure_is_a_store_refusal(
+        self, workdir: Path
+    ) -> None:
+        _FailingMaintenance.reads = 0
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), maintenance_factory=_FailingMaintenance
+        )
+        await instance.start()
+        try:
+            assert await _call(
+                _maintenance_socket(workdir), {"kind": mp.KIND_VERIFY, "arguments": {}}
+            ) == {"ok": False, "error": proto.ERR_STORE_REFUSED}
+        finally:
+            await instance.stop()
+
+    async def test_a_full_queue_answers_queue_full_for_a_maintenance_job(
+        self, workdir: Path
+    ) -> None:
+        _GatedStore.started.clear()
+        _GatedStore.gate.clear()
+        instance = mod.AuditWriterServer(
+            _config(workdir, queue_bound=1),
+            _socket(workdir),
+            store_factory=_GatedStore,
+        )
+        await instance.start()
+        try:
+            first = asyncio.create_task(
+                _call(_socket(workdir), _append_payload(_event(1)))
+            )
+            await asyncio.get_running_loop().run_in_executor(
+                None, _GatedStore.started.wait, 5
+            )
+            # The worker is busy, so the second append fills the queue before the job does.
+            second = asyncio.create_task(
+                _call(_socket(workdir), _append_payload(_event(2)))
+            )
+            for _ in range(100):
+                if instance.status_snapshot()["queue_depth"] == 1:
+                    break
+                await asyncio.sleep(0.02)
+            assert await _call(
+                _maintenance_socket(workdir), {"kind": mp.KIND_VERIFY, "arguments": {}}
+            ) == {"ok": False, "error": proto.ERR_QUEUE_FULL}
+            _GatedStore.gate.set()
+            assert (await first)["ok"] is True
+            assert (await second)["ok"] is True
+        finally:
+            _GatedStore.gate.set()
+            await instance.stop()
+
+    async def test_one_worker_owns_both_connections(self, workdir: Path) -> None:
+        _GatedStore.threads.clear()
+        _GatedStore.gate.set()
+        _TrackingMaintenance.threads.clear()
+        instance = mod.AuditWriterServer(
+            _config(workdir),
+            _socket(workdir),
+            store_factory=_GatedStore,
+            maintenance_factory=_TrackingMaintenance,
+        )
+        await instance.start()
+        try:
+            assert (await _call(_socket(workdir), _append_payload(_event(1))))["ok"]
+            reply = await _call(
+                _maintenance_socket(workdir), {"kind": mp.KIND_VERIFY, "arguments": {}}
+            )
+            assert reply["ok"] is True
+        finally:
+            await instance.stop()
+        assert _GatedStore.threads == _TrackingMaintenance.threads
+        assert len(_GatedStore.threads) == 1
+        assert threading.get_ident() not in _GatedStore.threads
+
+
+class TestStartupVerification:
+    def _break(self, workdir: Path, event_seq: int, hash_value: str) -> None:
+        """Point one stored row at a hash the walk cannot reproduce."""
+        conn = sqlite3.connect(str(workdir / "audit.sqlite"))
+        conn.execute(
+            "UPDATE audit_events SET record_hash = ? WHERE event_seq = ?",
+            (hash_value, event_seq),
+        )
+        conn.commit()
+        conn.close()
+
+    async def test_a_broken_window_refuses_before_any_socket_exists(
+        self, workdir: Path
+    ) -> None:
+        store = AuditStore(str(workdir / "audit.sqlite"))
+        try:
+            store.append(_event(1))
+            store.append(_event(2))
+        finally:
+            store.close()
+        self._break(workdir, 2, "9" * 64)
+        instance = mod.AuditWriterServer(_config(workdir), _socket(workdir))
+        with pytest.raises(integrity.IntegrityError) as exc:
+            await instance.start()
+        assert exc.value.reason == integrity.REASON_HASH_MISMATCH
+        assert not (workdir / "w.sock").exists()
+        assert not Path(_maintenance_socket(workdir)).exists()
+
+    async def test_startup_checks_only_the_configured_window(
+        self, workdir: Path
+    ) -> None:
+        store = AuditStore(str(workdir / "audit.sqlite"))
+        try:
+            for seq in (1, 2, 3):
+                store.append(_event(seq))
+        finally:
+            store.close()
+        self._break(workdir, 1, "8" * 64)
+        # The broken row is outside a window of one, so startup serves and reports it later.
+        instance = mod.AuditWriterServer(
+            _config(workdir, startup_verify_events=1), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {"kind": mp.KIND_VERIFY, "arguments": {"stream_id": STREAM}},
+            )
+            assert reply == {
+                "ok": True,
+                "kind": "verify",
+                "findings": [
+                    {
+                        "stream_id": STREAM,
+                        "event_seq": seq,
+                        "reason": integrity.REASON_HASH_MISMATCH,
+                    }
+                    for seq in (1, 2, 3)
+                ],
+            }
+        finally:
+            await instance.stop()

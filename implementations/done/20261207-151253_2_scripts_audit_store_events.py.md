@@ -60,9 +60,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-07 | 2026-12-07 | retention_purged added to EVENT_TYPES (13 members) and its entry added to DETAILS_ALLOW_LIST with run_id, stream_id, rows_deleted, rows_blocked, batches_run plus _PREVIEW_KEYS; provenance line added because this entry is not part of the 2026-12-03 enumeration. Line references re-verified: EVENT_TYPES line 35, allow-list line 116. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-07 | 2026-12-07 | Added test_retention_purged_accepts_its_registered_keys and test_retention_purged_rejects_a_key_outside_its_entry to TestDetailsAllowList; test_event_types_accept_every_enumerated_value and test_allow_list_covers_every_event_type pick up the member without change. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | ruff format/check pass; mypy clean on scripts/audit_store/events.py. tests/audit_store/test_events.py reports 5 pre-existing arg-type errors at its fixture helper (line 32), outside this row and outside the CI mypy scope (scripts/, tests/eventbus, tools). pytest tests/audit_store/test_events.py: 25 passed. bandit and lint-imports run once at the end of the batch. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

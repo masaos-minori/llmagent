@@ -8,7 +8,7 @@
 
 ## Assumptions
 - The approved values are `retention_days` 365 and `batch_rows` 1000, recorded as an owner decision of 2026-12-07 in the Plan.
-- `startup_verify_events` 100 is this procedure's choice pending owner confirmation, as recorded in the procedure for `scripts/audit_store/writer_config.py`.
+- `startup_verify_events` 100 is this procedure's choice pending owner confirmation, as recorded in the procedure for `scripts/audit_store/writer_config.py`. Owner decision of 2026-12-07: approved as chosen.
 - `maintenance_allowed_uids` stays an empty list in the shipped file: the Writer serves its own effective uid until an owner names the operators.
 
 ## Design decisions
@@ -28,7 +28,8 @@
 - Text file edit only; the loader reads the file with `tomllib`, so the values must be TOML literals of the type the loader validates.
 ### Details
 - `maintenance_allowed_uids = []` is written as an inline array, the same shape `allowed_uids` uses.
-- The file grows from 668 B; no length gate applies to a configuration file beyond the comment-block rule.
+- The file grows from 668 B; no length gate applies to a configuration file beyond the comment-block rule. 1011 B after the change.
+- Verification finding (2026-12-07): the shipped-file test in `tests/audit_store/test_writer_config.py` asserts only the five existing keys today, so the four values written here are not pinned by any test until row 20 lands, and the loader defaults equal them so the test passes either way. Row 20's assertions are what make AC-7 provable for the new keys, so the two rows must land in the same commit.
 
 ## Compatibility considerations
 - `tests/audit_store/test_writer_config.py` reads the shipped file directly, so this row and its test row must land in the same change.
@@ -56,14 +57,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four key blocks to the shipped configuration | Pending | — | — | |
-| 2 | Run the configuration comment-length check and the targeted test | Pending | — | — | |
-| 3 | Run the validation gates for the changed path | Pending | — | — | |
+| 1 | Add the four key blocks to the shipped configuration | Completed | 2026-12-07 | 2026-12-07 | Appended the four blocks in the procedure's order, one comment line each, values as literals. The header block and the existing five keys are unchanged. Verification finding recorded in Details: the four new values are not asserted by any test until row 20 lands, so the two rows must land in the same commit. |
+| 2 | Run the configuration comment-length check and the targeted test | Completed | 2026-12-07 | 2026-12-07 | `uv run python tools/check_config_comment_length.py config/audit_writer.toml` — 0 errors, 0 warnings. `uv run pytest tests/audit_store/test_writer_config.py -q` — 22 passed (the shipped-file test still asserts the five existing keys). |
+| 3 | Run the validation gates for the changed path | Completed | 2026-12-07 | 2026-12-07 | The gate `rules/tool-gates.md` selects for a `config/**/*.toml` change is `check_config_comment_length.py`, which is the check run in Step 2 and reported no finding. The full `run_validation_gates.py` run for the batch is the Plan's Phase 5 run at the end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | `startup_verify_events` and `maintenance_allowed_uids` have no recorded owner decision; the values here are this procedure's choice | No | — |
+| 1 | `startup_verify_events` and `maintenance_allowed_uids` have no recorded owner decision; the values here are this procedure's choice | Yes | 2026-12-07 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

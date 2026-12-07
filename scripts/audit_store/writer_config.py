@@ -5,8 +5,9 @@ and no client configuration file carries a store path key (ADR-018 INV-02). The 
 path is not a key: it is a shared constant (`audit_store.ipc_protocol`).
 
 Unknown keys, wrong types and out-of-range values are refused with `WriterConfigError`
-so a typo cannot silently weaken a limit. An empty `allowed_uids` means the Writer's
-own effective uid only.
+so a typo cannot silently weaken a limit. An empty allow-list means the Writer's own
+effective uid only. The two allow-lists are separate: a peer allowed to append is not
+allowed to purge.
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ DEFAULT_CONFIG_PATH = "/opt/llm/config/audit_writer.toml"
 CONFIG_ENV_VAR = "AUDIT_WRITER_CONFIG_PATH"
 DEFAULT_STORE_PATH = "/opt/llm/db/audit.sqlite"
 DEFAULT_QUEUE_BOUND = 256
+DEFAULT_RETENTION_DAYS = 365
+DEFAULT_BATCH_ROWS = 1000
+DEFAULT_STARTUP_VERIFY_EVENTS = 100
 
 _KEYS = frozenset(
     {
@@ -34,6 +38,10 @@ _KEYS = frozenset(
         "queue_bound",
         "request_timeout_seconds",
         "allowed_uids",
+        "retention_days",
+        "batch_rows",
+        "startup_verify_events",
+        "maintenance_allowed_uids",
     }
 )
 
@@ -51,6 +59,10 @@ class WriterConfig:
     queue_bound: int = DEFAULT_QUEUE_BOUND
     request_timeout_seconds: float = DEFAULT_REQUEST_TIMEOUT_SECONDS
     allowed_uids: tuple[int, ...] = ()
+    retention_days: int = DEFAULT_RETENTION_DAYS
+    batch_rows: int = DEFAULT_BATCH_ROWS
+    startup_verify_events: int = DEFAULT_STARTUP_VERIFY_EVENTS
+    maintenance_allowed_uids: tuple[int, ...] = ()
 
 
 def _positive_int(key: str, value: Any) -> int:
@@ -65,12 +77,12 @@ def _positive_number(key: str, value: Any) -> float:
     return float(value)
 
 
-def _uids(value: Any) -> tuple[int, ...]:
+def _uids(key: str, value: Any) -> tuple[int, ...]:
     if not isinstance(value, list):
-        raise WriterConfigError("allowed_uids must be a list of integers")
+        raise WriterConfigError(f"{key} must be a list of integers")
     for uid in value:
         if isinstance(uid, bool) or not isinstance(uid, int) or uid < 0:
-            raise WriterConfigError("allowed_uids must hold non-negative integers")
+            raise WriterConfigError(f"{key} must hold non-negative integers")
     return tuple(value)
 
 
@@ -105,12 +117,37 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
             "request_timeout_seconds",
             raw.get("request_timeout_seconds", defaults.request_timeout_seconds),
         ),
-        allowed_uids=_uids(raw.get("allowed_uids", list(defaults.allowed_uids))),
+        allowed_uids=_uids(
+            "allowed_uids", raw.get("allowed_uids", list(defaults.allowed_uids))
+        ),
+        retention_days=_positive_int(
+            "retention_days", raw.get("retention_days", defaults.retention_days)
+        ),
+        batch_rows=_positive_int(
+            "batch_rows", raw.get("batch_rows", defaults.batch_rows)
+        ),
+        startup_verify_events=_positive_int(
+            "startup_verify_events",
+            raw.get("startup_verify_events", defaults.startup_verify_events),
+        ),
+        maintenance_allowed_uids=_uids(
+            "maintenance_allowed_uids",
+            raw.get(
+                "maintenance_allowed_uids", list(defaults.maintenance_allowed_uids)
+            ),
+        ),
     )
 
 
+def effective_uids(uids: tuple[int, ...]) -> frozenset[int]:
+    """The uids as configured, or the Writer's own effective uid when none are set.
+
+    Both allow-lists use this one rule, so the maintenance list cannot be resolved by a
+    different policy than the runtime list.
+    """
+    return frozenset(uids) or frozenset({os.geteuid()})
+
+
 def effective_allowed_uids(config: WriterConfig) -> frozenset[int]:
-    """The configured uids, or the Writer's own effective uid when none are set."""
-    if config.allowed_uids:
-        return frozenset(config.allowed_uids)
-    return frozenset({os.geteuid()})
+    """The runtime allow-list, resolved from its configured list."""
+    return effective_uids(config.allowed_uids)

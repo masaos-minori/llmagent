@@ -5,21 +5,21 @@ and `tools/generate_reference_table.py` read `AUDIT_CANONICAL_DDL` and `AUDIT_US
 renaming them breaks two gates at once. Column names follow the normalized contract
 field names from `scripts/audit_store/events.py` (REQ-003).
 
-The five tables are the issue's canonical set: `audit_events`, `audit_stream_heads`,
-`audit_retention_state`, `audit_legal_holds`, `store_meta`. No FTS or virtual tables,
-so the fingerprint's virtual-statement handling does not apply.
+The six tables are the issue's canonical set: `audit_events`, `audit_stream_heads`,
+`audit_retention_state`, `audit_retention_anchors`, `audit_legal_holds`, `store_meta`.
+No FTS or virtual tables, so the fingerprint's virtual-statement handling does not apply.
 
-`PRAGMA user_version` is stamped at creation only; the first value is 1 and drift is
+`PRAGMA user_version` is stamped at creation only; the first value is 2 and drift is
 refused, not migrated (`rules/persisted-schema-change.md`). The INSERT-only guard is
-enforced in code, not by triggers, because the maintenance connection for retention
-belongs to issue 005.
+enforced in code, not by triggers, because deletion is exercised only by the maintenance
+connection of the retention work (`scripts/audit_store/maintenance_store.py`).
 """
 
 from __future__ import annotations
 
 import sqlite3
 
-AUDIT_USER_VERSION = 1
+AUDIT_USER_VERSION = 2
 
 AUDIT_CANONICAL_DDL = """
 CREATE TABLE IF NOT EXISTS audit_events (
@@ -67,10 +67,18 @@ CREATE TABLE IF NOT EXISTS audit_stream_heads (
 
 CREATE TABLE IF NOT EXISTS audit_retention_state (
     id                     INTEGER PRIMARY KEY CHECK (id = 1),
-    earliest_available_seq INTEGER NOT NULL DEFAULT 0,
+    rows_deleted           INTEGER NOT NULL DEFAULT 0,
+    rows_blocked           INTEGER NOT NULL DEFAULT 0,
+    batches_failed         INTEGER NOT NULL DEFAULT 0,
     legal_hold             INTEGER NOT NULL DEFAULT 0,
     last_retention_result  TEXT,
     last_retention_at      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_retention_anchors (
+    stream_id            TEXT PRIMARY KEY,
+    anchor_seq           INTEGER NOT NULL,
+    anchor_record_hash   TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS audit_legal_holds (

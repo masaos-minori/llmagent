@@ -65,14 +65,14 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-07 | 2026-12-07 | Created the module: action-code constants, AUDIT_TABLES, _MUTABLE_TABLES, TRANSACTION_NAMES, MAINTENANCE_GRANTS, PASSTHROUGH_CODES, maintenance_authorizer, MaintenanceStore (open, identity property, connection property, close). Verification finding: the Assumptions row says the code values are the same as in store.py. They are not for DELETE and UPDATE. Measured on this build (CPython 3.13, SQLite 3.53.4) the callback reports DELETE as 9 and UPDATE as 23, one higher than store.py records (8 and 22); INSERT 18, PRAGMA 19, CREATE_TABLE 2, CREATE_INDEX 1, ALTER_TABLE 26 agree. store.py denies by set so the offset is harmless there, but an allow-list grant must use the reported values, so the module uses 9 and 23 and records the offset in its comment. The grant map holds no REINDEX entry: an ON CONFLICT DO UPDATE statement was measured to report INSERT, READ and UPDATE, so the UPDATE grant on the retention tables covers the anchor and counter upsert. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-07 | 2026-12-07 | Created tests/audit_store/test_maintenance_store.py, modelled on test_store.py: one accepted case per grant, refused cases (UPDATE on audit_events, a granted action on the unlisted store_meta, every DDL code), the runtime denial assertion, the pragma comparison, and an AST check that the module builds no statement string. The code-comparison test asserts only the codes that agree with store.py, per the finding above. 13 tests. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-07 | 2026-12-07 | ruff format/check pass; mypy clean on the new module; pytest 13 passed. lint-imports and bandit run once at the end of the batch. check_db_separation.py exits 0 (row 27 resolved the blocker). One test first listed ROLLBACK with the other grants and failed because no transaction was active; it now runs ROLLBACK after BEGIN. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | `tools/check_db_separation.py` `TABLE_OWNERSHIP["audit"]` does not list the anchor table, so the gate fails after the DDL row; the file is not a target row of this Plan | No | — |
+| 1 | `tools/check_db_separation.py` `TABLE_OWNERSHIP["audit"]` does not list the anchor table, so the gate fails after the DDL row; the file is not a target row of this Plan. Resolution: resolved by the Plan's fallout row 27, whose procedure added `audit_retention_anchors` to the inventory before row 1; the checker exits 0 and its test suite passes. | Yes | 2026-12-07 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

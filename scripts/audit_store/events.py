@@ -39,6 +39,7 @@ EVENT_TYPES: frozenset[str] = frozenset(
         "memory_op",
         "mcp_tool_exec",
         "privileged_action",
+        "retention_purged",
         "round_exec",
         "stage_completed",
         "tool_approval",
@@ -165,6 +166,11 @@ DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
         "commit",
     },
     "privileged_action": _PREVIEW_KEYS | {"generation"},
+    # `retention_purged` is not part of the 2026-12-03 enumeration: its keys are the
+    # contract values of the retention work (Plan 20261207-112218_auditops001, REQ-006),
+    # describing one batch of one run rather than the store's state.
+    "retention_purged": _PREVIEW_KEYS
+    | {"run_id", "stream_id", "rows_deleted", "rows_blocked", "batches_run"},
     "round_exec": _PREVIEW_KEYS
     | {
         "round_id",

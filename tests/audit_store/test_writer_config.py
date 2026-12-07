@@ -33,6 +33,10 @@ class TestShippedFile:
         assert config.queue_bound == 256
         assert config.request_timeout_seconds == 5.0
         assert config.allowed_uids == ()
+        assert config.retention_days == 365
+        assert config.batch_rows == 1000
+        assert config.startup_verify_events == 100
+        assert config.maintenance_allowed_uids == ()
 
     def test_shipped_file_has_no_socket_key(self) -> None:
         keys = tomllib.loads(SHIPPED.read_text(encoding="utf-8"))
@@ -43,6 +47,12 @@ class TestShippedFile:
 class TestValidation:
     def test_defaults_apply_to_an_empty_file(self, tmp_path: Path) -> None:
         assert mod.load_writer_config(_write(tmp_path, "")) == mod.WriterConfig()
+        defaults = mod.load_writer_config(_write(tmp_path, ""))
+        assert defaults.retention_days == mod.DEFAULT_RETENTION_DAYS
+        assert defaults.batch_rows == mod.DEFAULT_BATCH_ROWS
+        assert defaults.startup_verify_events == mod.DEFAULT_STARTUP_VERIFY_EVENTS
+        # No constant exists for the maintenance list default, so the dataclass field is the rule.
+        assert defaults.maintenance_allowed_uids == ()
 
     @pytest.mark.parametrize(
         "text",
@@ -58,6 +68,12 @@ class TestValidation:
             "allowed_uids = [-1]",
             "allowed_uids = 1000",
             'allowed_uids = ["root"]',
+            "retention_days = 0",
+            "retention_days = -5",
+            "batch_rows = 1.5",
+            'startup_verify_events = "100"',
+            "maintenance_allowed_uids = 1000",
+            "maintenance_allowed_uids = [-1]",
             "this is not toml",
         ],
     )
@@ -73,6 +89,12 @@ class TestValidation:
         with pytest.raises(mod.WriterConfigError) as info:
             mod.load_writer_config(_write(tmp_path, "queue_bound = -12345"))
         assert "queue_bound" in str(info.value)
+        assert "12345" not in str(info.value)
+
+    def test_error_message_names_a_new_key_not_the_value(self, tmp_path: Path) -> None:
+        with pytest.raises(mod.WriterConfigError) as info:
+            mod.load_writer_config(_write(tmp_path, "retention_days = -12345"))
+        assert "retention_days" in str(info.value)
         assert "12345" not in str(info.value)
 
 
@@ -108,3 +130,20 @@ class TestEffectiveAllowList:
     def test_configured_list_is_used_as_given(self) -> None:
         config = mod.WriterConfig(allowed_uids=(1000, 1001))
         assert mod.effective_allowed_uids(config) == {1000, 1001}
+
+    def test_maintenance_list_uses_the_same_rule(self) -> None:
+        # The two allow-lists are separate lists resolved by the same rule (REQ-002, AC-2).
+        assert mod.effective_uids(mod.WriterConfig().maintenance_allowed_uids) == {
+            os.geteuid()
+        }
+        assert mod.effective_uids((1002,)) == {1002}
+
+    def test_the_two_lists_stay_separate_when_only_one_is_configured(
+        self, tmp_path: Path
+    ) -> None:
+        # The maintenance list is its own list, not a copy of the runtime one (REQ-002, AC-2).
+        config = mod.load_writer_config(
+            _write(tmp_path, "allowed_uids = [1]\nmaintenance_allowed_uids = []")
+        )
+        assert config.allowed_uids == (1,)
+        assert config.maintenance_allowed_uids == ()
