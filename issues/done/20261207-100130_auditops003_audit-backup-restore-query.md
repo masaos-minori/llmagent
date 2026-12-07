@@ -92,6 +92,12 @@ Yes: the audit query runbook, the backup and restore runbook, `docs/22_mcp/mcp_0
 - New finding: the retention Plan changes the canonical shape to version 2 (per-stream anchors); backup identity checks (store UUID, generation, last sequence, stream heads) must use the new shape and the anchors, so verification of a backup reuses the retention Plan's verification module.
 - Corrected: `issues/done/20261201-180801_healthdocs003_mcp-health-doc-rebuild.md` is already archived with its Plan done; the delegation it must not document before this interface exists is the `NC-004` statement in `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, which this Issue rewrites.
 
+## Verification update (2026-12-08)
+- The hold lifted: `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py` and `scripts/audit_store/writer_server.py` exist, so the Plan Freeze existence check passes. Plan `plans/20261208-065410_auditops003_audit-backup-restore-query.md` was generated at HEAD `68d9414d97f767c5a5c18608fab17b38bd8a257b` and frozen; the results of that pass are in the Plan, not here.
+- Owner decisions of 2026-12-08 closed this Issue's Unresolved Questions: query cap 1000 rows and maximum period 90 days; backup directory `/opt/llm/backups/audit` with 10 retained generations; export root `/opt/llm/run/audit_exports`, owner-only; no `deploy/*.sh` wrapper; the runbooks stay in the existing documents named by `docs/00_index.md`; `ADR-008`'s audit column is amended; the vocabulary is one member `maintenance_op` with an `op` detail key; the maintenance frame limit is 524288 B and the query reply carries the contract identification fields only.
+- Corrected: `restore` is not served on the maintenance socket, because it runs with the Writer stopped; it is an offline operator command. Query, export and backup are served on the socket.
+- The plan's scope excludes deletion of files under production `/opt/llm/logs`, which stays an operator action needing explicit confirmation.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue
