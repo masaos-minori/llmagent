@@ -21,6 +21,18 @@ prose.
 Only write a document in another language when the user explicitly asks for that specific
 document (not the conversation) to be written in another language.
 
+### Report language
+
+Applies to work reports and other chat output written in Japanese (see `AGENTS.md` Role). This
+is separate from Output language above, which governs generated documents.
+
+- Write the report in Japanese only.
+- MUST NOT mix Simplified Chinese characters or Chinese vocabulary into Japanese text. Use the
+  Japanese term and Japanese kanji instead: for example, use the Japanese words for "character
+  encoding", "string", and "continue" rather than their Chinese forms.
+- Quoted code, commands, file names, and alphanumeric text stay in their original form.
+- Before sending a report, check it for Simplified Chinese characters and Chinese vocabulary.
+
 ### Analysis-only phase constraint
 
 Applies to any skill whose core procedure is read-only by design (currently `python-design`,
