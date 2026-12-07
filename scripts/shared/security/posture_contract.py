@@ -39,6 +39,10 @@ REQUIRED_CHECK_IDS: Mapping[str, tuple[str, ...]] = {
         "server.sandbox_binary",
         "server.command_allowlist",
         "server.resource_limits",
+        "server.path_composition",
+        "server.cwd_policy",
+        "server.allowlist_contract_coverage",
+        "server.execution_identity",
     ),
     "git": COMMON_CHECK_IDS
     + (

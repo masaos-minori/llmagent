@@ -36,6 +36,11 @@ Call-site changes inside one module: each stage reads the normalized plan produc
 - The audit identity change affects only the recorded value, not the event shape, which `shellmcp003` owns.
 - `tests/mcp_servers/shell/test_subprocess_runner.py` is not affected: `build_argv` prepends the wrapper to an already validated vector, and `create_subprocess_exec` is used, so `argv[0]` becoming an absolute path does not change `build_argv` (Plan Reference Files).
 - The module is 22,165 B, below the 32,768 B gate, so no split is needed for the added denials.
+- Executed 2026-12-08. The cited evidence lines match the file as it was before the change (`git show HEAD`): `_validate_arg_shape` return site 198, `_resolve_cwd` 365, the warn-and-continue block 294-307, the dry-run branch 553-557, audit sites 431, 498, 526.
+- Fixed at implementation: `_validate_arg_shape` raises with `REASON_CONTRACT_ENTRY_MISSING`; `_resolve_cwd` requires the resolved directory to be readable and traversable (`os.access(resolved, os.R_OK | os.X_OK)`, owner decision for REQ-007) and has no `None` return path.
+- `_build_execution_plan()` assembles the `NormalizedExecutionPlan` produced by rows 3 and 4; `run_command` spawns `plan.executable`, and `fmt_run_command` reads `argv` only, so no stage re-derives the vector.
+- Audit details carry `cmd` and `argv` as the vector list (canonical JSON in `details_json`), `cwd`, `uid` from the plan, `exit`, `elapsed`, `truncated`; `op` is the tool name and `target_id` is `path_identifier(plan.cwd, cwd_allowed_dirs)`.
+- Companion `tests/mcp_servers/shell/test_shell_command_arg_contract.py` (18 tests) passes with the missing-contract denial; the shell suite is 197 passed against the recorded baseline of 147.
 
 ### Companion test files
 - `tests/mcp_servers/shell/test_shell_command_arg_contract.py`
@@ -78,10 +83,10 @@ The plan lists a second test row for this row, `tests/mcp_servers/shell/test_she
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; no overlap with that Issue for this file. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; no overlap with that Issue for this file. Executed 2026-12-08: contract entry is mandatory, validated CWD requires R_OK and X_OK, audit carries the canonical vector and uid, run_command spawns plan.executable; companion test created and passing (18 tests); full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: contract entry is mandatory, validated CWD requires R_OK and X_OK, audit carries the canonical vector and uid, run_command spawns plan.executable; companion test created and passing (18 tests); full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: contract entry is mandatory, validated CWD requires R_OK and X_OK, audit carries the canonical vector and uid, run_command spawns plan.executable; companion test created and passing (18 tests); full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

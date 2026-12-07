@@ -8,6 +8,7 @@ Constant additions only; no existing constant, value, or order changes.
 ## Assumptions
 - The codes correspond to the denials this Plan defines: empty or oversized vector, NUL and control characters, unsupported token form, missing argument-contract entry, unvalidated CWD, unappliable execution identity, unknown configuration key (REQ-002, REQ-003, REQ-007, REQ-008, REQ-009). The Plan does not fix the names, so the implementing step names them in this file's convention.
 - Naming convention taken from `scripts/shared/security/result_dto.py:16-45`: `REASON_<NAME>` constant with a lowercase snake-case value.
+- Names fixed at implementation (verified 2026-12-07 against the source, 30 codes present, none of these emitted yet): `REASON_VECTOR_INVALID` (empty or oversized vector), `REASON_NULL_OR_CONTROL_CHARACTER`, `REASON_TOKEN_FORM_UNSUPPORTED`, `REASON_CONTRACT_ENTRY_MISSING`, `REASON_CWD_NOT_VALIDATED`, `REASON_IDENTITY_NOT_APPLIED`, `REASON_UNKNOWN_KEY`. `REASON_UNKNOWN_KEY` matches `RULE_UNKNOWN_KEY.name` in `scripts/shared/config_field_types.py:54`.
 - The response field that carries a per-request code belongs to `shellmcp002` (Plan Unknown `UNK-01`); this row adds codes only, not a carrier.
 - Plan-level gate recorded in the Notes cells: this Plan proceeds by owner decision although `tools/compute_plan_dependency_order.py` reports it gated behind `issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md`.
 
@@ -66,9 +67,9 @@ N/A: revert the commit (constant additions only).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this file is not in that Plan's inventory. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this file is not in that Plan's inventory. Verified against current source; codes added, pinned count updated, targeted tests and gates pass; full suite and diff-cover run at batch end. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Verified against current source; codes added, pinned count updated, targeted tests and gates pass; full suite and diff-cover run at batch end. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Verified against current source; codes added, pinned count updated, targeted tests and gates pass; full suite and diff-cover run at batch end. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

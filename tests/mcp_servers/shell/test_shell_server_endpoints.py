@@ -60,6 +60,18 @@ class _FakeService:
         return self._dispatch_table
 
 
+def _enabled_config() -> ShellConfig:
+    """A config every shell check passes, so the tool is published as available.
+
+    The allowlist entry is one that has an argument-shape contract entry, and the CWD policy names
+    a boundary, so the disabled gate does not refuse the call the tests dispatch.
+    """
+    return ShellConfig(
+        command_allowlist=["git"],
+        shell_cwd_allowed_dirs=["/srv/project"],
+    )
+
+
 @pytest.fixture
 def fake_service(monkeypatch: pytest.MonkeyPatch) -> _FakeService:
     svc = _FakeService()
@@ -76,9 +88,7 @@ class TestToolsListEndpoint:
     def test_lists_shell_run_with_server_key(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(
-            shell_server, "_cfg", ShellConfig(command_allowlist=["echo"])
-        )
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         resp = client.get("/v1/tools")
         assert resp.status_code == 200
         body = resp.json()
@@ -116,7 +126,7 @@ class TestCallToolDisabledGate:
         fake_service._dispatch_table["shell_run"] = handler
         resp = client.post(
             "/v1/call_tool",
-            json={"name": "shell_run", "args": {"command": "echo hi"}},
+            json={"name": "shell_run", "args": {"argv": ["git", "log"]}},
             headers={"x-idempotency-key": str(uuid.uuid4())},
         )
         assert resp.status_code == 200
@@ -134,14 +144,12 @@ class TestCallToolEndpoint:
         isolated_dedup,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        monkeypatch.setattr(
-            shell_server, "_cfg", ShellConfig(command_allowlist=["echo"])
-        )
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         handler = AsyncMock(return_value="ok: 0")
         fake_service._dispatch_table["shell_run"] = handler
         resp = client.post(
             "/v1/call_tool",
-            json={"name": "shell_run", "args": {"command": "echo hi"}},
+            json={"name": "shell_run", "args": {"argv": ["git", "log"]}},
             headers={
                 "x-session-id": "sess-1",
                 "x-request-id": "req-1",
@@ -158,7 +166,7 @@ class TestCallToolEndpoint:
             "side_effect_applied": True,
             "write_outcome": "",
         }
-        handler.assert_awaited_once_with({"command": "echo hi"})
+        handler.assert_awaited_once_with({"argv": ["git", "log"]})
 
     def test_audit_record_keeps_session_and_request_context_in_order(
         self,
@@ -176,13 +184,11 @@ class TestCallToolEndpoint:
         middleware and echoed in the X-Request-Id response header, because
         `request.state` wins over the header fallback in `extract_request_context`.
         """
-        monkeypatch.setattr(
-            shell_server, "_cfg", ShellConfig(command_allowlist=["echo"])
-        )
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
         resp = client.post(
             "/v1/call_tool",
-            json={"name": "shell_run", "args": {"command": "echo hi"}},
+            json={"name": "shell_run", "args": {"argv": ["git", "log"]}},
             headers={
                 "x-session-id": "sess-ctx",
                 "x-request-id": "req-ctx",
@@ -201,9 +207,7 @@ class TestCallToolEndpoint:
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        monkeypatch.setattr(
-            shell_server, "_cfg", ShellConfig(command_allowlist=["echo"])
-        )
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         resp = client.post("/v1/call_tool", json={"name": "not_a_tool", "args": {}})
         assert resp.status_code == 200
         body = resp.json()
@@ -222,9 +226,11 @@ class TestShellMCPServerDispatch:
         # shell_run is side-effecting: the programmatic path needs a keyed context.
         result = await server.dispatch(
             "shell_run",
-            {"command": "true"},
+            {"argv": ["git", "log"]},
             context=ExecutionContext.for_programmatic_call(
-                "shell_run", {"command": "true"}, idempotency_key="shell-dispatch-1"
+                "shell_run",
+                {"argv": ["git", "log"]},
+                idempotency_key="shell-dispatch-1",
             ),
         )
         assert result.output == "dispatched"

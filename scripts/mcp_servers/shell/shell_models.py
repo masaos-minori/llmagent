@@ -8,22 +8,117 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, Final
 
 from pydantic import BaseModel, Field
+from shared.config_field_types import (
+    ConfigFieldTypeError,
+    FieldRule,
+    reject_unknown_keys,
+    strict_float,
+    strict_int,
+    strict_str,
+    strict_str_list,
+)
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str
 from shared.protocols.shell import ShellPolicy
+from shared.security.result_dto import (
+    REASON_NULL_OR_CONTROL_CHARACTER,
+    REASON_TOKEN_FORM_UNSUPPORTED,
+    REASON_VECTOR_INVALID,
+)
 
 logger = logging.getLogger(__name__)
 
+# Declared rule for the numeric shell config fields: an explicit 0 or a negative value is a
+# contract violation, not a value that falls back to the default (REQ-009).
+RULE_POSITIVE_NUMBER = FieldRule(name="positive_number", type_label="positive number")
+
+# `argv` is the only input form (REQ-001): nothing is tokenized here, so the vector validated
+# by `normalize_vector` is the vector every later stage consumes.
+_MAX_ARGV_TOKENS: Final[int] = 128
+_MAX_ARGV_BYTES: Final[int] = 8192
+# Token forms only a shell would interpret are not argv tokens (Plan UNK-03). The accepted
+# shape set is not widened by this row; it is narrowed to plain tokens.
+_SHELL_SYNTAX_CHARS: Final[frozenset[str]] = frozenset(";|&<>()$`\\\"'")
+_MAX_CONTROL_CODEPOINT: Final[int] = 0x1F
+
 
 class ShellAuthorizationError(RuntimeError):
-    """Raised when a command/cwd/permission policy check fails (HTTP 403)."""
+    """Raised when a command/cwd/permission policy check fails (HTTP 403).
+
+    Attributes:
+        code: reason code from `SECURITY_REASON_CODES` naming the violated rule, so a denial
+            is reportable without echoing the input text (REQ-004).
+    """
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class ShellValidationError(ValueError):
-    """Raised on invalid input (HTTP 400/422)."""
+    """Raised on invalid input (HTTP 400/422).
+
+    Attributes:
+        code: reason code from `SECURITY_REASON_CODES` naming the violated rule (REQ-004).
+    """
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def normalize_vector(values: Sequence[str]) -> tuple[str, ...]:
+    """Return the normalized argv vector, or raise with the violated rule's reason code.
+
+    The single normalizer for the request (REQ-002): the object it returns is the input to
+    preview, approval, authorization, environment, CWD, identity, audit identity, and
+    execution, so no later stage re-derives the arguments.
+
+    Raises:
+        ShellValidationError: empty or oversized vector (`REASON_VECTOR_INVALID`), a token
+            carrying NUL or control characters (`REASON_NULL_OR_CONTROL_CHARACTER`), or an
+            unsupported token form (`REASON_TOKEN_FORM_UNSUPPORTED`). The message names the
+            rule, never the token content.
+    """
+    if not isinstance(values, Sequence) or isinstance(values, (str, bytes)):
+        raise ShellValidationError(
+            "argv must be a vector of tokens", code=REASON_VECTOR_INVALID
+        )
+    if not values:
+        raise ShellValidationError("argv vector is empty", code=REASON_VECTOR_INVALID)
+    if len(values) > _MAX_ARGV_TOKENS:
+        raise ShellValidationError(
+            f"argv vector exceeds {_MAX_ARGV_TOKENS} tokens", code=REASON_VECTOR_INVALID
+        )
+    if sum(len(str(token)) for token in values) > _MAX_ARGV_BYTES:
+        raise ShellValidationError(
+            f"argv vector exceeds {_MAX_ARGV_BYTES} bytes", code=REASON_VECTOR_INVALID
+        )
+    for index, token in enumerate(values):
+        if not isinstance(token, str):
+            raise ShellValidationError(
+                f"argv token {index} is not a string token",
+                code=REASON_TOKEN_FORM_UNSUPPORTED,
+            )
+        if not token:
+            raise ShellValidationError(
+                f"argv token {index} is empty", code=REASON_TOKEN_FORM_UNSUPPORTED
+            )
+        if any(ord(char) <= _MAX_CONTROL_CODEPOINT for char in token):
+            raise ShellValidationError(
+                f"argv token {index} carries a control character",
+                code=REASON_NULL_OR_CONTROL_CHARACTER,
+            )
+        if any(char in _SHELL_SYNTAX_CHARS for char in token):
+            raise ShellValidationError(
+                f"argv token {index} is not a plain token",
+                code=REASON_TOKEN_FORM_UNSUPPORTED,
+            )
+    return tuple(values)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -31,15 +126,98 @@ class ShellValidationError(ValueError):
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def _or_default[T](value: Any, default: T) -> T:
-    """Return ``value`` if truthy, else ``default``.
+# The declared key set for the shell config section (REQ-009): the keys `from_dict` reads, plus
+# the two tables this file carries that the shared server layer reads (`dedup` and `control`), so
+# a legitimate table is not rejected as an unknown key. A key outside this set is rejected by name,
+# never dropped or silently defaulted.
+_SHELL_CONFIG_KEYS: tuple[str, ...] = (
+    "command_allowlist",
+    "shell_cwd_allowed_dirs",
+    "default_cwd",
+    "max_timeout_sec",
+    "max_output_kb",
+    "max_memory_mb",
+    "kill_policy",
+    "kill_grace_sec",
+    "execution_user",
+    "shell_path",
+    "audit_log_path",
+    "shell_sandbox_backend",
+    "env_allowlist",
+    "env_denylist",
+    "auth_token",
+    "dedup",
+    "control",
+)
+# Fields whose contract allows an empty value: no default cwd, no identity switch, no
+# environment filter, and the optional audit path and token. Every other field's contract
+# requires a value, and a numeric contract requires a positive one.
+_EMPTY_ALLOWED_KEYS: frozenset[str] = frozenset(
+    {
+        "default_cwd",
+        "execution_user",
+        "audit_log_path",
+        "env_allowlist",
+        "env_denylist",
+        "auth_token",
+    }
+)
 
-    Equivalent to the ``value or default`` expression this factors out of
-    ``ShellConfig.from_dict``: avoids str(None) producing "None" and
-    int(None) raising TypeError when a config key is present with a null
-    (or otherwise falsy) value.
+
+def _read_str(d: dict[str, Any], key: str, section: str, default: str) -> str:
+    """Return the value for a key, or the default when the key is absent.
+
+    Only an absent key takes its default (REQ-009): a key present with an empty value is a
+    contract violation unless the field's contract allows emptiness. The message names the key,
+    never the value.
     """
-    return value if value else default
+    if key not in d:
+        return default
+    return strict_str(
+        d[key], f"{section}.{key}", allow_empty=key in _EMPTY_ALLOWED_KEYS
+    )
+
+
+def _read_str_list(d: dict[str, Any], key: str, section: str) -> list[str]:
+    """Return the list value for a key, or the default when the key is absent."""
+    if key not in d:
+        return []
+    return strict_str_list(
+        d[key], f"{section}.{key}", allow_empty=key in _EMPTY_ALLOWED_KEYS
+    )
+
+
+def _read_positive_int(d: dict[str, Any], key: str, section: str, default: int) -> int:
+    """Return a positive int for a key, or the default when the key is absent.
+
+    An explicit `0`, a negative value, and `None` are contract violations (REQ-009).
+    """
+    if key not in d:
+        return default
+    value = strict_int(d[key], f"{section}.{key}")
+    if value <= 0:
+        raise ConfigFieldTypeError(
+            f"{section}.{key}",
+            RULE_POSITIVE_NUMBER.name,
+            f"config key {section}.{key} must be {RULE_POSITIVE_NUMBER.type_label}",
+        )
+    return value
+
+
+def _read_positive_float(
+    d: dict[str, Any], key: str, section: str, default: float
+) -> float:
+    """Return a positive float for a key, or the default when the key is absent."""
+    if key not in d:
+        return default
+    value = strict_float(d[key], f"{section}.{key}")
+    if value <= 0:
+        raise ConfigFieldTypeError(
+            f"{section}.{key}",
+            RULE_POSITIVE_NUMBER.name,
+            f"config key {section}.{key} must be {RULE_POSITIVE_NUMBER.type_label}",
+        )
+    return value
 
 
 @dataclasses.dataclass
@@ -66,28 +244,29 @@ class ShellConfig:
     def from_dict(cls, d: dict[str, Any]) -> ShellConfig:
         """Construct from a raw config dict (e.g. loaded from TOML).
 
-        See ``_or_default`` for the null/falsy-value fallback semantics
-        applied to every field below.
+        Defaults apply only to an absent key (REQ-009). A key present with `None`, an empty
+        value, or a negative number is refused as a contract violation, so an explicit invalid
+        value is never silently defaulted. The declared key set rejects an unknown key by name.
         """
+        section = "shell_mcp_server.toml"
+        reject_unknown_keys(d, _SHELL_CONFIG_KEYS, section=section)
         return cls(
-            command_allowlist=list(_or_default(d.get("command_allowlist"), [])),
-            shell_cwd_allowed_dirs=list(
-                _or_default(d.get("shell_cwd_allowed_dirs"), [])
+            command_allowlist=_read_str_list(d, "command_allowlist", section),
+            shell_cwd_allowed_dirs=_read_str_list(d, "shell_cwd_allowed_dirs", section),
+            default_cwd=_read_str(d, "default_cwd", section, ""),
+            max_timeout_sec=_read_positive_int(d, "max_timeout_sec", section, 300),
+            max_output_kb=_read_positive_int(d, "max_output_kb", section, 4096),
+            max_memory_mb=_read_positive_int(d, "max_memory_mb", section, 512),
+            kill_policy=_read_str(d, "kill_policy", section, "sigterm_then_sigkill"),
+            kill_grace_sec=_read_positive_float(d, "kill_grace_sec", section, 2.0),
+            execution_user=_read_str(d, "execution_user", section, ""),
+            shell_path=_read_str(d, "shell_path", section, "/usr/bin:/bin"),
+            audit_log_path=_read_str(d, "audit_log_path", section, ""),
+            shell_sandbox_backend=_read_str(
+                d, "shell_sandbox_backend", section, "firejail"
             ),
-            default_cwd=_or_default(d.get("default_cwd"), ""),
-            max_timeout_sec=int(_or_default(d.get("max_timeout_sec"), 300)),
-            max_output_kb=int(_or_default(d.get("max_output_kb"), 4096)),
-            max_memory_mb=int(_or_default(d.get("max_memory_mb"), 512)),
-            kill_policy=_or_default(d.get("kill_policy"), "sigterm_then_sigkill"),
-            kill_grace_sec=float(_or_default(d.get("kill_grace_sec"), 2.0)),
-            execution_user=_or_default(d.get("execution_user"), ""),
-            shell_path=_or_default(d.get("shell_path"), "/usr/bin:/bin"),
-            audit_log_path=_or_default(d.get("audit_log_path"), ""),
-            shell_sandbox_backend=_or_default(
-                d.get("shell_sandbox_backend"), "firejail"
-            ),
-            env_allowlist=list(_or_default(d.get("env_allowlist"), [])),
-            env_denylist=list(_or_default(d.get("env_denylist"), [])),
+            env_allowlist=_read_str_list(d, "env_allowlist", section),
+            env_denylist=_read_str_list(d, "env_denylist", section),
             auth_token=get_str(d, "auth_token"),
         )
 
@@ -129,17 +308,16 @@ def load_shell_policy() -> ShellPolicy:
 
 
 class ShellRunRequest(BaseModel):
-    """Request body for shell command execution."""
+    """Request body for shell command execution: the normalized vector only (REQ-001).
 
-    command: str = Field(
+    `command` is removed, so there is no second input form and no tokenization fallback;
+    pydantic type-checks `argv`, and `normalize_vector` is the single place its shape is
+    decided, which keeps the reason code on the raised denial.
+    """
+
+    argv: tuple[str, ...] = Field(
         ...,
-        description="Command string (argv[0] must be in allowlist)",
-    )
-    argv: list[str] | None = Field(
-        default=None,
-        description=(
-            "Explicit argv list; when provided, used instead of shlex.split(command) to prevent shell injection"
-        ),
+        description="Normalized argv vector; the only input form (argv[0] is the executable)",
     )
     timeout_sec: int = Field(default=30, ge=1, le=3600)
     cwd: str | None = Field(default=None)
@@ -149,6 +327,24 @@ class ShellRunRequest(BaseModel):
         default=False,
         description="Preview only; command is not executed",
     )
+
+
+@dataclasses.dataclass(frozen=True)
+class NormalizedExecutionPlan:
+    """The one decision result every stage reads (REQ-001).
+
+    Produced once by the parse and validation path: preview text, approval, command
+    authorization, environment policy, CWD policy, process identity, audit identity, and
+    execution all consume this object, so no stage re-derives from request fields.
+    """
+
+    argv: tuple[str, ...]
+    executable: str
+    cwd: str
+    env: Mapping[str, str]
+    uid: int | None
+    gid: int | None
+    groups: tuple[int, ...]
 
 
 class ShellRunResponse(BaseModel):

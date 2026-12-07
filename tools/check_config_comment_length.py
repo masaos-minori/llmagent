@@ -85,12 +85,6 @@ EXCEPTIONS: tuple[ExceptionEntry, ...] = (
         reason="Grandfathered at plan freeze; server scope-restriction block.",
     ),
     ExceptionEntry(
-        path="config/shell_mcp_server.toml",
-        line=3,
-        length=15,
-        reason="Grandfathered at plan freeze; command allowlist explanation block.",
-    ),
-    ExceptionEntry(
         path="config/tool_catalog.toml",
         line=1,
         length=23,

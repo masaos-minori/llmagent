@@ -31,7 +31,9 @@ One source Markdown document. Documentation-only.
 Prose and list additions in existing sections; the existing capability-state table is unchanged, so no table-format change.
 
 ### Details
-- Code names are written in the module's convention (lowercase snake case), matching `scripts/shared/security/result_dto.py:16-45`; the names must match the constants row 1 adds, so this row is written after row 1 names them.
+- Executed 2026-12-08. A Shell-Scoped Codes subsection was added as a table of the eight shell-scoped members (`vector_invalid`, `null_or_control_character`, `token_form_unsupported`, `contract_entry_missing`, `cwd_not_validated`, `identity_not_applied`, `unknown_key`, `duplicate_basename`), plus the shell fail-closed list as the conditions that fail the posture before bind, with the cross-reference to the startup-validation table rather than a restatement of it. The Verification section gained the provenance for both statements. Gate results: `check_docs_quality.py`, `check_docs_consistency.py --domain mcp`, `check_docs_content_policy.py --strict`, `generate_reference_table.py --check`, and `check_docs_structure.py` report no finding for this file.
+- Fixed during execution: the section names the shared result-DTO module instead of citing its path, because `tools/check_compat_shims.py` reports `shared/security` as a removed name and its historical-context exemption applies only to lines containing `legacy` or `removed`. The single-definition statement is preserved without a live path reference.
+- Code names are written in the module's convention (lowercase snake case), matching the constants row 1 adds; the names must match, so this row is written after row 1 names them.
 - No code value in the document may carry a command, path, or secret-shaped text, consistent with `assert_non_secret` in `scripts/shared/security/posture_contract.py`.
 - The document stays in English per `rules/skill-runtime.md` Output language.
 
@@ -64,10 +66,10 @@ N/A: revert the commit together with the codes it documents (row 1).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the shell-scoped code table, the shell fail-closed list, and the Verification provenance added; the section names the shared result-DTO module rather than a live path for the compat-shims gate; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. Executed 2026-12-08: the shell-scoped code table, the shell fail-closed list, and the Verification provenance added; the section names the shared result-DTO module rather than a live path for the compat-shims gate; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the shell-scoped code table, the shell fail-closed list, and the Verification provenance added; the section names the shared result-DTO module rather than a live path for the compat-shims gate; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. the documentation change this row describes; docs gates pass (2026-12-08). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

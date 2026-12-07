@@ -31,6 +31,7 @@ Test-only row: the request payloads sent to `/v1/call_tool` and to `ShellMCPServ
 Payload edits inside existing test bodies; no new test class.
 
 ### Details
+- Executed 2026-12-08. The payloads moved to the vector form as planned (42 changed lines), and the asserted outcomes are unchanged. `echo` and `true` were replaced by `["git", "log"]`, because under row 5 a command with no argument-shape contract entry is denied outright, so the previous payloads would no longer reach the handler; the disabled-allowlist fixture therefore uses `command_allowlist=["git"]` while the case still exercises the refusal path. The idempotency case reads the vector form and the handler assertion compares the same vector object.
 - The disabled-allowlist case asserts the refusal text through the real application, so it still exercises the authorization path with the vector form.
 - `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` pins the shell tool-name sets, not the payload shape, so it is unaffected.
 
@@ -63,10 +64,10 @@ N/A: revert the commit together with row 7, the schema row of the same phase.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: payloads converted to the vector form with the asserted outcomes unchanged; echo and true replaced by git log because a command with no contract entry is denied; module passes; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. Executed 2026-12-08: payloads converted to the vector form with the asserted outcomes unchanged; echo and true replaced by git log because a command with no contract entry is denied; module passes; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: payloads converted to the vector form with the asserted outcomes unchanged; echo and true replaced by git log because a command with no contract entry is denied; module passes; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

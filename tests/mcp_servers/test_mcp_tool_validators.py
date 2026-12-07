@@ -178,16 +178,17 @@ class TestTriggerWorkflowValidator:
 
 
 class TestShellRunValidator:
-    def test_blank_string_command_raises(self) -> None:
-        with pytest.raises(ValueError, match="command must not be blank"):
-            validate_tool_args("shell_run", {"command": "   "})
+    def test_empty_token_raises(self) -> None:
+        with pytest.raises(ValueError, match="argv must be a list of non-empty tokens"):
+            validate_tool_args("shell_run", {"argv": [""]})
 
-    def test_empty_list_command_raises(self) -> None:
-        with pytest.raises(ValueError, match="command list must not be empty"):
-            validate_tool_args("shell_run", {"command": []})
+    def test_empty_vector_raises(self) -> None:
+        with pytest.raises(ValueError, match="argv must be a non-empty list of tokens"):
+            validate_tool_args("shell_run", {"argv": []})
 
-    def test_valid_string_command_passes(self) -> None:
-        validate_tool_args("shell_run", {"command": "echo hello"})
+    def test_non_vector_form_raises(self) -> None:
+        with pytest.raises(ValueError, match="argv must be a non-empty list of tokens"):
+            validate_tool_args("shell_run", {"argv": "echo hello"})
 
-    def test_valid_list_command_passes(self) -> None:
-        validate_tool_args("shell_run", {"command": ["echo", "hello"]})
+    def test_valid_vector_passes(self) -> None:
+        validate_tool_args("shell_run", {"argv": ["echo", "hello"]})

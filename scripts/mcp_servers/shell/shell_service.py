@@ -21,8 +21,6 @@ import asyncio
 import fnmatch
 import logging
 import os
-import pwd
-import shlex
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -32,6 +30,11 @@ from typing import Final
 from audit_store.client import AuditUnavailableError
 from shared.json_utils import dumps as _json_dumps
 from shared.protocols.shell import ShellPolicy
+from shared.security.result_dto import (
+    REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CWD_NOT_VALIDATED,
+    REASON_SYMLINK_ESCAPE,
+)
 
 from mcp_servers.audit import (
     append_event,
@@ -42,15 +45,19 @@ from mcp_servers.audit import (
 from mcp_servers.dispatch import audit_client
 from mcp_servers.server import ToolArgs
 from mcp_servers.shell.shell_models import (
+    NormalizedExecutionPlan,
     ShellAuthorizationError,
     ShellRunRequest,
     ShellRunResponse,
-    ShellValidationError,
+    normalize_vector,
 )
 
 from .shell_service_static_helpers import (
     build_command_env,
+    identity_child_vars,
     init_sandbox,
+    resolve_executable,
+    validate_execution_identity,
 )
 from .subprocess_runner import SubprocessRunner
 
@@ -64,8 +71,8 @@ logger = logging.getLogger(__name__)
 #
 # Each allowlisted command has an immutable, deny-by-default contract describing
 # the exact argv shape the harness will accept. Any argv that does not match
-# raises ShellAuthorizationError. Basenames without an entry pass through
-# unchanged (the basename allowlist remains their sole check).
+# raises ShellAuthorizationError. A basename with no contract entry is denied:
+# the basename allowlist alone is not a permission to execute (REQ-003, AC-2).
 
 
 @dataclass(frozen=True)
@@ -188,16 +195,18 @@ def _validate_arg_shape(base: str, argv: Sequence[str]) -> None:
     """Validate ``argv`` against the contract for ``base``.
 
     Raises:
-        ShellAuthorizationError: If ``base`` has a contract and ``argv`` does
-            not match it.
+        ShellAuthorizationError: If ``base`` has no contract entry, or ``argv`` does not
+            match the entry it has. A missing entry is a denial, not a pass-through (REQ-003).
 
     Returns:
-        None. The caller decides whether a missing contract means deny or
-        pass-through.
+        None. Every non-match raises, so the caller has no decision left to make.
     """
     contract = _COMMAND_ARG_CONTRACT.get(base)
     if contract is None:
-        return
+        raise ShellAuthorizationError(
+            f"Command '{base}' has no argument-shape contract entry",
+            code=REASON_CONTRACT_ENTRY_MISSING,
+        )
 
     if contract.deny_all:
         raise ShellAuthorizationError(
@@ -286,32 +295,20 @@ class ShellService:
         self._default_cwd = policy.default_cwd
         self._env_allowlist: list[str] = list(policy.env_allowlist)
         self._env_denylist: list[str] = list(policy.env_denylist)
-        # Resolve execution_user to uid/gid at init time to avoid pwd lookup in child
-        self._exec_uid: int | None = None
-        self._exec_gid: int | None = None
-        if policy.execution_user:
-            if os.getuid() != 0:
-                # Non-root cannot call setuid; log warning and continue as current user
-                logger.warning(
-                    "execution_user=%r requires CAP_SETUID (root); user switch is disabled",
-                    policy.execution_user,
-                )
-            else:
-                try:
-                    pw = pwd.getpwnam(policy.execution_user)
-                    self._exec_uid = pw.pw_uid
-                    self._exec_gid = pw.pw_gid
-                except KeyError:
-                    logger.warning(
-                        "execution_user=%r not found in /etc/passwd; user switch is disabled",
-                        policy.execution_user,
-                    )
+        # Resolve the execution identity once at init. An identity that cannot be applied is a
+        # startup failure, not a warning, so no request can run under an identity the policy
+        # cannot prove (REQ-008).
+        self._exec_uid, self._exec_gid, self._exec_groups = validate_execution_identity(
+            policy.execution_user
+        )
+        self._identity_vars = identity_child_vars(policy.execution_user)
         self._subprocess_runner = SubprocessRunner(
             sandbox_backend=self._sandbox_backend,
             max_memory_mb=self._max_memory_mb,
             timeout_sec=self._max_timeout_sec,
             exec_uid=self._exec_uid,
             exec_gid=self._exec_gid,
+            groups=self._exec_groups,
         )
 
     @property
@@ -319,24 +316,14 @@ class ShellService:
         """Return the resolved sandbox backend ('firejail' or 'none')."""
         return self._sandbox_backend
 
-    def _check_command(self, req: ShellRunRequest) -> list[str]:
-        """Parse command and verify argv[0] is in the allowlist.
+    def _check_command(self, req: ShellRunRequest) -> tuple[str, ...]:
+        """Verify the normalized vector's executable against the allowlist and its contract.
 
-        When req.argv is provided it is used directly (prevents shell injection);
-        otherwise req.command is split with shlex.split().
-        Returns the validated argv list. Raises domain exceptions if not allowed.
+        `argv` is the only input form: nothing is tokenized here, so the vector this method
+        checks is the vector every later stage consumes (REQ-001). Raises domain exceptions if
+        the executable is not allowed or the shape does not match its contract.
         """
-        if req.argv is not None:
-            argv = req.argv
-        else:
-            try:
-                argv = shlex.split(req.command)
-            except ValueError as e:
-                raise ShellValidationError(
-                    f"Invalid command string: {e}",
-                )
-        if not argv:
-            raise ShellValidationError("Empty command")
+        argv = normalize_vector(req.argv)
         # Compare base name to handle full-path commands like /usr/bin/ls
         base = os.path.basename(argv[0])
         if base not in self._allowlist:
@@ -345,6 +332,33 @@ class ShellService:
             )
         _validate_arg_shape(base, argv)
         return argv
+
+    def _build_execution_plan(self, req: ShellRunRequest) -> NormalizedExecutionPlan:
+        """Assemble the one decision result every stage reads (REQ-001).
+
+        Resolution, CWD, environment, and identity are decided here once, so preview, approval,
+        audit, and execution read the same values the authorization decided (REQ-005, REQ-007).
+
+        Raises:
+            ShellAuthorizationError: the executable is not allowed, its shape does not match a
+                contract entry, the resolved binary is outside the server search path, no CWD can
+                be validated, or the configured identity cannot be applied.
+        """
+        argv = self._check_command(req)
+        return NormalizedExecutionPlan(
+            argv=argv,
+            executable=resolve_executable(argv[0], self._path),
+            cwd=self._resolve_cwd(req.cwd),
+            env=build_command_env(
+                os.environ,
+                self._path,
+                self._filter_env(req.env),
+                self._identity_vars,
+            ),
+            uid=self._exec_uid,
+            gid=self._exec_gid,
+            groups=self._exec_groups,
+        )
 
     def _filter_env(self, req_env: dict[str, str]) -> dict[str, str]:
         """Filter caller-supplied environment variables.
@@ -362,20 +376,49 @@ class ShellService:
             }
         return req_env
 
-    def _resolve_cwd(self, raw_cwd: str | None) -> str | None:
-        """Validate cwd is under one of shell_cwd_allowed_dirs; raise 403 if not.
+    def _resolve_cwd(self, raw_cwd: str | None) -> str:
+        """Validate the working directory the child runs in; deny when none can be validated.
 
-        Falls back to default_cwd when raw_cwd is None and default_cwd is configured.
-        Returns None when no default is configured (inherit parent cwd).
+        Inheritance from the server process cwd is not a fallback (REQ-007): a request CWD or a
+        validated `default_cwd` is required. The value is checked for existence, type, canonical
+        path, the symlink rule the resolver applies, read and traverse permission, and containment
+        in an authorized root. The message names the rule, never the path.
+
+        Raises:
+            ShellAuthorizationError: `REASON_CWD_NOT_VALIDATED` when no directory can be validated
+                or the validated one is outside the authorized roots, and `REASON_SYMLINK_ESCAPE`
+                when the declared CWD is a symlink.
         """
         if raw_cwd is None:
             if not self._default_cwd:
-                return None
+                raise ShellAuthorizationError(
+                    "no working directory can be validated",
+                    code=REASON_CWD_NOT_VALIDATED,
+                )
             raw_cwd = self._default_cwd
+        candidate = Path(raw_cwd)
+        if candidate.is_symlink():
+            raise ShellAuthorizationError(
+                "working directory is a symlink",
+                code=REASON_SYMLINK_ESCAPE,
+            )
         try:
-            resolved = Path(raw_cwd).resolve()
+            resolved = candidate.resolve()
         except OSError:
-            raise ShellValidationError("Invalid cwd path")
+            raise ShellAuthorizationError(
+                "working directory cannot be canonicalized",
+                code=REASON_CWD_NOT_VALIDATED,
+            )
+        if not resolved.is_dir():
+            raise ShellAuthorizationError(
+                "working directory is not a directory",
+                code=REASON_CWD_NOT_VALIDATED,
+            )
+        if not os.access(resolved, os.R_OK | os.X_OK):
+            raise ShellAuthorizationError(
+                "working directory is not readable and traversable",
+                code=REASON_CWD_NOT_VALIDATED,
+            )
         for allowed in self._cwd_allowed_dirs:
             try:
                 resolved.relative_to(allowed.resolve())
@@ -384,13 +427,12 @@ class ShellService:
                 continue
         raise ShellAuthorizationError(
             "cwd is outside allowed directories",
+            code=REASON_CWD_NOT_VALIDATED,
         )
 
     def _write_audit_log(
         self,
-        command: str,
-        argv: list[str],
-        cwd: str | None,
+        plan: NormalizedExecutionPlan,
         exit_code: int,
         elapsed: float,
         truncated: bool,
@@ -404,6 +446,11 @@ class ShellService:
         `elapsed`, and `truncated` stay the keys a test asserts. The record is the
         post-execution (completion) record, so its `outcome` is `ok`.
 
+        The normalized plan is the audit identity: `cmd` and `argv` carry the same normalized
+        vector the authorization decided, not a rendering of the request text and not a pre-wrapper
+        copy, and `uid` is the identity the child runs under rather than the server process identity
+        (REQ-001, REQ-008). Only the recorded value changes; the event shape is `shellmcp003`'s.
+
         A refused append is the typed client failure state, reported through the shared
         best-effort counter and never propagated: an audit failure must not block the caller
         from receiving the command result, the policy this writer already had. There is no
@@ -414,14 +461,14 @@ class ShellService:
             request_id="",
             tool_name=op,
             target_id=path_identifier(
-                cwd or "", [str(d) for d in self._cwd_allowed_dirs]
+                plan.cwd, [str(d) for d in self._cwd_allowed_dirs]
             ),
             outcome="ok",
             details={
-                "cmd": command,
-                "argv": argv,
-                "cwd": cwd,
-                "uid": os.getuid(),
+                "cmd": list(plan.argv),
+                "argv": list(plan.argv),
+                "cwd": plan.cwd,
+                "uid": plan.uid if plan.uid is not None else os.getuid(),
                 "exit": exit_code,
                 "elapsed": round(elapsed, 2),
                 "truncated": truncated,
@@ -439,7 +486,7 @@ class ShellService:
     async def _run_subprocess(
         self,
         argv: list[str],
-        cwd: str | None,
+        cwd: str,
         env: dict[str, str],
         timeout_sec: int,
     ) -> tuple[asyncio.subprocess.Process, bytes, bytes, bool]:
@@ -483,34 +530,29 @@ class ShellService:
         )
 
     async def run_command(self, req: ShellRunRequest) -> ShellRunResponse:
-        """Execute the command in a sandboxed subprocess with resource limits.
+        """Execute the normalized plan in a sandboxed subprocess with resource limits.
 
         Steps:
-          1. Parse and allowlist-check argv[0]
-          2. Validate cwd
-          3. Clamp timeout_sec and max_output_kb to server-configured maxima
-          4. Launch subprocess with resource limits via preexec_fn
-          5. Wait with asyncio timeout; kill on timeout using configured kill_policy
-          6. Truncate combined stdout+stderr if over the output limit
-          7. Write audit log
+          1. Decide once: normalize the vector, allowlist and contract, executable resolution,
+             CWD, environment, and identity (the plan every later stage reads)
+          2. Clamp timeout_sec and max_output_kb to server-configured maxima
+          3. Launch the validated absolute path with resource limits via preexec_fn
+          4. Wait with asyncio timeout; kill on timeout using configured kill_policy
+          5. Truncate combined stdout+stderr if over the output limit
+          6. Write the audit record with the normalized vector as its identity
         """
-        argv = self._check_command(req)
-        # Preserve user-facing argv for audit log before prepending sandbox wrapper
-        user_argv = argv[:]
-        argv = self._subprocess_runner.build_argv(argv)
-        cwd = self._resolve_cwd(req.cwd)
+        plan = self._build_execution_plan(req)
+        # The sandbox wrapper is prepended to the validated vector, so the spawned binary is the
+        # path the resolver returned (REQ-005), and no stage re-derives the vector.
+        argv = self._subprocess_runner.build_argv([plan.executable, *plan.argv[1:]])
 
         # Clamp caller-supplied limits to server-configured maxima
         timeout_sec = min(req.timeout_sec, self._max_timeout_sec)
         max_output_bytes = min(req.max_output_kb, self._max_output_kb) * 1024
 
-        # Filter caller env vars, then build the allowlisted command environment
-        filtered_env = self._filter_env(req.env)
-        env = build_command_env(os.environ, self._path, filtered_env)
-
         start = time.monotonic()
         proc, stdout_b, stderr_b, timed_out = await self._run_subprocess(
-            argv, cwd, env, timeout_sec
+            argv, plan.cwd, dict(plan.env), timeout_sec
         )
         elapsed = time.monotonic() - start
 
@@ -524,9 +566,7 @@ class ShellService:
         stderr = stderr_b.decode("utf-8", errors="replace")
 
         self._write_audit_log(
-            req.command,
-            user_argv,
-            cwd,
+            plan,
             self._resolve_exit_code(proc),
             elapsed,
             truncated,
@@ -542,8 +582,7 @@ class ShellService:
     async def fmt_run_command(self, args: ToolArgs) -> str:
         """Execute a shell command via the service and format the result as plain text."""
         req = ShellRunRequest(
-            command=args["command"],
-            argv=args.get("argv"),
+            argv=tuple(args["argv"]),
             timeout_sec=args.get("timeout_sec", 30),
             cwd=args.get("cwd"),
             env=args.get("env", {}),
@@ -551,11 +590,11 @@ class ShellService:
             dry_run=args.get("dry_run", False),
         )
         if req.dry_run:
-            cwd = req.cwd or "(default)"
-            cmd_display = req.command
-            preview = f"Would execute: {cmd_display} (cwd: {cwd})"
-            dry_result: str = _json_dumps({"preview": preview, "dry_run": True})
-            return dry_result
+            # The plan is built before the preview text, so a call an applied run would refuse
+            # cannot be previewed (REQ-001, AC-1).
+            plan = self._build_execution_plan(req)
+            preview = f"Would execute: {' '.join(plan.argv)} (cwd: {plan.cwd})"
+            return _json_dumps({"preview": preview, "dry_run": True})
         result = await self.run_command(req)
         return self._format_run_result(result)
 
@@ -586,13 +625,9 @@ class ShellService:
 
 
 def build_service(policy: ShellPolicy) -> ShellService:
-    """Construct a ShellService from a ShellPolicy object."""
-    if not policy.cwd_allowed_dirs:
-        logger.warning(
-            "shell_cwd_allowed_dirs is empty — all cwd values will be rejected",
-        )
-    if not policy.allowed_commands:
-        logger.warning(
-            "command_allowlist is empty — all commands will be rejected",
-        )
+    """Construct a ShellService from a ShellPolicy object.
+
+    An empty allowlist or an empty set of allowed roots cannot reach this factory: the policy
+    contract refuses them, so a warning is not an available state (REQ-009).
+    """
     return ShellService(policy)

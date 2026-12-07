@@ -98,9 +98,40 @@ class TestBuildCommandEnv:
         )
         assert env == {"PATH": "/usr/bin", "TOKENIZERS_PARALLELISM": "false"}
 
-    def test_req_env_can_still_override_path(self) -> None:
+    def test_request_environment_cannot_override_path(self) -> None:
+        # PATH is server-owned: the caller environment is merged first, then the server value is
+        # applied, so no request can change which binary the resolver searches (REQ-006).
         env = build_command_env({}, "/usr/bin", {"PATH": "/custom"})
-        assert env["PATH"] == "/custom"
+        assert env["PATH"] == "/usr/bin"
+
+    def test_request_environment_cannot_override_path_from_the_base_environment(
+        self,
+    ) -> None:
+        env = build_command_env({"PATH": "/existing"}, "/usr/bin", {"PATH": "/custom"})
+        assert env["PATH"] == "/usr/bin"
+
+    @pytest.mark.parametrize("key", ["LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH"])
+    def test_loader_variables_are_removed_from_the_request_environment(
+        self, key: str
+    ) -> None:
+        env = build_command_env({}, "/usr/bin", {key: "x"})
+        assert key not in env
+
+    @pytest.mark.parametrize("key", ["LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH"])
+    def test_loader_variables_are_removed_from_the_base_environment(
+        self, key: str
+    ) -> None:
+        # An allowlisted source does not make an injection variable acceptable (REQ-006).
+        env = build_command_env({key: "x"}, "/usr/bin", {})
+        assert key not in env
+
+    def test_loader_variables_are_removed_after_the_merge(self) -> None:
+        env = build_command_env(
+            {"LD_LIBRARY_PATH": "base"}, "/usr/bin", {"LD_PRELOAD": "req"}
+        )
+        assert "LD_LIBRARY_PATH" not in env
+        assert "LD_PRELOAD" not in env
+        assert env == {"PATH": "/usr/bin"}
 
     def test_inputs_are_not_mutated(self) -> None:
         base = {"HOME": "/h", "GITHUB_TOKEN": "x"}
@@ -147,3 +178,15 @@ class TestRunCommandEnvironment:
     async def test_req_env_denylist_still_applies(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path, env_denylist=("LD_*",))
         assert svc._filter_env({"LD_PRELOAD": "x", "FOO": "1"}) == {"FOO": "1"}
+
+    @pytest.mark.asyncio
+    async def test_loader_variable_is_removed_even_when_the_allowlist_admits_it(
+        self, tmp_path: Path
+    ) -> None:
+        # The name-based removal at the environment boundary is the guard, not the denylist:
+        # a key the filter admits is still dropped whatever source it came from (REQ-006).
+        svc = _make_service(tmp_path, env_allowlist=("LD_PRELOAD",))
+        filtered = svc._filter_env({"LD_PRELOAD": "x"})
+        assert filtered == {"LD_PRELOAD": "x"}
+        env = build_command_env({}, "/usr/bin", filtered)
+        assert "LD_PRELOAD" not in env

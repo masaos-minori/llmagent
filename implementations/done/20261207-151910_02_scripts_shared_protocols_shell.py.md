@@ -32,6 +32,7 @@ Set reduction plus the existing `__post_init__` pattern extended with per-field 
 ### Details
 - `_VALID_KILL_POLICIES` (`scripts/shared/protocols/shell.py:45-47`) is already closed and stays unchanged.
 - The error style follows the existing `raise ValueError(f"kill_policy must be one of ...")` (`scripts/shared/protocols/shell.py:53-55`).
+- Fields fixed at implementation (verified 2026-12-07): the non-empty contracts are `allowed_commands`, `cwd_allowed_dirs`, `shell_path`; the identity contract refuses `execution_user == "root"` while an empty `execution_user` (no switch) stays accepted, which is what `config/shell_mcp_server.toml:61` declares and what `tests/shared/protocols/test_shell_policy.py` pins. Numeric contracts are unchanged.
 
 ### Companion test files
 - `tests/shared/protocols/test_shell_policy.py`
@@ -67,9 +68,9 @@ N/A: revert the commit (one module, no persisted state).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - `audit_log_path` field on this file is that Plan's; judged compatible, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - `audit_log_path` field on this file is that Plan's; judged compatible, owner chose to proceed. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

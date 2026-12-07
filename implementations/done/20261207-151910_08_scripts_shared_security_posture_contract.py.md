@@ -30,6 +30,8 @@ Constant extension only; no logic in this module changes.
 ### Details
 - The module publishes the authoritative contract version through `scripts/shared/security/result_dto.py` (`scripts/shared/security/posture_contract.py:19`), and `assert_non_secret` guards the result values; the new ids carry no secret.
 - The pinned mirror is `tests/shared/test_security_posture_contract.py:351`.
+- Executed 2026-12-08: the four ids are appended after the existing four shell ids, using the literals row 4 declares (`server.path_composition`, `server.cwd_policy`, `server.allowlist_contract_coverage`, `server.execution_identity`), and the mirror assertion passes; `tests/shared/test_security_posture_contract.py` (60 tests) and `tests/shared/test_security_startup_flow.py` pass.
+- `registry/manifests/health_contracts.yaml` is generated output, so it was reconciled through `uv run python tools/generate_reference_table.py --manifests` rather than hand-edited; `--check` reports no drift.
 
 ### Companion test files
 - `tests/shared/test_security_posture_contract.py`
@@ -65,9 +67,9 @@ Constant extension only; no logic in this module changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: four ids appended in the emission order and the pinned mirror passes; health_contracts.yaml reconciled through generate_reference_table.py --manifests; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: four ids appended in the emission order and the pinned mirror passes; health_contracts.yaml reconciled through generate_reference_table.py --manifests; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: four ids appended in the emission order and the pinned mirror passes; health_contracts.yaml reconciled through generate_reference_table.py --manifests; full suite and diff-cover pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

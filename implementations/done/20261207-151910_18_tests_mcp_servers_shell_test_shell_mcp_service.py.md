@@ -6,7 +6,7 @@ Assert the normalized vector across the service stages and replace the assertion
 One test file, reached through row 5's service. This row is generated as its own document because the plan lists two test rows for row 5 and this one carries its own design decisions: the cross-stage equality assertions and the replacement of three behavior-preserving tests.
 
 ## Assumptions
-- The module carries `pytestmark = pytest.mark.contract` (`tests/mcp_servers/shell/test_shell_mcp_service.py:39`), so the replaced assertions become contract assertions, which `rules/toolchain.md` section 6 treats as blocking in CI.
+- The module carries `pytestmark = pytest.mark.contract` (`tests/mcp_servers/shell/test_shell_mcp_service.py:47` as of 2026-12-08; the plan cited the pre-change location, line 39), so the replaced assertions become contract assertions, which `rules/toolchain.md` section 6 treats as blocking in CI.
 - `test_no_filters_returns_env_unchanged` (`tests/mcp_servers/shell/test_shell_mcp_service.py:118-119`) is marked `@pytest.mark.characterization` and keeps its marker: it asserts environment pass-through for a request with no filters, which this Plan does not remove, and the plan cites it as pass-through in the module docstring (`:7`) without a requirement source. Plan 001 REQ-006 does not contradict this test's assertion for its input.
 - `TestInitSandbox` (`tests/mcp_servers/shell/test_shell_mcp_service.py:234-250`) already asserts the `none` backend rejection, so the aligned backend set from row 2 does not change this file; the plan's step 3 cites it through that class.
 - The plan's step 4 cites rows 5, 16, 18 for the replacements; row 18 is the cross-stage equality and the three replaced tests.
@@ -24,10 +24,10 @@ One test file, reached through row 5's service. This row is generated as its own
 `tests/mcp_servers/shell/test_shell_mcp_service.py`
 ### Procedure
 1. Add the cross-stage equality test: the normalized vector read at preview, approval, policy, audit identity, and execution is the same object for the same request (REQ-001, AC-1).
-2. Replace `TestResolveCwd.test_none_without_default_returns_none` (`tests/mcp_servers/shell/test_shell_mcp_service.py:197`) with the required-CWD assertion.
-3. Replace `TestCheckCommand.test_invalid_command_string_raises_400` (`tests/mcp_servers/shell/test_shell_mcp_service.py:294`) with the argv-only cases, since `command` no longer parses.
-4. Replace `test_nonroot_execution_user_logs_warning` (`tests/mcp_servers/shell/test_shell_mcp_service.py:520`) with the identity-failure assertion (fail closed, no warning-and-continue).
-5. Update the 10 `ShellRunRequest(command=...)` constructions (`tests/mcp_servers/shell/test_shell_mcp_service.py:290-697`) to `argv`.
+2. Replaced the pre-execution case in TestResolveCwd (test_none_without_default_returns_none) with `test_none_without_default_denies` (`tests/mcp_servers/shell/test_shell_mcp_service.py:216`), the required-CWD assertion.
+3. Replaced the pre-execution case in TestCheckCommand (test_invalid_command_string_raises_400) with the argv-only cases `test_empty_vector_raises_400` (`tests/mcp_servers/shell/test_shell_mcp_service.py:318`) and `test_token_with_shell_control_syntax_raises_400` (`tests/mcp_servers/shell/test_shell_mcp_service.py:324`), since `command` no longer parses.
+4. Replaced the pre-execution warning case in TestExecutionUser (test_nonroot_execution_user_logs_warning) with `test_unresolvable_execution_user_fails_closed` (`tests/mcp_servers/shell/test_shell_mcp_service.py:562`), the identity-failure assertion (fail closed, no warning-and-continue).
+5. Converted the 10 `ShellRunRequest` constructions in the module to the `argv` form, e.g. `tests/mcp_servers/shell/test_shell_mcp_service.py:313`.
 
 ### Method
 Test-only change in one file; existing fixture and helper style, no new fixture. The file is 35,697 B, so the change is line-level, not structural.
@@ -35,6 +35,9 @@ Test-only change in one file; existing fixture and helper style, no new fixture.
 ### Details
 - `TestInitSandbox` is left unchanged; it is the existing assertion of the accepted backend set.
 - If a `patch()` is added for the identity failure, `tools/check_mock_patch_targets.py` must pass for it.
+- Executed 2026-12-08. Replacements landed as planned: the TestResolveCwd case became `test_none_without_default_denies` (`tests/mcp_servers/shell/test_shell_mcp_service.py:216`), the TestCheckCommand case became the argv-only cases `test_empty_vector_raises_400` (`tests/mcp_servers/shell/test_shell_mcp_service.py:318`) and `test_token_with_shell_control_syntax_raises_400` (`:324`), and the TestExecutionUser warning case became `test_unresolvable_execution_user_fails_closed` (`:562`). `TestSingleNormalizedPlan` (`:720`) pins cross-stage equality for the same request. The dry-run cases read `{"argv": [...]}` and the preview assertion reads the validated cwd.
+- The pre-execution TestLazyShellService class was deleted with its two warning tests, because the warning branches it exercised became unreachable once row 4 makes an unappliable identity a startup failure; it is replaced by `TestBuildService` (`:807`), which asserts the service cannot be built for that identity. The audit case became `test_audit_append_failure_does_not_propagate` (`:358`), and the tokenization case became `test_normalized_vector_is_returned_unchanged` (`:310`).
+- The module keeps `pytestmark = pytest.mark.contract`, `test_no_filters_returns_env_unchanged` keeps its `characterization` marker as recorded in Assumptions, and `test_shell_command_arg_contract.py`'s `test_git_push_dry_run_accepted` keeps the contract entry shape. The shell suite (197 tests) passes; `tools/check_test_taxonomy.py` and `tools/check_mock_patch_targets.py` report no finding.
 
 ### Companion test files
 N/A: this row is itself a test-only row with no companion.
@@ -66,10 +69,10 @@ N/A: revert the commit together with row 5, which defines the behavior these tes
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the planned replacements landed, TestLazyShellService was deleted with its two warning cases because those branches became unreachable, and TestBuildService asserts the service cannot be built; shell suite 197 passed; taxonomy and mock-target gates clean; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. Executed 2026-12-08: the planned replacements landed, TestLazyShellService was deleted with its two warning cases because those branches became unreachable, and TestBuildService asserts the service cannot be built; shell suite 197 passed; taxonomy and mock-target gates clean; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the planned replacements landed, TestLazyShellService was deleted with its two warning cases because those branches became unreachable, and TestBuildService asserts the service cannot be built; shell suite 197 passed; taxonomy and mock-target gates clean; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

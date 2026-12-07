@@ -195,7 +195,7 @@ class TestClassifyRisk:
             _classify_risk(
                 cfg,
                 "shell_run",
-                {"command": "rm -rf /tmp/test"},
+                {"argv": ["rm", "-rf", "/tmp/test"]},
                 make_producer_registry(),
             )
             == "high"
@@ -205,7 +205,10 @@ class TestClassifyRisk:
         cfg = _make_cfg()
         assert (
             _classify_risk(
-                cfg, "shell_run", {"command": "ls -la /tmp"}, make_producer_registry()
+                cfg,
+                "shell_run",
+                {"argv": ["ls", "-la", "/tmp"]},
+                make_producer_registry(),
             )
             == "none"
         )
@@ -216,7 +219,7 @@ class TestClassifyRisk:
             _classify_risk(
                 cfg,
                 "shell_run",
-                {"command": "git log --oneline -5"},
+                {"argv": ["git", "log", "--oneline", "-5"]},
                 make_producer_registry(),
             )
             == "none"
@@ -289,8 +292,8 @@ class TestClassifyRisk:
         reg = make_producer_registry()
         assert _classify_risk(cfg, "write_file", {}, reg) == "none"
         assert _classify_risk(cfg, "delete_file", {}, reg) == "medium"
-        assert _classify_risk(cfg, "shell_run", {"command": "ls"}, reg) == "none"
-        assert _classify_risk(cfg, "shell_run", {"command": "ls; rm"}, reg) == "high"
+        assert _classify_risk(cfg, "shell_run", {"argv": ["ls"]}, reg) == "none"
+        assert _classify_risk(cfg, "shell_run", {"argv": ["ls;", "rm"]}, reg) == "high"
 
     def test_file_path_arg_key_also_escalates(self) -> None:
         # delete_file declares its path-kind key; a protected value escalates.
@@ -395,8 +398,8 @@ class TestBuildPreview:
         assert "/b" in preview
         assert "→" in preview
 
-    def test_shell_run_shows_command(self) -> None:
-        preview = _build_preview("shell_run", {"command": "ls -la"})
+    def test_shell_run_shows_the_vector(self) -> None:
+        preview = _build_preview("shell_run", {"argv": ["ls", "-la"]})
         assert "ls -la" in preview
 
     def test_github_shows_owner_repo(self) -> None:

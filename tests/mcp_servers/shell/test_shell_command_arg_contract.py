@@ -5,7 +5,9 @@ Unit tests for the per-command argument-shape contract enforced by
 
 Code-execution (``python -c``) and mutating-git (``git push``, ``git branch -D``)
 forms are rejected; read-only git and static-analysis shapes are accepted;
-unrecognized shapes fail closed. No subprocess is launched: rejections fire on
+unrecognized shapes fail closed, and a command with no contract entry is denied
+(REQ-003). Requests carry ``argv`` only, because ``command`` no longer exists.
+No subprocess is launched: rejections fire on
 the exception raised by ``_check_command`` before ``run_command`` builds the
 subprocess argv.
 """
@@ -23,6 +25,7 @@ from mcp_servers.shell.shell_models import (
     ShellRunRequest,
 )
 from mcp_servers.shell.shell_service import ShellService
+from shared.security.result_dto import REASON_CONTRACT_ENTRY_MISSING
 
 from tests.mcp_servers.shell.test_shell_mcp_service import _make_policy
 
@@ -50,8 +53,8 @@ def _contract_service(tmp_path: Path, commands: Iterable[str]) -> ShellService:
 
 
 def _req(argv: list[str]) -> ShellRunRequest:
-    """Build a request that drives the parsed-argv path (no shell injection)."""
-    return ShellRunRequest(command=" ".join(argv), argv=argv)
+    """Build a request from the normalized vector only; `command` no longer exists (REQ-001)."""
+    return ShellRunRequest(argv=tuple(argv))
 
 
 # ── rejections: code execution (REQ-002) ─────────────────────────────────────
@@ -60,8 +63,10 @@ def _req(argv: list[str]) -> ShellRunRequest:
 class TestInterpreterCodeExecutionRejected:
     def test_python_c_rejected(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["python", "python3", "git", "ruff", "mypy"])
+        # The operand is a plain token so the shape decision is reached: an operand carrying shell
+        # control syntax is denied earlier, at normalization (REQ-002).
         with pytest.raises(ShellAuthorizationError):
-            svc._check_command(_req(["python", "-c", "print('hi')"]))
+            svc._check_command(_req(["python", "-c", "print"]))
 
     def test_python3_c_rejected(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["python", "python3", "git", "ruff", "mypy"])
@@ -100,40 +105,40 @@ class TestMutatingGitRejected:
 class TestSafeFormsAccepted:
     def test_git_log_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["git"])
-        assert svc._check_command(_req(["git", "log"])) == ["git", "log"]
+        assert svc._check_command(_req(["git", "log"])) == ("git", "log")
 
     def test_git_status_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["git"])
-        assert svc._check_command(_req(["git", "status"])) == ["git", "status"]
+        assert svc._check_command(_req(["git", "status"])) == ("git", "status")
 
     def test_git_push_dry_run_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["git"])
-        assert svc._check_command(_req(["git", "push", "--dry-run", "origin"])) == [
+        assert svc._check_command(_req(["git", "push", "--dry-run", "origin"])) == (
             "git",
             "push",
             "--dry-run",
             "origin",
-        ]
+        )
 
     def test_git_branch_create_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["git"])
-        assert svc._check_command(_req(["git", "branch", "feature"])) == [
+        assert svc._check_command(_req(["git", "branch", "feature"])) == (
             "git",
             "branch",
             "feature",
-        ]
+        )
 
     def test_ruff_check_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["ruff"])
-        assert svc._check_command(_req(["ruff", "check", "."])) == [
+        assert svc._check_command(_req(["ruff", "check", "."])) == (
             "ruff",
             "check",
             ".",
-        ]
+        )
 
     def test_mypy_path_accepted(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["mypy"])
-        assert svc._check_command(_req(["mypy", "path"])) == ["mypy", "path"]
+        assert svc._check_command(_req(["mypy", "path"])) == ("mypy", "path")
 
 
 # ── fail closed: unrecognized shapes (REQ-001) ───────────────────────────────
@@ -163,14 +168,16 @@ class TestFailClosed:
             svc._check_command(_req(["pytest", "tests/", "-q"]))
 
 
-# ── backward compatibility: uncontracted commands pass through ────────────────
+# ── fail closed: no contract entry is a denial (REQ-003, AC-2) ────────────────
 
 
-class TestUncontractedPassThrough:
-    def test_ls_passes_through(self, tmp_path: Path) -> None:
-        # ls has no contract entry; the basename allowlist is its sole check.
+class TestMissingContractEntryDenied:
+    def test_command_without_contract_entry_is_denied(self, tmp_path: Path) -> None:
+        # The allowlist admits the basename, but without a contract entry the command cannot run.
         svc = _contract_service(tmp_path, ["ls", "echo"])
-        assert svc._check_command(_req(["ls", "-la"])) == ["ls", "-la"]
+        with pytest.raises(ShellAuthorizationError) as exc:
+            svc._check_command(_req(["ls", "-la"]))
+        assert exc.value.code == REASON_CONTRACT_ENTRY_MISSING
 
 
 # ── no subprocess launched on rejection (REQ-004) ────────────────────────────

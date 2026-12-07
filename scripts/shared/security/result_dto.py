@@ -31,6 +31,18 @@ REASON_ATOMIC_WRITE_DISABLED = "atomic_write_disabled"
 REASON_DB_PATH_INVALID = "db_path_invalid"
 REASON_INDEX_PATH_INVALID = "index_path_invalid"
 REASON_ALLOWED_DIR_INVALID = "allowed_dir_invalid"
+# Shell fail-closed denials (shellmcp001). Each names the violated rule, never the input text,
+# so a denial stays reportable through the closed vocabulary.
+REASON_VECTOR_INVALID = "vector_invalid"
+REASON_NULL_OR_CONTROL_CHARACTER = "null_or_control_character"
+REASON_TOKEN_FORM_UNSUPPORTED = "token_form_unsupported"
+REASON_CONTRACT_ENTRY_MISSING = "contract_entry_missing"
+REASON_CWD_NOT_VALIDATED = "cwd_not_validated"
+REASON_IDENTITY_NOT_APPLIED = "identity_not_applied"
+REASON_UNKNOWN_KEY = "unknown_key"
+# Duplicate-basename ambiguity on the resolved executable (shellmcp001, owner decision for
+# UNK-04): a basename found in more than one search directory has no single validated answer.
+REASON_DUPLICATE_BASENAME = "duplicate_basename"
 REASON_DEPENDENCY_UNREACHABLE = "dependency_unreachable"
 REASON_DIRTY_WORKTREE = "dirty_worktree"
 REASON_DETACHED_HEAD = "detached_head"
@@ -65,6 +77,14 @@ SECURITY_REASON_CODES: frozenset[str] = frozenset(
         REASON_DB_PATH_INVALID,
         REASON_INDEX_PATH_INVALID,
         REASON_ALLOWED_DIR_INVALID,
+        REASON_VECTOR_INVALID,
+        REASON_NULL_OR_CONTROL_CHARACTER,
+        REASON_TOKEN_FORM_UNSUPPORTED,
+        REASON_CONTRACT_ENTRY_MISSING,
+        REASON_CWD_NOT_VALIDATED,
+        REASON_IDENTITY_NOT_APPLIED,
+        REASON_UNKNOWN_KEY,
+        REASON_DUPLICATE_BASENAME,
         REASON_DEPENDENCY_UNREACHABLE,
         REASON_DIRTY_WORKTREE,
         REASON_DETACHED_HEAD,

@@ -36,6 +36,10 @@ SERVER_CHECK_IDS: dict[str, tuple[str, ...]] = {
         "server.sandbox_binary",
         "server.command_allowlist",
         "server.resource_limits",
+        "server.path_composition",
+        "server.cwd_policy",
+        "server.allowlist_contract_coverage",
+        "server.execution_identity",
     ),
     "git": (
         "server.repo_allowlist",

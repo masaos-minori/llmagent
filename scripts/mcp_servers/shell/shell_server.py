@@ -26,7 +26,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
-from shared.security.result_dto import SecurityCheckStatus
+from shared.security.result_dto import (
+    REASON_ALLOWLIST_EMPTY,
+    SecurityCheckResult,
+    SecurityCheckStatus,
+)
 from shared.security.startup_flow import run_startup_validation
 
 from mcp_servers.audit import AuditEmission, count_and_report
@@ -55,7 +59,11 @@ from mcp_servers.shell.shell_models import (
     ShellValidationError,
     load_shell_policy,
 )
-from mcp_servers.shell.shell_service import ShellService, build_service
+from mcp_servers.shell.shell_service import (
+    _COMMAND_ARG_CONTRACT,
+    ShellService,
+    build_service,
+)
 from mcp_servers.shell.shell_service_static_helpers import validate_shell_security
 from mcp_servers.shell.shell_tools import TOOL_LIST
 
@@ -87,6 +95,30 @@ def _shell_security_view(cfg: ShellConfig) -> dict[str, object]:
     }
 
 
+def _shell_checks(cfg: ShellConfig) -> list[SecurityCheckResult]:
+    """The one validated result the posture, health, discovery, and the bind gate read.
+
+    `validate_shell_security` is called with the config values the checks are defined on, so a
+    published availability statement cannot disagree with the policy the startup gate reports
+    (REQ-010, AC-6).
+    """
+    return validate_shell_security(
+        cfg.shell_sandbox_backend,
+        cfg.command_allowlist,
+        contract_entries=_COMMAND_ARG_CONTRACT.keys(),
+        cwd_allowed_dirs=cfg.shell_cwd_allowed_dirs,
+        execution_user=cfg.execution_user,
+        shell_path=cfg.shell_path,
+    )
+
+
+# The disabled-tool reason text the wire contract asserts. The decision is the validated result;
+# this table only fixes the published wording for a rule whose reason a caller reads.
+_DISABLED_REASON_BY_CODE: dict[str, str] = {
+    REASON_ALLOWLIST_EMPTY: "command_allowlist is empty",
+}
+
+
 def _build_security_posture() -> SecurityPosture:
     """Run the shared ordering against the already loaded config and return the posture.
 
@@ -101,9 +133,7 @@ def _build_security_posture() -> SecurityPosture:
         config_view=_shell_security_view(_cfg),
         auth_token=_cfg.auth_token,
         declared_tools=tuple(tool["name"] for tool in TOOL_LIST),
-        server_checks=lambda: validate_shell_security(
-            _cfg.shell_sandbox_backend, _cfg.command_allowlist
-        ),
+        server_checks=lambda: _shell_checks(_cfg),
     )
 
 
@@ -111,9 +141,20 @@ _security_posture: SecurityPosture = _build_security_posture()
 
 
 def _shell_tool_availability(cfg: ShellConfig, tool_name: str) -> tuple[bool, str]:
-    """Return (enabled, disabled_reason) for a single shell tool by name."""
-    if not cfg.command_allowlist:
-        return False, "command_allowlist is empty"
+    """Return (enabled, disabled_reason) for a single shell tool by name.
+
+    `tool_name` identifies the tool's contract entry, and availability is decided from the same
+    validated result health publishes, so a tool whose execution the policy would deny is not
+    published as available (REQ-010, AC-6). A name this server does not declare is not a disabled
+    tool: the dispatch path reports it as unknown, so availability reports it available.
+    """
+    if not any(tool["name"] == tool_name for tool in TOOL_LIST):
+        return True, ""
+    for result in _shell_checks(cfg):
+        if result.status is SecurityCheckStatus.FAILED:
+            return False, _DISABLED_REASON_BY_CODE.get(
+                result.reason_code, result.message
+            )
     return True, ""
 
 
@@ -214,7 +255,10 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     )
     outcome = "ok"
     error_code = ""
-    target = cast(str, req.args.get("command", ""))[:80]
+    # The audit target is the normalized vector's executable token, not a joined request string:
+    # the record identifies the tool call by the vector it invokes (REQ-001).
+    argv = req.args.get("argv") or ()
+    target = str(argv[0])[:80] if argv else ""
     try:
         enabled, reason = _shell_tool_availability(_cfg, req.name)
         if not enabled:

@@ -13,7 +13,7 @@ One test file, reached through row 9's `_special_case_risk`. This row is generat
 
 ## Design decisions
 - Convert the string cases to vector form by tokenizing the literal the test already uses (`"ls -la"` → `["ls", "-la"]`), so each assertion pins the same decision it pinned before.
-- Re-express the four cases that exist only because `shlex.split` can fail (`test_non_string_command_fails_closed`, `test_none_command_fails_closed`, `test_unbalanced_quotes_fails_closed`, `test_empty_command_after_split_fails_closed`, `tests/agent/test_tool_policy_comprehensive.py:559-575`) as vector-form fail-closed cases: an absent `argv`, a non-list `argv`, and an empty vector, all HIGH. A case that asserts a split failure has no meaning once the model produces the vector.
+- The four cases that existed only because `shlex.split` can fail were re-expressed as vector-form fail-closed cases, three in total: `test_non_list_vector_fails_closed` (`tests/agent/test_tool_policy_comprehensive.py:563`), `test_absent_vector_fails_closed` (`:568`), and `test_empty_vector_fails_closed` (`:573`), all HIGH. The pre-execution case that asserted an empty result after a successful split merged into the empty-vector case, because a case that asserts a split failure has no meaning once the model produces the vector.
 
 ## Alternatives considered
 - Keep the string-based cases as characterization tests of the removed parsing path: rejected, because the parsing path is removed in row 3 and row 9, so the tests would assert behavior that no longer exists.
@@ -34,6 +34,7 @@ Test-only change in one file; the `_cfg` helper and class structure are unchange
 ### Details
 - 53 `shell_run` occurrences are in this file; the 178 occurrences in `tests/agent/test_tool_policy.py` are row 22's scope, not this document's.
 - `classify_operation_type("shell_run", reg)` and the registry cases (`tests/agent/test_tool_policy_comprehensive.py:326`) are unaffected: they assert the tool name, not the argument form.
+- Executed 2026-12-08. 137 lines changed; the safe-prefix, basename-matching, and multi-word-prefix cases read `{"argv": [...]}` with the same outcomes, and the four split-failure cases became the vector-form fail-closed cases (`test_non_list_vector_fails_closed`, `test_absent_vector_fails_closed`, `test_empty_vector_fails_closed`). The metacharacter cases are per-token and keep HIGH. The file passes (137 tests) and stays the unclassified baseline entry recorded in Assumptions; `tools/check_test_taxonomy.py` reports no finding.
 - If a `patch()` is added, `tools/check_mock_patch_targets.py` must pass for it.
 
 ### Companion test files
@@ -66,10 +67,10 @@ N/A: revert the commit together with row 9, which defines the input source these
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: 137 lines converted, the four split-failure cases became three vector-form fail-closed cases; 137 tests pass; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. Executed 2026-12-08: 137 lines converted, the four split-failure cases became three vector-form fail-closed cases; 137 tests pass; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: 137 lines converted, the four split-failure cases became three vector-form fail-closed cases; 137 tests pass; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

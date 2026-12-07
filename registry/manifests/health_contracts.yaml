@@ -83,7 +83,11 @@ entries:
   - common.auth_token
   - common.own_config_only
   - common.published_tools
+  - server.allowlist_contract_coverage
   - server.command_allowlist
+  - server.cwd_policy
+  - server.execution_identity
+  - server.path_composition
   - server.resource_limits
   - server.sandbox_backend
   - server.sandbox_binary

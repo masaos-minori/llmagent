@@ -102,9 +102,18 @@ def _preview_file_path(args: dict[str, Any]) -> str:
 
 
 def _preview_shell_cmd(args: dict[str, Any]) -> str:
-    """Generate a preview string for shell command execution."""
-    raw_cmd = args.get("command")
-    return raw_cmd if isinstance(raw_cmd, str) else "?"
+    """Generate a preview string for shell command execution.
+
+    The display is the join of the normalized vector's tokens, so the text the operator approves is
+    the tokens the service executes (REQ-011, AC-14). A missing, empty, or non-string vector is not
+    a validated input, so it returns the same `?` the other preview helpers return for it.
+    """
+    argv = args.get("argv")
+    if not isinstance(argv, list) or not argv:
+        return "?"
+    if not all(isinstance(token, str) for token in argv):
+        return "?"
+    return " ".join(argv)
 
 
 _MDQ_PREVIEW_TOOLS = ("index_paths", "refresh_index")

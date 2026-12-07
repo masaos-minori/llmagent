@@ -29,6 +29,7 @@ Field-list edit in one declaration block; the module stays a static declaration,
 ### Details
 - The dispatch payloads that send `{"command": ...}` are updated in row 21, in the same phase, because the endpoint test asserts the published shape through the real application.
 - The module is a static declaration of 2,476 B; `radon cc` reports no function complexity for it, so no split or restructuring applies.
+- Executed 2026-12-08: `TOOL_LIST` declares `argv` as an array of strings and `required: ["argv"]`, with no `command` property, and the tool name, description, and annotation fields are unchanged. `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` (62 tests) passes, `tools/generate_reference_table.py --check` reports no drift, and the row 21 payloads assert the shape through the real application.
 
 ## Compatibility considerations
 - Callers that send `command` break at the wire boundary; this is the intended breaking change of the release unit and lands with rows 3, 5, 21, 22, 23, 24 and the shipped configuration.
@@ -58,9 +59,9 @@ N/A: revert the commit, together with the release unit that removes the `command
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; the endpoint test is row 21. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: TOOL_LIST declares argv as the required array of strings with no command property; reference-table and layer-consistency gates pass; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; the endpoint test is row 21. Executed 2026-12-08: TOOL_LIST declares argv as the required array of strings with no command property; reference-table and layer-consistency gates pass; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: TOOL_LIST declares argv as the required array of strings with no command property; reference-table and layer-consistency gates pass; full suite and diff-cover pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

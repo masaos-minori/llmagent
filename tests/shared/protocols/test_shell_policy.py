@@ -1,10 +1,10 @@
 """
 tests/shared/protocols/test_shell_policy.py
-Characterization tests for ShellPolicy.__post_init__ validation branches.
+Fail-closed tests for ShellPolicy.__post_init__ validation branches.
 
-These lock the exact ValueError raise conditions and message text before
-scripts/shared/protocols/shell.py is refactored, so the refactor can be
-verified to preserve behavior byte-for-byte.
+These assert the accepted value sets and the declared value contracts
+(shellmcp001, REQ-009, REQ-014); the characterization assertion that accepted
+sandbox_backend "none" is replaced by the rejection assertion here.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ def _valid_kwargs(tmp_path: Path) -> dict[str, Any]:
         "execution_user": "",
         "shell_path": "/usr/bin:/bin",
         "audit_log_path": str(tmp_path / "audit.log"),
-        "sandbox_backend": "none",
+        "sandbox_backend": "firejail",
         "env_allowlist": (),
         "env_denylist": (),
     }
@@ -40,7 +40,7 @@ class TestValidConstruction:
         policy = ShellPolicy(**_valid_kwargs(tmp_path))
         assert policy.timeout_sec == 30
         assert policy.kill_policy == "sigterm_then_sigkill"
-        assert policy.sandbox_backend == "none"
+        assert policy.sandbox_backend == "firejail"
 
 
 class TestKillPolicyValidation:
@@ -71,6 +71,39 @@ class TestSandboxBackendValidation:
         kwargs["sandbox_backend"] = "docker"
         with pytest.raises(ValueError, match=r"got 'docker'"):
             ShellPolicy(**kwargs)
+
+    def test_none_backend_is_refused(self, tmp_path: Path) -> None:
+        """REQ-009: "none" is not a sandboxing backend, so only firejail is accepted."""
+        kwargs = _valid_kwargs(tmp_path)
+        kwargs["sandbox_backend"] = "none"
+        with pytest.raises(ValueError, match=r"sandbox_backend must be one of"):
+            ShellPolicy(**kwargs)
+
+
+class TestValueContractValidation:
+    """A field the normalized execution plan consumes cannot be empty (REQ-009, AC-6)."""
+
+    @pytest.mark.parametrize(
+        "field_name", ["allowed_commands", "cwd_allowed_dirs", "shell_path"]
+    )
+    def test_empty_field_raises_value_error(
+        self, tmp_path: Path, field_name: str
+    ) -> None:
+        kwargs = _valid_kwargs(tmp_path)
+        kwargs[field_name] = "" if field_name == "shell_path" else ()
+        with pytest.raises(ValueError, match=rf"{field_name} must not be empty"):
+            ShellPolicy(**kwargs)
+
+    def test_root_execution_identity_raises_value_error(self, tmp_path: Path) -> None:
+        kwargs = _valid_kwargs(tmp_path)
+        kwargs["execution_user"] = "root"
+        with pytest.raises(ValueError, match=r"execution_user must not be"):
+            ShellPolicy(**kwargs)
+
+    def test_no_identity_switch_is_still_accepted(self, tmp_path: Path) -> None:
+        """An empty execution_user means no switch; the contract does not require one."""
+        policy = ShellPolicy(**_valid_kwargs(tmp_path))
+        assert policy.execution_user == ""
 
 
 class TestNumericBoundaryValidation:

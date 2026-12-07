@@ -10,9 +10,16 @@ import pytest
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_AUTH_TOKEN_MISSING,
+    REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CWD_NOT_VALIDATED,
+    REASON_IDENTITY_NOT_APPLIED,
     REASON_NOT_APPLICABLE,
+    REASON_NULL_OR_CONTROL_CHARACTER,
     REASON_OK,
     REASON_SERVER_KEY_MISMATCH,
+    REASON_TOKEN_FORM_UNSUPPORTED,
+    REASON_UNKNOWN_KEY,
+    REASON_VECTOR_INVALID,
     SECURITY_REASON_CODES,
     SecurityCheckResult,
     SecurityCheckStatus,
@@ -77,7 +84,7 @@ class TestReasonCodeVocabulary:
     """Every code a server can emit is enumerated, and an unknown one fails closed."""
 
     def test_vocabulary_size_matches_the_declared_codes(self) -> None:
-        assert len(SECURITY_REASON_CODES) == 30
+        assert len(SECURITY_REASON_CODES) == 38
 
     @pytest.mark.parametrize(
         "reason_code",
@@ -87,6 +94,13 @@ class TestReasonCodeVocabulary:
             REASON_AUTH_TOKEN_MISSING,
             REASON_NOT_APPLICABLE,
             REASON_SERVER_KEY_MISMATCH,
+            REASON_VECTOR_INVALID,
+            REASON_NULL_OR_CONTROL_CHARACTER,
+            REASON_TOKEN_FORM_UNSUPPORTED,
+            REASON_CONTRACT_ENTRY_MISSING,
+            REASON_CWD_NOT_VALIDATED,
+            REASON_IDENTITY_NOT_APPLIED,
+            REASON_UNKNOWN_KEY,
         ],
     )
     def test_emitted_codes_are_in_the_vocabulary(self, reason_code: str) -> None:

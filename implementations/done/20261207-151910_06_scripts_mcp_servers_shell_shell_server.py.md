@@ -31,6 +31,9 @@ Read the validated result object produced by row 4 and use it for both outputs; 
 - `_build_security_posture` (`scripts/mcp_servers/shell/shell_server.py:90`) is the function that publishes the posture; the module's highest-complexity function is `call_tool` at radon A (5), so no split threshold applies, and the module is 11,700 B against the 32,768 B gate.
 - The published ids must match `REQUIRED_CHECK_IDS["shell"]` (row 8) and the mirror in `tests/shared/test_security_posture_contract.py` (row 13); `tests/mcp_servers/shell/test_shell_health_posture.py:62` pins them.
 - The refused-bind reason codes are reported through the same result, which is what `tests/mcp_servers/shell/test_shell_health_posture.py:137` asserts.
+- Executed 2026-12-08. The evidence is confirmed: `tool_name` was unused at `scripts/mcp_servers/shell/shell_server.py:113` before the change, so the `vulture` finding was real. `_shell_tool_availability` now reads `tool_name` against `TOOL_LIST` and decides from `_shell_checks(cfg)`, the same validated result the posture publishes, so the finding is closed.
+- Fixed at implementation: `_DISABLED_REASON_BY_CODE` maps a failed result's reason code to the published disabled reason, which keeps the existing `allowlist_empty` wording while the decision comes from the result. A tool name the server does not declare is reported available, because the dispatch path reports it as unknown rather than disabled.
+- Rows 20 and 21 pin the published ids and the payloads; the shell suite (197 tests) passes and `tools/check_mock_patch_targets.py` reports no finding.
 
 ## Compatibility considerations
 - `tests/mcp_servers/cicd/test_tool_server_layer_consistency.py` pins the shell tool-name sets; the tool names do not change, so it is not affected.
@@ -60,10 +63,10 @@ N/A: revert the commit. The ids it reports are defined by row 8, so the two must
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; the pinning tests are separate rows (20, 21). |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 27, 29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the vulture finding is closed, availability is decided from the same validated result the posture publishes; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; the pinning tests are separate rows (20, 21). Executed 2026-12-08: the vulture finding is closed, availability is decided from the same validated result the posture publishes; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the vulture finding is closed, availability is decided from the same validated result the posture publishes; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 27, 29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

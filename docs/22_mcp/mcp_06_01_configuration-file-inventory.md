@@ -125,6 +125,19 @@ not a configuration key). Per-server limits (GitHub `max_per_page`, `connect_tim
 `read_timeout_sec`, shell `max_timeout_sec`, git `max_log_entries`) are set in the owning
 `config/*_mcp_server.toml`.
 
+**Shell declared key set:** the shell section accepts only the keys named by `_SHELL_CONFIG_KEYS`
+in `scripts/mcp_servers/shell/shell_models.py`, plus the `dedup` and `control` tables the shared
+server layer reads. A key outside the declared set is rejected by name through `reject_unknown_keys()`
+in `scripts/shared/config_field_types.py`; it is never dropped or silently defaulted. Defaults apply
+only to an absent key, so a key present with a value that violates its contract is refused as a
+contract violation at config load: an explicit `0`, a negative value, or `None` on the positive-number
+contract (`max_timeout_sec`, `max_output_kb`, `max_memory_mb`, `kill_grace_sec`), and an empty value on
+a field that requires one (`command_allowlist`, `shell_cwd_allowed_dirs`, `shell_path`). An empty value
+is allowed only for `default_cwd`, `execution_user`, `audit_log_path`, `env_allowlist`, `env_denylist`,
+and `auth_token`; `auth_token` is resolved from the environment and an empty result still fails startup
+through the common `server.auth_token` check. A silent default is a policy bypass, which is what the
+absent-key-only rule closes.
+
 **Sandbox note:** `shell_sandbox_backend` in `config/shell_mcp_server.toml` is a plain config
 parameter; no profile switches it automatically. The only accepted backend is
 `"firejail"`: an empty, `"none"`, or unrecognized value is rejected, and if the binary is

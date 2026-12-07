@@ -99,6 +99,34 @@ defined once by the shared health contract:
 - The vocabulary is a parse-time rule for the body. It does not store a reason per server,
   consistent with the display-reason section below.
 
+### Shell-Scoped Codes
+
+The closed code vocabulary named above has one owner, the shared result-DTO module. The names below
+are its shell-scoped members, listed as a subset rather than as a copy of the vocabulary, so the
+document cannot drift against the module when a code is added.
+
+| Code | Condition it names |
+|---|---|
+| `vector_invalid` | An empty vector, a vector over the declared token or byte limits, or an operand that is not a vector |
+| `null_or_control_character` | A token that carries NUL or a control character |
+| `token_form_unsupported` | A token that is empty, not a string, or a form only a shell would interpret |
+| `contract_entry_missing` | An allowlisted base name with no argument-shape contract entry |
+| `cwd_not_validated` | No working directory can be validated, because the policy names no boundary |
+| `identity_not_applied` | The configured execution identity cannot be applied, or resolves to the root identity |
+| `unknown_key` | A configuration key outside the declared key set |
+| `duplicate_basename` | A base name found in more than one search directory, so resolution is ambiguous |
+
+A denial reports the code of the violated rule and never the input text, which is what keeps a
+refusal attributable to a rule.
+
+**Shell fail-closed list:** the conditions that make the shell posture fail before the server binds
+its port are an unsupported backend, a missing backend binary, an empty command allowlist, a
+non-positive resource-limit constant, an empty or entry-less server search path, a working-directory
+policy with no allowed directory, an allowlist entry with no argument-shape contract entry, and an
+execution identity that cannot be applied. The check ids and the failure results are in the
+startup-validation table of [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md);
+shell-mcp has no fail-open exception in that table.
+
 ## Display Reason And Its Priority Order
 
 The display reason is a derived string, and it is free text outside the closed reason-code
@@ -285,6 +313,17 @@ Proven by tests:
   `tests/mcp_servers/mdq/test_mdq_health_posture.py`
   (`test_empty_index_over_rows_is_not_validated_and_refuses_bind`). The `healthy` and `failed` rows
   of the readiness table are the ones pinned by tests.
+- Shell-scoped codes: `tests/shared/test_security_result_dto.py`
+  (`test_vocabulary_size_matches_the_declared_codes`, `test_emitted_codes_are_in_the_vocabulary`) and
+  `tests/mcp_servers/shell/test_shell_config_baseline.py` (`test_unknown_key_is_rejected`).
+- Shell fail-closed list: `tests/mcp_servers/shell/test_shell_security_validation.py`
+  (`test_emits_the_required_check_ids_in_the_declared_order`, `test_a_non_positive_constant_fails_the_check`,
+  `test_empty_search_path_fails_the_check`, `test_missing_boundary_fails_the_check`,
+  `test_uncovered_entry_fails_with_the_contract_reason`, `test_root_identity_fails_the_check`,
+  `test_unresolvable_identity_fails_the_check`) and `tests/mcp_servers/shell/test_shell_health_posture.py`
+  (`test_gate_refuses_bind_and_logs_reason_codes`,
+  `test_gate_refuses_bind_and_logs_the_contract_coverage_code`,
+  `test_shipped_config_publishes_the_new_checks_as_passed`).
 
 Verification gap: the `rebuild_in_progress`, `degraded`, and `inconsistent` readiness rows are
 implemented in `scripts/mcp_servers/mdq/health_check.py` (`_readiness_condition()`) but no test

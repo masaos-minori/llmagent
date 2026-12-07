@@ -33,6 +33,8 @@ Test-only change in one file; the existing fixture and helper style are reused, 
 ### Details
 - The messages the checks carry must not name an allowlist entry, which the existing assertion style already covers (`tests/mcp_servers/shell/test_shell_security_validation.py` asserts message text against the reason-code mapping).
 - If a `patch()` is added for the new identity or CWD checks, `tools/check_mock_patch_targets.py` must pass for it.
+- Executed 2026-12-08. `SHELL_SERVER_CHECK_IDS` carries eight ids in the declared emission order and the pinned count assertion is in sync with it; new cases cover the non-positive resource-limit constant, an empty search path, a CWD policy with no allowed directory, an allowlist entry with no contract entry, a root identity, and an unresolvable identity, and the aligned backend set is asserted through the policy construction.
+- The messages the new checks carry count entries and name none, which the existing message-style assertion covers. The file passes as part of the shell suite (197 tests); `tools/check_mock_patch_targets.py` reports no finding.
 
 ### Companion test files
 N/A: this row is itself a test-only row with no companion.
@@ -63,10 +65,10 @@ N/A: revert the commit together with rows 4 and 8, which define the checks this 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: eight ids in the declared emission order with the pinned count in sync, new cases for the non-positive constant, empty search path, missing boundary, uncovered entry, root identity, and unresolvable identity; shell suite 197 passed; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. Executed 2026-12-08: eight ids in the declared emission order with the pinned count in sync, new cases for the non-positive constant, empty search path, missing boundary, uncovered entry, root identity, and unresolvable identity; shell suite 197 passed; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: eight ids in the declared emission order with the pinned count in sync, new cases for the non-positive constant, empty search path, missing boundary, uncovered entry, root identity, and unresolvable identity; shell suite 197 passed; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

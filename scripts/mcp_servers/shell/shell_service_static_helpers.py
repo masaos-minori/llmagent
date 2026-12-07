@@ -11,20 +11,30 @@ from __future__ import annotations
 
 import logging
 import os
+import pwd
 import resource
 import shutil
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
+from typing import Final
 
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_CONFIG_INVALID,
+    REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CWD_NOT_VALIDATED,
+    REASON_DUPLICATE_BASENAME,
+    REASON_IDENTITY_NOT_APPLIED,
     REASON_NOT_APPLICABLE,
     REASON_OK,
+    REASON_PATH_OUT_OF_BOUNDARY,
     REASON_SANDBOX_BACKEND_MISSING,
     REASON_SANDBOX_BACKEND_UNSUPPORTED,
+    REASON_SYMLINK_ESCAPE,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
+
+from mcp_servers.shell.shell_models import ShellAuthorizationError
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +61,20 @@ _BASE_ENV_PREFIXES = ("LC_",)
 # Matched on `_`-delimited segments so TOKENIZERS_PARALLELISM is kept.
 _SECRET_ENV_SEGMENTS = frozenset(
     {"TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "CREDENTIALS", "APIKEY"}
+)
+# Loader and interpreter injection variables (REQ-006). They are removed whatever their source
+# is — the base environment, the request environment, or a server-set value — because they
+# decide which code the resolved executable loads, so a name-based denylist cannot be the guard.
+_LOADER_ENV_KEYS: Final[frozenset[str]] = frozenset(
+    {
+        "LD_PRELOAD",
+        "LD_LIBRARY_PATH",
+        "LD_AUDIT",
+        "PYTHONPATH",
+        "PYTHONSTARTUP",
+        "DYLD_PRELOAD",
+        "DYLD_LIBRARY_PATH",
+    }
 )
 
 _SANDBOX_BACKEND = "firejail"
@@ -119,6 +143,101 @@ def _check(
     )
 
 
+# Check ids emitted by the startup flow. The same literals are declared in
+# `scripts/shared/security/posture_contract.py`, so the posture and the validator read one contract.
+CHECK_ID_PATH_COMPOSITION = "server.path_composition"
+CHECK_ID_CWD_POLICY = "server.cwd_policy"
+CHECK_ID_ALLOWLIST_CONTRACT = "server.allowlist_contract_coverage"
+CHECK_ID_EXECUTION_IDENTITY = "server.execution_identity"
+
+
+def is_loader_env_key(key: str) -> bool:
+    """Return True when an environment variable name is a loader or interpreter injection key.
+
+    The match is by name, not by source, so the removal does not depend on whether the value
+    came from the base environment, the request environment, or the server (REQ-006).
+    """
+    return key.upper() in _LOADER_ENV_KEYS
+
+
+def resolve_executable(token: str, shell_path: str) -> str:
+    """Return the validated absolute path for one argv token inside the server search path.
+
+    The rules the canonical contract states (owner decision for the plan's `UNK-04`): the token is
+    a bare base name, only the directories declared by `shell_path` are searched, the candidate
+    must be a regular executable file, a symlinked candidate is refused because its target can
+    leave the search path, and a basename found in more than one search directory is refused as
+    ambiguous. Resolution happens once here, so the authorized binary is the spawned binary (REQ-005).
+
+    Raises:
+        ShellAuthorizationError: with the reason code of the violated rule. The message names the
+            rule, never the token or the resolved file, so the denial stays reportable.
+    """
+    if not shell_path:
+        raise ShellAuthorizationError(
+            "no server search path is configured", code=REASON_PATH_OUT_OF_BOUNDARY
+        )
+    if "/" in token:
+        raise ShellAuthorizationError(
+            "executable operand must be a base name, not a path",
+            code=REASON_PATH_OUT_OF_BOUNDARY,
+        )
+    matches = []
+    for directory in (entry for entry in shell_path.split(":") if entry):
+        candidate = os.path.join(directory, token)
+        if os.path.islink(candidate):
+            raise ShellAuthorizationError(
+                "executable candidate is a symlink", code=REASON_SYMLINK_ESCAPE
+            )
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            matches.append(candidate)
+    if not matches:
+        raise ShellAuthorizationError(
+            "executable is outside the server search path",
+            code=REASON_PATH_OUT_OF_BOUNDARY,
+        )
+    if len(matches) > 1:
+        raise ShellAuthorizationError(
+            "executable basename is not unique in the server search path",
+            code=REASON_DUPLICATE_BASENAME,
+        )
+    return os.path.abspath(matches[0])
+
+
+def validate_execution_identity(
+    execution_user: str,
+) -> tuple[int | None, int | None, tuple[int, ...]]:
+    """Return the (uid, gid, supplementary groups) the child runs under, or raise.
+
+    An empty `execution_user` means the server identity is inherited, which is a valid state. A
+    configured identity that cannot be applied is a denial, and root is prohibited (REQ-008).
+    Supplementary groups are the server's groups only for an inherited identity: a switched
+    identity starts with no groups, because membership cannot be derived from a user name here.
+
+    Raises:
+        ShellAuthorizationError: `REASON_IDENTITY_NOT_APPLIED`. The message names the rule, never
+            the configured user name.
+    """
+    if not execution_user:
+        return None, None, tuple(os.getgroups())
+    if execution_user == "root":
+        raise ShellAuthorizationError(
+            "execution identity cannot be root", code=REASON_IDENTITY_NOT_APPLIED
+        )
+    try:
+        entry = pwd.getpwnam(execution_user)
+    except KeyError:
+        raise ShellAuthorizationError(
+            "execution identity does not resolve to a user",
+            code=REASON_IDENTITY_NOT_APPLIED,
+        ) from None
+    if entry.pw_uid == 0:
+        raise ShellAuthorizationError(
+            "execution identity resolves to uid 0", code=REASON_IDENTITY_NOT_APPLIED
+        )
+    return entry.pw_uid, entry.pw_gid, ()
+
+
 def init_sandbox(backend: str) -> str:
     """Return the backend name when it sandboxes and its binary is present.
 
@@ -135,12 +254,19 @@ def init_sandbox(backend: str) -> str:
 def validate_shell_security(
     backend: str,
     command_allowlist: Sequence[str],
+    *,
+    contract_entries: Collection[str] = (),
+    cwd_allowed_dirs: Collection[str] = (),
+    execution_user: str = "",
+    shell_path: str = "",
 ) -> list[SecurityCheckResult]:
     """Shell's own security checks, in the fixed order the posture contract expects.
 
     Never raises for a policy violation: every rule becomes a SecurityCheckResult so the
     failure is reportable in the posture instead of only in an exception message. Messages
-    carry the backend name and allowlist length, never allowlist entries.
+    carry the backend name and allowlist length, never allowlist entries. The order is
+    `server.sandbox_backend`, `server.sandbox_binary`, `server.command_allowlist`,
+    `server.resource_limits`, then the checks this Plan adds in the same order.
     """
     reason_code = _sandbox_backend_error(backend)
     backend_supported = reason_code != REASON_SANDBOX_BACKEND_UNSUPPORTED
@@ -174,8 +300,79 @@ def validate_shell_security(
             if limits_error is None
             else f"resource limit constant is not positive: {limits_error}",
         ),
+        _path_composition_check(shell_path),
+        _cwd_policy_check(cwd_allowed_dirs),
+        _contract_coverage_check(command_allowlist, contract_entries),
+        _execution_identity_check(execution_user),
     ]
     return results
+
+
+def _path_composition_check(shell_path: str) -> SecurityCheckResult:
+    """server.path_composition: the child `PATH` comes only from the server search path."""
+    valid = bool(shell_path) and all(entry for entry in shell_path.split(":"))
+    return _check(
+        CHECK_ID_PATH_COMPOSITION,
+        SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
+        REASON_OK if valid else REASON_PATH_OUT_OF_BOUNDARY,
+        "PATH is composed from the server search path"
+        if valid
+        else "server search path is empty or has an empty entry",
+    )
+
+
+def _cwd_policy_check(cwd_allowed_dirs: Collection[str]) -> SecurityCheckResult:
+    """server.cwd_policy: a validated CWD is required, so the policy must name one boundary."""
+    valid = bool(cwd_allowed_dirs)
+    return _check(
+        CHECK_ID_CWD_POLICY,
+        SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
+        REASON_OK if valid else REASON_CWD_NOT_VALIDATED,
+        f"CWD policy has {len(cwd_allowed_dirs)} allowed directories"
+        if valid
+        else "CWD policy has no allowed directory, so no CWD can be validated",
+    )
+
+
+def _contract_coverage_check(
+    command_allowlist: Sequence[str], contract_entries: Collection[str]
+) -> SecurityCheckResult:
+    """server.allowlist_contract_coverage: every allowlist entry has an argument contract.
+
+    An entry with no contract entry is a denial, so startup reports the drift before bind
+    instead of letting the command run (REQ-003, AC-8). The message counts the entries, never
+    names one.
+    """
+    missing = [entry for entry in command_allowlist if entry not in contract_entries]
+    return _check(
+        CHECK_ID_ALLOWLIST_CONTRACT,
+        SecurityCheckStatus.OK if not missing else SecurityCheckStatus.FAILED,
+        REASON_OK if not missing else REASON_CONTRACT_ENTRY_MISSING,
+        "command allowlist entries are covered by the argument contract"
+        if not missing
+        else f"{len(missing)} command allowlist entries have no contract entry",
+    )
+
+
+def _execution_identity_check(execution_user: str) -> SecurityCheckResult:
+    """server.execution_identity: the configured identity can be applied, or startup fails."""
+    try:
+        validate_execution_identity(execution_user)
+        valid = True
+        reason_code = REASON_OK
+        message = "execution identity is inherited from the server process"
+        if execution_user:
+            message = "execution identity resolves to a non-root user"
+    except ShellAuthorizationError as error:
+        valid = False
+        reason_code = error.code or REASON_IDENTITY_NOT_APPLIED
+        message = str(error)
+    return _check(
+        CHECK_ID_EXECUTION_IDENTITY,
+        SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
+        reason_code,
+        message,
+    )
 
 
 def _sandbox_binary_check(backend: str, reason_code: str | None) -> SecurityCheckResult:
@@ -227,15 +424,21 @@ def make_preexec(
     timeout_sec: int,
     uid: int | None,
     gid: int | None,
+    groups: Sequence[int] = (),
 ) -> Callable[[], None]:
     """Build preexec_fn for the child process.
 
-    Optionally switches OS user (setgid then setuid) when uid/gid are provided.
-    Always applies resource limits. No logging here — called in forked child.
+    Identity is applied in the declared order: supplementary groups first, then GID, then UID
+    (REQ-008). The order matters because group and user switching require privileges that are
+    lost after `setuid`, so an application that ran after it could not be applied at all. An
+    empty group sequence means no groups are applied, which is the state a switched identity
+    starts from. Always applies resource limits. No logging here — called in forked child.
     """
 
     def _preexec() -> None:
-        """Apply group/user switching and resource limits before subprocess execution."""
+        """Apply groups, then group id, then user id, then resource limits."""
+        if groups:
+            os.setgroups(tuple(groups))
         if gid is not None:
             os.setgid(gid)
         if uid is not None:
@@ -263,21 +466,62 @@ def is_secret_env_key(key: str) -> bool:
     )
 
 
+def identity_child_vars(execution_user: str) -> dict[str, str]:
+    """The child variables that must match the final execution identity (REQ-008).
+
+    An inherited identity keeps the base values, so an empty mapping is returned: the recorded
+    identity and the environment are then the same identity. A switched identity takes `HOME`,
+    `USER`, `LOGNAME`, and `SHELL` from the passwd entry, so the environment cannot report a
+    different identity from the one `make_preexec` applies. A name that cannot be resolved is
+    reported by `validate_execution_identity`, not here.
+
+    Raises:
+        ShellAuthorizationError: `REASON_IDENTITY_NOT_APPLIED` for a name the passwd database
+            does not have.
+    """
+    if not execution_user:
+        return {}
+    try:
+        pw = pwd.getpwnam(execution_user)
+    except KeyError:
+        raise ShellAuthorizationError(
+            "configured execution identity cannot be applied",
+            code=REASON_IDENTITY_NOT_APPLIED,
+        )
+    return {
+        "HOME": pw.pw_dir,
+        "USER": pw.pw_name,
+        "LOGNAME": pw.pw_name,
+        "SHELL": pw.pw_shell,
+    }
+
+
 def build_command_env(
-    base_env: Mapping[str, str], path: str, req_env: Mapping[str, str]
+    base_env: Mapping[str, str],
+    path: str,
+    req_env: Mapping[str, str],
+    identity_vars: Mapping[str, str] = {},
 ) -> dict[str, str]:
     """Build the environment of a sandboxed command from an explicit allowlist.
 
-    Copies only the base keys from `base_env`, sets PATH, merges the already filtered
-    caller `req_env` (which may still override PATH, as before), then drops every
-    secret-shaped key so neither the server environment nor `req_env` can pass a
-    credential to the command.
+    Copies only the base keys from `base_env`, merges the already filtered caller `req_env`, then
+    applies the identity variables, then the server `PATH` last, so a request cannot change which
+    binary the resolver searches or which identity the child reports (REQ-006, REQ-008). Drops
+    every secret-shaped key and every loader or interpreter injection key, whatever source the key
+    came from. `LC_*` base keys are still copied, and `LD_*` loader keys are refused by name
+    regardless of source, so the child variables are decided at this boundary rather than
+    inherited from whatever the caller passed.
     """
     env = {
         key: value
         for key, value in base_env.items()
         if key in _BASE_ENV_KEYS or key.startswith(_BASE_ENV_PREFIXES)
     }
-    env["PATH"] = path
     env.update(req_env)
-    return {key: value for key, value in env.items() if not is_secret_env_key(key)}
+    env.update(identity_vars)
+    env["PATH"] = path
+    return {
+        key: value
+        for key, value in env.items()
+        if not is_secret_env_key(key) and not is_loader_env_key(key)
+    }

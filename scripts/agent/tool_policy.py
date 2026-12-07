@@ -395,18 +395,14 @@ def _special_case_risk(
         if args.get(flag) is True:
             return RiskLevel.HIGH
     if tool_name == "shell_run":
-        cmd = args.get("command")
-        if not isinstance(cmd, str):
+        # The classification reads the normalized vector, not raw text: the operator approves the
+        # tokens that run (REQ-011, AC-14). An absent or non-list vector is unvalidated, so the
+        # highest tier stays the default.
+        argv = args.get("argv")
+        if not isinstance(argv, list) or not argv:
             return RiskLevel.HIGH
-        # fail closed on any shell metacharacter in raw command
-        if _has_metacharacters(cmd):
-            return RiskLevel.HIGH
-        # parsed identity match replaces startswith below
-        try:
-            argv = shlex.split(cmd)
-        except ValueError:
-            return RiskLevel.HIGH
-        if not argv:
+        # fail closed on any shell metacharacter in a token of the vector
+        if any(_has_metacharacters(token) for token in argv):
             return RiskLevel.HIGH
         if match := _match_executable_identity(
             argv, cfg.approval.approval_shell_safe_prefixes

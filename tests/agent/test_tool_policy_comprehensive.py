@@ -221,11 +221,13 @@ class TestSpecialCaseRisk:
 
     def test_shell_run_safe_prefix_returns_none(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls", "pwd"])
-        assert _special_case_risk(cfg, "shell_run", {"command": "ls -la"}) == "none"
+        assert _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]}) == "none"
 
     def test_shell_run_unsafe_command_returns_high(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls", "pwd"])
-        assert _special_case_risk(cfg, "shell_run", {"command": "rm -rf /"}) == "high"
+        assert (
+            _special_case_risk(cfg, "shell_run", {"argv": ["rm", "-rf", "/"]}) == "high"
+        )
 
     def test_no_special_cases_returns_none(self) -> None:
         cfg = _cfg()
@@ -490,7 +492,7 @@ class TestClassifyRiskEdgeCases:
         )  # WRITE_DANGEROUS -> medium
 
         # shell_run is unregistered here: no declaration to consult, so the
-        # fail-safe base is HIGH (the missing command arg also special-cases HIGH).
+        # fail-safe base is HIGH (the missing vector also special-cases HIGH).
         result = classify_risk(cfg, "shell_run", {})
         assert result == "high"
 
@@ -514,150 +516,155 @@ class TestClassifyRiskEdgeCases:
 
 
 class TestSpecialCaseRiskReq001Req002Req003Req004:
-    """REQ-001 through REQ-004: safe-prefix parsing, metacharacter rejection,
-    positional routing, and unsafe-flag denial."""
+    """REQ-001 through REQ-004: safe-prefix identity match on the normalized vector,
+    metacharacter rejection on a token, positional routing, and unsafe-flag denial."""
 
     # --- REQ-001: parsed identity match replaces startswith ---
 
     def test_single_word_prefix_matches_basename(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        assert _special_case_risk(cfg, "shell_run", {"command": "ls -la"}) == "none"
+        assert _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]}) == "none"
 
     def test_full_path_basename_matching(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         assert (
-            _special_case_risk(cfg, "shell_run", {"command": "/bin/ls -la"}) == "none"
+            _special_case_risk(cfg, "shell_run", {"argv": ["/bin/ls", "-la"]}) == "none"
         )
 
     def test_prefix_collision_cat_vs_category_dump_secrets(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["category_dump_secrets"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat /etc/passwd"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
         assert result == "high"
 
     def test_multi_word_prefix_does_not_match_shorter_command(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "git log --oneline"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["git", "log", "--oneline"]}
+        )
         assert result == "none"
 
     def test_multi_word_prefix_mismatch_git_log_vs_git_pull(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "git pull origin main"}
+            cfg, "shell_run", {"argv": ["git", "pull", "origin", "main"]}
         )
         assert result == "high"
 
     def test_multi_word_prefix_exact_token_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "git log"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["git", "log"]})
         assert result == "none"
 
     def test_empty_prefix_list_returns_high(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=[])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "high"
 
-    def test_non_string_command_fails_closed(self) -> None:
+    def test_non_list_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": 123})
+        result = _special_case_risk(cfg, "shell_run", {"argv": 123})
         assert result == "high"
 
-    def test_none_command_fails_closed(self) -> None:
+    def test_absent_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": None})
+        result = _special_case_risk(cfg, "shell_run", {})
         assert result == "high"
 
-    def test_unbalanced_quotes_fails_closed(self) -> None:
+    def test_empty_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": 'ls "unbalanced'})
-        assert result == "high"
-
-    def test_empty_command_after_split_fails_closed(self) -> None:
-        cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": ""})
+        result = _special_case_risk(cfg, "shell_run", {"argv": []})
         assert result == "high"
 
     # --- REQ-002: metacharacter fail-closed ---
 
     def test_semicolon_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls; rm -rf /"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["ls;", "rm", "-rf", "/"]}
+        )
         assert result == "high"
 
     def test_ampersand_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls & cat /etc/passwd"}
+            cfg, "shell_run", {"argv": ["ls", "&", "cat", "/etc/passwd"]}
         )
         assert result == "high"
 
     def test_pipe_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls | grep foo"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["ls", "|", "grep", "foo"]}
+        )
         assert result == "high"
 
     def test_double_ampersand_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls && cat /etc/passwd"}
+            cfg, "shell_run", {"argv": ["ls", "&&", "cat", "/etc/passwd"]}
         )
         assert result == "high"
 
     def test_double_pipe_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls || cat /etc/passwd"}
+            cfg, "shell_run", {"argv": ["ls", "||", "cat", "/etc/passwd"]}
         )
         assert result == "high"
 
     def test_backtick_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls `whoami`"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "`whoami`"]})
         assert result == "high"
 
     def test_subshell_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls $(cat /etc/passwd)"}
+            cfg, "shell_run", {"argv": ["ls", "$(cat", "/etc/passwd)"]}
         )
         assert result == "high"
 
     def test_process_substitution_less_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls <(cat /etc/passwd)"}
+            cfg, "shell_run", {"argv": ["ls", "<(cat", "/etc/passwd)"]}
         )
         assert result == "high"
 
     def test_process_substitution_greater_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "ls >(cat /etc/passwd)"}
+            cfg, "shell_run", {"argv": ["ls", ">(cat", "/etc/passwd)"]}
         )
         assert result == "high"
 
     def test_redirection_greater_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls > /tmp/out"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", ">", "/tmp/out"]})
         assert result == "high"
 
     def test_redirection_less_than_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls < /etc/passwd"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["ls", "<", "/etc/passwd"]}
+        )
         assert result == "high"
 
     def test_double_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls >> /tmp/out"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["ls", ">>", "/tmp/out"]}
+        )
         assert result == "high"
 
     def test_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls << EOF"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "<<", "EOF"]})
         assert result == "high"
 
     def test_newline_metacharacter_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls\nrm -rf /"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls\nrm", "-rf", "/"]})
         assert result == "high"
 
     # --- REQ-003: positional arg routing ---
@@ -667,7 +674,7 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             approval_shell_safe_prefixes=["cat"],
             approval_protected_paths=["/etc/shadow"],
         )
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat /etc/shadow"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
         assert result == "high"
 
     def test_positional_arg_outside_allowed_root_escalates(self) -> None:
@@ -675,7 +682,7 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             approval_shell_safe_prefixes=["cat"],
             allowed_root="/tmp",
         )
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat /etc/passwd"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
         assert result == "high"
 
     def test_positional_arg_inside_allowed_root_passes(self) -> None:
@@ -683,12 +690,14 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             approval_shell_safe_prefixes=["cat"],
             allowed_root="/tmp",
         )
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat /tmp/file.txt"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["cat", "/tmp/file.txt"]}
+        )
         assert result == "none"
 
     def test_flag_only_no_positional_routing_needed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "none"
 
     def test_positional_arg_value_error_in_resolve_escalates(self) -> None:
@@ -697,7 +706,7 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
             allowed_root="/tmp",
         )
         # Null byte in path should trigger ValueError during Path.resolve()
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat \x00invalid"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "\x00invalid"]})
         assert result == "high"
 
     # --- REQ-004: unsafe flag denylist ---
@@ -705,49 +714,55 @@ class TestSpecialCaseRiskReq001Req002Req003Req004:
     def test_find_exec_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "find . -exec rm {} \\;"}
+            cfg, "shell_run", {"argv": ["find", ".", "-exec", "rm", "{}", "\\;"]}
         )
         assert result == "high"
 
     def test_find_delete_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "find . -delete"})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-delete"]}
+        )
         assert result == "high"
 
     def test_find_ok_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "find . -ok rm {} \\;"}
+            cfg, "shell_run", {"argv": ["find", ".", "-ok", "rm", "{}", "\\;"]}
         )
         assert result == "high"
 
     def test_grep_recursive_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "grep -r pattern ."})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["grep", "-r", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_grep_recursive_uppercase_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "grep -R pattern ."})
+        result = _special_case_risk(
+            cfg, "shell_run", {"argv": ["grep", "-R", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_find_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "find . -name '*.txt'"}
+            cfg, "shell_run", {"argv": ["find", ".", "-name", "*.txt"]}
         )
         assert result == "none"
 
     def test_grep_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
         result = _special_case_risk(
-            cfg, "shell_run", {"command": "grep pattern file.txt"}
+            cfg, "shell_run", {"argv": ["grep", "pattern", "file.txt"]}
         )
         assert result == "none"
 
     def test_cat_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = _special_case_risk(cfg, "shell_run", {"command": "cat file.txt"})
+        result = _special_case_risk(cfg, "shell_run", {"argv": ["cat", "file.txt"]})
         assert result == "none"
 
 
@@ -756,38 +771,42 @@ class TestMetacharacterRejectionComprehensive:
         """REQ-005: ';' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
         result = classify_risk(
-            cfg, "shell_run", {"command": "cat /etc/hosts; rm -rf /"}
+            cfg, "shell_run", {"argv": ["cat", "/etc/hosts;", "rm", "-rf", "/"]}
         )
         assert result == "high"
 
     def test_ampersand_metacharacter_rejected(self) -> None:
         """REQ-005: '&' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo & rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_pipe_metacharacter_rejected(self) -> None:
         """REQ-005: '|' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo | sh"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "foo", "|", "sh"]})
         assert result == "high"
 
     def test_backtick_metacharacter_rejected(self) -> None:
         """REQ-005: backtick must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat `whoami`"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "`whoami`"]})
         assert result == "high"
 
     def test_dollar_paren_metacharacter_rejected(self) -> None:
         """REQ-005: $(...) must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $'$(rm -rf /)'"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$'$(rm -rf /)'"]})
         assert result == "high"
 
     def test_double_ampersand_metacharacter_rejected(self) -> None:
         """REQ-005: '&&' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo && rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&&", "rm", "bar"]}
+        )
         assert result == "high"
 
 
@@ -798,7 +817,7 @@ class TestPathArgumentConstraintsComprehensive:
             approval_shell_safe_prefixes=["cat"],
             approval_protected_paths=["/etc/"],
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/shadow"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
         assert result == "high"
 
     def test_cat_within_allowed_root_passes(self) -> None:
@@ -807,7 +826,9 @@ class TestPathArgumentConstraintsComprehensive:
             approval_shell_safe_prefixes=["cat"],
             allowed_root="/home/user",
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /home/user/file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "/home/user/file.txt"]}
+        )
         assert result == "none"
 
 

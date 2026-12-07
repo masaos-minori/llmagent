@@ -10,6 +10,7 @@ runs before `run_http()`.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from typing import Any
@@ -26,6 +27,10 @@ _SHELL_CHECK_IDS = {
     "server.sandbox_binary",
     "server.command_allowlist",
     "server.resource_limits",
+    "server.path_composition",
+    "server.cwd_policy",
+    "server.allowlist_contract_coverage",
+    "server.execution_identity",
 }
 _FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
@@ -72,6 +77,20 @@ class TestPosturePublication:
         assert posture.validated is True
         assert posture.ready is True
 
+    def test_shipped_config_publishes_the_new_checks_as_passed(
+        self, client: TestClient
+    ) -> None:
+        """The checks this Plan adds are published, and the shipped config passes every one (AC-6)."""
+        new_ids = {
+            "server.path_composition",
+            "server.cwd_policy",
+            "server.allowlist_contract_coverage",
+            "server.execution_identity",
+        }
+        checks = {check["id"]: check for check in _security_block(client)["checks"]}
+        assert new_ids <= set(checks)
+        assert all(checks[check_id]["status"] == "ok" for check_id in new_ids)
+
     def test_block_carries_no_token_path_or_allowlist_entry(
         self, client: TestClient
     ) -> None:
@@ -112,6 +131,20 @@ class TestFingerprintView:
 
         assert rebuilt.fingerprint != original
 
+    def test_fingerprint_changes_when_a_new_setting_changes(self) -> None:
+        """The view carries the count of the CWD policy boundary, so changing that setting moves
+        the fingerprint the Agent reads (REQ-009, AC-7)."""
+        original = shell_server._security_posture.fingerprint
+        cfg = shell_server._cfg
+        allowed = list(cfg.shell_cwd_allowed_dirs)
+        cfg.shell_cwd_allowed_dirs = [*allowed, "/srv/second-project"]
+        try:
+            rebuilt = shell_server._build_security_posture()
+        finally:
+            cfg.shell_cwd_allowed_dirs = allowed
+
+        assert rebuilt.fingerprint != original
+
 
 class TestBindGate:
     """AC-003: shell-mcp does not bind HTTP when validation fails."""
@@ -140,8 +173,48 @@ class TestBindGate:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         cfg = shell_server._cfg
-        original = list(cfg.command_allowlist)
+        original = dataclasses.replace(cfg)
+        # The new rules fail at the same time, so the refused-bind message reports their codes in
+        # the same `check_id:reason_code` shape as the existing one (REQ-010, AC-8).
         cfg.command_allowlist = []
+        cfg.shell_cwd_allowed_dirs = []
+        cfg.shell_path = ""
+        cfg.execution_user = "root"
+        try:
+            monkeypatch.setattr(
+                shell_server,
+                "_security_posture",
+                shell_server._build_security_posture(),
+            )
+        finally:
+            cfg.command_allowlist = original.command_allowlist
+            cfg.shell_cwd_allowed_dirs = original.shell_cwd_allowed_dirs
+            cfg.shell_path = original.shell_path
+            cfg.execution_user = original.execution_user
+
+        with pytest.raises(SystemExit) as excinfo:
+            shell_server._enforce_posture_gate()
+
+        assert excinfo.value.code == 1
+        message = "\n".join(record.getMessage() for record in caplog.records)
+        assert "server.command_allowlist:allowlist_empty" in message
+        assert "server.cwd_policy:cwd_not_validated" in message
+        assert "server.path_composition:path_out_of_boundary" in message
+        assert "server.execution_identity:identity_not_applied" in message
+
+    def test_gate_refuses_bind_and_logs_the_contract_coverage_code(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """An uncontracted allowlist entry is reported before bind (REQ-003, AC-8).
+
+        The coverage rule cannot fail while the allowlist is empty, so its code is asserted as its
+        own refused bind rather than added to the multi-failure message.
+        """
+        cfg = shell_server._cfg
+        original = list(cfg.command_allowlist)
+        cfg.command_allowlist = ["ls"]
         try:
             monkeypatch.setattr(
                 shell_server,
@@ -156,7 +229,7 @@ class TestBindGate:
 
         assert excinfo.value.code == 1
         message = "\n".join(record.getMessage() for record in caplog.records)
-        assert "server.command_allowlist:allowlist_empty" in message
+        assert "server.allowlist_contract_coverage:contract_entry_missing" in message
         assert "refusing to bind" in message
 
     def test_health_returns_503_when_the_posture_is_not_validated(

@@ -30,6 +30,9 @@ Input-source change in one function; no new tier, no new prefix set.
 ### Details
 - 178 `shell_run` occurrences in `tests/agent/test_tool_policy.py` construct `{"command": ...}`; those are the companion's scope, not this document's.
 - The module is 22,947 B, below the 32,768 B gate.
+- Executed 2026-12-08: `_special_case_risk` reads `args.get("argv")` and returns HIGH when it is absent, empty, or not a list; the metacharacter test is applied per token, and `shlex` is used only to read the configured safe-prefix entries. `_match_executable_identity`, `_check_positional_args`, and `_safe_shape_violation` take the token vector.
+- Verified divergence, not regression: cases whose outcome moves from `none` to `high` are those where the token boundary differs from the old `shlex` split (whitespace, quote, or control-character forms that only the shell interpreted). Under the vector form such a token is an unvalidated input, so the declared tier is retained.
+- Companion `tests/agent/test_tool_policy.py` (267 tests) passes. `tests/agent/test_tool_approval_risk.py` (40 tests) is not in the Plan's Target Files; its four shell cases were converted to the `argv` form as the derived change needed to keep the suite green, and it passes.
 
 ### Companion test files
 - `tests/agent/test_tool_policy.py`
@@ -66,9 +69,9 @@ N/A: revert the commit; the row must land with the model and formatter rows of t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: reads argv and returns HIGH when it is absent, empty, or not a list, metacharacters tested per token; the none-to-high moves are a verified divergence, not a regression; 267 tests pass; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: reads argv and returns HIGH when it is absent, empty, or not a list, metacharacters tested per token; the none-to-high moves are a verified divergence, not a regression; 267 tests pass; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: reads argv and returns HIGH when it is absent, empty, or not a list, metacharacters tested per token; the none-to-high moves are a verified divergence, not a regression; 267 tests pass; full suite and diff-cover pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1,21 +1,17 @@
 # shell-mcp server configuration
 
-# command_allowlist: permitted command basenames (matched against argv[0]).
-# Each entry is gated by a deny-by-default argument-shape contract in
-# scripts/mcp_servers/shell/shell_service.py (_COMMAND_ARG_CONTRACT): an argv that
-# does not match the command's permitted shape raises ShellAuthorizationError
-# before any subprocess launches. An allowlist entry is NOT a safety guarantee.
-#   python / python3 : name-only non-executing forms (--version/--help) only;
-#                       -c / -m (free-form code) are rejected.
-#   pytest           : denied entirely (imports and runs repository code).
-#   git              : read-only subcommands only (log, show, status, diff,
-#                       blame, ls-files, for-each-ref, rev-parse, cat-file,
-#                       tag, branch, push --dry-run); mutating forms (push
-#                       without --dry-run, reset, checkout, branch -D/-F) and
-#                       unknown subcommands are rejected.
-#   ruff / mypy      : static-analysis flag shapes (--help/--fix / --help/--version).
-# Operators widen/narrow permitted shapes by editing the Python contract table.
-command_allowlist = ["pytest", "python", "python3", "git", "ruff", "mypy"]
+# command_allowlist: permitted command basenames, matched against the normalized vector's argv[0].
+# Deny by default: an entry is permitted only when it has an argument-shape contract entry in
+# scripts/mcp_servers/shell/shell_service.py (_COMMAND_ARG_CONTRACT), and a vector that does not
+# match the command's shape is refused before anything launches. An entry with no contract entry is
+# denied, and an allowlist entry is not a safety guarantee.
+
+# Permitted shapes for the shipped entries. Operators widen or narrow a shape by editing the Python
+# contract table.
+#   python / python3 : name-only non-executing forms (--version/--help) only; -c and -m rejected.
+#   git              : read-only subcommands only; mutating forms and unknown subcommands rejected.
+#   ruff / mypy      : static-analysis flag shapes (--help/--fix, --help/--version).
+command_allowlist = ["python", "python3", "git", "ruff", "mypy"]
 
 # max_timeout_sec: upper bound for request-specified timeout_sec
 max_timeout_sec = 300
@@ -56,8 +52,8 @@ env_denylist = ["LD_PRELOAD", "LD_LIBRARY_PATH", "PYTHONPATH"]
 # CREDENTIAL or API_KEY word, are always removed, even when listed in req.env.
 
 # execution_user: OS user to run commands as via setuid; "" = run as current process user
-# Requires CAP_SETUID (root). When non-empty and service is not root, a warning is logged
-# and the setting is ignored (no-op).
+# Requires CAP_SETUID (root). An identity that cannot be applied, or that resolves to the root
+# identity, fails startup through the security posture; the setting is never ignored at runtime.
 execution_user = ""
 
 # kill_policy: how to terminate a timed-out process group

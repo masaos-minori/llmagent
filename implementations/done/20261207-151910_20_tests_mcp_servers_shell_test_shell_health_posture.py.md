@@ -32,6 +32,8 @@ Test-only change; the assertions read the module-level posture built at import, 
 ### Details
 - The check ids must be namespaced (`server.*`) and unique, which `tests/shared/test_security_posture_contract.py` (row 13) enforces separately.
 - The log message format is `check_id:reason_code`, so the new assertions use that shape rather than a message substring.
+- Executed 2026-12-08. `_SHELL_CHECK_IDS` carries the eight ids the contract declares; `test_gate_refuses_bind_and_logs_reason_codes` keeps the `server.command_allowlist:allowlist_empty` assertion and gained the new codes, and `test_gate_refuses_bind_and_logs_the_contract_coverage_code` is a separate refused-bind case for `server.allowlist_contract_coverage:contract_entry_missing`, because the refused-bind message lists the codes of the failed checks. `test_fingerprint_changes_when_a_new_setting_changes` is the added fingerprint case, and `test_shipped_config_publishes_the_new_checks_as_passed` asserts the shipped configuration produces a validated posture with the new checks present.
+- The file passes as part of the shell suite (197 tests); `tools/check_test_taxonomy.py` reports no finding.
 
 ### Companion test files
 N/A: this row is itself a test-only row with no companion.
@@ -62,10 +64,10 @@ N/A: revert the commit together with rows 4 and 8, which define the ids this tes
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: eight ids, the two refused-bind cases and the shipped-config case; log assertions use the check_id:reason_code shape; shell suite 197 passed; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; this row is itself a test row. Executed 2026-12-08: eight ids, the two refused-bind cases and the shipped-config case; log assertions use the check_id:reason_code shape; shell suite 197 passed; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: eight ids, the two refused-bind cases and the shipped-config case; log assertions use the check_id:reason_code shape; shell suite 197 passed; full suite and diff-cover pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (rows 25-29 own it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

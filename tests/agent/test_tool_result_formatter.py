@@ -228,9 +228,14 @@ class TestBuildPreview:
         assert "/b" in preview
         assert "\u2192" in preview
 
-    def test_shell_run_shows_command(self) -> None:
-        preview = build_preview("shell_run", {"command": "ls -la"})
-        assert "ls -la" in preview
+    def test_shell_run_shows_the_normalized_vector(self) -> None:
+        preview = build_preview("shell_run", {"argv": ["ls", "-la"]})
+        assert preview == "ls -la"
+
+    def test_shell_run_shows_unknown_for_an_unvalidated_vector(self) -> None:
+        assert build_preview("shell_run", {}) == "?"
+        assert build_preview("shell_run", {"argv": "ls -la"}) == "?"
+        assert build_preview("shell_run", {"argv": []}) == "?"
 
     def test_github_tool_shows_repo(self) -> None:
         preview = build_preview(

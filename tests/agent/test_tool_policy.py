@@ -849,328 +849,365 @@ class TestPrefixCollision:
         """REQ-005: a command whose name merely starts with 'cat' must not
         receive RiskLevel.NONE just because 'cat' is in approval_shell_safe_prefixes."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "category_dump_secrets"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["category_dump_secrets"]})
         assert result == "high"
 
     def test_bin_cat_matches_cat_prefix_via_basename(self) -> None:
         """REQ-001: /bin/cat should match the 'cat' prefix via basename comparison."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "/bin/cat /etc/hostname"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["/bin/cat", "/etc/hostname"]}
+        )
         assert result == "none"
 
     def test_git_log_does_not_match_gitlog_prefix(self) -> None:
         """REQ-005: 'git-log' must not match the 'git log' prefix (token boundary)."""
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = classify_risk(cfg, "shell_run", {"command": "git-log status"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["git-log", "status"]})
         assert result == "high"
 
     def test_cat_with_flag_does_not_match_category_prefix(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["category"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat --help"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "--help"]})
         assert result == "high"
 
     def test_partial_token_match_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "lsof /tmp"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["lsof", "/tmp"]})
         assert result == "high"
 
     def test_full_path_multi_word_prefix_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
         result = classify_risk(
-            cfg, "shell_run", {"command": "/usr/bin/git log --oneline"}
+            cfg, "shell_run", {"argv": ["/usr/bin/git", "log", "--oneline"]}
         )
         assert result == "none"
 
     def test_full_path_multi_word_prefix_mismatch(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = classify_risk(cfg, "shell_run", {"command": "/usr/bin/git status"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["/usr/bin/git", "status"]})
         assert result == "high"
 
     def test_empty_prefix_entry_skipped(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["", "ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "none"
 
     def test_whitespace_only_prefix_entry_skipped(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["   ", "ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "none"
 
     def test_quoted_prefix_entry_matches(self) -> None:
         """Quoted prefix entry like '\"git log\"' is a single token after shlex.split,
         so it does NOT match the multi-word command 'git log --oneline'."""
         cfg = _cfg(approval_shell_safe_prefixes=['"git log"'])
-        result = classify_risk(cfg, "shell_run", {"command": "git log --oneline"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["git", "log", "--oneline"]})
         assert result == "high"
 
-    def test_quoted_command_matches_quoted_prefix(self) -> None:
-        """A7 strict deny-by-default: shlex collapses the quoted prefix/command into the
-        single token 'git log'; that executable has no code-defined safe-shape rule."""
+    def test_quoted_token_does_not_match_quoted_prefix(self) -> None:
+        """A7 strict deny-by-default: the config prefix entry is still shlex-split, but the
+        vector keeps the quotes as token content, so the single token '"git log"' is an
+        executable name with no code-defined safe-shape rule."""
         cfg = _cfg(approval_shell_safe_prefixes=['"git log"'])
-        result = classify_risk(cfg, "shell_run", {"command": '"git log"'})
+        result = classify_risk(cfg, "shell_run", {"argv": ['"git log"']})
         assert result == "high"
 
     def test_single_letter_prefix_matches_exact_name(self) -> None:
         """A7 strict deny-by-default: 'c' passes the config gate but has no code-defined
         safe-shape rule, so it is not auto-approved."""
         cfg = _cfg(approval_shell_safe_prefixes=["c"])
-        result = classify_risk(cfg, "shell_run", {"command": "c"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["c"]})
         assert result == "high"
 
     def test_single_letter_prefix_rejects_longer_name(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["c"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat"]})
         assert result == "high"
 
     def test_case_sensitive_prefix_reject(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["Cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat"]})
         assert result == "high"
 
     def test_case_sensitive_prefix_accept(self) -> None:
         """A7 strict deny-by-default: the gate accepts 'Cat' but the executable has no
         code-defined safe-shape rule, so it is not auto-approved."""
         cfg = _cfg(approval_shell_safe_prefixes=["Cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "Cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["Cat"]})
         assert result == "high"
 
     def test_symlink_basename_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "/usr/local/bin/cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["/usr/local/bin/cat"]})
         assert result == "none"
 
     def test_dot_slash_prefix_match(self) -> None:
         """'./cat' prefix is a single token; os.path.basename('./cat') != './cat',
         so it does NOT match the command './cat'."""
         cfg = _cfg(approval_shell_safe_prefixes=["./cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "./cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["./cat"]})
         assert result == "high"
 
     def test_dot_slash_prefix_reject_different_name(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["./cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "./category"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["./category"]})
         assert result == "high"
 
     def test_trailing_slash_in_prefix_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat/"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat"]})
         assert result == "high"
 
-    def test_double_space_between_tokens_rejected(self) -> None:
-        """shlex.split('git  log') normalizes multiple spaces to single space,
-        producing ['git', 'log'], so the prefix 'git  log' also becomes ['git', 'log'].
-        Both match, resulting in NONE."""
+    def test_double_space_inside_token_is_not_a_boundary(self) -> None:
+        """The Agent layer reads the normalized vector, so whitespace inside a token stays
+        token content: 'git  log' is one token and does not match the prefix 'git log'.
+        The removed shlex path normalized the double space to two tokens and matched (NONE),
+        so this is the recorded divergence."""
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = classify_risk(cfg, "shell_run", {"command": "git  log"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["git  log"]})
+        assert result == "high"
 
-    def test_tab_between_tokens_rejected(self) -> None:
+    def test_tab_inside_token_is_not_a_boundary(self) -> None:
+        """Same token-boundary rule for a tab: the vector carries 'git\tlog' as one token,
+        so the config prefix entry does not match it."""
         cfg = _cfg(approval_shell_safe_prefixes=["git\tlog"])
-        result = classify_risk(cfg, "shell_run", {"command": "git\tlog"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["git\tlog"]})
+        assert result == "high"
 
     def test_backslash_escape_in_prefix(self) -> None:
         """shlex.split(r'\\$HOME') treats \\$ as literal $, producing ['$HOME'].
         The command '$HOME' also becomes ['$HOME'], so they match — but A7 strict
         deny-by-default: the matched executable '$HOME' has no safe-shape rule."""
         cfg = _cfg(approval_shell_safe_prefixes=[r"\$HOME"])
-        result = classify_risk(cfg, "shell_run", {"command": "$HOME"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["$HOME"]})
         assert result == "high"
 
     def test_unicode_prefix_rejected_for_ascii_command(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["\u0063at"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat"]})
         assert result == "none"
 
     def test_null_byte_in_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\x00/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\x00/etc/passwd"]})
         assert result == "high"
 
-    def test_very_long_command_after_prefix_match(self) -> None:
-        long_args = " ".join(["--arg=" + str(i) for i in range(100)])
+    def test_very_long_vector_after_prefix_match(self) -> None:
+        long_args = ["--arg=" + str(i) for i in range(100)]
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": f"echo {long_args}"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["echo", *long_args]})
         assert result == "none"
 
     def test_special_chars_in_arg_value(self) -> None:
+        """A quote is token content in the vector form, not shell quoting."""
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": 'echo "hello world"'})
+        result = classify_risk(cfg, "shell_run", {"argv": ["echo", '"hello world"']})
         assert result == "none"
 
     def test_newline_in_middle_of_command_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\n/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\n/etc/passwd"]})
         assert result == "high"
 
     def test_carriage_return_in_command_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\r/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\r/etc/passwd"]})
         assert result == "high"
 
-    def test_multiple_spaces_before_argument(self) -> None:
+    def test_multiple_spaces_inside_token_are_not_a_boundary(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat   /etc/passwd"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat   /etc/passwd"]})
+        assert result == "high"
 
-    def test_leading_whitespace_in_command_stripped_by_shlex(self) -> None:
+    def test_leading_whitespace_inside_token_is_not_stripped(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "  cat /etc/passwd"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["  cat /etc/passwd"]})
+        assert result == "high"
 
-    def test_trailing_whitespace_in_command_stripped_by_shlex(self) -> None:
+    def test_trailing_whitespace_inside_token_is_not_stripped(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/passwd  "})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat /etc/passwd  "]})
+        assert result == "high"
 
     def test_mixed_quotes_in_command(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo 'hello' \"world\""})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "'hello'", '"world"']}
+        )
         assert result == "none"
 
     def test_nested_parentheses_in_arg_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo $(echo $(whoami))"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "$(echo", "$(whoami))"]}
+        )
         assert result == "high"
 
     def test_process_substitution_in_arg_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["diff"])
-        result = classify_risk(cfg, "shell_run", {"command": "diff <(cat a) <(cat b)"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["diff", "<(cat", "a)", "<(cat", "b)"]}
+        )
         assert result == "high"
 
     def test_redirection_in_arg_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo hello > /tmp/out"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "hello", ">", "/tmp/out"]}
+        )
         assert result == "high"
 
     def test_heredoc_in_arg_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat << EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<", "EOF"]})
         assert result == "high"
 
     def test_glob_pattern_in_arg_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat *.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "*.txt"]})
         assert result == "none"
 
     def test_tilde_expansion_in_arg_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat ~/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "~/file.txt"]})
         assert result == "none"
 
     def test_environment_variable_in_arg_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $HOME/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$HOME/file.txt"]})
         assert result == "none"
 
     def test_dollar_brace_in_arg_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat ${HOME}/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "${HOME}/file.txt"]})
         assert result == "none"
 
     def test_semicolon_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo ; rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", ";", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_ampersand_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo & rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_pipe_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo | grep bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "|", "grep", "bar"]}
+        )
         assert result == "high"
 
     def test_and_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo && rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_or_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo || rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "||", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_backtick_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat `whoami`"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "`whoami`"]})
         assert result == "high"
 
     def test_dollar_paren_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_less_than_process_sub_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat <(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_greater_than_process_sub_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat >(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_single_gt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat > /tmp/out"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">", "/tmp/out"]})
         assert result == "high"
 
     def test_single_lt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat < /etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<", "/etc/passwd"]})
         assert result == "high"
 
     def test_double_gt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat >> /tmp/out"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">>", "/tmp/out"]})
         assert result == "high"
 
     def test_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat << EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<", "EOF"]})
         assert result == "high"
 
     def test_double_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat <<< EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<<", "EOF"]})
         assert result == "high"
 
     def test_unsafe_find_exec_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -exec rm {} \\;"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-exec", "rm", "{}", "\\;"]}
+        )
         assert result == "high"
 
     def test_unsafe_find_delete_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -delete"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["find", ".", "-delete"]})
         assert result == "high"
 
     def test_unsafe_find_ok_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -ok rm {} \\;"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-ok", "rm", "{}", "\\;"]}
+        )
         assert result == "high"
 
     def test_unsafe_grep_recursive_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep -r pattern ."})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "-r", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_unsafe_grep_recursive_uppercase_flag_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep -R pattern ."})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "-R", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_safe_find_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -name '*.txt'"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-name", "*.txt"]}
+        )
         assert result == "none"
 
     def test_safe_grep_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep pattern file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "pattern", "file.txt"]}
+        )
         assert result == "none"
 
     def test_cat_protected_path_escalates(self) -> None:
@@ -1179,7 +1216,7 @@ class TestPrefixCollision:
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
             approval_protected_paths=["/etc/"],
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/shadow"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
         assert result == "high"
 
     def test_cat_within_allowed_root_passes(self) -> None:
@@ -1188,7 +1225,9 @@ class TestPrefixCollision:
             allowed_root="/home/user",
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /home/user/file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "/home/user/file.txt"]}
+        )
         assert result == "none"
 
     def test_cat_outside_allowed_root_escalates(self) -> None:
@@ -1197,7 +1236,7 @@ class TestPrefixCollision:
             allowed_root="/tmp",
             approval_resource_keys={"path_keys": [], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
         assert result == "high"
 
     def test_positional_arg_value_error_in_resolve_escalates(self) -> None:
@@ -1206,343 +1245,379 @@ class TestPrefixCollision:
             allowed_root="/tmp",
             approval_resource_keys={"path_keys": [], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat \x00invalid"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "\x00invalid"]})
         assert result == "high"
 
     def test_flag_only_no_positional_routing_needed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "none"
 
     def test_empty_command_after_split_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": ""})
+        result = classify_risk(cfg, "shell_run", {"argv": [""]})
         assert result == "high"
 
     def test_non_string_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": 123})
+        result = classify_risk(cfg, "shell_run", {"argv": 123})
         assert result == "high"
 
     def test_none_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": None})
+        result = classify_risk(cfg, "shell_run", {"argv": None})
         assert result == "high"
 
-    def test_unbalanced_quotes_fails_closed(self) -> None:
+    def test_empty_vector_fails_closed(self) -> None:
+        """A split failure no longer exists in the vector form, so the fail-closed pin is the
+        unvalidated vector itself: an empty vector is denied before any prefix comparison."""
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": 'ls "unbalanced'})
+        result = classify_risk(cfg, "shell_run", {"argv": []})
         assert result == "high"
 
     def test_prefix_collision_category_vs_cat(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["category_dump_secrets"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
         assert result == "high"
 
     def test_prefix_collision_gitlog_vs_git_log(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = classify_risk(cfg, "shell_run", {"command": "git-log status"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["git-log", "status"]})
         assert result == "high"
 
     def test_prefix_collision_lsof_vs_ls(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "lsof /tmp"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["lsof", "/tmp"]})
         assert result == "high"
 
     def test_prefix_collision_pwd_vs_password(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["pwd"])
-        result = classify_risk(cfg, "shell_run", {"command": "password"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["password"]})
         assert result == "high"
 
     def test_prefix_collision_rm_vs_remove(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["rm"])
-        result = classify_risk(cfg, "shell_run", {"command": "remove file"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["remove", "file"]})
         assert result == "high"
 
     def test_prefix_collision_mv_vs_move(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["mv"])
-        result = classify_risk(cfg, "shell_run", {"command": "move file dest"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["move", "file", "dest"]})
         assert result == "high"
 
     def test_prefix_collision_cp_vs_copy(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cp"])
-        result = classify_risk(cfg, "shell_run", {"command": "copy source dest"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["copy", "source", "dest"]})
         assert result == "high"
 
     def test_prefix_collision_ln_vs_link(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ln"])
-        result = classify_risk(cfg, "shell_run", {"command": "link source dest"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["link", "source", "dest"]})
         assert result == "high"
 
     def test_prefix_collision_chmod_vs_chown(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["chmod"])
-        result = classify_risk(cfg, "shell_run", {"command": "chown user file"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["chown", "user", "file"]})
         assert result == "high"
 
     def test_prefix_collision_echo_vs_echoing(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echoing message"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["echoing", "message"]})
         assert result == "high"
 
     def test_prefix_collision_head_vs_header(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["head"])
-        result = classify_risk(cfg, "shell_run", {"command": "header line"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["header", "line"]})
         assert result == "high"
 
     def test_prefix_collision_tail_vs_tailing(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["tail"])
-        result = classify_risk(cfg, "shell_run", {"command": "tailing log"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["tailing", "log"]})
         assert result == "high"
 
     def test_prefix_collision_wildcard_match_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["*"])
-        result = classify_risk(cfg, "shell_run", {"command": "anything goes"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["anything", "goes"]})
         assert result == "high"
 
     def test_prefix_collision_dot_slash_prefix(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["./cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "./category"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["./category"]})
         assert result == "high"
 
     def test_prefix_collision_absolute_path_basename_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
         result = classify_risk(
-            cfg, "shell_run", {"command": "/usr/bin/cat /etc/hostname"}
+            cfg, "shell_run", {"argv": ["/usr/bin/cat", "/etc/hostname"]}
         )
         assert result == "none"
 
     def test_prefix_collision_symlink_basename_match(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "/usr/local/bin/cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["/usr/local/bin/cat"]})
         assert result == "none"
 
-    def test_prefix_collision_quoted_prefix_matches_quoted_command(self) -> None:
-        """A7 strict deny-by-default: the quoted prefix/command collapse to the single
-        token 'git log', an executable with no code-defined safe-shape rule."""
+    def test_prefix_collision_quote_characters_are_token_content(self) -> None:
+        """A7 strict deny-by-default: the prefix entry is shlex-split from the config side,
+        but the vector keeps the quote characters inside the token, so the token '"git log"'
+        is an executable name with no code-defined safe-shape rule."""
         cfg = _cfg(approval_shell_safe_prefixes=['"git log"'])
-        result = classify_risk(cfg, "shell_run", {"command": '"git log"'})
+        result = classify_risk(cfg, "shell_run", {"argv": ['"git log"']})
         assert result == "high"
 
     def test_prefix_collision_quoted_prefix_rejects_unquoted_command(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=['"git log"'])
-        result = classify_risk(cfg, "shell_run", {"command": "git log"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["git", "log"]})
         assert result == "high"
 
-    def test_prefix_collision_double_space_token_boundary(self) -> None:
-        """shlex.split('git  log') normalizes multiple spaces to single space,
-        producing ['git', 'log'], so the prefix 'git log' also becomes ['git', 'log'].
-        Both match, resulting in NONE."""
+    def test_prefix_collision_double_space_inside_token_is_not_a_boundary(self) -> None:
+        """The vector keeps the double space inside one token, so the 'git log' prefix does
+        not match 'git  log' (the removed shlex path normalized it and matched, NONE)."""
         cfg = _cfg(approval_shell_safe_prefixes=["git log"])
-        result = classify_risk(cfg, "shell_run", {"command": "git  log"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["git  log"]})
+        assert result == "high"
 
-    def test_prefix_collision_tab_token_boundary(self) -> None:
+    def test_prefix_collision_tab_inside_token_is_not_a_boundary(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["git\tlog"])
-        result = classify_risk(cfg, "shell_run", {"command": "git\tlog"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["git\tlog"]})
+        assert result == "high"
 
     def test_prefix_collision_backslash_escape_mismatch(self) -> None:
         """shlex.split(r'\\$HOME') treats \\$ as literal $, producing ['$HOME'].
         The command '$HOME' also becomes ['$HOME'], so they match — but A7 strict
         deny-by-default: the matched executable '$HOME' has no safe-shape rule."""
         cfg = _cfg(approval_shell_safe_prefixes=[r"\$HOME"])
-        result = classify_risk(cfg, "shell_run", {"command": "$HOME"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["$HOME"]})
         assert result == "high"
 
     def test_prefix_collision_unicode_equality_accepts(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["\u0063at"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat"]})
         assert result == "none"
 
     def test_prefix_collision_null_byte_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\x00/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\x00/etc/passwd"]})
         assert result == "high"
 
-    def test_prefix_collision_long_command_after_prefix_match(self) -> None:
-        long_args = " ".join(["--arg=" + str(i) for i in range(100)])
+    def test_prefix_collision_long_vector_after_prefix_match(self) -> None:
+        long_args = ["--arg=" + str(i) for i in range(100)]
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": f"echo {long_args}"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["echo", *long_args]})
         assert result == "none"
 
     def test_prefix_collision_special_chars_in_arg_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": 'echo "hello world"'})
+        result = classify_risk(cfg, "shell_run", {"argv": ["echo", '"hello world"']})
         assert result == "none"
 
     def test_prefix_collision_newline_in_middle_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\n/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\n/etc/passwd"]})
         assert result == "high"
 
     def test_prefix_collision_carriage_return_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat\r/etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat\r/etc/passwd"]})
         assert result == "high"
 
-    def test_prefix_collision_multiple_spaces_before_argument_passes(self) -> None:
+    def test_prefix_collision_multiple_spaces_inside_token_not_a_boundary(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat   /etc/passwd"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat   /etc/passwd"]})
+        assert result == "high"
 
-    def test_prefix_collision_leading_whitespace_stripped_passes(self) -> None:
+    def test_prefix_collision_leading_whitespace_inside_token_not_stripped(
+        self,
+    ) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "  cat /etc/passwd"})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["  cat /etc/passwd"]})
+        assert result == "high"
 
-    def test_prefix_collision_trailing_whitespace_stripped_passes(self) -> None:
+    def test_prefix_collision_trailing_whitespace_inside_token_not_stripped(
+        self,
+    ) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/passwd  "})
-        assert result == "none"
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat /etc/passwd  "]})
+        assert result == "high"
 
     def test_prefix_collision_mixed_quotes_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo 'hello' \"world\""})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "'hello'", '"world"']}
+        )
         assert result == "none"
 
     def test_prefix_collision_nested_parentheses_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo $(echo $(whoami))"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "$(echo", "$(whoami))"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_process_substitution_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["diff"])
-        result = classify_risk(cfg, "shell_run", {"command": "diff <(cat a) <(cat b)"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["diff", "<(cat", "a)", "<(cat", "b)"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["echo"])
-        result = classify_risk(cfg, "shell_run", {"command": "echo hello > /tmp/out"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["echo", "hello", ">", "/tmp/out"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_heredoc_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat << EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<", "EOF"]})
         assert result == "high"
 
     def test_prefix_collision_glob_pattern_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat *.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "*.txt"]})
         assert result == "none"
 
     def test_prefix_collision_tilde_expansion_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat ~/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "~/file.txt"]})
         assert result == "none"
 
     def test_prefix_collision_env_var_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $HOME/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$HOME/file.txt"]})
         assert result == "none"
 
     def test_prefix_collision_dollar_brace_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat ${HOME}/file.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "${HOME}/file.txt"]})
         assert result == "none"
 
     def test_prefix_collision_semicolon_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo ; rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", ";", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_ampersand_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo & rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_pipe_with_space_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo | grep bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "|", "grep", "bar"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_and_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo && rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_or_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo || rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "||", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_backtick_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat `whoami`"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "`whoami`"]})
         assert result == "high"
 
     def test_prefix_collision_dollar_paren_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "$(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_prefix_collision_less_than_process_sub_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat <(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_prefix_collision_greater_than_process_sub_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat >(rm -rf /)"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">(rm", "-rf", "/)"]})
         assert result == "high"
 
     def test_prefix_collision_single_gt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat > /tmp/out"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">", "/tmp/out"]})
         assert result == "high"
 
     def test_prefix_collision_single_lt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat < /etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<", "/etc/passwd"]})
         assert result == "high"
 
     def test_prefix_collision_double_gt_redirection_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat >> /tmp/out"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", ">>", "/tmp/out"]})
         assert result == "high"
 
     def test_prefix_collision_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat << EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<", "EOF"]})
         assert result == "high"
 
     def test_prefix_collision_double_heredoc_operator_rejected(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat <<< EOF"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "<<<", "EOF"]})
         assert result == "high"
 
     def test_prefix_collision_unsafe_find_exec_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -exec rm {} \\;"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-exec", "rm", "{}", "\\;"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_unsafe_find_delete_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -delete"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["find", ".", "-delete"]})
         assert result == "high"
 
     def test_prefix_collision_unsafe_find_ok_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -ok rm {} \\;"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-ok", "rm", "{}", "\\;"]}
+        )
         assert result == "high"
 
     def test_prefix_collision_unsafe_grep_recursive_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep -r pattern ."})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "-r", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_prefix_collision_unsafe_grep_recursive_uppercase_denied(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep -R pattern ."})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "-R", "pattern", "."]}
+        )
         assert result == "high"
 
     def test_prefix_collision_safe_find_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["find"])
-        result = classify_risk(cfg, "shell_run", {"command": "find . -name '*.txt'"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["find", ".", "-name", "*.txt"]}
+        )
         assert result == "none"
 
     def test_prefix_collision_safe_grep_without_unsafe_flags_passes(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["grep"])
-        result = classify_risk(cfg, "shell_run", {"command": "grep pattern file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["grep", "pattern", "file.txt"]}
+        )
         assert result == "none"
 
     def test_prefix_collision_cat_protected_path_escalates(self) -> None:
@@ -1551,7 +1626,7 @@ class TestPrefixCollision:
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
             approval_protected_paths=["/etc/"],
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/shadow"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
         assert result == "high"
 
     def test_prefix_collision_cat_within_allowed_root_passes(self) -> None:
@@ -1560,7 +1635,9 @@ class TestPrefixCollision:
             allowed_root="/home/user",
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /home/user/file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "/home/user/file.txt"]}
+        )
         assert result == "none"
 
     def test_prefix_collision_cat_outside_allowed_root_escalates(self) -> None:
@@ -1569,7 +1646,7 @@ class TestPrefixCollision:
             allowed_root="/tmp",
             approval_resource_keys={"path_keys": [], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/passwd"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/passwd"]})
         assert result == "high"
 
     def test_prefix_collision_positional_arg_value_error_escalates(self) -> None:
@@ -1578,32 +1655,32 @@ class TestPrefixCollision:
             allowed_root="/tmp",
             approval_resource_keys={"path_keys": [], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat \x00invalid"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "\x00invalid"]})
         assert result == "high"
 
     def test_prefix_collision_flag_only_no_positional_routing_needed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": "ls -la"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["ls", "-la"]})
         assert result == "none"
 
     def test_prefix_collision_empty_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": ""})
+        result = classify_risk(cfg, "shell_run", {"argv": [""]})
         assert result == "high"
 
     def test_prefix_collision_non_string_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": 123})
+        result = classify_risk(cfg, "shell_run", {"argv": 123})
         assert result == "high"
 
     def test_prefix_collision_none_command_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": None})
+        result = classify_risk(cfg, "shell_run", {"argv": None})
         assert result == "high"
 
-    def test_prefix_collision_unbalanced_quotes_fails_closed(self) -> None:
+    def test_prefix_collision_empty_vector_fails_closed(self) -> None:
         cfg = _cfg(approval_shell_safe_prefixes=["ls"])
-        result = classify_risk(cfg, "shell_run", {"command": 'ls "unbalanced'})
+        result = classify_risk(cfg, "shell_run", {"argv": []})
         assert result == "high"
 
 
@@ -1622,7 +1699,9 @@ class TestFlagValuePathCandidates:
     def test_flag_value_protected_path_escalates(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
-        result = classify_risk(cfg, "shell_run", {"command": "cat --file=/etc/shadow"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "--file=/etc/shadow"]}
+        )
         assert result == "high"
 
     def test_flag_value_outside_allowed_root_escalates(
@@ -1635,32 +1714,37 @@ class TestFlagValuePathCandidates:
         monkeypatch.chdir(root)
         cfg = _cfg(approval_shell_safe_prefixes=["grep", "ls"], allowed_root=str(root))
         assert (
-            classify_risk(cfg, "shell_run", {"command": "grep --include=/etc/shadow x"})
+            classify_risk(
+                cfg, "shell_run", {"argv": ["grep", "--include=/etc/shadow", "x"]}
+            )
             == "high"
         )
         assert (
-            classify_risk(cfg, "shell_run", {"command": "ls --ignore=/etc"}) == "high"
+            classify_risk(cfg, "shell_run", {"argv": ["ls", "--ignore=/etc"]}) == "high"
         )
 
     def test_flag_value_parity_with_separate_token(self, tmp_path, monkeypatch) -> None:
         """The --flag=value form and the space-separated form classify identically."""
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
-        for joined, separated in (
-            ("cat --file=/etc/shadow", "cat --file /etc/shadow"),
-            ("grep --include=/etc/shadow x", "grep --include /etc/shadow x"),
-            ("ls --ignore=/etc", "ls --ignore /etc"),
+        for attached, separate in (
+            (["cat", "--file=/etc/shadow"], ["cat", "--file", "/etc/shadow"]),
+            (
+                ["grep", "--include=/etc/shadow", "x"],
+                ["grep", "--include", "/etc/shadow", "x"],
+            ),
+            (["ls", "--ignore=/etc"], ["ls", "--ignore", "/etc"]),
         ):
             assert (
-                classify_risk(cfg, "shell_run", {"command": joined})
-                == classify_risk(cfg, "shell_run", {"command": separated})
+                classify_risk(cfg, "shell_run", {"argv": attached})
+                == classify_risk(cfg, "shell_run", {"argv": separate})
                 == "high"
             )
 
     def test_flag_value_in_root_stays_none(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
-        result = classify_risk(cfg, "shell_run", {"command": "cat --file=notes.txt"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "--file=notes.txt"]})
         assert result == "none"
 
     def test_flag_value_non_path_stays_none(self, tmp_path, monkeypatch) -> None:
@@ -1669,21 +1753,22 @@ class TestFlagValuePathCandidates:
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
         assert (
-            classify_risk(cfg, "shell_run", {"command": "ls --ignore=*.py"}) == "none"
+            classify_risk(cfg, "shell_run", {"argv": ["ls", "--ignore=*.py"]}) == "none"
         )
 
     def test_bare_flag_and_empty_value_stay_none(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
-        assert classify_risk(cfg, "shell_run", {"command": "ls --ignore"}) == "none"
-        assert classify_risk(cfg, "shell_run", {"command": "ls --ignore="}) == "none"
+        assert classify_risk(cfg, "shell_run", {"argv": ["ls", "--ignore"]}) == "none"
+        assert classify_risk(cfg, "shell_run", {"argv": ["ls", "--ignore="]}) == "none"
 
     def test_flag_value_nul_escalates(self, tmp_path, monkeypatch) -> None:
         """An embedded NUL escalates through the existing ValueError branch."""
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
         assert (
-            classify_risk(cfg, "shell_run", {"command": "cat --file=x\x00y"}) == "high"
+            classify_risk(cfg, "shell_run", {"argv": ["cat", "--file=x\x00y"]})
+            == "high"
         )
 
     def test_git_diff_output_flag_high_pin(self, tmp_path, monkeypatch) -> None:
@@ -1692,7 +1777,9 @@ class TestFlagValuePathCandidates:
         monkeypatch.chdir(tmp_path)
         cfg = self._root_cfg(str(tmp_path))
         assert (
-            classify_risk(cfg, "shell_run", {"command": "git diff --output=/etc/x"})
+            classify_risk(
+                cfg, "shell_run", {"argv": ["git", "diff", "--output=/etc/x"]}
+            )
             == "high"
         )
 
@@ -1717,11 +1804,13 @@ class TestShellSafeShape:
         cfg = self._strict_cfg(str(root))
         monkeypatch.chdir(root)
         assert (
-            classify_risk(cfg, "shell_run", {"command": "python -c print(1)"}) == "high"
+            classify_risk(cfg, "shell_run", {"argv": ["python", "-c", "print(1)"]})
+            == "high"
         )
         monkeypatch.chdir(outside)
         assert (
-            classify_risk(cfg, "shell_run", {"command": "python -c print(1)"}) == "high"
+            classify_risk(cfg, "shell_run", {"argv": ["python", "-c", "print(1)"]})
+            == "high"
         )
 
     def test_pytest_not_auto_approved(self, tmp_path, monkeypatch) -> None:
@@ -1731,9 +1820,9 @@ class TestShellSafeShape:
         outside.mkdir()
         cfg = self._strict_cfg(str(root))
         monkeypatch.chdir(root)
-        assert classify_risk(cfg, "shell_run", {"command": "pytest tests/"}) == "high"
+        assert classify_risk(cfg, "shell_run", {"argv": ["pytest", "tests/"]}) == "high"
         monkeypatch.chdir(outside)
-        assert classify_risk(cfg, "shell_run", {"command": "pytest tests/"}) == "high"
+        assert classify_risk(cfg, "shell_run", {"argv": ["pytest", "tests/"]}) == "high"
 
     def test_uv_run_not_auto_approved(self, tmp_path, monkeypatch) -> None:
         root = tmp_path / "root"
@@ -1742,14 +1831,20 @@ class TestShellSafeShape:
         outside.mkdir()
         cfg = self._strict_cfg(str(root))
         monkeypatch.chdir(root)
-        assert classify_risk(cfg, "shell_run", {"command": "uv run pytest"}) == "high"
+        assert (
+            classify_risk(cfg, "shell_run", {"argv": ["uv", "run", "pytest"]}) == "high"
+        )
         monkeypatch.chdir(outside)
-        assert classify_risk(cfg, "shell_run", {"command": "uv run pytest"}) == "high"
+        assert (
+            classify_risk(cfg, "shell_run", {"argv": ["uv", "run", "pytest"]}) == "high"
+        )
 
     def test_git_branch_delete_not_auto_approved(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
-        result = classify_risk(cfg, "shell_run", {"command": "git branch -D feature"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["git", "branch", "-D", "feature"]}
+        )
         assert result == "high"
 
     def test_git_diff_output_flag_not_auto_approved(
@@ -1760,17 +1855,17 @@ class TestShellSafeShape:
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
         result = classify_risk(
-            cfg, "shell_run", {"command": "git diff --output=/tmp/x"}
+            cfg, "shell_run", {"argv": ["git", "diff", "--output=/tmp/x"]}
         )
         assert result == "high"
 
     def test_full_path_find_delete_escalates(self, tmp_path, monkeypatch) -> None:
         """REQ-008: the normalized basename 'find' must hit the deny-flag rule even when
-        the command token is a full path."""
+        the executable token is a full path."""
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
         result = classify_risk(
-            cfg, "shell_run", {"command": f"/usr/bin/find {tmp_path} -delete"}
+            cfg, "shell_run", {"argv": ["/usr/bin/find", str(tmp_path), "-delete"]}
         )
         assert result == "high"
 
@@ -1781,26 +1876,31 @@ class TestShellSafeShape:
         auto-approved."""
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
-        for command in ("git", "git checkout main", "git push", "git reset --hard"):
-            assert classify_risk(cfg, "shell_run", {"command": command}) == "high"
+        for argv in (
+            ["git"],
+            ["git", "checkout", "main"],
+            ["git", "push"],
+            ["git", "reset", "--hard"],
+        ):
+            assert classify_risk(cfg, "shell_run", {"argv": argv}) == "high"
 
     def test_git_readonly_forms_remain_none(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
-        for command in (
-            "git status",
-            "git log --oneline",
-            "git diff",
-            "git show",
-            "git branch",
+        for argv in (
+            ["git", "status"],
+            ["git", "log", "--oneline"],
+            ["git", "diff"],
+            ["git", "show"],
+            ["git", "branch"],
         ):
-            assert classify_risk(cfg, "shell_run", {"command": command}) == "none"
+            assert classify_risk(cfg, "shell_run", {"argv": argv}) == "none"
 
     def test_full_path_git_log_remains_none(self, tmp_path, monkeypatch) -> None:
         monkeypatch.chdir(tmp_path)
         cfg = self._strict_cfg(str(tmp_path))
         result = classify_risk(
-            cfg, "shell_run", {"command": "/usr/bin/git log --oneline"}
+            cfg, "shell_run", {"argv": ["/usr/bin/git", "log", "--oneline"]}
         )
         assert result == "none"
 
@@ -1810,38 +1910,44 @@ class TestMetacharacterRejection:
         """REQ-005: ';' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
         result = classify_risk(
-            cfg, "shell_run", {"command": "cat /etc/hosts; rm -rf /"}
+            cfg, "shell_run", {"argv": ["cat", "/etc/hosts;", "rm", "-rf", "/"]}
         )
         assert result == "high"
 
     def test_ampersand_metacharacter_rejected(self) -> None:
         """REQ-005: '&' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo & rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&", "rm", "bar"]}
+        )
         assert result == "high"
 
     def test_pipe_metacharacter_rejected(self) -> None:
         """REQ-005: '|' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo | sh"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "foo", "|", "sh"]})
         assert result == "high"
 
     def test_backtick_metacharacter_rejected(self) -> None:
         """REQ-005: backtick must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat `whoami`"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "`whoami`"]})
         assert result == "high"
 
     def test_dollar_paren_metacharacter_rejected(self) -> None:
         """REQ-005: $(...) must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat $'$(rm -rf /)'"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "$'$(rm", "-rf", "/)'"]}
+        )
         assert result == "high"
 
     def test_double_ampersand_metacharacter_rejected(self) -> None:
         """REQ-005: '&&' must cause HIGH regardless of prefix match."""
         cfg = _cfg(approval_shell_safe_prefixes=["cat"])
-        result = classify_risk(cfg, "shell_run", {"command": "cat foo && rm bar"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "foo", "&&", "rm", "bar"]}
+        )
         assert result == "high"
 
 
@@ -1853,7 +1959,7 @@ class TestPathArgumentConstraints:
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
             approval_protected_paths=["/etc/"],
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /etc/shadow"})
+        result = classify_risk(cfg, "shell_run", {"argv": ["cat", "/etc/shadow"]})
         assert result == "high"
 
     def test_cat_within_allowed_root_passes(self) -> None:
@@ -1863,7 +1969,9 @@ class TestPathArgumentConstraints:
             allowed_root="/home/user",
             approval_resource_keys={"path_keys": ["path"], "branch_keys": []},
         )
-        result = classify_risk(cfg, "shell_run", {"command": "cat /home/user/file.txt"})
+        result = classify_risk(
+            cfg, "shell_run", {"argv": ["cat", "/home/user/file.txt"]}
+        )
         assert result == "none"
 
 

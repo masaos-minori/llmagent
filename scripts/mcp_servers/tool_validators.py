@@ -137,10 +137,15 @@ def _validate_trigger_workflow(args: dict[str, object]) -> None:
 
 @register_validator("shell_run")
 def _validate_shell_run(args: dict[str, object]) -> None:
-    """Validate shell_run argument: command must be non-blank (str or non-empty list)."""
-    cmd = args.get("command", "")
-    if isinstance(cmd, list):
-        if not cmd:
-            raise ValueError("shell_run: command list must not be empty")
-        return
-    _assert_non_blank_str(cmd, "shell_run", "command")
+    """Validate shell_run arguments: `argv` is the only input form and must be non-empty.
+
+    The shape rules (oversized vector, control characters, unsupported token form) are decided
+    by `normalize_vector` in the Shell model layer, which this leaf registry does not import, so
+    this validator only enforces the input form before the model layer normalizes it.
+    """
+    argv = args.get("argv")
+    if not isinstance(argv, list) or not argv:
+        raise ValueError("shell_run: argv must be a non-empty list of tokens")
+    for token in argv:
+        if not isinstance(token, str) or not token:
+            raise ValueError("shell_run: argv must be a list of non-empty tokens")

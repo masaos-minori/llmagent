@@ -21,14 +21,14 @@ TOOL_LIST: list[McpTool] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "command": {
-                    "type": "string",
-                    "description": "Command string (argv[0] must be in allowlist)",
-                },
                 "argv": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Explicit argv list; when provided, used instead of shlex.split(command) to prevent shell injection",
+                    "description": (
+                        "Normalized argv vector; the only input form (argv[0] is the executable). "
+                        "An empty vector, NUL or control characters, oversized input, or a token "
+                        "form the contract does not accept is refused before any decision."
+                    ),
                 },
                 "timeout_sec": {
                     "type": "integer",
@@ -51,7 +51,7 @@ TOOL_LIST: list[McpTool] = [
                     "description": "Preview only; command is not executed",
                 },
             },
-            "required": ["command"],
+            "required": ["argv"],
         },
         "status": "production",
         "config_dependent": True,

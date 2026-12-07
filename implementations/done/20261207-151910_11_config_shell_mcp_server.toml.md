@@ -32,6 +32,9 @@ Configuration edit only; no code reads the comment. The remaining keys (`max_tim
 ### Details
 - The entry list order does not matter to the code; the comment must stay within the length gate `tools/check_config_comment_length.py` enforces.
 - `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` records the shell section's declared key set, which row 28 updates; this row does not change documentation.
+- Executed 2026-12-08: `pytest` is gone and the comment is a deny-by-default statement in two blocks of at most five lines, separated by a blank line, because `tools/check_config_comment_length.py` counts every line whose first non-whitespace character is `#`.
+- The grandfathered shell entry was removed from `EXCEPTIONS` in `tools/check_config_comment_length.py` (that file is not in the Plan's Target Files; the change is needed for this file's comment to be checked rather than exempted). The gate reports 0 errors, and `tests/tools/test_check_config_comment_length.py` (13 tests) passes.
+- Owner decision 2026-12-08: the `execution_user` comment in the same file was rewritten to the fail-closed wording, because row 4 makes an unappliable identity a startup failure rather than a logged warning; that comment is outside the line range this procedure cites.
 
 ### Companion test files
 N/A: no companion test row for this file. The shipped config is read by `tests/mcp_servers/shell/test_shell_health_posture.py` (row 20), which asserts the shipped config produces a validated posture, and by `tests/mcp_servers/shell/test_shell_command_arg_contract.py` (row 17), which asserts `pytest` is denied. Row 17's `pytest` denial assertion must be rewritten to assert that no allowlist entry has a deny-everything contract, otherwise the entry removal breaks it.
@@ -65,9 +68,9 @@ N/A: revert the commit. Reverting only this row re-advertises an entry that the 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; companion rows 17 and 20 carry their own documents. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the allowlist comment is a deny-by-default statement in two blocks of at most five lines, the grandfathered EXCEPTIONS entry was removed, and the execution_user comment was rewritten to the fail-closed wording by owner decision; comment-length gate reports 0 errors and 13 tests pass; full suite and diff-cover pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; companion rows 17 and 20 carry their own documents. Executed 2026-12-08: the allowlist comment is a deny-by-default statement in two blocks of at most five lines, the grandfathered EXCEPTIONS entry was removed, and the execution_user comment was rewritten to the fail-closed wording by owner decision; comment-length gate reports 0 errors and 13 tests pass; full suite and diff-cover pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the allowlist comment is a deny-by-default statement in two blocks of at most five lines, the grandfathered EXCEPTIONS entry was removed, and the execution_user comment was rewritten to the fail-closed wording by owner decision; comment-length gate reports 0 errors and 13 tests pass; full suite and diff-cover pass. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

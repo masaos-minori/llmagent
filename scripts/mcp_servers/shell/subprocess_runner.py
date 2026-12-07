@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import os
 import signal
+from collections.abc import Sequence
 
 from .shell_service_static_helpers import make_preexec
 
@@ -26,12 +27,18 @@ class SubprocessRunner:
         timeout_sec: int,
         exec_uid: int | None,
         exec_gid: int | None,
+        groups: Sequence[int] = (),
     ) -> None:
-        """Initialize the subprocess runner with sandbox configuration and resource limits."""
+        """Initialize the subprocess runner with sandbox configuration and resource limits.
+
+        `groups` is the supplementary group set the plan resolved, applied before GID and UID by
+        `make_preexec` (REQ-008). An empty sequence means no groups are applied.
+        """
         self._sandbox_backend = sandbox_backend
         self._max_memory_mb = max_memory_mb
         self._exec_uid = exec_uid
         self._exec_gid = exec_gid
+        self._groups = tuple(groups)
 
     def build_argv(self, argv: list[str]) -> list[str]:
         """Prepend firejail sandbox wrapper when sandbox_backend is 'firejail'."""
@@ -73,7 +80,11 @@ class SubprocessRunner:
             env=env,
             start_new_session=True,
             preexec_fn=make_preexec(
-                self._max_memory_mb, timeout_sec, self._exec_uid, self._exec_gid
+                self._max_memory_mb,
+                timeout_sec,
+                self._exec_uid,
+                self._exec_gid,
+                self._groups,
             ),
         )
         try:

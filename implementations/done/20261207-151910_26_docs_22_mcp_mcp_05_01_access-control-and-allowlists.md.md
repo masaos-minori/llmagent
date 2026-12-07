@@ -29,6 +29,7 @@ One source Markdown document, the MCP security model. Documentation-only.
 Prose addition in an existing section; the table is not modified, so the table-format rules of `check_docs_quality.py` are unchanged.
 
 ### Details
+- Executed 2026-12-08. Two bullet additions in the Command Allowlist (shell-mcp) section: the contract-entry requirement with the relative cross-reference to the Execution contract in mcp_04_02, and the startup-drift statement naming `server.allowlist_contract_coverage`. The table is unchanged, as planned. Gate results: `check_docs_quality.py`, `check_docs_consistency.py --domain mcp`, `check_docs_content_policy.py --strict`, and `check_docs_structure.py` report no finding for this file.
 - Cross-references stay as relative links to the neighboring documents, the style the file already uses.
 - The document stays in English per `rules/skill-runtime.md` Output language.
 
@@ -61,10 +62,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the contract-entry requirement and the startup-drift statement added to the shell paragraph with the cross-reference, table unchanged; docs quality, consistency, content-policy, and structure gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. Executed 2026-12-08: the contract-entry requirement and the startup-drift statement added to the shell paragraph with the cross-reference, table unchanged; docs quality, consistency, content-policy, and structure gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the contract-entry requirement and the startup-drift statement added to the shell paragraph with the cross-reference, table unchanged; docs quality, consistency, content-policy, and structure gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. the documentation change this row describes; docs gates pass (2026-12-08). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

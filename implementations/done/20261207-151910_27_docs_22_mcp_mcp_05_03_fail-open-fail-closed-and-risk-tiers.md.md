@@ -30,6 +30,7 @@ One source Markdown document. Documentation-only; the table is source Markdown, 
 Table-row additions in an existing table; no heading or section changes, so the structure and table-format rules apply unchanged.
 
 ### Details
+- Executed 2026-12-08. Five rows were added to the startup-validation table in the shell group, in the emission order row 4 defines: `server.resource_limits` (the declared value contract, which the table did not list before), `server.path_composition`, `server.cwd_policy`, `server.allowlist_contract_coverage`, `server.execution_identity`. Each row names the setting, server, id, and failure result with the reason code row 1 pins. Gate results: `check_docs_quality.py`, `check_docs_consistency.py --domain mcp`, `check_docs_content_policy.py --strict`, `generate_reference_table.py --check`, and `check_docs_structure.py` report no finding for this file.
 - The check ids are namespaced `server.*` and unique, which `tests/shared/test_security_posture_contract.py` (row 13) enforces; the document must use the same names.
 - The cross-reference to `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` and to `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` stays as it is.
 
@@ -61,10 +62,10 @@ N/A: revert the commit together with the checks it documents (rows 4, 8).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: five rows added to the startup-validation table in the shell group in emission order; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. Executed 2026-12-08: five rows added to the startup-validation table in the shell group in emission order; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: five rows added to the startup-validation table in the shell group in emission order; docs quality, consistency, content-policy, reference-table, and structure gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. the documentation change this row describes; docs gates pass (2026-12-08). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -2,14 +2,16 @@
 tests/test_shell_mcp_service.py
 Unit tests for ShellService guard methods:
   - _filter_env: allowlist / denylist filtering
-  - _resolve_cwd: default_cwd fallback
+  - _resolve_cwd: the required validated CWD, with no inheritance fallback
+  - the normalized vector: one plan read by every stage, including the audit identity
 The empty-allowlist/empty-denylist pass-through is recorded behavior with no requirement
-source, so it is marked characterization rather than a guard contract.
+source, so it is marked characterization rather than the guard contract.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import os
 import resource
 import signal
 from collections.abc import Iterator
@@ -17,6 +19,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from audit_store.client import AuditUnavailableError
 from audit_store.events import carry_value
 from mcp_servers import dispatch
 from mcp_servers.shell.shell_models import (
@@ -32,6 +35,11 @@ from mcp_servers.shell.shell_service_static_helpers import (
     set_resource_limits as _set_resource_limits,
 )
 from shared.protocols.shell import ShellPolicy
+from shared.security.result_dto import (
+    REASON_CWD_NOT_VALIDATED,
+    REASON_TOKEN_FORM_UNSUPPORTED,
+    REASON_VECTOR_INVALID,
+)
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
@@ -76,7 +84,9 @@ def _make_policy(
     max_output_kb: int = 512,
 ) -> ShellPolicy:
     return ShellPolicy(
-        allowed_commands=frozenset(["ls", "echo"]),
+        # A command with an argument-shape contract entry, so the accepted paths reach the shape
+        # decision instead of the missing-contract denial.
+        allowed_commands=frozenset(["git"]),
         cwd_allowed_dirs=(str(tmp_path),),
         default_cwd=default_cwd,
         timeout_sec=30,
@@ -85,7 +95,8 @@ def _make_policy(
         kill_policy="sigterm_then_sigkill",
         kill_grace_sec=2.0,
         execution_user="",
-        shell_path="/usr/bin:/bin",
+        # The search path is the test directory, so executable resolution does not depend on the host.
+        shell_path=str(tmp_path),
         audit_log_path=str(tmp_path / "audit.log"),
         sandbox_backend="firejail",
         env_allowlist=tuple(env_allowlist) if env_allowlist is not None else (),
@@ -109,6 +120,14 @@ def _make_service(
             env_denylist=env_denylist,
         )
     )
+
+
+def _make_executable(tmp_path: Path, name: str) -> str:
+    """Put an executable in the test search path so resolution decides from the fixture, not the host."""
+    binary = tmp_path / name
+    binary.write_text("#!/bin/sh\nexit 0\n")
+    binary.chmod(0o755)
+    return str(binary)
 
 
 # ── _filter_env ───────────────────────────────────────────────────────────────
@@ -194,9 +213,12 @@ class TestFilterEnv:
 
 
 class TestResolveCwd:
-    def test_none_without_default_returns_none(self, tmp_path: Path) -> None:
+    def test_none_without_default_denies(self, tmp_path: Path) -> None:
+        # Inheriting the server process cwd is not a fallback (REQ-007, AC-4).
         svc = _make_service(tmp_path, default_cwd="")
-        assert svc._resolve_cwd(None) is None
+        with pytest.raises(ShellAuthorizationError) as exc:
+            svc._resolve_cwd(None)
+        assert exc.value.code == REASON_CWD_NOT_VALIDATED
 
     def test_none_with_default_returns_default(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
@@ -285,24 +307,30 @@ class TestBuildArgv:
 
 
 class TestCheckCommand:
-    def test_argv_provided_skips_shlex(self, tmp_path: Path) -> None:
+    def test_normalized_vector_is_returned_unchanged(self, tmp_path: Path) -> None:
+        # Nothing is tokenized here, so the vector this method checks is the vector execution runs.
         svc = _make_service(tmp_path)
-        req = ShellRunRequest(command="ignored", argv=["ls", "-la"])
-        result = svc._check_command(req)
-        assert result == ["ls", "-la"]
+        assert svc._check_command(ShellRunRequest(argv=("git", "log"))) == (
+            "git",
+            "log",
+        )
 
-    def test_invalid_command_string_raises_400(self, tmp_path: Path) -> None:
+    def test_empty_vector_raises_400(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
-        # Unclosed quote causes shlex.split to raise ValueError
-        req = ShellRunRequest(command='ls "unclosed')
-        with pytest.raises(ShellValidationError):
-            svc._check_command(req)
+        with pytest.raises(ShellValidationError) as exc:
+            svc._check_command(ShellRunRequest(argv=()))
+        assert exc.value.code == REASON_VECTOR_INVALID
+
+    def test_token_with_shell_control_syntax_raises_400(self, tmp_path: Path) -> None:
+        svc = _make_service(tmp_path)
+        with pytest.raises(ShellValidationError) as exc:
+            svc._check_command(ShellRunRequest(argv=("git", "log; rm")))
+        assert exc.value.code == REASON_TOKEN_FORM_UNSUPPORTED
 
     def test_command_not_in_allowlist_raises_403(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path)
-        req = ShellRunRequest(command="rm -rf /")
         with pytest.raises(ShellAuthorizationError):
-            svc._check_command(req)
+            svc._check_command(ShellRunRequest(argv=("rm", "-rf", "/")))
 
 
 # ── _write_audit_log ──────────────────────────────────────────────────────────
@@ -312,36 +340,42 @@ class TestWriteAuditLog:
     def test_audit_record_written_with_all_fields(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service(tmp_path)
-        svc._write_audit_log(
-            command="ls",
-            argv=["ls", "-la"],
-            cwd="/tmp",
-            exit_code=0,
-            elapsed=0.12,
-            truncated=False,
-        )
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        # The plan the authorization decided is the audit identity, so the record is read from it.
+        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        svc._write_audit_log(plan, 0, 0.12, False)
         records = [dataclasses.asdict(event) for event in audit.events]
         assert len(records) == 1
         details = records[0]["details_json"]
-        assert details["cmd"] == "ls"
-        assert details["argv"] == '["ls","-la"]'
-        assert details["cwd"] == carry_value("/tmp")
+        # `cmd` and `argv` carry the same normalized vector, as canonical JSON.
+        assert details["cmd"] == '["git","log"]'
+        assert details["argv"] == '["git","log"]'
+        assert details["cwd"] == carry_value(plan.cwd)
         assert details["exit"] == "0"
         assert details["truncated"] == "false"
 
-    def test_oserror_is_suppressed(self, tmp_path: Path) -> None:
-        svc = _make_service(tmp_path)
-        svc._audit_log_path = str(tmp_path / "nonexistent" / "audit.log")
-        # Must not raise
-        svc._write_audit_log("ls", ["ls"], None, 0, 0.1, False)
+    def test_audit_append_failure_does_not_propagate(self, tmp_path: Path) -> None:
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        # A refused append is counted and reported, never raised over the caller's result.
+        with patch(
+            "mcp_servers.shell.shell_service.audit_client",
+            side_effect=AuditUnavailableError(
+                "no audit client is bound to the boundary"
+            ),
+        ):
+            svc._write_audit_log(plan, 0, 0.1, False)
 
     def test_write_audit_log_honors_custom_op(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         """The op approval-correlation identity (row 3) is the record's `tool_name`."""
-        svc = _make_service(tmp_path)
-        svc._write_audit_log("ls", ["ls"], None, 0, 0.1, False, op="custom_op")
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        svc._write_audit_log(plan, 0, 0.1, False, op="custom_op")
         records = [dataclasses.asdict(event) for event in audit.events]
         assert len(records) == 1
         assert records[0]["tool_name"] == "custom_op"
@@ -361,13 +395,14 @@ class TestRunCommandAuditLog:
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        svc = _make_service(tmp_path)
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
         mock_proc = MagicMock()
         mock_proc.returncode = 0
         mock_proc.pid = 4242
         mock_proc.communicate = AsyncMock(return_value=(b"", b""))
 
-        req = ShellRunRequest(command="echo hi", argv=["echo", "hi"])
+        req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
@@ -375,10 +410,10 @@ class TestRunCommandAuditLog:
         records = [dataclasses.asdict(event) for event in audit.events]
         assert len(records) == 1
         details = records[0]["details_json"]
-        # Pre-execution context (before)
-        assert details["cmd"] == "echo hi"
-        assert details["argv"] == '["echo","hi"]'
-        assert "cwd" in details
+        # Pre-execution context (before): the normalized vector, not a rendering of request text
+        assert details["cmd"] == '["git","log"]'
+        assert details["argv"] == '["git","log"]'
+        assert details["cwd"] == carry_value(str(tmp_path.resolve()))
         assert "uid" in details
         # Post-execution result (after)
         assert details["exit"] == "0"
@@ -400,13 +435,14 @@ class TestRunCommandRegression:
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        svc = _make_service(tmp_path)
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
         mock_proc = MagicMock()
         mock_proc.returncode = 0
         mock_proc.pid = 4243
         mock_proc.communicate = AsyncMock(return_value=(b"ok\n", b""))
 
-        req = ShellRunRequest(command="echo hi", argv=["echo", "hi"])
+        req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
@@ -425,7 +461,10 @@ class TestOutputTruncation:
         from unittest.mock import AsyncMock, MagicMock, patch
 
         # Build a service with max_output_kb=1 (1 KB = 1024 bytes)
-        svc2 = ShellService(_make_policy(tmp_path, max_output_kb=1))
+        svc2 = ShellService(
+            _make_policy(tmp_path, default_cwd=str(tmp_path), max_output_kb=1)
+        )
+        _make_executable(tmp_path, "git")
 
         large_stdout = b"A" * 2048  # 2 KB > 1 KB limit
         mock_proc = MagicMock()
@@ -433,7 +472,7 @@ class TestOutputTruncation:
         mock_proc.pid = 12345
         mock_proc.communicate = AsyncMock(return_value=(large_stdout, b""))
 
-        req = ShellRunRequest(command="echo x", max_output_kb=1)
+        req = ShellRunRequest(argv=("git", "log"), max_output_kb=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc2.run_command(req)
 
@@ -449,13 +488,14 @@ class TestExitCodeResolution:
     async def test_run_command_returns_process_exit_code(self, tmp_path: Path) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        svc = _make_service(tmp_path)
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
         mock_proc = MagicMock()
         mock_proc.returncode = 7
         mock_proc.pid = 12345
         mock_proc.communicate = AsyncMock(return_value=(b"", b""))
 
-        req = ShellRunRequest(command="echo x")
+        req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
@@ -467,13 +507,14 @@ class TestExitCodeResolution:
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, patch
 
-        svc = _make_service(tmp_path)
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
         mock_proc = MagicMock()
         mock_proc.returncode = None
         mock_proc.pid = 12345
         mock_proc.communicate = AsyncMock(return_value=(b"", b""))
 
-        req = ShellRunRequest(command="echo x")
+        req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
@@ -499,7 +540,7 @@ class TestLoadShellPolicy:
             execution_user="",
             shell_path="/opt/venv/bin:/usr/bin",
             audit_log_path="/tmp/audit.log",
-            shell_sandbox_backend="none",
+            shell_sandbox_backend="firejail",
             env_allowlist=[],
             env_denylist=["LD_PRELOAD"],
         )
@@ -511,42 +552,21 @@ class TestLoadShellPolicy:
         assert policy.kill_policy == "sigkill_only"
         assert policy.kill_grace_sec == 1.0
         assert policy.env_denylist == ("LD_PRELOAD",)
+        assert policy.sandbox_backend == "firejail"
 
 
 # ── execution_user ────────────────────────────────────────────────────────────
 
 
 class TestExecutionUser:
-    def test_nonroot_execution_user_logs_warning(
-        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        # Running as non-root: execution_user should trigger a warning
-        policy = _make_policy(tmp_path)
-        policy2 = ShellPolicy(
-            allowed_commands=policy.allowed_commands,
-            cwd_allowed_dirs=policy.cwd_allowed_dirs,
-            default_cwd=policy.default_cwd,
-            timeout_sec=policy.timeout_sec,
-            max_output_kb=policy.max_output_kb,
-            max_memory_mb=policy.max_memory_mb,
-            kill_policy=policy.kill_policy,
-            kill_grace_sec=policy.kill_grace_sec,
-            execution_user="nonexistent_user_xyz",
-            shell_path=policy.shell_path,
-            audit_log_path=policy.audit_log_path,
-            sandbox_backend=policy.sandbox_backend,
-            env_allowlist=policy.env_allowlist,
-            env_denylist=policy.env_denylist,
+    def test_unresolvable_execution_user_fails_closed(self, tmp_path: Path) -> None:
+        # An identity that cannot be applied is a startup failure, not a warning-and-continue
+        # state, so no request can run under an identity the policy cannot prove (REQ-008, AC-5).
+        policy = dataclasses.replace(
+            _make_policy(tmp_path), execution_user="nonexistent_user_xyz"
         )
-        import logging
-
-        with caplog.at_level(logging.WARNING, logger="mcp_servers.shell.service"):
-            ShellService(policy2)
-        # Either "requires CAP_SETUID" (non-root) or "not found in /etc/passwd" (root)
-        assert any(
-            "CAP_SETUID" in r.message or "not found" in r.message
-            for r in caplog.records
-        )
+        with pytest.raises(ShellAuthorizationError):
+            ShellService(policy)
 
 
 # ── set_resource_limits ───────────────────────────────────────────────────────
@@ -648,23 +668,12 @@ class TestKillPolicy:
     async def test_sigkill_only_sends_sigkill_on_timeout(self, tmp_path: Path) -> None:
         from unittest.mock import AsyncMock, MagicMock
 
-        policy = ShellPolicy(
-            allowed_commands=frozenset(["echo"]),
-            cwd_allowed_dirs=(str(tmp_path),),
-            default_cwd=str(tmp_path),
-            timeout_sec=30,
-            max_output_kb=512,
-            max_memory_mb=256,
+        policy = dataclasses.replace(
+            _make_policy(tmp_path, default_cwd=str(tmp_path)),
             kill_policy="sigkill_only",
-            kill_grace_sec=2.0,
-            execution_user="",
-            shell_path="/usr/bin:/bin",
-            audit_log_path=str(tmp_path / "audit.log"),
-            sandbox_backend="firejail",
-            env_allowlist=(),
-            env_denylist=(),
         )
         svc = ShellService(policy)
+        _make_executable(tmp_path, "git")
 
         mock_proc = MagicMock()
         mock_proc.returncode = -9
@@ -672,7 +681,7 @@ class TestKillPolicy:
         mock_proc.communicate = AsyncMock(side_effect=TimeoutError())
         mock_proc.wait = AsyncMock(return_value=-9)
 
-        req = ShellRunRequest(command="echo hello", timeout_sec=1)
+        req = ShellRunRequest(argv=("git", "log"), timeout_sec=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             with patch("os.killpg") as mock_killpg:
                 result = await svc.run_command(req)
@@ -686,7 +695,8 @@ class TestKillPolicy:
     ) -> None:
         from unittest.mock import AsyncMock, MagicMock, call
 
-        svc = ShellService(_make_policy(tmp_path))  # kill_policy="sigterm_then_sigkill"
+        svc = ShellService(_make_policy(tmp_path, default_cwd=str(tmp_path)))
+        _make_executable(tmp_path, "git")
 
         mock_proc = MagicMock()
         mock_proc.returncode = -15
@@ -694,7 +704,7 @@ class TestKillPolicy:
         mock_proc.communicate = AsyncMock(side_effect=TimeoutError())
         mock_proc.wait = AsyncMock(return_value=-15)
 
-        req = ShellRunRequest(command="echo hello", timeout_sec=1)
+        req = ShellRunRequest(argv=("git", "log"), timeout_sec=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             with patch("os.killpg") as mock_killpg:
                 result = await svc.run_command(req)
@@ -704,63 +714,104 @@ class TestKillPolicy:
         assert mock_killpg.call_args_list[0] == call(99998, signal.SIGTERM)
 
 
-# ── _LazyShellService ─────────────────────────────────────────────────────────
+# ── one normalized plan for every stage (REQ-001, AC-1) ──────────────────────
 
 
-class TestLazyShellService:
-    def test_empty_cwd_dirs_logs_warning(
-        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+class TestSingleNormalizedPlan:
+    @pytest.mark.asyncio
+    async def test_preview_audit_and_execution_read_the_same_plan(
+        self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        import logging
+        from unittest.mock import AsyncMock, MagicMock, patch
 
+        import orjson
+
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        # One request object drives every stage, so nothing is re-derived from request text.
+        req = ShellRunRequest(argv=("git", "log"))
+        plan = svc._build_execution_plan(req)
+
+        # Preview stage: the display text is the plan's tokens joined.
+        preview_text = await svc.fmt_run_command(
+            {"argv": list(req.argv), "dry_run": True}
+        )
+        payload = orjson.loads(preview_text)
+        assert payload["preview"].startswith(f"Would execute: {' '.join(plan.argv)}")
+        assert plan.cwd in payload["preview"]
+
+        mock_proc = MagicMock()
+        mock_proc.returncode = 0
+        mock_proc.pid = 4244
+        mock_proc.communicate = AsyncMock(return_value=(b"", b""))
+
+        # Execution stage: the launched vector is the plan's tokens, with argv[0] replaced by the
+        # path the resolver proved, after the sandbox wrapper.
+        with patch(
+            "asyncio.create_subprocess_exec", return_value=mock_proc
+        ) as mock_exec:
+            result = await svc.run_command(req)
+        assert result.exit_code == 0
+        launched = list(mock_exec.call_args.args)
+        assert launched[len(launched) - len(plan.argv) :] == [
+            plan.executable,
+            *list(plan.argv)[1:],
+        ]
+
+        # Audit stage: the recorded identity is the same vector, as canonical JSON.
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        details = records[0]["details_json"]
+        assert details["cmd"] == details["argv"]
+        assert details["argv"] == '["git","log"]'
+        assert details["cwd"] == carry_value(plan.cwd)
+
+    def test_audit_identity_is_the_plan_identity_not_the_server_process(
+        self, tmp_path: Path, audit: AuditClientFixture, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from types import SimpleNamespace
+
+        # A switched identity is proven from a fake passwd entry, so the assertion does not
+        # depend on the user the test suite runs as.
+        entry = SimpleNamespace(
+            pw_name="testuser",
+            pw_uid=1001,
+            pw_gid=1001,
+            pw_dir="/home/testuser",
+            pw_shell="/bin/sh",
+        )
+        monkeypatch.setattr(
+            "mcp_servers.shell.shell_service_static_helpers.pwd.getpwnam",
+            lambda name: entry,
+        )
+        svc = ShellService(
+            dataclasses.replace(
+                _make_policy(tmp_path, default_cwd=str(tmp_path)),
+                execution_user="testuser",
+            )
+        )
+        _make_executable(tmp_path, "git")
+        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        assert plan.uid == 1001
+        svc._write_audit_log(plan, 0, 0.1, False)
+        records = [dataclasses.asdict(event) for event in audit.events]
+        details = records[0]["details_json"]
+        # The recorded identity is the identity the child runs under, taken from the plan.
+        assert details["uid"] == str(plan.uid)
+        assert details["uid"] != str(os.getuid())
+
+
+# ── build_service ─────────────────────────────────────────────────────────────
+
+
+class TestBuildService:
+    def test_build_service_constructs_the_service(self, tmp_path: Path) -> None:
         from mcp_servers.shell.shell_service import build_service
 
-        policy = ShellPolicy(
-            allowed_commands=frozenset(["echo"]),
-            cwd_allowed_dirs=(),  # empty
-            default_cwd="",
-            timeout_sec=30,
-            max_output_kb=512,
-            max_memory_mb=256,
-            kill_policy="sigterm_then_sigkill",
-            kill_grace_sec=2.0,
-            execution_user="",
-            shell_path="/usr/bin:/bin",
-            audit_log_path=str(tmp_path / "audit.log"),
-            sandbox_backend="firejail",
-            env_allowlist=(),
-            env_denylist=(),
-        )
-        with caplog.at_level(logging.WARNING, logger="mcp_servers.shell.service"):
-            build_service(policy)
-        assert any("cwd" in r.message for r in caplog.records)
-
-    def test_empty_allowlist_logs_warning(
-        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        import logging
-
-        from mcp_servers.shell.shell_service import build_service
-
-        policy = ShellPolicy(
-            allowed_commands=frozenset(),  # empty
-            cwd_allowed_dirs=(str(tmp_path),),
-            default_cwd="",
-            timeout_sec=30,
-            max_output_kb=512,
-            max_memory_mb=256,
-            kill_policy="sigterm_then_sigkill",
-            kill_grace_sec=2.0,
-            execution_user="",
-            shell_path="/usr/bin:/bin",
-            audit_log_path=str(tmp_path / "audit.log"),
-            sandbox_backend="firejail",
-            env_allowlist=(),
-            env_denylist=(),
-        )
-        with caplog.at_level(logging.WARNING, logger="mcp_servers.shell.service"):
-            build_service(policy)
-        assert any("command_allowlist" in r.message for r in caplog.records)
+        # An empty allowlist or an empty set of allowed roots cannot reach this factory: the policy
+        # contract refuses them, so the warning state these tests used to pin no longer exists
+        # (REQ-009).
+        assert isinstance(build_service(_make_policy(tmp_path)), ShellService)
 
 
 # ── dry_run ───────────────────────────────────────────────────────────────────
@@ -774,15 +825,17 @@ class TestDryRun:
         import orjson
 
         svc = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
         # cwd must be inside allowed dirs for the request to be valid
         cwd = str(tmp_path)
         result = await svc.fmt_run_command(
-            {"command": "ls -la", "dry_run": True, "cwd": cwd}
+            {"argv": ["git", "log"], "dry_run": True, "cwd": cwd}
         )
         payload = orjson.loads(result)
         assert payload["dry_run"] is True
         assert "Would execute" in payload["preview"]
-        assert "ls -la" in payload["preview"]
+        # The preview text is the token join of the normalized vector, not request text.
+        assert "git log" in payload["preview"]
 
     @pytest.mark.asyncio
     async def test_dry_run_shows_default_cwd_when_cwd_not_provided(
@@ -791,21 +844,25 @@ class TestDryRun:
         import orjson
 
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        result = await svc.fmt_run_command({"command": "echo hi", "dry_run": True})
+        _make_executable(tmp_path, "git")
+        result = await svc.fmt_run_command({"argv": ["git", "log"], "dry_run": True})
         payload = orjson.loads(result)
         assert payload["dry_run"] is True
-        assert "(default)" in payload["preview"]
+        # The default cwd is resolved and validated before the preview is built, so the preview
+        # reports the validated directory, not an inherited one.
+        assert str(tmp_path.resolve()) in payload["preview"]
 
     @pytest.mark.asyncio
     async def test_dry_run_does_not_create_subprocess(self, tmp_path: Path) -> None:
         from unittest.mock import patch as mock_patch
 
-        svc = _make_service(tmp_path)
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
         with mock_patch(
             "asyncio.create_subprocess_exec", side_effect=RuntimeError("must not call")
         ):
             # dry_run=True — subprocess must never be created
-            await svc.fmt_run_command({"command": "ls", "dry_run": True})
+            await svc.fmt_run_command({"argv": ["git", "log"], "dry_run": True})
 
     @pytest.mark.asyncio
     async def test_fmt_run_command_formats_success_result(self, tmp_path: Path) -> None:
@@ -821,7 +878,7 @@ class TestDryRun:
             elapsed_sec=0.1,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"command": "echo hello"})
+            result = await svc.fmt_run_command({"argv": ["git", "log"]})
         assert "exit_code=0" in result
         assert "hello" in result
 
@@ -839,7 +896,7 @@ class TestDryRun:
             elapsed_sec=30.0,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"command": "sleep 100"})
+            result = await svc.fmt_run_command({"argv": ["git", "log"]})
         assert "TIMED OUT" in result
 
     @pytest.mark.asyncio
@@ -856,7 +913,7 @@ class TestDryRun:
             elapsed_sec=0.5,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"command": "ls -R"})
+            result = await svc.fmt_run_command({"argv": ["git", "log"]})
         assert "TRUNCATED" in result
 
 

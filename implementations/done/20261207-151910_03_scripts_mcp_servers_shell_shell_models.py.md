@@ -29,6 +29,7 @@ One module: the request model, the config value handling, and the authorization 
 3. Replace the `_or_default` call sites (line 73 and the other truthy-value uses) with absent-key-only defaults, and reject explicit `0`, empty, negative, and `None` values per each field's contract (REQ-009).
 4. Declare the shell key set and call `reject_unknown_keys` from `scripts/shared/config_field_types.py` for the shell section.
 5. Add the reason-code attribute to `ShellAuthorizationError` (`scripts/mcp_servers/shell/shell_models.py:21-22`) so the denials in rows 3, 4 and 5 can carry one.
+6. Change the registered `shell_run` validator to accept `argv` only (`scripts/mcp_servers/tool_validators.py:138-146`): the file is not in the Plan's Target Files and has no procedure document, but it is the dispatch-layer parser for this tool, so its `command` read must move to `argv`. The leaf registry cannot import the model layer, so it enforces the input form only; `normalize_vector` decides the shape.
 
 ### Method
 Model-level change in one module: the request model, the config value handling, and the error type. No call-site changes here; the consumers are separate rows of this Plan.
@@ -37,9 +38,15 @@ Model-level change in one module: the request model, the config value handling, 
 - Every rejection returns a code from `SECURITY_REASON_CODES` (row 1); the code names the violation, not the input text, so no secret value is echoed.
 - The normalization is performed once; the object it produces is the input to preview, approval, authorization, environment, CWD, identity, audit identity, and execution (REQ-001).
 - The token-shape rules that `scripts/mcp_servers/shell/shell_service.py:105-198` already accepts must not be widened by this row (Plan Unknown `UNK-03`).
+- Fixed at implementation (verified 2026-12-07, owner decision for `UNK-03`): `normalize_vector` is the single normalizer and returns a tuple; it rejects an empty vector with `REASON_VECTOR_INVALID`, an oversized vector above 128 tokens or 8192 total bytes with `REASON_VECTOR_INVALID`, a token carrying NUL or a control character with `REASON_NULL_OR_CONTROL_CHARACTER`, and an unsupported token form (non-string token, empty token, or a token containing shell control syntax `; | & < > ( ) $ \` \ ' "`) with `REASON_TOKEN_FORM_UNSUPPORTED`. The accepted set is narrowed, never widened.
+- The normalization runs outside the pydantic validator, because pydantic wraps a `ValueError` subclass into `ValidationError` and would drop the reason code; the model type-checks `argv`, and the parse entry calls `normalize_vector` once.
+- `ShellAuthorizationError.code` and `ShellValidationError.code` are optional keyword attributes, so the existing raise sites keep their messages; rows 4 and 5 supply the code at the denial sites.
+- `NormalizedExecutionPlan` (frozen dataclass, `scripts/mcp_servers/shell/shell_models.py`) is the normalized plan object named by Design decisions: vector, resolved executable, validated CWD, environment, and identity. It is defined here and assembled by row 5 from row 4's helpers.
+- Executed 2026-12-08. The companion `tests/mcp_servers/shell/test_shell_config_baseline.py` (16 tests) passes, covering the absent-key defaults, the positive-number and empty-contract parametrizations listed below, and `test_unknown_key_is_rejected`. Procedure step 6's derived change is asserted by `tests/mcp_servers/test_mcp_tool_validators.py` (25 tests), whose four shell cases moved from `command` payloads to `argv` payloads.
+- The config field contracts are: positive numeric contracts for `max_timeout_sec`, `max_output_kb`, `max_memory_mb`, `kill_grace_sec`; non-empty contracts for `command_allowlist`, `shell_cwd_allowed_dirs`, `shell_path`, `kill_policy`; emptiness allowed for `default_cwd`, `execution_user`, `audit_log_path`, `env_allowlist`, `env_denylist`, `auth_token` (an empty value is a valid state for those, which is what `config/shell_mcp_server.toml` declares today).
 
 ### Companion test files
-- `tests/mcp_servers/shell/test_shell_config_baseline.py` (new)
+- `tests/mcp_servers/shell/test_shell_config_baseline.py` (created by this procedure, 2026-12-08)
   - Procedure: assert that an explicit invalid value is not silently defaulted, that a declared key set rejects an unknown key with `RULE_UNKNOWN_KEY`, and that defaults apply only when the key is absent (REQ-009, AC-7).
   - Validation: `uv run pytest tests/mcp_servers/shell/test_shell_config_baseline.py -q`.
 
@@ -57,7 +64,7 @@ N/A: revert the commit; the model has no persisted state, and the removal of `co
 
 ## Validation plan
 - `uv run ruff check scripts/mcp_servers/shell/shell_models.py`, `uv run mypy scripts/mcp_servers/shell/shell_models.py`, `uv run bandit -ll scripts/mcp_servers/shell/shell_models.py`.
-- `uv run pytest tests/mcp_servers/shell/test_shell_config_baseline.py -q` (new file, `git add -N` first).
+- `uv run pytest tests/mcp_servers/shell/test_shell_config_baseline.py -q` (the file this procedure creates; run after `git add -N`). Executed 2026-12-08: 16 tests pass.
 - Full sequence per `rules/toolchain.md`, including `diff-cover` against the recorded baseline (`scripts/mcp_servers/shell/shell_models.py` is at 100% coverage).
 
 ## Completion criteria
@@ -75,10 +82,10 @@ N/A: revert the commit; the model has no persisted state, and the removal of `co
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - `audit_log_path` on this file is that Issue's scope; overlap judged compatible, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - owner chose to proceed. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (row 25 owns it). |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - `audit_log_path` on this file is that Issue's scope; overlap judged compatible, owner chose to proceed. Executed 2026-12-08: argv-only model, normalize_vector returns a tuple, defaults apply only to an absent key, unknown key rejected; companion test created and passing (16 tests); full suite 17929 passed and diff-cover passes the 90% gate. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - owner chose to proceed. Executed 2026-12-08: argv-only model, normalize_vector returns a tuple, defaults apply only to an absent key, unknown key rejected; companion test created and passing (16 tests); full suite 17929 passed and diff-cover passes the 90% gate. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - owner chose to proceed. Executed 2026-12-08: argv-only model, normalize_vector returns a tuple, defaults apply only to an absent key, unknown key rejected; companion test created and passing (16 tests); full suite 17929 passed and diff-cover passes the 90% gate. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - documentation is out of scope for this row (row 25 owns it). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

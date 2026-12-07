@@ -30,6 +30,7 @@ One source Markdown document, the configuration documentation source. Documentat
 Prose addition in an existing section; no table change, so the table-format rules apply unchanged.
 
 ### Details
+- Executed 2026-12-08. One paragraph was added to the Configuration Value Ownership section: the declared key set `_SHELL_CONFIG_KEYS` plus the `dedup` and `control` tables the shared server layer reads, `reject_unknown_keys()` by name, absent-key-only defaults, and the contract-violation cases for the positive-number and non-empty fields, including the fields that still allow an empty value. No default values are listed beyond the contract categories, per the document's existing ownership rule. Gate results: `check_docs_quality.py`, `check_docs_consistency.py --domain mcp`, `check_docs_content_policy.py --strict`, and `check_docs_structure.py` report no finding for this file.
 - The document's Keywords section is not extended for a single sentence; `check_docs_structure.py` checks the Keywords section presence, not its contents.
 - The file stays in English per `rules/skill-runtime.md` Output language.
 
@@ -62,10 +63,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the declared-key-set paragraph added with the absent-key-only rule and the contract-violation cases; docs quality, consistency, content-policy, and structure gates pass. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed; documentation-only row, no test. Executed 2026-12-08: the declared-key-set paragraph added with the absent-key-only rule and the contract-violation cases; docs quality, consistency, content-policy, and structure gates pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - Plan-level gate, owner chose to proceed. Executed 2026-12-08: the declared-key-set paragraph added with the absent-key-only rule and the contract-violation cases; docs quality, consistency, content-policy, and structure gates pass. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | Gated: issues/20261201-182231_auditsql006_legacy-audit-removal-sync.md phase all - this row is the documentation change. the documentation change this row describes; docs gates pass (2026-12-08). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

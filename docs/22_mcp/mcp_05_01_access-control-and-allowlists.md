@@ -120,7 +120,9 @@ To document a common security model across servers. It covers access control, al
 ## Command Allowlist (shell-mcp)
 
 - `command_allowlist` matches the base name of `argv[0]`; empty denies all commands (fail-closed).
+- An allowlisted base name is permitted only when it also has an argument-shape contract entry; an entry with no contract entry is denied, so an allowlist entry is not by itself permission to execute. The contract itself is defined once in the Execution contract of [mcp_04_02](./mcp_04_02_file-write-file-delete-shell.md#shell-mcp).
 - If `shell_cwd_allowed_dirs` is empty, all `cwd` values are denied.
+- Allowlist-contract drift is reported at startup: the check `server.allowlist_contract_coverage` reports `failed` when an allowlist entry has no contract entry, so the disagreement is observable before the server binds its port (see the startup-validation table in [mcp_05_03](./mcp_05_03_fail-open-fail-closed-and-risk-tiers.md)).
 
 ### Environment Variable Filtering
 

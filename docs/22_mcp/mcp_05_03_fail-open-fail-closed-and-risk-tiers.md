@@ -40,6 +40,11 @@ Each MCP server validates its own security settings when its process starts and 
 | `shell_sandbox_backend` | shell-mcp | `server.sandbox_backend` | `failed` when the backend is not `"firejail"` |
 | `shell_sandbox_backend` | shell-mcp | `server.sandbox_binary` | `failed` when `"firejail"` is configured but the binary is missing; `not_applicable` when the backend itself was rejected |
 | `command_allowlist` | shell-mcp | `server.command_allowlist` | `failed` when empty |
+| shell resource-limit constants | shell-mcp | `server.resource_limits` | `failed` when a resource-limit constant is not positive (`config_invalid`); the constants are code-owned, and an explicit `0` or negative config value is refused as a contract violation before this check runs |
+| `shell_path` | shell-mcp | `server.path_composition` | `failed` when the server search path is empty or has an empty entry (`path_out_of_boundary`), because the child `PATH` is composed only from it |
+| `shell_cwd_allowed_dirs` | shell-mcp | `server.cwd_policy` | `failed` when no allowed directory is configured (`cwd_not_validated`), because no working directory can then be validated |
+| `command_allowlist` | shell-mcp | `server.allowlist_contract_coverage` | `failed` when an allowlist entry has no argument-shape contract entry (`contract_entry_missing`); the message counts the entries and names none |
+| `execution_user` | shell-mcp | `server.execution_identity` | `failed` when the configured identity cannot be applied or resolves to the root identity (`identity_not_applied`); `ok` when the value is empty, which inherits the server process identity |
 | `allowed_repo_paths` | git-mcp | `server.repo_allowlist` | `failed` when empty |
 | `allowed_repo_paths` | git-mcp | `server.repo_allowlist_resolvable` | `failed` when a configured root does not resolve inside the allowlist; `not_applicable` when the allowlist is empty |
 | `repo_allowlist` | cicd-mcp | `server.repo_allowlist` | `failed` when empty |

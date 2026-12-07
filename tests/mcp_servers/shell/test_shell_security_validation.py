@@ -7,20 +7,32 @@ backend it cannot prove safe, and validate_shell_security() reports the same rul
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 import pytest
+from mcp_servers.shell.shell_models import ShellAuthorizationError
 from mcp_servers.shell.shell_service_static_helpers import (
     init_sandbox,
+    resolve_executable,
     validate_shell_security,
 )
+from shared.protocols.shell import ShellPolicy
 from shared.security.posture_contract import COMMON_CHECK_IDS, REQUIRED_CHECK_IDS
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
+    REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CWD_NOT_VALIDATED,
+    REASON_DUPLICATE_BASENAME,
+    REASON_IDENTITY_NOT_APPLIED,
     REASON_NOT_APPLICABLE,
     REASON_OK,
+    REASON_PATH_OUT_OF_BOUNDARY,
     REASON_SANDBOX_BACKEND_MISSING,
     REASON_SANDBOX_BACKEND_UNSUPPORTED,
+    REASON_SYMLINK_ESCAPE,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
@@ -30,6 +42,10 @@ SHELL_SERVER_CHECK_IDS = (
     "server.sandbox_binary",
     "server.command_allowlist",
     "server.resource_limits",
+    "server.path_composition",
+    "server.cwd_policy",
+    "server.allowlist_contract_coverage",
+    "server.execution_identity",
 )
 _WHICH_TARGET = "mcp_servers.shell.shell_service_static_helpers.shutil.which"
 
@@ -44,11 +60,28 @@ def _firejail_present() -> Iterator[None]:
 def _results(
     backend: str,
     command_allowlist: tuple[str, ...] = ("ls",),
+    *,
+    contract_entries: tuple[str, ...] | None = None,
+    cwd_allowed_dirs: tuple[str, ...] = ("/validated/dir",),
+    execution_user: str = "",
+    shell_path: str = "/usr/bin:/bin",
 ) -> dict[str, SecurityCheckResult]:
-    """Shell's check results keyed by check id."""
+    """Shell's check results keyed by check id.
+
+    The keyword defaults are the configuration that satisfies every rule, so a test changes only
+    the one value whose rule it asserts. `contract_entries` defaults to the allowlist it covers.
+    """
+    covered = command_allowlist if contract_entries is None else contract_entries
     return {
         result.check_id: result
-        for result in validate_shell_security(backend, command_allowlist)
+        for result in validate_shell_security(
+            backend,
+            command_allowlist,
+            contract_entries=covered,
+            cwd_allowed_dirs=cwd_allowed_dirs,
+            execution_user=execution_user,
+            shell_path=shell_path,
+        )
     }
 
 
@@ -91,8 +124,14 @@ class TestValidateShellSecurityChecks:
         assert results
         assert all(isinstance(result, SecurityCheckResult) for result in results)
 
-    def test_emits_the_four_finalized_check_ids_in_order(self) -> None:
-        results = validate_shell_security("firejail", ("ls",))
+    def test_emits_the_required_check_ids_in_the_declared_order(self) -> None:
+        results = validate_shell_security(
+            "firejail",
+            ("ls",),
+            contract_entries=("ls",),
+            cwd_allowed_dirs=("/validated/dir",),
+            shell_path="/usr/bin:/bin",
+        )
 
         assert [result.check_id for result in results] == list(SHELL_SERVER_CHECK_IDS)
 
@@ -110,11 +149,8 @@ class TestValidateShellSecurityChecks:
         results = _results("firejail", ("ls", "echo"))
 
         assert [results[check_id].status for check_id in SHELL_SERVER_CHECK_IDS] == [
-            SecurityCheckStatus.OK,
-            SecurityCheckStatus.OK,
-            SecurityCheckStatus.OK,
-            SecurityCheckStatus.OK,
-        ]
+            SecurityCheckStatus.OK
+        ] * len(SHELL_SERVER_CHECK_IDS)
         assert all(result.reason_code == REASON_OK for result in results.values())
 
 
@@ -196,3 +232,222 @@ class TestResourceLimitsCheck:
 
         assert results["server.resource_limits"].status is SecurityCheckStatus.FAILED
         assert "_MAX_SUBPROCESS_COUNT" in results["server.resource_limits"].message
+
+
+class TestPathCompositionCheck:
+    """server.path_composition: the child `PATH` comes only from the server search path."""
+
+    def test_declared_search_path_passes(self) -> None:
+        assert (
+            _results("firejail")["server.path_composition"].status
+            is SecurityCheckStatus.OK
+        )
+
+    def test_empty_search_path_fails_the_check(self) -> None:
+        results = _results("firejail", shell_path="")
+
+        assert results["server.path_composition"].status is SecurityCheckStatus.FAILED
+        assert (
+            results["server.path_composition"].reason_code
+            == REASON_PATH_OUT_OF_BOUNDARY
+        )
+
+
+class TestCwdPolicyCheck:
+    """server.cwd_policy: a validated CWD is required, so inheritance is not a fallback."""
+
+    def test_declared_boundary_passes(self) -> None:
+        assert (
+            _results("firejail")["server.cwd_policy"].status is SecurityCheckStatus.OK
+        )
+
+    def test_missing_boundary_fails_the_check(self) -> None:
+        results = _results("firejail", cwd_allowed_dirs=())
+
+        assert results["server.cwd_policy"].status is SecurityCheckStatus.FAILED
+        assert results["server.cwd_policy"].reason_code == REASON_CWD_NOT_VALIDATED
+
+
+class TestAllowlistContractCoverageCheck:
+    """server.allowlist_contract_coverage: an allowlist entry without a contract entry fails startup."""
+
+    def test_covered_allowlist_passes(self) -> None:
+        results = _results("firejail", ("ls",))
+
+        assert (
+            results["server.allowlist_contract_coverage"].status
+            is SecurityCheckStatus.OK
+        )
+
+    def test_uncovered_entry_fails_with_the_contract_reason(self) -> None:
+        results = _results("firejail", ("ls", "pytest"), contract_entries=("ls",))
+
+        assert (
+            results["server.allowlist_contract_coverage"].status
+            is SecurityCheckStatus.FAILED
+        )
+        assert (
+            results["server.allowlist_contract_coverage"].reason_code
+            == REASON_CONTRACT_ENTRY_MISSING
+        )
+
+    def test_failure_message_counts_entries_and_hides_them(self) -> None:
+        results = _results("firejail", ("curl", "pytest"), contract_entries=("curl",))
+        message = results["server.allowlist_contract_coverage"].message
+
+        assert "1" in message
+        assert "curl" not in message
+        assert "pytest" not in message
+
+
+class TestExecutionIdentityCheck:
+    """server.execution_identity: a configured identity that cannot be applied fails startup."""
+
+    def test_inherited_identity_passes(self) -> None:
+        results = _results("firejail")
+
+        assert results["server.execution_identity"].status is SecurityCheckStatus.OK
+        assert results["server.execution_identity"].reason_code == REASON_OK
+
+    def test_root_identity_fails_the_check(self) -> None:
+        results = _results("firejail", execution_user="root")
+
+        assert results["server.execution_identity"].status is SecurityCheckStatus.FAILED
+        assert (
+            results["server.execution_identity"].reason_code
+            == REASON_IDENTITY_NOT_APPLIED
+        )
+
+    def test_unresolvable_identity_fails_the_check(self) -> None:
+        results = _results("firejail", execution_user="no-such-user")
+
+        assert results["server.execution_identity"].status is SecurityCheckStatus.FAILED
+        assert (
+            results["server.execution_identity"].reason_code
+            == REASON_IDENTITY_NOT_APPLIED
+        )
+
+    def test_resolvable_non_root_identity_passes(self) -> None:
+        entry = SimpleNamespace(pw_uid=1001, pw_gid=1001)
+        with patch(
+            "mcp_servers.shell.shell_service_static_helpers.pwd.getpwnam",
+            return_value=entry,
+        ):
+            results = _results("firejail", execution_user="www-data")
+
+        assert results["server.execution_identity"].status is SecurityCheckStatus.OK
+
+
+class TestExecutableResolution:
+    """resolve_executable applies the rules the canonical contract states (REQ-005, AC-3)."""
+
+    @staticmethod
+    def _binary(directory: Path) -> Path:
+        """Create an executable regular file and return its path."""
+        directory.mkdir(parents=True, exist_ok=True)
+        binary = directory / "ls"
+        binary.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        binary.chmod(0o755)
+        return binary
+
+    def test_plain_token_resolves_to_an_absolute_path(self, tmp_path: Path) -> None:
+        binary = self._binary(tmp_path)
+
+        assert resolve_executable("ls", str(tmp_path)) == str(binary)
+
+    def test_path_operand_is_refused(self, tmp_path: Path) -> None:
+        self._binary(tmp_path)
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("sub/ls", str(tmp_path))
+
+        assert excinfo.value.code == REASON_PATH_OUT_OF_BOUNDARY
+
+    def test_candidate_outside_the_search_path_is_refused(self, tmp_path: Path) -> None:
+        self._binary(tmp_path)
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("ls", str(tmp_path.parent))
+
+        assert excinfo.value.code == REASON_PATH_OUT_OF_BOUNDARY
+
+    def test_non_executable_candidate_is_refused(self, tmp_path: Path) -> None:
+        plain = tmp_path / "ls"
+        plain.write_text("not executable", encoding="utf-8")
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("ls", str(tmp_path))
+
+        assert excinfo.value.code == REASON_PATH_OUT_OF_BOUNDARY
+
+    def test_symlinked_candidate_is_refused(self, tmp_path: Path) -> None:
+        target = self._binary(tmp_path / "outside")
+        (tmp_path / "inside").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "inside" / "ls").symlink_to(target)
+
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("ls", str(tmp_path / "inside"))
+
+        assert excinfo.value.code == REASON_SYMLINK_ESCAPE
+
+    def test_ambiguous_basename_is_refused(self, tmp_path: Path) -> None:
+        first = self._binary(tmp_path / "first")
+        second = self._binary(tmp_path / "second")
+        search_path = f"{first.parent}:{second.parent}"
+
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("ls", search_path)
+
+        assert excinfo.value.code == REASON_DUPLICATE_BASENAME
+
+    def test_refusal_message_names_the_rule_not_the_operand(
+        self, tmp_path: Path
+    ) -> None:
+        self._binary(tmp_path)
+        with pytest.raises(ShellAuthorizationError) as excinfo:
+            resolve_executable("sub/ls", str(tmp_path))
+
+        message = str(excinfo.value)
+        assert "base name" in message
+        assert "sub/ls" not in message
+
+
+class TestBackendSetAlignment:
+    """ShellPolicy and the service accept the same backend set (REQ-009, AC-6)."""
+
+    @staticmethod
+    def _policy_kwargs(tmp_path: Path, backend: str) -> dict[str, Any]:
+        return {
+            "allowed_commands": frozenset(["ls"]),
+            "cwd_allowed_dirs": (str(tmp_path),),
+            "default_cwd": "",
+            "timeout_sec": 30,
+            "max_output_kb": 512,
+            "max_memory_mb": 256,
+            "kill_policy": "sigterm_then_sigkill",
+            "kill_grace_sec": 2.0,
+            "execution_user": "",
+            "shell_path": "/usr/bin:/bin",
+            "audit_log_path": "",
+            "sandbox_backend": backend,
+            "env_allowlist": (),
+            "env_denylist": (),
+        }
+
+    def test_policy_and_service_accept_the_same_backend(self, tmp_path: Path) -> None:
+        policy = ShellPolicy(**self._policy_kwargs(tmp_path, "firejail"))
+        results = _results(
+            policy.sandbox_backend,
+            cwd_allowed_dirs=policy.cwd_allowed_dirs,
+            shell_path=policy.shell_path,
+        )
+
+        assert results["server.sandbox_backend"].status is SecurityCheckStatus.OK
+
+    def test_policy_refuses_none_before_the_service_reports_it(
+        self, tmp_path: Path
+    ) -> None:
+        with pytest.raises(ValueError, match="sandbox_backend must be one of"):
+            ShellPolicy(**self._policy_kwargs(tmp_path, "none"))
+
+        assert (
+            _results("none")["server.sandbox_backend"].status
+            is SecurityCheckStatus.FAILED
+        )

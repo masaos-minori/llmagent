@@ -23,8 +23,16 @@ def _check_min(name: str, value: float, minimum: float) -> None:
 class ShellPolicy:
     """Immutable execution policy consumed by ShellService.
 
-    All fields are validated by ShellService.__init__; this class holds
-    values only, with no business logic.
+    Every field is validated here, so a constructed policy is already a validated
+    result and the Security Posture is built from the same values (REQ-010).
+
+    Fields the normalized execution plan consumes: ``allowed_commands`` and
+    ``shell_path`` for executable resolution, ``cwd_allowed_dirs`` and
+    ``default_cwd`` for the required working directory, ``execution_user`` for the
+    execution identity, ``env_allowlist`` and ``env_denylist`` for the command
+    environment, ``timeout_sec`` and ``max_output_kb`` for the run limits,
+    ``kill_policy`` and ``kill_grace_sec`` for termination, and ``sandbox_backend``
+    for the sandbox wrapper.
     """
 
     allowed_commands: frozenset[str]
@@ -35,17 +43,28 @@ class ShellPolicy:
     max_memory_mb: int
     kill_policy: str  # "sigterm_then_sigkill" | "sigkill_only"
     kill_grace_sec: float  # grace period before SIGKILL (sigterm_then_sigkill only)
-    execution_user: str  # "" = no switch; non-empty requires root (CAP_SETUID)
+    execution_user: (
+        str  # "" = no switch; non-empty requires root (CAP_SETUID); "root" is refused
+    )
     shell_path: str
     audit_log_path: str
-    sandbox_backend: str  # "firejail" | "none"
+    sandbox_backend: str  # "firejail" only; "none" is refused by __post_init__
     env_allowlist: tuple[str, ...]
     env_denylist: tuple[str, ...]
 
     _VALID_KILL_POLICIES: ClassVar[frozenset[str]] = frozenset(
         {"sigterm_then_sigkill", "sigkill_only"}
     )
-    _VALID_SANDBOX_BACKENDS: ClassVar[frozenset[str]] = frozenset({"firejail", "none"})
+    # The set the service can actually enforce: "none" is not a sandboxing backend and is
+    # refused here, so the policy cannot accept a value the execution path rejects.
+    _VALID_SANDBOX_BACKENDS: ClassVar[frozenset[str]] = frozenset({"firejail"})
+    # Declared value contracts: a field the execution plan consumes cannot be empty, and the
+    # execution identity may not be the privileged account (REQ-008).
+    _REQUIRED_NON_EMPTY_FIELDS: ClassVar[tuple[str, ...]] = (
+        "allowed_commands",
+        "cwd_allowed_dirs",
+        "shell_path",
+    )
 
     def __post_init__(self) -> None:
         """Validate all fields after initialization."""
@@ -57,6 +76,14 @@ class ShellPolicy:
             raise ValueError(
                 f"sandbox_backend must be one of {sorted(self._VALID_SANDBOX_BACKENDS)!r}, got {self.sandbox_backend!r}"
             )
+        if self.execution_user == "root":
+            raise ValueError(
+                "execution_user must not be the privileged identity 'root'"
+            )
+        for field_name in self._REQUIRED_NON_EMPTY_FIELDS:
+            value = getattr(self, field_name)
+            if not value:
+                raise ValueError(f"{field_name} must not be empty, got {value!r}")
         _check_min("timeout_sec", self.timeout_sec, 1)
         _check_min("max_output_kb", self.max_output_kb, 1)
         _check_min("max_memory_mb", self.max_memory_mb, 1)
