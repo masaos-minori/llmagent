@@ -45,6 +45,12 @@ The fail-closed gate exists without the process it depends on, so the Writer is 
 
 ## Implementation Target Files
 **Freeze status**: Frozen (2026-12-07, `issue-to-plan` Step 8; all rows `Verified`).
+Amended 2026-12-07 (fallout): added tests/deploy/test_setup_services_eventbus.py — setup_services.sh will start and gate on the Writer before the Event Bus; this sandbox test runs the shipped script and must not start a Writer
+Amended 2026-12-07 (fallout): added docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md — Removing the SHARED-009 entry leaves this reference dangling and the sentence stale once the Writer exists
+Amended 2026-12-07 (fallout): added docs/22_mcp/mcp_06_05_reading-audit-logs.md — Removing the SHARED-009 entry leaves this reference dangling
+Amended 2026-12-07 (fallout): added docs/22_mcp/mcp_02_03_audit-logging-and-errors.md — Removing the SHARED-009 entry leaves this reference dangling and the row stale
+Amended 2026-12-07 (fallout): added docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md — ADR-008 lists SHARED-009 as a Known Issue that is resolved by this Plan
+Amended 2026-12-07 (fallout): added scripts/audit_store/client.py — The docstring cites a Known Issue this Plan removes; the file was a Reference Files row and becomes a target row (docstring only)
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -76,6 +82,12 @@ table — no other file may be treated as a modification target.
 | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Update the verification and implementation lines and remove the known deviation | The ADR records evidence once the implementation lands | REQ-008; AC-8 | `## Verification` says no test exists and `## Known Deviations` names `SHARED-009` (checked in Step 3) | `tools/check_docs_consistency.py` | Verified |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Remove the `SHARED-009` entry and keep `NC-004` | The Known Issue is resolved | REQ-008; AC-8 | `#### SHARED-009` at line 214 with `Recommended Action` to remove it after the Writer exists (checked in Step 3) | `tools/check_docs_consistency.py` | Verified |
 | `docs/90_deployment/deployment_01_deployment.md` | Add the Writer to the startup order and health check procedure | The deployment procedure owner | REQ-008; AC-8 | `rules/env.md` line 33 sends resident-service startup procedure to this document (checked in Step 3) | `tools/check_docs_consistency.py` | Verified |
+| `tests/deploy/test_setup_services_eventbus.py` | Modify the sandbox environment of the Event Bus readiness gate test so the Writer start is disabled | setup_services.sh will start and gate on the Writer before the Event Bus; this sandbox test runs the shipped script and must not start a Writer | REQ-007 / AC-7 | _run_setup builds a minimal env for the shipped script at lines 142-165 and sets only DEPLOY_* and EVENTBUS_* overrides; the script runs in a tmp_path sandbox (checked in Step 3a of the procedure pass) | itself | Verified |
+| `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | Reword the sentence that says the Writer is approved and not implemented (SHARED-009) | Removing the SHARED-009 entry leaves this reference dangling and the sentence stale once the Writer exists | REQ-008 / AC-8 | line 55 names SHARED-009 and says the Writer is not implemented (checked in Step 3a of the procedure pass) | tools/check_docs_consistency.py | Verified |
+| `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Reword the sentence that says the Writer is approved and not implemented (SHARED-009) and keep the statement that the query interface is not defined | Removing the SHARED-009 entry leaves this reference dangling | REQ-008 / AC-8 | line 22 names SHARED-009 (checked in Step 3a of the procedure pass) | tools/check_docs_consistency.py | Verified |
+| `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Reword the Unavailable state row that says the Writer process is approved and not implemented (SHARED-009) | Removing the SHARED-009 entry leaves this reference dangling and the row stale | REQ-008 / AC-8 | the Unavailable state row at line 31 names SHARED-009 (checked in Step 3a of the procedure pass) | tools/check_docs_consistency.py | Verified |
+| `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Remove the Known Issue entry for SHARED-009 and reword the lines that describe the Writer as not implemented | ADR-008 lists SHARED-009 as a Known Issue that is resolved by this Plan | REQ-008 / AC-8 | lines 316 and 380 name SHARED-009 (checked in Step 3a of the procedure pass) | tools/check_docs_consistency.py | Verified |
+| `scripts/audit_store/client.py` | Reword the UnavailableWriter docstring so it no longer cites the closed SHARED-009; behavior unchanged | The docstring cites a Known Issue this Plan removes; the file was a Reference Files row and becomes a target row (docstring only) | REQ-008 / AC-8 | the UnavailableWriter docstring at line 51 cites SHARED-009; AuditWriter, AuditClient and AuditUnavailableError stay as the evidence the other rows cite (checked in Step 3a of the procedure pass) | `tests/audit_store/test_client.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -106,7 +118,6 @@ glob patterns, components, file groups, or vague phrases.
 |---|---|---|
 | `scripts/audit_store/store.py` | `AuditStore` and its append-only connection that the Writer wraps | REQ-003 |
 | `scripts/audit_store/identity.py` | Refusal states the entry point reports | REQ-004 |
-| `scripts/audit_store/client.py` | `AuditWriter`, `AuditClient`, `AuditUnavailableError` and `UnavailableWriter` | REQ-005, REQ-006 |
 | `scripts/audit_store/events.py` | Event contract and `MAX_EVENT_BYTES` that bound the frame size | REQ-001 |
 | `scripts/eventbus/config.py` | Precedent for an environment-overridable configuration path | REQ-002 |
 | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | The approved decisions and invariants INV-01 to INV-06 | REQ-001 to REQ-004 |
@@ -144,6 +155,8 @@ glob patterns, components, file groups, or vague phrases.
 - Availability for the client is a cached `status` exchange (a short cache window), so `AuditClient.is_available()` stays cheap on the call boundary and the health body.
 - A refused store at startup stops the Writer, so the Agent start gate fails with an actionable message instead of every call being refused one by one.
 - The two new test files for the deploy scripts follow the existing sourcing-driver pattern (`tests/deploy/test_setup_services_eventbus.py`); if a script cannot be exercised that way, the procedure records `Not run` for the live part.
+- Fallout amendment (2026-12-07, procedure pass): row 24 `tests/deploy/test_setup_services_eventbus.py` was appended under the fallout class. That test runs the shipped `deploy/setup_services.sh` in a sandbox with a minimal environment, so the Writer start the script gains must be switchable: the script reads an `AUDIT_WRITER_START` sandbox override (only the exact value `0` skips the Writer section, like the other sandbox overrides), and the existing test sets it. Production never sets it.
+- Second fallout amendment (2026-12-07): removing `SHARED-009` leaves references that would dangle or state the Writer is not implemented, so rows 25 to 29 were appended under the fallout class: `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` and the docstring of `scripts/audit_store/client.py` (moved from Reference Files). `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` is also edited by the frozen intent-before-dispatch Plan (id `auditsql004`, procedures Completed) and was edited by the follow-up procedures of the Plan with id `adrfu003`; compatible, each implementer re-reads the file first. Comments in tests that still say the Writer is open (`tests/conftest.py`, `tests/audit_store/test_client.py`, `tests/agent/test_agent_factory.py`, `tests/agent/test_mcp_call_recovery.py`, `tests/integration/test_audit_emission_migration.py`) describe the stand-in Writer and are left unchanged; they are reported as a follow-up.
 - Overlap judgment (Step 8b), from the post-freeze overlap tool: the Frozen RAG embedding validation Plan (id `ragrem009`) lists `deploy/deploy.sh` as `Verify only` (no entry or copy-line change), while this Plan adds one copy line for the new configuration file; compatible. The Frozen intent-before-dispatch Plan (id `auditsql004`) lists `docs/00_governance/governance_03_issue-and-uncertainty-management.md` to file Needs Confirmation items, which its code already did, while this Plan removes the `SHARED-009` entry; different entries, compatible. Each implementer re-reads the file first. Falsifiable by reading those Plans' current rows.
 
 ## Unknowns
@@ -183,6 +196,12 @@ separate scope-of-record.
 | `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Modify | Low | 5 | High (100% single author) | not applicable (rsynced) |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Modify | Low | 60 | High (100% single author) | not applicable (rsynced) |
 | `docs/90_deployment/deployment_01_deployment.md` | Modify | Low | 13 | High (100% single author) | not applicable (rsynced) |
+| `tests/deploy/test_setup_services_eventbus.py` | Modify | Low (sandbox test of the service script) | N/A | N/A | not applicable (rsynced) |
+| `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md` | Modify | Low (documentation or docstring only) | N/A | N/A | not applicable (rsynced) |
+| `docs/22_mcp/mcp_06_05_reading-audit-logs.md` | Modify | Low (documentation or docstring only) | N/A | N/A | not applicable (rsynced) |
+| `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | Low (documentation or docstring only) | N/A | N/A | not applicable (rsynced) |
+| `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Modify | Low (documentation or docstring only) | N/A | N/A | not applicable (rsynced) |
+| `scripts/audit_store/client.py` | Modify | Low (documentation or docstring only) | N/A | N/A | not applicable (rsynced) |
 
 ## Design
 Path B (more than 3 files, new modules, a new runtime interface and a new process). Step 3 and Step 5 analysis:
@@ -211,10 +230,16 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
    - [ ] Create `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` with `tests/audit_store/test_writer_server.py` (REQ-003, REQ-004; rows 4, 5, 11)
 3. **Phase 3: Client Writer and bindings**
    - [ ] Create `scripts/audit_store/socket_writer.py` with `tests/audit_store/test_socket_writer.py`, then bind it in `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` and add `tests/integration/test_audit_writer_roundtrip.py` (REQ-005, REQ-006; rows 6, 7, 8, 12, 13)
+   - [ ] Reword the UnavailableWriter docstring so it no longer cites the closed SHARED-009; behavior unchanged (REQ-008; `scripts/audit_store/client.py`) — amendment 2026-12-07
 4. **Phase 4: Service scripts**
    - [ ] Update `deploy/setup_services.sh`, `deploy/start_agent.sh` and `deploy/deploy.sh` with `tests/deploy/test_setup_services_audit_writer.py` and `tests/deploy/test_start_agent_preflight.py` (REQ-007; rows 14, 15, 16, 17, 18)
+   - [ ] Modify the sandbox environment of the Event Bus readiness gate test so the Writer start is disabled (REQ-007; `tests/deploy/test_setup_services_eventbus.py`) — amendment 2026-12-07
 5. **Phase 5: Documentation**
    - [ ] Update `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (remove `SHARED-009`) and `docs/90_deployment/deployment_01_deployment.md` (REQ-008; rows 19, 20, 21, 22, 23)
+   - [ ] Reword the sentence that says the Writer is approved and not implemented (SHARED-009) (REQ-008; `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`) — amendment 2026-12-07
+   - [ ] Reword the sentence that says the Writer is approved and not implemented (SHARED-009) and keep the statement that the query interface is not defined (REQ-008; `docs/22_mcp/mcp_06_05_reading-audit-logs.md`) — amendment 2026-12-07
+   - [ ] Reword the Unavailable state row that says the Writer process is approved and not implemented (SHARED-009) (REQ-008; `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`) — amendment 2026-12-07
+   - [ ] Remove the Known Issue entry for SHARED-009 and reword the lines that describe the Writer as not implemented (REQ-008; `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`) — amendment 2026-12-07
 6. **Phase 6: Verification and hand-off**
    - [ ] Run the targeted tests, the single full parallel suite with the coverage gate, `uv run lint-imports`, `uv run bandit -r scripts/ -c pyproject.toml`, `uv run python tools/check_docs_consistency.py` for the `db`, `agent` and `mcp` domains and `uv run python tools/run_validation_gates.py`; confirm `git diff` shows no change to `scripts/audit_store/events.py`, `scripts/audit_store/ddl.py` or `ERROR_CODES` (REQ-009; rows 1-23). Deploy hand-off: `scripts/`, `config/` and `deploy/` change, so after the change is committed and pushed, deploying and restarting services is the user's decision through `skills/deploy/SKILL.md` (it has an approval gate); this Plan does not deploy.
 
@@ -250,11 +275,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Protocol and configuration in `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py` and `config/audit_writer.toml` | Pending | — | — | |
-| 2 | Phase 2: Writer server and entry point in `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | Pending | — | — | |
-| 3 | Phase 3: Client Writer and bindings in `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` | Pending | — | — | |
-| 4 | Phase 4: Service scripts `deploy/setup_services.sh`, `deploy/start_agent.sh` and `deploy/deploy.sh` | Pending | — | — | |
-| 5 | Phase 5: Documentation in the five documents of the target table | Pending | — | — | |
+| 1 | Phase 1: Protocol and configuration in `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py` and `config/audit_writer.toml` | In Progress | — | — |  |
+| 2 | Phase 2: Writer server and entry point in `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | In Progress | — | — |  |
+| 3 | Phase 3: Client Writer and bindings in `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` | In Progress | — | — |  |
+| 4 | Phase 4: Service scripts `deploy/setup_services.sh`, `deploy/start_agent.sh` and `deploy/deploy.sh` | In Progress | — | — |  |
+| 5 | Phase 5: Documentation in the five documents of the target table | In Progress | — | — |  |
 | 6 | Phase 6: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
 
 ### Blocker Log
@@ -265,7 +290,31 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261207-102141_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-102141_02_scripts_audit_store_writer_config.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-102141_03_config_audit_writer.toml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-102141_04_scripts_audit_store_writer_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-102141_05_scripts_audit_store_writer_main.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-102141_06_scripts_audit_store_socket_writer.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-102141_07_scripts_agent_factory.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-102141_08_scripts_mcp_servers_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-102141_10_tests_audit_store_test_writer_config.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-102141_13_tests_integration_test_audit_writer_roundtrip.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-102141_14_deploy_setup_services.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-102141_15_deploy_start_agent.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-102141_16_deploy_deploy.sh.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-102141_17_tests_deploy_test_setup_services_audit_writer.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-102141_19_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_20_docs_41_db_db_08_active_databases.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_21_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_22_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_23_docs_90_deployment_deployment_01_deployment.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_24_tests_deploy_test_setup_services_eventbus.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-102141_25_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_26_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_27_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_28_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261207-102141_29_scripts_audit_store_client.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -274,8 +323,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-095623
-- **Evidence revision**: PLACEHOLDER
-- **Related target files**: `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py`, `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py`, `scripts/mcp_servers/server.py`, `tests/audit_store/test_ipc_protocol.py`, `tests/audit_store/test_writer_config.py`, `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_socket_writer.py`, `tests/integration/test_audit_writer_roundtrip.py`, `deploy/setup_services.sh`, `deploy/start_agent.sh`, `deploy/deploy.sh`, `tests/deploy/test_setup_services_audit_writer.py`, `tests/deploy/test_start_agent_preflight.py`, `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/90_deployment/deployment_01_deployment.md`
+- **Evidence revision**: e2c779098ccc60a4b7415cb4eb31716e071948c7
+- **Related target files**: `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py`, `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py`, `scripts/mcp_servers/server.py`, `tests/audit_store/test_ipc_protocol.py`, `tests/audit_store/test_writer_config.py`, `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_socket_writer.py`, `tests/integration/test_audit_writer_roundtrip.py`, `deploy/setup_services.sh`, `deploy/start_agent.sh`, `deploy/deploy.sh`, `tests/deploy/test_setup_services_audit_writer.py`, `tests/deploy/test_start_agent_preflight.py`, `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/90_deployment/deployment_01_deployment.md`, `tests/deploy/test_setup_services_eventbus.py`, `docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `scripts/audit_store/client.py`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -309,3 +358,11 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-008 | Required Changes: Documentation; Documentation Impact; `SHARED-009` entry (Step 3) | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 5 | AC-8 | `uv run python tools/check_docs_consistency.py`; `uv run python tools/check_docs_structure.py docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Confirmed by repository evidence |
 | REQ-008 | Required Changes: Documentation; Documentation Impact; `SHARED-009` entry (Step 3) | `docs/90_deployment/deployment_01_deployment.md` | 5 | AC-8 | `uv run python tools/check_docs_consistency.py`; `uv run python tools/check_docs_structure.py docs/90_deployment/deployment_01_deployment.md` | Confirmed by repository evidence |
 | REQ-009 | Constraints; Out of Scope; Acceptance Criteria (contract unchanged, layer contract) | N/A: verification across all target files | 6 | AC-9 | `git diff -- scripts/audit_store/events.py scripts/audit_store/ddl.py`; `uv run lint-imports`; `uv run python tools/run_validation_gates.py`; full suite and `diff-cover` | Explicit in issue |
+| REQ-007 | Amendment 2026-12-07: setup_services.sh will start and gate on the Writer before the Event Bus; this sandbox test runs the shipped script and must not start a Writer | tests/deploy/test_setup_services_eventbus.py | Phase 4 | AC-7 | itself | Confirmed by repository evidence |
+| REQ-008 | Amendment 2026-12-07: Removing the SHARED-009 entry leaves this reference dangling and the sentence stale once the Writer exists | docs/23_agent/agent_10_02_operations-and-observability-audit-and-otel.md | Phase 5 | AC-8 | tools/check_docs_consistency.py | Confirmed by repository evidence |
+| REQ-008 | Amendment 2026-12-07: Removing the SHARED-009 entry leaves this reference dangling | docs/22_mcp/mcp_06_05_reading-audit-logs.md | Phase 5 | AC-8 | tools/check_docs_consistency.py | Confirmed by repository evidence |
+| REQ-008 | Amendment 2026-12-07: Removing the SHARED-009 entry leaves this reference dangling and the row stale | docs/22_mcp/mcp_02_03_audit-logging-and-errors.md | Phase 5 | AC-8 | tools/check_docs_consistency.py | Confirmed by repository evidence |
+| REQ-008 | Amendment 2026-12-07: ADR-008 lists SHARED-009 as a Known Issue that is resolved by this Plan | docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md | Phase 5 | AC-8 | tools/check_docs_consistency.py | Confirmed by repository evidence |
+| REQ-008 | Amendment 2026-12-07: The docstring cites a Known Issue this Plan removes; the file was a Reference Files row and becomes a target row (docstring only) | scripts/audit_store/client.py | Phase 3 | AC-8 | tests/audit_store/test_client.py | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261207-102141 -->
