@@ -145,10 +145,12 @@ class WriteProtectionPipeline:
     Stage 5b (HEAD-identity re-check, immediately before the mutating Git
     call) → Stage 6 (execution) → Stage 7 (postcondition verification).
 
-    Stages 1-3 (repo path validation, write guard, authorization) are
-    handled before pipeline construction; stages 8-9 (audit, structured
-    result) are handled after pipeline completion. Concurrent writes to the
-    same canonical repo path are serialized around the full pipeline body.
+    Stages 1 and 2 (repo path validation, write guard) are handled before
+    pipeline construction. Stage 3 (authorization) runs as the first step
+    inside run(), after the Stage 4 snapshot, because authorization
+    evaluates the snapshot. Stages 8-9 (audit, structured result) are
+    handled after pipeline completion. Concurrent writes to the same
+    canonical repo path are serialized around the full pipeline body.
     """
 
     def __init__(self, state: RepositoryState) -> None:

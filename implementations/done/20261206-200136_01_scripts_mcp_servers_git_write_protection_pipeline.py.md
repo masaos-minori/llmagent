@@ -95,9 +95,9 @@ The consistency checker's `filerefs` and `funcrefs` checks must still pass after
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-095944 | 20261207-100007 | Files: scripts/mcp_servers/git/write_protection_pipeline.py; stale check clean; freshness re-verified docs/22_mcp/mcp_04_05_git.md:98-100 agrees |
 | 2 | Add or update tests per Validation plan | N/A | — | — | No test change: the plan's REQ-003 is a docstring-only change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-100007 | 20261207-101229 | gates pass (ruff/mypy/lint-imports/bandit/docstrings/module-size/docs-consistency mcp); ast-grep Not available (not installed); vulture: pre-existing findings, none in target file; targeted tests pass (testmon 5014 passed; -k TestCompletePipelineCoverage 3 passed; tests/mcp_servers/git 487 passed); full suite: 1 failed = pre-existing baselined failure tests/docs/test_command_docs_sync.py::test_memory_commands_in_registry (Plan Validation plan, not caused by this change), 17659 passed; diff-cover N/A: no coverage-measurable changed lines (docstring only) |
 | 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | No docs change (Plan Documentation Impact); the executed order is already stated in ADR-012 line 63 and `docs/22_mcp/mcp_04_05_git.md:98-100` |
 
 ### Blocker Log
