@@ -20,6 +20,12 @@ Medium
   - `Confirmed`: no audit store is deployed anywhere, so the canonical shape can change now with a version bump and no migration (the repository has no migration runner and a shape deviation is refused, never upgraded).
   - `Confirmed`: `registry/manifests/db_schema_versions.yaml` is generated from `scripts/audit_store/ddl.py`, so it is regenerated, not edited; `tests/audit_store/test_ddl.py` and `tests/audit_store/test_identity.py` pin version 1.
 - Owner decisions of 2026-12-07: `retention_days` 365 and `batch_rows` 1000.
+- Re-verification 2026-12-07 at HEAD `9b1245a9c40d62ed2de2660eeca8e93c36d0f57f` (adversarial, `plan-to-implementation-procedure` Step 3a). Every cited file is unchanged since the evidence revision except `rules/skill-runtime.md`, which gained a `Report language` subsection; no claim here depends on that section, so all the claims below hold. `check_plan_citations.py` reports no drifted citation. Findings that required a correction:
+  - `Corrected`: `scripts/audit_store/writer_main.py` and `tests/audit_store/test_writer_main.py` are listed as `Create` in `Affected areas`, but both exist in the repository and were present at the evidence revision. They are Modify targets with one commit in the last 30 days each (`tools/fill_affected_areas.py` reports Modify for both); the row's work is to add code to an existing module, not to create it.
+  - `Corrected`: the Step 8b overlap assumption is superseded. `tools/check_plan_target_overlaps.py` now reports `config/audit_writer.toml` targeted by this Plan and by `plans/20261207-112511_auditops002_audit-capacity-health.md` at once. The designs do not contradict: this Plan adds `retention_days`, `batch_rows`, `startup_verify_events` and `maintenance_allowed_uids`; the capacity Plan adds threshold and sampling-interval keys, and both land in the same `_KEYS` allow-list with no key-name collision. The capacity Plan lands after this one, as its Dependency section states.
+  - `Corrected`: `docs/41_db/db_10_audit_store.md` does not describe only the runtime path. Its `Append-only guarantees` section already reserves the maintenance boundary in the abstract ("Retention, backup, restore, and integrity verification sit behind separate authenticated maintenance connections ... must not share the runtime connection", line 208); the row's work is to record the concrete mechanism (the anchor, verification, the second socket), not to introduce the concept. Its `Lifecycle` section statement holds.
+  - `Confirmed`: no purge, verify, hold or release code exists in `scripts/audit_store/`; the maintenance modules named in this Plan are absent. `EVENT_TYPES` has 12 members and no retention member; `validate_event` is at line 257 and its unknown-type check at line 262. `AUDIT_USER_VERSION` is 1 (line 22) and no `audit_retention_anchors` table exists. `REQUEST_KINDS` is the three-kind set at `scripts/audit_store/ipc_protocol.py:34`, pinned by `tests/audit_store/test_ipc_protocol.py:142`. `WriterConfig` has five keys (line 30) and the file is 4170 B; `config/audit_writer.toml` holds those five keys. No `audit.sqlite` exists on this host, so nothing is deployed.
+  - `Corrected`: `tests/audit_store/test_writer_config.py` is a primary row (row 20), so it cannot be a companion, yet rows 15 and 16 both named it in `Related Tests`, which `tools/check_workitem_traceability.py` reports as `companion-multi-row`. Both cells now read `N/A` with the reason, and the procedure documents for rows 15 and 16 carry no `### Companion test files` section; the assertions for the shipped values are the procedure document of row 20. The frozen table's row order is unchanged.
 
 ## Problem
 - `audit.sqlite` grows without bound, no process can purge it safely, and missing or modified events cannot be detected, although it is the system of record.
@@ -68,8 +74,8 @@ table — no other file may be treated as a modification target.
 | `tests/audit_store/test_maintenance_store.py` | Create tests for the maintenance authorizer allow-list and the unchanged runtime authorizer | Verifies REQ-001 | REQ-001; AC-1 | `tests/audit_store/test_store.py` already asserts the runtime denials (checked in Step 3) | itself | Verified |
 | `tests/audit_store/test_retention.py` | Create tests for bounded batches, prefix-only deletion, holds, incomplete intents, anchors and counts, and the purge event | Verifies REQ-003 | REQ-003; AC-3 | the store test helpers build valid events in `tests/audit_store/test_store.py` (checked in Step 3) | itself | Verified |
 | `tests/audit_store/test_integrity.py` | Create tests for gaps, mismatches, anchored verification and the bounded variant | Verifies REQ-004 | REQ-004; AC-4 | `recompute_from_stored_row` is the verification primitive (checked in Step 3) | itself | Verified |
-| `scripts/audit_store/writer_config.py` | Add `retention_days`, `batch_rows`, `startup_verify_events` and `maintenance_allowed_uids` to `WriterConfig` and the loader | Approved values for retention and the maintenance allow-list live in the Writer configuration | REQ-007; AC-7 | `WriterConfig` and `_KEYS` hold five keys and unknown keys are refused; the file is 4170 B (checked in Step 3) | `tests/audit_store/test_writer_config.py` | Verified |
-| `config/audit_writer.toml` | Add the new keys with the approved values (`retention_days` 365, `batch_rows` 1000) and the startup verification depth | Owner decision of 2026-12-07 | REQ-007; AC-7 | the file has five keys and a header comment block; `tools/check_config_comment_length.py` allows blocks of at most 5 comment lines (checked in Step 3) | `tests/audit_store/test_writer_config.py` | Verified |
+| `scripts/audit_store/writer_config.py` | Add `retention_days`, `batch_rows`, `startup_verify_events` and `maintenance_allowed_uids` to `WriterConfig` and the loader | Approved values for retention and the maintenance allow-list live in the Writer configuration | REQ-007; AC-7 | `WriterConfig` and `_KEYS` hold five keys and unknown keys are refused; the file is 4170 B (checked in Step 3) | N/A: the test is its own row (row 20), so no row owns it as a companion | Verified |
+| `config/audit_writer.toml` | Add the new keys with the approved values (`retention_days` 365, `batch_rows` 1000) and the startup verification depth | Owner decision of 2026-12-07 | REQ-007; AC-7 | the file has five keys and a header comment block; `tools/check_config_comment_length.py` allows blocks of at most 5 comment lines (checked in Step 3) | N/A: the test is its own row (row 20), so no row owns it as a companion | Verified |
 | `scripts/audit_store/writer_server.py` | Add the second listener on the maintenance socket with its own allow-list, route maintenance jobs through the same store worker thread, open the maintenance connection in that worker, and run the bounded verification before serving | One worker owns both connections so purge and appends never run concurrently and the connection thread rule holds | REQ-001, REQ-002, REQ-004; AC-1, AC-2, AC-4 | `AuditWriterServer._run_worker` creates the only store connection and `_dispatch` serves `hello`, `status`, `append`; the file is 10246 B, so the added code needs a split if it nears the 32768 B gate (checked in Step 3) | `tests/audit_store/test_writer_server.py` | Verified |
 | `scripts/audit_store/writer_main.py` | Create the maintenance socket directory entry and stale-socket handling for the second socket, a `--maintenance-socket` option, and the exit code for a failed startup verification | The entry point owns socket lifecycle and refusal reporting | REQ-002, REQ-004; AC-2, AC-4 | `prepare_socket_dir`, `remove_stale_socket` and `main` handle one socket; exit codes 0 to 3 are documented in the module docstring (checked in Step 3) | `tests/audit_store/test_writer_main.py` | Verified |
 | `scripts/audit_store/maintenance_cli.py` | Create the operator commands (`purge`, `verify`, `hold`, `release`) that connect to the maintenance socket; no raw SQL | Operators need a controlled way to run maintenance | REQ-008; AC-8 | no maintenance client exists; the runtime client `scripts/audit_store/socket_writer.py` is the pattern for a blocking socket client (checked in Step 3) | `tests/audit_store/test_maintenance_cli.py` | Verified |
@@ -139,7 +145,7 @@ glob patterns, components, file groups, or vague phrases.
 - Retention is run by an operator command only; scheduling is left out.
 - An `allowed` intent row that carries neither an `idempotency_key_hash` nor an `operation_id` cannot be joined; it is treated as protected (never purged), the conservative reading. Falsifiable by finding such rows in a deployed store.
 - The Plan changes the persisted shape and the event vocabulary on the strength of the Issue's own requirements (a purge event; an anchor); no store is deployed so no migration is written. `rules/persisted-schema-change.md` items on migration steps are historical context here (see Design).
-- Overlap judgment (Step 8b): the post-freeze overlap tool reports no file shared with another Frozen Plan. The capacity and health Issue (id `auditops002`) is not yet planned; when it is, it re-reads the shared Writer files this Plan changes.
+- Overlap judgment (Step 8b): superseded by the re-verification in Background. `tools/check_plan_target_overlaps.py` now reports `config/audit_writer.toml` targeted by this Plan and by `plans/20261207-112511_auditops002_audit-capacity-health.md`, which is now a Frozen Plan and lands after this one. Its keys (thresholds and the sampling interval) do not collide with this Plan's four keys; both write into the same `_KEYS` allow-list. No other file is shared with another Frozen Plan.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -172,7 +178,7 @@ separate scope-of-record.
 | `scripts/audit_store/writer_config.py` | Modify | Medium (Writer settings) | 1 | High (100% single author) | not applicable (rsynced) |
 | `config/audit_writer.toml` | Modify | Medium (read by the Writer at start) | 1 | High (100% single author) | existing cp line at deploy/deploy.sh:168; no change needed |
 | `scripts/audit_store/writer_server.py` | Modify | High (the single write owner of the audit store; both sockets) | 1 | High (100% single author) | not applicable (rsynced) |
-| `scripts/audit_store/writer_main.py` | Create | Medium (process entry point) | N/A (new) | N/A (new) | not applicable (rsynced) |
+| `scripts/audit_store/writer_main.py` | Modify | Medium (process entry point) | 1 | High (100% single author) | not applicable (rsynced) |
 | `scripts/audit_store/maintenance_cli.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/audit_store/test_writer_config.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
 | `tests/audit_store/test_writer_server.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
@@ -242,21 +248,37 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Persisted shape and vocabulary in `scripts/audit_store/ddl.py`, `scripts/audit_store/events.py` and `registry/manifests/db_schema_versions.yaml` | Pending | — | — | |
-| 2 | Phase 2: Maintenance building blocks in `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py`, `scripts/audit_store/retention.py` and `scripts/audit_store/integrity.py` | Pending | — | — | |
-| 3 | Phase 3: Writer integration and operator commands in `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py` and `scripts/audit_store/maintenance_cli.py` | Pending | — | — | |
-| 4 | Phase 4: Documentation in `docs/41_db/db_10_audit_store.md` and `docs/41_db/db_08_active_databases.md` | Pending | — | — | |
+| 1 | Phase 1: Persisted shape and vocabulary in `scripts/audit_store/ddl.py`, `scripts/audit_store/events.py` and `registry/manifests/db_schema_versions.yaml` | In Progress | — | — |  |
+| 2 | Phase 2: Maintenance building blocks in `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py`, `scripts/audit_store/retention.py` and `scripts/audit_store/integrity.py` | In Progress | — | — |  |
+| 3 | Phase 3: Writer integration and operator commands in `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py` and `scripts/audit_store/maintenance_cli.py` | In Progress | — | — |  |
+| 4 | Phase 4: Documentation in `docs/41_db/db_10_audit_store.md` and `docs/41_db/db_08_active_databases.md` | In Progress | — | — |  |
 | 5 | Phase 5: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| Phase 1 (row 1) | `tools/check_db_separation.py` `TABLE_OWNERSHIP["audit"]` lists five audit tables; the new anchor table is not listed, so the gate reports `[table-ownership]` after row 1 lands. The Design section's Predictable fallout check records `tool inventory: not affected: no tools/*.py change`, which is wrong for this change. The file is not a target row of this Frozen Plan, so no procedure was generated for it. Countermeasure: add `tools/check_db_separation.py` and its test as target rows by reopening the Plan, or record the entry as an owner-approved exception in the tool's inventory before row 1 is implemented. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261207-151253_1_scripts_audit_store_ddl.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-151253_2_scripts_audit_store_events.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-151253_3_registry_manifests_db_schema_versions.yaml.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-151253_6_tests_audit_store_test_identity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261207-151253_7_scripts_audit_store_maintenance_protocol.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-151253_8_scripts_audit_store_maintenance_store.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-151253_9_scripts_audit_store_retention.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-151253_10_scripts_audit_store_integrity.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261207-151253_15_scripts_audit_store_writer_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_16_config_audit_writer.toml.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_17_scripts_audit_store_writer_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_18_scripts_audit_store_writer_main.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_19_scripts_audit_store_maintenance_cli.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_20_tests_audit_store_test_writer_config.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_24_tests_integration_test_audit_maintenance_roundtrip.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-151253_25_docs_41_db_db_10_audit_store.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-151253_26_docs_41_db_db_08_active_databases.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -265,7 +287,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-112218
-- **Evidence revision**: b6761166f74078fdbc9bed575d0f4847e8e57b3f
+- **Evidence revision**: 516fb4f1d0980d9a6a0feaf14861ec6c7b0fcfca
 - **Related target files**: `scripts/audit_store/ddl.py`, `scripts/audit_store/events.py`, `registry/manifests/db_schema_versions.yaml`, `tests/audit_store/test_ddl.py`, `tests/audit_store/test_events.py`, `tests/audit_store/test_identity.py`, `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py`, `scripts/audit_store/retention.py`, `scripts/audit_store/integrity.py`, `tests/audit_store/test_maintenance_protocol.py`, `tests/audit_store/test_maintenance_store.py`, `tests/audit_store/test_retention.py`, `tests/audit_store/test_integrity.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py`, `scripts/audit_store/maintenance_cli.py`, `tests/audit_store/test_writer_config.py`, `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_writer_main.py`, `tests/audit_store/test_maintenance_cli.py`, `tests/integration/test_audit_maintenance_roundtrip.py`, `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`
   `Implementation Target Files` above, once `Frozen`
 
@@ -310,3 +332,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-009 | Constraints; Documentation Impact; Acceptance Criteria | `docs/41_db/db_10_audit_store.md` | 4 | AC-9 | `uv run python tools/check_docs_consistency.py --domain db` | Explicit in issue |
 | REQ-009 | Constraints; Documentation Impact; Acceptance Criteria | `docs/41_db/db_08_active_databases.md` | 4 | AC-9 | `uv run python tools/check_docs_consistency.py --domain db` | Explicit in issue |
 | REQ-009 | Constraints; Acceptance Criteria (layer contract, gates) | N/A: verification across all target files | 5 | AC-9 | `uv run lint-imports`; `uv run python tools/run_validation_gates.py`; full suite and `diff-cover` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261207-151253 -->
