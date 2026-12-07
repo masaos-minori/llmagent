@@ -84,8 +84,8 @@ N/A: revert the commit (single file, single line).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-091728 | 20261207-091739 | citation replaced by section name; one file |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261207-091739 | 20261207-091739 | N/A tests (docs-only); consistency 0 warnings, structure, quality, content_policy, needs_confirmation, gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

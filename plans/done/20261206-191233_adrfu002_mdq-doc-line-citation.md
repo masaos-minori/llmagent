@@ -238,8 +238,8 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Citation replacement | In Progress | — | — | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` |
-| 2 | Phase 2: Verification | Pending | — | — | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md`; deploy is the user's decision |
+| 1 | Phase 1: Citation replacement | Completed | — | 20261207-091739 | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md` |
+| 2 | Phase 2: Verification | Completed | — | 20261207-091739 | `docs/22_mcp/mcp_05_05_mdq-enforcement-and-lockdown.md`; deploy is the user's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -249,7 +249,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261206-200822_01_docs_22_mcp_mcp_05_05_mdq-enforcement-and-lockdown.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261206-200822_01_docs_22_mcp_mcp_05_05_mdq-enforcement-and-lockdown.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
