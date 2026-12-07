@@ -1,0 +1,289 @@
+## Goal
+- Add capacity monitoring to the Audit Writer and map it to a closed `healthy`, `degraded`, `critical` state that stops new side-effecting operations when the store is capacity-critical, leaves completion records and read-only calls alone, and reaches the health body through the existing availability field.
+
+## Priority
+Medium
+
+## Scope
+- **In-Scope**: The capacity model and sampler, the threshold configuration, the Writer's `status` readings and its refusal of intent appends at critical, the client and dispatch gate mapping, the health mapping, and their tests and documents.
+- **Out-of-Scope**: Retention, the maintenance socket and integrity verification (the retention Plan); backup, restore, query and export; capacity monitoring for the other stores; any change to the capability-state vocabulary or the audit event contract; deploying.
+- **Dependencies**: Shares files with the retention and integrity Plan (id `auditops001`): `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_config.py`, `scripts/audit_store/writer_main.py`, `config/audit_writer.toml` and their tests; this Plan lands after it and re-reads those files. The Writer itself is done and in the repository.
+  - **Depends on**: plans/20261207-112218_auditops001_audit-retention-integrity.md | phase 3 | both Plans edit the Writer server, its configuration and entry point; this one lands after the retention Plan's Writer integration phase
+
+## Background
+- Re-verification at HEAD `b6761166f` (adversarial, against the Issue's claims):
+  - `Confirmed`: no capacity monitor exists for the SQLite stores; `disk_usage` and capacity appear only in `scripts/agent/commands/cmd_session.py`, the MCP dedup code and `scripts/eventbus/health_route.py`.
+  - `Confirmed`: the Writer's `status` request returns the store state and queue depth only; the client reads `store_open` and caches it for one second; `dispatch.audit_client_available` gates side-effecting MCP calls and `health_response.audit_availability_state` maps availability to `ok` or `unavailable`.
+  - `Corrected`: the Issue lists the shared health contract files as possible targets and asks whether a new reason code is needed. It is not: `ok`, `degraded` and `unavailable` exist, and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` already defines `degraded` as a state that leaves the path serviceable, so capacity maps into the existing vocabulary and `scripts/shared/mcp_health_contract.py` and `scripts/agent/shared/health_models.py` are not targets.
+  - `Corrected (design finding)`: "critical stops new side-effecting operations" cannot be implemented by making the whole append path unavailable, because `AuditClient.append` refuses when the Writer reports unavailable and the completion record of an operation already started would then be lost (`applied_audit_failed`). The client therefore needs two notions: can append, and accepts new side-effecting operations.
+  - `Corrected`: an intent record cannot be told apart by a `phase` key (the Agent's intent record has none); the common discriminator is a `tool_exec` or `mcp_tool_exec` row with `outcome` `allowed` (owner convention of 2026-12-05), which the Writer applies when it refuses an intent append at critical.
+- Owner decisions of 2026-12-07 (degraded and critical): free space 20% and 5%, store size 1 GiB and 4 GiB, WAL size 64 MiB and 256 MiB.
+
+## Problem
+- Unbounded growth, a runaway WAL, disk exhaustion and a saturated queue are not observable, and a capacity-critical store would be reported healthy until a write fails.
+
+## Reason for Change
+- `audit.sqlite` is the system of record; a capacity-critical state must stop new side-effecting operations before records are lost, and operators need the readings.
+
+## Implementation Intent
+- A sampler inside the Writer produces readings; a pure classification maps them to the state; the Writer refuses intent appends at critical with a typed code and reports the state in `status`.
+- The client keeps `append` usable (completion records) and adds `accepts_new_operations`, which the MCP dispatch gate and the health mapping use; read-only operations are never refused (ADR-018 Decision 7).
+- No new health format and no new vocabulary: capacity maps into `ok`, `degraded`, `unavailable`.
+
+## Requirements
+- `REQ-001`: A sampler task inside the Writer MUST record, every sampling interval, the store size, the WAL size, the free and total space of the data directory's filesystem, the queue depth, the last commit time, write latency percentiles and the timeout and busy counts; no new process is added.
+- `REQ-002`: Readings MUST map to `healthy`, `degraded` or `critical` through configured thresholds, the worst reading deciding the state, with the approved initial values: free space 20% and 5%, store size 1 GiB and 4 GiB, WAL size 64 MiB and 256 MiB; latency and timeout counts are reported and decide no state.
+- `REQ-003`: While the state is `critical` the Writer MUST refuse an intent append (a `tool_exec` or `mcp_tool_exec` row with `outcome` `allowed`) with the typed code `capacity_critical` and MUST keep accepting every other append; a full queue keeps answering `queue_full`; a critical state is never reported healthy.
+- `REQ-004`: The client MUST separate "can append" from "accepts new side-effecting operations": the second is false when the Writer is unreachable or critical, the dispatch gate and the health body MUST use it, `append` MUST keep working at critical so completion records are written, and read-only calls MUST NOT be refused.
+- `REQ-005`: The readings MUST be visible in the Writer's `status` reply and through a `--status` option, and the state MUST reach the health body through the existing `audit_availability` field using only the existing vocabulary (`ok`, `degraded`, `unavailable`).
+- `REQ-006`: The audit event contract, `ERROR_CODES` and the capability-state vocabulary MUST be unchanged; only the private IPC reply set gains `capacity_critical`.
+- `REQ-007`: The documents MUST describe the capacity behavior in current-behavior wording.
+- `REQ-008`: The layer contract MUST hold, the validation gates MUST pass, and the Plan MUST NOT deploy.
+
+## Implementation Target Files
+**Freeze status**: Frozen (2026-12-07, `issue-to-plan` Step 8; all rows `Verified`).
+
+This table is the canonical, frozen source of implementation scope for this Plan. Once
+`Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
+`plan-to-implementation-procedure` document MUST reference file paths only from this
+table — no other file may be treated as a modification target.
+
+| File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
+|---|---|---|---|---|---|---|
+| `scripts/audit_store/capacity.py` | Create the capacity model: thresholds, a reading, the classification into `healthy`, `degraded` and `critical` with reasons, file and filesystem sampling, and a bounded latency and counter window | No capacity monitor exists for any SQLite store | REQ-001, REQ-002; AC-1, AC-2 | `disk_usage` and capacity appear only in `scripts/agent/commands/cmd_session.py`, the MCP dedup code and `scripts/eventbus/health_route.py`; none reads a store's size, WAL size or free disk (checked in Step 3) | `tests/audit_store/test_capacity.py` | Verified |
+| `scripts/audit_store/ipc_protocol.py` | Add the typed reply code `capacity_critical` to the closed reply set | A refusal for a critical store needs its own typed code | REQ-003, REQ-006; AC-3 | `REPLY_ERRORS` holds six codes and is pinned by `tests/audit_store/test_ipc_protocol.py::test_reply_set_is_exactly_the_typed_codes` (checked in Step 3) | `tests/audit_store/test_ipc_protocol.py` | Verified |
+| `scripts/audit_store/writer_config.py` | Add the capacity thresholds and the sampling interval to `WriterConfig` and the loader | Approved values live in the Writer configuration | REQ-002; AC-2 | `WriterConfig` and `_KEYS` define the keys and unknown keys are refused (checked in Step 3) | `tests/audit_store/test_writer_config.py` | Verified |
+| `config/audit_writer.toml` | Add the threshold and interval keys with the approved values | Owner decisions of 2026-12-07 | REQ-002; AC-2 | the file holds the Writer keys; `tools/check_config_comment_length.py` allows blocks of at most 5 comment lines (checked in Step 3) | `tests/audit_store/test_writer_config.py` | Verified |
+| `scripts/audit_store/writer_server.py` | Run the sampler task, record write latency and counters in the worker, expose the state and readings in `status`, and refuse an intent append with `capacity_critical` while the state is critical | The Writer is where the store, the queue and the commit times are known | REQ-001, REQ-003, REQ-005; AC-1, AC-3, AC-5 | `AuditWriterServer.status_snapshot` returns `store_open`, `queue_depth` and `protocol_version` only; `_append` refuses only on a full queue; the worker commits in `_run_worker` (checked in Step 3) | `tests/audit_store/test_writer_server.py` | Verified |
+| `scripts/audit_store/writer_main.py` | Add a `--status` option that prints the Writer's status readings as JSON | Operators read the readings without a new health format | REQ-005; AC-5 | `--check` returns only an exit code; the entry point already probes `status` through `_probe` (checked in Step 3) | `tests/audit_store/test_writer_main.py` | Verified |
+| `tests/audit_store/test_capacity.py` | Create tests for classification at every boundary, file and filesystem sampling, and the latency window | Verifies REQ-001 and REQ-002 | REQ-001, REQ-002; AC-1, AC-2 | `tests/audit_store/test_writer_config.py` is the model for a configuration-driven module (checked in Step 3) | itself | Verified |
+| `tests/audit_store/test_ipc_protocol.py` | Update the pinned reply set to include `capacity_critical` | The test pins the closed set | REQ-006; AC-3 | the pinned set at `test_reply_set_is_exactly_the_typed_codes` lists six codes (checked in Step 3) | itself | Verified |
+| `tests/audit_store/test_writer_config.py` | Cover the new keys, defaults and refusals | The loader gains keys | REQ-002; AC-2 | the module covers the existing keys (checked in Step 3) | itself | Verified |
+| `tests/audit_store/test_writer_server.py` | Cover the sampler state in `status`, the refusal of intent appends at critical while completion appends continue, and the full-queue case | Verifies REQ-001 and REQ-003 | REQ-001, REQ-003; AC-1, AC-3 | the module drives the server over a real socket with injected collaborators (checked in Step 3) | itself | Verified |
+| `tests/audit_store/test_writer_main.py` | Cover the `--status` option | Keeps the diff-coverage gate for the entry point | REQ-005; AC-5 | the module calls the entry-point functions in process (checked in Step 3) | itself | Verified |
+| `scripts/audit_store/socket_writer.py` | Cache the capacity state from the `status` reply, expose it, and add `accepts_new_operations` (the Writer is available and the state is not critical) | The client must know the state to stop new side effects without refusing completion records | REQ-004; AC-4 | `is_available` caches the `status` answer for one second and reads only `store_open` (checked in Step 3) | `tests/audit_store/test_socket_writer.py` | Verified |
+| `scripts/audit_store/client.py` | Add `accepts_new_operations` and `capacity_state` to `AuditClient`; `append` keeps the plain availability check | A completion record of an operation already started must still be appended at critical | REQ-004; AC-4 | `AuditClient.append` refuses when `is_available` is false (line 136) and `is_available` reads the Writer protocol method (line 127); `AuditWriter` has three methods (checked in Step 3) | `tests/audit_store/test_client.py` | Verified |
+| `scripts/mcp_servers/dispatch.py` | Make `audit_client_available`, the gate for side-effecting calls, use `accepts_new_operations` | Critical must stop new side-effecting operations and leave read-only calls alone | REQ-004; AC-4 | `audit_client_available` at line 120 returns `client.is_available()` and the gate at line 505 refuses a side-effecting call when it is false; the file is 24113 B (checked in Step 3) | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
+| `scripts/mcp_servers/health_response.py` | Map the client's capacity state into the closed vocabulary: `healthy` to `ok`, `degraded` to `degraded`, `critical` and unreachable to `unavailable` | The health body must not report a critical store as healthy | REQ-004, REQ-005; AC-4, AC-5 | `audit_availability_state` returns `ok` or `unavailable` from `audit_client_available`; the vocabulary `ok`, `degraded`, `unavailable` is in `scripts/shared/mcp_health_contract.py` lines 49-51 (checked in Step 3) | `tests/mcp_servers/test_health_response.py` | Verified |
+| `tests/audit_store/test_socket_writer.py` | Cover the cached capacity state and `accepts_new_operations` | Verifies the client mapping | REQ-004; AC-4 | the module uses a threaded stand-in server and covers the availability cache (checked in Step 3) | itself | Verified |
+| `tests/audit_store/test_client.py` | Cover `accepts_new_operations` and `capacity_state`, and that `append` still works at critical | Verifies the client mapping | REQ-004; AC-4 | the module covers the client over stand-in writers (checked in Step 3) | itself | Verified |
+| `tests/mcp_servers/test_mcp_dispatch.py` | Cover the gate: a side-effecting call is refused when the state is critical and a read-only call is not | Verifies the gate | REQ-004; AC-4 | the module binds a fixture client and drives `dispatch_tool` directly (line 35 to 47) (checked in Step 3) | itself | Verified |
+| `tests/mcp_servers/test_health_response.py` | Cover the three-way mapping | Verifies the health body | REQ-004, REQ-005; AC-4, AC-5 | `TestAuditAvailability` at line 304 covers the two-state mapping (checked in Step 3) | itself | Verified |
+| `tests/integration/test_audit_capacity_roundtrip.py` | Create the real-process test: a Writer with an induced critical threshold refuses an intent append and accepts a completion append, reports the state in `status`, and the client gate closes | End-to-end evidence for the fail-closed mapping | REQ-003, REQ-004; AC-3, AC-4 | `tests/integration/test_audit_writer_roundtrip.py` starts a real Writer subprocess (checked in Step 3) | itself | Verified |
+| `docs/41_db/db_10_audit_store.md` | Describe the capacity readings, thresholds, states and the fail-closed rule | The store architecture owner | REQ-007; AC-6 | the document has no capacity section (checked in Step 3) | `tools/check_docs_consistency.py` (run with `--domain db`) | Verified |
+| `docs/41_db/db_08_active_databases.md` | Add capacity and readiness to the audit store entry | The inventory owner | REQ-007; AC-6 | the audit entry names no capacity policy (checked in Step 3) | `tools/check_docs_consistency.py` (run with `--domain db`) | Verified |
+| `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | State that a degraded store maps to `degraded` and a critical one to `unavailable` in `audit_availability` | The health reasons document owns the audit availability mapping | REQ-007; AC-6 | lines 236-246 define `ok`, `unavailable` and `degraded` for the append path (checked in Step 3) | `tools/check_docs_consistency.py` (run with `--domain mcp`) | Verified |
+
+Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
+Freeze) for the full validation procedure):
+- One row per file. A directory, glob pattern (`*`, `**`), component/module name, file
+  group, or a vague phrase (e.g. "related files", "as necessary", "etc.") MUST NOT
+  appear as a row — list each file individually by its exact repository-relative path.
+- Record a test, configuration, schema, migration, deployment, or documentation file as
+  its own row when it requires modification — do not fold it into the row for the
+  source file it accompanies.
+- `Validation Status` is `Verified` or `Needs confirmation` per row; every row must be
+  `Verified` before this section may be marked `Frozen`.
+- Write every `File Path` cell, every `tests/...py` path in `Related Tests`, and every path in
+  `Implementation steps` in backticks: `tools/close_procedures_batch.py` and the companion check read
+  only backticked paths. `uv run python tools/backtick_plan_related_tests.py plans/{filename}.md`
+  normalizes a Plan, and `tools/check_workitem_structure.py` reports a plain path
+  (`plain-path-citation`).
+- Order rows by implementation sequence: row N is the Nth implementation unit, and
+  `plan-to-implementation-procedure` derives each procedure's `seq` from this 1-indexed
+  position, so the rows of a `Frozen` table MUST NOT be reordered. Canonical
+  implementation order lives in this table.
+
+## Reference Files
+Files that must be read to implement the targets above, but MUST NOT be modified. Same
+one-file-per-row discipline as `Implementation Target Files` above — no directories,
+glob patterns, components, file groups, or vague phrases.
+
+| File Path | Why It Must Be Read | Related Target File or Requirement |
+|---|---|---|
+| `scripts/audit_store/store.py` | Store and commit path whose size and timing are sampled; MUST NOT change | REQ-001 |
+| `scripts/shared/mcp_health_contract.py` | Closed capability-state vocabulary the mapping uses; MUST NOT change | REQ-004, REQ-006 |
+| `scripts/agent/shared/health_models.py` | Reader of the audit availability field on the Agent side; MUST NOT change | REQ-004 |
+| `scripts/eventbus/health_route.py` | Existing capacity vocabulary for another store, read for naming consistency | REQ-002 |
+| `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md` | Decision 7: audit-required operations are side-effecting; read-only is never denied | REQ-003, REQ-004 |
+
+## Acceptance Criteria
+- AC-1 (REQ-001): Each reading is sampled and exposed in `status`; the sampler is a task of the Writer process.
+- AC-2 (REQ-002): A test per threshold shows the state changes exactly at the boundary for each of the three measures, the worst measure wins, and the shipped file loads with the approved values.
+- AC-3 (REQ-003): At critical an intent append gets `capacity_critical` and a completion append succeeds; at queue-full the reply is `queue_full`.
+- AC-4 (REQ-004): At critical `accepts_new_operations` is false, a side-effecting call is refused at the dispatch gate, a read-only call is not, `append` of a completion record still works, and the health body reports `unavailable`; at degraded it reports `degraded`.
+- AC-5 (REQ-005): `status` and `--status` show the readings and state with no secret or path, and the health body carries only the existing vocabulary.
+- AC-6 (REQ-007): The documents describe capacity and readiness and the docs checkers pass.
+- AC-7 (REQ-008): `lint-imports`, the full suite, `diff-cover` at 90% and `uv run python tools/run_validation_gates.py` pass.
+
+## Tests
+- REQ-001, REQ-002: `tests/audit_store/test_capacity.py`, `tests/audit_store/test_writer_config.py`. REQ-003: `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_ipc_protocol.py`. REQ-004: `tests/audit_store/test_socket_writer.py`, `tests/audit_store/test_client.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/mcp_servers/test_health_response.py`. REQ-005: `tests/audit_store/test_writer_main.py`. End to end: `tests/integration/test_audit_capacity_roundtrip.py`. REQ-007, REQ-008: documentation checkers, `lint-imports` and the gates.
+
+## Documentation Impact
+- Yes: `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` (REQ-007), each in its `docs/00_index.md` row; state intent, the meaning of the thresholds, failure behavior and operational notes.
+
+## Assumptions
+- Sampling interval 10 seconds (the Issue's recommended value), a configuration key; write-latency and timeout counts are reported and decide no state until measured (the Issue's recommendation). Falsifiable by an owner naming other values.
+- Percentages for free space are of the data directory's filesystem; sizes are bytes of the store file and its `-wal` file.
+- `critical` refuses only intent appends; every other append keeps working until the disk is truly full, because a completion record must not be dropped for an operation that already ran.
+- A reading that cannot be taken (for example the file is missing) counts as `critical`, never `healthy`.
+- The two notions on `AuditClient` are additive; the `AuditWriter` protocol gains no required method (`SocketWriter` provides them and the client falls back to `is_available` for a writer without them).
+- Overlap judgment (Step 8b), from the post-freeze overlap tool: with the retention and integrity Plan (id `auditops001`) on `config/audit_writer.toml`, `scripts/audit_store/writer_config.py`, `scripts/audit_store/writer_main.py`, `scripts/audit_store/writer_server.py`, their tests and the two `db` documents: a sequencing dependency, recorded as the structured `Depends on` bullet; the edits are to different functions and keys (capacity versus maintenance) and the implementer of this Plan re-reads each file after the other lands. With the intent-before-dispatch Plan (id `auditsql004`) on `scripts/mcp_servers/dispatch.py` and `tests/mcp_servers/test_mcp_dispatch.py`: compatible, its procedures for those files are Completed and it concerns the intent gate, while this Plan changes only which client method `audit_client_available` calls. Falsifiable by reading the current files at implementation time.
+
+## Unknowns
+| ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
+|---|---|---|---|---|
+| UNK-01 | Whether an operator-facing monitoring description belongs in a document other than `db_10`, `db_08` and `mcp_06_10` | No operations monitoring guide for the audit store was found in `docs/00_index.md` | Document it in the three named documents now; a dedicated guide is a follow-up if the owner wants one | False |
+
+## Affected areas
+`rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
+columns. The `File` column here MUST be a subset of `Implementation Target Files`'
+rows — this table analyzes change-impact risk for those same files; it is not a
+separate scope-of-record.
+
+| File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
+|---|---|---|---|---|---|
+| `scripts/audit_store/capacity.py` | Create | Medium (new module read only by the server) | N/A (new) | N/A (new) | not applicable (rsynced) |
+| `scripts/audit_store/ipc_protocol.py` | Modify | Medium (shared frame protocol) | 1 | High (100% single author) | not applicable (rsynced) |
+| `scripts/audit_store/writer_config.py` | Modify | Medium (Writer settings) | 1 | High (100% single author) | not applicable (rsynced) |
+| `config/audit_writer.toml` | Modify | Medium (read by the Writer at start) | 1 | High (100% single author) | existing cp line at deploy/deploy.sh:168; no change needed |
+| `scripts/audit_store/writer_server.py` | Modify | High (the single write owner; refusal rule) | 1 | High (100% single author) | not applicable (rsynced) |
+| `scripts/audit_store/writer_main.py` | Modify | Low (adds an option) | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_capacity.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
+| `tests/audit_store/test_ipc_protocol.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_writer_config.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_writer_server.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_writer_main.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `scripts/audit_store/socket_writer.py` | Modify | High (every audit append of every process) | 1 | High (100% single author) | not applicable (rsynced) |
+| `scripts/audit_store/client.py` | Modify | High (every process's audit client) | 2 | High (100% single author) | not applicable (rsynced) |
+| `scripts/mcp_servers/dispatch.py` | Modify | High (the gate of every side-effecting MCP call) | 10 | High (96% single author) | not applicable (rsynced) |
+| `scripts/mcp_servers/health_response.py` | Modify | Medium (health body of every MCP server) | 4 | High (89% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_socket_writer.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/audit_store/test_client.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/mcp_servers/test_mcp_dispatch.py` | Modify | Low | 14 | High (100% single author) | not applicable (rsynced) |
+| `tests/mcp_servers/test_health_response.py` | Modify | Low | 5 | High (100% single author) | not applicable (rsynced) |
+| `tests/integration/test_audit_capacity_roundtrip.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
+| `docs/41_db/db_10_audit_store.md` | Modify | Low | 5 | High (100% single author) | not applicable (rsynced) |
+| `docs/41_db/db_08_active_databases.md` | Modify | Low | 16 | High (100% single author) | not applicable (rsynced) |
+| `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Modify | Low | 6 | High (100% single author) | not applicable (rsynced) |
+
+## Design
+Path B (new module, a changed client contract, a closed IPC set change). Steps 3 and 5 analysis:
+- Architecture: the new module `scripts/audit_store/capacity.py` uses the standard library only and the layer contract holds (`audit_store` imports `shared` only). `scripts/audit_store/writer_server.py` is 10246 B and grows when the retention Plan lands; the capacity logic lives in the new module and the server only calls it, keeping the server well under the 32768 B gate.
+- Design decisions (narrow `python-design` use):
+  - Pure core: `classify(reading, thresholds)` returns the state and the reasons; sampling functions return a reading; a bounded window keeps the last 256 write latencies and counters. The core has no I/O of its own except the file and filesystem reads in the sampling helper.
+  - Sampler: an asyncio task started with the server runs the file reads in an executor, combines them with the queue depth and the worker's last commit time and latency window, classifies, and publishes the result; a sample is taken once before serving so the first `status` is never empty.
+  - Refusal rule: at `critical` the Writer answers an `append` whose event is an intent with `capacity_critical` and enqueues everything else; the intent test is the owner convention (`tool_exec` or `mcp_tool_exec` with `outcome` `allowed`).
+  - Client: `SocketWriter` caches the whole `status` reply; `accepts_new_operations` is `is_available` and the cached state not `critical`; `AuditClient.accepts_new_operations` forwards to it and falls back to `is_available`; `AuditClient.capacity_state` forwards the cached state or an empty string.
+  - Gate and health: `dispatch.audit_client_available` uses `accepts_new_operations` so side-effecting MCP calls stop at critical; `health_response` maps `healthy` to `ok`, `degraded` to `degraded` and everything else to `unavailable`.
+  - Persisted schema check (`rules/persisted-schema-change.md`): not applicable, no DDL or schema version change.
+- Consumer scan (text search): `is_available` is read by `scripts/audit_store/client.py`, `scripts/audit_store/socket_writer.py`, `scripts/mcp_servers/dispatch.py` and the health mapping (target rows); `REPLY_ERRORS` by `scripts/audit_store/ipc_protocol.py` and its pinned test; `audit_client_available` by `tests/mcp_servers/test_health_response.py` (target row) and the dispatch tests.
+- Predictable fallout check: module size: see Architecture; skill size: `not affected: no skill, rule, prompt or template change`; pinned counts: `tests/audit_store/test_ipc_protocol.py` pins the reply set (target row); tool inventory: `not affected: no tools/*.py change`; generated blocks: `not affected: no generated-reference domain covers these files`.
+- Operational dependency inspection: no store is deployed, so no process holds it; `fuser` not applicable; `pip-audit` not applicable.
+
+Validation quality baseline (`workflow.md` Step 5), Path B scope `scripts/`: `radon cc` reports no block above grade B in the audit modules touched, and one pre-existing grade C block, `make_health_response` (11) in `scripts/mcp_servers/health_response.py`, which this Plan does not restructure (it changes `audit_availability_state` only); `vulture scripts/ --min-confidence 80` reports only the pre-existing unused variables in `scripts/rag/ingestion/document_manager.py` and `scripts/shared/runtime_paths.py`; `bandit -r scripts/ -c pyproject.toml` severity totals Low 43, Medium 4, High 0; the new module MUST add none. diff-cover baseline: `N/A: no diff yet`; the Plan requires 90% on changed lines.
+
+## Implementation steps
+Each step cites rows of `Implementation Target Files` in 1-indexed row order.
+1. **Phase 1: Capacity model and Writer integration**
+   - [ ] Create `scripts/audit_store/capacity.py`, add `capacity_critical` in `scripts/audit_store/ipc_protocol.py`, add the keys in `scripts/audit_store/writer_config.py` and `config/audit_writer.toml`, integrate the sampler and refusal in `scripts/audit_store/writer_server.py`, add `--status` in `scripts/audit_store/writer_main.py`, and write `tests/audit_store/test_capacity.py`, `tests/audit_store/test_ipc_protocol.py`, `tests/audit_store/test_writer_config.py`, `tests/audit_store/test_writer_server.py` and `tests/audit_store/test_writer_main.py` (REQ-001, REQ-002, REQ-003, REQ-005, REQ-006; rows 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
+2. **Phase 2: Client, gate and health mapping**
+   - [ ] Update `scripts/audit_store/socket_writer.py`, `scripts/audit_store/client.py`, `scripts/mcp_servers/dispatch.py` and `scripts/mcp_servers/health_response.py`, with `tests/audit_store/test_socket_writer.py`, `tests/audit_store/test_client.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/mcp_servers/test_health_response.py` and `tests/integration/test_audit_capacity_roundtrip.py` (REQ-003, REQ-004, REQ-005; rows 12, 13, 14, 15, 16, 17, 18, 19, 20)
+3. **Phase 3: Documentation**
+   - [ ] Update `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` (REQ-007; rows 21, 22, 23)
+4. **Phase 4: Verification and hand-off**
+   - [ ] Run the targeted tests, the single full parallel suite with the coverage gate, `uv run lint-imports`, `uv run bandit -r scripts/ -c pyproject.toml`, the docs checkers for the `db` and `mcp` domains and `uv run python tools/run_validation_gates.py` (REQ-008; rows 1-23). Deploy hand-off: `scripts/` and `config/` change, so after the change is committed and pushed, deploying is the user's decision through `skills/deploy/SKILL.md`.
+
+### Release units
+N/A: no release unit
+
+## Validation plan
+| Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
+|---|---|---|---|
+| `scripts/audit_store/capacity.py` and the Writer | Unit | `uv run pytest tests/audit_store -q` | Classification, refusal and `status` cases pass |
+| Client, gate, health | Unit | `uv run pytest tests/audit_store tests/mcp_servers/test_mcp_dispatch.py tests/mcp_servers/test_health_response.py -q` | The three-way mapping and the gate pass |
+| End to end | Integration | `uv run pytest tests/integration/test_audit_capacity_roundtrip.py tests/integration/test_audit_writer_roundtrip.py -q` | A real Writer at critical refuses intents and accepts completions |
+| All changed Python files | Static | `uv run ruff format`, `uv run ruff check`, `uv run mypy`, `uv run lint-imports`, `uv run bandit -r scripts/ -c pyproject.toml` | No new finding versus the Step 5 baseline |
+| Whole repository | Full suite and coverage | `uv run pytest tests/ -n logical --cov=scripts --cov-report= -m "not integration and not production_paths_allowed and not repo_scan"`, `uv run coverage xml`, `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90` | No new failure; diff-cover at least 90% |
+| Documents | Documentation consistency | `uv run python tools/check_docs_consistency.py --domain db`, `uv run python tools/check_docs_consistency.py --domain mcp`, `uv run python tools/run_validation_gates.py` | All pass |
+
+## Risks
+- **Risk**: A wrong threshold stops side-effecting tools on a healthy host (likelihood: medium, values are unmeasured) → **Mitigation**: the values are configuration, `degraded` only warns, `critical` refuses only new intents, and the readings are visible in `status` so the values can be tuned from observation.
+- **Risk**: A reading that cannot be taken is mistaken for healthy (likelihood: low) → **Mitigation**: an unreadable reading counts as `critical`, and a test covers a missing file.
+- **Risk**: Refusing intents at critical while accepting completions leaves a window where evidence grows until the disk is full (likelihood: low) → **Mitigation**: the critical thresholds sit well below exhaustion (5% free), and completion records are small; the alternative loses records of operations already applied.
+- **Risk**: The two client notions are confused by a future caller (likelihood: low) → **Mitigation**: `append` keeps the plain availability check, only the dispatch gate and the health body use the new method, and tests pin both.
+- **Risk**: The sampler blocks the event loop (likelihood: low) → **Mitigation**: file and filesystem reads run in an executor and the interval is configuration.
+
+## Execution Status
+
+Table structure, status/type vocabulary, and general guidance: see
+`templates/execution-status.md`. Default rows for a freshly generated Plan (replace
+with the Plan's actual steps once Implementation steps are broken down):
+
+### Execution Status
+| Step | Description | Status | Started | Completed | Notes |
+|------|-------------|--------|---------|-----------|-------|
+| 1 | Phase 1: Capacity model and Writer integration in `scripts/audit_store/capacity.py`, `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | Pending | — | — | |
+| 2 | Phase 2: Client, gate and health mapping in `scripts/audit_store/socket_writer.py`, `scripts/audit_store/client.py`, `scripts/mcp_servers/dispatch.py` and `scripts/mcp_servers/health_response.py` | Pending | — | — | |
+| 3 | Phase 3: Documentation in `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Pending | — | — | |
+| 4 | Phase 4: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
+
+### Blocker Log
+| Step | Blocker Description | Resolved | Resolution Date |
+|------|---------------------|----------|-----------------|
+| — | — | — | — |
+
+### Work Items Created
+| Item ID | Related Step | Type | Status | Owner | Due Date |
+|---------|--------------|------|--------|-------|----------|
+| — | — | — | — | — | — |
+
+## Traceability
+- **Workflow phase**: issue-to-plan
+- **Source issue**: issues/20261207-100130_auditops002_audit-capacity-health.md
+- **Source requirement**: N/A: no standalone requirement document is generated
+- **Source plan**: N/A: this document is the generated plan
+- **Source implementation procedure**: N/A: not applicable in this phase
+- **Generated at**: 20261207-112511
+- **Evidence revision**: b6761166f74078fdbc9bed575d0f4847e8e57b3f
+- **Related target files**: `scripts/audit_store/capacity.py`, `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py`, `scripts/audit_store/writer_main.py`, `tests/audit_store/test_capacity.py`, `tests/audit_store/test_ipc_protocol.py`, `tests/audit_store/test_writer_config.py`, `tests/audit_store/test_writer_server.py`, `tests/audit_store/test_writer_main.py`, `scripts/audit_store/socket_writer.py`, `scripts/audit_store/client.py`, `scripts/mcp_servers/dispatch.py`, `scripts/mcp_servers/health_response.py`, `tests/audit_store/test_socket_writer.py`, `tests/audit_store/test_client.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/mcp_servers/test_health_response.py`, `tests/integration/test_audit_capacity_roundtrip.py`, `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md`, `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md`
+  `Implementation Target Files` above, once `Frozen`
+
+### Requirement Traceability
+See `templates/requirement-traceability.md` for the canonical column format.
+
+| Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
+|---|---|---|---|---|---|---|
+| REQ-001 | Required Changes: Sampler; Implementation Intent (Step 3) | `scripts/audit_store/capacity.py` | 1 | AC-1, AC-2 | `tests/audit_store/test_capacity.py` | Explicit in issue |
+| REQ-002 | Required Changes: threshold mapping; owner decisions of 2026-12-07 | `scripts/audit_store/capacity.py` | 1 | AC-1, AC-2 | `tests/audit_store/test_capacity.py` | Explicit in issue |
+| REQ-003 | Required Changes: Readiness; ADR-018 Decision 7; `AuditClient.append` completion path (Step 3) | `scripts/audit_store/ipc_protocol.py` | 1 | AC-3 | `tests/audit_store/test_ipc_protocol.py` | Derived from confirmed evidence |
+| REQ-006 | Constraints: closed vocabulary and no contract change | `scripts/audit_store/ipc_protocol.py` | 1 | AC-3 | `tests/audit_store/test_ipc_protocol.py` | Explicit in issue |
+| REQ-002 | Required Changes: threshold mapping; owner decisions of 2026-12-07 | `scripts/audit_store/writer_config.py` | 1 | AC-2 | `tests/audit_store/test_writer_config.py` | Explicit in issue |
+| REQ-002 | Required Changes: threshold mapping; owner decisions of 2026-12-07 | `config/audit_writer.toml` | 1 | AC-2 | `tests/audit_store/test_writer_config.py` | Explicit in issue |
+| REQ-001 | Required Changes: Sampler; Implementation Intent (Step 3) | `scripts/audit_store/writer_server.py` | 1 | AC-1, AC-3, AC-5 | `tests/audit_store/test_writer_server.py` | Explicit in issue |
+| REQ-003 | Required Changes: Readiness; ADR-018 Decision 7; `AuditClient.append` completion path (Step 3) | `scripts/audit_store/writer_server.py` | 1 | AC-1, AC-3, AC-5 | `tests/audit_store/test_writer_server.py` | Derived from confirmed evidence |
+| REQ-005 | Required Changes: Exposure; existing `status` and health body (Step 3) | `scripts/audit_store/writer_server.py` | 1 | AC-1, AC-3, AC-5 | `tests/audit_store/test_writer_server.py` | Explicit in issue |
+| REQ-005 | Required Changes: Exposure; existing `status` and health body (Step 3) | `scripts/audit_store/writer_main.py` | 1 | AC-5 | `tests/audit_store/test_writer_main.py` | Explicit in issue |
+| REQ-001 | Required Changes: Sampler; Implementation Intent (Step 3) | `tests/audit_store/test_capacity.py` | 1 | AC-1, AC-2 | `uv run pytest tests/audit_store/test_capacity.py -q` | Explicit in issue |
+| REQ-002 | Required Changes: threshold mapping; owner decisions of 2026-12-07 | `tests/audit_store/test_capacity.py` | 1 | AC-1, AC-2 | `uv run pytest tests/audit_store/test_capacity.py -q` | Explicit in issue |
+| REQ-006 | Constraints: closed vocabulary and no contract change | `tests/audit_store/test_ipc_protocol.py` | 1 | AC-3 | `uv run pytest tests/audit_store/test_ipc_protocol.py -q` | Explicit in issue |
+| REQ-002 | Required Changes: threshold mapping; owner decisions of 2026-12-07 | `tests/audit_store/test_writer_config.py` | 1 | AC-2 | `uv run pytest tests/audit_store/test_writer_config.py -q` | Explicit in issue |
+| REQ-001 | Required Changes: Sampler; Implementation Intent (Step 3) | `tests/audit_store/test_writer_server.py` | 1 | AC-1, AC-3 | `uv run pytest tests/audit_store/test_writer_server.py -q` | Explicit in issue |
+| REQ-003 | Required Changes: Readiness; ADR-018 Decision 7; `AuditClient.append` completion path (Step 3) | `tests/audit_store/test_writer_server.py` | 1 | AC-1, AC-3 | `uv run pytest tests/audit_store/test_writer_server.py -q` | Derived from confirmed evidence |
+| REQ-005 | Required Changes: Exposure; existing `status` and health body (Step 3) | `tests/audit_store/test_writer_main.py` | 1 | AC-5 | `uv run pytest tests/audit_store/test_writer_main.py -q` | Explicit in issue |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `scripts/audit_store/socket_writer.py` | 2 | AC-4 | `tests/audit_store/test_socket_writer.py` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `scripts/audit_store/client.py` | 2 | AC-4 | `tests/audit_store/test_client.py` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `scripts/mcp_servers/dispatch.py` | 2 | AC-4 | `tests/mcp_servers/test_mcp_dispatch.py` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `scripts/mcp_servers/health_response.py` | 2 | AC-4, AC-5 | `tests/mcp_servers/test_health_response.py` | Confirmed by repository evidence |
+| REQ-005 | Required Changes: Exposure; existing `status` and health body (Step 3) | `scripts/mcp_servers/health_response.py` | 2 | AC-4, AC-5 | `tests/mcp_servers/test_health_response.py` | Explicit in issue |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `tests/audit_store/test_socket_writer.py` | 2 | AC-4 | `uv run pytest tests/audit_store/test_socket_writer.py -q` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `tests/audit_store/test_client.py` | 2 | AC-4 | `uv run pytest tests/audit_store/test_client.py -q` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `tests/mcp_servers/test_mcp_dispatch.py` | 2 | AC-4 | `uv run pytest tests/mcp_servers/test_mcp_dispatch.py -q` | Confirmed by repository evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `tests/mcp_servers/test_health_response.py` | 2 | AC-4, AC-5 | `uv run pytest tests/mcp_servers/test_health_response.py -q` | Confirmed by repository evidence |
+| REQ-005 | Required Changes: Exposure; existing `status` and health body (Step 3) | `tests/mcp_servers/test_health_response.py` | 2 | AC-4, AC-5 | `uv run pytest tests/mcp_servers/test_health_response.py -q` | Explicit in issue |
+| REQ-003 | Required Changes: Readiness; ADR-018 Decision 7; `AuditClient.append` completion path (Step 3) | `tests/integration/test_audit_capacity_roundtrip.py` | 2 | AC-3, AC-4 | `uv run pytest tests/integration/test_audit_capacity_roundtrip.py -q` | Derived from confirmed evidence |
+| REQ-004 | Required Changes: Readiness and Exposure; `dispatch.audit_client_available` gate and `health_response` mapping (Step 3) | `tests/integration/test_audit_capacity_roundtrip.py` | 2 | AC-3, AC-4 | `uv run pytest tests/integration/test_audit_capacity_roundtrip.py -q` | Confirmed by repository evidence |
+| REQ-007 | Documentation Impact | `docs/41_db/db_10_audit_store.md` | 3 | AC-6 | `uv run python tools/check_docs_consistency.py` | Explicit in issue |
+| REQ-007 | Documentation Impact | `docs/41_db/db_08_active_databases.md` | 3 | AC-6 | `uv run python tools/check_docs_consistency.py` | Explicit in issue |
+| REQ-007 | Documentation Impact | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 3 | AC-6 | `uv run python tools/check_docs_consistency.py` | Explicit in issue |
+| REQ-008 | Constraints; Acceptance Criteria (layer contract, gates) | N/A: verification across all target files | 4 | AC-7 | `uv run lint-imports`; `uv run python tools/run_validation_gates.py`; full suite and `diff-cover` | Explicit in issue |

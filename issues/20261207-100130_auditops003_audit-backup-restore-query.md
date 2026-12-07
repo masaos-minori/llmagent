@@ -85,6 +85,13 @@ Yes: the audit query runbook, the backup and restore runbook, `docs/22_mcp/mcp_0
 - Stop and report when a limit or directory value beyond the approved set is needed.
 - Restore is destructive and runs with the Writer stopped; never run it against `/opt/llm` and do not deploy.
 
+## Adversarial Verification (2026-12-07, planning pass)
+- Held, no Plan generated. This Issue serves query, export and restore commands on the maintenance socket, whose protocol module, store connection and worker routing are created by the Plan for `issues/done/20261207-100130_auditops001_audit-retention-integrity.md` (plan `plans/20261207-112218_auditops001_audit-retention-integrity.md`). Those files do not exist yet, so a Plan modifying them cannot pass the Plan Freeze existence check; plan this Issue after that Plan's procedures are executed.
+- Confirmed at HEAD `b6761166f`: no backup or restore code exists; the Writer runs one store worker thread that owns the store connection, so an online backup must run as a job on that worker (or on its own connection) and a restore must run with the Writer stopped.
+- New finding: auditing the export operation needs a contract vocabulary member, as the retention purge does (`EVENT_TYPES` has no export or query event type). The planning pass for the retention Issue added `retention_purged` the same way; this Issue needs its own type and detail keys and so a vocabulary change, which the Plan must list as a target and a test pin.
+- New finding: the retention Plan changes the canonical shape to version 2 (per-stream anchors); backup identity checks (store UUID, generation, last sequence, stream heads) must use the new shape and the anchors, so verification of a backup reuses the retention Plan's verification module.
+- Corrected: `issues/done/20261201-180801_healthdocs003_mcp-health-doc-rebuild.md` is already archived with its Plan done; the delegation it must not document before this interface exists is the `NC-004` statement in `docs/22_mcp/mcp_06_05_reading-audit-logs.md`, which this Issue rewrites.
+
 ## Traceability
 - **Workflow phase**: issue-creator
 - **Source issue**: N/A: this document is the issue
