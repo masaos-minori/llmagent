@@ -499,7 +499,7 @@ table's row order.
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-122723
-- **Evidence revision**: 9623230ea482ea6e6c646ace35fcb34f0217b939
+- **Evidence revision**: f2606be795e416905af5b1a21d9009bee644ef88
 - **Related target files**: `scripts/mcp_servers/shell/shell_service.py`,
   `scripts/mcp_servers/shell/shell_server.py`, `scripts/mcp_servers/shell/subprocess_runner.py`,
   `tests/mcp_servers/shell/test_shell_command_arg_contract.py`, `tests/mcp_servers/shell/test_shell_command_env.py`,

@@ -309,7 +309,7 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order.
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-022245
-- **Evidence revision**: 588a4e8e1318a9791ac72626e39e4f30b0ae65ef
+- **Evidence revision**: f2606be795e416905af5b1a21d9009bee644ef88
 - **Related target files**: rows 1-29 of `Implementation Target Files`
 - **Revision note**: 2026-12-07 — the five sibling Shell issues were written as `Depends on` paths in Scope, which `tools/compute_plan_dependency_order.py` read as dependencies on phase `all` and gated this Plan behind shellmcp002 and shellmcp003. The direction was the opposite: this Plan lands first, so the blocking relation is now stated in prose and each sibling Plan carries the dependency on this Plan in its own Scope.
 

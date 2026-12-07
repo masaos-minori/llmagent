@@ -284,7 +284,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-101849
-- **Evidence revision**: 44fd677dfeadf25661f78b7e4e603b8f03fa8e83
+- **Evidence revision**: f2606be795e416905af5b1a21d9009bee644ef88
 - **Related target files**: `scripts/mcp_servers/shell/shell_execution_plan.py`, `scripts/mcp_servers/shell/shell_service_static_helpers.py`, `scripts/mcp_servers/shell/shell_models.py`, `scripts/mcp_servers/shell/shell_tools.py`, `scripts/mcp_servers/shell/shell_service.py`, `tests/mcp_servers/shell/test_shell_preview_plan_parity.py`, `tests/mcp_servers/shell/test_shell_preview_no_side_effect.py`, `tests/mcp_servers/shell/test_shell_tool_schema.py`, `tests/mcp_servers/shell/test_shell_mcp_service.py`, `tests/mcp_servers/shell/test_shell_server_endpoints.py`, `tests/agent/test_tool_arg_validator.py`, `tests/agent/test_tool_approval_preflight.py`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_07_tool_schema_export_policy.md`
 
 ### Requirement Traceability

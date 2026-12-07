@@ -337,7 +337,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-091718
-- **Evidence revision**: fd68e9602e9d15d9d09984a90787df99856583f3
+- **Evidence revision**: f2606be795e416905af5b1a21d9009bee644ef88
 - **Related target files**: `scripts/audit_store/events.py`, `scripts/mcp_servers/shell/shell_audit_details.py`, `scripts/mcp_servers/shell/shell_server.py`, `scripts/mcp_servers/shell/shell_service.py`, `tests/mcp_servers/shell/test_shell_audit_emission.py`, `tests/mcp_servers/shell/test_shell_server_endpoints.py`, `tests/mcp_servers/shell/test_shell_mcp_service.py`, `tests/audit_store/test_events.py`, `tests/integration/test_shell_audit_correlation.py`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/41_db/db_10_audit_store.md`
 
 ### Requirement Traceability
