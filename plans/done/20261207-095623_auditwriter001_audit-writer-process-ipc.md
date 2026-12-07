@@ -275,11 +275,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Protocol and configuration in `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py` and `config/audit_writer.toml` | In Progress | — | — |  |
-| 2 | Phase 2: Writer server and entry point in `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | In Progress | — | — |  |
-| 3 | Phase 3: Client Writer and bindings in `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` | In Progress | — | — |  |
-| 4 | Phase 4: Service scripts `deploy/setup_services.sh`, `deploy/start_agent.sh` and `deploy/deploy.sh` | In Progress | — | — |  |
-| 5 | Phase 5: Documentation in the five documents of the target table | In Progress | — | — |  |
+| 1 | Phase 1: Protocol and configuration in `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py` and `config/audit_writer.toml` | Completed | — | 20261207-110845 |  |
+| 2 | Phase 2: Writer server and entry point in `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | Completed | — | 20261207-110845 |  |
+| 3 | Phase 3: Client Writer and bindings in `scripts/audit_store/socket_writer.py`, `scripts/agent/factory.py` and `scripts/mcp_servers/server.py` | Completed | — | 20261207-110845 |  |
+| 4 | Phase 4: Service scripts `deploy/setup_services.sh`, `deploy/start_agent.sh` and `deploy/deploy.sh` | Completed | — | 20261207-110845 |  |
+| 5 | Phase 5: Documentation in the five documents of the target table | Completed | — | 20261207-110845 |  |
 | 6 | Phase 6: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
 
 ### Blocker Log
@@ -290,31 +290,31 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261207-102141_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-102141_02_scripts_audit_store_writer_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-102141_03_config_audit_writer.toml.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-102141_04_scripts_audit_store_writer_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-102141_05_scripts_audit_store_writer_main.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-102141_06_scripts_audit_store_socket_writer.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-102141_07_scripts_agent_factory.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-102141_08_scripts_mcp_servers_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-102141_10_tests_audit_store_test_writer_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-102141_13_tests_integration_test_audit_writer_roundtrip.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-102141_14_deploy_setup_services.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-102141_15_deploy_start_agent.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-102141_16_deploy_deploy.sh.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-102141_17_tests_deploy_test_setup_services_audit_writer.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-102141_19_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_20_docs_41_db_db_08_active_databases.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_21_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_22_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_23_docs_90_deployment_deployment_01_deployment.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_24_tests_deploy_test_setup_services_eventbus.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-102141_25_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_26_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_27_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_28_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-102141_29_scripts_audit_store_client.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261207-102141_01_scripts_audit_store_ipc_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-102141_02_scripts_audit_store_writer_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-102141_03_config_audit_writer.toml.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-102141_04_scripts_audit_store_writer_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-102141_05_scripts_audit_store_writer_main.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-102141_06_scripts_audit_store_socket_writer.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-102141_07_scripts_agent_factory.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-102141_08_scripts_mcp_servers_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-102141_10_tests_audit_store_test_writer_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-102141_13_tests_integration_test_audit_writer_roundtrip.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-102141_14_deploy_setup_services.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-102141_15_deploy_start_agent.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-102141_16_deploy_deploy.sh.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-102141_17_tests_deploy_test_setup_services_audit_writer.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-102141_19_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_20_docs_41_db_db_08_active_databases.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_21_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_22_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_23_docs_90_deployment_deployment_01_deployment.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_24_tests_deploy_test_setup_services_eventbus.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-102141_25_docs_23_agent_agent_10_02_operations-and-observability-audit-and-otel.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_26_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_27_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_28_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-102141_29_scripts_audit_store_client.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

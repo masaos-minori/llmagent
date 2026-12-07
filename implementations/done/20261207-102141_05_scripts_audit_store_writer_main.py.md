@@ -66,9 +66,9 @@ N/A: revert the commit; a running Writer is stopped by the operator, which is ou
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-110826 | 20261207-110826 | Deviation: os.umask(0o077) added so the store files are owner-only; unreadable or corrupt store files are refused with a typed message; tests/audit_store/test_writer_main.py added for the diff-coverage gate (the integration test covers the process behavior). |
+| 2 | Add or update tests per Validation plan | Completed | 20261207-110826 | 20261207-110826 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-110826 | 20261207-110826 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -157,6 +157,8 @@ def _run_setup(
         "EVENTBUS_AUTH_TOKEN": _TOKEN,
         "LLM_HEALTH_RETRIES": str(retries),
         "LLM_HEALTH_INTERVAL": "1",
+        # This test is about the Event Bus gate; the Audit Writer start is covered elsewhere.
+        "AUDIT_WRITER_START": "0",
     }
     return subprocess.run(
         ["bash", str(sb / "deploy" / "setup_services.sh")],

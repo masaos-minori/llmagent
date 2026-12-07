@@ -164,6 +164,8 @@ cp "${REPO_ROOT}/config/rag_pipeline_mcp_server.toml"   "${DEPLOY_CONFIG}/"
 cp "${REPO_ROOT}/config/cicd_mcp_server.toml"           "${DEPLOY_CONFIG}/"
 cp "${REPO_ROOT}/config/mdq_mcp_server.toml"            "${DEPLOY_CONFIG}/"
 cp "${REPO_ROOT}/config/git_mcp_server.toml"            "${DEPLOY_CONFIG}/"
+# Audit Writer (ADR-018): read only by the Writer process, never by a client
+cp "${REPO_ROOT}/config/audit_writer.toml"              "${DEPLOY_CONFIG}/"
 # 取込パイプライン (各スクリプト専用設定; agent.toml は読み込まない)
 cp "${REPO_ROOT}/config/crawler.toml"                   "${DEPLOY_CONFIG}/"
 cp "${REPO_ROOT}/config/chunk_splitter.toml"            "${DEPLOY_CONFIG}/"

@@ -19,7 +19,7 @@ Audit records are rows in the `audit.sqlite` store. Every consumer appends throu
 
 - `audit.sqlite`, whose write owner is the single Audit Writer process: Agent and MCP processes reach it as clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md)).
 - Store identity, the append-time stamped fields, and the operator resolution runbook are owned by [db_10](../41_db/db_10_audit_store.md); the per-store attributes are in [db_08](../41_db/db_08_active_databases.md).
-- The canonical audit query interface is not defined. The Writer process is approved and not implemented (SHARED-009 in `governance_03_issue-and-uncertainty-management.md`), and the query interface itself is the open question of `NC-004`, owned by plan `auditsql005`, so this document states no command and no SQL for reading records: no query interface exists to document.
+- The canonical audit query interface is not defined. It is the open question of `NC-004`, so this document states no command and no SQL for reading records: no query interface exists to document.
 
 ## Identifying a record
 

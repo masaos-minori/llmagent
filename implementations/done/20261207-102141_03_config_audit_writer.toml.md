@@ -55,9 +55,9 @@ N/A: revert the commit (new file).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-110826 | 20261207-110826 | Fallout: tests/agent/test_http_lifecycle_env_allowlist_integration.py registers audit_writer.toml as an other-process config; plan amendment refused (archived plan), reported instead. |
+| 2 | Add or update tests per Validation plan | Completed | 20261207-110826 | 20261207-110826 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-110826 | 20261207-110826 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

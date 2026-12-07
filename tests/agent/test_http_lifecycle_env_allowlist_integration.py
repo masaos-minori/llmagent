@@ -95,6 +95,9 @@ _OTHER_PROCESS_CONFIGS: frozenset[str] = frozenset(
         # mcp_tool_discovery.py::_load_tool_catalog() at startup; no subprocess server
         # reads it, so it is not subprocess-reachable.
         "tool_catalog.toml",
+        # Audit Writer settings (ADR-018). Read only by audit_store.writer_main, which
+        # deploy/setup_services.sh starts directly; no client or subprocess server reads it.
+        "audit_writer.toml",
     }
 )
 

@@ -23,13 +23,16 @@ related:
 # Audit Store
 
 The decision set for `audit.sqlite` is approved and recorded in
-[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md); its implementation is tracked
-as `SHARED-009`, and `NC-004` stays open for the audit query interface in
+[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), and `NC-004` stays open for
+the audit query interface in
 [Issue and Uncertainty Management](../00_governance/governance_03_issue-and-uncertainty-management.md).
-The event contract, the canonical DDL, store identity handling, and the append-only connection are
-current behavior in `scripts/audit_store/`. The Audit Writer process, its IPC surface, and the query
-interface are not implemented, so the process-boundary wording reached through ADR-018 stays design, and
-no deployed store file exists yet.
+The event contract, the canonical DDL, store identity handling, the append-only connection, and the
+Audit Writer process are current behavior in `scripts/audit_store/`. The Writer
+(`scripts/audit_store/writer_main.py`) is a separate process and the only writer of the store. It serves a
+Unix domain socket at a fixed path, authenticates callers by kernel peer credentials against an allow-list,
+queues appends in a bounded queue, and acknowledges an event only after its commit. It reads its own
+settings from `config/audit_writer.toml`, which no client reads. The audit query interface is not
+implemented.
 
 This document owns the store-level architecture facts for `audit.sqlite`: DDL authority, store
 identity handling, lifecycle, and the operator resolution runbook. The process-boundary decisions
@@ -154,9 +157,11 @@ state that is not `healthy` is a refusal, and a refusal changes no file.
 
 ### Lifecycle
 
-1. Creation: the store is created by the write owner named in
-   [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), stamped at creation,
-   and reaches `healthy` on the next open. Clients never create it.
+1. Creation: the store is created by the Audit Writer, the write owner named in
+   [ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), when it first opens the
+   path and no installation marker exists; the store is stamped at creation and reaches `healthy` on the
+   next open. Clients never create it. A missing file whose installation marker still exists is the
+   `lost` state: the Writer refuses to start and never recreates the store.
 2. Refused states: every non-`healthy` classification is a refusal reported to the caller as a typed
    error, and the audit-required operation is treated as denied.
 3. Resolution: archive-and-recreate is the only resolution path, and it runs as an operator action

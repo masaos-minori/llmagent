@@ -211,26 +211,6 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Recommended Action:** The maintainer confirms the numeric values registered as NC-006 to NC-010 and writes them into the owning configuration files; the copies must then equal the owner, and this entry is removed once the values are confirmed.
 - **Resolution Target:** the numeric thresholds are confirmed and recorded in the owning configuration file for each store
 
-#### SHARED-009
-
-- **ID:** SHARED-009
-- **Title:** The Audit Writer process is not implemented; the `audit.sqlite` store module is
-- **Status**: open
-- **Severity:** Medium
-- **Area:** Shared/DB
-- **Type:** document-code-mismatch
-- **Source:** `docs/10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md`
-- **Owner:** Repository owner
-- **First Found:** ADR-018 approval
-- **Target:** `docs/41_db/db_10_audit_store.md`
-- **Related:** `NC-004` (the audit query interface, split from this item by the Target document)
-- **Summary:** ADR-018 requires one Audit Writer as the only writer of `audit.sqlite`. The store-side contract is implemented in `scripts/audit_store/`; what remains open is the Writer process and its IPC surface, which no code path runs, while the audit query interface is a separate question tracked as `NC-004`.
-- **Current Description:** The process boundary is design only; the store-level behavior is current code, which `docs/41_db/db_10_audit_store.md` records, and no deployed store file exists yet.
-- **Observed Implementation:** `scripts/audit_store/` implements the event contract, the canonical DDL, store identity handling, and the append-only connection whose authorizer denies `DELETE`, `UPDATE`, and DDL. No process opens `audit.sqlite`, so no store file is deployed. Audit records are appended as contract records through `scripts/audit_store/client.py`; the Writer seam has no implementation yet, so every consumer binds `UnavailableWriter()` and the append is refused with the typed error.
-- **Impact:** Audit evidence is emitted as contract records but reaches no durable store, and the append-only guarantee has no process boundary around it, because the store module has no runtime writer.
-- **Recommended Action:** Implement the Writer process and its IPC surface, then remove this entry; the query interface stays tracked by `NC-004`.
-- **Resolution Target:** the Writer process exists per ADR-018 and is the only writer of `audit.sqlite`
-
 ## Part 2: Needs Confirmation Inventory
 
 ### Purpose
@@ -295,8 +275,8 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Line Number:** 231
 - **Question:** Which source becomes the canonical audit query interface once audit data moves from the JSON-lines audit log to `audit.sqlite` (approved 2026-12-03).
 - **Evidence:** Every consumer appends through the audit client (`scripts/audit_store/client.py`,
-  `AuditClient`) and no consumer writes an audit file; the Audit Writer process is approved and not
-  implemented (`SHARED-009` above). `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
+  `AuditClient`) and no consumer writes an audit file; the Audit Writer process is implemented and no
+  read interface exists for it. `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
   states the `audit.sqlite` domain is describable only once approved; the query interface has no code
   path, and the open audit issues `auditsql001`/`auditsql005` are unresolved. The permission convention
   and fail-closed availability decisions are recorded in ADR-018.
@@ -432,8 +412,8 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Evidence:** `not_reconcilable` and `reconciler_failed` are control codes in
   `scripts/shared/mcp_call_state_contract.py` with no audit-side rule behind them. The only
   implemented evidence rule is the CI/CD reconciler's outcome mapping in
-  `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which answers for one tool. No Audit
-  Writer exists (`SHARED-009`), so no audit-side read path can answer for a call.
+  `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which answers for one tool. No audit
+  query interface exists (`NC-004`), so no audit-side read path can answer for a call.
 - **Impact:** A reconciliation result is reported with codes whose conditions are undefined for the
   audit side, so a reader cannot tell what evidence a resolution requires for a Writer outage.
 - **Required Action:** The maintainer defines the audit-side evidence rule for a Writer outage and

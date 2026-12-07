@@ -1,0 +1,148 @@
+"""scripts/audit_store/socket_writer.py — The socket-backed `AuditWriter` of a client.
+
+Implements the `AuditWriter` protocol of `audit_store.client` over the Audit Writer's
+Unix socket, so the Agent and every MCP process append through the Writer with no SQL
+access and no store path key (ADR-018 INV-02). Every refusal, timeout and transport
+failure raises `AuditUnavailableError`, so an audit-required operation is denied
+whenever the Writer cannot be reached; an unreachable Writer reads as unavailable
+(`is_available()` is false, `caller_identity()` is empty), never as success.
+
+The socket path is a fixed constant with an environment override for tests and
+sandboxes. MCP child processes do not inherit the override (their environment is a
+fixed allow-list), so they always use the constant.
+"""
+
+from __future__ import annotations
+
+import os
+import socket
+import threading
+import time
+from collections.abc import Callable
+from typing import Any
+
+from audit_store import ipc_protocol as proto
+from audit_store.client import AuditUnavailableError
+from audit_store.events import AuditEvent
+
+STATUS_CACHE_SECONDS = 1.0
+
+
+def resolve_socket_path() -> str:
+    """The Writer socket path: the environment override, otherwise the constant."""
+    return os.environ.get(proto.SOCKET_ENV_VAR) or proto.DEFAULT_SOCKET_PATH
+
+
+class SocketWriter:
+    """Connect on demand to the Writer socket and speak the frame protocol."""
+
+    def __init__(
+        self,
+        socket_path: str | None = None,
+        *,
+        timeout: float = proto.DEFAULT_REQUEST_TIMEOUT_SECONDS,
+        max_frame_bytes: int = proto.DEFAULT_MAX_FRAME_BYTES,
+        cache_seconds: float = STATUS_CACHE_SECONDS,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Bind to a socket path (resolved at use time when none is given)."""
+        self._path = socket_path
+        self._timeout = timeout
+        self._max_frame = max_frame_bytes
+        self._cache_seconds = cache_seconds
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._sock: socket.socket | None = None
+        self._identity = ""
+        self._available: tuple[float, bool] | None = None
+
+    # -- connection -------------------------------------------------------------
+
+    def _drop(self) -> None:
+        if self._sock is not None:
+            try:
+                self._sock.close()
+            except OSError:
+                pass
+        self._sock = None
+        self._identity = ""
+
+    def _send_receive(
+        self, sock: socket.socket, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        sock.sendall(proto.encode_frame(payload, self._max_frame))
+        return proto.recv_frame(sock, self._max_frame)
+
+    def _open(self) -> socket.socket:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(self._timeout)
+        try:
+            sock.connect(self._path or resolve_socket_path())
+            reply = self._send_receive(sock, {"kind": proto.KIND_HELLO})
+        except (OSError, proto.ProtocolError):
+            sock.close()
+            raise
+        if reply.get("ok") is not True or not reply.get("identity"):
+            sock.close()
+            raise proto.ProtocolError("hello was refused")
+        self._sock = sock
+        self._identity = str(reply["identity"])
+        return sock
+
+    def _exchange(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """One request and its reply; a stale connection is retried once."""
+        with self._lock:
+            for attempt in (1, 2):
+                reused = self._sock is not None
+                try:
+                    sock = self._sock or self._open()
+                    return self._send_receive(sock, payload)
+                except (OSError, proto.ProtocolError):
+                    self._drop()
+                    if attempt == 2 or not reused:
+                        break
+        raise AuditUnavailableError("audit Writer is unreachable")
+
+    # -- AuditWriter protocol ---------------------------------------------------
+
+    def append(self, event: AuditEvent) -> str:
+        """Append one event and return its record hash, or raise the typed refusal."""
+        payload = {"kind": proto.KIND_APPEND, **proto.event_to_payload(event)}
+        reply = self._exchange(payload)
+        if reply.get("ok") is True and isinstance(reply.get("record_hash"), str):
+            return str(reply["record_hash"])
+        code = reply.get("error")
+        raise AuditUnavailableError(
+            f"audit Writer refused the append: {code if code in proto.REPLY_ERRORS else 'unknown'}"
+        )
+
+    def is_available(self) -> bool:
+        """Whether the Writer answers and its store is open (cached briefly)."""
+        now = self._clock()
+        cached = self._available
+        if cached is not None and now - cached[0] < self._cache_seconds:
+            return cached[1]
+        try:
+            reply = self._exchange({"kind": proto.KIND_STATUS})
+            available = reply.get("ok") is True and reply.get("store_open") is True
+        except AuditUnavailableError:
+            available = False
+        self._available = (now, available)
+        return available
+
+    def caller_identity(self) -> str:
+        """The identity the Writer derived for this connection; empty when unreachable."""
+        with self._lock:
+            if self._sock is not None and self._identity:
+                return self._identity
+            try:
+                self._open()
+            except (OSError, proto.ProtocolError):
+                self._drop()
+                return ""
+            return self._identity
+
+    def close(self) -> None:
+        """Close the connection; the next call reconnects."""
+        with self._lock:
+            self._drop()

@@ -48,10 +48,12 @@ class UnauthenticatedCallerError(RuntimeError):
 
 
 class UnavailableWriter:
-    """The explicit unavailable Writer state for a process with no Writer yet (SHARED-009).
+    """The explicit unavailable Writer state, for a process whose Writer cannot be reached.
 
     A consumer that appends through the client attached to this Writer is refused with
     `AuditUnavailableError`, so the unavailable state is never read as success (INV-04).
+    The processes bind the socket-backed Writer instead; this state remains for tests
+    and for a process that is built without one.
     """
 
     def append(self, event: AuditEvent) -> str:

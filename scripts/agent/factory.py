@@ -20,7 +20,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
-from audit_store.client import AuditClient, UnavailableWriter
+from audit_store.client import AuditClient
+from audit_store.socket_writer import SocketWriter, resolve_socket_path
 from shared.llm_client import LLMClient, build_llm_url
 from shared.mcp_health import McpServerHealthRegistry
 from shared.otel_tracer import build_tracer
@@ -67,12 +68,13 @@ class HistoryManagerResult:
 def _build_audit_client(ctx: AgentContext) -> AuditClient:
     """Build the audit client for the process (REQ-013: no file-path sink).
 
-    No runtime Writer exists yet (SHARED-009), so the client is bound to the explicit
-    unavailable state: an audit-required append is refused with `AuditUnavailableError`,
-    never silently dropped (INV-04).
+    The Audit Writer is a separate process (ADR-018); the client reaches it over its
+    socket and has no SQL access and no store path key. A missing or unreachable
+    Writer refuses an audit-required append with `AuditUnavailableError`, never
+    silently dropping it (INV-04).
     """
     return AuditClient(
-        UnavailableWriter(),
+        SocketWriter(resolve_socket_path()),
         service="agent",
         service_instance_id=uuid.uuid4().hex,
     )

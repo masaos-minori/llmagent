@@ -22,7 +22,8 @@ import uuid
 from collections.abc import Callable, Sequence
 from typing import Any, Protocol
 
-from audit_store.client import AuditClient, UnavailableWriter
+from audit_store.client import AuditClient
+from audit_store.socket_writer import SocketWriter, resolve_socket_path
 from starlette.requests import Request
 
 from mcp_servers.dispatch import DispatchResult
@@ -275,12 +276,13 @@ def build_audit_client(service_key: str) -> AuditClient:
     credentials (ADR-018 Decision 5, INV-03). This function is the single construction point, so no
     server derives identity from a header.
 
-    No runtime Writer transport exists yet (SHARED-009 open), so the client is bound to the explicit
-    unavailable state and an audit-required append is refused with `AuditUnavailableError`, never
-    silently dropped (INV-04); the binding is replaced when the Writer seam closes.
+    The Audit Writer is a separate process reached over its socket (ADR-018). A missing or
+    unreachable Writer refuses an audit-required append with `AuditUnavailableError`, never
+    silently dropping it (INV-04). MCP child processes build their environment from a fixed
+    allow-list, so they always use the shared socket path constant.
     """
     return AuditClient(
-        UnavailableWriter(),
+        SocketWriter(resolve_socket_path()),
         service=service_key,
         service_instance_id=uuid.uuid4().hex,
     )
@@ -476,9 +478,9 @@ class MCPServer:
         # here from this server's key, which is the `service` value the client stamps at append,
         # and bound to the call boundary. The header values are contract fields, not identity:
         # caller identity comes from the Writer-side peer credentials (ADR-018 Decision 5,
-        # INV-03), so no per-server identity derivation remains. While SHARED-009 is open the
-        # client is bound to the explicit unavailable state, so a side-effecting call is refused
-        # at the boundary instead of writing nothing (INV-04).
+        # INV-03), so no per-server identity derivation remains. When the Writer cannot be
+        # reached a side-effecting call is refused at the boundary instead of writing
+        # nothing (INV-04).
         if self.server_key:
             configure_audit_client(build_audit_client(self.server_key))
         else:

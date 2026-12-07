@@ -52,8 +52,9 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
   the only append path: no consumer carries its own audit sink and the Agent writes no audit file,
   so there is no Agent-side audit log path in the configuration. The shape and the closed
   vocabularies are read from `scripts/audit_store/events.py`; the Agent adds no shape of its own.
-  The Writer process is approved and not implemented (SHARED-009), so a process with no Writer is
-  refused with the typed `AuditUnavailableError`, which is the caller-visible unavailable state.
+  The Writer is a separate process that the client reaches over its socket (ADR-018), so a process
+  whose Writer cannot be reached is refused with the typed `AuditUnavailableError`, which is the
+  caller-visible unavailable state.
 - OTel is configured in `config/agent.toml` (see agent_08_04); an empty `otel_endpoint` writes spans to standard output / `agent.log`.
 - Calling `audit_approval`, or `audit_tool_exec` for a call that is not mandatory, outside a
   workflow context (empty `workflow_id`) writes no event and is counted and reported with one

@@ -44,8 +44,8 @@ fail-closed rule, and application logging carries no audit evidence. Store-level
 authority, store identity, lifecycle, operator runbook) are owned by
 [db_10](../41_db/db_10_audit_store.md); store separation and the recovery policy are owned by
 ADR-008. The maintainer approved these decisions on 2026-12-03; the Audit Writer process, its IPC
-surface, and the client call sites are not implemented (SHARED-009), so the process boundary described
-here is not current behavior, while the store-level module `scripts/audit_store/` exists (see db_10).
+surface, and the client call sites are implemented in `scripts/audit_store/` (see db_10), so the process
+boundary described here is current behavior; the audit query interface is not implemented.
 
 ## Context
 
@@ -75,9 +75,9 @@ invent them.
 - Single-operator deployment on one host; a cross-host client is out of scope (see Review Triggers).
 - The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record); the Needs
   Confirmation entry `NC-004` stays open for the audit query interface and the delegated references.
-- The Audit Writer process and its IPC surface do not exist in code yet (SHARED-009), so the
-  process-boundary statements below are decision text for the later implementation issues, not a
-  description of current behavior; the store-level module `scripts/audit_store/` exists (see db_10).
+- The Audit Writer process and its IPC surface are implemented in `scripts/audit_store/` (see db_10),
+  so the process-boundary statements below describe current behavior; the audit query interface is
+  not implemented.
 
 ## Decision
 
@@ -268,16 +268,27 @@ boundary: who writes, how a client reaches the store, and how a refusal is repor
 
 ### Automated Tests
 
-No test exists for this decision set, so the ADR index carries no invariant-matrix row for it, and no
-test citation is claimed here.
+Tests exist for the decision set, but the ADR index carries no invariant-matrix row for it yet, so no
+matrix citation is claimed here. The tests are:
+
+- `tests/audit_store/test_writer_server.py`: INV-03 (a peer not on the allow-list is refused, identity
+  is derived from peer credentials and replaces a client-stamped value), INV-01 (only the store worker
+  thread touches the store), the typed `queue_full` reply on a saturated queue, acknowledgment only after
+  commit, and the store refusal states.
+- `tests/audit_store/test_ipc_protocol.py` and `tests/audit_store/test_socket_writer.py`: the frame
+  protocol and size limit, the closed request set (no delete, update or query), and INV-04 (every refusal,
+  timeout and transport failure reaches the caller as the typed `AuditUnavailableError`).
+- `tests/integration/test_audit_writer_roundtrip.py`: a real Writer process serves the Agent and MCP
+  bindings, refuses a corrupt store and a missing store whose marker exists without recreating it
+  (INV-05), replaces only a stale socket, and drains on SIGTERM.
 
 ### Manual Review
 
-- INV-01 to INV-06 are design rules with no implementation yet; they are verified by review against
-  the later implementation issues.
-- Expected evidence, once implementation lands: a check that no client path opens the store, a test
-  that a non-allow-listed peer is refused, and a test that a bounded-queue overflow returns the typed
-  `queue_full` reply rather than dropping the event. Cadence: CI once the implementation lands.
+- INV-02 and INV-06 have no automated check: that no client path opens the store or carries a store
+  path key, and that no audit evidence enters application logs, are verified by review. A static check
+  that no client module opens the store is the remaining expected evidence.
+- INV-01, INV-03, INV-04 and INV-05 are covered by the tests above; review confirms that no other
+  process is given a write path to the store.
 
 ## Implementation Notes
 
@@ -285,7 +296,7 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-- **Known Issue:** SHARED-009 — the Audit Writer process and its IPC contract are not implemented; the store-level module `scripts/audit_store/` is.
+None open for the Writer process and its IPC contract; the audit query interface remains `NC-004`.
 
 ## Review Triggers
 
@@ -340,8 +351,8 @@ Acceptance conditions and their current state.
 - [x] Verifiable Invariants are defined
 - [x] Exceptions or out-of-scope cases are clear
 - [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
-- [ ] Automatable verification does not rely only on Manual Review — no automated test exists for the decision set yet; expected evidence is recorded under Verification > Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (the Writer process and its IPC surface are not implemented; registered as SHARED-009)
+- [x] Automatable verification does not rely only on Manual Review — the Writer, protocol, client and integration tests cover INV-01, INV-03, INV-04 and INV-05; INV-02 and INV-06 stay under Manual Review
+- [x] Discrepancies with the current implementation are registered as Known Issues (none open for the Writer; the query interface is `NC-004`)
 - [x] The Owner and required Reviewers are defined
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas

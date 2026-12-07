@@ -71,9 +71,9 @@ N/A: revert the commit (new files); nothing runs until the entry point and the s
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-110826 | 20261207-110826 | Deviation: ensure_store_not_lost() added because AuditStore silently stamps an empty file when the marker exists (INV-05); stop() reordered (drain, then close clients) after the integration test showed a held client connection blocked wait_closed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261207-110826 | 20261207-110826 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261207-110826 | 20261207-110826 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

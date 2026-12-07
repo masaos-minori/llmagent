@@ -27,6 +27,19 @@ check_agent_binary() {
     fi
 }
 
+# Pre-flight: the Agent must not start without a reachable Audit Writer (ADR-018). The
+# check command is passed as arguments so tests can supply a stand-in; this function never
+# starts the Writer, which deploy/setup_services.sh owns.
+check_audit_writer() {
+    if ! "$@" >/dev/null 2>&1; then
+        echo "" >&2
+        echo "[FATAL] The Audit Writer is not reachable; the Agent will not start without it." >&2
+        echo "Start it first:" >&2
+        echo "  bash deploy/setup_services.sh" >&2
+        exit 1
+    fi
+}
+
 # Allow the script to be sourced by tests without running the main body.
 # When launched directly ${BASH_SOURCE[0]} == ${0}, so behavior is unchanged.
 if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
@@ -206,6 +219,10 @@ fi
 # REQ-001: fail fast with an actionable rebuild/redeploy message when the
 # compiled agent binary is missing or not executable, instead of a bare bash ENOENT.
 check_agent_binary "/opt/llm/bin/agent"
+
+# The Audit Writer starts before the Agent (deploy/setup_services.sh); refuse to launch without it.
+check_audit_writer env PYTHONPATH="${PYTHONPATH}" UV_SYSTEM_CERTS=true \
+    uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main --check
 
 # REQ-002: best-effort stale-binary warning. Never hard-fails without the
 # strictness flag; degrades to a warning when run outside the repo.

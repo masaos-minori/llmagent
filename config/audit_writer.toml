@@ -1,0 +1,17 @@
+# config/audit_writer.toml — Audit Writer settings (ADR-018). Initial values approved 2026-12-07.
+# Read only by `python -m audit_store.writer_main`; no client process reads this file.
+
+# Location of the audit store. Owned and opened only by the Writer.
+store_path = "/opt/llm/db/audit.sqlite"
+
+# Largest accepted frame, in bytes. The event limit (MAX_EVENT_BYTES) is 8192.
+max_frame_bytes = 16384
+
+# Bound of the request queue. A full queue answers `queue_full` (fail closed).
+queue_bound = 256
+
+# Per-request timeout, in seconds.
+request_timeout_seconds = 5
+
+# uids allowed to connect (kernel peer credentials). Empty: the Writer's own uid only.
+allowed_uids = []
