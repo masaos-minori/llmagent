@@ -66,7 +66,7 @@ table — no other file may be treated as a modification target.
 | `tests/agent/memory/test_memory_vec_session.py` | Keep the enabled-mode tests; add FTS-only save in the disabled mode | Pins the unconditional default at line 83 | REQ-005 / AC-005 | `tests/agent/memory/test_memory_vec_session.py` lines 60-105 (checked in Step 3) | N/A: documentation or test row | Verified |
 | `tests/db/test_session_vector_mode.py` | New file: mode matrix without sqlite-vec (create, open, read, write, retain, recover) and INV-21 table ownership | Single place that proves the vector-disabled DB works without the extension | REQ-005 / AC-005 | New file; no existing test runs the session lifecycle without sqlite-vec (checked in Step 3) | N/A: documentation or test row | Verified |
 | `tests/agent/repository_context/test_loader.py` | Add assertions that loading creates no DB rows or files (INV-20 first half) | INV-20 evidence; the secret-rejection half exists at line 274 | REQ-006 / AC-006 | `tests/agent/repository_context/test_loader.py` line 274 `test_secret_hit_rejects_the_whole_candidate`; `tests/agent/repository_context/test_selector.py` line 415 covers the selector only (checked in Step 3) | N/A: documentation or test row | Verified |
-| `tests/tools/test_check_docs_consistency_checks.py` | Add a case that the docs-side `removedfiles` check flags a retired memory name outside a historical line | INV-22 docs coverage by the approved docs-side enforcement (not by extending `SCAN_ROOTS`) | REQ-006 / AC-006 | `tests/tools/test_removed_memory_surface_scan.py` docstring records decision A8: `docs/` stays out of `SCAN_ROOTS`; docs enforcement is `removedfiles` with `is_historical_line` (checked in Step 3) | N/A: documentation or test row | Verified |
+| `tests/tools/test_removed_memory_surface_scan.py` | Extend the removed-name scan to `docs/` with the `is_historical_line` exemption of `tools/_docs_consistency_lib.py` (add `docs` as a scanned root for non-historical lines only) and add a fixture case that a retired name in a live docs line is reported while a historical docs line is not | INV-22 docs coverage: the `removedfiles` check only flags removed doc file names, so decision A8's premise that it enforces retired identifiers in `docs/` is false; owner approval 2026-12-08 | REQ-006 / AC-006 | `tests/tools/test_removed_memory_surface_scan.py` docstring (decision A8) and `SCAN_ROOTS`; `tools/_docs_consistency_lib.py` `check_removed_file_references` matches only backticked `NN_name.md` names; a read-only run on 2026-12-08 found 4 retired-name lines in `docs/`, all historical (checked in Step 3) | N/A: documentation or test row | Verified |
 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Record the vector schema-mode decision details and update INV-20/21/22 verification evidence from executed results only | Evidence must reflect executed tests | REQ-007 / AC-007 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` lines 126, 141, 376-377 and the Manual Review evidence (checked in Step 3) | N/A: documentation or test row | Verified |
 | `docs/41_db/db_08_active_databases.md` | State the mode-dependent vector schema line | Page names the vector schema as unconditional (line 56) | REQ-007 / AC-007 | `docs/41_db/db_08_active_databases.md` lines 54-56 (checked in Step 3) | N/A: documentation or test row | Verified |
 | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | Add a `session_vector_enabled` row to the key table | New config key must be documented | REQ-007 / AC-007 | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` lines 60 and 200-213 hold the key table (checked in Step 3) | N/A: documentation or test row | Verified |
@@ -86,7 +86,7 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/agent/memory/retriever.py` | Read-only per the Issue: `VectorRetriever.knn_search` queries the table; owner Plan is memc002 | REQ-004 |
 | `scripts/agent/memory/store.py` | Read-only per the Issue; owner Plan is memc002 | REQ-004 |
 | `scripts/agent/repository_context/loader.py` | Secret detection and no-persistence behavior for INV-20 | REQ-006 |
-| `tests/tools/test_removed_memory_surface_scan.py` | INV-22 Agent half and the decision A8 on `SCAN_ROOTS` | REQ-006 |
+| `tools/_docs_consistency_lib.py` | `is_historical_line` is the exemption the docs scan reuses (read-only here; its narrowing is owned by the documentation-gate Plan) | REQ-006 |
 | `rules/persisted-schema-change.md` | Checklist outcomes recorded in Design | REQ-002 |
 
 ## Acceptance Criteria
@@ -104,7 +104,7 @@ glob patterns, components, file groups, or vague phrases.
 - REQ-003: `tests/db/test_sqlite_helper.py` session load follows the mode; `tests/tools/test_check_db_separation.py` new literal.
 - REQ-004: `tests/db/test_session_consistency.py`, `tests/db/test_episodic_retention.py`, `tests/db/test_recovery_drill.py`, `tests/agent/memory/test_memory_vec_session.py` disabled-mode cases.
 - REQ-005: `tests/db/test_session_vector_mode.py` matrix without sqlite-vec; `tests/db/test_db_recovery.py` restore and invalid backup in both modes.
-- REQ-006: `tests/integration/test_session_recovery.py`, `tests/agent/repository_context/test_loader.py`, `tests/tools/test_check_docs_consistency_checks.py`, `tests/db/test_session_vector_mode.py` (table ownership).
+- REQ-006: `tests/integration/test_session_recovery.py`, `tests/agent/repository_context/test_loader.py`, `tests/tools/test_removed_memory_surface_scan.py`, `tests/db/test_session_vector_mode.py` (table ownership).
 
 ## Documentation Impact
 Yes. REQ-007 drives ADR-008 (vector schema-mode decision record and INV-20/21/22 evidence), the database page that states the vector schema, and the Agent configuration key table, located through `docs/00_index.md` Document References by Task. ADR Index regeneration is handed to the documentation-gate Plan (memc006); the ledger entries SHARED-003 and SHARED-004 are closed by their owner once the switch and INV scope are verified.
@@ -117,6 +117,8 @@ Yes. REQ-007 drives ADR-008 (vector schema-mode decision record and INV-20/21/22
 - No other process opens `session.sqlite` with its own configuration: every `SQLiteHelper("session")` caller under `scripts/` uses `cfg.db` or `build_db_config()` from `config/agent.toml` (rg, checked in Step 3).
 - Overlap judgment (Step 8b, compatible): Plans ragrem009 and ragrem003 also edit `scripts/db/recovery_verification.py`, `tests/db/test_db_recovery.py` and `tests/db/test_recovery_drill.py`, but for RAG vector-element and probe-outcome reporting; this Plan only threads the session mode through the same functions, so the designs do not contradict and whichever lands second adapts to the other's signatures.
 - The Memory services are not constructed in production code (rg, `Needs confirmation` for dynamic wiring); wiring is out of scope by user decision, so mode awareness is verified at module and test level.
+
+- Plan correction (Step 3a, 2026-12-08, owner approval): the Plan assumed the docs-side `removedfiles` check enforces retired memory identifiers; it only flags removed doc file names, so the INV-22 docs half is covered by extending the removed-name scan to `docs/` (historical lines exempt) instead.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -156,7 +158,7 @@ separate scope-of-record.
 | `tests/agent/memory/test_memory_vec_session.py` | Modify | Low | 5 | High (100% single author) | not applicable (rsynced) |
 | `tests/db/test_session_vector_mode.py` | Create | Low | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/agent/repository_context/test_loader.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
-| `tests/tools/test_check_docs_consistency_checks.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/tools/test_removed_memory_surface_scan.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
 | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | Modify | Low | 6 | High (100% single author) | not applicable (rsynced) |
 | `docs/41_db/db_08_active_databases.md` | Modify | Low | 18 | High (100% single author) | not applicable (rsynced) |
 | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | Modify | Low | 9 | High (100% single author) | not applicable (rsynced) |
@@ -181,7 +183,7 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order; ea
    - [ ] Use the configured mode in the init fingerprint gate (REQ-002; `deploy/init_db.sh`).
 5. **Phase 5: Tests**
    - [ ] Config, helper, static check, creation, consistency, retention, recovery, drill and write tests (REQ-001..REQ-005; `tests/db/test_db_config.py`, `tests/db/test_sqlite_helper.py`, `tests/tools/test_check_db_separation.py`, `tests/db/test_create_schema.py`, `tests/db/test_session_consistency.py`, `tests/db/test_episodic_retention.py`, `tests/db/test_db_recovery.py`, `tests/db/test_recovery_drill.py`, `tests/integration/test_session_recovery.py`, `tests/agent/memory/test_memory_vec_session.py`, `tests/db/test_session_vector_mode.py`).
-   - [ ] INV-20 and INV-22 evidence tests (REQ-006; `tests/agent/repository_context/test_loader.py`, `tests/tools/test_check_docs_consistency_checks.py`).
+   - [ ] INV-20 and INV-22 evidence tests (REQ-006; `tests/agent/repository_context/test_loader.py`, `tests/tools/test_removed_memory_surface_scan.py`).
 6. **Phase 6: Documentation**
    - [ ] Record the decision and executed evidence (REQ-007; `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `docs/41_db/db_08_active_databases.md`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`); run `uv run python tools/run_validation_gates.py`.
 7. **Phase 7: Deployment and verification**
@@ -195,7 +197,7 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order; ea
 |---|---|---|---|
 | `scripts/db/` modules and `scripts/agent/memory/write_ops.py` | Unit and integration, both modes | `uv run pytest tests/db tests/integration/test_session_recovery.py tests/agent/memory/test_memory_vec_session.py` | Pass; disabled-mode cases run without sqlite-vec |
 | `tools/check_db_separation.py` | Unit and static | `uv run pytest tests/tools/test_check_db_separation.py` and `uv run python tools/check_db_separation.py` | Pass on the new literal |
-| INV-20/22 tests | Unit | `uv run pytest tests/agent/repository_context tests/tools/test_check_docs_consistency_checks.py tests/tools/test_removed_memory_surface_scan.py` | Pass |
+| INV-20/22 tests | Unit | `uv run pytest tests/agent/repository_context tests/tools/test_removed_memory_surface_scan.py` | Pass |
 | Changed Python files | Static | `uv run ruff format`, `uv run ruff check`, `uv run mypy`, `uv run bandit -r scripts -c pyproject.toml` | No findings |
 | Docs and tools | Gates | `uv run python tools/run_validation_gates.py` after `git add -N` of new files | Exit 0 |
 | Coverage | diff-cover | per `rules/toolchain.md` section 7 (threshold raised to that section's value) | At or above threshold |
@@ -215,12 +217,12 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Setting and DDL | Pending | — | — | |
-| 2 | Helper and static check | Pending | — | — | |
-| 3 | Mode-aware DB paths | Pending | — | — | |
-| 4 | Configuration and deploy gate | Pending | — | — | |
-| 5 | Tests | Pending | — | — | |
-| 6 | Documentation | Pending | — | — | |
+| 1 | Setting and DDL | In Progress | — | — |  |
+| 2 | Helper and static check | In Progress | — | — |  |
+| 3 | Mode-aware DB paths | In Progress | — | — |  |
+| 4 | Configuration and deploy gate | In Progress | — | — |  |
+| 5 | Tests | In Progress | — | — |  |
+| 6 | Documentation | In Progress | — | — |  |
 | 7 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -231,7 +233,26 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-112731_01_scripts_db_config.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-112731_02_scripts_db_schema_sql.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-112731_03_scripts_db_helper.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-112731_04_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-112731_05_scripts_db_create_schema.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_06_scripts_db_session_consistency.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_07_scripts_db_episodic_retention.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_08_scripts_db_recovery_verification.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_09_scripts_db_recovery_drill.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_10_scripts_agent_memory_write_ops.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-112731_11_config_agent.toml.md | 4,7 | Procedure | Pending | — | — |
+| implementations/20261208-112731_12_deploy_init_db.sh.md | 4,7 | Procedure | Pending | — | — |
+| implementations/20261208-112731_16_tests_db_test_create_schema.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-112731_21_tests_integration_test_session_recovery.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-112731_23_tests_db_test_session_vector_mode.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-112731_24_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-112731_25_tests_tools_test_removed_memory_surface_scan.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-112731_26_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261208-112731_27_docs_41_db_db_08_active_databases.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261208-112731_28_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -241,7 +262,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261208-105236
 - **Evidence revision**: affcbd475c833f25995fa50fdbf67d56e5cd2584
-- **Related target files**: `scripts/db/config.py`, `scripts/db/schema_sql.py`, `scripts/db/helper.py`, `tools/check_db_separation.py`, `scripts/db/create_schema.py`, `scripts/db/session_consistency.py`, `scripts/db/episodic_retention.py`, `scripts/db/recovery_verification.py`, `scripts/db/recovery_drill.py`, `scripts/agent/memory/write_ops.py`, `config/agent.toml`, `deploy/init_db.sh`, `tests/db/test_db_config.py`, `tests/db/test_sqlite_helper.py`, `tests/tools/test_check_db_separation.py`, `tests/db/test_create_schema.py`, `tests/db/test_session_consistency.py`, `tests/db/test_episodic_retention.py`, `tests/db/test_db_recovery.py`, `tests/db/test_recovery_drill.py`, `tests/integration/test_session_recovery.py`, `tests/agent/memory/test_memory_vec_session.py`, `tests/db/test_session_vector_mode.py`, `tests/agent/repository_context/test_loader.py`, `tests/tools/test_check_docs_consistency_checks.py`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `docs/41_db/db_08_active_databases.md`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
+- **Related target files**: `scripts/db/config.py`, `scripts/db/schema_sql.py`, `scripts/db/helper.py`, `tools/check_db_separation.py`, `scripts/db/create_schema.py`, `scripts/db/session_consistency.py`, `scripts/db/episodic_retention.py`, `scripts/db/recovery_verification.py`, `scripts/db/recovery_drill.py`, `scripts/agent/memory/write_ops.py`, `config/agent.toml`, `deploy/init_db.sh`, `tests/db/test_db_config.py`, `tests/db/test_sqlite_helper.py`, `tests/tools/test_check_db_separation.py`, `tests/db/test_create_schema.py`, `tests/db/test_session_consistency.py`, `tests/db/test_episodic_retention.py`, `tests/db/test_db_recovery.py`, `tests/db/test_recovery_drill.py`, `tests/integration/test_session_recovery.py`, `tests/agent/memory/test_memory_vec_session.py`, `tests/db/test_session_vector_mode.py`, `tests/agent/repository_context/test_loader.py`, `tests/tools/test_removed_memory_surface_scan.py`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `docs/41_db/db_08_active_databases.md`, `docs/23_agent/agent_08_01_configuration-loading-agent-config.md`
 
 ### Requirement Traceability
 See `templates/requirement-traceability.md` for the canonical column format.
@@ -272,7 +293,9 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Testing Expectations | `tests/agent/memory/test_memory_vec_session.py` | 5 | AC-005 | N/A | Explicit in issue |
 | REQ-005 | Issue Testing Expectations | `tests/db/test_session_vector_mode.py` | 5 | AC-005 | N/A | Explicit in issue |
 | REQ-006 | Issue Required Changes (INV tests); ADR index rows | `tests/agent/repository_context/test_loader.py` | 5 | AC-006 | N/A | Explicit in issue |
-| REQ-006 | Issue Required Changes (INV tests); ADR index rows | `tests/tools/test_check_docs_consistency_checks.py` | 5 | AC-006 | N/A | Explicit in issue |
+| REQ-006 | Issue Required Changes (INV tests); ADR index rows | `tests/tools/test_removed_memory_surface_scan.py` | 5 | AC-006 | N/A | Explicit in issue |
 | REQ-007 | Issue Documentation Impact | `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` | 6 | AC-007 | N/A | Explicit in issue |
 | REQ-007 | Issue Documentation Impact | `docs/41_db/db_08_active_databases.md` | 6 | AC-007 | N/A | Explicit in issue |
 | REQ-007 | Issue Documentation Impact | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` | 6 | AC-007 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-112731 -->
