@@ -34,7 +34,7 @@ related:
 - Filters by `rag_min_score`; on `RagRerankError`, `RerankStage.run()` falls back to the RRF-ranked results (see below)
 - Deduplication: `deduplicate_chunks(hits, max_chunks_per_doc)` limits the number of hits per URL. It requires input sorted by descending relevance and is applied after reranking (not before), so only the top chunks per document remain.
 
-**Exception Catching Location:** `RerankStage.run()` catches `RagRerankError` (defined in `scripts/rag/exceptions.py`; it derives from `RagLayerError`, not from `RuntimeError`) and falls back to the RRF-ranked results, sliced to `rag_top_k` and deduplicated, recording the fallback reason `rerank_exception`; the stage is reported with status `fallback`. Any other exception propagates to `RagPipelineStageLifecycle._run_stage()`, which catches `RuntimeError`, `sqlite3.OperationalError`, `httpx.HTTPStatusError`, `httpx.RequestError`, and `TimeoutError` and converts them into `StageResult(status="failure", fallback_reason=<exception_message>)`. The pipeline as a whole does not stop on such an exception, and subsequent stages (AugmentStage) continue with an empty `ctx.reranked`.
+**Exception Catching Location:** `RerankStage.run()` catches `RagRerankError` (defined in `scripts/rag/exceptions.py`; it derives from `RagLayerError`, not from `RuntimeError`) and falls back to the RRF-ranked results, sliced to `rag_top_k` and deduplicated, recording the fallback reason `rerank_exception`; the stage reports status `degraded`. With `use_rerank=false` the stage reports `disabled` (a configured disablement, not degradation). Any other exception propagates to `RagPipelineStageLifecycle._run_stage()`, which catches `RuntimeError`, `sqlite3.OperationalError`, `httpx.HTTPStatusError`, `httpx.RequestError`, and `TimeoutError` and converts them into `StageResult(status="failure", fallback_reason=<exception_message>)`. The pipeline as a whole does not stop on such an exception: the failed stage is recorded, and every stage after it is recorded as `skipped` with the reason `dependency_failed:<failed stage class name>` instead of running. A rerank fallback is not a failure, so the stage after it still runs.
 
 ### 5.5 AugmentStage
 
@@ -45,6 +45,8 @@ AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/
 - Stores in `ctx.augment_result`
 - Sanitizes content using `rag.utils.sanitize_document(c.content)` before formatting
 - If `reranked` is empty, returns `[RAG_CONTEXT_START]\n\n[RAG_CONTEXT_END]`
+
+**Stage Status (Explicit in code):** AugmentStage reports its own status through the same stage loop as the other stages, so its result carries a status and timings: `success` when the formatting produced a block from non-empty `ctx.reranked`, and `degraded` with reason `no reranked results` when `ctx.reranked` is empty (the empty boundary block is still stored in `ctx.augment_result`).
 
 **Content-only Invariance Rule:** AugmentStage only formats `content` and never uses `normalized_content`. Meaning: AugmentStage formats and outputs only the raw `content` field, never the search-normalized `normalized_content` field. Rationale: FTS5 indexes `COALESCE(normalized_content, content)`, so `content` alone is always a complete, valid representation, while `normalized_content` is a lossy, non-reconstructible derivative (per ADR-009). Scope: This rule applies specifically to AugmentStage's output formatting, not to the search/indexing layer, which does use `normalized_content` when present. Limitation: For Japanese content, the LLM-facing output does not benefit from Sudachi normalization (stopword removal, etc.) since only the raw `content` is shown. See [ADR-009](../10_adr/adr_02_06_009_rag-fts5-text-separation.md) for rationale, alternatives, and tradeoffs.
 
@@ -72,7 +74,7 @@ Returns `RefineResult` (`scripts/rag/pipeline_refiner.py`): `text` is the summar
 
 Raises `ValueError` if `llm` dependency not injected.
 
-Side effects: appends a `StageResult` with `"success"` or `"fallback"` status to `last_stage_results`, and logs at INFO level when refiner fallback occurs.
+Side effects: appends a `StageResult` recorded under the `refiner` stage name with status `success` when it produced text or `degraded` when it handed over to the raw chunks, and logs at INFO level when the refiner hands over.
 
 #### Integration with RagPipeline
 
@@ -80,7 +82,7 @@ Side effects: appends a `StageResult` with `"success"` or `"fallback"` status to
 
 #### Refiner Fallback Reasons
 
-If summarization fails with `use_refiner=true`, `augment()` falls back to raw chunk formatting. The fallback reason is recorded in `last_stage_results` and `get_diagnostics()["fallback_reasons"]`.
+If summarization fails with `use_refiner=true`, `augment()` falls back to raw chunk formatting. The failure reason is recorded in the refiner `StageResult` and in `get_diagnostics()["fallback_reasons"]`, which reports only `degraded` stage results (`disabled` and `skipped` are not degradation).
 
 | Reason | Condition |
 |---|---|
@@ -98,7 +100,7 @@ Both reasons can be verified as follows:
 
 | Key | Description |
 |---|---|
-| `refiner_fallback_count` | Number of times the Refiner stage reached `status="fallback"` |
+| `refiner_fallback_count` | Number of times the refiner stage recorded status `degraded` |
 | `refiner_returned_empty` | Count of the above where `fallback_reason == "refiner_returned_empty"` |
 | `refiner_exception_count` | Count of the above where `fallback_reason` starts with `"refiner_exception:"` |
 | `refiner_exception` | Boolean indicating if `refiner_exception_count > 0` |

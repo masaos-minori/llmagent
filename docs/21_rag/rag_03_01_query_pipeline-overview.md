@@ -52,12 +52,25 @@ RagPipeline.augment(query)
 | Step | Produces | Fallback Trigger | Final Result | Diagnostics |
 |---|---|---|---|---|
 | 1. Search Pipeline | `ctx.reranked` (list of ranked chunks) | Not a fallback/final step — produces input for subsequent steps | N/A (intermediate) | `last_search_diagnostics` (`SearchDiagnostics`) |
-| 2. Refiner | Compressed text (`str`) or `None` | Returns `None` | Compressed/refined context text | `last_stage_results` (`StageResult(stage_name="Refiner")`; `status="success"` or `"fallback"`) |
-| 3. Raw Chunks | Formatted text (`str`) | Reached if Step 2 returned `None`, or if `use_refiner=False` | Chunk-formatted context text | Not directly tracked — inferable from absence of a "success"/"fallback" `StageResult` for Refiner combined with `use_refiner=False`, or from `Refiner`'s `StageResult` showing `status="fallback"` |
+| 2. Refiner | Compressed text (`str`) or `None` | Returns `None` | Compressed/refined context text | `last_stage_results` (`StageResult` recorded under the `refiner` stage name; `status` `success` when it produced text, `degraded` when it handed over) |
+| 3. Raw Chunks | Formatted text (`str`) | Reached if Step 2 returned `None`, or if `use_refiner=False` | Chunk-formatted context text | Not directly tracked — inferable from the absence of a `refiner` `StageResult` (`use_refiner=False`), or from a `refiner` `StageResult` with `status` `degraded` |
 
 **Identity vs Truthiness (Explicit in code):** The refiner result is determined using an identity check (`is not None`), not a truthiness check, so only an explicit `None` hands over to the raw chunks.
 
-**On DB Connection Failure (Explicit in code):** If opening the DB from `self._rag_db_path` raises `sqlite3.OperationalError` or `sqlite3.DatabaseError`, the DB connection layer wraps it in `RuntimeError` and `augment()` raises a `RagPipelineError` (the error is surfaced to the caller, not swallowed and not followed by a fallback).
+### Per-run outcome (Explicit in code)
+
+The per-run outcome is derived once, from the recorded stage results and the search diagnostics, and exposed as `RagPipeline.last_outcome`. It is a decision value, not presentation text, and the vocabulary is `PipelineOutcome`:
+
+| Outcome | Condition |
+|---|---|
+| `failure` | A stage failed, or every attempted retrieval leg failed |
+| `empty` | No results while at least one retrieval leg succeeded |
+| `degraded` | A stage is degraded (not `disabled`) and results are still usable |
+| `success` | Otherwise |
+
+Stage results carry the canonical statuses `success`, `degraded`, `skipped`, `disabled`, `failure`; a configured disablement is `disabled`, not degradation, and a stage that cannot run because an earlier stage failed is recorded as `skipped`. A DB-open failure never reads as an empty result: it records the `failure` outcome before raising.
+
+**On DB Connection Failure (Explicit in code):** If opening the DB from `self._rag_db_path` raises `sqlite3.OperationalError` or `sqlite3.DatabaseError`, the DB connection layer wraps it in `RuntimeError` and `augment()` raises a `RagPipelineError` (the error is surfaced to the caller, not swallowed and not followed by a fallback). The `failure` outcome is recorded before the raise, so the caller sees a failure outcome rather than an empty result.
 
 ### MCP Server Call Path
 

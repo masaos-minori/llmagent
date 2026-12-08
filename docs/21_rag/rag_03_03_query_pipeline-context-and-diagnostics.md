@@ -34,21 +34,23 @@ stage-populated field is written by a specific pipeline stage:
 - `augment_result` — written by `AugmentStage`
 - `stage_results` — appended by `RagPipeline.run()`
 - `search_diagnostics` — replaced by `SearchStage` with a new `SearchDiagnostics`
-  object containing populated `embed_ok`/`embed_failed`/`fts_errors` during search.
+  object holding the per-run counters: embedding counters plus, for each retrieval
+  leg, attempted, succeeded, failed and hit counts. A failure in one leg does not
+  count against the other leg.
 
 ### 4.2 SearchDiagnostics (`scripts/rag/models_result.py`)
 
-Field definitions: `SearchDiagnostics` in `scripts/rag/models_result.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)). Its fields are the local-execution counters (`embed_ok`, `embed_failed`, `fts_errors`, `degraded`).
+Field definitions: `SearchDiagnostics` in `scripts/rag/models_result.py` (summary in [rag_04_dto-models-types.md](rag_04_dto-models-types.md)). Its counters are per retrieval leg: `vector_errors` counts vector-leg failures and `fts_errors` counts FTS-leg failures only, so the two counters no longer share one number. Each leg also records attempted, succeeded and hit counts, and `degraded` is true when any embedding, vector or FTS error occurred.
 
 ### 4.3 get_diagnostics() Return Value (`RagPipeline.get_diagnostics()`)
 
-`RagPipeline.get_diagnostics()` returns a dict that groups: per-stage results and timings (`stage_results`, `timings`), the fetch result (`fetch_result`), the fusion mode (`fusion_mode`: `"rrf"` or `"dedup_only"`), fallback counters (`fallback_count`, `fallback_reasons`), refiner counters (see [rag_03_05_query_pipeline-augment-stages.md](rag_03_05_query_pipeline-augment-stages.md)), and the `search_diagnostics` summary including `degraded`. The authoritative key set is the method itself.
+`RagPipeline.get_diagnostics()` returns a dict that groups: per-stage results and timings (`stage_results`, `timings`), the fetch result (`fetch_result`), the fusion mode (`fusion_mode`: `"rrf"` or `"dedup_only"`), degradation counters (`fallback_count`, `fallback_reasons`), refiner counters (see [rag_03_05_query_pipeline-augment-stages.md](rag_03_05_query_pipeline-augment-stages.md)), and the `search_diagnostics` summary including `degraded`. The authoritative key set is the method itself. The key names are kept for compatibility; they report only `degraded` stage results, because `disabled` (configured disablement) and `skipped` (a stage that could not run behind a failed stage) are not degradation.
 
 > **Note:** `fetch_result` is populated by `RagPipeline.run()` only. The `POST /v1/call_tool` result of the rag-pipeline MCP server has only `result` and `is_error`; the structured `selected_hits` field is pipeline-internal and is not exposed on any HTTP endpoint (the direct `POST /rag_run_pipeline` route was removed; see `mcp_04_03_rag-pipeline-and-cicd.md`).
 
 **Safe to call before `run()` / `augment()`** — returns empty/zero values. Callers should serialize using `orjson.dumps(pipeline.get_diagnostics())`.
 
-`RagPipeline.run()` records a `StageResult` (`stage_name`, `status`, `elapsed_seconds`, `fallback_reason`) for each stage; `status` is `"success"`, `"fallback"`, or `"failure"`, and `fallback_reason` is set only for the latter two. The full list is available as `pipeline.last_stage_results` and is also stored in `PipelineContext.stage_results` for debugging and inspection.
+`RagPipeline.run()` records one immutable `StageResult` (`stage_name`, `status`, `elapsed_seconds`, `fallback_reason`) per stage; `status` is one of the canonical statuses `success`, `degraded`, `skipped`, `disabled`, `failure`. Each stage reports its own status and reason, so several reasons survive the same run; `fallback_reason` is unset only for a `success` result, and a `skipped` result names the stage it could not depend on. A configured disablement is recorded as `disabled`, not as degradation. The full collection is available as `pipeline.last_stage_results` and is also stored in `PipelineContext.stage_results` for debugging and inspection.
 
 ## Keywords
 

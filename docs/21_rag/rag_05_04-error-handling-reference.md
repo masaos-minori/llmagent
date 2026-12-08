@@ -109,6 +109,10 @@ than `RagLayerError` or `ValueError`. New code should follow the same pattern: c
 
 The RAG-layer error classes, including `RagRerankError` and `RagPipelineError`, are defined in `scripts/rag/exceptions.py` and derive from `RagLayerError`; some also derive from `ValueError` or `RuntimeError`, but `RagRerankError` and `RagExpansionError` derive from `RagLayerError` only. `MqeParseError` (a `ValueError`) is defined in `scripts/rag/llm_prompts.py`.
 
+#### Service boundary
+
+`RagPipelineServiceError` (a `RuntimeError`) is defined in `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`. The rag-pipeline MCP service converts every `RagLayerError` raised by the pipeline into it and keeps the original exception as `__cause__` (Explicit in code). Only the `failure` outcome is reported as an error: `degraded` and `empty` stay normal tool results. Because `RagPipelineServiceError` is not a `ValueError`, the dispatch layer re-raises it, so `_dispatch_rag_tool()` catches it and returns a tool-level result with `is_error` true instead of a transport-level failure. The reported message is generic and does not include the cause text, which can carry a host or path; transport-level handling (for example the 503 health gate) still applies to non-tool paths.
+
 ## RagIngester
 
 | Error | Action |
@@ -123,9 +127,10 @@ The RAG-layer error classes, including `RagRerankError` and `RagPipelineError`, 
 
 | Error | Action |
 |---|---|
-| DB open error | Raises `RagPipelineError` (does not return `""`) |
+| DB open error | Raises `RagPipelineError` (does not return `""`). The `failure` outcome is recorded before the raise, so the caller sees a failure outcome rather than an empty result; at the service boundary the exception becomes `RagPipelineServiceError` and the tool result reports `is_error` true with a generic message. |
 | `use_search=False` | Immediately returns `""` |
-| Cross-encoder failure | `RerankStage.run()` catches `RagRerankError` and falls back to the RRF-ranked results (sliced and deduplicated), recording the fallback reason `rerank_exception`. Other exceptions from the stage propagate to `RagPipeline`, which records `StageResult.status="failure"` for `RuntimeError`, `sqlite3.OperationalError`, `httpx` errors, and `TimeoutError`, logs a warning, and continues with `ctx.reranked=[]`. If `use_rerank=False`, RRF ordering and deduplication are used instead. |
+| Retrieval leg failure | Error counters are per retrieval leg: `vector_errors` counts vector-leg failures and `fts_errors` counts FTS-leg failures only, so a failure in one leg does not count against the other. The search stage reports `failure` with reason `all search legs failed` when every attempted leg failed, and `degraded` with reason `search leg failure` when one leg failed while another succeeded; an empty result from a leg that succeeded is `success`, not degradation. Warning logs report the two counters separately. |
+| Cross-encoder failure | `RerankStage.run()` catches `RagRerankError` and falls back to the RRF-ranked results (sliced and deduplicated), recording the fallback reason `rerank_exception`. Other exceptions from the stage propagate to the stage lifecycle, which records `StageResult.status="failure"` for `RuntimeError`, `sqlite3.OperationalError`, `httpx` errors, and `TimeoutError`, logs a warning, and records every stage after it as `skipped` with reason `dependency_failed:<failed stage class name>` instead of running them, so `ctx.reranked` stays empty. If `use_rerank=False`, RRF ordering and deduplication are used instead and the stage is recorded as `disabled`. |
 | Startup config validation failure | `RagPipeline.__init__()` runs `RagConfigValidator().validate()`; a failing result raises `ValueError` and aborts construction. Warnings-only results are logged and allow continuation. |
 
 ---

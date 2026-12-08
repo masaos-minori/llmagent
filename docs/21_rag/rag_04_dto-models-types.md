@@ -87,13 +87,17 @@ Every DTO in this module is `@dataclass(frozen=True)`, following the DTO-layer i
 
 The remaining result DTOs (`ExpandedQuerySet`, `SkipInfo`, `RagSearchRequest`, `RagSearchResult`, `PipelineExecutionResult`, `SearchDocsResult`) have their fields and defaults defined in `scripts/rag/models_result.py`. `SanitizeResult` is the audit trail returned by `sanitize_document_full()` (sanitized text, whether it was modified, and the detected patterns).
 
-**SearchDiagnostics** — Diagnostic counters for a single search call: the local-execution counters (`embed_ok`, `embed_failed`, `fts_errors`, `degraded`). Defaults are defined in `scripts/rag/models_result.py::SearchDiagnostics`.
+**SearchDiagnostics** — Diagnostic counters for a single search call: the embedding counters (`embed_ok`, `embed_failed`) and the per-retrieval-leg counters, where each leg records attempted, succeeded, failed and hit counts (`vector_attempted`, `vector_succeeded`, `vector_errors`, `vector_hits`, `fts_attempted`, `fts_succeeded`, `fts_errors`, `fts_hits`). The two error counters are separate, so a failure in one leg does not count against the other. `degraded` is a property that is true when any embedding, vector, or FTS error occurred. Defaults are defined in `scripts/rag/models_result.py::SearchDiagnostics`.
 
 ## types.py (`scripts/rag/types.py`)
 
 **RagQuery** — A query with optional context (`query`, `context`); fields and defaults are defined in `scripts/rag/types.py`.
 
 **PipelineRunResult** — Returned by `RagPipeline.run()`: the expanded queries, per-query search results, merged hits (RRF), reranked hits, per-stage `StageResult` list, and `SearchDiagnostics`.
+
+**StageResult** — A `TypedDict` recorded once per stage per run and never mutated after recording: `stage_name`, `status`, `elapsed_seconds`, `fallback_reason`. `status` is a `StageStatus` and takes one of the five canonical values: `success`, `degraded`, `skipped`, `disabled`, `failure`. `fallback_reason` is set only for `degraded` and `failure`, and a `skipped` result names the stage it could not depend on. `stage_name` is the stage class name for a stage object and the `PipelineStageName` value for the refiner record.
+
+**PipelineOutcome** — The outcome of one pipeline run, derived once from the recorded stage results and the search diagnostics, and exposed as `RagPipeline.last_outcome`: `success`, `empty`, `degraded`, `failure`. It is a decision value, not presentation text, and the service boundary uses it to decide the tool result. Derivation order and conditions are defined by `derive_outcome()`.
 
 ## models_config.py (`scripts/rag/models_config.py`)
 
