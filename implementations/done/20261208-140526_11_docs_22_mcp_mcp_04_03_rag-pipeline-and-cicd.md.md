@@ -63,8 +63,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-142500 | 20261208-142500 |  |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261208-142500 | 20261208-142500 | full suite -n 2 with coverage: 18181 passed, 1 failed (tests/tools/test_check_compat_shims.py::test_live_manifest_is_clean, caused by the stale build_rag_cfg_adapter reference in docs/40_shared/shared_02_01_types_and_protocols-core-types.md; fixed as fallout and re-run green); diff-cover 100% on 53 changed lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

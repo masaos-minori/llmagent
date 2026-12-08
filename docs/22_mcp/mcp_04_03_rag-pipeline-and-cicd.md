@@ -31,12 +31,14 @@ Tool output contract:
 - `rag_run_pipeline` returns plain text: the `augmented_text` context block, or a fixed no-results message when it is empty.
 - `rag_debug_pipeline` returns a JSON summary (query, expanded queries, per-stage hit counts, elapsed time, `augmented_text`).
 - `rag_list_documents` and `rag_delete_document` (by `url`) operate over the RAG database; no ingestion or indexing tool is exposed.
+- Tool inputs are bounded: `query` and `url` must not be blank, `history_context` holds at most 10 entries of at most 1000 characters, `rag_list_documents` takes `lang` of `ja` or `en` and an integer `limit` from 1 to 200 (default 20), and a violation returns an argument error. `rag_debug_pipeline` takes no `debug` argument and always returns the stage summary; `rag_delete_document` declares its `url` argument as a non-escalating resource scope key.
 - Tools return text through `POST /v1/call_tool`, the server's only execution path. `selected_hits` (the final selected chunks) is a pipeline-internal diagnostics field and is not part of the `/v1/call_tool` result.
 
 Configuration notes:
 
 - Pipeline stages are switched by `use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`; result limits by `top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`; refiner limits by `refiner_*`. `llm_url`, `embed_url`, `rag_db_path`, and `sqlite_vec_so` locate the backing services.
 - `auth_token` is the inbound Bearer token required by this server (resolved from `MCP_RAG_PIPELINE_AUTH_TOKEN`).
+- The server builds one immutable configuration object at startup; boolean keys accept only TOML booleans and numeric keys are range-checked (see `rag_05_01-configuration-reference.md`).
 - host, port, and http_timeout are not configuration keys: `RagPipelineConfig` does not load them and they are fixed in code.
 
 Operations:

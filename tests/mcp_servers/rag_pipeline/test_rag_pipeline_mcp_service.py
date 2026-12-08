@@ -1,5 +1,5 @@
 """tests/test_rag_pipeline_mcp_service.py
-Unit tests for RagPipelineMCPService and build_rag_cfg_adapter.
+Unit tests for RagPipelineMCPService (the single frozen configuration object, boundary checks).
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ from mcp_servers.rag_pipeline.rag_pipeline_models import (
     RagPipelineConfig,
     RagRunRequest,
     RagRunResponse,
-    build_rag_cfg_adapter,
 )
 from mcp_servers.rag_pipeline.rag_pipeline_service import (
     RagPipelineMCPService,
@@ -21,120 +20,6 @@ from mcp_servers.rag_pipeline.rag_pipeline_service import (
 )
 from rag.models_data import TwoStageFetchResult
 from shared.types import MergedHit, RankedHit, RawHit
-
-# ── build_rag_cfg_adapter ─────────────────────────────────────────────────────
-
-
-class TestBuildRagCfgAdapter:
-    def test_defaults_when_cfg_empty(self) -> None:
-        cfg = RagPipelineConfig()
-        ns = build_rag_cfg_adapter(cfg)
-        assert ns.use_mqe is True
-        assert ns.use_rrf is True
-        assert ns.use_rerank is True
-        assert ns.use_refiner is False
-        assert ns.use_search is True
-        assert ns.top_k_search == 20
-        assert ns.top_k_rerank == 15
-        assert ns.rag_top_k == 5
-        assert ns.rag_min_score == 2.0
-        assert ns.max_chunks_per_doc == 3
-        assert ns.refiner_max_tokens == 512
-        assert ns.refiner_max_chars_per_chunk == 300
-        assert ns.refiner_timeout == 30.0
-
-    def test_overrides_from_cfg(self) -> None:
-        cfg = RagPipelineConfig(
-            use_mqe=False,
-            use_rrf=False,
-            use_rerank=False,
-            use_refiner=True,
-            top_k_search=10,
-            top_k_rerank=20,
-            rag_top_k=3,
-            rag_min_score=5.0,
-            max_chunks_per_doc=1,
-            refiner_max_tokens=256,
-            refiner_max_chars_per_chunk=400,
-            refiner_timeout=15.0,
-        )
-        ns = build_rag_cfg_adapter(cfg)
-        assert ns.use_mqe is False
-        assert ns.use_rrf is False
-        assert ns.use_rerank is False
-        assert ns.use_refiner is True
-        assert ns.top_k_search == 10
-        assert ns.top_k_rerank == 20
-        assert ns.rag_top_k == 3
-        assert ns.rag_min_score == 5.0
-        assert ns.max_chunks_per_doc == 1
-        assert ns.refiner_max_tokens == 256
-        assert ns.refiner_max_chars_per_chunk == 400
-        assert ns.refiner_timeout == 15.0
-
-    def test_use_search_always_true(self) -> None:
-        cfg = RagPipelineConfig()
-        ns = build_rag_cfg_adapter(cfg)
-        assert ns.use_search is True
-
-    def test_adapter_satisfies_rag_config_protocol(self) -> None:
-        """build_rag_cfg_adapter output must satisfy every field in RagConfig Protocol."""
-
-        cfg = RagPipelineConfig(
-            use_mqe=False,
-            use_rrf=False,
-            rrf_k=30,
-            use_rerank=False,
-            use_refiner=True,
-            top_k_search=10,
-            top_k_rerank=20,
-            rag_top_k=5,
-            rag_min_score=1.5,
-            max_chunks_per_doc=2,
-            refiner_max_tokens=256,
-            refiner_max_chars_per_chunk=400,
-            refiner_timeout=15.0,
-        )
-        adapter = build_rag_cfg_adapter(cfg)
-
-        required_fields: list[str] = [
-            "use_mqe",
-            "top_k_search",
-            "use_rerank",
-            "rag_top_k",
-            "max_chunks_per_doc",
-            "top_k_rerank",
-            "rag_min_score",
-            "use_rrf",
-            "rrf_k",
-            "use_search",
-            "use_refiner",
-            "refiner_max_tokens",
-            "refiner_max_chars_per_chunk",
-            "refiner_timeout",
-        ]
-
-        for field in required_fields:
-            assert hasattr(adapter, field), f"Missing RagConfig field: {field}"
-
-        # Verify specific values from the config above
-        assert adapter.use_mqe is False
-        assert adapter.use_rrf is False
-        assert adapter.rrf_k == 30
-        assert adapter.use_rerank is False
-        assert adapter.use_refiner is True
-        assert adapter.top_k_search == 10
-        assert adapter.top_k_rerank == 20
-        assert adapter.rag_top_k == 5
-        assert adapter.rag_min_score == 1.5
-        assert adapter.max_chunks_per_doc == 2
-        assert adapter.refiner_max_tokens == 256
-        assert adapter.refiner_max_chars_per_chunk == 400
-        assert adapter.refiner_timeout == 15.0
-
-        # MCP mode invariants
-        assert adapter.use_search is True
-
 
 # ── _hit_to_dict helper ───────────────────────────────────────────────────────
 
@@ -459,33 +344,6 @@ class TestFmtDebugPipeline:
 # ── start() lifecycle ─────────────────────────────────────────────────────────
 
 
-class TestBuildModuleCfg:
-    def test_translates_config_fields(self) -> None:
-        cfg = RagPipelineConfig(
-            llm_url="http://llm",
-            embed_url="http://embed",
-            rag_db_path="/tmp/rag.db",
-            sqlite_vec_so="/tmp/vec0.so",
-            sqlite_timeout=5,
-            sqlite_busy_timeout_ms=1000,
-            mqe_n_queries=3,
-            mqe_prompt_template="mqe {query}",
-            rerank_prompt_template="rerank {query}",
-            use_rrf=False,
-        )
-        module_cfg = RagPipelineMCPService._build_module_cfg(cfg)
-        assert module_cfg["rag_db_path"] == "/tmp/rag.db"
-        assert module_cfg["sqlite_vec_so"] == "/tmp/vec0.so"
-        assert module_cfg["sqlite_timeout"] == 5
-        assert module_cfg["sqlite_busy_timeout_ms"] == 1000
-        assert module_cfg["mqe_n_queries"] == 3
-        assert module_cfg["mqe_prompt_template"] == "mqe {query}"
-        assert module_cfg["rerank_prompt_template"] == "rerank {query}"
-        assert module_cfg["use_rrf"] is False
-        assert "http://llm" in module_cfg["llm_url"]
-        assert "http://embed" in module_cfg["embed_url"]
-
-
 class TestServiceStart:
     @pytest.mark.asyncio
     async def test_no_module_level_cfg_override(
@@ -538,6 +396,35 @@ class TestServiceStart:
         await svc.start()
         assert svc._pipeline is not None
         assert svc._http is not None
+        await svc.stop()
+
+    @pytest.mark.asyncio
+    async def test_start_hands_the_same_dto_to_the_pipeline(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One frozen DTO instance reaches RagPipeline; no module dict is layered."""
+
+        import rag.pipeline as pipeline_module
+
+        seen: dict[str, Any] = {}
+
+        class _Spy:
+            def __init__(self, http: Any, cfg: Any, **kwargs: Any) -> None:
+                seen["cfg"] = cfg
+                seen["kwargs"] = kwargs
+
+        monkeypatch.setattr(pipeline_module, "RagPipeline", _Spy)
+        cfg = RagPipelineConfig(
+            llm_url="http://llm.local",
+            embed_url="http://embed.local",
+            rag_db_path=":memory:",
+        )
+
+        svc = RagPipelineMCPService()
+        await svc.start(cfg)
+
+        assert seen["cfg"] is cfg
+        assert seen["kwargs"] == {}
         await svc.stop()
 
     @pytest.mark.asyncio
@@ -617,3 +504,55 @@ class TestFmtDeleteDocument:
         service = RagPipelineMCPService()
         result = await service.fmt_delete_document({"url": "   "})
         assert result == "Error: url is required."
+
+
+class TestServiceBoundaryArguments:
+    """Blank and out-of-range arguments are rejected before the pipeline or manager."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("query", ["", "   ", "\n\t", None, 3])
+    async def test_blank_query_is_rejected(self, query: Any) -> None:
+        svc = _make_service_with_pipeline(MagicMock())
+        assert (
+            await svc.fmt_run_pipeline({"query": query}) == "Error: query is required."
+        )
+        assert (
+            await svc.fmt_debug_pipeline({"query": query})
+            == "Error: query is required."
+        )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("url", ["", "   "])
+    async def test_blank_url_is_rejected(self, url: str) -> None:
+        svc = RagPipelineMCPService()
+        assert await svc.fmt_delete_document({"url": url}) == "Error: url is required."
+
+    @pytest.mark.asyncio
+    async def test_invalid_lang_is_rejected(self) -> None:
+        svc = RagPipelineMCPService()
+        result = await svc.fmt_list_documents({"lang": "fr"})
+        assert result == "Error: lang must be 'ja' or 'en'."
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("limit", [0, 201, -1, "5", 2.5, True])
+    async def test_invalid_limit_is_rejected(self, limit: Any) -> None:
+        svc = RagPipelineMCPService()
+        result = await svc.fmt_list_documents({"limit": limit})
+        assert result.startswith("Error: limit must be an integer between 1 and 200")
+
+    @pytest.mark.asyncio
+    async def test_debug_tool_ignores_a_debug_argument(self) -> None:
+        pipeline = MagicMock()
+
+        async def fake_augment(*args: Any, **kwargs: Any) -> str:
+            kwargs["debug_fn"](["q"], [], [], [])
+            return "augmented"
+
+        pipeline.augment = fake_augment
+        pipeline.last_fetch_result = None
+        pipeline.last_timings = {}
+        svc = _make_service_with_pipeline(pipeline)
+
+        result = await svc.fmt_debug_pipeline({"query": "q", "debug": False})
+
+        assert "augmented" in result

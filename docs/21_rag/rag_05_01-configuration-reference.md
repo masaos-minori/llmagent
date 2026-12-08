@@ -61,6 +61,10 @@ Used by: `rag-pipeline-mcp` only (the rag-pipeline MCP server process). Loaded v
 - Keys cover the SQLite path and `sqlite-vec` library, the LLM and embedding endpoints, the stage switches (`use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`), search sizing (`top_k_search`, `top_k_rerank`, `rag_top_k`, `rag_min_score`, `max_chunks_per_doc`), `rrf_k`, `mqe_n_queries`, refiner limits, and the MQE/rerank prompt templates (placeholders `{n_queries}`, `{query}` and `{query}`, `{items_text}`).
 - `auth_token` is the inbound Bearer token required by the rag-pipeline MCP server itself; it is an `${ENV:...}` reference and must match the Agent's `[mcp_servers.rag_pipeline].auth_token` in `config/agent.toml`.
 
+**Single configuration object:** the server builds one immutable `RagPipelineConfig` at startup, and the security posture, the pipeline and the posture fingerprint all read that same object; nothing changes it afterwards, so the effective runtime values equal the validated file values.
+
+**Validation at startup:** the stage switches (`use_mqe`, `use_rrf`, `use_rerank`, `use_refiner`) accept only TOML booleans, so a string, an integer or a null fails startup with the key name. `embed_retry`, `embed_workers`, `top_k_search`, `top_k_rerank`, `rag_top_k`, `max_chunks_per_doc` and `mqe_n_queries` must be integers of at least 1, `sqlite_busy_timeout_ms` an integer of at least 0, and `rag_min_score` a finite number that is not negative.
+
 **Precedence rule:** When a key exists in `config/rag_pipeline_mcp_server.toml`, its value overrides the corresponding code default in `RagPipelineConfig`; code defaults apply only when a key is absent from the `.toml` file.
 
 `rag_pipeline_mcp_server.toml` is completely independent of `agent.toml`, and both files can have different values for same-named keys like `use_mqe`. Its header comment states the purpose: to override module-level caches for `agent_rag`, `rag_llm`, and `sqlite_helper`, and run the RAG pipeline independently from the main agent process.

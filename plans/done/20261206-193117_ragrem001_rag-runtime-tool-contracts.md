@@ -237,10 +237,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Config boundary — strict boolean validation (`scripts/shared/config_utils.py`, `tests/shared/test_config_utils.py`) | In Progress | — | — |  |
-| 2 | Single frozen DTO + startup range validation (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, tests) | In Progress | — | — |  |
-| 3 | Tool contract tightening + service boundary + security derivation (rows 4-6, tests rows 7-10) | In Progress | — | — |  |
-| 4 | Documentation (`docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`) | In Progress | — | — |  |
+| 1 | Config boundary — strict boolean validation (`scripts/shared/config_utils.py`, `tests/shared/test_config_utils.py`) | Completed | — | 20261208-142500 |  |
+| 2 | Single frozen DTO + startup range validation (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, tests) | Completed | — | 20261208-142500 |  |
+| 3 | Tool contract tightening + service boundary + security derivation (rows 4-6, tests rows 7-10) | Completed | — | 20261208-142500 |  |
+| 4 | Documentation (`docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`) | Completed | — | 20261208-142500 |  |
 | 5 | Deployment & verification (gates, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -251,14 +251,14 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-140526_01_scripts_shared_config_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-140526_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-140526_03_scripts_shared_config_validator.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-140526_04_scripts_mcp_servers_rag_pipeline_rag_pipeline_tools.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-140526_05_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-140526_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-140526_11_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-140526_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-140526_01_scripts_shared_config_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-140526_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-140526_03_scripts_shared_config_validator.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-140526_04_scripts_mcp_servers_rag_pipeline_rag_pipeline_tools.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-140526_05_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-140526_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-140526_11_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-140526_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

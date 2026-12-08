@@ -82,6 +82,23 @@ def get_typed(
     return value
 
 
+def get_strict_bool(d: Mapping[str, Any], key: str, default: bool) -> bool:
+    """Return ``d[key]`` for a boolean config value that must be exactly ``bool``.
+
+    An absent key returns ``default``. Any present value that is not a ``bool``
+    (a string such as ``"false"``, an integer, a float, or ``None``) raises
+    ``ValueError`` naming the key, so a mistyped switch cannot be silently coerced.
+    """
+    if key not in d:
+        return default
+    value = d[key]
+    if not isinstance(value, bool):
+        raise ValueError(
+            f"'{key}' must be a boolean, got {type(value).__name__}: {value!r}"
+        )
+    return value
+
+
 @overload
 def get_non_negative_number[T: int | float](
     d: Mapping[str, Any],

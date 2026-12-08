@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py
 
-Pydantic request/response models and config adapter for rag-pipeline-mcp — the config DTO also owns
+Pydantic request/response models and the frozen config DTO for rag-pipeline-mcp — the config DTO also owns
 the non-secret view the Security Posture fingerprint is computed from.
 
 Dependency direction: mcp_servers.rag_pipeline.models → mcp_servers.rag_pipeline.service → mcp_servers.rag_pipeline.server
@@ -11,14 +11,12 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from types import SimpleNamespace
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict
 
 from pydantic import BaseModel, Field
 from shared.config_loader import ConfigLoader
-from shared.config_utils import get_str, get_typed
+from shared.config_utils import get_str, get_strict_bool, get_typed
 from shared.config_validator import RagConfigValidator
-from shared.types import RagConfig
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +34,14 @@ class RagPipelineServiceError(RuntimeError):
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class RagPipelineConfig:
-    """Typed configuration for the RAG Pipeline MCP server."""
+    """Typed, immutable configuration for the RAG Pipeline MCP server.
+
+    This is the single runtime configuration object: the security posture, the pipeline
+    (it satisfies the `RagConfig` protocol) and the fingerprint view all read the same
+    instance, which cannot change after construction.
+    """
 
     llm_url: str = ""
     embed_url: str = ""
@@ -63,6 +66,11 @@ class RagPipelineConfig:
     refiner_max_chars_per_chunk: int = 300
     refiner_timeout: float = 30.0
     auth_token: str = ""
+    # Fixed in MCP mode: search is always on, and the embedding retry and worker counts
+    # are not MCP settings (they carry the resolve_rag_config defaults).
+    use_search: bool = True
+    embed_retry: int = 3
+    embed_workers: int = 4
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> RagPipelineConfig:
@@ -81,11 +89,11 @@ class RagPipelineConfig:
             mqe_n_queries=get_typed(d, "mqe_n_queries", int, "an integer", default=3),
             mqe_prompt_template=str(d.get("mqe_prompt_template", "")),
             rerank_prompt_template=str(d.get("rerank_prompt_template", "")),
-            use_mqe=bool(d.get("use_mqe", True)),
-            use_rrf=bool(d.get("use_rrf", True)),
+            use_mqe=get_strict_bool(d, "use_mqe", True),
+            use_rrf=get_strict_bool(d, "use_rrf", True),
             rrf_k=get_typed(d, "rrf_k", int, "an integer", default=60),
-            use_rerank=bool(d.get("use_rerank", True)),
-            use_refiner=bool(d.get("use_refiner", False)),
+            use_rerank=get_strict_bool(d, "use_rerank", True),
+            use_refiner=get_strict_bool(d, "use_refiner", False),
             top_k_search=get_typed(d, "top_k_search", int, "an integer", default=20),
             top_k_rerank=get_typed(d, "top_k_rerank", int, "an integer", default=15),
             rag_top_k=get_typed(d, "rag_top_k", int, "an integer", default=5),
@@ -131,8 +139,8 @@ class RagPipelineConfig:
         sqlite_vec_so by value would make common.own_config_only FAILED and stop this server from
         starting. auth_token is a Secret and never appears at all.
 
-        A new dict is built on every call because RagPipelineConfig is a mutable dataclass and the
-        view must not track later mutations of the config object.
+        A new dict is built on every call so a caller can never mutate the object's state through
+        the returned view; the DTO itself is frozen.
         """
         return {
             "own_config_file": "rag_pipeline_mcp_server.toml",
@@ -158,37 +166,6 @@ class RagPipelineConfig:
             "refiner_max_chars_per_chunk": self.refiner_max_chars_per_chunk,
             "refiner_timeout": self.refiner_timeout,
         }
-
-
-def build_rag_cfg_adapter(cfg: RagPipelineConfig) -> RagConfig:
-    """Build a RagConfig-conformant adapter backed by a SimpleNamespace.
-
-    RagPipeline consumes config via cfg.* attribute access (RagConfig Protocol).
-    This adapter populates all fields required by the Protocol, sourced from
-    RagPipelineConfig (the MCP TOML DTO). The adapter is the only bridge
-    between the MCP config file format and the RAG runtime contract.
-    """
-    return cast(
-        RagConfig,
-        SimpleNamespace(
-            use_mqe=bool(cfg.use_mqe),
-            use_rrf=bool(cfg.use_rrf),
-            rrf_k=cfg.rrf_k,
-            use_rerank=bool(cfg.use_rerank),
-            use_refiner=bool(cfg.use_refiner),
-            use_search=True,  # always True in MCP mode; checked in augment()
-            top_k_search=cfg.top_k_search,
-            top_k_rerank=cfg.top_k_rerank,
-            rag_top_k=cfg.rag_top_k,
-            rag_min_score=cfg.rag_min_score,
-            max_chunks_per_doc=cfg.max_chunks_per_doc,
-            refiner_max_tokens=cfg.refiner_max_tokens,
-            refiner_max_chars_per_chunk=cfg.refiner_max_chars_per_chunk,
-            refiner_timeout=cfg.refiner_timeout,
-            llm_url=cfg.llm_url,
-            embed_url=cfg.embed_url,
-        ),
-    )
 
 
 # ── Hit dict type for response models ─────────────────────────────────────────

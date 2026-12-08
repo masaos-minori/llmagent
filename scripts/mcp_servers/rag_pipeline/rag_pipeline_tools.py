@@ -17,10 +17,15 @@ TOOL_LIST: list[McpTool] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Original user query."},
+                "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Original user query.",
+                },
                 "history_context": {
                     "type": "array",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "maxLength": 1000},
+                    "maxItems": 10,
                     "description": "Recent user utterances used only for MQE.",
                 },
                 "debug": {
@@ -50,11 +55,16 @@ TOOL_LIST: list[McpTool] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Original user query."},
+                "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Original user query.",
+                },
                 "history_context": {
                     "type": "array",
                     "description": "Recent user utterances used only for MQE.",
-                    "items": {"type": "string"},
+                    "items": {"type": "string", "maxLength": 1000},
+                    "maxItems": 10,
                 },
             },
             "required": ["query"],
@@ -81,11 +91,15 @@ TOOL_LIST: list[McpTool] = [
             "properties": {
                 "lang": {
                     "type": "string",
+                    "enum": ["ja", "en"],
                     "description": "Filter by language ('ja' or 'en').",
                 },
                 "limit": {
                     "type": "integer",
-                    "description": "Max results (default 20).",
+                    "minimum": 1,
+                    "maximum": 200,
+                    "default": 20,
+                    "description": "Max results (1 to 200, default 20).",
                 },
             },
             "required": [],
@@ -112,6 +126,7 @@ TOOL_LIST: list[McpTool] = [
             "properties": {
                 "url": {
                     "type": "string",
+                    "minLength": 1,
                     "description": "Exact document URL to delete.",
                 },
             },
@@ -129,6 +144,6 @@ TOOL_LIST: list[McpTool] = [
         "policy_version": TOOL_FIELD_SET_VERSION,
         "requires_serial": True,
         "resource_scope_kind": "rag_store",
-        "resource_scope_keys": {},
+        "resource_scope_keys": {"url": "non_escalating"},
     },
 ]

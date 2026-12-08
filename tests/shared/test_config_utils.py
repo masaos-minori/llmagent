@@ -15,7 +15,12 @@ matrix: bool, non-finite, and negative values are rejected; 0 is accepted.
 import math
 
 import pytest
-from shared.config_utils import get_non_negative_number, get_str, get_typed
+from shared.config_utils import (
+    get_non_negative_number,
+    get_str,
+    get_strict_bool,
+    get_typed,
+)
 
 
 class TestGetStr:
@@ -134,3 +139,18 @@ class TestGetNonNegativeNumber:
 
     def test_get_typed_behavior_is_unchanged(self) -> None:
         assert get_typed({"k": -1}, "k", int, "an integer") == -1
+
+
+class TestGetStrictBool:
+    def test_absent_key_returns_the_default(self) -> None:
+        assert get_strict_bool({}, "flag", True) is True
+        assert get_strict_bool({}, "flag", False) is False
+
+    @pytest.mark.parametrize("value", [True, False])
+    def test_a_boolean_is_returned(self, value: bool) -> None:
+        assert get_strict_bool({"flag": value}, "flag", not value) is value
+
+    @pytest.mark.parametrize("value", ["false", "true", 1, 0, 1.0, None])
+    def test_a_non_boolean_is_rejected_with_the_key_name(self, value: object) -> None:
+        with pytest.raises(ValueError, match=r"'flag' must be a boolean"):
+            get_strict_bool({"flag": value}, "flag", True)

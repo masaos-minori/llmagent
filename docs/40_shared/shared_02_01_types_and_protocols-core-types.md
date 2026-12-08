@@ -47,7 +47,7 @@ Auxiliary `TypedDict`s for streaming tool call deltas are also defined here.
 
 ## 4. `RagConfig` (`shared/types.py`)
 
-A structural contract covering search, re-ranking and refinement parameters and service URLs/authentication. Supports `@runtime_checkable` for `isinstance()` checks. Can be satisfied by a `SimpleNamespace` adapter. This is NOT a DTO for configuration files; use `mcp_servers.rag_pipeline.rag_pipeline_models.RagPipelineConfig` (MCP TOML) or `rag.models_config.*` (ingestion TOML) instead. MCP adapters use `build_rag_cfg_adapter()`.
+A structural contract covering search, re-ranking and refinement parameters and service URLs/authentication. Supports `@runtime_checkable` for `isinstance()` checks. Can be satisfied by a `SimpleNamespace` adapter. This is NOT a DTO for configuration files; use `mcp_servers.rag_pipeline.rag_pipeline_models.RagPipelineConfig` (MCP TOML) or `rag.models_config.*` (ingestion TOML) instead. The RAG MCP server passes its frozen `RagPipelineConfig` directly, so it needs no adapter.
 
 ---
 

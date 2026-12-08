@@ -15,8 +15,7 @@ from typing import Any, Protocol, cast
 
 import httpx
 import orjson
-from shared.llm_client import build_embed_url, build_llm_url
-from shared.types import RagHit
+from shared.types import RagConfig, RagHit
 
 from mcp_servers.rag_pipeline.document_manager import DocumentManager
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
@@ -25,7 +24,6 @@ from mcp_servers.rag_pipeline.rag_pipeline_models import (
     RagPipelineConfig,
     RagRunRequest,
     RagRunResponse,
-    build_rag_cfg_adapter,
 )
 from mcp_servers.server import ToolArgs
 
@@ -64,6 +62,18 @@ def _hits_to_dicts(
     return [_hit_to_dict(h) for h in hits]
 
 
+_LANGS = ("ja", "en")
+_LIMIT_MIN, _LIMIT_MAX = 1, 200
+
+
+def _blank_text_error(args: ToolArgs, key: str) -> str | None:
+    """Return an error string when `args[key]` is not a non-blank string, else None."""
+    value = args.get(key)
+    if not isinstance(value, str) or not value.strip():
+        return f"Error: {key} is required."
+    return None
+
+
 class RagPipelineMCPService:
     """HTTP-accessible wrapper around RagPipeline.
 
@@ -75,22 +85,6 @@ class RagPipelineMCPService:
         self._http: httpx.AsyncClient | None = None
         self._pipeline: RagPipelineLike | None = None
         self._doc_mgr: DocumentManager = DocumentManager()
-
-    @staticmethod
-    def _build_module_cfg(cfg: RagPipelineConfig) -> dict[str, Any]:
-        """Translate RagPipelineConfig into the plain dict RagPipeline expects."""
-        return {
-            "llm_url": build_llm_url(cfg.llm_url),
-            "embed_url": build_embed_url(cfg.embed_url),
-            "rag_db_path": cfg.rag_db_path,
-            "sqlite_vec_so": cfg.sqlite_vec_so,
-            "sqlite_timeout": cfg.sqlite_timeout,
-            "sqlite_busy_timeout_ms": cfg.sqlite_busy_timeout_ms,
-            "mqe_n_queries": cfg.mqe_n_queries,
-            "mqe_prompt_template": cfg.mqe_prompt_template,
-            "rerank_prompt_template": cfg.rerank_prompt_template,
-            "use_rrf": cfg.use_rrf,
-        }
 
     async def start(self, cfg: RagPipelineConfig | None = None) -> None:
         """Initialize shared resources; must be called once before first request.
@@ -105,14 +99,14 @@ class RagPipelineMCPService:
         if cfg is None:
             cfg = RagPipelineConfig.load()
 
-        rag_cfg = build_rag_cfg_adapter(cfg)
-        module_cfg = self._build_module_cfg(cfg)
         http_timeout = 120.0  # process-level HTTP client timeout
         self._http = httpx.AsyncClient(timeout=http_timeout)
         try:
-            # SimpleNamespace satisfies RagPipeline's cfg.* attribute access pattern
-            # module_cfg bypasses resolve_rag_config's config_loader fallback / agent.toml loading
-            self._pipeline = RagPipeline(self._http, rag_cfg, module_cfg=module_cfg)
+            # The frozen DTO is the single configuration object: it carries every field the
+            # pipeline resolves, so no module dict is layered under it.
+            # `RagConfig` declares settable attributes although the pipeline only reads
+            # them; the frozen DTO has the same fields read-only, so the cast is exact.
+            self._pipeline = RagPipeline(self._http, cast(RagConfig, cfg))
             self._doc_mgr = DocumentManager(rag_db_path=cfg.rag_db_path)
         except BaseException:
             await self._http.aclose()
@@ -212,6 +206,8 @@ class RagPipelineMCPService:
 
     async def fmt_run_pipeline(self, args: ToolArgs) -> str:
         """Format rag_run_pipeline result as plain text for LLM tool result."""
+        if (error := _blank_text_error(args, "query")) is not None:
+            return error
         req = RagRunRequest(
             query=args["query"],
             history_context=args.get("history_context", []),
@@ -226,7 +222,16 @@ class RagPipelineMCPService:
     async def fmt_list_documents(self, args: ToolArgs) -> str:
         """Format list_documents MCP tool result as plain text for LLM tool result."""
         lang = args.get("lang")
-        limit = int(args.get("limit", 20))
+        if lang is not None and lang not in _LANGS:
+            return "Error: lang must be 'ja' or 'en'."
+        raw_limit = args.get("limit", 20)
+        if (
+            isinstance(raw_limit, bool)
+            or not isinstance(raw_limit, int)
+            or not _LIMIT_MIN <= raw_limit <= _LIMIT_MAX
+        ):
+            return f"Error: limit must be an integer between {_LIMIT_MIN} and {_LIMIT_MAX}."
+        limit = raw_limit
         rows = self._doc_mgr.list_documents(
             lang if isinstance(lang, str) else None, limit
         )
@@ -249,10 +254,11 @@ class RagPipelineMCPService:
 
     async def fmt_debug_pipeline(self, args: ToolArgs) -> str:
         """Format rag_debug_pipeline result as JSON summary for LLM tool result."""
+        if (error := _blank_text_error(args, "query")) is not None:
+            return error
         req = RagRunRequest(
             query=args["query"],
             history_context=args.get("history_context", []),
-            debug=args.get("debug", False),
         )
         result = await self.run_debug_pipeline(req)
         raw: bytes = orjson.dumps(

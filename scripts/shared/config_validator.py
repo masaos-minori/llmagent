@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -25,6 +26,20 @@ class ConfigValidationResult:
         """Return True when there are no validation errors."""
         return len(self.errors) == 0
 
+
+# Minimum accepted value of each numeric RAG key (checked only when the key is present).
+# Integers: retries, workers, top-k values and counts must be at least 1; the busy
+# timeout may be 0. `rag_min_score` is a finite number that is not negative.
+_INT_MINIMUMS: dict[str, int] = {
+    "embed_retry": 1,
+    "embed_workers": 1,
+    "top_k_search": 1,
+    "top_k_rerank": 1,
+    "rag_top_k": 1,
+    "max_chunks_per_doc": 1,
+    "mqe_n_queries": 1,
+    "sqlite_busy_timeout_ms": 0,
+}
 
 # Roles carried in a capacity key name: `<metric>_warning_<unit>`.
 WARNING_ROLE = "warning"
@@ -64,6 +79,8 @@ class RagConfigValidator:
         template_type_error = self._check_prompt_template_types(rag)
         if template_type_error is not None:
             errors.append(template_type_error)
+
+        errors.extend(self._check_numeric_ranges(rag))
 
         errors.extend(self._check_capacity_keys(rag, owner_values))
 
@@ -129,6 +146,42 @@ class RagConfigValidator:
                 f"remove {keys_str} from your configuration."
             )
         return None
+
+    @staticmethod
+    def _check_numeric_ranges(rag: Mapping[str, Any]) -> list[str]:
+        """Return one error per numeric key that is present and out of range.
+
+        Integer keys (`_INT_MINIMUMS`) must be an ``int`` (a ``bool`` is rejected) at or
+        above their minimum; `rag_min_score` must be a finite number that is not negative.
+        Absent keys are left alone because the defaults are in range.
+        """
+        errors: list[str] = []
+        for key, minimum in _INT_MINIMUMS.items():
+            if key not in rag:
+                continue
+            value = rag[key]
+            if isinstance(value, bool) or not isinstance(value, int):
+                errors.append(
+                    f"Configuration key {key!r} must be an integer, got "
+                    f"{type(value).__name__}: {value!r}"
+                )
+            elif value < minimum:
+                errors.append(
+                    f"Configuration key {key!r} must be >= {minimum}, got {value!r}"
+                )
+        if "rag_min_score" in rag:
+            score = rag["rag_min_score"]
+            if isinstance(score, bool) or not isinstance(score, int | float):
+                errors.append(
+                    f"Configuration key 'rag_min_score' must be a number, got "
+                    f"{type(score).__name__}: {score!r}"
+                )
+            elif not math.isfinite(score) or score < 0:
+                errors.append(
+                    f"Configuration key 'rag_min_score' must be a finite number >= 0, "
+                    f"got {score!r}"
+                )
+        return errors
 
     @staticmethod
     def _check_prompt_template_types(rag: Mapping[str, Any]) -> str | None:

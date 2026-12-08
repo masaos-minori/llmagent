@@ -9,6 +9,7 @@ config failure in `_check_health_deps()` does not change it.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 from typing import Any
@@ -72,14 +73,10 @@ def _posture_with(
 ) -> SecurityPosture:
     """Rebuild the posture with patched config values, then restore them."""
     cfg = rag_pipeline_server._cfg
-    original = {name: getattr(cfg, name) for name in overrides}
-    for name, value in overrides.items():
-        setattr(cfg, name, value)
-    try:
+    patched = dataclasses.replace(cfg, **overrides)  # the DTO is frozen
+    with monkeypatch.context() as scoped:
+        scoped.setattr(rag_pipeline_server, "_cfg", patched)
         posture = rag_pipeline_server._build_security_posture()
-    finally:
-        for name, value in original.items():
-            setattr(cfg, name, value)
     monkeypatch.setattr(rag_pipeline_server, "_security_posture", posture)
     return posture
 
@@ -138,12 +135,10 @@ class TestFingerprintView:
     """The view row 46 defines hashes paths and hosts as presence booleans only (REQ-009)."""
 
     def test_view_carries_presence_booleans_instead_of_path_values(self) -> None:
-        view = rag_pipeline_server._rag_security_view(rag_pipeline_server._cfg)
+        view = rag_pipeline_server._cfg.non_secret_view()
 
-        assert view["rag_db_path_configured"] is bool(
-            rag_pipeline_server._cfg.rag_db_path
-        )
-        assert view["sqlite_vec_so_configured"] is bool(
+        assert view["rag_db_path_present"] is bool(rag_pipeline_server._cfg.rag_db_path)
+        assert view["sqlite_vec_so_present"] is bool(
             rag_pipeline_server._cfg.sqlite_vec_so
         )
         strings = [value for value in view.values() if isinstance(value, str)]
@@ -158,9 +153,21 @@ class TestFingerprintView:
     ) -> None:
         original = rag_pipeline_server._security_posture.fingerprint
         cfg = rag_pipeline_server._cfg
-        monkeypatch.setattr(cfg, "rag_top_k", cfg.rag_top_k + 1)
+        monkeypatch.setattr(
+            rag_pipeline_server,
+            "_cfg",
+            dataclasses.replace(cfg, rag_top_k=cfg.rag_top_k + 1),
+        )
 
         assert rag_pipeline_server._build_security_posture().fingerprint != original
+
+    def test_posture_fingerprint_is_computed_from_the_dto_view(self) -> None:
+        from shared.security.posture_contract import compute_config_fingerprint
+
+        cfg = rag_pipeline_server._cfg
+        assert rag_pipeline_server._security_posture.fingerprint == (
+            compute_config_fingerprint(cfg.non_secret_view())
+        )
 
 
 class TestBindGate:

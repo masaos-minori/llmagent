@@ -7,6 +7,7 @@ Secret and no value a fingerprint may not hash, and no URL, path, or token value
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
@@ -110,8 +111,10 @@ class TestNonSecretView:
         first["top_k_search"] = 1
         assert cfg.top_k_search == 20
 
-        cfg.top_k_search = 7
+        changed = dataclasses.replace(cfg, top_k_search=7)  # the DTO is frozen
+        assert changed.top_k_search == 7
         assert first["top_k_search"] == 1
+        assert cfg.non_secret_view()["top_k_search"] == 20
 
     def test_fingerprint_follows_a_changed_setting(self) -> None:
         before = compute_config_fingerprint(_cfg(top_k_search=20).non_secret_view())

@@ -315,3 +315,48 @@ class TestCapacityBlockRule:
         # A one-sided pair cannot contradict the direction, so only the key shape is checked.
         result = self.validator.validate({"db_size_warning_mb": 256})
         assert result.ok is True
+
+
+class TestNumericRanges:
+    """Startup range validation of the numeric RAG keys (ragrem001 REQ-003)."""
+
+    INT_MINIMUMS = {
+        "embed_retry": 1,
+        "embed_workers": 1,
+        "top_k_search": 1,
+        "top_k_rerank": 1,
+        "rag_top_k": 1,
+        "max_chunks_per_doc": 1,
+        "mqe_n_queries": 1,
+        "sqlite_busy_timeout_ms": 0,
+    }
+
+    def setup_method(self) -> None:
+        self.validator = RagConfigValidator()
+
+    @pytest.mark.parametrize("key", list(INT_MINIMUMS))
+    def test_the_boundary_value_is_accepted(self, key: str) -> None:
+        result = self.validator.validate({key: self.INT_MINIMUMS[key]})
+        assert result.ok is True
+
+    @pytest.mark.parametrize("key", list(INT_MINIMUMS))
+    def test_a_value_below_the_minimum_is_rejected_with_the_key(self, key: str) -> None:
+        result = self.validator.validate({key: self.INT_MINIMUMS[key] - 1})
+        assert result.ok is False
+        assert any(key in error for error in result.errors)
+
+    @pytest.mark.parametrize("key", list(INT_MINIMUMS))
+    @pytest.mark.parametrize("bad", [True, "3", 2.5])
+    def test_a_non_integer_is_rejected(self, key: str, bad: object) -> None:
+        result = self.validator.validate({key: bad})
+        assert any(key in error for error in result.errors)
+
+    def test_score_range(self) -> None:
+        assert self.validator.validate({"rag_min_score": 0}).ok is True
+        assert self.validator.validate({"rag_min_score": 2.0}).ok is True
+        for bad in (-0.1, float("nan"), float("inf"), True, "1"):
+            result = self.validator.validate({"rag_min_score": bad})
+            assert any("rag_min_score" in error for error in result.errors), bad
+
+    def test_absent_keys_pass(self) -> None:
+        assert self.validator.validate({}).ok is True

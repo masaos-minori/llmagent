@@ -74,9 +74,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-142500 | 20261208-142500 | Fallout (reported, plan archived so amend_plan refused): tests/mcp_servers/rag_pipeline/test_rag_security_validation.py (frozen DTO assignment, owner approved), docs/40_shared/shared_02_01_types_and_protocols-core-types.md and scripts/shared/types.py (stale build_rag_cfg_adapter reference) |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-142500 | 20261208-142500 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-142500 | 20261208-142500 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

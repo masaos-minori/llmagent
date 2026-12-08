@@ -70,37 +70,6 @@ RAG_PIPELINE_SERVER_KEY = "rag_pipeline"
 RAG_PIPELINE_OWN_CONFIG_FILE = "rag_pipeline_mcp_server.toml"
 
 
-def _rag_security_view(cfg: RagPipelineConfig) -> dict[str, object]:
-    """Build the non-secret view the posture fingerprint is computed from.
-
-    Path- and host-valued fields are carried as presence booleans only, and
-    `auth_token` / `mqe_prompt_template` are excluded.
-    """
-    return {
-        "own_config_file": RAG_PIPELINE_OWN_CONFIG_FILE,
-        "embed_url_configured": bool(cfg.embed_url),
-        "llm_url_configured": bool(cfg.llm_url),
-        "rag_db_path_configured": bool(cfg.rag_db_path),
-        "sqlite_vec_so_configured": bool(cfg.sqlite_vec_so),
-        "sqlite_timeout": cfg.sqlite_timeout,
-        "sqlite_busy_timeout_ms": cfg.sqlite_busy_timeout_ms,
-        "use_mqe": cfg.use_mqe,
-        "use_rrf": cfg.use_rrf,
-        "use_rerank": cfg.use_rerank,
-        "use_refiner": cfg.use_refiner,
-        "rrf_k": cfg.rrf_k,
-        "top_k_search": cfg.top_k_search,
-        "top_k_rerank": cfg.top_k_rerank,
-        "rag_top_k": cfg.rag_top_k,
-        "rag_min_score": cfg.rag_min_score,
-        "max_chunks_per_doc": cfg.max_chunks_per_doc,
-        "refiner_max_tokens": cfg.refiner_max_tokens,
-        "refiner_max_chars_per_chunk": cfg.refiner_max_chars_per_chunk,
-        "refiner_timeout": cfg.refiner_timeout,
-        "mqe_n_queries": cfg.mqe_n_queries,
-    }
-
-
 def _build_security_posture() -> SecurityPosture:
     """Run the shared ordering against the already loaded config and return the posture.
 
@@ -112,7 +81,7 @@ def _build_security_posture() -> SecurityPosture:
     return run_startup_validation(
         RAG_PIPELINE_SERVER_KEY,
         own_config_file=RAG_PIPELINE_OWN_CONFIG_FILE,
-        config_view=_rag_security_view(_cfg),
+        config_view=_cfg.non_secret_view(),
         auth_token=_cfg.auth_token,
         declared_tools=tuple(tool["name"] for tool in TOOL_LIST),
         server_checks=lambda: validate_rag_pipeline_security(_cfg),

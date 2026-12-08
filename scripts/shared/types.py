@@ -81,7 +81,7 @@ class RagConfig(Protocol):
       - mcp_servers.rag_pipeline.rag_pipeline_models.RagPipelineConfig (MCP TOML)
       - rag.models_config.RagConfigImpl (concrete implementation of this contract)
 
-    See also: build_rag_cfg_adapter() for the MCP adapter.
+    The RAG MCP server passes its frozen RagPipelineConfig directly (no adapter).
     """
 
     use_mqe: bool

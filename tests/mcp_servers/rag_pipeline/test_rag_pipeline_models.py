@@ -187,3 +187,69 @@ class TestRagPipelineConfigLoad:
 
         with pytest.raises(ValueError, match="rag_auth_token"):
             RagPipelineConfig.load()
+
+
+class TestRagPipelineConfigSingleObject:
+    """`RagPipelineConfig` is the one immutable runtime configuration object."""
+
+    def test_the_dto_is_immutable(self) -> None:
+        import dataclasses
+
+        cfg = RagPipelineConfig()
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            cfg.top_k_search = 1  # type: ignore[misc] — the test asserts the frozen contract
+
+    @pytest.mark.parametrize("key", ["use_mqe", "use_rrf", "use_rerank", "use_refiner"])
+    @pytest.mark.parametrize("bad", ["false", "true", 1, 0, None])
+    def test_a_non_boolean_switch_is_rejected_with_the_key(
+        self, key: str, bad: object
+    ) -> None:
+        with pytest.raises(ValueError, match=key):
+            RagPipelineConfig.from_dict({key: bad})
+
+    def test_every_supported_key_maps_to_exactly_one_field(self) -> None:
+        import dataclasses
+
+        raw: dict[str, Any] = {
+            "llm_url": "http://llm.example",
+            "embed_url": "http://embed.example",
+            "rag_db_path": "/tmp/rag.sqlite",
+            "sqlite_vec_so": "/tmp/vec0.so",
+            "sqlite_timeout": 15,
+            "sqlite_busy_timeout_ms": 5000,
+            "mqe_n_queries": 7,
+            "mqe_prompt_template": "m {query}",
+            "rerank_prompt_template": "r {query}",
+            "use_mqe": False,
+            "use_rrf": False,
+            "rrf_k": 11,
+            "use_rerank": False,
+            "use_refiner": True,
+            "top_k_search": 31,
+            "top_k_rerank": 21,
+            "rag_top_k": 6,
+            "rag_min_score": 1.5,
+            "max_chunks_per_doc": 4,
+            "refiner_max_tokens": 100,
+            "refiner_max_chars_per_chunk": 200,
+            "refiner_timeout": 9.0,
+            "auth_token": "tok",
+        }
+        cfg = RagPipelineConfig.from_dict(raw)
+        values = dataclasses.asdict(cfg)
+        for key, expected in raw.items():
+            assert values[key] == expected
+
+    def test_the_dto_satisfies_the_rag_config_protocol_and_search_is_on(self) -> None:
+        from shared.types import RagConfig
+
+        cfg = RagPipelineConfig()
+        for name in RagConfig.__annotations__:
+            assert hasattr(cfg, name), name
+        assert cfg.use_search is True
+
+    def test_the_view_reads_the_same_instance_values(self) -> None:
+        cfg = RagPipelineConfig.from_dict({"top_k_search": 33, "use_mqe": False})
+        view = cfg.non_secret_view()
+        assert view["top_k_search"] == 33
+        assert view["use_mqe"] is False
