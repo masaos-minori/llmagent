@@ -277,11 +277,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Vocabularies and data shapes | In Progress | — | — | rows 1-3 |
-| 2 | Phase 2: Stage recording and outcome derivation | In Progress | — | — | rows 4-12 |
-| 3 | Phase 3: Service and MCP boundary | In Progress | — | — | rows 13-14 |
-| 4 | Phase 4: Tests | In Progress | — | — | rows 15-24 |
-| 5 | Phase 5: Documentation, deployment verification, and gates | In Progress | — | — | rows 25-31 |
+| 1 | Phase 1: Vocabularies and data shapes | Completed | — | 20261209-081944 | rows 1-3 |
+| 2 | Phase 2: Stage recording and outcome derivation | Completed | — | 20261209-081944 | rows 4-12 |
+| 3 | Phase 3: Service and MCP boundary | Completed | — | 20261209-081944 | rows 13-14 |
+| 4 | Phase 4: Tests | Completed | — | 20261209-081944 | rows 15-24 |
+| 5 | Phase 5: Documentation, deployment verification, and gates | Completed | — | 20261209-081944 | rows 25-31 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -291,33 +291,33 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-153418_01_scripts_rag_enums.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-153418_02_scripts_rag_stage.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-153418_03_scripts_rag_models_result.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-153418_04_scripts_rag_stage_lifecycle.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_05_scripts_rag_stages_search.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_06_scripts_rag_stages_mqe.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_07_scripts_rag_stages_rerank.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_08_scripts_rag_stages_fusion.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_09_scripts_rag_stages_augment.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_10_scripts_rag_augment.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_11_scripts_rag_pipeline.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_12_scripts_rag_diagnostics.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-153418_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-153418_14_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-153418_15_tests_rag_test_pipeline_outcomes.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_16_tests_rag_test_diagnostics.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_17_tests_rag_test_stage_lifecycle.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_18_tests_rag_test_stage_observability.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_20_tests_rag_test_rag_quality_regression.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_21_tests_rag_test_rag_pipeline_stage.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_22_tests_rag_test_rag_pipeline.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-153418_25_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-153418_26_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-153418_27_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-153418_28_docs_21_rag_rag_05_04-error-handling-reference.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-153418_29_docs_21_rag_rag_04_dto-models-types.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-153418_30_docs_00_index.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_01_scripts_rag_enums.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-153418_02_scripts_rag_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-153418_03_scripts_rag_models_result.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-153418_04_scripts_rag_stage_lifecycle.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_05_scripts_rag_stages_search.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_06_scripts_rag_stages_mqe.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_07_scripts_rag_stages_rerank.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_08_scripts_rag_stages_fusion.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_09_scripts_rag_stages_augment.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_10_scripts_rag_augment.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_11_scripts_rag_pipeline.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_12_scripts_rag_diagnostics.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-153418_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-153418_14_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-153418_15_tests_rag_test_pipeline_outcomes.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_16_tests_rag_test_diagnostics.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_17_tests_rag_test_stage_lifecycle.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_18_tests_rag_test_stage_observability.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_20_tests_rag_test_rag_quality_regression.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_21_tests_rag_test_rag_pipeline_stage.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_22_tests_rag_test_rag_pipeline.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-153418_25_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-153418_26_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-153418_27_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-153418_28_docs_21_rag_rag_05_04-error-handling-reference.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-153418_29_docs_21_rag_rag_04_dto-models-types.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-153418_30_docs_00_index.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

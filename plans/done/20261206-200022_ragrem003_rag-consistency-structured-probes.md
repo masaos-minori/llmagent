@@ -210,11 +210,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Report data model | In Progress | — | — | `scripts/db/models.py` |
-| 2 | Phase 2: Typed probe results | In Progress | — | — | `scripts/db/rag_consistency_queries.py` |
-| 3 | Phase 3: Outcome recording, overall state, and the startup policy point | In Progress | — | — | rows 3-4 |
-| 4 | Phase 4: Tests | In Progress | — | — | rows 5-7 |
-| 5 | Phase 5: Documentation, deployment verification, and gates | In Progress | — | — | rows 8-10 |
+| 1 | Phase 1: Report data model | Completed | — | 20261208-232818 | `scripts/db/models.py` |
+| 2 | Phase 2: Typed probe results | Completed | — | 20261208-232818 | `scripts/db/rag_consistency_queries.py` |
+| 3 | Phase 3: Outcome recording, overall state, and the startup policy point | Completed | — | 20261208-232818 | rows 3-4 |
+| 4 | Phase 4: Tests | Completed | — | 20261208-232818 | rows 5-7 |
+| 5 | Phase 5: Documentation, deployment verification, and gates | Completed | — | 20261208-232818 | rows 8-10 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -224,15 +224,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-152819_01_scripts_db_models.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-152819_02_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-152819_03_scripts_db_rag_consistency.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-152819_04_scripts_agent_startup_validation.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-152819_05_tests_db_test_rag_consistency.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-152819_07_tests_db_test_recovery_drill.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-152819_08_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-152819_09_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-152819_10_docs_00_index.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-152819_01_scripts_db_models.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-152819_02_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-152819_03_scripts_db_rag_consistency.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-152819_04_scripts_agent_startup_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-152819_05_tests_db_test_rag_consistency.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-152819_07_tests_db_test_recovery_drill.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-152819_08_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-152819_09_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-152819_10_docs_00_index.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
