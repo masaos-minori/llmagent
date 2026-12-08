@@ -22,6 +22,7 @@ from agent.memory.snippet_filter import (
     truncate_snippet,
 )
 from agent.memory.types import EmbeddingResult
+from agent.repository_context import BLOCK_END, BLOCK_START
 
 # ── PII Filtering ──────────────────────────────────────────────────────────────
 
@@ -524,3 +525,38 @@ class TestCanonicalInjectionPath:
         snippets = await service.on_user_prompt("query", session_id=1)
         assert len(snippets) == 1
         assert "other session note" in snippets[0].text
+
+
+# ── Limits of regex redaction and marker forgery ──────────────────────────────
+
+
+class TestRedactionLimitsAndMarkerForgery:
+    """Regex redaction is partial: these shapes pass through unredacted today."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "admin [at] example [dot] com",
+            "a d m i n @ e x a m p l e . c o m",
+            "AKIAIOSFODNN7EXAMPLE",
+        ],
+    )
+    def test_filter_pii_does_not_redact_obfuscated_shapes(self, text: str) -> None:
+        """Characterization of a known limit, not a guarantee: obfuscated emails and a
+        short access key id are not matched by `PII_PATTERNS`, so redaction is partial."""
+        result = filter_pii(text)
+        assert result.was_filtered is False
+        assert result.text == text
+
+    def test_snippets_equal_to_the_repository_markers_do_not_start_the_block(
+        self,
+    ) -> None:
+        from agent.memory.snippet_filter import MEMORY_BLOCK_HEADER, build_memory_block
+
+        block = build_memory_block([BLOCK_START, BLOCK_END])
+
+        assert block.startswith(MEMORY_BLOCK_HEADER)
+        assert not block.startswith(BLOCK_START)
+        assert all(line.startswith("- ") for line in block.split("\n")[2:]), (
+            "every snippet stays on a bullet line"
+        )

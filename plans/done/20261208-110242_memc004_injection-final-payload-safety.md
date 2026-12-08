@@ -136,7 +136,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Prove the residual cases | In Progress | — | — |  |
+| 1 | Prove the residual cases | Completed | — | 20261208-135207 |  |
 | 2 | Validate and report | Pending | — | — | |
 
 ### Blocker Log
@@ -147,9 +147,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-133014_01_tests_agent_test_llm_turn_runner.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261208-133014_02_tests_agent_memory_test_memory_injection_security.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-133014_03_tests_agent_repository_context_test_framing.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-133014_01_tests_agent_test_llm_turn_runner.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261208-133014_02_tests_agent_memory_test_memory_injection_security.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-133014_03_tests_agent_repository_context_test_framing.py.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

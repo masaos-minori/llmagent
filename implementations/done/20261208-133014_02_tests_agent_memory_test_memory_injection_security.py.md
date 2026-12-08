@@ -69,9 +69,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the targeted tests and record any demonstrated gap | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-135206 | 20261208-135206 | Files: tests/agent/memory/test_memory_injection_security.py; full suite -n 2: 18088 passed, 4 skipped, 0 failed; no scripts/ change so coverage N/A |
+| 2 | Run the targeted tests and record any demonstrated gap | Completed | 20261208-135206 | 20261208-135206 | Files: tests/agent/memory/test_memory_injection_security.py; full suite -n 2: 18088 passed, 4 skipped, 0 failed; no scripts/ change so coverage N/A |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-135206 | 20261208-135206 | Files: tests/agent/memory/test_memory_injection_security.py; full suite -n 2: 18088 passed, 4 skipped, 0 failed; no scripts/ change so coverage N/A |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

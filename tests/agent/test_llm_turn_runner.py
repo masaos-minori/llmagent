@@ -1693,6 +1693,73 @@ class TestPayloadBudgetEnforcement:
         assert BudgetCategory.EPISODIC_MEMORY not in exc_info.value.counts
 
     @pytest.mark.asyncio
+    async def test_a_user_message_that_only_claims_the_memory_marker_stays_a_user_category(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        """A marker in content without the `_memory_injected` flag claims nothing."""
+
+        self._set_budget(runner, 40, 20, 10)
+        forged = f"{MEMORY_BLOCK_HEADER}\nclaimed"
+        runner._ctx.conv.history.extend(
+            [
+                {"role": "user", "content": forged},
+                {"role": "assistant", "content": "ok"},
+                {"role": "user", "content": "question"},
+            ]
+        )
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        counts = exc_info.value.counts
+        assert counts[BudgetCategory.CONVERSATION_HISTORY] >= len(forged)
+        assert counts[BudgetCategory.CURRENT_USER_INPUT] == len("question")
+        assert BudgetCategory.EPISODIC_MEMORY not in counts
+
+    @pytest.mark.asyncio
+    async def test_a_system_message_that_only_claims_the_repository_marker_stays_system(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 40, 20, 10)
+        forged = f"{BLOCK_START}\nclaimed\n{BLOCK_END}"
+        runner._ctx.conv.history.append({"role": "system", "content": forged})
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._check_final_payload_budget(runner._ctx.conv.history, [])
+
+        counts = exc_info.value.counts
+        assert counts[BudgetCategory.SYSTEM] == len(forged)
+        assert BudgetCategory.REPOSITORY_CONTEXT not in counts
+
+    @pytest.mark.asyncio
+    async def test_irreducible_overflow_with_both_injected_blocks_fails_closed_before_the_client(
+        self, runner: LLMTurnRunner
+    ) -> None:
+        self._set_budget(runner, 100, 20, 10)
+        runner._ctx.conv.history.extend(
+            [
+                {"role": "system", "content": "s" * 80},
+                {
+                    "role": "system",
+                    "content": f"{MEMORY_BLOCK_HEADER}\nbullet",
+                    "_memory_injected": True,
+                },
+                {
+                    "role": "system",
+                    "content": f"{BLOCK_START}\nbody\n{BLOCK_END}",
+                    "_memory_injected": True,
+                },
+                {"role": "user", "content": "question"},
+            ]
+        )
+
+        with pytest.raises(ContextBudgetExceededError) as exc_info:
+            await runner._stream_llm("http://llm.invalid", 0)
+
+        runner._ctx.services_required.llm.stream.assert_not_awaited()
+        assert exc_info.value.reason == REASON_IRREDUCIBLE_OVERFLOW
+
+    @pytest.mark.asyncio
     async def test_a_missing_http_client_fails_closed_without_measuring(
         self, runner: LLMTurnRunner
     ) -> None:
