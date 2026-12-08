@@ -10,6 +10,9 @@ Prevent obsolete Memory content from returning by fixing confirmed validator gap
 - Source: consolidated review memo `memo-issue.md` (MEM-C06, covering GOV-M04 and GOV-L03).
 - The memo reports stale filename detection, migration-wording exemptions, a front-matter CLI default discrepancy and generated-reference false positives in the docs checkers. These were reported by earlier tool inspection and were not reproduced in this session: `Needs confirmation`.
 - The checker, generator and manifest paths named below exist in the repository (verified in this session).
+- Adversarial verification (2026-12-08): all named paths exist (`tools/check_docs_quality.py`, `check_docs_content_policy.py`, `check_docs_structure.py`, `check_docs_consistency.py`, `check_docs_japanese.py`, `tools/generate_reference_table.py`, `registry/manifests/memory_api.yaml`, `docs/23_agent/agent_00_document-guide.md`, `docs/10_adr/adr_01_index.md`, and the matching `tests/tools/test_check_docs_*.py`). `uv run python tools/check_docs_consistency.py --domain agent` exits 0 and `uv run python tools/generate_reference_table.py --check` exits 0 ("No drift found") today.
+- The four reported validator gaps were not reproduced; one concrete gap is observable: `agent_11_03_memory-module-reference.md:46` names the removed `memories_vec` table and lines 89-95 list absent module files as existing, and the consistency check does not flag them (see the MEM-C05 issue). Whether this is a `removedfiles` / `stale_patterns` rule gap is `Needs confirmation` and is the first thing the plan reproduces.
+- The generated reference (`agent_11_04`) still lists `ConsistencyReport` ("memories / memories_fts / memories_vec") and `MemoryMaintenanceResult`; it follows the MEM-C02 deletions through `registry/manifests/memory_api.yaml`.
 
 ## Problem
 Checkers may allow obsolete content back, and the guide, ADR Index and generated reference may stay stale after curated pages are corrected.
@@ -62,8 +65,8 @@ Guide navigation, ADR Index (generated blocks) and generated Memory API referenc
 - Receives the ADR Index regeneration handoff from `issues/20261207-160239_memc001_vector-optional-sqlite-invariants.md` and the generated reference handoff from `issues/20261207-160240_memc002_memory-contract-embedding-dedup.md`.
 
 ## Unresolved Questions
-- `不明`: whether each reported validator issue still reproduces.
-- `不明`: which exceptions are formally protected ADR evidence.
+- `不明`: whether each reported validator issue still reproduces (not reproduced on 2026-12-08 except the observable gap above).
+- `不明`: which exceptions are formally protected ADR evidence; resolved at execution by reading `governance_01_documentation-policy.md` before changing any exception list.
 
 ## AI Implementation Instruction
 Reproduce first, fix only confirmed gaps. Use the owner tool for generated content. Keep changes minimal and report exact commands and results.

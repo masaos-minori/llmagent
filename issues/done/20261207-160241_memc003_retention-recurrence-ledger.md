@@ -11,6 +11,8 @@ Fix the wrong issue reference in the ledger, and record the recurrence step, the
 - SHARED-005 lists NC-005 as "the undecided recurrence step value". NC-005 in the same file is about the audit hash-chain stream granularity (`db_10_audit_store.md`). Evidence label: `Explicit in code` (ledger text).
 - ADR-008 delegates retention periods and defaults to the Agent Memory specification; the values are read from `config/agent.toml`. Evidence label: `Documentation only`.
 - `scripts/agent/services/retention_scheduler.py` and `scripts/agent/services/memory_services.py` do not exist in the repository (verified in this session).
+- Adversarial verification (2026-12-08): SHARED-005 (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:186-191`) cites `NC-005`, which is the audit hash-chain stream question (`#### NC-005`, source `db_10_audit_store.md`); confirmed. `docs/23_agent/agent_11_01_memory-overview-and-modes.md:121` and `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:213` repeat the wrong `NC-005`, and `config/agent.toml:142` cites a third, non-existent ID `UNK-001` for the same unapproved candidate; both are outside this issue's single edit target and are handed to the MEM-C05 owner and a config-comment follow-up.
+- The key `memory_episodic_retention_recurrence_step` exists with value `0` (`config/agent.toml:143`), `scripts/db/episodic_retention.py:59,95` apply it. `run_retention` is invoked through `scripts/agent/services/db_maintenance_service.py:172` and `scripts/agent/commands/db_session_ops.py:101` (an operator command path); no scheduler or periodic caller exists, and `scripts/agent/services/retention_scheduler.py` and `memory_services.py` are absent (confirmed).
 
 ## Problem
 The recurrence step has no correct ledger item, and the cadence question is mixed with the period and step questions.
@@ -57,8 +59,8 @@ Ledger only: record approval state, owner, and the decision each item awaits. No
 - Blocks: `issues/20261207-160243_memc005_memory-design-reconcile.md` (needs the corrected ledger ID).
 
 ## Unresolved Questions
-- `不明`: the recurrence-step value and its approver.
-- `不明`: whether a scheduled retention cadence is required.
+- `不明`: the recurrence-step value and its approver (unchanged; stays pending).
+- Resolved by trace: the only maintenance invocation is the operator command path; no scheduled cadence exists, so whether one is required remains an owner decision recorded as pending, not assumed.
 
 ## AI Implementation Instruction
 Edit only the ledger file. Do not invent values or components. Report unresolved decisions as such.

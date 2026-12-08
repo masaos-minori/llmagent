@@ -13,6 +13,10 @@ Keep only live Episodic Memory APIs and settings, reject malformed embeddings, d
 - `scripts/agent/memory/retriever.py` catches `sqlite3.OperationalError` from KNN and falls back to FTS-only, regardless of the error cause. Evidence label: `Explicit in code`.
 - `_find_exact_hash_duplicate` in `scripts/agent/memory/ingestion.py` scans `search_events` with the accessor's default candidate window, so an exact duplicate outside that window is missed. Evidence label: `Explicit in code`.
 - No finite-value, boolean or dimension check was found in `scripts/agent/memory/embedding_client.py` by `rg` for `isfinite`, `bool` and `embed_dim`. Evidence label: `Strongly implied by code`; confirm by reading the module.
+- Adversarial verification (2026-12-08): `ConsistencyReport` in `scripts/agent/memory/models.py:101` and `MemoryMaintenanceResult` (`models.py:110`) have no caller outside `scripts/agent/memory/__init__.py` (re-export) and the generated reference / `registry/manifests/memory_api.yaml`; the other `rg` hits for `ConsistencyReport` in `scripts/db/` and `scripts/rag/` are `RagConsistencyReport` / `SessionConsistencyReport` (live), so the issue's "several modules" count was overstated. `memory_max_inject_semantic` is still read by `scripts/agent/commands/cmd_config_display.py:148`, validated in `config_validators.py` / `config_field_registry.py`, set in `config/agent.toml:128` and covered by `tests/agent/test_config_dataclasses.py`, `test_config_builders.py` and `tests/agent/commands/test_agent_cmd_config.py`; `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:200` states no injection consumer applies it.
+- Confirmed: no finite-value or boolean check exists; `_fetch_embedding` (`embedding_client.py:55-78`) accepts any non-empty list and converts with `float(v)` (so `True`, `nan`, `inf` pass); the dimension check `_floats_to_blob(values, expected_dim)` in `mapper.py:21` runs only when `expected_dim` is not `None`, and `retriever.py:186` calls `_floats_to_blob(embedding)` without it. `MemoryStore.embed_dim` defaults to `None` (`store.py:29`).
+- Confirmed: `retriever.py:286` catches every `sqlite3.OperationalError` as FTS fallback; the KNN query applies repository/branch filters after the `k` bound (`retriever.py:188-190` comment), so eligible hits can be dropped; `_find_exact_hash_duplicate` (`ingestion.py:157`) uses `MemoryStore.search_events` with its default `limit=10` (`store.py:67`), so only the 10 newest events are compared.
+- Confirmed: the memory layer has no production construction site (see the MEM-C01 issue); fixes are verified at module and unit-test level.
 
 ## Problem
 Malformed embeddings can reach vector storage, database defects can be reported as normal FTS fallback, and exact duplicates can be missed when ranking limits hide them. Compatibility-only interfaces add confusion about the live contract.
@@ -78,9 +82,10 @@ API and setting description changes are handed to MEM-C05; generated reference c
 - Receives config and validator handoff from `issues/20261207-160241_memc003_retention-recurrence-ledger.md` after owner approval.
 
 ## Unresolved Questions
-- `不明`: whether each legacy name is truly compatibility-only (needs the caller inventory).
-- `不明`: whether post-KNN repository/branch scoping actually loses eligible hits.
-- `不明`: the approved scope of exact dedup (repository, branch, session).
+- Resolved: `ConsistencyReport` (memory) and `MemoryMaintenanceResult` have no production caller; `memory_max_inject_semantic` has live non-injection readers (config display, validator, registry, tests) that must be removed together.
+- Resolved: post-KNN repository/branch scoping does drop eligible hits (code comment at `retriever.py:188-190`).
+- `不明`: the approved scope of exact dedup (repository, branch, session); recommended: repository + branch, matching the current `search_events` filters.
+- `不明`: whether the removal of `memory_max_inject_semantic` needs owner approval as a config contract change; recommended: treat it as the confirmed-unused cleanup the issue allows and keep the unknown-key rejection.
 
 ## AI Implementation Instruction
 Keep changes minimal; delete only confirmed unused interfaces. Do not suppress all OperationalError. Do not duplicate dimension validation. Stop and report unclear scope. Report actual commands, outcomes and changed files.

@@ -13,6 +13,11 @@ Make the optional Episodic Vector capability a consistent, explicitly owned part
 - ADR-008 treats Episodic Vector as optional (`docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`). Evidence label: `Documentation only` for the "optional" semantics; the owner and meaning of a vector schema mode is `Needs confirmation`.
 - `docs/10_adr/adr_01_index.md` records ADR-008 INV-20 as Not verified, and INV-21 and INV-22 as Partial. Evidence label: `Explicit in code` (index rows).
 - Prior done work touched the same files: `implementations/done/20261115-075008_1_scripts_db_recovery_verification.py.md` made restore verification load sqlite-vec. A schema-mode change must be re-verified against that behavior.
+- Adversarial verification (2026-12-08): ADR-008 DD-09 and DD-24 (approved 2026-11-24) already approve that sqlite-vec is loaded into `session.sqlite` only while Episodic Vector support is enabled; `scripts/db/helper.py:137` loads it unconditionally for `rag` and `session`, and `SHARED-003` keeps the switch open. Only the owner and name of the switch were undefined. Evidence label: `Explicit in code`, `Documentation only`.
+- Owner decision (2026-12-08, user approval of the recommended option): the vector schema mode is a dedicated `[db]`-level setting `session_vector_enabled` (bool, default `true` = current behavior), independent of the runtime `memory_embed_enabled` (`config/agent.toml:132`). A mode mismatch is a fail-closed fingerprint mismatch resolved by operator Archive/Recreate; no migration is added.
+- Verified mode-aware touch points: `scripts/db/session_consistency.py:102,109,153` query `episodic_events_vec` unconditionally; `scripts/db/episodic_retention.py:203` deletes from it; `scripts/agent/memory/write_ops.py:114-119` inserts into it when an embedding is given; `scripts/db/recovery_drill.py:96-128` and `scripts/db/recovery_verification.py:195-213` thread `sqlite_vec_so` unconditionally; `scripts/db/config.py:208-213` rejects an empty `sqlite_vec_so`, which is required for the `rag` domain and must stay so.
+- ADR evidence verified as stated: INV-20 is Not verified; INV-21 and INV-22 are Partial; `tests/tools/test_removed_memory_surface_scan.py` scans `scripts`, `config`, `deploy`, `tools` and not `docs/`.
+- No production code constructs `MemoryStore`, `HybridRetriever`, `MemoryInjectionService`, `MemoryIngestionService` or `MemoryServices`, and nothing sets `_memory_injected` (`rg` over `scripts/`, 2026-12-08; `Needs confirmation` for dynamic wiring). The user decided to record this as an Unknown and not to add wiring.
 
 ## Problem
 Connection, schema creation, retention, consistency and recovery all assume the vector table exists, although ADR-008 treats it as optional. A runtime embedding outage is not a schema mode change, and no approved owner or semantics for a vector-disabled schema mode is recorded. Three ADR-008 invariants lack executed test evidence.
@@ -83,9 +88,10 @@ Update ADR-008 verification evidence and the vector schema-mode decision record 
 - Sibling check: `implementations/20261207-094054_12_tests_docs_test_command_docs_sync.py.md` concerns the retired `/memory` command test and does not overlap these files.
 
 ## Unresolved Questions
-- `不明`: who owns the vector schema mode, and its approved semantics.
-- `不明`: whether the `session` `vec0` enablement condition (SHARED-003) is decided.
-- Assumption: the "recovery drill" and restore paths need mode awareness; confirm against the current drill implementation.
+- Resolved: the owner, name and default of the vector schema mode (see Background, owner decision 2026-12-08).
+- Resolved: `SHARED-003` already records the enablement condition; this issue implements it.
+- Confirmed: the recovery drill and restore paths need mode awareness (`recovery_drill.py`, `recovery_verification.py`).
+- `不明`: whether the Agent runtime wires the Episodic Memory services at all (no construction site found); recorded as a non-blocking Unknown, wiring is out of scope.
 
 ## AI Implementation Instruction
 Keep changes minimal and limited to the listed files. Do not invent a schema mode or migration. Stop and report if the approval is missing. Do not edit generated Markdown blocks. Report actual commands, outcomes, changed files and unresolved decisions.

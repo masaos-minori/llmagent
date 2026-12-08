@@ -12,6 +12,9 @@ Correct confirmed live-versus-retired contradictions in the curated Memory desig
 - The same page says the manual-write module is retired by ADR-008, while `scripts/agent/memory/write_ops.py` exists and defines `save_event`, which the generated reference lists. Evidence label: `Explicit in code`. Whether ingestion calls it is `Strongly implied by code` (the generated reference lists it; the call site was not traced).
 - Claims about old tables, retention periods and an unrelated NC reference are `Needs confirmation` until read per page.
 - Priority note: the mismatches mislead understanding but were not shown to cause a wrong operator action, so this is Medium under the Phase 7 tie-breaking rule, not the High of the source memo.
+- Adversarial verification (2026-12-08): confirmed contradictions in `docs/23_agent/agent_11_03_memory-module-reference.md`: line 51 says `embed_dim` is not in `MemoryStore` and is passed by `agent/factory.py`, but `store.py:29-44` owns the constructor argument and property and `scripts/agent/factory.py` has no memory reference; line 46 names the removed `memories_vec` table (the live one is `episodic_events_vec`); lines 89-95 list `jsonl_store.py`, `import_ops.py`, `rebuild_ops.py`, `pin_ops.py` as existing "until SHARED-003 is resolved" although SHARED-003 records them absent from `scripts/agent/memory/`, and list `write_ops.py` as retired although `ingestion.py:142` calls its `save_event`. `agent_11_01:121` and `agent_08_01:213` cite the wrong `NC-005` (see the ledger issue).
+- `uv run python tools/check_docs_consistency.py --domain agent` exits 0 ("No issues found") on the current tree, so these stale statements are not detected by the current checks (input to MEM-C06).
+- Runtime wiring of the Memory layer is `Needs confirmation` (no production construction site); pages must not claim it either way.
 
 ## Problem
 Curated pages contradict current code, and duplicate function lists, DTO fields, DDL and configuration defaults that go stale.
@@ -67,8 +70,9 @@ The five curated pages above; kind of information: intent, boundaries, constrain
 - Re-verify the claims above against current source after the dependencies land.
 
 ## Unresolved Questions
-- `不明`: the final contract after the dependency issues; some statements may change again.
-- `不明`: which obsolete narratives are protected by ADR governance.
+- `不明`: the final contract after the dependency issues; some statements may change again (re-verify at execution).
+- `不明`: which obsolete narratives are protected by ADR governance; handled by keeping every ADR file untouched (only the five curated pages are edited).
+- Confirmed in scope: the wrong `NC-005` citations in `agent_11_01` and `agent_08_01` (the latter is the five-page list's neighbor; it is handed to the owner of `agent_08_01`, outside this issue's five pages).
 
 ## AI Implementation Instruction
 Edit only the five listed pages. Verify each claim against current code before changing it. Do not delete evidence that governance protects. Report per-file diffs and check results.
