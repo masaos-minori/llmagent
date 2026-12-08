@@ -148,6 +148,10 @@ class SQLiteHelper:
         else:
             self._db_path = db_cfg.workflow_db_path
         self._vec_so = db_cfg.sqlite_vec_so
+        if resolved == "session" and not db_cfg.session_vector_enabled:
+            # Vector-disabled session mode (ADR-008 DD-09, DD-24): the database has no
+            # vec0 table, so sqlite-vec is not loaded into it by default.
+            self._default_load_vec = False
         self._sqlite_timeout = db_cfg.sqlite_timeout
         self._busy_timeout_ms = db_cfg.sqlite_busy_timeout_ms
 
@@ -296,6 +300,17 @@ class SQLiteHelper:
                 )
         self._ro_residue = []
 
+    @property
+    def session_vector_enabled(self) -> bool:
+        """Whether this helper loads sqlite-vec by default.
+
+        For a `session` helper this is the configured vector schema mode
+        (`DbConfig.session_vector_enabled`); for an explicit-path helper it is whether
+        `sqlite_vec_so` was supplied, which is how restore verification expresses the
+        mode of a candidate database. The value is not meaningful for `workflow`.
+        """
+        return self._default_load_vec
+
     def _configure_connection(
         self,
         conn: sqlite3.Connection,
@@ -385,9 +400,10 @@ class SQLiteHelper:
     ) -> "SQLiteHelper":
         """Open a connection with optional vec extension and WAL pragmas.
 
-        load_vec: None = use instance default (True for rag and session, False for
-            workflow). An explicit True must load the extension or raise ValueError
-            before any connection is created (sqlite_vec_so must be configured).
+        load_vec: None = use instance default (True for rag, True for session unless
+            DbConfig.session_vector_enabled is False, False for workflow). An explicit
+            True must load the extension or raise ValueError before any connection is
+            created (sqlite_vec_so must be configured).
         write_mode: enforce FK constraints.
         read_only: open via a mode=ro URI and apply only busy_timeout; a missing
             file raises sqlite3.OperationalError and is never created (REQ-001).

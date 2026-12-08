@@ -10,6 +10,12 @@ rag_db_path = "/opt/llm/db/rag.sqlite"
 session_db_path = "/opt/llm/db/session.sqlite"
 workflow_db_path = "/opt/llm/db/workflow.sqlite"
 sqlite_vec_so = "/opt/llm/sqlite-vec/vec0.so"
+# Vector schema mode of session.sqlite (ADR-008 DD-09, DD-24). true: the Episodic Vector
+# table exists and sqlite-vec is loaded into the session DB. false: vector-disabled mode
+# (FTS5, events and relations only). Independent of memory_embed_enabled. Changing it on
+# an existing database is refused by the schema fingerprint gate and needs operator
+# Archive/Recreate.
+session_vector_enabled = true
 sqlite_timeout = 30
 sqlite_busy_timeout_ms = 30000
 sqlite_wal_checkpoint_mode = "TRUNCATE"

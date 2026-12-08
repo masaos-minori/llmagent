@@ -217,12 +217,12 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Setting and DDL | In Progress | — | — |  |
-| 2 | Helper and static check | In Progress | — | — |  |
-| 3 | Mode-aware DB paths | In Progress | — | — |  |
-| 4 | Configuration and deploy gate | In Progress | — | — |  |
-| 5 | Tests | In Progress | — | — |  |
-| 6 | Documentation | In Progress | — | — |  |
+| 1 | Setting and DDL | Completed | — | 20261208-124719 |  |
+| 2 | Helper and static check | Completed | — | 20261208-124719 |  |
+| 3 | Mode-aware DB paths | Completed | — | 20261208-124719 |  |
+| 4 | Configuration and deploy gate | Completed | — | 20261208-124719 |  |
+| 5 | Tests | Completed | — | 20261208-124719 |  |
+| 6 | Documentation | Completed | — | 20261208-124719 |  |
 | 7 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -233,26 +233,26 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-112731_01_scripts_db_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-112731_02_scripts_db_schema_sql.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-112731_03_scripts_db_helper.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-112731_04_tools_check_db_separation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-112731_05_scripts_db_create_schema.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_06_scripts_db_session_consistency.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_07_scripts_db_episodic_retention.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_08_scripts_db_recovery_verification.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_09_scripts_db_recovery_drill.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_10_scripts_agent_memory_write_ops.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-112731_11_config_agent.toml.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261208-112731_12_deploy_init_db.sh.md | 4,7 | Procedure | Pending | — | — |
-| implementations/20261208-112731_16_tests_db_test_create_schema.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-112731_21_tests_integration_test_session_recovery.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-112731_23_tests_db_test_session_vector_mode.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-112731_24_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-112731_25_tests_tools_test_removed_memory_surface_scan.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-112731_26_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261208-112731_27_docs_41_db_db_08_active_databases.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261208-112731_28_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261208-112731_01_scripts_db_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-112731_02_scripts_db_schema_sql.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-112731_03_scripts_db_helper.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-112731_04_tools_check_db_separation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-112731_05_scripts_db_create_schema.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_06_scripts_db_session_consistency.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_07_scripts_db_episodic_retention.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_08_scripts_db_recovery_verification.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_09_scripts_db_recovery_drill.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_10_scripts_agent_memory_write_ops.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-112731_11_config_agent.toml.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261208-112731_12_deploy_init_db.sh.md | 4,7 | Procedure | Completed | — | — |
+| implementations/20261208-112731_16_tests_db_test_create_schema.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-112731_21_tests_integration_test_session_recovery.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-112731_23_tests_db_test_session_vector_mode.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-112731_24_tests_agent_repository_context_test_loader.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-112731_25_tests_tools_test_removed_memory_surface_scan.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-112731_26_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261208-112731_27_docs_41_db_db_08_active_databases.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261208-112731_28_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

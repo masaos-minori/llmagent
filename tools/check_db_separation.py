@@ -155,6 +155,11 @@ _DEFAULT_LOAD_VEC_RE = re.compile(
     r"self\._default_load_vec\s*=\s*resolved\s+in\s*"
     r"\(\s*[\"']rag[\"']\s*,\s*[\"']session[\"']\s*\)"
 )
+# The vector-disabled session mode (ADR-008 DD-09, DD-24): the helper must switch the
+# default sqlite-vec load off for a session helper whose DbConfig disables the mode.
+_SESSION_VEC_MODE_RE = re.compile(
+    r"resolved\s*==\s*[\"']session[\"']\s+and\s+not\s+db_cfg\.session_vector_enabled"
+)
 _DB_PATH_KEY_RE = re.compile(r"^(?P<db>rag|session|workflow|eventbus)_db_path$")
 # Explicit (config file, leaf key) -> database registrations for db path keys
 # that do not carry the database name in the key itself (ADR-008 keeps the
@@ -390,10 +395,16 @@ def check_vec_loading() -> list[str]:
     """Check 4: sqlite-vec default scope and explicit load_vec=True call sites."""
     problems: list[str] = []
     helper = SCRIPTS_DIR / "db" / "helper.py"
-    if not _DEFAULT_LOAD_VEC_RE.search(helper.read_text(encoding="utf-8")):
+    helper_text = helper.read_text(encoding="utf-8")
+    if not _DEFAULT_LOAD_VEC_RE.search(helper_text):
         problems.append(
             "[vec-scope] scripts/db/helper.py no longer sets "
             '`self._default_load_vec = resolved in ("rag", "session")`'
+        )
+    if not _SESSION_VEC_MODE_RE.search(helper_text):
+        problems.append(
+            "[vec-scope] scripts/db/helper.py no longer turns the default load off "
+            "for a session helper when `session_vector_enabled` is false"
         )
     for py in sorted(SCRIPTS_DIR.rglob("*.py")):
         rel = py.relative_to(REPO_ROOT).as_posix()

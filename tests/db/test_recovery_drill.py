@@ -883,3 +883,51 @@ def test_status_line_is_logged_once_per_domain(
     assert len(status_lines) == len(DOMAINS)
     for domain in DOMAINS:
         assert any(f"{domain}: PASS" in line for line in status_lines)
+
+
+# ── Vector-disabled schema mode (ADR-008 DD-09, DD-24) ───────────────────────
+
+
+def _rebuild_session_disabled(path: Path) -> None:
+    """Replace the session fixture with a database built from the disabled DDL."""
+    path.unlink()
+    conn = _connect(path)
+    try:
+        conn.executescript(build_session_schema_sql(EMBED_DIMS, vector_enabled=False))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_drill_passes_for_a_vector_disabled_session_database(
+    _domain_dbs: dict[str, Path],
+    tmp_path: Path,
+) -> None:
+    import dataclasses
+
+    paths = _domain_dbs
+    _rebuild_session_disabled(paths["session"])
+    cfg = dataclasses.replace(_config(paths), session_vector_enabled=False)
+    drill = tmp_path / "drills"
+    ok = run_drill(
+        cfg, MIN_MAINTENANCE_CONFIG, "session", str(tmp_path / "archive"), str(drill)
+    )
+    assert ok is True
+    artifact = _load_artifacts(drill)[0]
+    assert artifact["verification"]["schema_matches"] is True
+
+
+def test_drill_reports_a_schema_mismatch_for_the_other_mode(
+    _domain_dbs: dict[str, Path],
+    tmp_path: Path,
+) -> None:
+    paths = _domain_dbs
+    _rebuild_session_disabled(paths["session"])
+    cfg = _config(paths)  # the default (enabled) mode against a disabled database
+    drill = tmp_path / "drills"
+    ok = run_drill(
+        cfg, MIN_MAINTENANCE_CONFIG, "session", str(tmp_path / "archive"), str(drill)
+    )
+    assert ok is False
+    artifact = _load_artifacts(drill)[0]
+    assert artifact["verification"]["schema_matches"] is False

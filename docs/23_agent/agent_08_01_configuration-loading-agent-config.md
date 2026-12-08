@@ -133,6 +133,7 @@ the policy means comparing each key the file states with the Code default column
 | `session_db_path` | rotate_session_db() | string | path | `(no default: required)` | [RESTART] |
 | `workflow_db_path` | rotate_workflow_db() | string | path | `'/opt/llm/db/workflow.sqlite'` | [RESTART] |
 | `sqlite_vec_so` | SQLiteHelper | string | path | `''` | [RESTART] |
+| `session_vector_enabled` | SQLiteHelper and the session schema builder | boolean | n/a | `True` | [RESTART] (a change on an existing database needs operator Archive/Recreate) |
 | `sqlite_timeout` | SQLiteHelper | integer | seconds | `30` | [RESTART] |
 | `sqlite_busy_timeout_ms` | apply_connection_pragmas() | integer | milliseconds | `30000` | [RESTART] |
 | `sqlite_wal_checkpoint_mode` | checkpoint_wal() | string | mode name | `'TRUNCATE'` | [RESTART] |

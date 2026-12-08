@@ -155,6 +155,19 @@ def count_blocked_events(
     return int(blocked), tuple(row[0] for row in unmapped)
 
 
+def _vector_table_exists(db: SQLiteHelper) -> bool:
+    """Return whether the database has the Episodic Vector table.
+
+    The table exists exactly when the session was created in the vector-enabled mode
+    (the shape gate refuses any other shape), so the engine needs no mode argument.
+    """
+    rows = db.fetchall(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        ("episodic_events_vec",),
+    )
+    return bool(rows)
+
+
 def run_retention(
     db: SQLiteHelper,
     policy: EpisodicRetentionPolicy,
@@ -164,13 +177,14 @@ def run_retention(
     """Delete the eligible rows in bounded batches, one transaction per batch.
 
     Canonical rows are deleted first and `RETURNING` is the authoritative record of the
-    ids the transaction removed; the derived FTS and Vector rows are deleted for those
-    ids, and relation rows follow through ON DELETE CASCADE (REQ-010). The run stops at
+    ids the transaction removed; the derived FTS and Vector rows (the Vector table only
+    exists in the vector-enabled mode) are deleted for those ids, and relation rows follow through ON DELETE CASCADE (REQ-010). The run stops at
     `max_rows_per_cycle`, `stop` is checked between batches, and an interrupted run
     reports the partial counts without a verification claim (REQ-004).
     """
     deleted_ids: list[str] = []
     hit_cycle_bound = False
+    has_vector_table = _vector_table_exists(db)
     while True:
         if stop is not None and stop.is_set():
             blocked, blocked_types = count_blocked_events(db, policy)
@@ -199,9 +213,11 @@ def run_retention(
                 db.execute(
                     "DELETE FROM episodic_events_fts WHERE event_id = ?", (event_id,)
                 )
-                db.execute(
-                    "DELETE FROM episodic_events_vec WHERE event_id = ?", (event_id,)
-                )
+                if has_vector_table:
+                    db.execute(
+                        "DELETE FROM episodic_events_vec WHERE event_id = ?",
+                        (event_id,),
+                    )
         deleted_ids.extend(removed)
         if len(deleted_ids) >= policy.max_rows_per_cycle:
             hit_cycle_bound = True

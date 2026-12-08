@@ -372,3 +372,88 @@ def test_e09_backup_missing_canonical_event_table_is_refused(tmp_path: Path) -> 
     assert result.success is False
     assert result.action == "backup_wrong_domain"
     assert "episodic_events" in result.detail
+
+
+# ── Vector-disabled schema mode (ADR-008 INV-21 recovery half) ────────────────
+
+
+def _disabled_config(tmp_path: Path, session_db_path: str) -> DbConfig:
+    """Typed configuration of the vector-disabled mode; the extension path is unusable."""
+    return DbConfig(
+        rag_db_path=str(tmp_path / "rag.sqlite"),
+        session_db_path=session_db_path,
+        workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        sqlite_timeout=1,
+        sqlite_busy_timeout_ms=500,
+        sqlite_vec_so="/nonexistent/vec0.so",
+        session_vector_enabled=False,
+    )
+
+
+def _build_disabled_session_db(path: Path, *, corrupt: bool) -> None:
+    from db.schema_sql import build_session_schema_sql
+    from db.store_protocols import get_embedding_dims
+
+    conn = sqlite3.connect(str(path))
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.executescript(
+        build_session_schema_sql(get_embedding_dims(), vector_enabled=False)
+    )
+    conn.execute("INSERT INTO sessions (session_id) VALUES (1)")
+    conn.commit()
+    conn.close()
+    if corrupt:
+        size = path.stat().st_size
+        with open(path, "r+b") as f:
+            f.seek(size // 2)
+            f.truncate()
+
+
+def test_e06_vector_disabled_session_is_restored_from_a_verified_backup(
+    tmp_path: Path,
+) -> None:
+    from db.recovery import recover_corruption
+
+    live = tmp_path / "live.sqlite"
+    backup = tmp_path / "backup.sqlite"
+    _build_disabled_session_db(backup, corrupt=False)
+    _build_disabled_session_db(live, corrupt=True)
+    cfg = _disabled_config(tmp_path, str(live))
+
+    result = recover_corruption(
+        db_config=cfg, backup_path=str(backup), target="session"
+    )
+
+    assert result.success is True
+    assert result.action == "restored"
+    conn = sqlite3.connect(str(live))
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 1
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+    finally:
+        conn.close()
+    assert "episodic_events_vec" not in tables
+
+
+def test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched(
+    tmp_path: Path,
+) -> None:
+    from db.recovery import recover_corruption
+
+    live = tmp_path / "live.sqlite"
+    backup = tmp_path / "backup.sqlite"
+    _build_disabled_session_db(live, corrupt=True)
+    backup.write_bytes(b"not a verified sqlite backup" * 4)
+    before = live.read_bytes()
+    cfg = _disabled_config(tmp_path, str(live))
+
+    result = recover_corruption(
+        db_config=cfg, backup_path=str(backup), target="session"
+    )
+
+    assert result.success is False
+    assert result.action == "bad_backup"
+    assert live.read_bytes() == before

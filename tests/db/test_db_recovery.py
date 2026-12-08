@@ -39,6 +39,7 @@ def _mock_db_cfg(**paths: Path) -> DbConfig:
     instance.sqlite_vec_so = str(VEC_SO)
     instance.sqlite_timeout = 30
     instance.sqlite_busy_timeout_ms = 30000
+    instance.session_vector_enabled = True
     return instance
 
 
@@ -2370,3 +2371,58 @@ def test_restore_activates_after_verification_consumes_staged_wal(
     assert not Path(str(db_path) + "-wal").exists()
     assert not Path(str(db_path) + "-shm").exists()
     assert not list(db_dir.glob("*.tmp_*"))
+
+
+# ── Vector-disabled schema mode (ADR-008 DD-09, DD-24, INV-21 recovery half) ──────
+
+
+def _real_cfg(tmp_path: Path, *, vector_enabled: bool) -> DbConfig:
+    """A real typed configuration; the extension path is unusable on purpose."""
+    return DbConfig(
+        rag_db_path=str(tmp_path / "rag.sqlite"),
+        session_db_path=str(tmp_path / "session.sqlite"),
+        workflow_db_path=str(tmp_path / "workflow.sqlite"),
+        sqlite_vec_so="/nonexistent/vec0.so",
+        session_vector_enabled=vector_enabled,
+    )
+
+
+def _disabled_session_file(tmp_path: Path) -> Path:
+    import sqlite3
+
+    from db.schema_sql import build_session_schema_sql
+    from db.store_protocols import get_embedding_dims
+
+    path = tmp_path / "candidate.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        build_session_schema_sql(get_embedding_dims(), vector_enabled=False)
+    )
+    conn.commit()
+    conn.close()
+    return path
+
+
+def test_vector_disabled_session_verifies_without_the_extension(tmp_path):
+    path = _disabled_session_file(tmp_path)
+    cfg = _real_cfg(tmp_path, vector_enabled=False)
+    consistent, detail = _run_logical_verification(cfg, path, "session")
+    assert consistent is True
+    assert detail is None
+
+
+def test_enabled_mode_rejects_a_vector_disabled_candidate_fail_closed(tmp_path):
+    path = _disabled_session_file(tmp_path)
+    cfg = _real_cfg(tmp_path, vector_enabled=True)
+    consistent, detail = _run_logical_verification(cfg, path, "session")
+    assert consistent is False
+    assert detail
+
+
+@pytest.mark.parametrize("vector_enabled", [True, False])
+def test_invalid_backup_is_rejected_in_both_modes(tmp_path, vector_enabled):
+    path = tmp_path / "bad.sqlite"
+    path.write_bytes(b"not a sqlite database at all" * 8)
+    cfg = _real_cfg(tmp_path, vector_enabled=vector_enabled)
+    consistent, _detail = _run_logical_verification(cfg, path, "session")
+    assert consistent is False

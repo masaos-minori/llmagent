@@ -889,3 +889,59 @@ class TestWriteGateRefusal:
         helper.interrupt_when(stop)
         helper.interrupt_when(None)
         assert gate.refused_count == 0
+
+
+class TestSessionVectorMode:
+    """`DbConfig.session_vector_enabled` switches the default sqlite-vec load of the
+    session target only (ADR-008 DD-09, DD-24)."""
+
+    @staticmethod
+    def _cfg(*, session_vector_enabled: bool):
+        from db.config import DbConfig
+
+        return DbConfig(
+            rag_db_path="/tmp/rag.sqlite",
+            session_db_path="/tmp/session.sqlite",
+            workflow_db_path="/tmp/workflow.sqlite",
+            session_vector_enabled=session_vector_enabled,
+        )
+
+    def test_session_default_loads_vec_when_enabled(self) -> None:
+        h = SQLiteHelper("session", db_config=self._cfg(session_vector_enabled=True))
+        assert h._default_load_vec is True
+        assert h.session_vector_enabled is True
+
+    def test_session_default_skips_vec_when_disabled(self) -> None:
+        h = SQLiteHelper("session", db_config=self._cfg(session_vector_enabled=False))
+        assert h._default_load_vec is False
+        assert h.session_vector_enabled is False
+
+    def test_rag_target_is_unaffected_by_the_session_mode(self) -> None:
+        h = SQLiteHelper("rag", db_config=self._cfg(session_vector_enabled=False))
+        assert h._default_load_vec is True
+
+    def test_explicit_path_helper_reports_whether_a_vec_path_was_given(self) -> None:
+        with_vec = SQLiteHelper("session", db_path="/tmp/x.sqlite", sqlite_vec_so="/v")
+        without = SQLiteHelper("session", db_path="/tmp/x.sqlite")
+        assert with_vec.session_vector_enabled is True
+        assert without.session_vector_enabled is False
+
+    def test_disabled_session_open_does_not_load_the_extension(
+        self, tmp_path: Path
+    ) -> None:
+        from unittest.mock import patch
+
+        from db.config import DbConfig
+
+        cfg = DbConfig(
+            rag_db_path=str(tmp_path / "rag.sqlite"),
+            session_db_path=str(tmp_path / "session.sqlite"),
+            workflow_db_path=str(tmp_path / "workflow.sqlite"),
+            sqlite_vec_so="/nonexistent/vec0.so",
+            session_vector_enabled=False,
+        )
+        h = SQLiteHelper("session", db_config=cfg)
+        with patch.object(SQLiteHelper, "_load_vec_extension") as load:
+            with h.open(write_mode=True):
+                pass
+        load.assert_not_called()

@@ -65,17 +65,22 @@ EXIT_OK = 0
 EXIT_DRILL_FAILED = 1
 
 
-def _canonical_ddl(domain: str) -> str:
-    """Canonical DDL text for a drill domain, from the shared accessor family."""
+def _canonical_ddl(domain: str, vector_enabled: bool = True) -> str:
+    """Canonical DDL text for a drill domain, from the shared accessor family.
+
+    `vector_enabled` is the session vector schema mode; it only affects `session`.
+    """
     if domain == "workflow":
         return build_workflow_schema_sql()
     dims = get_embedding_dims()
     if domain == "rag":
         return build_rag_schema_sql(dims)
-    return build_session_schema_sql(dims)
+    return build_session_schema_sql(dims, vector_enabled=vector_enabled)
 
 
-def _schema_drift_error(domain: str, isolated: Path) -> str | None:
+def _schema_drift_error(
+    domain: str, isolated: Path, vector_enabled: bool = True
+) -> str | None:
     """Fingerprint the restored copy against the canonical DDL.
 
     Returns None when the copy matches the current schema, or the fingerprint
@@ -85,7 +90,11 @@ def _schema_drift_error(domain: str, isolated: Path) -> str | None:
     conn = sqlite3.connect(f"file:{isolated}?mode=ro", uri=True)
     try:
         try:
-            assert_matches(conn, _canonical_ddl(domain), label=f"{domain}.sqlite")
+            assert_matches(
+                conn,
+                _canonical_ddl(domain, vector_enabled),
+                label=f"{domain}.sqlite",
+            )
         except RuntimeError as exc:
             return str(exc)
         return None
@@ -93,7 +102,12 @@ def _schema_drift_error(domain: str, isolated: Path) -> str | None:
         conn.close()
 
 
-def _verify_rag_session(domain: str, isolated: Path, sqlite_vec_so: str = "") -> dict:
+def _verify_rag_session(
+    domain: str,
+    isolated: Path,
+    sqlite_vec_so: str = "",
+    session_vector_enabled: bool = True,
+) -> dict:
     """Per-domain checks for the recreate-only rag/session domains.
 
     ``sqlite_vec_so`` is threaded from the loaded DbConfig: the isolated copies
@@ -124,10 +138,15 @@ def _verify_rag_session(domain: str, isolated: Path, sqlite_vec_so: str = "") ->
         # Fail-closed logical layer (drillmetrics001): an inconsistent report fails
         # the domain in the artifact. Read-only; no write path is added to the live
         # database.
+        # A vector-disabled session copy has no vec0 table: no extension is loaded.
         with SQLiteHelper(
-            "session", db_path=str(isolated), sqlite_vec_so=sqlite_vec_so
+            "session",
+            db_path=str(isolated),
+            sqlite_vec_so=sqlite_vec_so if session_vector_enabled else "",
         ).open() as db:
-            sess_report = check_session_consistency(db)
+            sess_report = check_session_consistency(
+                db, vector_enabled=session_vector_enabled
+            )
         verification["session_consistent"] = session_is_consistent(sess_report)
     return verification
 
@@ -231,7 +250,10 @@ def _drill_one_domain(
     try:
         if domain in ("rag", "session"):
             verification = _verify_rag_session(
-                domain, isolated, db_config.sqlite_vec_so
+                domain,
+                isolated,
+                db_config.sqlite_vec_so,
+                db_config.session_vector_enabled,
             )
         else:
             verification = _verify_workflow(isolated)
@@ -260,7 +282,9 @@ def _drill_one_domain(
     # missing table, a column or index difference — is one audited finding via
     # the fingerprint refusal, and the operator follows the archive-and-recreate
     # procedure. The live database is never touched.
-    drift_error = _schema_drift_error(domain, isolated)
+    drift_error = _schema_drift_error(
+        domain, isolated, db_config.session_vector_enabled
+    )
     verification["schema_matches"] = drift_error is None
     if drift_error is not None:
         artifact["error"] = drift_error

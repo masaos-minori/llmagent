@@ -441,3 +441,57 @@ class TestPostRunConsistency:
         # The rows the run left behind keep their derived state, so no orphan is left.
         report = check_session_consistency(db)
         assert is_consistent(report)
+
+
+# ── Vector-disabled schema mode (ADR-008 DD-09, DD-24) ────────────────────────
+
+
+def _make_disabled_session_db() -> _FakeSQLiteHelper:
+    """In-memory session database built from the vector-disabled DDL (no vec table)."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(build_session_schema_sql(EMBED_DIMS, vector_enabled=False))
+    conn.commit()
+    return _FakeSQLiteHelper(conn)
+
+
+def _insert_event_without_vector(
+    db: _FakeSQLiteHelper, event_id: str, **kw: Any
+) -> None:
+    """Insert a canonical event and its FTS entry only (the disabled mode has no Vector)."""
+    age_days = kw.get("age_days", 400)
+    db.execute(
+        "INSERT INTO episodic_events (event_id, event_type, resolution_state, content, "
+        "importance, recurrence, event_time) VALUES (?, 'work_result', 'resolved', "
+        "'canonical content', ?, 1, strftime('%Y-%m-%dT%H:%M:%SZ', 'now', ?))",
+        (event_id, kw.get("importance", 0.5), f"-{age_days} days"),
+    )
+    db.execute(
+        "INSERT INTO episodic_events_fts (event_id, content, summary, entities) "
+        "VALUES (?, 'canonical content', '', '[]')",
+        (event_id,),
+    )
+    db.commit()
+
+
+class TestVectorDisabledRetention:
+    """Retention runs on a database that has no Episodic Vector table."""
+
+    def test_eligible_events_are_deleted_with_their_fts_rows(self) -> None:
+        db = _make_disabled_session_db()
+        _insert_event_without_vector(db, "old")
+        _insert_event_without_vector(db, "fresh", age_days=1)
+
+        result = run_retention(db, POLICY)
+
+        assert result.deleted == 1
+        assert _surviving_ids(db) == {"fresh"}
+        assert db.fetchall("SELECT event_id FROM episodic_events_fts") == [("fresh",)]
+
+    def test_protected_rows_survive_in_the_disabled_mode(self) -> None:
+        db = _make_disabled_session_db()
+        _insert_event_without_vector(db, "important", importance=0.9)
+
+        result = run_retention(db, POLICY)
+
+        assert result.deleted == 0
+        assert _surviving_ids(db) == {"important"}

@@ -104,14 +104,21 @@ def create_session_schema(db_config: DbConfig) -> None:
     """Create session.sqlite tables for conversations and memory.
 
     The database path comes from the supplied typed configuration; this function
-    reads no configuration file.
+    reads no configuration file. The DDL depends on `session_vector_enabled`: a
+    vector-disabled database has no Episodic Vector table, and an existing database
+    of the other mode is refused by the drift check below.
     """
     dims = get_embedding_dims()
-    ddl = build_session_schema_sql(dims)
+    ddl = build_session_schema_sql(
+        dims, vector_enabled=db_config.session_vector_enabled
+    )
     with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
         _refuse_existing_drift(db, "session", ddl, "session.sqlite")
         _execute_schema_ddl(db, ddl, "session")
-    logger.info("Session schema created successfully.")
+    logger.info(
+        "Session schema created successfully (vector_enabled=%s).",
+        db_config.session_vector_enabled,
+    )
 
 
 def create_workflow_schema(db_config: DbConfig) -> None:

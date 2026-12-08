@@ -81,7 +81,8 @@ def save_event(
 ) -> None:
     """Insert or replace one canonical event and sync its required FTS entry.
 
-    The Vector entry is optional: without an embedding the FTS-only event is still saved.
+    The Vector entry is optional: without an embedding, or in the vector-disabled
+    session mode, the FTS-only event is still saved.
     Uses BEGIN IMMEDIATE for atomicity across episodic_events + episodic_events_fts, and the
     postcondition is measured on the canonical tables.
     `capacity` is the revalidation tracker; the write is refused with `MemoryStorageError` when the
@@ -95,6 +96,15 @@ def save_event(
         with own.begin_immediate():
             _insert_event(own, event, embedding, embed_dim)
     logger.debug("write_ops.save_event event_id=%r", event.event_id)
+
+
+def _vector_enabled(db: SQLiteHelper) -> bool:
+    """Return whether the session database is in the vector-enabled schema mode.
+
+    A drop-in without the `session_vector_enabled` property (a test double) is treated
+    as vector-enabled, which is the behavior before the mode existed.
+    """
+    return bool(getattr(db, "session_vector_enabled", True))
 
 
 def _insert_event(
@@ -113,10 +123,17 @@ def _insert_event(
         (event.event_id, event.content, event.summary, dumps(event.entities)),
     )
     if embedding is not None:
-        db.execute(
-            "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)",
-            (event.event_id, _floats_to_blob(embedding, embed_dim)),
-        )
+        if _vector_enabled(db):
+            db.execute(
+                "INSERT OR REPLACE INTO episodic_events_vec (event_id, embedding) VALUES (?,?)",
+                (event.event_id, _floats_to_blob(embedding, embed_dim)),
+            )
+        else:
+            # Vector-disabled session mode: the Vector index is optional derived data.
+            logger.debug(
+                "write_ops: embedding ignored for %r (vector mode disabled)",
+                event.event_id,
+            )
     if not _event_postcondition(db, event.event_id):
         raise MemoryStorageError(
             f"event {event.event_id} is not in episodic_events after the write"

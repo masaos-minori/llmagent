@@ -14,11 +14,12 @@ one tool keeps a historical exception list naming the deleted test files. The re
 survive in prose that describes the retained report shape. Single-word retired function names are
 not scan names either, because they collide with retained code (`rebuild_fts` is the retained RAG
 maintenance accessor, `unpin` appears in a command-argument pattern).
-Historical records outside the scan roots (plans, issues, implementations, docs) are not scanned. `docs/` is kept out
-of `SCAN_ROOTS` by decision (plan 20261205-193311_amem009_docs-manifests-sync.md, A8): a scan asserts absence inside
-its roots, while documentation is required to name retired identifiers as historical record, so the two cannot share a
-root. The docs-side enforcement is the `removedfiles` check in `tools/check_docs_consistency.py`, which exempts lines
-that `tools/_docs_consistency_lib.py` `is_historical_line` accepts.
+Historical records outside the scan roots (plans, issues, implementations) are not scanned. `docs/` is kept
+out of `SCAN_ROOTS` because documentation legitimately names retired identifiers as historical record, so a bare
+scan would fail; it is scanned separately by `find_retired_name_hits_in_docs`, which skips every line that
+`tools/_docs_consistency_lib.py` `is_historical_line` accepts. The earlier statement that the `removedfiles`
+check of `tools/check_docs_consistency.py` enforces retired identifiers in `docs/` was wrong: that check only
+flags references to removed documentation file names, so this scan is the docs-side enforcement (ADR-008 INV-22).
 
 The test reads repository text only and imports nothing from `scripts/`.
 """
@@ -28,6 +29,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
+from tools._docs_consistency_lib import is_historical_line
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -133,6 +136,24 @@ def find_retired_name_hits(repo_root: Path) -> list[str]:
     return sorted(hits)
 
 
+def find_retired_name_hits_in_docs(repo_root: Path) -> list[str]:
+    """Return every live `rel:line` under `docs/` carrying a retired name.
+
+    A line that `is_historical_line` accepts names a retired identifier as historical
+    record and is not a reintroduced reference.
+    """
+
+    hits: list[str] = []
+    for path in sorted((repo_root / "docs").rglob("*.md")):
+        rel = path.relative_to(repo_root)
+        for line_no, line in enumerate(_read(path).splitlines(), start=1):
+            if any(name in line for name in RETIRED_NAMES) and not is_historical_line(
+                line
+            ):
+                hits.append(f"{rel}:{line_no}: {line.strip()}")
+    return sorted(hits)
+
+
 @pytest.mark.repo_scan
 def test_retired_names_are_absent_from_the_scan_roots() -> None:
     """No scanned file may carry a retired memory name after the cutover."""
@@ -185,3 +206,28 @@ def test_retired_names_are_the_symbols_and_keys_this_plan_removes() -> None:
     assert all("/" not in name for name in RETIRED_NAMES)
     assert all(" " not in name for name in RETIRED_NAMES)
     assert len(RETIRED_NAMES) == len(set(RETIRED_NAMES))
+
+
+@pytest.mark.repo_scan
+def test_retired_names_are_absent_from_live_docs_lines() -> None:
+    """No live documentation line may carry a retired memory name (INV-22, docs side)."""
+
+    hits = find_retired_name_hits_in_docs(REPO_ROOT)
+    assert not hits, "retired memory names in live docs lines:\n" + "\n".join(hits)
+
+
+def test_docs_scan_reports_a_live_line_and_exempts_a_historical_one(
+    tmp_path: Path,
+) -> None:
+    """A live docs line is reported; a line marked as historical record is not."""
+
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "page.md").write_text(
+        "The `JsonlMemoryStore` stores entries.\n"
+        "The `JsonlMemoryStore` was removed and is historical record.\n",
+        encoding="utf-8",
+    )
+    assert find_retired_name_hits_in_docs(tmp_path) == [
+        "docs/page.md:1: The `JsonlMemoryStore` stores entries."
+    ]

@@ -157,7 +157,7 @@ def _verify_rag_logic(db: SQLiteHelper) -> tuple[bool, str | None]:
 
 def _verify_session_logic(db: SQLiteHelper) -> tuple[bool, str | None]:
     """Return (consistent, count-only detail) for the session domain."""
-    report = check_session_consistency(db)
+    report = check_session_consistency(db, vector_enabled=db.session_vector_enabled)
     if session_is_consistent(report):
         return True, None
     return False, _session_inconsistency_detail(report)
@@ -191,7 +191,8 @@ def _run_logical_verification(
     (workflow) keep the skip result.
 
     The sqlite-vec extension path comes from the typed configuration supplied by
-    the caller; this module reads no configuration file. A configuration that
+    the caller (and is withheld for a vector-disabled session database); this module
+    reads no configuration file. A configuration that
     cannot supply sqlite_vec_so is rejected by the caller that builds the typed
     configuration, so it fails closed before this stage is reached.
 
@@ -207,10 +208,17 @@ def _run_logical_verification(
     try:
         # The candidate path is supplied explicitly, so the helper's explicit-path route
         # is used: the extension path comes from the typed configuration as an argument.
+        # A vector-disabled session database has no vec0 table, so the extension is
+        # not loaded for it (ADR-008 DD-09, DD-24); the rag target always loads it.
+        vec_so = (
+            ""
+            if target == "session" and not db_config.session_vector_enabled
+            else db_config.sqlite_vec_so
+        )
         with SQLiteHelper(
             target,
             db_path=str(db_path),
-            sqlite_vec_so=db_config.sqlite_vec_so,
+            sqlite_vec_so=vec_so,
         ).open(read_only=True) as db:
             return verify(db)
     except sqlite3.Error as e:

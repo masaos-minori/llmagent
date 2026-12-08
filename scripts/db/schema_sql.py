@@ -9,7 +9,8 @@ build_session_schema_sql(dims), both defined below in this module).
 
 Functions:
   build_rag_schema_sql(dims) — return DDL for rag.sqlite with given dimension
-  build_session_schema_sql(dims) — return DDL for session.sqlite with given dimension
+  build_session_schema_sql(dims, vector_enabled) — return DDL for session.sqlite with
+    given dimension; vector_enabled=False omits the Episodic Vector table
   build_workflow_schema_sql() — return DDL for workflow.sqlite (metadata DB)
 """
 
@@ -155,6 +156,12 @@ _SESSION_SCHEMA_TEMPLATE: str = """
         ON episodic_events(turn_id);
     CREATE INDEX IF NOT EXISTS idx_episodic_events_tool_call
         ON episodic_events(tool_call_id);
+"""
+
+# Episodic Vector table of session.sqlite; present only in the vector-enabled mode
+# (ADR-008 DD-09, DD-24). It is appended to the session template so the enabled DDL
+# stays byte-identical to the single-template form.
+_SESSION_VECTOR_DDL: str = """\
     CREATE VIRTUAL TABLE IF NOT EXISTS episodic_events_vec USING vec0(
         event_id TEXT PRIMARY KEY,
         -- distance_metric is a column-level option, not a separate constructor arg (no comma)
@@ -168,9 +175,17 @@ def build_rag_schema_sql(dims: int) -> str:
     return _RAG_SCHEMA_TEMPLATE.replace("DIMS", str(dims))
 
 
-def build_session_schema_sql(dims: int) -> str:
-    """Return DDL for session.sqlite with the given embedding dimension."""
-    return _SESSION_SCHEMA_TEMPLATE.replace("DIMS", str(dims))
+def build_session_schema_sql(dims: int, *, vector_enabled: bool = True) -> str:
+    """Return DDL for session.sqlite with the given embedding dimension.
+
+    `vector_enabled` selects the schema mode (`DbConfig.session_vector_enabled`): True
+    includes the Episodic Vector table (the default, identical to the historical DDL),
+    False omits it. FTS, canonical events and relations exist in both modes.
+    """
+    template = _SESSION_SCHEMA_TEMPLATE
+    if vector_enabled:
+        template += _SESSION_VECTOR_DDL
+    return template.replace("DIMS", str(dims))
 
 
 _WORKFLOW_SCHEMA: str = """

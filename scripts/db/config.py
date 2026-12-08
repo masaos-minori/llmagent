@@ -6,8 +6,10 @@ DbConfig dataclass and builder for SQLite database paths.
 Separated from agent/config.py so that db/ layer modules can reference
 database configuration without importing from agent/.
 embed_url belongs to the embedding service layer (agent/config.py), not here.
-sqlite_vec_so is required for processes that read this configuration; explicit-db_path
+sqlite_vec_so is required for processes that read this configuration (the rag target
+always needs it, even when the session vector mode is disabled); explicit-db_path
 helpers may construct DbConfig with an empty value to skip the vec extension.
+session_vector_enabled selects the session DDL and the sqlite-vec load for session.sqlite.
 """
 
 from __future__ import annotations
@@ -40,6 +42,10 @@ class DbConfig:
     sqlite_vec_so: str = ""  # empty skips the vec extension; build_db_config() rejects empty (explicit db_path helpers may keep it)
     sqlite_timeout: int = 30
     sqlite_busy_timeout_ms: int = 30000
+    # Vector schema mode of session.sqlite (ADR-008 DD-09, DD-24): True creates the
+    # Episodic Vector table and loads sqlite-vec; False is the vector-disabled mode.
+    # Independent of the runtime memory_embed_enabled setting.
+    session_vector_enabled: bool = True
 
     def __post_init__(self) -> None:
         """Validate all database paths and configuration values after initialization."""
@@ -224,6 +230,9 @@ def build_db_config(cfg: Mapping[str, Any]) -> DbConfig:
         sqlite_timeout=get_typed(cfg, "sqlite_timeout", int, "an integer", default=30),
         sqlite_busy_timeout_ms=get_typed(
             cfg, "sqlite_busy_timeout_ms", int, "an integer", default=30000
+        ),
+        session_vector_enabled=get_typed(
+            cfg, "session_vector_enabled", bool, "a boolean", default=True
         ),
         **workflow_kwargs,
     )

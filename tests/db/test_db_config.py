@@ -45,6 +45,27 @@ def _mapping(root: Path) -> dict:
     }
 
 
+class TestSessionVectorEnabledConfig:
+    """`session_vector_enabled` is the typed owner of the session vector schema mode."""
+
+    def test_default_is_enabled(self, tmp_path: Path) -> None:
+        assert build_db_config(_mapping(tmp_path)).session_vector_enabled is True
+
+    def test_explicit_false_is_parsed(self, tmp_path: Path) -> None:
+        supplied = {**_mapping(tmp_path), "session_vector_enabled": False}
+        assert build_db_config(supplied).session_vector_enabled is False
+
+    @pytest.mark.parametrize("bad", ["yes", "true", 1, 0, 1.0])
+    def test_non_boolean_is_rejected(self, tmp_path: Path, bad: object) -> None:
+        supplied = {**_mapping(tmp_path), "session_vector_enabled": bad}
+        with pytest.raises(ValueError, match="session_vector_enabled"):
+            build_db_config(supplied)
+
+    def test_repo_config_carries_the_key_enabled(self) -> None:
+        repo_cfg = tomllib.loads(_AGENT_TOML.read_text(encoding="utf-8"))
+        assert repo_cfg["session_vector_enabled"] is True
+
+
 class TestWorkflowDbPathConfig:
     def test_repo_config_carries_the_workflow_path_key(self) -> None:
         repo_cfg = tomllib.loads(_AGENT_TOML.read_text(encoding="utf-8"))

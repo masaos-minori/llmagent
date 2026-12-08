@@ -488,3 +488,32 @@ class TestRow8ImportBoundary:
             RepositoryContextSnapshot(),
             package.RepositoryContextSnapshot,
         )
+
+
+# ── ADR-008 INV-20: Repository Context is not persisted ───────────────────────
+
+
+def _listing(root: Path) -> set[str]:
+    return {p.relative_to(root).as_posix() for p in root.rglob("*")}
+
+
+class TestInv20NoPersistence:
+    """Loading a snapshot creates no database rows and no files. The secret-rejection
+    half of INV-20 is `TestStage5SecretDetection.test_secret_hit_rejects_the_whole_candidate`."""
+
+    def test_load_creates_no_file_under_the_root(self, tmp_path: Path) -> None:
+        _write(tmp_path, "docs/ok.md", "paragraph one")
+        before = _listing(tmp_path)
+
+        snapshot = swap(None, build_candidate(_config(_entry("docs/ok.md")), tmp_path))
+
+        assert snapshot.source_count == 1
+        assert _listing(tmp_path) == before
+        assert not [p for p in tmp_path.rglob("*") if p.suffix in {".sqlite", ".db"}]
+
+    def test_load_never_opens_a_database_connection(self, tmp_path: Path) -> None:
+        from unittest.mock import patch
+
+        _write(tmp_path, "docs/ok.md", "paragraph one")
+        with patch("sqlite3.connect", side_effect=AssertionError("SQLite was opened")):
+            swap(None, build_candidate(_config(_entry("docs/ok.md")), tmp_path))

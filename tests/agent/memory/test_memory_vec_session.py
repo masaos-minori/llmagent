@@ -137,3 +137,22 @@ def test_missing_extension_config_fails_visibly(vec_session_db: DbConfig) -> Non
     with SQLiteHelper("session", db_config=no_vec).open() as db:
         rows = db.fetchall("SELECT COUNT(*) FROM episodic_events")
     assert rows[0][0] == 0
+
+
+def test_vector_disabled_save_ignores_the_embedding(tmp_path: Path) -> None:
+    """Disabled mode: the event is saved FTS-only and no vector table is touched."""
+    from db.create_schema import create_session_schema
+
+    cfg = replace(_config(tmp_path, _VEC_SO), session_vector_enabled=False)
+    create_session_schema(cfg)
+    write_ops.save_event(
+        _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
+    )
+    with SQLiteHelper("session", db_config=cfg).open() as db:
+        assert db.fetchall("SELECT event_id FROM episodic_events") == [("m1",)]
+        assert db.fetchall("SELECT event_id FROM episodic_events_fts") == [("m1",)]
+        names = {
+            row[0]
+            for row in db.fetchall("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+    assert "episodic_events_vec" not in names

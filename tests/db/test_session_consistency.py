@@ -410,3 +410,49 @@ class TestCanonicalValueChecks:
         report = check_session_consistency(db)
         assert report.embedding_dimension_mismatch_count == 0
         assert report.non_finite_embedding_count == 1
+
+
+# ── Vector-disabled schema mode (ADR-008 DD-09, DD-24) ────────────────────────
+
+
+def _make_disabled_session_db() -> _FakeSQLiteHelper:
+    """In-memory session database built from the vector-disabled DDL (no vec table)."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(build_session_schema_sql(EMBED_DIMS, vector_enabled=False))
+    conn.commit()
+    return _FakeSQLiteHelper(conn)
+
+
+class TestVectorDisabledMode:
+    """The consistency check follows the schema mode named by `vector_enabled`."""
+
+    def test_healthy_disabled_db_is_consistent(self):
+        db = _make_disabled_session_db()
+        report = check_session_consistency(db, vector_enabled=False)
+        assert is_consistent(report) is True
+
+    def test_vector_counters_stay_zero_in_the_disabled_mode(self):
+        db = _make_disabled_session_db()
+        _insert_event(db, "e1")
+        _insert_fts_entry(db, "e1")
+        report = check_session_consistency(db, vector_enabled=False)
+        assert report.canonical_vec == 0
+        assert report.canonical_vec_orphan_count == 0
+        assert report.embedding_dimension_mismatch_count == 0
+        assert is_consistent(report) is True
+
+    def test_fts_gap_is_still_a_finding_in_the_disabled_mode(self):
+        db = _make_disabled_session_db()
+        _insert_event(db, "e1")
+        report = check_session_consistency(db, vector_enabled=False)
+        assert is_consistent(report) is False
+
+    def test_enabled_mode_refuses_a_disabled_database(self):
+        db = _make_disabled_session_db()
+        with pytest.raises(RuntimeError, match="episodic_events_vec"):
+            check_session_consistency(db, vector_enabled=True)
+
+    def test_disabled_mode_refuses_an_enabled_database(self):
+        db = _make_session_db()
+        with pytest.raises(RuntimeError, match="episodic_events_vec"):
+            check_session_consistency(db, vector_enabled=False)

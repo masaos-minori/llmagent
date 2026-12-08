@@ -1493,3 +1493,88 @@ class TestValidateFirstGate:
         cfg = _make_db_config(db_file, "workflow")
         cs.create_workflow_schema(cfg)
         cs.create_workflow_schema(cfg)
+
+
+# ── Vector schema mode (ADR-008 DD-09, DD-24) ─────────────────────────────────
+
+# SHA-256 of the historical (single-template) session DDL, computed before the mode
+# split: the vector-enabled output must stay byte-identical so that existing databases
+# keep passing the fingerprint gate.
+_ENABLED_DDL_SHA256 = {
+    4: "c5ad93810b5195cf790cfb5fbf4c87884a72f9f10f563ff84117cf3f44686a23",
+    1024: "d5ad2a23d86ca32324d26bc8073b0c7c8e88391f76c3da3abe6c6fee80750990",
+}
+
+
+def _session_cfg(db_file: Path, *, vector_enabled: bool) -> DbConfig:
+    return DbConfig(
+        rag_db_path="/tmp/rag.sqlite",
+        session_db_path=str(db_file),
+        sqlite_vec_so="/nonexistent/vec0.so",
+        session_vector_enabled=vector_enabled,
+    )
+
+
+class TestSessionVectorMode:
+    @pytest.mark.parametrize("dims", [4, 1024])
+    def test_enabled_ddl_is_byte_identical_to_the_historical_ddl(
+        self, dims: int
+    ) -> None:
+        import hashlib
+
+        for kwargs in ({}, {"vector_enabled": True}):
+            ddl = build_session_schema_sql(dims, **kwargs)
+            assert hashlib.sha256(ddl.encode()).hexdigest() == _ENABLED_DDL_SHA256[dims]
+
+    def test_disabled_ddl_has_no_vector_table_but_keeps_the_canonical_tables(
+        self,
+    ) -> None:
+        ddl = build_session_schema_sql(1024, vector_enabled=False)
+        assert "episodic_events_vec" not in ddl
+        for name in ("episodic_events", "episodic_events_fts", "episodic_relations"):
+            assert name in ddl
+
+    def test_create_session_schema_works_without_sqlite_vec_when_disabled(
+        self, tmp_path: Path
+    ) -> None:
+        db_file = tmp_path / "session.sqlite"
+        cs.create_session_schema(_session_cfg(db_file, vector_enabled=False))
+        conn = sqlite3.connect(str(db_file))
+        try:
+            tables = _table_names(conn)
+        finally:
+            conn.close()
+        assert _CANONICAL_SESSION_TABLES <= tables
+        assert "episodic_events_vec" not in tables
+
+    def test_disabled_creation_is_idempotent(self, tmp_path: Path) -> None:
+        cfg = _session_cfg(tmp_path / "session.sqlite", vector_enabled=False)
+        cs.create_session_schema(cfg)
+        cs.create_session_schema(cfg)
+
+    def test_enabled_mode_refuses_an_existing_disabled_database(
+        self, tmp_path: Path
+    ) -> None:
+        db_file = tmp_path / "session.sqlite"
+        cs.create_session_schema(_session_cfg(db_file, vector_enabled=False))
+        # The enabled mode needs the extension to open, so the refusal is asserted
+        # through the drift gate that runs on the open connection.
+        enabled = _session_cfg(db_file, vector_enabled=True)
+        with patch.object(SQLiteHelper, "_load_vec_extension", return_value=None):
+            with pytest.raises(RuntimeError):
+                cs.create_session_schema(enabled)
+
+    def test_disabled_mode_refuses_an_existing_enabled_shaped_database(
+        self, tmp_path: Path
+    ) -> None:
+        db_file = tmp_path / "session.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.executescript(
+            _SESSION_SCHEMA_BASE_NO_VEC0
+            + _SESSION_SCHEMA_CANONICAL_NO_VEC0
+            + "CREATE TABLE episodic_events_vec (event_id TEXT PRIMARY KEY, embedding BLOB);"
+        )
+        conn.commit()
+        conn.close()
+        with pytest.raises(RuntimeError):
+            cs.create_session_schema(_session_cfg(db_file, vector_enabled=False))

@@ -85,7 +85,7 @@ def _collect_referential_validity(
 
 
 def _check_canonical_relations(
-    db: SQLiteHelper,
+    db: SQLiteHelper, *, vector_enabled: bool = True
 ) -> tuple[int, int, int, int, int, int, int, int]:
     """Return (events, fts, vec, relations, fts_gap, fts_orphan, vec_orphan, relation_orphan).
 
@@ -99,15 +99,19 @@ def _check_canonical_relations(
     """
     events = db.execute("SELECT COUNT(*) FROM episodic_events").fetchone()[0]
     fts = db.execute("SELECT COUNT(*) FROM episodic_events_fts").fetchone()[0]
-    vec = db.execute("SELECT COUNT(*) FROM episodic_events_vec").fetchone()[0]
+    vec = 0
+    if vector_enabled:
+        vec = db.execute("SELECT COUNT(*) FROM episodic_events_vec").fetchone()[0]
     relations = db.execute("SELECT COUNT(*) FROM episodic_relations").fetchone()[0]
 
     fts_orphan = db.execute(
         "SELECT COUNT(*) FROM episodic_events_fts WHERE event_id NOT IN (SELECT event_id FROM episodic_events)"
     ).fetchone()[0]
-    vec_orphan = db.execute(
-        "SELECT COUNT(*) FROM episodic_events_vec WHERE event_id NOT IN (SELECT event_id FROM episodic_events)"
-    ).fetchone()[0]
+    vec_orphan = 0
+    if vector_enabled:
+        vec_orphan = db.execute(
+            "SELECT COUNT(*) FROM episodic_events_vec WHERE event_id NOT IN (SELECT event_id FROM episodic_events)"
+        ).fetchone()[0]
     relation_orphan = db.execute(
         "SELECT COUNT(*) FROM episodic_relations WHERE source_event_id NOT IN (SELECT event_id FROM episodic_events) OR target_event_id NOT IN (SELECT event_id FROM episodic_events)"
     ).fetchone()[0]
@@ -124,7 +128,9 @@ def _check_canonical_relations(
     )
 
 
-def _check_canonical_values(db: SQLiteHelper) -> tuple[int, int, int, int, int, int]:
+def _check_canonical_values(
+    db: SQLiteHelper, *, vector_enabled: bool = True
+) -> tuple[int, int, int, int, int, int]:
     """Return (invalid_event_type, invalid_resolution_state, invalid_relation_type,
     importance_out_of_range, dimension_mismatch, non_finite_embedding) counts.
     """
@@ -150,7 +156,12 @@ def _check_canonical_values(db: SQLiteHelper) -> tuple[int, int, int, int, int, 
     # dimension already matches, so the two counters share the loop.
     dimension_mismatch = non_finite_embedding = 0
     unpack_format = f"<{get_embedding_dims()}f"
-    for row in db.execute("SELECT embedding FROM episodic_events_vec").fetchall():
+    vector_rows = (
+        db.execute("SELECT embedding FROM episodic_events_vec").fetchall()
+        if vector_enabled
+        else []
+    )
+    for row in vector_rows:
         blob = row[0]
         try:
             validate_embedding_blob(blob)
@@ -187,7 +198,7 @@ def _check_read_smoke_test(db: SQLiteHelper) -> bool:
     return True
 
 
-def _check_schema_fingerprint(db: SQLiteHelper) -> None:
+def _check_schema_fingerprint(db: SQLiteHelper, vector_enabled: bool = True) -> None:
     """Assert the live schema matches the canonical session DDL.
 
     Replaces the existence-only required_tables check: any column, index,
@@ -200,16 +211,22 @@ def _check_schema_fingerprint(db: SQLiteHelper) -> None:
     if conn is None:
         raise RuntimeError("session_consistency: database connection is not open")
     assert_matches(
-        conn, build_session_schema_sql(get_embedding_dims()), label="session.sqlite"
+        conn,
+        build_session_schema_sql(get_embedding_dims(), vector_enabled=vector_enabled),
+        label="session.sqlite",
     )
 
 
-def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
+def check_session_consistency(
+    db: SQLiteHelper, *, vector_enabled: bool = True
+) -> SessionConsistencyReport:
     """Return a SessionConsistencyReport for the given database connection.
 
     Every query is read-only. The canonical fingerprint is asserted first: a
     schema mismatch raises RuntimeError (archive-and-recreate) instead of
-    passing an existence-only check. Orphan detection uses the same pattern as
+    passing an existence-only check. `vector_enabled` selects the schema mode the
+    fingerprint expects; in the vector-disabled mode no Vector query runs and the
+    Vector counters stay zero. Orphan detection uses the same pattern as
     check_rag_consistency(): per-group try/except isolation so one failing check
     group does not abort the others. The canonical groups are added beside the
     referential group, which now covers messages only; the predicate is unchanged.
@@ -217,7 +234,7 @@ def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
     diagnostic_errors: list[str] = []
 
     # Shape gate first: drift raises, it is not reportable.
-    _check_schema_fingerprint(db)
+    _check_schema_fingerprint(db, vector_enabled)
 
     # Initialize default values. The legacy memories and memory_links report fields
     # are not collected any more; the report shape keeps them, so they stay at 0.
@@ -286,7 +303,7 @@ def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
             canonical_fts_orphan_count,
             canonical_vec_orphan_count,
             canonical_relation_orphan_count,
-        ) = _check_canonical_relations(db)
+        ) = _check_canonical_relations(db, vector_enabled=vector_enabled)
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Canonical relation check failed: {e}")
 
@@ -299,7 +316,7 @@ def check_session_consistency(db: SQLiteHelper) -> SessionConsistencyReport:
             importance_out_of_range_count,
             embedding_dimension_mismatch_count,
             non_finite_embedding_count,
-        ) = _check_canonical_values(db)
+        ) = _check_canonical_values(db, vector_enabled=vector_enabled)
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Canonical value check failed: {e}")
 

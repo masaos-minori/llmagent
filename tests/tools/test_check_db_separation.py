@@ -302,6 +302,8 @@ _HELPER_RAG_SESSION = (
     "class H:\n"
     "    def __init__(self, resolved: str) -> None:\n"
     '        self._default_load_vec = resolved in ("rag", "session")\n'
+    '        if resolved == "session" and not db_cfg.session_vector_enabled:\n'
+    "            self._default_load_vec = False\n"
 )
 
 
@@ -342,3 +344,16 @@ def test_default_load_vec_rule_rejects_extra_target(
     _fake_scripts(tmp_path, monkeypatch, wide)
     problems = mod.check_vec_loading()
     assert any("[vec-scope]" in p and "_default_load_vec" in p for p in problems)
+
+
+def test_session_vector_mode_rule_rejects_a_helper_without_the_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plain = (
+        "class H:\n"
+        "    def __init__(self, resolved: str) -> None:\n"
+        '        self._default_load_vec = resolved in ("rag", "session")\n'
+    )
+    _fake_scripts(tmp_path, monkeypatch, plain)
+    problems = mod.check_vec_loading()
+    assert any("[vec-scope]" in p and "session_vector_enabled" in p for p in problems)
