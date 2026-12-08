@@ -24,7 +24,7 @@ import json
 import time
 import uuid
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from audit_store.events import AuditEvent
@@ -34,6 +34,9 @@ from mcp_servers.audit import hash_query_value
 from mcp_servers.rag_pipeline import rag_pipeline_health_probe as probe
 from mcp_servers.rag_pipeline import rag_pipeline_server as server
 from mcp_servers.rag_pipeline.rag_pipeline_models import RagPipelineConfig
+from mcp_servers.rag_pipeline.rag_pipeline_service import RagPipelineMCPService
+from rag.enums import PipelineOutcome
+from rag.exceptions import RagPipelineError
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 
@@ -669,6 +672,90 @@ class TestCallToolEndpoint:
         assert len(records) == 1
         assert records[0]["target_id"] == ""
         assert query not in json.dumps(records[0])
+
+
+def _outcome_service(
+    monkeypatch: pytest.MonkeyPatch, outcome: PipelineOutcome, text: str
+) -> RagPipelineMCPService:
+    """The real service bound to a fake pipeline reporting `outcome`.
+
+    The endpoint path reads the outcome through the service formatter, so the
+    response reflects the structured outcome rather than a transport error.
+    """
+    pipeline = MagicMock()
+    pipeline.augment = AsyncMock(return_value=text)
+    pipeline.last_fetch_result = None
+    pipeline.last_timings = {}
+    pipeline.last_outcome = outcome
+
+    svc = RagPipelineMCPService.__new__(RagPipelineMCPService)
+    svc._http = MagicMock()
+    svc._pipeline = pipeline
+    svc._doc_mgr = MagicMock()
+    monkeypatch.setattr(server, "_service", svc)
+    return svc
+
+
+class TestCallToolOutcomeMapping:
+    """POST /v1/call_tool reports the structured outcome as a tool-level result (REQ-005)."""
+
+    def test_failure_outcome_returns_error_result(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _outcome_service(monkeypatch, PipelineOutcome.FAILURE, "")
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "rag_run_pipeline", "args": {"query": "hi"}},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_error"] is True
+        assert body["result"] == "Error: RAG pipeline failed"
+
+    def test_service_error_message_carries_no_host_or_path(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        svc = _outcome_service(monkeypatch, PipelineOutcome.FAILURE, "")
+        svc._pipeline.augment = AsyncMock(
+            side_effect=RagPipelineError(
+                "embed unreachable: http://localhost:9999/v1/embeddings /opt/llm/rag.db"
+            )
+        )
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "rag_run_pipeline", "args": {"query": "hi"}},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_error"] is True
+        assert "http://localhost:9999" not in body["result"]
+        assert "/opt/llm" not in body["result"]
+
+    def test_zero_hit_search_returns_documented_text_non_error(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _outcome_service(monkeypatch, PipelineOutcome.EMPTY, "")
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "rag_run_pipeline", "args": {"query": "hi"}},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_error"] is False
+        assert "No relevant documents" in body["result"]
+
+    def test_degraded_run_returns_context_non_error(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _outcome_service(monkeypatch, PipelineOutcome.DEGRADED, "RAG context block")
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "rag_run_pipeline", "args": {"query": "hi"}},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_error"] is False
+        assert body["result"] == "RAG context block"
 
 
 class TestRagPipelineMCPServerDispatch:

@@ -11,6 +11,7 @@ import pytest
 from mcp_servers.rag_pipeline.rag_pipeline_models import (
     RagDebugResponse,
     RagPipelineConfig,
+    RagPipelineServiceError,
     RagRunRequest,
     RagRunResponse,
 )
@@ -18,6 +19,8 @@ from mcp_servers.rag_pipeline.rag_pipeline_service import (
     RagPipelineMCPService,
     _hit_to_dict,
 )
+from rag.enums import PipelineOutcome
+from rag.exceptions import RagPipelineError
 from rag.models_data import TwoStageFetchResult
 from shared.types import MergedHit, RankedHit, RawHit
 
@@ -291,10 +294,16 @@ class TestPipelineOrRaise:
 
 
 class TestFmtRunPipeline:
+    def _pipeline(self, outcome: PipelineOutcome, text: str) -> MagicMock:
+        pipeline = MagicMock()
+        pipeline.augment = AsyncMock(return_value=text)
+        pipeline.last_fetch_result = None
+        pipeline.last_outcome = outcome
+        return pipeline
+
     @pytest.mark.asyncio
     async def test_returns_augmented_text(self) -> None:
-        pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="RAG context block")
+        pipeline = self._pipeline(PipelineOutcome.SUCCESS, "RAG context block")
         pipeline.last_fetch_result = TwoStageFetchResult(
             hits=[{"chunk_id": "c1"}], min_score_applied=0.0, max_chunks_per_doc=0
         )
@@ -304,14 +313,38 @@ class TestFmtRunPipeline:
         assert result == "RAG context block"
 
     @pytest.mark.asyncio
-    async def test_returns_fallback_when_empty(self) -> None:
-        pipeline = MagicMock()
-        pipeline.augment = AsyncMock(return_value="")
-        pipeline.last_fetch_result = None
+    async def test_degraded_outcome_returns_context(self) -> None:
+        pipeline = self._pipeline(PipelineOutcome.DEGRADED, "RAG context block")
+
+        svc = _make_service_with_pipeline(pipeline)
+        result = await svc.fmt_run_pipeline({"query": "q"})
+        assert result == "RAG context block"
+
+    @pytest.mark.asyncio
+    async def test_empty_outcome_returns_documented_text(self) -> None:
+        pipeline = self._pipeline(PipelineOutcome.EMPTY, "")
 
         svc = _make_service_with_pipeline(pipeline)
         result = await svc.fmt_run_pipeline({"query": "q"})
         assert "No relevant documents" in result
+
+    @pytest.mark.asyncio
+    async def test_failure_outcome_raises_service_error(self) -> None:
+        pipeline = self._pipeline(PipelineOutcome.FAILURE, "")
+
+        svc = _make_service_with_pipeline(pipeline)
+        with pytest.raises(RagPipelineServiceError, match="outcome=failure"):
+            await svc.fmt_run_pipeline({"query": "q"})
+
+    @pytest.mark.asyncio
+    async def test_domain_exception_converted_with_cause(self) -> None:
+        pipeline = self._pipeline(PipelineOutcome.FAILURE, "")
+        pipeline.augment = AsyncMock(side_effect=RagPipelineError("DB open failed"))
+
+        svc = _make_service_with_pipeline(pipeline)
+        with pytest.raises(RagPipelineServiceError, match="DB open failed") as exc_info:
+            await svc.fmt_run_pipeline({"query": "q"})
+        assert isinstance(exc_info.value.__cause__, RagPipelineError)
 
 
 class TestFmtDebugPipeline:

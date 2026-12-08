@@ -55,8 +55,8 @@ def _make_pipeline(cfg: SimpleNamespace) -> RagPipeline:
 
 class TestStageObservability:
     @pytest.mark.asyncio
-    async def test_mqe_disabled_produces_fallback_status(self) -> None:
-        """MqeStage records fallback when use_mqe=False."""
+    async def test_mqe_disabled_produces_disabled_status(self) -> None:
+        """MqeStage records disabled when use_mqe=False."""
         cfg = _make_cfg(use_mqe=False)
         pipeline = _make_pipeline(cfg)
         db = MagicMock()
@@ -65,12 +65,12 @@ class TestStageObservability:
         reasons = {
             r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
         }
-        assert statuses["MqeStage"] == "fallback"
+        assert statuses["MqeStage"] == "disabled"
         assert reasons["MqeStage"] == "use_mqe=False"
 
     @pytest.mark.asyncio
-    async def test_empty_search_produces_fallback_status(self) -> None:
-        """SearchStage records fallback when no chunks are found (empty DB)."""
+    async def test_empty_search_produces_success_status(self) -> None:
+        """SearchStage records success for zero hits with succeeded legs (empty outcome is pipeline-level)."""
         cfg = _make_cfg(use_mqe=True)
         pipeline = _make_pipeline(cfg)
         pipeline._llm = MagicMock()
@@ -81,12 +81,12 @@ class TestStageObservability:
         reasons = {
             r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
         }
-        assert statuses["SearchStage"] == "fallback"
-        assert reasons["SearchStage"] == "no search results"
+        assert statuses["SearchStage"] == "success"
+        assert reasons["SearchStage"] is None
 
     @pytest.mark.asyncio
-    async def test_rerank_disabled_produces_fallback_status(self) -> None:
-        """RerankStage records fallback when use_rerank=False."""
+    async def test_rerank_disabled_produces_disabled_status(self) -> None:
+        """RerankStage records disabled when use_rerank=False."""
         cfg = _make_cfg(use_rerank=False)
         pipeline = _make_pipeline(cfg)
         db = MagicMock()
@@ -95,7 +95,7 @@ class TestStageObservability:
         reasons = {
             r["stage_name"]: r["fallback_reason"] for r in pipeline.last_stage_results
         }
-        assert statuses["RerankStage"] == "fallback"
+        assert statuses["RerankStage"] == "disabled"
         assert reasons["RerankStage"] == "use_rerank=False"
 
     @pytest.mark.asyncio

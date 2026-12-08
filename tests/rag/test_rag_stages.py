@@ -349,7 +349,8 @@ class TestSearchStage:
 
             await stage.run(mock_context, db=mock_db)
 
-            assert mock_context.search_diagnostics.fts_errors == 1
+            assert mock_context.search_diagnostics.vector_errors == 1
+            assert mock_context.search_diagnostics.fts_errors == 0
             assert mock_context.search_diagnostics.degraded is True
             assert mock_context.search_results == [
                 [{"chunk_id": 2, "content": "result2"}]
@@ -457,11 +458,12 @@ class TestSearchStage:
             await stage.run(mock_context, db=mock_db)
 
             assert mock_context.search_results == [fts_hits]
-            assert mock_context.search_diagnostics.fts_errors == 1
+            assert mock_context.search_diagnostics.vector_errors == 1
+            assert mock_context.search_diagnostics.fts_errors == 0
 
     @pytest.mark.asyncio
     async def test_both_legs_fail_counts_two_errors(self, mock_context, mock_db):
-        """REQ-003: a query whose vector and FTS legs both fail adds 2 to fts_errors."""
+        """REQ-003: a query whose vector and FTS legs both fail adds one error per leg."""
         import sqlite3
 
         mock_context.queries = ["test query"]
@@ -488,7 +490,8 @@ class TestSearchStage:
             await stage.run(mock_context, db=mock_db)
 
             assert mock_context.search_results == []
-            assert mock_context.search_diagnostics.fts_errors == 2
+            assert mock_context.search_diagnostics.vector_errors == 1
+            assert mock_context.search_diagnostics.fts_errors == 1
             assert mock_context.search_diagnostics.degraded is True
 
     @pytest.mark.asyncio
@@ -568,7 +571,7 @@ class TestSearchDiagnostics:
 
     @pytest.mark.asyncio
     async def test_fts_error_counts(self, mock_context, mock_db):
-        """_search_all_queries increments fts_errors on sqlite3 error."""
+        """_search_all_queries increments fts_errors on an FTS-leg sqlite3 error."""
         import sqlite3
 
         mock_context.queries = ["test query"]
@@ -582,10 +585,10 @@ class TestSearchDiagnostics:
             mock_get_embedding.return_value = [0.1, 0.2, 0.3]
             mock_repo_instance = MagicMock()
             mock_repo.return_value = mock_repo_instance
-            mock_repo_instance.vector_search.side_effect = sqlite3.OperationalError(
+            mock_repo_instance.vector_search.return_value = []
+            mock_repo_instance.fts_search.side_effect = sqlite3.OperationalError(
                 "DB error"
             )
-            mock_repo_instance.fts_search.return_value = []
 
             cfg = SimpleNamespace(top_k_search=10)
             stage = SearchStage(cfg)
@@ -593,6 +596,7 @@ class TestSearchDiagnostics:
             await stage.run(mock_context, db=mock_db)
 
             assert mock_context.search_diagnostics.fts_errors == 1
+            assert mock_context.search_diagnostics.vector_errors == 0
             assert mock_context.search_diagnostics.embed_ok == 1
 
     @pytest.mark.asyncio
@@ -642,7 +646,7 @@ class TestSearchDiagnostics:
 
     @pytest.mark.asyncio
     async def test_warning_emitted_on_fts_error(self, mock_context, mock_db):
-        """SearchStage emits warning when fts_errors > 0."""
+        """SearchStage emits the per-leg degraded warning when fts_errors > 0."""
         import sqlite3
 
         mock_context.queries = ["test query"]
@@ -657,17 +661,19 @@ class TestSearchDiagnostics:
             mock_get_embedding.return_value = [0.1, 0.2, 0.3]
             mock_repo_instance = MagicMock()
             mock_repo.return_value = mock_repo_instance
-            mock_repo_instance.vector_search.side_effect = sqlite3.OperationalError(
+            mock_repo_instance.vector_search.return_value = []
+            mock_repo_instance.fts_search.side_effect = sqlite3.OperationalError(
                 "DB error"
             )
-            mock_repo_instance.fts_search.return_value = []
 
             cfg = SimpleNamespace(top_k_search=10)
             stage = SearchStage(cfg)
 
             await stage.run(mock_context, db=mock_db)
 
-            mock_logger.warning.assert_any_call("search degraded: %d FTS/vec errors", 1)
+            mock_logger.warning.assert_any_call(
+                "search degraded: %d vector errors, %d FTS errors", 0, 1
+            )
 
     @pytest.mark.asyncio
     async def test_no_warning_when_all_ok(self, mock_context, mock_db):

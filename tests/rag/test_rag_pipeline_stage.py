@@ -172,6 +172,71 @@ class TestSearchStage:
         assert len(ctx.search_results) == 1
         mock_search.assert_called_once()
 
+    @pytest.mark.asyncio
+    async def test_search_partial_leg_failure_records_degraded(self) -> None:
+        """Per-leg counters: one failed leg with a succeeded leg reports degraded."""
+        from rag.models_result import SearchDiagnostics
+        from shared.types import RawHit
+
+        stage = SearchStage(_make_rag_cfg(top_k_search=5))
+        ctx = PipelineContext(query="q")
+        ctx.queries = ["q"]
+
+        with patch(
+            "rag.stages.search._search_all_queries", new_callable=AsyncMock
+        ) as mock_search:
+            mock_search.return_value = (
+                [[RawHit(chunk_id=1, content="a", url="u")]],
+                SearchDiagnostics(
+                    embed_ok=1,
+                    embed_failed=0,
+                    fts_errors=0,
+                    vector_errors=1,
+                    vector_attempted=2,
+                    vector_succeeded=1,
+                    vector_hits=1,
+                    fts_attempted=1,
+                    fts_succeeded=1,
+                    fts_hits=1,
+                ),
+            )
+            await stage.run(ctx, db=MagicMock())
+
+        assert ctx.search_diagnostics.vector_errors == 1
+        assert ctx.search_diagnostics.fts_errors == 0
+        assert stage.get_status(ctx) == ("degraded", "search leg failure")
+
+    @pytest.mark.asyncio
+    async def test_search_all_legs_failed_records_failure(self) -> None:
+        """Every attempted leg failed reports failure (counts are independent per leg)."""
+        from rag.models_result import SearchDiagnostics
+
+        stage = SearchStage(_make_rag_cfg(top_k_search=5))
+        ctx = PipelineContext(query="q")
+        ctx.queries = ["q"]
+
+        with patch(
+            "rag.stages.search._search_all_queries", new_callable=AsyncMock
+        ) as mock_search:
+            mock_search.return_value = (
+                [],
+                SearchDiagnostics(
+                    embed_ok=0,
+                    embed_failed=1,
+                    fts_errors=1,
+                    vector_errors=1,
+                    vector_attempted=1,
+                    vector_succeeded=0,
+                    vector_hits=0,
+                    fts_attempted=1,
+                    fts_succeeded=0,
+                    fts_hits=0,
+                ),
+            )
+            await stage.run(ctx, db=MagicMock())
+
+        assert stage.get_status(ctx) == ("failure", "all search legs failed")
+
 
 # ---------------------------------------------------------------------------
 # FusionStage (rag/stages/fusion.py)
@@ -272,7 +337,7 @@ class TestRerankStage:
         ctx = PipelineContext(query="q")
         ctx.merged = hits  # type: ignore[assignment]
         await stage.run(ctx)
-        assert ctx._fallback_reason == "rerank_exception"
+        assert stage.get_status(ctx) == ("degraded", "rerank_exception")
         assert len(ctx.reranked) <= len(hits)
         chunk_ids = {r.chunk_id for r in ctx.reranked}
         assert chunk_ids.issubset({i for i in range(3)})
@@ -454,7 +519,7 @@ class TestRagPipelineRunStage:
         await _make_lifecycle(cfg)._run_stage(stage, ctx, db=MagicMock())
 
         assert len(ctx.stage_results) == 1
-        assert ctx.stage_results[0]["status"] == "fallback"
+        assert ctx.stage_results[0]["status"] == "degraded"
         assert "rerank_exception" in (ctx.stage_results[0].get("fallback_reason") or "")
 
 
@@ -483,7 +548,7 @@ class TestMqeFallbackIntegration:
         await _make_lifecycle(cfg)._run_stage(stage, ctx, db=MagicMock())
 
         assert ctx.queries == ["original query"]
-        assert ctx._fallback_reason == "mqe_exception"
+        assert stage.get_status(ctx) == ("degraded", "mqe_exception")
 
     @pytest.mark.asyncio
     async def test_mqe_exception_fallback_status_recorded(self) -> None:
@@ -502,7 +567,7 @@ class TestMqeFallbackIntegration:
         await _make_lifecycle(cfg)._run_stage(stage, ctx, db=MagicMock())
 
         assert len(ctx.stage_results) == 1
-        assert ctx.stage_results[0]["status"] == "fallback"
+        assert ctx.stage_results[0]["status"] == "degraded"
         assert "mqe_exception" in (ctx.stage_results[0].get("fallback_reason") or "")
 
     @pytest.mark.asyncio
@@ -620,7 +685,7 @@ class TestNormalPathUnaffected:
         await _make_lifecycle(cfg)._run_stage(stage, ctx, db=MagicMock())
 
         assert ctx.queries == ["expanded1", "expanded2"]
-        assert ctx._fallback_reason is None
+        assert stage.get_status(ctx) == ("success", None)
 
     @pytest.mark.asyncio
     async def test_normal_path_rerank_success(self) -> None:
@@ -648,7 +713,7 @@ class TestNormalPathUnaffected:
         await _make_lifecycle(cfg)._run_stage(stage, ctx, db=MagicMock())
 
         assert len(ctx.reranked) == 1
-        assert ctx._fallback_reason is None
+        assert stage.get_status(ctx) == ("success", None)
 
 
 class TestDiagnosticsFallbackVsDisabled:
@@ -669,14 +734,14 @@ class TestDiagnosticsFallbackVsDisabled:
             rag_min_score=0.0,
         )
 
-        # MQE disabled → should show as disabled, not fallback
+        # MQE disabled → should show as disabled, not degraded
         mqe_stage = MqeStage(_make_rag_cfg(use_mqe=False), MagicMock())
         ctx = PipelineContext(query="q")
         await _make_lifecycle(cfg)._run_stage(mqe_stage, ctx, db=MagicMock())
-        assert ctx.stage_results[-1]["status"] == "fallback"
+        assert ctx.stage_results[-1]["status"] == "disabled"
         assert "use_mqe=False" in (ctx.stage_results[-1].get("fallback_reason") or "")
 
-        # Rerank enabled but failing → should show as fallback due to exception
+        # Rerank enabled but failing → should show as degraded due to exception
         llm = MagicMock()
         llm.cross_encoder_rerank = AsyncMock(
             side_effect=RagRerankError("rerank failed")
@@ -684,7 +749,7 @@ class TestDiagnosticsFallbackVsDisabled:
         rerank_stage = RerankStage(cfg, llm)
         ctx.merged = []
         await _make_lifecycle(cfg)._run_stage(rerank_stage, ctx, db=MagicMock())
-        assert ctx.stage_results[-1]["status"] == "fallback"
+        assert ctx.stage_results[-1]["status"] == "degraded"
         assert "rerank_exception" in (
             ctx.stage_results[-1].get("fallback_reason") or ""
         )

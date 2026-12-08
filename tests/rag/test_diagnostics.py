@@ -58,12 +58,41 @@ class TestSearchDiagnosticsConstruction:
 
     def test_to_dict_shape(self):
         """to_dict() exposes the four diagnostic keys."""
-        diag = SearchDiagnostics(embed_ok=5, embed_failed=1, fts_errors=2)
+        diag = SearchDiagnostics(
+            embed_ok=5,
+            embed_failed=1,
+            fts_errors=2,
+            vector_errors=1,
+            vector_attempted=3,
+            vector_succeeded=2,
+            vector_hits=7,
+            fts_attempted=3,
+            fts_succeeded=2,
+            fts_hits=5,
+        )
         d = diag.to_dict()
-        assert set(d.keys()) == {"embed_ok", "embed_failed", "fts_errors", "degraded"}
+        assert set(d.keys()) == {
+            "embed_ok",
+            "embed_failed",
+            "fts_errors",
+            "vector_errors",
+            "vector_attempted",
+            "vector_succeeded",
+            "vector_hits",
+            "fts_attempted",
+            "fts_succeeded",
+            "fts_hits",
+            "degraded",
+        }
         assert d["embed_ok"] == 5
         assert d["embed_failed"] == 1
         assert d["fts_errors"] == 2
+        assert d["vector_errors"] == 1
+        assert d["vector_succeeded"] == 2
+        assert d["vector_hits"] == 7
+        assert d["fts_attempted"] == 3
+        assert d["fts_succeeded"] == 2
+        assert d["fts_hits"] == 5
         assert d["degraded"] is True
 
     def test_to_dict_all_zero(self):
@@ -116,6 +145,14 @@ class TestSearchDiagnosticsConstruction:
         assert diag.fts_errors == -1
         # Negative values still trigger degraded because they're > 0 check fails
         assert diag.degraded is False  # negative values are NOT > 0
+
+    def test_degraded_by_vector_errors(self):
+        """vector_errors alone makes degraded True (per-leg counters, REQ-003)."""
+        diag = SearchDiagnostics(
+            embed_ok=1, embed_failed=0, fts_errors=0, vector_errors=1
+        )
+        assert diag.vector_errors == 1
+        assert diag.degraded is True
 
 
 class TestPipelineDiagnosticsConstruction:
@@ -181,7 +218,19 @@ class TestPipelineDiagnosticsConstruction:
         }
         assert set(d.keys()) == expected_keys
         sd = d["search_diagnostics"]
-        assert set(sd.keys()) == {"embed_ok", "embed_failed", "fts_errors", "degraded"}
+        assert set(sd.keys()) == {
+            "embed_ok",
+            "embed_failed",
+            "fts_errors",
+            "vector_errors",
+            "vector_attempted",
+            "vector_succeeded",
+            "vector_hits",
+            "fts_attempted",
+            "fts_succeeded",
+            "fts_hits",
+            "degraded",
+        }
         assert sd["embed_ok"] == 5
         assert sd["embed_failed"] == 1
         assert sd["fts_errors"] == 2
@@ -300,3 +349,55 @@ class TestPipelineDiagnosticsConstruction:
         assert diag.search_diagnostics.embed_failed == -1
         assert diag.search_diagnostics.fts_errors == 0
         assert diag.search_diagnostics.degraded is False  # -1 is NOT > 0
+
+    def test_disabled_and_skipped_stages_not_counted(self):
+        """fallback_count and fallback_reasons cover degraded stages only."""
+        from rag.stage import StageResult
+
+        diag = PipelineDiagnostics(
+            search_diagnostics=SearchDiagnostics(),
+            stage_results=(
+                StageResult(
+                    stage_name="MqeStage",
+                    status="disabled",
+                    elapsed_seconds=0.0,
+                    fallback_reason="use_mqe=False",
+                ),
+                StageResult(
+                    stage_name="SearchStage",
+                    status="degraded",
+                    elapsed_seconds=0.1,
+                    fallback_reason="search leg failure",
+                ),
+                StageResult(
+                    stage_name="FusionStage",
+                    status="skipped",
+                    elapsed_seconds=0.0,
+                    fallback_reason="dependency_failed:SearchStage",
+                ),
+            ),
+        )
+        d = diag.to_dict()
+        assert d["fallback_count"] == 1
+        assert d["fallback_reasons"] == ["search leg failure"]
+
+    def test_refiner_degraded_counted_by_enum_name(self):
+        """The refiner counter matches the PipelineStageName.REFINER value."""
+        from rag.enums import PipelineStageName
+        from rag.stage import StageResult
+
+        diag = PipelineDiagnostics(
+            search_diagnostics=SearchDiagnostics(),
+            stage_results=(
+                StageResult(
+                    stage_name=PipelineStageName.REFINER.value,
+                    status="degraded",
+                    elapsed_seconds=0.2,
+                    fallback_reason="refiner_returned_empty",
+                ),
+            ),
+        )
+        d = diag.to_dict()
+        assert d["refiner_fallback_count"] == 1
+        assert d["refiner_returned_empty"] == 1
+        assert d["fallback_count"] == 1

@@ -5,11 +5,12 @@ Tests for RagPipelineStageLifecycle in scripts/rag/stage_lifecycle.py.
 Covers:
 - Stage execution order (MQE → search → RRF → rerank)
 - Timing recording accuracy
-- Fallback detection correctness
+- Canonical stage-status recording (degraded / disabled / skipped / failure)
 - Edge cases: empty stage list, single-stage execution, all-fail scenario
 - MQE malformed-response fallback (ragrev001): stage-level and lifecycle-level
 """
 
+import logging
 import sqlite3
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -89,18 +90,29 @@ class TestStageExecutionOrder:
             mock_run_stage.return_value = None
             result = await lifecycle.run(query="test query", db=MagicMock())
             assert isinstance(result, PipelineRunResult)
-            # Augment runs outside _run_stage, so only the four pre-augment stages appear.
+            # All stages, AugmentStage included, execute through _run_stage.
             assert [
                 type(call.args[0]).__name__ for call in mock_run_stage.call_args_list
-            ] == ["MqeStage", "SearchStage", "FusionStage", "RerankStage"]
+            ] == [
+                "MqeStage",
+                "SearchStage",
+                "FusionStage",
+                "RerankStage",
+                "AugmentStage",
+            ]
 
     @pytest.mark.asyncio
     async def test_last_stage_results_populated(self, lifecycle, mock_cfg):
-        """last_stage_results contains stage results after run()."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
+        """last_stage_results contains stage results after run() and is a frozen tuple."""
+
+        async def fake_run_stage(stage, ctx, db):
+            lifecycle._record(stage, ctx, "success", None, 0.0)
+            return "success"
+
+        with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
             result = await lifecycle.run(query="test query", db=MagicMock())
             assert len(result.stage_results) > 0
+            assert isinstance(lifecycle.last_stage_results, tuple)
 
     @pytest.mark.asyncio
     async def test_stage_results_have_required_fields(self, lifecycle, mock_cfg):
@@ -207,54 +219,94 @@ class TestStageExecutionOrder:
             )
 
     @pytest.mark.asyncio
-    async def test_augment_stage_always_succeeds(self, lifecycle, mock_cfg):
-        """Augment stage always records 'success' status."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
+    async def test_augment_stage_carries_own_status(self, lifecycle, mock_cfg):
+        """The Augment stage result carries its own get_status, not a hard-coded success."""
+
+        async def fake_run_stage(stage, ctx, db):
+            status, reason = lifecycle._get_stage_status(stage, ctx)
+            lifecycle._record(stage, ctx, status, reason, 0.0)
+            return status
+
+        with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
             result = await lifecycle.run(query="test query", db=MagicMock())
             augment_results = [
                 r for r in result.stage_results if r["stage_name"] == "AugmentStage"
             ]
             assert len(augment_results) == 1
-            assert augment_results[0]["status"] == "success"
+            assert augment_results[0]["status"] == "degraded"
+            assert augment_results[0]["fallback_reason"] == "no reranked results"
+
+    @pytest.mark.asyncio
+    async def test_failed_stage_skips_remaining_stages(self, lifecycle, mock_cfg):
+        """A failed stage records the later stages as skipped with dependency_failed:<stage>."""
+
+        async def fail_first_stage(stage, ctx, db):
+            name = type(stage).__name__
+            if name == "MqeStage":
+                lifecycle._record(stage, ctx, "failure", "boom", 0.0)
+                return "failure"
+            lifecycle._record(stage, ctx, "success", None, 0.0)
+            return "success"
+
+        with patch.object(lifecycle, "_run_stage", side_effect=fail_first_stage):
+            result = await lifecycle.run(query="test query", db=MagicMock())
+
+        statuses = [
+            (r["stage_name"], r["status"], r["fallback_reason"])
+            for r in result.stage_results
+        ]
+        assert statuses == [
+            ("MqeStage", "failure", "boom"),
+            ("SearchStage", "skipped", "dependency_failed:MqeStage"),
+            ("FusionStage", "skipped", "dependency_failed:MqeStage"),
+            ("RerankStage", "skipped", "dependency_failed:MqeStage"),
+            ("AugmentStage", "skipped", "dependency_failed:MqeStage"),
+        ]
 
     @pytest.mark.asyncio
     async def test_augment_stage_elapsed_time_recorded(self, lifecycle, mock_cfg):
-        """Augment stage elapsed time is recorded in timings."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            mock_run_stage.return_value = None
+        """Augment stage elapsed time is recorded in timings (Augment now runs through _run_stage)."""
+
+        async def fake_run_stage(stage, ctx, db):
+            lifecycle._record(stage, ctx, "success", None, 0.0)
+            return "success"
+
+        with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
             await lifecycle.run(query="test query", db=MagicMock())
             assert "AugmentStage" in lifecycle.last_timings
 
     @pytest.mark.asyncio
-    async def test_fallback_logging_triggered(self, lifecycle, mock_cfg):
-        """Fallback logging is triggered when fallback stages exist."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            # Simulate a fallback by setting status to "fallback"
-            original_get_status = lifecycle._get_stage_status
-            lifecycle._get_stage_status = MagicMock(return_value=("fallback", "reason"))
-            try:
-                mock_run_stage.return_value = None
-                result = await lifecycle.run(query="test query", db=MagicMock())
-                assert len(result.stage_results) > 0
-            finally:
-                lifecycle._get_stage_status = original_get_status
+    async def test_degraded_logging_triggered(self, lifecycle, mock_cfg, caplog):
+        """Degraded logging is triggered when a degraded stage is recorded."""
+
+        async def fake_run_stage(stage, ctx, db):
+            is_degraded = type(stage).__name__ == "MqeStage"
+            status = "degraded" if is_degraded else "success"
+            lifecycle._record(
+                stage, ctx, status, "reason" if is_degraded else None, 0.0
+            )
+            return status
+
+        caplog.set_level(logging.INFO)
+        with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            assert len(result.stage_results) > 0
+            assert "Pipeline degraded stages: MqeStage(reason)" in caplog.text
 
     @pytest.mark.asyncio
-    async def test_no_fallback_when_all_success(self, lifecycle, mock_cfg):
-        """No fallback when all stages succeed."""
-        with patch.object(lifecycle, "_run_stage") as mock_run_stage:
-            original_get_status = lifecycle._get_stage_status
-            lifecycle._get_stage_status = MagicMock(return_value=("success", None))
-            try:
-                mock_run_stage.return_value = None
-                result = await lifecycle.run(query="test query", db=MagicMock())
-                fallbacks = [
-                    r for r in result.stage_results if r["status"] == "fallback"
-                ]
-                assert len(fallbacks) == 0
-            finally:
-                lifecycle._get_stage_status = original_get_status
+    async def test_no_degraded_when_all_success(self, lifecycle, mock_cfg, caplog):
+        """No degraded log line when all stages succeed."""
+
+        async def fake_run_stage(stage, ctx, db):
+            lifecycle._record(stage, ctx, "success", None, 0.0)
+            return "success"
+
+        caplog.set_level(logging.INFO)
+        with patch.object(lifecycle, "_run_stage", side_effect=fake_run_stage):
+            result = await lifecycle.run(query="test query", db=MagicMock())
+            degraded = [r for r in result.stage_results if r["status"] == "degraded"]
+            assert len(degraded) == 0
+            assert "Pipeline degraded stages" not in caplog.text
 
     @pytest.mark.asyncio
     async def test_failure_status_on_exception(self, lifecycle, mock_cfg):
@@ -399,20 +451,20 @@ class TestMqeMalformedResponseFallback:
     async def test_stage_falls_back_to_original_query(
         self, mock_cfg: RagConfigImpl, body: bytes
     ) -> None:
-        """REQ-003: no exception, queries stay [query], status is fallback/mqe_exception."""
+        """REQ-003: no exception, queries stay [query], status is degraded/mqe_exception."""
         stage = MqeStage(mock_cfg, _make_malformed_llm(mock_cfg, body))
         ctx = PipelineContext(query="test query")
 
         await stage.run(ctx, db=MagicMock())
 
         assert ctx.queries == ["test query"]
-        assert stage.get_status(ctx) == ("fallback", "mqe_exception")
+        assert stage.get_status(ctx) == ("degraded", "mqe_exception")
 
     @pytest.mark.asyncio
     async def test_lifecycle_continues_past_malformed_mqe(
         self, mock_cfg: RagConfigImpl, mock_http_client: MagicMock
     ) -> None:
-        """REQ-004: the run completes and reports the MQE fallback in stage_results.
+        """REQ-004: the run completes and reports the MQE degradation in stage_results.
 
         Only SearchStage is replaced (patched where the lifecycle looks the class
         up) with a recording stub; MQE runs for real so the RagLLM conversion is
@@ -446,7 +498,7 @@ class TestMqeMalformedResponseFallback:
         assert recorded == [["test query"]]
         mqe_results = [r for r in result.stage_results if r["stage_name"] == "MqeStage"]
         assert len(mqe_results) == 1
-        assert mqe_results[0]["status"] == "fallback"
+        assert mqe_results[0]["status"] == "degraded"
         assert mqe_results[0]["fallback_reason"] == "mqe_exception"
 
 
@@ -470,14 +522,14 @@ class _SucceedingStage:
         return None
 
 
-class _FallbackStage:
-    """Fake stage that runs clean but reports a fallback via get_status."""
+class _DegradedStage:
+    """Fake stage that runs clean but reports a degraded status via get_status."""
 
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         return None
 
     def get_status(self, ctx: PipelineContext) -> tuple[str, str]:
-        return ("fallback", "r")
+        return ("degraded", "r")
 
 
 class TestRunStageDirect:
@@ -517,12 +569,12 @@ class TestRunStageDirect:
         assert ctx.stage_results == []
         assert "RaisingStage" not in lifecycle.last_timings
 
-    async def test_get_status_fallback_maps_to_fallback(self, lifecycle) -> None:
-        """REQ-002: a get_status yielding fallback produces a fallback result."""
+    async def test_get_status_degraded_maps_to_degraded(self, lifecycle) -> None:
+        """REQ-002: a get_status yielding degraded produces a degraded result."""
         ctx = PipelineContext(query="q")
-        await lifecycle._run_stage(_FallbackStage(), ctx, db=MagicMock())
+        await lifecycle._run_stage(_DegradedStage(), ctx, db=MagicMock())
 
-        assert ctx.stage_results[-1]["status"] == "fallback"
+        assert ctx.stage_results[-1]["status"] == "degraded"
         assert ctx.stage_results[-1]["fallback_reason"] == "r"
 
     async def test_no_get_status_maps_to_success(self, lifecycle) -> None:

@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from rag.exceptions import RagPipelineError
 from rag.llm_prompts import _build_rerank_prompt
+from rag.models_result import SearchDiagnostics
 from rag.pipeline import RagPipeline
 from rag.stages.augment import (
     _RAG_BLOCK_END,
@@ -355,37 +356,41 @@ class TestRagPipelineErrorOnDbOpen:
 # ── RagPipeline.get_diagnostics() (rag/pipeline.py) ────────────────────────────
 
 
+def _make_pipeline_cfg(**overrides: object) -> SimpleNamespace:
+    defaults: dict[str, object] = dict(
+        use_search=True,
+        use_refiner=False,
+        use_mqe=False,
+        use_rerank=False,
+        use_rrf=True,
+        rrf_k=60,
+        top_k_search=5,
+        rag_top_k=3,
+        top_k_rerank=10,
+        rag_min_score=0.0,
+        max_chunks_per_doc=3,
+        refiner_max_tokens=256,
+        refiner_max_chars_per_chunk=500,
+        refiner_timeout=10.0,
+        llm_url="http://localhost:8000/v1/chat/completions",
+        embed_url="http://localhost:8000/v1/embeddings",
+        rag_db_path=":memory:",
+        sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
+        sqlite_timeout=5,
+        sqlite_busy_timeout_ms=5000,
+        embed_retry=3,
+        embed_workers=4,
+        mqe_prompt_template="Expand query: {query}",
+        mqe_n_queries=3,
+        rerank_prompt_template="Rerank results for: {query}",
+    )
+    defaults.update(overrides)
+    return SimpleNamespace(**defaults)
+
+
 class TestGetDiagnostics:
-    def _make_pipeline(self) -> RagPipeline:
-        cfg = SimpleNamespace(
-            use_search=True,
-            use_refiner=False,
-            use_mqe=False,
-            use_rerank=False,
-            use_rrf=True,
-            rrf_k=60,
-            top_k_search=5,
-            rag_top_k=3,
-            top_k_rerank=10,
-            rag_min_score=0.0,
-            max_chunks_per_doc=3,
-            refiner_max_tokens=256,
-            refiner_max_chars_per_chunk=500,
-            refiner_timeout=10.0,
-            llm_url="http://localhost:8000/v1/chat/completions",
-            embed_url="http://localhost:8000/v1/embeddings",
-            rag_db_path=":memory:",
-            sqlite_vec_so="/opt/llm/sqlite-vec/vec0.so",
-            sqlite_timeout=5,
-            sqlite_busy_timeout_ms=5000,
-            embed_retry=3,
-            embed_workers=4,
-            mqe_prompt_template="Expand query: {query}",
-            mqe_n_queries=3,
-            rerank_prompt_template="Rerank results for: {query}",
-        )
-        http = MagicMock()
-        return RagPipeline(http, cfg)
+    def _make_pipeline(self, **overrides: object) -> RagPipeline:
+        return RagPipeline(MagicMock(), _make_pipeline_cfg(**overrides))
 
     def test_get_diagnostics_returns_empty_before_run(self) -> None:
         pipeline = self._make_pipeline()
@@ -400,23 +405,23 @@ class TestGetDiagnostics:
         from rag.stage import StageResult
 
         pipeline = self._make_pipeline()
-        pipeline.last_stage_results = [
+        pipeline.last_stage_results = (
             StageResult(
                 stage_name="MqeStage",
-                status="fallback",
+                status="disabled",
                 elapsed_seconds=0.01,
                 fallback_reason="use_mqe=False",
             ),
             StageResult(
                 stage_name="SearchStage",
-                status="success",
+                status="degraded",
                 elapsed_seconds=0.05,
-                fallback_reason=None,
+                fallback_reason="search leg failure",
             ),
-        ]
+        )
         diag = pipeline.get_diagnostics()
         assert diag["fallback_count"] == 1
-        assert diag["fallback_reasons"] == ["use_mqe=False"]
+        assert diag["fallback_reasons"] == ["search leg failure"]
         assert len(diag["stage_results"]) == 2
 
     def test_get_diagnostics_serializable_with_orjson(self) -> None:
@@ -426,6 +431,88 @@ class TestGetDiagnostics:
         diag = pipeline.get_diagnostics()
         encoded = orjson.dumps(diag)
         assert isinstance(encoded, bytes)
+
+
+# ── RagPipeline.last_outcome (rag/pipeline.py) ─────────────────────────────────
+
+
+class TestPipelineLastOutcome:
+    """Pipeline-level outcome derived once per run (REQ-001)."""
+
+    async def _run(
+        self,
+        hits: list[RawHit],
+        diagnostics: SearchDiagnostics,
+        **cfg_overrides: object,
+    ) -> RagPipeline:
+        from unittest.mock import AsyncMock
+
+        pipeline = RagPipeline(MagicMock(), _make_pipeline_cfg(**cfg_overrides))
+        with patch(
+            "rag.stages.search._search_all_queries",
+            new_callable=AsyncMock,
+            return_value=([hits], diagnostics),
+        ):
+            await pipeline.run("query", MagicMock())
+        return pipeline
+
+    @staticmethod
+    def _diagnostics(**overrides: int) -> SearchDiagnostics:
+        defaults: dict[str, int] = dict(
+            embed_ok=1,
+            embed_failed=0,
+            fts_errors=0,
+            vector_errors=0,
+            vector_attempted=1,
+            vector_succeeded=1,
+            vector_hits=1,
+            fts_attempted=1,
+            fts_succeeded=1,
+            fts_hits=1,
+        )
+        defaults.update(overrides)
+        return SearchDiagnostics(**defaults)
+
+    @pytest.mark.asyncio
+    async def test_outcome_success(self) -> None:
+        pipeline = await self._run(
+            [RawHit(chunk_id=1, content="a", url="u")], self._diagnostics()
+        )
+        assert pipeline.last_outcome == "success"
+
+    @pytest.mark.asyncio
+    async def test_outcome_empty_when_no_hits_and_a_leg_succeeded(self) -> None:
+        pipeline = await self._run([], self._diagnostics())
+        assert pipeline.last_outcome == "empty"
+
+    @pytest.mark.asyncio
+    async def test_outcome_degraded_when_one_leg_failed(self) -> None:
+        pipeline = await self._run(
+            [RawHit(chunk_id=1, content="a", url="u")],
+            self._diagnostics(
+                vector_errors=1, vector_attempted=2, vector_succeeded=1, vector_hits=1
+            ),
+        )
+        assert pipeline.last_outcome == "degraded"
+
+    @pytest.mark.asyncio
+    async def test_outcome_failure_when_every_leg_failed(self) -> None:
+        pipeline = await self._run(
+            [],
+            self._diagnostics(
+                embed_ok=0,
+                embed_failed=1,
+                fts_errors=1,
+                vector_errors=1,
+                vector_attempted=1,
+                vector_succeeded=0,
+                vector_hits=0,
+                fts_attempted=1,
+                fts_succeeded=0,
+                fts_hits=0,
+            ),
+        )
+        assert pipeline.last_outcome == "failure"
 
 
 # ── _build_rerank_prompt (rag/llm_prompts.py) sanitization ─────────────────────
