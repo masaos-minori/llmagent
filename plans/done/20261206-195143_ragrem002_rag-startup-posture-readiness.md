@@ -43,11 +43,11 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` | Bounded, cached probe functions for RAG DB read plus required tables, sqlite-vec load, embedding (existing), and conditional LLM | Today the module probes only the embedding endpoint; readiness must cover the other dependencies with time bounds | REQ-003, REQ-004, AC-4, AC-5 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` (probe_cache pattern, single consumer confirmed by consumer scan); `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` `_sqlite_vec_check` shows path-existence-only today | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_probe.py` | Verified |
-| `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Call the existing gate at lifespan start; readiness handler uses the active process DTO instead of per-request reload; wire the probe results into the existing health response | Gate currently runs only under `if __name__ == "__main__"`; `_check_health_deps()` calls `ConfigLoader().load("rag_pipeline_mcp_server.toml")` per request | REQ-001, REQ-002, REQ-006, REQ-007, AC-1, AC-2, AC-3, AC-6 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` end-of-file `__main__` block, `_lifespan`, `_check_health_deps()`; `scripts/mcp_servers/health_response.py` `ready` derivation | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_probe.py` | New unit tests for each probe, its bound, and its failure state | No test file exists for the probe module today; each probe failure must be covered | REQ-003, REQ-004, AC-4, AC-5 | Directory listing `tests/mcp_servers/rag_pipeline/` (no probe test file); existing coverage 92% with miss lines 48-50 in `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_probe.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` | Startup-path tests: lifespan rejects a failed posture on the ASGI and test-client paths; direct `__main__` path keeps the non-zero exit | Existing file covers start/stop delegation only; no failed-posture startup test exists | REQ-001, AC-1, AC-2 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` current tests; `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` `test_validated_posture_does_not_block_bind` shows gate is bind-only today | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Update health-detail equality tests; add per-request config-change, probe-failure, and fingerprint-from-active-config tests | Equality tests pin the current health body; readiness details and the probe set change, and the per-request reload test (`test_config_load_failure_reports_degraded`) must be reworked to the DTO path | REQ-002, REQ-004, REQ-006, REQ-007, AC-3, AC-4, AC-6 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` current equality and degraded tests; `tests/mcp_servers/test_health_response.py` shape tests must stay green | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Startup-path rejection tests for the test-client path and the no-secrets assertions for the new probe outputs | The file asserts the current bind-only gate semantics and the no-path/no-token detail view; both must extend to the lifespan gate | REQ-001, REQ-007, AC-1, AC-6 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` `test_block_carries_no_path_url_or_token`, `test_validated_posture_does_not_block_bind` | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Verified |
+| `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Call the existing gate at lifespan start; readiness handler uses the active process DTO instead of per-request reload; wire the probe results into the existing health response | Gate currently runs only under `if __name__ == "__main__"`; `_check_health_deps()` calls `ConfigLoader().load("rag_pipeline_mcp_server.toml")` per request | REQ-001, REQ-002, REQ-006, REQ-007, AC-1, AC-2, AC-3, AC-6 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` end-of-file `__main__` block, `_lifespan`, `_check_health_deps()`; `scripts/mcp_servers/health_response.py` `ready` derivation | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_probe.py` | New unit tests for each probe, its bound, and its failure state | No test file exists for the probe module today; each probe failure must be covered | REQ-003, REQ-004, AC-4, AC-5 | Directory listing `tests/mcp_servers/rag_pipeline/` (no probe test file); existing coverage 92% with miss lines 48-50 in `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` | N/A: documentation or test row | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` | Startup-path tests: lifespan rejects a failed posture on the ASGI and test-client paths; direct `__main__` path keeps the non-zero exit | Existing file covers start/stop delegation only; no failed-posture startup test exists | REQ-001, AC-1, AC-2 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py` current tests; `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` `test_validated_posture_does_not_block_bind` shows gate is bind-only today | N/A: documentation or test row | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Update health-detail equality tests; add per-request config-change, probe-failure, and fingerprint-from-active-config tests | Equality tests pin the current health body; readiness details and the probe set change, and the per-request reload test (`test_config_load_failure_reports_degraded`) must be reworked to the DTO path | REQ-002, REQ-004, REQ-006, REQ-007, AC-3, AC-4, AC-6 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` current equality and degraded tests; `tests/mcp_servers/test_health_response.py` shape tests must stay green | N/A: documentation or test row | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Startup-path rejection tests for the test-client path and the no-secrets assertions for the new probe outputs | The file asserts the current bind-only gate semantics and the no-path/no-token detail view; both must extend to the lifespan gate | REQ-001, REQ-007, AC-1, AC-6 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` `test_block_carries_no_path_url_or_token`, `test_validated_posture_does_not_block_bind` | N/A: documentation or test row | Verified |
 | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | Document the gate placement (lifespan start), the readiness definition, the probe set, and the liveness/readiness split | Documentation Impact from the issue; the current text describes the gate as a bind-time check | REQ-005, REQ-008, AC-7 | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` current gate description | N/A: documentation row | Verified |
 | `docs/00_index.md` | Add a "Document References by Task" row for the MCP startup/health task scope pointing at the MCP startup and health doc | No task row currently maps the MCP health task; `docs/00_index.md` grep confirms the doc is unregistered | REQ-008, AC-7 | `grep -F "mcp_02_02" docs/00_index.md` zero matches while `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` exists | N/A: documentation row | Verified |
 
@@ -111,7 +111,7 @@ Per `docs/00_index.md` "Document References by Task": no MCP health task row exi
 - The gate failure under an ASGI server owns the process is handled by raising in the lifespan before yielding; uvicorn treats a startup exception as fatal and exits non-zero, and the TestClient raises at context entry — one observable behavior across paths without changing `scripts/mcp_servers/server.py` (judgment, falsifiable by the startup-path tests).
 - The production direct-launch path keeps its current `SystemExit(1)` behavior via the `__main__` block calling the same gate function the lifespan calls.
 - The fingerprint is carried by the existing security block derived from the active process configuration; no new response key is added to the shared builder, so `tests/mcp_servers/test_health_response.py` shape tests stay green (REQ-006 is satisfied through the `security` block; falsifiable by AC-6).
-- The required-table set for the DB probe is taken from the RAG store schema constants already in `scripts/db/`, not a new list.
+- The required-table set for the DB probe is derived from the public RAG DDL builder (`db.schema_sql.build_rag_schema_sql`, table names parsed from its `CREATE` statements), not a new list. Plan correction 2026-12-08 (Step 3a): the only existing constant, `scripts/db/recovery.py` `_REQUIRED_TABLE_BY_DOMAIN`, is private and lists only `documents` for `rag`, so it cannot define the search-path tables (`chunks`, `chunks_fts`, `chunks_vec`).
 - The `docs/00_index.md` unregistered-doc finding is treated as a documentation gap this Plan closes; if the index is intentionally a partial key-docs list, the row decision is revisited at implementation.
 
 ## Unknowns
@@ -201,10 +201,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Probe module | Pending | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` |
-| 2 | Phase 2: Lifespan gate and active-config health | Pending | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` |
-| 3 | Phase 3: Tests | Pending | — | — | rows 3-6 |
-| 4 | Phase 4: Documentation and deployment verification | Pending | — | — | rows 7-8 |
+| 1 | Phase 1: Probe module | In Progress | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` |
+| 2 | Phase 2: Lifespan gate and active-config health | In Progress | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` |
+| 3 | Phase 3: Tests | In Progress | — | — | rows 3-6 |
+| 4 | Phase 4: Documentation and deployment verification | In Progress | — | — | rows 7-8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -214,7 +214,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-143304_01_scripts_mcp_servers_rag_pipeline_rag_pipeline_health_probe.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-143304_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-143304_04_tests_mcp_servers_rag_pipeline_test_rag_pipeline_lifespan.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-143304_06_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-143304_07_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-143304_08_docs_00_index.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -223,7 +228,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261206-195143
-- **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 4916c0180c9d04d9eeba098d2928722de710031d
 - **Related target files**: `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_probe.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_lifespan.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py`, `docs/22_mcp/mcp_02_02_startup-modes-and-health.md`, `docs/00_index.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -248,3 +253,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-005 | Constraints (shared builder preserved); the documented alternative in Required Changes | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | 4 | AC-7 | N/A: documentation row | Explicit in issue |
 | REQ-008 | Documentation Impact | `docs/22_mcp/mcp_02_02_startup-modes-and-health.md` | 4 | AC-7 | N/A: documentation row | Explicit in issue |
 | REQ-008 | Repository evidence: `grep -F "mcp_02_02" docs/00_index.md` zero matches; mapping row added | `docs/00_index.md` | 4 | AC-7 | N/A: documentation row | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-143304 -->
