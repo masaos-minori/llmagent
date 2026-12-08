@@ -3,10 +3,10 @@
 MQE stage for RAG pipeline."""
 
 import logging
-from typing import Literal
 
 from shared.types import RagConfig
 
+from rag.enums import StageStatus
 from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM
 from rag.stage import PipelineContext, PipelineStage
@@ -33,16 +33,15 @@ class MqeStage(PipelineStage):
         """Initialize with RAG configuration and LLM client."""
         self._cfg = cfg
         self._llm = llm
+        self._reason: str | None = None
 
-    def get_status(
-        self, ctx: PipelineContext
-    ) -> tuple[Literal["success", "fallback"], str | None]:
-        """Return execution status of this stage with optional reason string."""
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
         if not self._cfg.use_mqe:
-            return "fallback", "use_mqe=False"
-        if ctx._fallback_reason == "mqe_exception":
-            return "fallback", "mqe_exception"
-        return "success", None
+            return StageStatus.DISABLED, "use_mqe=False"
+        if self._reason:
+            return StageStatus.DEGRADED, self._reason
+        return StageStatus.SUCCESS, None
 
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         """Execute multi-query expansion and store results in context."""
@@ -50,5 +49,5 @@ class MqeStage(PipelineStage):
             ctx.queries = await _run_mqe(ctx.query, self._cfg, self._llm)
         except RagExpansionError:
             ctx.queries = [ctx.query]
-            ctx._fallback_reason = "mqe_exception"
+            self._reason = "mqe_exception"
             logger.info("MQE failed, using original query as fallback")

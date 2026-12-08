@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from shared.types import RagConfig, RagHit
 
+from rag.enums import PipelineStageName, StageStatus
 from rag.llm_client import RagLLM
 from rag.models_result import SearchDiagnostics
 from rag.pipeline_refiner import RefineResult, refine_context
@@ -97,14 +98,12 @@ class AugmentRefiner:
             timeout=self._cfg.refiner_timeout,
         )
         elapsed = time.perf_counter() - t0
-        from typing import Literal
-
-        refiner_status: Literal["success", "fallback"] = (
-            "success" if refined.text is not None else "fallback"
+        refiner_status = (
+            StageStatus.SUCCESS if refined.text is not None else StageStatus.DEGRADED
         )
         self.last_stage_results.append(
             StageResult(
-                stage_name="Refiner",
+                stage_name=PipelineStageName.REFINER.value,
                 status=refiner_status,
                 elapsed_seconds=elapsed,
                 fallback_reason=refined.reason,

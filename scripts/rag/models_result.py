@@ -78,21 +78,40 @@ class SanitizeResult:
 
 @dataclass(frozen=True)
 class SearchDiagnostics:
-    """Diagnostic information about a search operation."""
+    """Diagnostic information about a search operation.
+
+    Per-retrieval-leg counters supersede the earlier single-counter design:
+    `vector_errors` counts vector-leg failures and `fts_errors` counts FTS-leg
+    failures only. Each leg records attempted, succeeded and hit counts.
+    """
 
     embed_ok: int = 0
     embed_failed: int = 0
     fts_errors: int = 0
+    vector_errors: int = 0
+    vector_attempted: int = 0
+    vector_succeeded: int = 0
+    vector_hits: int = 0
+    fts_attempted: int = 0
+    fts_succeeded: int = 0
+    fts_hits: int = 0
 
     @property
     def degraded(self) -> bool:
-        """True when any embedding or FTS error occurred during the run."""
-        return self.embed_failed > 0 or self.fts_errors > 0
+        """True when any embedding, vector or FTS error occurred during the run."""
+        return self.embed_failed > 0 or self.vector_errors > 0 or self.fts_errors > 0
 
     def to_dict(self) -> dict[str, object]:
         return {
             "embed_ok": self.embed_ok,
             "embed_failed": self.embed_failed,
             "fts_errors": self.fts_errors,
+            "vector_errors": self.vector_errors,
+            "vector_attempted": self.vector_attempted,
+            "vector_succeeded": self.vector_succeeded,
+            "vector_hits": self.vector_hits,
+            "fts_attempted": self.fts_attempted,
+            "fts_succeeded": self.fts_succeeded,
+            "fts_hits": self.fts_hits,
             "degraded": self.degraded,
         }

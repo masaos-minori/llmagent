@@ -257,9 +257,19 @@ async def _dispatch_rag_tool(
     name: str, args: ToolArgs, context: ExecutionContext | None = None
 ) -> DispatchResult:
     """Route RAG pipeline tool calls through the service's dispatch table."""
-    return await dispatch_tool(
-        _service.get_dispatch_table(), name, args, context=context
-    )
+    try:
+        return await dispatch_tool(
+            _service.get_dispatch_table(), name, args, context=context
+        )
+    except RagPipelineServiceError as e:
+        # Tool-level error result instead of a transport-level 500 (REQ-005).
+        # The message stays generic: the cause can carry a URL or a path.
+        logger.error("rag tool '%s' failed: %s", name, e)
+        return DispatchResult(
+            output="Error: RAG pipeline failed",
+            is_error=True,
+            error_type="dispatch_error",
+        )
 
 
 @app.post("/v1/call_tool", response_model=CallToolResponse)

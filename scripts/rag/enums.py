@@ -16,6 +16,26 @@ class PipelineStageName(StrEnum):
     FUSION = "fusion"
     RERANK = "rerank"
     AUGMENT = "augment"
+    REFINER = "refiner"
+
+
+class PipelineOutcome(StrEnum):
+    """Outcome of one pipeline run, derived once in rag/pipeline.py."""
+
+    SUCCESS = "success"
+    EMPTY = "empty"
+    DEGRADED = "degraded"
+    FAILURE = "failure"
+
+
+class StageStatus(StrEnum):
+    """Canonical status of one recorded stage result."""
+
+    SUCCESS = "success"
+    DEGRADED = "degraded"
+    SKIPPED = "skipped"
+    DISABLED = "disabled"
+    FAILURE = "failure"
 
 
 class HitKind(StrEnum):

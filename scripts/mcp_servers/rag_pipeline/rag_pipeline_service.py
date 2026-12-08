@@ -15,6 +15,8 @@ from typing import Any, Protocol, cast
 
 import httpx
 import orjson
+from rag.enums import PipelineOutcome
+from rag.exceptions import RagLayerError
 from shared.types import RagConfig, RagHit
 
 from mcp_servers.rag_pipeline.document_manager import DocumentManager
@@ -22,6 +24,7 @@ from mcp_servers.rag_pipeline.rag_pipeline_models import (
     PipelineCapture,
     RagDebugResponse,
     RagPipelineConfig,
+    RagPipelineServiceError,
     RagRunRequest,
     RagRunResponse,
 )
@@ -44,6 +47,7 @@ class RagPipelineLike(Protocol):
 
     last_fetch_result: Any  # TwoStageFetchResult
     last_timings: dict[str, float]
+    last_outcome: PipelineOutcome
 
 
 def _hit_to_dict(hit: RagHit | dict[str, Any]) -> dict[str, Any]:
@@ -64,6 +68,9 @@ def _hits_to_dicts(
 
 _LANGS = ("ja", "en")
 _LIMIT_MIN, _LIMIT_MAX = 1, 200
+
+# Documented tool-level text for the empty outcome.
+_EMPTY_RESULT_TEXT = "(No relevant documents found in the knowledge base.)"
 
 
 def _blank_text_error(args: ToolArgs, key: str) -> str | None:
@@ -168,10 +175,11 @@ class RagPipelineMCPService:
         pipeline = self._pipeline_or_raise()
         history_str = "\n".join(req.history_context)
         capture_fn, _ = self._make_capture_fn()
-        augmented_text = await pipeline.augment(
+        augmented_text = await self._augment_or_convert(
+            pipeline,
             req.query,
-            debug_fn=capture_fn if req.debug else None,
-            history_context=history_str,
+            capture_fn if req.debug else None,
+            history_str,
         )
         selected_hits = self._build_selected_hits(pipeline.last_fetch_result)
         return RagRunResponse(
@@ -180,15 +188,28 @@ class RagPipelineMCPService:
             selected_hits=selected_hits,
         )
 
+    @staticmethod
+    async def _augment_or_convert(
+        pipeline: RagPipelineLike,
+        query: str,
+        debug_fn: Callable[..., None] | None,
+        history_context: str,
+    ) -> str:
+        """Run the pipeline and convert a rag-layer failure into the service error."""
+        try:
+            return await pipeline.augment(
+                query, debug_fn=debug_fn, history_context=history_context
+            )
+        except RagLayerError as e:
+            raise RagPipelineServiceError(f"RAG pipeline failed: {e}") from e
+
     async def run_debug_pipeline(self, req: RagRunRequest) -> RagDebugResponse:
         """Execute pipeline capturing all intermediate stage outputs."""
         pipeline = self._pipeline_or_raise()
         history_str = "\n".join(req.history_context)
         capture_fn, captured = self._make_capture_fn()
-        augmented_text = await pipeline.augment(
-            req.query,
-            debug_fn=capture_fn,
-            history_context=history_str,
+        augmented_text = await self._augment_or_convert(
+            pipeline, req.query, capture_fn, history_str
         )
         selected_hits = self._build_selected_hits(pipeline.last_fetch_result)
 
@@ -213,9 +234,15 @@ class RagPipelineMCPService:
             history_context=args.get("history_context", []),
             debug=args.get("debug", False),
         )
+        pipeline = self._pipeline_or_raise()
         result = await self.run_pipeline(req)
-        if not result.augmented_text:
-            return "(No relevant documents found in the knowledge base.)"
+        outcome = pipeline.last_outcome
+        if outcome is PipelineOutcome.EMPTY:
+            return _EMPTY_RESULT_TEXT
+        if outcome is PipelineOutcome.FAILURE:
+            raise RagPipelineServiceError(
+                f"RAG pipeline failed: outcome={outcome.value}"
+            )
         text: str = result.augmented_text
         return text
 

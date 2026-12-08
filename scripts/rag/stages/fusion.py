@@ -3,8 +3,8 @@
 Fusion (RRF) stage for RAG pipeline."""
 
 import logging
-from typing import Literal
 
+from rag.enums import StageStatus
 from rag.repository import RagScorer, _dedup_hits
 from rag.stage import PipelineContext, PipelineStage
 
@@ -20,14 +20,13 @@ class FusionStage(PipelineStage):
         """Initialize with RRF constant k and whether to apply RRF scoring."""
         self._rrf_k = rrf_k
         self._use_rrf = use_rrf
+        self._reason: str | None = None
 
-    def get_status(
-        self, ctx: PipelineContext
-    ) -> tuple[Literal["success", "fallback"], str | None]:
-        """Return execution status of this stage with optional reason string."""
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
         if not self._use_rrf:
-            return "fallback", "use_rrf=False"
-        return "success", None
+            return StageStatus.DISABLED, "use_rrf=False"
+        return StageStatus.SUCCESS, None
 
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         """Merge search results using RRF or dedup-only mode based on configuration."""

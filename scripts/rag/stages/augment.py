@@ -2,8 +2,7 @@
 
 Augment stage for RAG pipeline."""
 
-from typing import Literal
-
+from rag.enums import StageStatus
 from rag.repository import RagHit
 from rag.stage import PipelineContext, PipelineStage
 from rag.utils import (
@@ -40,14 +39,17 @@ def _format_chunks(reranked: list[RagHit]) -> str:
 class AugmentStage(PipelineStage):
     """Text augmentation stage that formats reranked chunks into RAG context blocks."""
 
-    def get_status(
-        self, ctx: PipelineContext
-    ) -> tuple[Literal["success", "fallback"], str | None]:
-        """Return execution status of this stage with optional reason string."""
-        if not ctx.reranked:
-            return "fallback", "no reranked results"
-        return "success", None
+    def __init__(self) -> None:
+        """Initialize with the produced-block flag used by get_status."""
+        self._produced = False
+
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
+        if self._produced:
+            return StageStatus.SUCCESS, None
+        return StageStatus.DEGRADED, "no reranked results"
 
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         """Format reranked chunks into a RAG context block and store in context."""
         ctx.augment_result = _format_chunks(ctx.reranked)
+        self._produced = bool(ctx.reranked)

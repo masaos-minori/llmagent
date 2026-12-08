@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 import struct
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from rag.repository import RagRepository
 from rag.stage import PipelineContext, PipelineStage
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 from shared.logger import Logger
 from shared.types import RagConfig, RawHit
 
+from rag.enums import StageStatus
 from rag.models_result import SearchDiagnostics
 
 logger = Logger(__name__, "/opt/llm/logs/search.log")
@@ -37,9 +38,10 @@ async def _search_all_queries(
     """Run concurrent embedding fetches then independent per-leg DB searches.
 
     For each query the vector leg runs only when an embedding is available; the
-    BM25 (FTS) leg always runs. A failure in one leg no longer suppresses the
-    other, and `fts_errors` counts one per failed retrieval leg. Embeddings are
-    fetched concurrently up to `_EMBED_CONCURRENCY`. Sequential DB access avoids
+    BM25 (FTS) leg always runs. Each leg records its own attempted, succeeded,
+    failed and hit counters, so `vector_errors` counts vector-leg failures and
+    `fts_errors` counts FTS-leg failures only. Embeddings are fetched
+    concurrently up to `_EMBED_CONCURRENCY`. Sequential DB access avoids
     shared-connection conflicts.
     """
     import httpx as _httpx  # lazy: avoids circular import at module level
@@ -96,7 +98,12 @@ async def _search_all_queries(
     repo = RagRepository(db)
     embed_ok = 0
     embed_failed = 0
+    vector_errors = 0
+    vector_attempted = 0
+    vector_hits = 0
     fts_errors = 0
+    fts_attempted = 0
+    fts_hits = 0
     for q, result in zip(queries, raw):
         if isinstance(result, Exception):
             logger.warning("Embedding failed for '%s': %s", q, result)
@@ -107,19 +114,30 @@ async def _search_all_queries(
         else:
             embed_ok += 1
             vec_hits, vec_failed = await _vector_leg(repo, result, cfg.top_k_search, q)
-            fts_errors += int(vec_failed)
+            vector_attempted += 1
+            vector_errors += int(vec_failed)
+            vector_hits += len(vec_hits)
             if vec_hits:
                 all_results.append(vec_hits)
         # The FTS leg always runs, even when the embedding failed, so an embedding
         # outage still yields lexical hits for the query.
-        fts_hits, fts_failed = await _fts_leg(repo, q, cfg.top_k_search)
+        fts_leg_hits, fts_failed = await _fts_leg(repo, q, cfg.top_k_search)
+        fts_attempted += 1
         fts_errors += int(fts_failed)
-        if fts_hits:
-            all_results.append(fts_hits)
+        fts_hits += len(fts_leg_hits)
+        if fts_leg_hits:
+            all_results.append(fts_leg_hits)
     return all_results, SearchDiagnostics(
         embed_ok=embed_ok,
         embed_failed=embed_failed,
         fts_errors=fts_errors,
+        vector_errors=vector_errors,
+        vector_attempted=vector_attempted,
+        vector_succeeded=vector_attempted - vector_errors,
+        vector_hits=vector_hits,
+        fts_attempted=fts_attempted,
+        fts_succeeded=fts_attempted - fts_errors,
+        fts_hits=fts_hits,
     )
 
 
@@ -137,13 +155,16 @@ class SearchStage(PipelineStage):
         self._http = http
         self._embed_url = embed_url
 
-    def get_status(
-        self, ctx: PipelineContext
-    ) -> tuple[Literal["success", "fallback"], str | None]:
-        """Return execution status of this stage with optional reason string."""
-        if not ctx.search_results:
-            return "fallback", "no search results"
-        return "success", None
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
+        d = ctx.search_diagnostics
+        attempted = d.vector_attempted + d.fts_attempted
+        failed = d.vector_errors + d.fts_errors
+        if attempted > 0 and failed == attempted:
+            return StageStatus.FAILURE, "all search legs failed"
+        if failed > 0:
+            return StageStatus.DEGRADED, "search leg failure"
+        return StageStatus.SUCCESS, None
 
     async def run(
         self, ctx: PipelineContext, db: SQLiteHelper | None = None, **kwargs: Any
@@ -164,8 +185,9 @@ class SearchStage(PipelineStage):
                 diagnostics.embed_failed,
                 diagnostics.embed_ok + diagnostics.embed_failed,
             )
-        if diagnostics.fts_errors > 0:
+        if diagnostics.vector_errors > 0 or diagnostics.fts_errors > 0:
             logger.warning(
-                "search degraded: %d FTS/vec errors",
+                "search degraded: %d vector errors, %d FTS errors",
+                diagnostics.vector_errors,
                 diagnostics.fts_errors,
             )

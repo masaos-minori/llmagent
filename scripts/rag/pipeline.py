@@ -33,6 +33,7 @@ from rag.augment import AugmentRefiner
 from rag.config_resolution import resolve_rag_config
 from rag.db_connection import RagDatabaseConnection
 from rag.diagnostics import PipelineDiagnostics
+from rag.enums import PipelineOutcome, StageStatus
 from rag.exceptions import RagPipelineError
 from rag.llm_client import RagLLM
 from rag.models_config import RagConfigImpl
@@ -46,6 +47,33 @@ from rag.stages.augment import (
 from rag.types import PipelineRunResult
 
 logger = logging.getLogger(__name__)
+
+
+def derive_outcome(
+    stage_results: tuple[StageResult, ...],
+    diagnostics: SearchDiagnostics,
+    has_results: bool,
+) -> PipelineOutcome:
+    """Derive the per-run outcome from recorded stage results and diagnostics.
+
+    Rules (Plan D4):
+      - `failure`: any stage failed, or every attempted retrieval leg failed.
+      - `empty`: no results and at least one leg succeeded.
+      - `degraded`: a non-disabled stage is degraded and results are usable.
+      - `success`: otherwise.
+    """
+    attempted = diagnostics.vector_attempted + diagnostics.fts_attempted
+    leg_errors = diagnostics.vector_errors + diagnostics.fts_errors
+    if any(r["status"] == StageStatus.FAILURE for r in stage_results):
+        return PipelineOutcome.FAILURE
+    if attempted > 0 and leg_errors == attempted:
+        return PipelineOutcome.FAILURE
+    if not has_results:
+        if attempted > leg_errors:
+            return PipelineOutcome.EMPTY
+    elif any(r["status"] == StageStatus.DEGRADED for r in stage_results):
+        return PipelineOutcome.DEGRADED
+    return PipelineOutcome.SUCCESS
 
 
 class RagPipeline:
@@ -74,7 +102,9 @@ class RagPipeline:
         # Per-step wall-clock seconds from the most recent run() call
         self.last_timings: dict[str, float] = {}
         # Per-stage outcomes from the most recent run() call
-        self.last_stage_results: list[StageResult] = []
+        self.last_stage_results: tuple[StageResult, ...] = ()
+        # Derived per-run outcome from the most recent run() / augment() call
+        self.last_outcome: PipelineOutcome = PipelineOutcome.SUCCESS
         # Search diagnostics from the most recent run() call
         self.last_search_diagnostics: SearchDiagnostics = SearchDiagnostics()
         # Cumulative search failure counters across all run() calls on this instance
@@ -133,12 +163,17 @@ class RagPipeline:
         try:
             result = await lifecycle.run(query, db, history_context=history_context)
             self.last_timings = lifecycle.last_timings
-            self.last_stage_results = lifecycle.last_stage_results
+            self.last_stage_results = tuple(lifecycle.last_stage_results)
             self.last_fetch_result = lifecycle.last_fetch_result
             if lifecycle.last_search_diagnostics is not None:
                 self.last_search_diagnostics = lifecycle.last_search_diagnostics
                 self.stat_search_embed_failed += lifecycle.stat_search_embed_failed
                 self.stat_search_fts_errors += lifecycle.stat_search_fts_errors
+            self.last_outcome = derive_outcome(
+                self.last_stage_results,
+                self.last_search_diagnostics,
+                has_results=any(bool(hits) for hits in result.search_results),
+            )
             return result
         finally:
             self._on_clear()
@@ -193,6 +228,7 @@ class RagPipeline:
                     history_context=history_context,
                 )
         except RuntimeError as e:
+            self.last_outcome = PipelineOutcome.FAILURE
             raise RagPipelineError(f"DB open failed (RAG unavailable): {e}") from e
         # run() already calls on_clear() in its finally block
         if debug_fn is not None:
@@ -212,6 +248,16 @@ class RagPipeline:
         if self._cfg.use_refiner:
             refined = await self._augment_refiner.run_refiner(
                 pipeline_result.reranked, query
+            )
+            # The refiner result joins the same collection, then the outcome is
+            # derived once from the merged stage records.
+            self.last_stage_results = self.last_stage_results + tuple(
+                self._augment_refiner.last_stage_results
+            )
+            self.last_outcome = derive_outcome(
+                self.last_stage_results,
+                self.last_search_diagnostics,
+                has_results=any(bool(hits) for hits in pipeline_result.search_results),
             )
             if refined.text is not None:
                 refined_text: str = refined.text

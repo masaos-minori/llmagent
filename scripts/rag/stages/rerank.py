@@ -3,10 +3,10 @@
 Rerank stage for RAG pipeline."""
 
 import logging
-from typing import Literal
 
 from shared.types import RagConfig
 
+from rag.enums import StageStatus
 from rag.exceptions import RagRerankError
 from rag.llm_client import RagLLM
 from rag.repository import RagHit, deduplicate_chunks
@@ -49,16 +49,15 @@ class RerankStage(PipelineStage):
         """Initialize with RAG configuration and LLM client for reranking."""
         self._cfg = cfg
         self._llm = llm
+        self._reason: str | None = None
 
-    def get_status(
-        self, ctx: PipelineContext
-    ) -> tuple[Literal["success", "fallback"], str | None]:
-        """Return execution status of this stage with optional reason string."""
+    def get_status(self, ctx: PipelineContext) -> tuple[StageStatus, str | None]:
+        """Return the canonical execution status of this stage with an optional reason."""
         if not self._cfg.use_rerank:
-            return "fallback", "use_rerank=False"
-        if ctx._fallback_reason == "rerank_exception":
-            return "fallback", "rerank_exception"
-        return "success", None
+            return StageStatus.DISABLED, "use_rerank=False"
+        if self._reason:
+            return StageStatus.DEGRADED, self._reason
+        return StageStatus.SUCCESS, None
 
     async def run(self, ctx: PipelineContext, **kwargs: object) -> None:
         """Execute reranking and store the reordered results in context."""
@@ -66,5 +65,5 @@ class RerankStage(PipelineStage):
             ctx.reranked = await _rerank(ctx.query, ctx.merged, self._cfg, self._llm)
         except RagRerankError:
             ctx.reranked = _rerank_fallback(ctx.merged, self._cfg)
-            ctx._fallback_reason = "rerank_exception"
+            self._reason = "rerank_exception"
             logger.info("Rerank failed, falling back to RRF-ranked results")
