@@ -245,7 +245,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Phase 1: Capacity model and Writer integration in `scripts/audit_store/capacity.py`, `scripts/audit_store/ipc_protocol.py`, `scripts/audit_store/writer_config.py`, `config/audit_writer.toml`, `scripts/audit_store/writer_server.py` and `scripts/audit_store/writer_main.py` | Completed | — | 20261208-004424 |  |
-| 2 | Phase 2: Client, gate and health mapping in `scripts/audit_store/socket_writer.py`, `scripts/audit_store/client.py`, `scripts/mcp_servers/dispatch.py` and `scripts/mcp_servers/health_response.py` | In Progress | — | 20261208-004424 | rows 17 and 24 generated procedure documents this cycle (20261208-092056). Row 17 is not a companion: the Plan names tests/audit_store/test_client.py in the Related Tests cell of rows 13 and 24, so it fails the condition that exactly one other row names it. tests/conftest.py (row 24) is not named in row 13's Related Tests cell, so it is not eligible either. Row 13's archived document companion section was corrected on 2026-12-08. |
+| 2 | Phase 2: Client, gate and health mapping in `scripts/audit_store/socket_writer.py`, `scripts/audit_store/client.py`, `scripts/mcp_servers/dispatch.py` and `scripts/mcp_servers/health_response.py` | Completed | — | 20261208-171648 | rows 17 and 24 generated procedure documents this cycle (20261208-092056). Row 17 is not a companion: the Plan names tests/audit_store/test_client.py in the Related Tests cell of rows 13 and 24, so it fails the condition that exactly one other row names it. tests/conftest.py (row 24) is not named in row 13's Related Tests cell, so it is not eligible either. Row 13's archived document companion section was corrected on 2026-12-08. |
 | 3 | Phase 3: Documentation in `docs/41_db/db_10_audit_store.md`, `docs/41_db/db_08_active_databases.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | Completed | — | 20261208-004424 |  |
 | 4 | Phase 4: Verification and hand-off (deploy is the user's decision) | Pending | — | — | |
 
@@ -277,8 +277,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261207-160457_21_docs_41_db_db_10_audit_store.md.md | 3 | Procedure | Completed | — | — |
 | implementations/20261207-160457_22_docs_41_db_db_08_active_databases.md.md | 3 | Procedure | Completed | — | — |
 | implementations/20261207-160457_23_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 3 | Procedure | Completed | — | — |
-| implementations/20261208-092056_17_tests_audit_store_test_client.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-092056_24_tests_conftest.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-092056_17_tests_audit_store_test_client.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-092056_24_tests_conftest.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

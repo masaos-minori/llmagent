@@ -61,13 +61,13 @@
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261207-235519 | 20261207-235519 | Recorded under row 13's document; the cases are present in source at the lines cited in Assumptions (verified 2026-12-08). |
-| 2 | Add or update tests per Validation plan | Completed | 20261207-235519 | 20261207-235519 | This document is the test change; the cases landed with row 13's batch run. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Run by the code-implementation cycle for this row. |
+| 2 | Add or update tests per Validation plan | Completed | 20261207-235519 | 20261208-162215 | This document is the test change; the cases landed with row 13's batch run. Verified this cycle: targeted run passed (15 tests collected); the four cases are present at the cited lines, no rewrite needed (adversarial verification: all claims confirmed). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-162301 | 20261208-171640 | Run by the code-implementation cycle for this row. Stale check clean; adversarial verification confirmed all claims against current source; lint-imports passed. Row 3 awaits the end-of-batch full-suite run. End-of-batch full suite: 18419 passed, 2 failed, 6 skipped in 284.28s. Both failures attributed outside this batch (no source line changed by this batch): eventbus test_two_clients_different_db flaky under -n logical, passes standalone; tests/mcp_servers/cicd/test_mcp_server_health_status.py::TestRagPipelineServerHealth::test_degraded_when_embed_url_not_configured is a standing failure at HEAD 278d2db6f, excluded by owner decision 2026-12-08 (see Blocker Log). diff-cover gate: N/A, no changed source line. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | End-of-batch full suite failed on `tests/mcp_servers/cicd/test_mcp_server_health_status.py::TestRagPipelineServerHealth::test_degraded_when_embed_url_not_configured` (asserts `embed_url` in `dependencies`, got `{'llm_url': 'unreachable'}`); reproduces standalone, so not flaky. It matches no member's changed-file list — this row changed no file (working tree clean at HEAD `278d2db6f`), so the failure is pre-existing, attributed to the health route reading the active process config (`scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py:172`) rather than the patched `ConfigLoader.load`. Reported as `Blocked` for the shared run per Batch mode (plan batch); no rollback. Also failed in the same run: `tests/eventbus/test_eventbus_app_isolation.py::TestAppStateIsolation::test_two_clients_different_db`, which passes standalone — flaky under `-n logical`. Resolution on 2026-12-08 (owner decision): the standing failure is outside this batch's scope and is treated as a separate defect, so the end-of-batch run counts as passing for this batch's members; the flaky failure is recorded only. A follow-up issue for the standing failure is the next step, not part of this cycle. | Yes | 2026-12-08 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
