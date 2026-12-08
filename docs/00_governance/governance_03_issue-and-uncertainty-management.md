@@ -174,7 +174,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 #### SHARED-005
 
 - **ID:** SHARED-005
-- **Title:** Episodic retention configuration is not defined
+- **Title:** Episodic retention recurrence step and execution cadence are not decided
 - **Status**: open
 - **Severity:** Medium
 - **Area:** Shared/DB
@@ -183,13 +183,13 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrdoc001 ADR-006 and ADR-008 amendment
 - **Target:** `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`
-- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-005 (the undecided recurrence step value)
-- **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value remains undecided (NC-005).
-- **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-005.
+- **Related:** Approval Record in `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` (approved 2026-11-24; previously AAL-039); NC-013 (the undecided recurrence step value); NC-014 (the undecided retention execution cadence)
+- **Summary:** The retention periods per Episodic event type and their defaults are approved configuration; the recurrence step value (NC-013) and the retention execution cadence (NC-014) remain undecided.
+- **Current Description:** ADR-008 delegates retention periods and defaults to the Agent Memory specification, which owns them; the approved values are read from `config/agent.toml`, which is the canonical source for the numbers. The recurrence step value is not approved and is tracked by NC-013; whether a scheduled retention cadence is required is not decided and is tracked by NC-014.
 - **Observed Implementation:** The five keys exist in `config/agent.toml` and the Memory configuration dataclass, with registry entries and validators in `scripts/agent/services/config_field_registry.py` and `scripts/agent/services/config_validators.py`; `tests/agent/_config_test_defaults.py` pins the approved values and `tests/agent/test_config_dataclasses.py` asserts them.
-- **Impact:** An operator can set and read an Episodic retention period; only the recurrence step value is still open as a decision.
-- **Recommended Action:** Maintainer decides the recurrence step value recorded in NC-005; the periods and defaults are already approved, so this entry is removed once that decision is recorded.
-- **Resolution Target:** the values are approved in the Agent Memory specification and the keys exist, and the recurrence step value is decided
+- **Impact:** An operator can set and read an Episodic retention period; only the recurrence step value and the execution cadence are still open as decisions.
+- **Recommended Action:** Maintainer decides the items recorded in NC-013 and NC-014; the periods and defaults are already approved, so this entry is removed once those decisions are recorded.
+- **Resolution Target:** the values are approved in the Agent Memory specification and the keys exist, and the recurrence step value and the execution cadence are decided
 
 #### SHARED-006
 
@@ -450,6 +450,50 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Priority:** Medium
 - **Related NC:** NC-011
 - **Resolution Target:** the per-call operator resolution step for a no-auto-retry outcome recorded in `db_10_audit_store.md`
+- **Blocking:** None
+
+#### NC-013
+
+- **ID:** NC-013
+- **Source File:** `agent_11_01_memory-overview-and-modes.md`
+- **Section:** Known Limitations / Unresolved Issues
+- **Line Number:** 121
+- **Question:** What is the approved value of the Episodic retention recurrence step, and who approves it?
+- **Evidence:** `memory_episodic_retention_recurrence_step` is `0` in `config/agent.toml` (no extension), with a comment that
+  calls the candidate value unapproved; `scripts/db/episodic_retention.py` applies it. No owner decision is recorded in the
+  repository.
+- **Impact:** A recurring event is protected for no extra days until a value is approved, so the retention behavior for
+  recurring failures stays at its neutral default.
+- **Required Action:** The maintainer approves a value and records the approver; after approval, the configuration default and
+  its validator are updated by the owner of the Memory contract work, and this entry is removed.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-08
+- **Priority:** Medium
+- **Related NC:** NC-014
+- **Resolution Target:** the recurrence step value and its approver are recorded and the configuration default matches
+- **Blocking:** None
+
+#### NC-014
+
+- **ID:** NC-014
+- **Source File:** `agent_11_01_memory-overview-and-modes.md`
+- **Section:** Known Limitations / Unresolved Issues
+- **Line Number:** 121
+- **Question:** Is a scheduled Episodic retention cadence required, and if so who approves it and at what interval?
+- **Evidence:** The only maintenance invocation is the operator command path: `scripts/agent/commands/db_session_ops.py` calls
+  `run_retention` of `scripts/agent/services/db_maintenance_service.py`. No scheduler exists, and
+  `scripts/agent/services/retention_scheduler.py` and `scripts/agent/services/memory_services.py` are absent.
+- **Impact:** Retention runs only when an operator invokes it, so Episodic events beyond their period persist until then;
+  whether that is acceptable is undecided.
+- **Required Action:** The maintainer decides whether a scheduled cadence is required; if so the decision, its interval and its
+  approver are recorded, and the scheduler is planned as its own work item. This entry is removed once the decision is recorded.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-08
+- **Priority:** Medium
+- **Related NC:** NC-013
+- **Resolution Target:** the cadence requirement is decided and recorded
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict

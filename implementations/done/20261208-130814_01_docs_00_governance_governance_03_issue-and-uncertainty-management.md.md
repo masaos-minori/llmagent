@@ -75,8 +75,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-131940 | 20261208-131940 | Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md; documentation-only, replaced by run_validation_gates.py (all gates Pass) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261208-131940 | 20261208-131940 | Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md; documentation-only, replaced by run_validation_gates.py (all gates Pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
