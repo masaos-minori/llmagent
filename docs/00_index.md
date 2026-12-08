@@ -186,6 +186,7 @@ Load only the necessary documents according to the task type. DO NOT load all `d
 | ingester.py changes / API reference | `21_rag/rag_02_04_ingestion_pipeline-ingester.md` |
 | RAG known bugs / inconsistencies | `00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: RAG) |
 | RAG configuration parameters | `21_rag/rag_05_01-configuration-reference.md` |
+| RAG index consistency checks | `21_rag/rag_05_07-rag-index-consistency-checks.md` |
 
 #### DB / Shared
 

@@ -20,6 +20,11 @@ from db.helper import SQLiteHelper
 from db.schema_sql import build_rag_schema_sql
 from db.store_protocols import get_embedding_dims
 
+# Outcomes of the schema-recognition probe.
+SCHEMA_OK = "ok"
+SCHEMA_UNKNOWN = "unknown"  # no documents table: not a rag database
+SCHEMA_DRIFT = "drift"  # fingerprint deviation detected
+
 
 def _collect_basic_counts(db: SQLiteHelper) -> tuple[int, int, int, int, int, int]:
     """Return (chunks, fts, vec, orphan_vec_count, fts_gap, fts_orphan_count)."""
@@ -50,31 +55,41 @@ def _collect_document_checks(db: SQLiteHelper) -> tuple[int, int, int]:
     return docs_without_chunks, chunks_without_vec, duplicate_chunk_index_count
 
 
-def _safe_url_count_query(db: SQLiteHelper, sql: str) -> dict[str, int]:
-    """Run a (url, count) query; return {} on failure (indicates DB corruption)."""
+def _safe_url_count_query(db: SQLiteHelper, sql: str) -> tuple[dict[str, int], bool]:
+    """Run a (url, count) query; return (counts, verified).
+
+    A failed query returns ({}, False): an empty mapping from a probe that could not run
+    is not a clean result, so the caller records the probe as unverified.
+    """
     try:
         rows = db.execute(sql).fetchall()
-        return dict(rows)
-    except Exception:  # noqa: BLE001, S110 — read-only query; failure indicates DB corruption
-        return {}
+        return dict(rows), True
+    except sqlite3.Error:
+        return {}, False
 
 
-def _collect_url_counts_and_mismatches(db: SQLiteHelper) -> dict[str, dict[str, int]]:
-    """Return URL-level mismatch map keyed by URL with chunk/vec/fts counts."""
-    url_chunk_counts = _safe_url_count_query(
+def _collect_url_counts_and_mismatches(
+    db: SQLiteHelper,
+) -> tuple[dict[str, dict[str, int]], tuple[str, ...]]:
+    """Return (URL-level mismatch map, names of the probes that could not run).
+
+    The map is keyed by URL with chunk/vec/fts counts and is built only from the
+    probes that ran; an unverified probe is reported by name so it never reads as clean.
+    """
+    url_chunk_counts, chunk_ok = _safe_url_count_query(
         db,
         "SELECT d.url, COUNT(c.chunk_id) FROM documents d"
         " LEFT JOIN chunks c ON d.doc_id = c.doc_id"
         " GROUP BY d.url",
     )
-    url_vec_counts = _safe_url_count_query(
+    url_vec_counts, vec_ok = _safe_url_count_query(
         db,
         "SELECT d.url, COUNT(cv.chunk_id) FROM documents d"
         " LEFT JOIN chunks c ON d.doc_id = c.doc_id"
         " LEFT JOIN chunks_vec cv ON c.chunk_id = cv.chunk_id"
         " GROUP BY d.url",
     )
-    url_fts_counts = _safe_url_count_query(
+    url_fts_counts, fts_ok = _safe_url_count_query(
         db,
         "SELECT d.url, COUNT(cf.rowid) FROM documents d"
         " LEFT JOIN chunks c ON d.doc_id = c.doc_id"
@@ -82,27 +97,23 @@ def _collect_url_counts_and_mismatches(db: SQLiteHelper) -> dict[str, dict[str, 
         " GROUP BY d.url",
     )
 
-    url_level_mismatches: dict[str, dict[str, int]] = {}
-    all_urls = (
-        set(url_chunk_counts.keys())
-        | set(url_vec_counts.keys())
-        | set(url_fts_counts.keys())
+    probes = (
+        ("chunk_url_counts", "chunk_count", url_chunk_counts, chunk_ok),
+        ("vec_url_counts", "vec_count", url_vec_counts, vec_ok),
+        ("fts_url_counts", "fts_count", url_fts_counts, fts_ok),
     )
+    unverified = tuple(name for name, _, _, ok in probes if not ok)
+    verified = [(key, counts) for _, key, counts, ok in probes if ok]
+
+    url_level_mismatches: dict[str, dict[str, int]] = {}
+    all_urls: set[str] = set()
+    for _, counts in verified:
+        all_urls |= set(counts)
     for url in all_urls:
-        chunk_count = url_chunk_counts.get(url, 0)
-        vec_count = url_vec_counts.get(url, 0)
-        fts_count = url_fts_counts.get(url, 0)
-        if (
-            chunk_count != vec_count
-            or chunk_count != fts_count
-            or vec_count != fts_count
-        ):
-            url_level_mismatches[url] = {
-                "chunk_count": chunk_count,
-                "vec_count": vec_count,
-                "fts_count": fts_count,
-            }
-    return url_level_mismatches
+        per_probe = {key: counts.get(url, 0) for key, counts in verified}
+        if len(set(per_probe.values())) > 1:
+            url_level_mismatches[url] = per_probe
+    return url_level_mismatches, unverified
 
 
 def _query_ids_or_none[T](db: SQLiteHelper, sql: str) -> tuple[T, ...] | None:
@@ -239,37 +250,49 @@ def _check_fk_consistency(db: SQLiteHelper) -> int:
     return count
 
 
-def _check_embedding_dimension(db: SQLiteHelper, expected_dims: int) -> bool:
-    """Return True when stored embedding vectors match the configured dimension.
+def _check_embedding_dimension(
+    db: SQLiteHelper, expected_dims: int
+) -> tuple[int, tuple[int, ...]]:
+    """Return (mismatching row count, up to 10 sample chunk_ids) over every vector row.
 
-    A vec0 vector is stored as float32, so the byte length divided by 4 is the
-    dimension. An empty chunks_vec has nothing to contradict the config and is
-    therefore clean.
+    A vec0 vector is stored as float32, so a row is valid when its byte length equals
+    `expected_dims * 4`; a NULL or differently sized embedding is a mismatch. One statement
+    counts all rows (window count) and samples the first ten ids. An empty chunks_vec has
+    nothing to contradict the config and returns (0, ()).
     """
-    row = db.execute("SELECT length(embedding) FROM chunks_vec LIMIT 1").fetchone()
-    if row is None or row[0] is None:
-        return True
-    dim_bytes: int = row[0]
-    return (dim_bytes // 4) == expected_dims
+    rows = db.execute(
+        "SELECT chunk_id, COUNT(*) OVER () FROM chunks_vec"
+        " WHERE length(embedding) IS NOT ? ORDER BY chunk_id LIMIT 10",
+        (expected_dims * 4,),
+    ).fetchall()
+    if not rows:
+        return 0, ()
+    return int(rows[0][1]), tuple(int(row[0]) for row in rows)
 
 
-def _check_schema_recognition(db: SQLiteHelper) -> bool:
+def _check_schema_recognition(db: SQLiteHelper) -> str:
     """Recognise the rag schema by canonical fingerprint, not by table names.
 
     A database without the ``documents`` table is not a rag database: it stays
-    the unrecognised-schema fatal class (return False). Once ``documents`` is
+    the unrecognised-schema fatal class (return ``unknown``). Once ``documents`` is
     present, the shared fingerprint compares every table shape against
-    the canonical rag DDL; any deviation raises the archive-and-recreate
-    refusal. FTS5/vec virtual tables (``chunks_fts``, ``chunks_vec``) are
+    the canonical rag DDL; a deviation returns ``drift`` (the archive-and-recreate
+    refusal is caught here, so drift is a structured result and a probe that could
+    not run stays a ``sqlite3.Error`` for the caller). FTS5/vec virtual tables (``chunks_fts``, ``chunks_vec``) are
     required by name only and their shadows are excluded (UNK-01).
     """
     present = db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents'"
     ).fetchone()
     if present is None:
-        return False
+        return SCHEMA_UNKNOWN
     conn = db.conn
     if conn is None:
         raise RuntimeError("rag_consistency_queries: database connection is not open")
-    assert_matches(conn, build_rag_schema_sql(get_embedding_dims()), label="rag.sqlite")
-    return True
+    try:
+        assert_matches(
+            conn, build_rag_schema_sql(get_embedding_dims()), label="rag.sqlite"
+        )
+    except RuntimeError:
+        return SCHEMA_DRIFT
+    return SCHEMA_OK

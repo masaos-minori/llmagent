@@ -6,8 +6,17 @@ import sqlite3
 from collections.abc import Callable, Iterable, Sequence
 
 from db.helper import SQLiteHelper
-from db.models import ConsistencyFinding, FindingSeverity, RagConsistencyReport
+from db.models import (
+    OVERALL_INCONSISTENT,
+    OVERALL_UNAVAILABLE,
+    OVERALL_VERIFIED,
+    ConsistencyFinding,
+    FindingSeverity,
+    RagConsistencyReport,
+)
 from db.rag_consistency_queries import (
+    SCHEMA_DRIFT,
+    SCHEMA_UNKNOWN,
     _check_embedding_dimension,
     _check_fk_consistency,
     _check_read_smoke_test,
@@ -33,7 +42,8 @@ def check_rag_consistency(
     # Initialize default values
     chunks = fts = vec = orphan_vec_count = fts_gap = fts_orphan_count = 0
     docs_without_chunks = chunks_without_vec = duplicate_chunk_index_count = 0
-    url_level_mismatches = {}
+    url_level_mismatches: dict[str, dict[str, int]] = {}
+    unverified_url_probes: tuple[str, ...] = ()
     (
         affected_chunk_ids,
         affected_doc_ids,
@@ -59,9 +69,9 @@ def check_rag_consistency(
     except sqlite3.Error as e:
         diagnostic_errors.append(f"Document checks collection failed: {e}")
 
-    # _safe_url_count_query() records each per-query failure itself, so this stage
-    # has no sqlite3.Error left to report.
-    url_level_mismatches = _collect_url_counts_and_mismatches(db)
+    # Each URL-count probe reports whether it ran; one that could not run is recorded by
+    # name (typed unverified outcome) and never reads as a clean empty result.
+    url_level_mismatches, unverified_url_probes = _collect_url_counts_and_mismatches(db)
 
     try:
         (
@@ -88,7 +98,9 @@ def check_rag_consistency(
     # other probes. An unverified dimension is never reported as a healthy zero.
     fk_inconsistency_count = 0
     dimension_mismatch = 0
+    affected_dimension_chunk_ids: tuple[int, ...] | None = None
     unknown_schema = 0
+    schema_mismatch = False
     fk_unverified = embedding_unverified = schema_unverified = False
     try:
         fk_inconsistency_count = _check_fk_consistency(db)
@@ -96,14 +108,17 @@ def check_rag_consistency(
         fk_unverified = True
         diagnostic_errors.append(f"FK consistency probe failed: {e}")
     try:
-        dimension_mismatch = (
-            0 if _check_embedding_dimension(db, get_embedding_dims()) else 1
+        dimension_mismatch, dimension_sample = _check_embedding_dimension(
+            db, get_embedding_dims()
         )
+        affected_dimension_chunk_ids = dimension_sample or None
     except sqlite3.Error as e:
         embedding_unverified = True
         diagnostic_errors.append(f"Embedding dimension probe failed: {e}")
     try:
-        unknown_schema = 0 if _check_schema_recognition(db) else 1
+        schema_state = _check_schema_recognition(db)
+        unknown_schema = 1 if schema_state == SCHEMA_UNKNOWN else 0
+        schema_mismatch = schema_state == SCHEMA_DRIFT
     except sqlite3.Error as e:
         schema_unverified = True
         diagnostic_errors.append(f"Schema recognition probe failed: {e}")
@@ -134,6 +149,9 @@ def check_rag_consistency(
         fk_unverified=fk_unverified,
         embedding_unverified=embedding_unverified,
         schema_unverified=schema_unverified,
+        schema_mismatch=schema_mismatch,
+        unverified_url_probes=unverified_url_probes,
+        affected_dimension_chunk_ids=affected_dimension_chunk_ids,
         diagnostic_errors=tuple(diagnostic_errors) if diagnostic_errors else None,
     )
     findings = tuple(
@@ -143,6 +161,7 @@ def check_rag_consistency(
         report,
         issues=tuple(summarize_issues(report)),
         findings=findings,
+        overall_state=_derive_overall_state(report, findings),
         fatal_count=sum(
             1 for finding in findings if finding.severity == FindingSeverity.FATAL
         ),
@@ -150,6 +169,23 @@ def check_rag_consistency(
             1 for finding in findings if finding.severity == FindingSeverity.DEGRADED
         ),
     )
+
+
+def _derive_overall_state(
+    report: RagConsistencyReport, findings: Sequence[ConsistencyFinding]
+) -> str:
+    """Return the overall verification state of a report.
+
+    `inconsistent` when a confirmed finding exists, `unavailable` when the only findings
+    are checks that could not run (repair action `rerun_check`) or a diagnostic error
+    occurred, else `verified`. `timed_out` is never derived here: it is assigned by the
+    startup policy point when the wait times out and no report exists.
+    """
+    if any(finding.repair_action != "rerun_check" for finding in findings):
+        return OVERALL_INCONSISTENT
+    if findings or report.diagnostic_errors:
+        return OVERALL_UNAVAILABLE
+    return OVERALL_VERIFIED
 
 
 def is_consistent(report: RagConsistencyReport) -> bool:
@@ -343,13 +379,19 @@ def _fk_inconsistency_issue(report: RagConsistencyReport) -> ConsistencyFinding:
     )
 
 
+def _ids_sample(ids: tuple[int, ...] | None) -> str:
+    """Return ", chunk_ids=[...]" for a bounded id sample, or an empty string."""
+    return f", chunk_ids={list(ids)}" if ids else ""
+
+
 def _embedding_dimension_issue(report: RagConsistencyReport) -> ConsistencyFinding:
     """Stored embedding vectors do not match the configured dimension."""
     return ConsistencyFinding(
         severity=FindingSeverity.FATAL,
         message=(
             f"[CRITICAL] Embedding dimension mismatch detected"
-            f" (expected={get_embedding_dims()})."
+            f" (expected={get_embedding_dims()}, rows={report.dimension_mismatch}"
+            f"{_ids_sample(report.affected_dimension_chunk_ids)})."
             f" Restore from a verified backup."
         ),
         repair_action="restore_from_backup",
@@ -434,6 +476,31 @@ def _schema_unverified_issue(report: RagConsistencyReport) -> ConsistencyFinding
     )
 
 
+def _url_count_unverified_issue(report: RagConsistencyReport) -> ConsistencyFinding:
+    """A URL-count probe could not run, so URL-level consistency is not verified."""
+    names = ", ".join(report.unverified_url_probes)
+    return ConsistencyFinding(
+        severity=FindingSeverity.DEGRADED,
+        message=(
+            f"[WARNING] URL-level counts could not be verified (probes: {names})."
+            f"{_RERUN_SENTENCE}"
+        ),
+        repair_action="rerun_check",
+    )
+
+
+def _schema_mismatch_issue(report: RagConsistencyReport) -> ConsistencyFinding:
+    """The RAG schema deviates from the canonical shape (fingerprint drift)."""
+    return ConsistencyFinding(
+        severity=FindingSeverity.DEGRADED,
+        message=(
+            "[WARNING] RAG schema shape deviates from the canonical definition"
+            " (schema_mismatch). Archive the database and recreate it, then re-ingest."
+        ),
+        repair_action="archive_and_recreate",
+    )
+
+
 @dataclasses.dataclass(frozen=True)
 class _ConsistencyCheck:
     """One consistency rule: the predicate that says it is clean, and its message.
@@ -489,6 +556,14 @@ _CHECKS: tuple[_ConsistencyCheck, ...] = (
     ),
     _ConsistencyCheck(
         lambda report: not report.schema_unverified, _schema_unverified_issue
+    ),
+    # Typed outcomes added by ragrem003, appended after the existing probe-class entries so
+    # the summary order of recovery verification is preserved.
+    _ConsistencyCheck(
+        lambda report: not report.unverified_url_probes, _url_count_unverified_issue
+    ),
+    _ConsistencyCheck(
+        lambda report: not report.schema_mismatch, _schema_mismatch_issue
     ),
 )
 

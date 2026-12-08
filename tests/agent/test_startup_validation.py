@@ -705,3 +705,50 @@ class TestRagConsistencyCancellation:
                 break
             await asyncio.sleep(0.01)
         assert fake.returned, "worker thread was not released by the stop event"
+
+
+class TestRagUnverifiedPolicyPoint:
+    """The unverified-report severity decision lives in one named policy point (ADR-004)."""
+
+    @pytest.mark.parametrize("state", ["unavailable", "timed_out"])
+    def test_unverified_states_are_warnings(self, state: str) -> None:
+        from agent.startup_validation import _rag_unverified_status
+
+        assert _rag_unverified_status(state) == StartupCheckStatus.WARNING
+
+    @pytest.mark.parametrize("state", ["verified", "inconsistent", "bogus"])
+    def test_other_states_are_not_unverified(self, state: str) -> None:
+        from agent.startup_validation import _rag_unverified_status
+
+        with pytest.raises(ValueError, match="not an unverified"):
+            _rag_unverified_status(state)
+
+    @pytest.mark.asyncio
+    async def test_probe_failure_warns_with_the_category_and_continues(self) -> None:
+        rag_service = MagicMock()
+        rag_service.consistency.side_effect = RuntimeError("boom")
+
+        result = await _run_check_services(rag_service)
+
+        assert _rag_outcomes(result) == [StartupCheckStatus.WARNING]
+        message = next(
+            o for o in result.outcomes if o.source == "rag_consistency"
+        ).message
+        assert "RuntimeError" in message and "startup continues" in message
+        assert not result.has_fatal
+
+    @pytest.mark.asyncio
+    async def test_the_policy_point_alone_decides_the_severity(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Changing the policy point changes the startup severity of a timeout."""
+        monkeypatch.setattr(
+            "agent.startup_validation._rag_unverified_status",
+            lambda _state: StartupCheckStatus.FATAL,
+        )
+        result = await _run_check_services(
+            MagicMock(), wait_for_side_effect=TimeoutError("timed out")
+        )
+
+        assert _rag_outcomes(result) == [StartupCheckStatus.FATAL]
+        assert result.has_fatal

@@ -97,9 +97,15 @@ class ConsistencyFinding:
     repair_action: str
 
 
+OVERALL_VERIFIED = "verified"
+OVERALL_INCONSISTENT = "inconsistent"
+OVERALL_UNAVAILABLE = "unavailable"
+OVERALL_TIMED_OUT = "timed_out"
+
+
 @dataclass(frozen=True)
 class RagConsistencyReport:
-    """Counts from chunks, chunks_fts, and chunks_vec for consistency verification."""
+    """Counts, typed probe outcomes and an overall state for RAG consistency verification."""
 
     chunks: int
     fts: int
@@ -125,6 +131,19 @@ class RagConsistencyReport:
     fk_unverified: bool = False  # FK probe raised sqlite3.Error
     embedding_unverified: bool = False  # embedding-dimension probe raised sqlite3.Error
     schema_unverified: bool = False  # schema-recognition probe raised sqlite3.Error
+    # Typed probe outcomes (ragrem003): a probe is a success, a mismatch or unverified,
+    # and an unverified probe is never an empty clean result.
+    schema_mismatch: bool = (
+        False  # fingerprint drift detected (probe ran; deviation found)
+    )
+    unverified_url_probes: tuple[str, ...] = ()  # URL-count probes that could not run
+    # Up to 10 chunk_ids whose vector length breaks the dimension rule; dimension_mismatch
+    # holds the total number of mismatching rows.
+    affected_dimension_chunk_ids: tuple[int, ...] | None = None
+    # Overall verification state. The report derivation yields verified, inconsistent or
+    # unavailable; timed_out is assigned by the startup policy point when the wait times
+    # out, because no report exists in that case.
+    overall_state: str = OVERALL_VERIFIED
     # Document-level checks
     documents_without_chunks_count: int = 0  # documents with no chunks
     chunks_without_vec_count: int = 0  # chunks without vector rows

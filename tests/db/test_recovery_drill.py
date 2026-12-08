@@ -450,11 +450,29 @@ def test_rag_verified_fixture_passes_drill(
     assert art["verification"]["rag_consistency"] is True
 
 
-def test_rag_unverified_dimension_fails_drill(
+@pytest.mark.parametrize(
+    "unverified_fields",
+    [
+        {"fk_unverified": True},
+        {"embedding_unverified": True},
+        {"schema_unverified": True},
+        {"schema_mismatch": True},
+        {"unverified_url_probes": ("chunk_url_counts",)},
+    ],
+    ids=[
+        "fk_unverified",
+        "embedding_unverified",
+        "schema_unverified",
+        "schema_mismatch",
+        "url_probe_unverified",
+    ],
+)
+def test_rag_unverified_probe_fails_drill(
     _domain_dbs: dict[str, Path],
     tmp_path: Path,
+    unverified_fields: dict[str, object],
 ) -> None:
-    """An unverified dimension records rag_consistency False and fails the domain.
+    """An unverified or drifted probe records rag_consistency False and fails the domain.
 
     Report injection (not fixture breakage): the drill must fail on the report
     contract alone, mirroring a probe error or unavailable sqlite-vec.
@@ -471,7 +489,7 @@ def test_rag_unverified_dimension_fails_drill(
         fts_gap=0,
         fts_orphan_count=0,
         read_smoke_test_ok=True,
-        fk_unverified=True,
+        **unverified_fields,  # type: ignore[arg-type] — kwargs are RagConsistencyReport fields
     )
     with (
         patch("db.recovery_drill.check_rag_consistency", return_value=unverified),

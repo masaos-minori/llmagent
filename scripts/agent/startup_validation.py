@@ -16,7 +16,7 @@ import sqlite3
 import threading
 from typing import TYPE_CHECKING
 
-from db.models import FindingSeverity
+from db.models import OVERALL_TIMED_OUT, OVERALL_UNAVAILABLE, FindingSeverity
 from shared.component_mandatoriness import (
     ComponentMandatorinessError,
     load_component_mandatoriness,
@@ -63,6 +63,30 @@ def _record_drift_check_failure(
     """
     message = f"Routing drift check failed: {exc}"
     pipeline.add_fatal("routing_drift", message)
+
+
+def _rag_unverified_status(state: str) -> StartupCheckStatus:
+    """Policy point: the startup severity of an unverified RAG consistency check.
+
+    Applies the approved ADR-004 Decision Group 2 item 7 (approval records of 2026-12-04
+    and 2026-12-06): a timed-out, failed or unverified check is a warning, startup
+    continues and no function is disabled. This is the one place to change if that
+    decision changes; it names behavior only, not `failure_category`. Confirmed findings
+    are routed by their own severity in `_record_rag_findings` and are not decided here.
+    """
+    if state in (OVERALL_UNAVAILABLE, OVERALL_TIMED_OUT):
+        return StartupCheckStatus.WARNING
+    raise ValueError(f"not an unverified RAG consistency state: {state!r}")
+
+
+def _record_rag_unverified(
+    pipeline: StartupValidationResult, state: str, message: str
+) -> None:
+    """Record an unverified RAG consistency result through the policy point."""
+    if _rag_unverified_status(state) == StartupCheckStatus.FATAL:
+        pipeline.add_fatal("rag_consistency", message)
+    else:
+        pipeline.add_warning("rag_consistency", message)
 
 
 def _record_rag_findings(
@@ -278,8 +302,9 @@ class StartupValidationPipeline:
                 "RAG consistency check timed out after %ss",
                 RAG_CONSISTENCY_TIMEOUT_SEC,
             )
-            pipeline.add_warning(
-                "rag_consistency",
+            _record_rag_unverified(
+                pipeline,
+                OVERALL_TIMED_OUT,
                 f"RAG consistency check timed out after "
                 f"{RAG_CONSISTENCY_TIMEOUT_SEC:g}s; startup continues "
                 "with RAG consistency unverified.",
@@ -288,8 +313,9 @@ class StartupValidationPipeline:
             # it is reported as a warning and startup continues with RAG consistency unverified.
             category = _classify_rag_failure(exc)
             logger.warning("RAG consistency check failed: %s", exc)
-            pipeline.add_warning(
-                "rag_consistency",
+            _record_rag_unverified(
+                pipeline,
+                OVERALL_UNAVAILABLE,
                 "RAG consistency check failed: "
                 f"{category} ({type(exc).__name__}): {exc}; startup continues "
                 "with RAG consistency unverified.",

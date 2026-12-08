@@ -128,33 +128,59 @@ def _insert_vec(db: _FakeSQLiteHelper, chunk_id: int) -> None:
 
 
 class TestCollectUrlCountsAndMismatchesErrorHandling:
-    """Characterization tests for the per-query try/except fallback in
-    _collect_url_counts_and_mismatches — previously uncovered."""
+    """Typed URL-count probe outcomes: a probe that cannot run is unverified, never clean."""
 
-    def test_missing_fts_table_falls_back_to_zero_fts_count(self) -> None:
+    def test_a_clean_database_has_no_mismatch_and_no_unverified_probe(self) -> None:
         from db.rag_consistency_queries import _collect_url_counts_and_mismatches
 
         db = _make_rag_db()
         doc_id = _insert_doc(db)
-        _insert_chunk(db, doc_id, "hello world")
+        chunk_id = _insert_chunk(db, doc_id, "hello world")
+        _insert_vec(db, chunk_id)
+        db.commit()
+
+        assert _collect_url_counts_and_mismatches(db) == ({}, ())
+
+    def test_a_mismatch_is_reported_with_every_verified_count(self) -> None:
+        from db.rag_consistency_queries import _collect_url_counts_and_mismatches
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        _insert_chunk(db, doc_id, "no vector for me")
+        db.commit()
+
+        mismatches, unverified = _collect_url_counts_and_mismatches(db)
+
+        assert unverified == ()
+        assert mismatches["https://example.com/doc"]["chunk_count"] == 1
+        assert mismatches["https://example.com/doc"]["vec_count"] == 0
+
+    def test_a_missing_fts_table_makes_only_the_fts_probe_unverified(self) -> None:
+        from db.rag_consistency_queries import _collect_url_counts_and_mismatches
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        chunk_id = _insert_chunk(db, doc_id, "hello world")
+        _insert_vec(db, chunk_id)
         db.execute("DROP TABLE chunks_fts")
         db.commit()
 
-        result = _collect_url_counts_and_mismatches(db)
+        mismatches, unverified = _collect_url_counts_and_mismatches(db)
 
-        assert result["https://example.com/doc"]["chunk_count"] == 1
-        assert result["https://example.com/doc"]["fts_count"] == 0
+        assert unverified == ("fts_url_counts",)
+        assert mismatches == {}
 
-    def test_missing_documents_table_returns_empty_mismatches(self) -> None:
+    def test_a_missing_documents_table_makes_every_probe_unverified(self) -> None:
         from db.rag_consistency_queries import _collect_url_counts_and_mismatches
 
         db = _make_rag_db()
         db.execute("DROP TABLE documents")
         db.commit()
 
-        result = _collect_url_counts_and_mismatches(db)
+        mismatches, unverified = _collect_url_counts_and_mismatches(db)
 
-        assert result == {}
+        assert mismatches == {}
+        assert unverified == ("chunk_url_counts", "vec_url_counts", "fts_url_counts")
 
 
 class TestRagConsistency:
@@ -988,12 +1014,16 @@ class TestCollectionFailureDiagnostics:
         db.commit()
         return db
 
-    def test_missing_chunks_table_raises_fingerprint_refusal(self) -> None:
-        """REQ-003: a rag database missing a canonical table raises, not reports."""
+    def test_missing_chunks_table_is_a_structured_schema_mismatch(self) -> None:
+        """Drift is a structured finding (not a raise): schema_mismatch, not unverified."""
         db = self._db_without("chunks")
 
-        with pytest.raises(RuntimeError, match="missing table 'chunks'"):
-            check_rag_consistency(db)  # type: ignore[arg-type]
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.schema_mismatch is True
+        assert report.schema_unverified is False
+        assert is_consistent(report) is False
+        assert report.overall_state == "inconsistent"
 
     def test_missing_documents_table_leaves_url_mismatches_empty(self) -> None:
         """_safe_url_count_query() swallows per-query failures, so the URL stage never raises."""
@@ -1011,12 +1041,14 @@ class TestCollectionFailureDiagnostics:
         assert report.read_smoke_test_ok is False
         assert is_consistent(report) is False
 
-    def test_missing_vec_table_raises_fingerprint_refusal(self) -> None:
-        """REQ-003: dropping the (name-only) vec table is a fingerprint finding."""
+    def test_missing_vec_table_is_a_structured_schema_mismatch(self) -> None:
+        """Dropping the (name-only) vec table is a fingerprint finding, not a raise."""
         db = self._db_without("chunks_vec")
 
-        with pytest.raises(RuntimeError, match="missing table 'chunks_vec'"):
-            check_rag_consistency(db)  # type: ignore[arg-type]
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.schema_mismatch is True
+        assert any(f.repair_action == "archive_and_recreate" for f in report.findings)
 
     def test_a_consistent_database_records_no_diagnostics(self) -> None:
         report = check_rag_consistency(_make_rag_db())  # type: ignore[arg-type]
@@ -1073,7 +1105,7 @@ class TestFailClosedProbeErrors:
 
     def test_embedding_probe_error_marks_embedding_unverified(self) -> None:
         db = _make_rag_db()
-        helper = _RaisingSQLiteHelper(db.conn, "length(embedding) FROM chunks_vec")
+        helper = _RaisingSQLiteHelper(db.conn, "COUNT(*) OVER ()")
 
         report = check_rag_consistency(helper)  # type: ignore[arg-type]
 
@@ -1111,7 +1143,7 @@ class TestFailClosedProbeErrors:
             "INSERT INTO chunks (doc_id, content, chunk_index) VALUES (9999, 'orphan fk', 0)"
         )
         db.commit()
-        helper = _RaisingSQLiteHelper(db.conn, "length(embedding) FROM chunks_vec")
+        helper = _RaisingSQLiteHelper(db.conn, "COUNT(*) OVER ()")
 
         report = check_rag_consistency(helper)  # type: ignore[arg-type]
 
@@ -1161,6 +1193,7 @@ _REPAIR_PHRASE = {
     "reingest": "ingester.py --force",
     "restore_from_backup": "verified backup",
     "rerun_check": "Re-run the consistency check",
+    "archive_and_recreate": "Archive the database and recreate it",
 }
 
 
@@ -1187,6 +1220,8 @@ def _all_unclean_report() -> RagConsistencyReport:
         fk_unverified=True,
         embedding_unverified=True,
         schema_unverified=True,
+        schema_mismatch=True,
+        unverified_url_probes=("chunk_url_counts",),
     )
 
 
@@ -1196,6 +1231,7 @@ _SILENT_RULES: dict[str, dict[str, Any]] = {
     "fk_unverified": {"fk_unverified": True},
     "embedding_unverified": {"embedding_unverified": True},
     "schema_unverified": {"schema_unverified": True},
+    "url_count_unverified": {"unverified_url_probes": ("vec_url_counts",)},
 }
 
 
@@ -1287,3 +1323,126 @@ class TestFindingConsistency:
         messages = [finding.message for finding in report.findings]
         assert any("FK consistency could not be verified" in m for m in messages)
         assert any("Consistency diagnostics failed" in m for m in messages)
+
+
+# ── Typed probe outcomes, all-row dimension check, overall state (ragrem003) ───────
+
+
+def _insert_vec_with(db: _FakeSQLiteHelper, chunk_id: int, size: int) -> None:
+    db.execute(
+        "INSERT INTO chunks_vec (chunk_id, embedding) VALUES (?, ?)",
+        (chunk_id, bytes(size)),
+    )
+
+
+class TestAllRowDimensionCheck:
+    """Every stored vector row is checked, not only the first (REQ-003)."""
+
+    def test_a_malformed_vector_after_a_valid_first_row_is_counted(self) -> None:
+        from db.rag_consistency_queries import _check_embedding_dimension
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        good = _insert_chunk(db, doc_id, "good")
+        bad = _insert_chunk(db, doc_id, "bad")
+        _insert_vec_with(db, good, 1024 * 4)
+        _insert_vec_with(db, bad, 10)
+        db.commit()
+
+        assert _check_embedding_dimension(db, 1024) == (1, (bad,))
+
+    def test_an_empty_vector_table_is_clean(self) -> None:
+        from db.rag_consistency_queries import _check_embedding_dimension
+
+        assert _check_embedding_dimension(_make_rag_db(), 1024) == (0, ())
+
+    def test_the_sample_is_bounded_and_the_count_is_total(self) -> None:
+        from db.rag_consistency_queries import _check_embedding_dimension
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        for index in range(15):
+            _insert_vec_with(db, _insert_chunk(db, doc_id, f"c{index}"), 8)
+        db.commit()
+
+        count, sample = _check_embedding_dimension(db, 1024)
+
+        assert count == 15
+        assert len(sample) == 10
+
+    def test_the_report_carries_the_count_the_sample_and_a_fatal_finding(self) -> None:
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        good = _insert_chunk(db, doc_id, "good")
+        bad = _insert_chunk(db, doc_id, "bad")
+        _insert_vec_with(db, good, 1024 * 4)
+        _insert_vec_with(db, bad, 12)
+        db.commit()
+
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.dimension_mismatch == 1
+        assert report.affected_dimension_chunk_ids == (bad,)
+        assert report.fatal_count >= 1
+        assert report.overall_state == "inconsistent"
+
+
+class TestSchemaOutcomes:
+    def test_drift_is_a_mismatch_and_a_probe_error_is_unverified(self) -> None:
+        drifted = _make_rag_db()
+        drifted.execute("ALTER TABLE documents ADD COLUMN extra TEXT")
+        drifted.commit()
+        report = check_rag_consistency(drifted)  # type: ignore[arg-type]
+        assert (report.schema_mismatch, report.schema_unverified) == (True, False)
+
+        helper = _RaisingSQLiteHelper(_make_rag_db().conn, "FROM sqlite_master")
+        report = check_rag_consistency(helper)  # type: ignore[arg-type]
+        assert (report.schema_mismatch, report.schema_unverified) == (False, True)
+
+    def test_a_missing_documents_table_is_the_unknown_schema_class(self) -> None:
+        from db.rag_consistency_queries import SCHEMA_UNKNOWN, _check_schema_recognition
+
+        db = _make_rag_db()
+        db.execute("DROP TABLE documents")
+        db.commit()
+
+        assert _check_schema_recognition(db) == SCHEMA_UNKNOWN
+
+
+class TestOverallState:
+    def test_a_clean_database_is_verified(self) -> None:
+        report = check_rag_consistency(_make_rag_db())  # type: ignore[arg-type]
+
+        assert report.overall_state == "verified"
+        assert is_consistent(report) is True
+
+    def test_an_unverified_probe_is_unavailable_and_not_consistent(self) -> None:
+        helper = _RaisingSQLiteHelper(_make_rag_db().conn, "COUNT(*) OVER ()")
+
+        report = check_rag_consistency(helper)  # type: ignore[arg-type]
+
+        assert report.overall_state == "unavailable"
+        assert is_consistent(report) is False
+
+    def test_a_failed_url_probe_is_unverified_and_not_clean(self) -> None:
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        _insert_vec(db, _insert_chunk(db, doc_id, "x"))
+        db.execute("DROP TABLE chunks_fts")
+        db.commit()
+
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.unverified_url_probes == ("fts_url_counts",)
+        assert is_consistent(report) is False
+
+    def test_a_confirmed_finding_is_inconsistent(self) -> None:
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        _insert_chunk(db, doc_id, "no fts, no vector")
+        db.execute("DELETE FROM chunks_fts")
+        db.commit()
+
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.overall_state == "inconsistent"
