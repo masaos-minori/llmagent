@@ -107,7 +107,20 @@ def _rag_pipeline_tool_availability(
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Start and stop the shared RAG pipeline service."""
+    """Enforce the posture gate, then start and stop the shared RAG pipeline service.
+
+    The gate runs here so that every launch path (direct, ASGI import, test client,
+    launcher) refuses to serve a failed posture; no route answers before it passes.
+    """
+    try:
+        _enforce_posture_gate()
+    except SystemExit as exc:
+        # A SystemExit inside a lifespan is reported inconsistently by ASGI runners and
+        # test clients (a cancelled portal call), so the failure is raised as an ordinary
+        # startup error; the direct path keeps SystemExit(1) in the `__main__` block.
+        raise RuntimeError(
+            "rag-pipeline-mcp: security posture failed; refusing to start"
+        ) from exc
     svc: RagPipelineMCPService = _service
     await svc.start(_cfg)
     try:
@@ -148,20 +161,49 @@ async def _handle_rag_service_error(
 
 
 async def _check_health_deps() -> dict[str, str]:
-    """Return dependency problems, if any, for the health check."""
+    """Return dependency problems, if any, for the health check.
+
+    Only the active process configuration `_cfg` is read, so editing the TOML after startup
+    cannot change what is probed. Every value is a fixed state string: no path, extension
+    path or host appears in the result.
+    """
     deps: dict[str, str] = {}
     try:
-        from shared.config_loader import ConfigLoader
-
-        cfg = ConfigLoader().load("rag_pipeline_mcp_server.toml")
-        embed_url = cfg.get("embed_url")
-        if not embed_url or not isinstance(embed_url, str):
+        if not _cfg.embed_url:
             deps["embed_url"] = "not configured"
-        elif not await _embed_reachable(embed_url):
+        elif not await _embed_reachable(_cfg.embed_url):
             deps["embed_url"] = "unreachable"
-    except Exception:  # noqa: BLE001 — health check must not fail on config errors
+        db_state = await _probe_rag_db_state()
+        if db_state != "ok":
+            deps["rag_db" if db_state != "load_failed" else "sqlite_vec"] = db_state
+        if _cfg.use_mqe or _cfg.use_rerank or _cfg.use_refiner:
+            if not _cfg.llm_url:
+                deps["llm_url"] = "not configured"
+            elif not await _llm_reachable(_cfg.llm_url):
+                deps["llm_url"] = "unreachable"
+    except Exception:  # noqa: BLE001 — health check must not fail on a probe fault
         deps["config"] = "check failed"
     return deps
+
+
+async def _probe_rag_db_state() -> str:
+    """Return the RAG database and extension probe state; a probe fault means unreadable."""
+    from mcp_servers.rag_pipeline.rag_pipeline_health_probe import probe_rag_db
+
+    try:
+        return await probe_rag_db(_cfg.rag_db_path, _cfg.sqlite_vec_so)
+    except Exception:  # noqa: BLE001 — a probe fault must not be reported as a config failure
+        return "unreadable"
+
+
+async def _llm_reachable(llm_url: str) -> bool:
+    """Return whether the LLM service answers; a probe failure means False."""
+    from mcp_servers.rag_pipeline.rag_pipeline_health_probe import probe_llm_reachable
+
+    try:
+        return await probe_llm_reachable(llm_url) == "reachable"
+    except Exception:  # noqa: BLE001 — a probe fault must not be reported as a config failure
+        return False
 
 
 async def _embed_reachable(embed_url: str) -> bool:
@@ -306,7 +348,10 @@ class RagPipelineMCPServer(MCPServer):
 
 
 def _enforce_posture_gate() -> None:
-    """Refuse HTTP bind when the posture is not validated (AC-003).
+    """Refuse to start when the posture is not validated (AC-003).
+
+    Called at the start of the server lifespan (every launch path) and again before
+    `run_http()` in the direct start path.
 
     The gate reads only `validated`: the payload `ready` is derived in
     `make_health_response()` from dependencies plus `validated`, so this module never

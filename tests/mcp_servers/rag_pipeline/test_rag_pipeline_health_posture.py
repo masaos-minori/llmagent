@@ -254,3 +254,58 @@ class TestEmbedOutageDoesNotBlockStartup:
         assert "server.embed_url_configured" not in _failed_checks(posture)
         rag_pipeline_server._enforce_posture_gate()
         assert _security_block(client)["validated"] is True
+
+
+class TestLifespanGate:
+    """REQ-001: the lifespan gate refuses a failed posture on the test-client path."""
+
+    def test_failed_posture_refuses_a_test_client_start(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _posture_with(monkeypatch, sqlite_vec_so="/nonexistent/vec0.so")
+
+        with pytest.raises(RuntimeError, match="security posture failed"):
+            with TestClient(rag_pipeline_server.app):
+                pass
+
+    def test_validated_posture_starts_through_the_lifespan(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from unittest.mock import AsyncMock, MagicMock
+
+        svc = MagicMock()
+        svc.start = AsyncMock()
+        svc.stop = AsyncMock()
+        monkeypatch.setattr(rag_pipeline_server, "_service", svc)
+
+        with TestClient(rag_pipeline_server.app):
+            svc.start.assert_awaited_once()
+        svc.stop.assert_awaited_once()
+
+
+class TestDependencyValuesLeakNothing:
+    """REQ-007: the readiness dependency values are fixed states, never paths or hosts."""
+
+    @pytest.mark.parametrize("state", ["unreadable", "missing_table", "load_failed"])
+    def test_a_database_failure_value_carries_no_path(
+        self,
+        client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+        state: str,
+    ) -> None:
+        from unittest.mock import AsyncMock
+
+        probe = "mcp_servers.rag_pipeline.rag_pipeline_health_probe"
+        monkeypatch.setattr(f"{probe}.probe_rag_db", AsyncMock(return_value=state))
+        monkeypatch.setattr(
+            f"{probe}.probe_embed_reachable", AsyncMock(return_value="unreachable")
+        )
+        monkeypatch.setattr(
+            f"{probe}.probe_llm_reachable", AsyncMock(return_value="unreachable")
+        )
+        cfg = rag_pipeline_server._cfg
+
+        text = json.dumps(client.get("/health").json(), ensure_ascii=False)
+
+        for value in (cfg.rag_db_path, cfg.sqlite_vec_so, cfg.llm_url, cfg.embed_url):
+            assert not value or value not in text

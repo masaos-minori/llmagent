@@ -123,3 +123,53 @@ class TestLifespan:
                 raise _Boom("while serving")
         service.start.assert_awaited_once_with(server_module._cfg)
         service.stop.assert_awaited_once()
+
+
+class TestLifespanGate:
+    """The posture gate runs at the start of the lifespan on every launch path."""
+
+    @staticmethod
+    def _failed_posture(monkeypatch: pytest.MonkeyPatch) -> None:
+        import dataclasses
+
+        failing = dataclasses.replace(
+            server_module._cfg, sqlite_vec_so="/nonexistent/vec0.so"
+        )
+        with monkeypatch.context() as scoped:
+            scoped.setattr(server_module, "_cfg", failing)
+            posture = server_module._build_security_posture()
+        assert posture.validated is False
+        monkeypatch.setattr(server_module, "_security_posture", posture)
+
+    @pytest.mark.asyncio
+    async def test_failed_posture_refuses_the_lifespan_before_start(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._failed_posture(monkeypatch)
+        svc = MagicMock()
+        svc.start = AsyncMock()
+        svc.stop = AsyncMock()
+        monkeypatch.setattr(server_module, "_service", svc)
+
+        with pytest.raises(RuntimeError, match="security posture failed") as exc_info:
+            async with server_module._lifespan(server_module.app):
+                pass
+
+        assert isinstance(exc_info.value.__cause__, SystemExit)
+        svc.start.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_validated_posture_starts_and_stops_the_service(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        validated = MagicMock()
+        validated.validated = True
+        monkeypatch.setattr(server_module, "_security_posture", validated)
+        svc = MagicMock()
+        svc.start = AsyncMock()
+        svc.stop = AsyncMock()
+        monkeypatch.setattr(server_module, "_service", svc)
+
+        async with server_module._lifespan(server_module.app):
+            svc.start.assert_awaited_once()
+        svc.stop.assert_awaited_once()

@@ -80,9 +80,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-150726 | 20261208-150726 | Step 3b design adjustment: the lifespan converts the gate's SystemExit into RuntimeError('security posture failed') because TestClient reports a SystemExit in a lifespan as a cancelled portal call; the direct path keeps SystemExit(1). Probe uses a plain read-only sqlite3 connection (SQLiteHelper logs the extension path on a load failure, which REQ-007 forbids). |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-150726 | 20261208-150726 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-150726 | 20261208-150726 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -201,10 +201,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Probe module | In Progress | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` |
-| 2 | Phase 2: Lifespan gate and active-config health | In Progress | — | — | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` |
-| 3 | Phase 3: Tests | In Progress | — | — | rows 3-6 |
-| 4 | Phase 4: Documentation and deployment verification | In Progress | — | — | rows 7-8 |
+| 1 | Phase 1: Probe module | Completed | — | 20261208-150727 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_health_probe.py` |
+| 2 | Phase 2: Lifespan gate and active-config health | Completed | — | 20261208-150727 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` |
+| 3 | Phase 3: Tests | Completed | — | 20261208-150727 | rows 3-6 |
+| 4 | Phase 4: Documentation and deployment verification | Completed | — | 20261208-150727 | rows 7-8 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -214,12 +214,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-143304_01_scripts_mcp_servers_rag_pipeline_rag_pipeline_health_probe.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-143304_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-143304_04_tests_mcp_servers_rag_pipeline_test_rag_pipeline_lifespan.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-143304_06_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-143304_07_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-143304_08_docs_00_index.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-143304_01_scripts_mcp_servers_rag_pipeline_rag_pipeline_health_probe.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-143304_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-143304_04_tests_mcp_servers_rag_pipeline_test_rag_pipeline_lifespan.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-143304_06_tests_mcp_servers_rag_pipeline_test_rag_pipeline_health_posture.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-143304_07_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-143304_08_docs_00_index.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

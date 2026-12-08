@@ -197,41 +197,61 @@ class TestLifespan:
         fake_service.stop.assert_awaited_once()
 
 
+_DB_PROBE_TARGET = "mcp_servers.rag_pipeline.rag_pipeline_health_probe.probe_rag_db"
+_LLM_PROBE_TARGET = (
+    "mcp_servers.rag_pipeline.rag_pipeline_health_probe.probe_llm_reachable"
+)
+
+
+def _use_config(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> None:
+    """Make the process configuration (`server._cfg`) the one the health check reads."""
+    base = {
+        "embed_url": "http://embed.invalid:8081",
+        "llm_url": "http://llm.invalid:8080",
+        "rag_db_path": "/secret/dir/rag.sqlite",
+        "sqlite_vec_so": "/secret/ext/vec0.so",
+    }
+    monkeypatch.setattr(
+        server,
+        "_cfg",
+        dataclasses.replace(RagPipelineConfig(), **{**base, **overrides}),
+    )
+
+
+def _stub_db(monkeypatch: pytest.MonkeyPatch, state: str = "ok") -> AsyncMock:
+    stub = AsyncMock(return_value=state)
+    monkeypatch.setattr(_DB_PROBE_TARGET, stub)
+    return stub
+
+
+def _stub_llm(monkeypatch: pytest.MonkeyPatch, state: str = "reachable") -> AsyncMock:
+    stub = AsyncMock(return_value=state)
+    monkeypatch.setattr(_LLM_PROBE_TARGET, stub)
+    return stub
+
+
 class TestHealthEndpoint:
-    def test_config_load_failure_reports_degraded(
+    def test_all_dependencies_reachable_reports_ready(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Exercise the except-branch: ConfigLoader().load(...) itself raises."""
-
-        class _BoomLoader:
-            def load(self, _name: str) -> dict[str, Any]:
-                raise RuntimeError("boom")
-
-        monkeypatch.setattr("shared.config_loader.ConfigLoader", lambda: _BoomLoader())
-        stub = _stub_probe(monkeypatch, "reachable")
-        resp = client.get("/health")
-        assert resp.status_code == 503
-        body = resp.json()
-        assert body["dependencies"] == {"config": "check failed"}
-        stub.assert_not_called()
-
-    def test_reachable_embed_url_reports_ok(
-        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _stub_config(monkeypatch, {"embed_url": "http://embed.invalid:8081"})
-        stub = _stub_probe(monkeypatch, "reachable")
+        _use_config(monkeypatch)
+        embed = _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
         resp = client.get("/health")
         assert resp.status_code == 200
         body = resp.json()
         assert body["dependencies"] == {}
         assert body["ready"] is True
-        stub.assert_awaited_once_with("http://embed.invalid:8081")
+        embed.assert_awaited_once_with("http://embed.invalid:8081")
 
     def test_unreachable_embed_url_reports_degraded_but_live(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        _stub_config(monkeypatch, {"embed_url": "http://embed.invalid:8081"})
+        _use_config(monkeypatch)
         _stub_probe(monkeypatch, "unreachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
         resp = client.get("/health")
         assert resp.status_code == 503
         body = resp.json()
@@ -242,29 +262,110 @@ class TestHealthEndpoint:
         assert body["restart_recommended"] is False
         assert body["operator_action_required"] is True
 
-    @pytest.mark.parametrize("cfg", [{}, {"embed_url": 123}, {"embed_url": ""}])
-    def test_absent_or_non_string_embed_url_is_not_probed(
-        self,
-        client: TestClient,
-        monkeypatch: pytest.MonkeyPatch,
-        cfg: dict[str, Any],
+    def test_empty_embed_url_is_not_probed(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        _stub_config(monkeypatch, cfg)
+        _use_config(monkeypatch, embed_url="")
         stub = _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
         resp = client.get("/health")
         assert resp.status_code == 503
         assert resp.json()["dependencies"] == {"embed_url": "not configured"}
         stub.assert_not_called()
 
+    @pytest.mark.parametrize(
+        ("state", "key"),
+        [
+            ("unreadable", "rag_db"),
+            ("missing_table", "rag_db"),
+            ("load_failed", "sqlite_vec"),
+        ],
+    )
+    def test_database_and_extension_failures_degrade_readiness(
+        self,
+        client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+        state: str,
+        key: str,
+    ) -> None:
+        _use_config(monkeypatch)
+        _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch, state)
+        _stub_llm(monkeypatch)
+        resp = client.get("/health")
+        assert resp.status_code == 503
+        assert resp.json()["dependencies"] == {key: state}
+
+    def test_llm_is_probed_only_when_a_stage_needs_it(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use_config(monkeypatch, use_mqe=False, use_rerank=False, use_refiner=False)
+        _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        llm = _stub_llm(monkeypatch, "unreachable")
+        assert client.get("/health").status_code == 200
+        llm.assert_not_called()
+
+    def test_unreachable_llm_degrades_when_rerank_is_enabled(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use_config(monkeypatch, use_rerank=True)
+        _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch, "unreachable")
+        resp = client.get("/health")
+        assert resp.status_code == 503
+        assert resp.json()["dependencies"] == {"llm_url": "unreachable"}
+
     def test_probe_fault_is_unreachable_not_config_failure(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        _stub_config(monkeypatch, {"embed_url": "http://embed.invalid:8081"})
+        _use_config(monkeypatch)
         stub = _stub_probe(monkeypatch, "reachable")
         stub.side_effect = RuntimeError("boom")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
         resp = client.get("/health")
         assert resp.status_code == 503
         assert resp.json()["dependencies"] == {"embed_url": "unreachable"}
+
+    def test_editing_the_toml_after_startup_does_not_change_the_probed_endpoint(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use_config(monkeypatch)
+        stub = _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
+
+        class _Loader:
+            def load(self, _name: str) -> dict[str, Any]:
+                return {"embed_url": "http://changed.invalid:1"}
+
+        monkeypatch.setattr("shared.config_loader.ConfigLoader", lambda: _Loader())
+        client.get("/health")
+        stub.assert_awaited_once_with("http://embed.invalid:8081")
+
+    def test_dependency_values_and_body_carry_no_path_or_host(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use_config(monkeypatch)
+        _stub_probe(monkeypatch, "unreachable")
+        _stub_db(monkeypatch, "load_failed")
+        _stub_llm(monkeypatch, "unreachable")
+        text = client.get("/health").text
+        for secret in ("/secret/dir", "/secret/ext", "embed.invalid", "llm.invalid"):
+            assert secret not in text
+
+    def test_fingerprint_comes_from_the_active_posture(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use_config(monkeypatch)
+        _stub_probe(monkeypatch, "reachable")
+        _stub_db(monkeypatch)
+        _stub_llm(monkeypatch)
+        body = client.get("/health").json()
+        assert body["security"]["fingerprint"] == (server._security_posture.fingerprint)
 
 
 class TestEmbedProbe:

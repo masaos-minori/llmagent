@@ -68,6 +68,8 @@ Legacy-body rule: a body with no `capabilities` block is a legacy report, and re
 
 **`liveness`**: Defaults to `true` (base class); subclasses can override it to indicate critical internal states where the process cannot accept requests.
 
+**RAG pipeline server readiness**: the posture gate runs at the start of the server lifespan on every launch path (direct, ASGI import, test client, launcher), so a failed posture refuses to start and no route answers before the gate passes. Liveness stays unconditional and never depends on an external service; readiness is derived from the dependency results plus the posture `validated` flag. From its immutable process configuration the server probes its database (readable, required tables present), the sqlite-vec extension (an actual load), the embedding endpoint, and the LLM endpoint only when MQE, rerank or the refiner is enabled. Each probe is time-bounded and cached, every dependency value is a fixed state string, and no database path, extension path, host or token appears in a probe result, a log line or the response; the `security` block carries the non-secret configuration fingerprint.
+
 **`restart_recommended`**: Setting this to `true` indicates that restarting the process may resolve the issue; `false` means a restart will not help. No live consumer acts on this field today; it is surfaced read-only via `/mcp status`.
 
 No health implementation returns `restart_recommended=True` (base class and all 10 servers, `scripts/mcp_servers/health_response.py::make_health_response()` included), so no automatic restart occurs regardless of this field.
