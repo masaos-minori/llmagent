@@ -64,16 +64,16 @@ table — no other file may be treated as a modification target.
 | `scripts/rag/diagnostics.py` | Canonical status filter for the fallback counters (degraded, excluding `disabled`); per-leg counters in the snapshot | `to_dict` filters `status == "fallback"` (`scripts/rag/diagnostics.py:35`) and the refiner filter matches the literal name (`:41`) | REQ-002, REQ-003, REQ-004, AC-2, AC-3 | `to_dict` read this cycle | `tests/rag/test_diagnostics.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | Empty-result text only when the outcome is `empty`; convert domain exceptions to `RagPipelineServiceError` at the service boundary | The formatter returns the presentation text for any empty `augmented_text` (`:222`) and no service-boundary conversion exists (`RagPipelineServiceError` appears only in `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py:30` and the server handler) | REQ-001, REQ-005, REQ-006, AC-1 | Formatter and dispatch table read this cycle | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | MCP tool failures return `is_error=true` from the structured outcome instead of raising to the transport | `dispatch_tool` raises non-`ValueError` handler exceptions (docstring at `scripts/mcp_servers/dispatch.py:431-436`), bypassing the documented tool-level `is_error` contract (`docs/22_mcp/mcp_02_01_endpoints-and-transport.md:75`) | REQ-005, AC-1 | `call_tool` and exception handler read this cycle | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
-| `tests/rag/test_pipeline_outcomes.py` | Create: per-outcome stage-level and service-level tests, combined degradation, disabled stages, all-legs-failed failure | New outcome vocabulary has no stage-level test today | REQ-001, REQ-002, AC-1, AC-2 | New file | `tests/rag/test_pipeline_outcomes.py` | Verified |
-| `tests/rag/test_diagnostics.py` | Update the pinned snapshot key set and counters for the canonical statuses and per-leg fields | Lines 21-48 construct `SearchDiagnostics` and lines 175-176 pin the key set including `fallback_reasons` | REQ-002, REQ-003, AC-2, AC-3 | `tests/rag/test_diagnostics.py:21-48`, `:175-176` | `tests/rag/test_diagnostics.py` | Verified |
-| `tests/rag/test_stage_lifecycle.py` | Update status pins; add immutable-collection and skipped-stage assertions | Seven `"fallback"` pins in the file | REQ-001, REQ-002, AC-1, AC-2 | Grep this cycle | `tests/rag/test_stage_lifecycle.py` | Verified |
-| `tests/rag/test_stage_observability.py` | Update status-vocabulary assertions | Three `"fallback"` pins | REQ-002, AC-2 | Grep this cycle | `tests/rag/test_stage_observability.py` | Verified |
-| `tests/rag/test_pipeline_refiner_fallback_counters.py` | Update the pinned `"Refiner"` stage-name literals for the enum name and the degraded status | Four pins use the literal stage name and `fallback` status | REQ-004, AC-2, AC-3 | `tests/rag/test_pipeline_refiner_fallback_counters.py:64`, `:93`, `:122`, `:151` | `tests/rag/test_pipeline_refiner_fallback_counters.py` | Verified |
-| `tests/rag/test_rag_quality_regression.py` | Update status and stage-name pins | Three `"fallback"` pins and `stage_name="Refiner"` at `:263`, `:304`, `:345` | REQ-002, REQ-004, AC-2 | Grep this cycle | `tests/rag/test_rag_quality_regression.py` | Verified |
-| `tests/rag/test_rag_pipeline_stage.py` | Update per-stage status assertions for `disabled`/`degraded` and the per-leg outcome | Four `"fallback"` pins, including disabled-config cases | REQ-001, REQ-002, AC-1, AC-2 | Grep this cycle | `tests/rag/test_rag_pipeline_stage.py` | Verified |
-| `tests/rag/test_rag_pipeline.py` | Update the pinned `fallback_reasons` assertions; add per-outcome pipeline tests | `:397` and `:419` pin `fallback_reasons`, one for a disabled stage that must now read `disabled` | REQ-002, AC-2 | `tests/rag/test_rag_pipeline.py:397`, `:419` | `tests/rag/test_rag_pipeline.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Tests that the formatter returns the documented empty text only for `empty` and raises `RagPipelineServiceError` for failure outcomes | File already covers service dispatch outcomes; no per-outcome test exists | REQ-001, REQ-005, REQ-006, AC-1 | File identified by this cycle's scan | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Verified |
-| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | MCP endpoint tests: `is_error=true` for failure outcomes; zero-hit search still 200 non-error text | File already covers `is_error` paths; no outcome-derived test exists | REQ-005, AC-1 | File identified by this cycle's scan | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | Verified |
+| `tests/rag/test_pipeline_outcomes.py` | Create: per-outcome stage-level and service-level tests, combined degradation, disabled stages, all-legs-failed failure | New outcome vocabulary has no stage-level test today | REQ-001, REQ-002, AC-1, AC-2 | New file | N/A: documentation or test row | Verified |
+| `tests/rag/test_diagnostics.py` | Update the pinned snapshot key set and counters for the canonical statuses and per-leg fields | Lines 21-48 construct `SearchDiagnostics` and lines 175-176 pin the key set including `fallback_reasons` | REQ-002, REQ-003, AC-2, AC-3 | `tests/rag/test_diagnostics.py:21-48`, `:175-176` | N/A: documentation or test row | Verified |
+| `tests/rag/test_stage_lifecycle.py` | Update status pins; add immutable-collection and skipped-stage assertions | Seven `"fallback"` pins in the file | REQ-001, REQ-002, AC-1, AC-2 | Grep this cycle | N/A: documentation or test row | Verified |
+| `tests/rag/test_stage_observability.py` | Update status-vocabulary assertions | Three `"fallback"` pins | REQ-002, AC-2 | Grep this cycle | N/A: documentation or test row | Verified |
+| `tests/rag/test_pipeline_refiner_fallback_counters.py` | Update the pinned `"Refiner"` stage-name literals for the enum name and the degraded status | Four pins use the literal stage name and `fallback` status | REQ-004, AC-2, AC-3 | `tests/rag/test_pipeline_refiner_fallback_counters.py:64`, `:93`, `:122`, `:151` | N/A: documentation or test row | Verified |
+| `tests/rag/test_rag_quality_regression.py` | Update status and stage-name pins | Three `"fallback"` pins and `stage_name="Refiner"` at `:263`, `:304`, `:345` | REQ-002, REQ-004, AC-2 | Grep this cycle | N/A: documentation or test row | Verified |
+| `tests/rag/test_rag_pipeline_stage.py` | Update per-stage status assertions for `disabled`/`degraded` and the per-leg outcome | Four `"fallback"` pins, including disabled-config cases | REQ-001, REQ-002, AC-1, AC-2 | Grep this cycle | N/A: documentation or test row | Verified |
+| `tests/rag/test_rag_pipeline.py` | Update the pinned `fallback_reasons` assertions; add per-outcome pipeline tests | `:397` and `:419` pin `fallback_reasons`, one for a disabled stage that must now read `disabled` | REQ-002, AC-2 | `tests/rag/test_rag_pipeline.py:397`, `:419` | N/A: documentation or test row | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Tests that the formatter returns the documented empty text only for `empty` and raises `RagPipelineServiceError` for failure outcomes | File already covers service dispatch outcomes; no per-outcome test exists | REQ-001, REQ-005, REQ-006, AC-1 | File identified by this cycle's scan | N/A: documentation or test row | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py` | MCP endpoint tests: `is_error=true` for failure outcomes; zero-hit search still 200 non-error text | File already covers `is_error` paths; no outcome-derived test exists | REQ-005, AC-1 | File identified by this cycle's scan | N/A: documentation or test row | Verified |
 | `docs/21_rag/rag_03_01_query_pipeline-overview.md` | Document the outcome vocabulary and the per-run outcome derivation | `:55` documents `StageResult(stage_name="Refiner")` with `status="fallback"`; the task row "RAG pipeline modification" maps this doc | REQ-009, AC-4 | `docs/21_rag/rag_03_01_query_pipeline-overview.md:54-60` read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md` | Document the canonical stage statuses and the updated snapshot keys | `:45` and `:51` pin the `fallback` status vocabulary and `fallback_reasons` key | REQ-009, AC-4 | Lines read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md` | Document the Refiner stage under the enum name and the degraded counters | `:75`, `:101-102` pin the `fallback` status and `refiner_fallback_count` semantics | REQ-009, AC-4 | Lines read this cycle | N/A: documentation row | Verified |
@@ -277,11 +277,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Vocabularies and data shapes | Pending | — | — | rows 1-3 |
-| 2 | Phase 2: Stage recording and outcome derivation | Pending | — | — | rows 4-12 |
-| 3 | Phase 3: Service and MCP boundary | Pending | — | — | rows 13-14 |
-| 4 | Phase 4: Tests | Pending | — | — | rows 15-24 |
-| 5 | Phase 5: Documentation, deployment verification, and gates | Pending | — | — | rows 25-31 |
+| 1 | Phase 1: Vocabularies and data shapes | In Progress | — | — | rows 1-3 |
+| 2 | Phase 2: Stage recording and outcome derivation | In Progress | — | — | rows 4-12 |
+| 3 | Phase 3: Service and MCP boundary | In Progress | — | — | rows 13-14 |
+| 4 | Phase 4: Tests | In Progress | — | — | rows 15-24 |
+| 5 | Phase 5: Documentation, deployment verification, and gates | In Progress | — | — | rows 25-31 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -291,7 +291,33 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-153418_01_scripts_rag_enums.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-153418_02_scripts_rag_stage.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-153418_03_scripts_rag_models_result.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-153418_04_scripts_rag_stage_lifecycle.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_05_scripts_rag_stages_search.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_06_scripts_rag_stages_mqe.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_07_scripts_rag_stages_rerank.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_08_scripts_rag_stages_fusion.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_09_scripts_rag_stages_augment.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_10_scripts_rag_augment.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_11_scripts_rag_pipeline.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_12_scripts_rag_diagnostics.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-153418_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-153418_14_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-153418_15_tests_rag_test_pipeline_outcomes.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_16_tests_rag_test_diagnostics.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_17_tests_rag_test_stage_lifecycle.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_18_tests_rag_test_stage_observability.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_20_tests_rag_test_rag_quality_regression.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_21_tests_rag_test_rag_pipeline_stage.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_22_tests_rag_test_rag_pipeline.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-153418_25_docs_21_rag_rag_03_01_query_pipeline-overview.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_26_docs_21_rag_rag_03_03_query_pipeline-context-and-diagnostics.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_27_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_28_docs_21_rag_rag_05_04-error-handling-reference.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_29_docs_21_rag_rag_04_dto-models-types.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-153418_30_docs_00_index.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -300,7 +326,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261206-201136
-- **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 1ed1c4723595dd556f60a995be265aceac17f3b9
 - **Related target files**: `scripts/rag/enums.py`, `scripts/rag/stage.py`, `scripts/rag/models_result.py`, `scripts/rag/stage_lifecycle.py`, `scripts/rag/stages/search.py`, `scripts/rag/stages/mqe.py`, `scripts/rag/stages/rerank.py`, `scripts/rag/stages/fusion.py`, `scripts/rag/stages/augment.py`, `scripts/rag/augment.py`, `scripts/rag/pipeline.py`, `scripts/rag/diagnostics.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `tests/rag/test_pipeline_outcomes.py`, `tests/rag/test_diagnostics.py`, `tests/rag/test_stage_lifecycle.py`, `tests/rag/test_stage_observability.py`, `tests/rag/test_pipeline_refiner_fallback_counters.py`, `tests/rag/test_rag_quality_regression.py`, `tests/rag/test_rag_pipeline_stage.py`, `tests/rag/test_rag_pipeline.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_server_endpoints.py`, `docs/21_rag/rag_03_01_query_pipeline-overview.md`, `docs/21_rag/rag_03_03_query_pipeline-context-and-diagnostics.md`, `docs/21_rag/rag_03_05_query_pipeline-augment-stages.md`, `docs/21_rag/rag_05_04-error-handling-reference.md`, `docs/21_rag/rag_04_dto-models-types.md`, `docs/00_index.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -357,3 +383,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Documentation Impact (type descriptions for the new fields and statuses) | `docs/21_rag/rag_04_dto-models-types.md` | 5 | AC-4 | N/A | Explicit in issue |
 | REQ-009 | Documentation Impact (outcome and stage status vocabulary) | `docs/21_rag/rag_04_dto-models-types.md` | 5 | AC-4 | N/A | Explicit in issue |
 | REQ-009 | Documentation Impact; repository evidence: `grep` for `rag_03_03`/`rag_03_05` task rows in `docs/00_index.md` returned zero matches; mapping row added | `docs/00_index.md` | 5 | AC-4 | N/A | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-153418 -->

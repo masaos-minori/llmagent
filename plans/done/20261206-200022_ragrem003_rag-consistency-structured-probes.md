@@ -48,9 +48,9 @@ table — no other file may be treated as a modification target.
 | `scripts/db/rag_consistency_queries.py` | Typed probe results replacing the `{}` fallback; all-row embedding-length check; schema-drift outcome separated from probe-failure outcome | `_safe_url_count_query` returns `{}` on any exception (`:53-59`); `_check_embedding_dimension` reads `LIMIT 1` (`:242-253`); `assert_matches` raises `RuntimeError` on drift (`:274`) | REQ-001, REQ-002, REQ-003, AC-1, AC-2 | `scripts/db/rag_consistency_queries.py` sections read this cycle; `scripts/shared/schema_fingerprint.py:388-399` `assert_matches` | `tests/db/test_rag_consistency.py` | Verified |
 | `scripts/db/rag_consistency.py` | Record each probe outcome (success/mismatch/unverified), derive the overall state, keep `is_consistent()` false on any unverified required probe, add structured findings for drift and untyped-probe failures | The three `*_unverified` builders exist but URL-count probes have no outcome; the guard `except sqlite3.Error` cannot catch the drift `RuntimeError`, so no report is produced | REQ-001, REQ-002, REQ-004, AC-1, AC-2, AC-3 | `scripts/db/rag_consistency.py:23-140` and `_CHECKS` entries at `:484-491` read this cycle | `tests/db/test_rag_consistency.py` | Verified |
 | `scripts/agent/startup_validation.py` | One explicitly named policy point for the unverified-report severity decision (warning, continue, per approved ADR-004 item 7); startup output distinguishes unverified from consistent; keep category, safe diagnostic text, and stop event | Current `TimeoutError`/`Exception` handlers at `:277-297` add warnings; the decision is embedded in handler code rather than one named point | REQ-005, REQ-006, REQ-007, AC-4, AC-5 | `scripts/agent/startup_validation.py:69-89` severity routing and `:270-297` handlers read this cycle | `tests/agent/test_startup_validation.py` | Verified |
-| `tests/db/test_rag_consistency.py` | Per-probe-outcome tests, malformed-vector-after-valid-first-row test, schema-drift test, overall-state tests; update the pinned `{}`-fallback tests | `test_missing_documents_table_returns_empty_mismatches` (`:148`) pins the empty-result-as-clean behavior that REQ-001 replaces | REQ-001, REQ-002, REQ-003, REQ-004, AC-1, AC-2, AC-3 | `tests/db/test_rag_consistency.py` defs at `:134`, `:148`, `:179`, `:1052`, `:1090` read this cycle | `tests/db/test_rag_consistency.py` | Verified |
-| `tests/agent/test_startup_validation.py` | Startup tests for each report state under the approved policy (timeout, probe failure, unverified → warning and continue; confirmed fatal findings remain fatal) | No test asserts the unverified-versus-consistent startup distinction as a policy-point behavior today | REQ-005, REQ-006, REQ-007, AC-4, AC-5 | `tests/agent/test_startup_validation.py` exists; `tests/agent/test_startup_severity_classification.py` pins the current classification and must stay green | `tests/agent/test_startup_validation.py` | Verified |
-| `tests/db/test_recovery_drill.py` | Update the pinned verification-block assertions and add the overall-state behavior for the recovery artifact | Line 474 pins `fk_unverified=True` behavior of the verification block that reads the report | REQ-004, REQ-008, AC-3 | `tests/db/test_recovery_drill.py:474`; `scripts/db/recovery_drill.py:116-121` verification block | `tests/db/test_recovery_drill.py` | Verified |
+| `tests/db/test_rag_consistency.py` | Per-probe-outcome tests, malformed-vector-after-valid-first-row test, schema-drift test, overall-state tests; update the pinned `{}`-fallback tests | `test_missing_documents_table_returns_empty_mismatches` (`:148`) pins the empty-result-as-clean behavior that REQ-001 replaces | REQ-001, REQ-002, REQ-003, REQ-004, AC-1, AC-2, AC-3 | `tests/db/test_rag_consistency.py` defs at `:134`, `:148`, `:179`, `:1052`, `:1090` read this cycle | N/A: documentation or test row | Verified |
+| `tests/agent/test_startup_validation.py` | Startup tests for each report state under the approved policy (timeout, probe failure, unverified → warning and continue; confirmed fatal findings remain fatal) | No test asserts the unverified-versus-consistent startup distinction as a policy-point behavior today | REQ-005, REQ-006, REQ-007, AC-4, AC-5 | `tests/agent/test_startup_validation.py` exists; `tests/agent/test_startup_severity_classification.py` pins the current classification and must stay green | N/A: documentation or test row | Verified |
+| `tests/db/test_recovery_drill.py` | Update the pinned verification-block assertions and add the overall-state behavior for the recovery artifact | Line 474 pins `fk_unverified=True` behavior of the verification block that reads the report | REQ-004, REQ-008, AC-3 | `tests/db/test_recovery_drill.py:474`; `scripts/db/recovery_drill.py:116-121` verification block | N/A: documentation or test row | Verified |
 | `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` | Document the typed probe outcomes, the all-row dimension check, and the overall state | Documentation Impact from the issue; the doc currently describes probe failure as diagnostics | REQ-008, AC-6 | `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` contains the consistency descriptions (grep this cycle) | N/A: documentation row | Verified |
 | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | Document the startup unverified-versus-consistent distinction and the named policy point | Documentation Impact from the issue; the doc currently describes the timeout/failure warning path | REQ-005, REQ-006, REQ-008, AC-6 | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` named via `docs/00_index.md` task row "Agent startup / verification / troubleshooting" (`:148`) | N/A: documentation row | Verified |
 | `docs/00_index.md` | Add a "Document References by Task" row for the RAG consistency-check task scope | `grep -i consistency docs/00_index.md` returned zero matches while `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` exists | REQ-008, AC-6 | `docs/00_index.md` grep this cycle | N/A: documentation row | Verified |
@@ -210,11 +210,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Report data model | Pending | — | — | `scripts/db/models.py` |
-| 2 | Phase 2: Typed probe results | Pending | — | — | `scripts/db/rag_consistency_queries.py` |
-| 3 | Phase 3: Outcome recording, overall state, and the startup policy point | Pending | — | — | rows 3-4 |
-| 4 | Phase 4: Tests | Pending | — | — | rows 5-7 |
-| 5 | Phase 5: Documentation, deployment verification, and gates | Pending | — | — | rows 8-10 |
+| 1 | Phase 1: Report data model | In Progress | — | — | `scripts/db/models.py` |
+| 2 | Phase 2: Typed probe results | In Progress | — | — | `scripts/db/rag_consistency_queries.py` |
+| 3 | Phase 3: Outcome recording, overall state, and the startup policy point | In Progress | — | — | rows 3-4 |
+| 4 | Phase 4: Tests | In Progress | — | — | rows 5-7 |
+| 5 | Phase 5: Documentation, deployment verification, and gates | In Progress | — | — | rows 8-10 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -224,7 +224,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-152819_01_scripts_db_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-152819_02_scripts_db_rag_consistency_queries.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-152819_03_scripts_db_rag_consistency.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-152819_04_scripts_agent_startup_validation.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-152819_05_tests_db_test_rag_consistency.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-152819_07_tests_db_test_recovery_drill.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-152819_08_docs_21_rag_rag_05_07-rag-index-consistency-checks.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-152819_09_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261208-152819_10_docs_00_index.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -233,7 +241,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261206-200022
-- **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 1ed1c4723595dd556f60a995be265aceac17f3b9
 - **Related target files**: `scripts/db/models.py`, `scripts/db/rag_consistency_queries.py`, `scripts/db/rag_consistency.py`, `scripts/agent/startup_validation.py`, `tests/db/test_rag_consistency.py`, `tests/agent/test_startup_validation.py`, `tests/db/test_recovery_drill.py`, `docs/21_rag/rag_05_07-rag-index-consistency-checks.md`, `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`, `docs/00_index.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
@@ -265,3 +273,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-006 | Documentation Impact (named policy point) | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 5 | AC-6 | N/A: documentation row | Explicit in issue |
 | REQ-008 | Documentation Impact | `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` | 5 | AC-6 | N/A: documentation row | Explicit in issue |
 | REQ-008 | Repository evidence: `grep -i consistency docs/00_index.md` returned zero matches while `docs/21_rag/rag_05_07-rag-index-consistency-checks.md` exists; mapping row added | `docs/00_index.md` | 5 | AC-6 | N/A: documentation row | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-152819 -->
