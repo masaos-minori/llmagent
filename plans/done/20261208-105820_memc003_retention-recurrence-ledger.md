@@ -39,7 +39,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Rescope `SHARED-005`; add the recurrence-step and execution-cadence Needs Confirmation items after `NC-012` | Wrong reference and mixed questions in the ledger | REQ-001, REQ-002, REQ-003, REQ-004 / AC-001, AC-002, AC-003, AC-004 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` lines 174-192 (`SHARED-005` cites `NC-005`), 296-312 (`NC-005` is the audit stream question), 430-453 (`NC-012` is the last id, entry shape of 15 fields from line 220); `config/agent.toml` lines 142-143; `scripts/agent/services/db_maintenance_service.py` line 172; `scripts/agent/commands/db_session_ops.py` line 101 (checked in Step 3) | N/A: documentation or test row | Verified |
+| `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Rescope `SHARED-005`; add the recurrence-step and execution-cadence Needs Confirmation items after `NC-012` | Wrong reference and mixed questions in the ledger | REQ-001, REQ-002, REQ-003, REQ-004 / AC-001, AC-002, AC-003, AC-004 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` lines 174-192 (`SHARED-005` cites `NC-005`), 296-312 (`NC-005` is the audit stream question), 430-453 (`NC-012` is the last id, entry shape of 15 fields from line 220); `config/agent.toml` lines 148-149; `scripts/agent/services/db_maintenance_service.py` line 172; `scripts/agent/commands/db_session_ops.py` line 101 (checked in Step 3) | N/A: documentation or test row | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified. Same
@@ -48,7 +48,7 @@ glob patterns, components, file groups, or vague phrases.
 
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `config/agent.toml` | Approved retention periods and `memory_episodic_retention_recurrence_step = 0` with the unapproved-candidate comment (line 142 cites the non-existent `UNK-001`) | REQ-002 |
+| `config/agent.toml` | Approved retention periods and `memory_episodic_retention_recurrence_step = 0` with the unapproved-candidate comment (line 148 cites the non-existent `UNK-001`) | REQ-002 |
 | `scripts/db/episodic_retention.py` | `recurrence_step` policy field applied in the retention SQL (lines 59, 95) | REQ-002 |
 | `scripts/agent/services/db_maintenance_service.py` | `run_retention` is the real maintenance invocation (line 172) | REQ-003 |
 | `scripts/agent/commands/db_session_ops.py` | Operator command that calls `run_retention` (line 101) | REQ-003 |
@@ -80,8 +80,9 @@ Yes, the ledger itself (`docs/00_index.md` Document References by Task lists it 
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether the documentation checkers accept a Needs Confirmation item whose source line has no literal marker | Checker behavior for an NC entry without a matching marker not read | Run the validation gates after the edit; if refused, add the marker text to the cited line in the owner Plan (memc005) | False |
-| UNK-02 | Who corrects the stale `NC-005` citations in `agent_11_01` line 121 and `agent_08_01` line 213 and the `UNK-001` comment at `config/agent.toml` line 142 | These files are outside this Issue's single edit target | `agent_11_01` and `agent_08_01` go to the design-reconcile Plan (memc005); the config comment is a fallout amendment when `config/agent.toml` is next edited | False |
+| UNK-02 | Who corrects the stale `NC-005` citations in `agent_11_01` line 121 and `agent_08_01` line 214 and the `UNK-001` comment at `config/agent.toml` line 142 | These files are outside this Issue's single edit target | `agent_11_01` and `agent_08_01` go to the design-reconcile Plan (memc005); the config comment is a fallout amendment when `config/agent.toml` is next edited | False |
 | UNK-03 | The recurrence-step value, its approver, and whether a scheduled cadence is required | No owner decision recorded in the repository | Maintainer decision recorded through the two new items; not resolvable by this Plan | False |
+| UNK-04 | Whether `SHARED-003` and `SHARED-004` in the ledger are now stale | The vector-schema-mode change (session_vector_enabled) landed after this Plan was written, so `SHARED-003`'s statement that the `session` vec0 default is unconditional no longer holds; closing a Known Issue is the owner's verification step and is outside this Plan's single edit scope | The repository owner verifies INV-20 to INV-22 and removes or rewrites `SHARED-003` / `SHARED-004`; this Plan edits only `SHARED-005` and the two new items | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -126,7 +127,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the ledger | Pending | — | — | |
+| 1 | Edit the ledger | In Progress | — | — |  |
 | 2 | Validate | Pending | — | — | |
 
 ### Blocker Log
@@ -137,7 +138,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-130814_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -146,7 +147,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261208-105820
-- **Evidence revision**: affcbd475c833f25995fa50fdbf67d56e5cd2584
+- **Evidence revision**: c1c915979e8c189a665328314b09bf60b15b8489
 - **Related target files**: `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability
@@ -155,6 +156,8 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
 | REQ-001 | Issue Required Changes (correct SHARED-005); ledger lines 174-192, 296-312 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Confirmed by repository evidence |
-| REQ-002 | Issue Required Changes (distinct approval item); config/agent.toml:142-143 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Confirmed by repository evidence |
+| REQ-002 | Issue Required Changes (distinct approval item); config/agent.toml:148-149 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Confirmed by repository evidence |
 | REQ-003 | Issue Required Changes (trace invocation); db_maintenance_service.py:172 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Confirmed by repository evidence |
 | REQ-004 | Issue Acceptance Criteria; Testing Expectations | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 1, 2 | AC-001, AC-002, AC-003, AC-004 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-130814 -->
