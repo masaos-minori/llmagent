@@ -3,9 +3,10 @@ tests/audit_store/test_maintenance_store.py
 Unit tests for audit_store/maintenance_store.py (implementation procedure 8).
 
 Covers: each granted action passes on its granted table and is refused on a table the grant
-map does not name; DDL codes are refused; the runtime authorizer still denies DELETE and
-UPDATE on audit_events; the durability pragmas match the runtime connection; no statement
-text is built in the module (REQ-001, AC-1, AC-8).
+map does not name; read is granted on `store_meta` while the other actions on it are refused;
+DDL codes are refused; the runtime authorizer still denies DELETE and UPDATE on audit_events;
+the durability pragmas match the runtime connection; no statement text is built in the module
+(REQ-001, REQ-006, AC-1, AC-8).
 """
 
 from __future__ import annotations
@@ -36,8 +37,22 @@ class TestGrantMap:
             "audit_legal_holds",
         }
         assert set(mod._MUTABLE_TABLES) <= set(mod.AUDIT_TABLES)
-        # store_meta is not granted: its stamp is read before the authorizer is installed.
+        # `store_meta` stays outside the audit-table boundary; the read grant on it is a
+        # separate set (REQ-006, owner decision of 2026-12-08).
         assert "store_meta" not in mod.AUDIT_TABLES
+        assert mod.IDENTITY_READ_TABLES == mod.AUDIT_TABLES | {"store_meta"}
+
+    def test_read_is_granted_on_store_meta_and_the_other_actions_are_refused(
+        self,
+    ) -> None:
+        # REQ-006: a backup generation's identity row is read through the granted
+        # connection; the identity row still cannot be written through it.
+        assert "store_meta" in mod.MAINTENANCE_GRANTS[mod.AUTH_READ]
+        for code in (mod.AUTH_INSERT, mod.AUTH_UPDATE, mod.AUTH_DELETE):
+            assert "store_meta" not in mod.MAINTENANCE_GRANTS[code]
+        assert set(mod.MAINTENANCE_GRANTS[mod.AUTH_READ]) == set(
+            mod.IDENTITY_READ_TABLES
+        )
 
     def test_delete_is_granted_on_audit_events(self) -> None:
         assert "audit_events" in mod.MAINTENANCE_GRANTS[mod.AUTH_DELETE]
@@ -117,6 +132,26 @@ class TestAuthorizer:
         try:
             with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
                 store.connection.execute("DELETE FROM store_meta WHERE id = 1")
+        finally:
+            store.close()
+
+    def test_read_on_store_meta_passes_and_a_write_is_refused(self, tmp_path) -> None:
+        # REQ-006: the identity row of a backup generation is read through this connection,
+        # while the identity row itself stays unwritable through it.
+        store = _maintenance(tmp_path)
+        try:
+            store.connection.execute("SELECT COUNT(*) FROM store_meta")
+            insert_identity = (
+                "INSERT INTO store_meta (id, store_uuid, generation, "
+                "schema_fingerprint, created_epoch) VALUES (1, 'x', 1, 'f', 0.0)"
+            )
+            for statement in (
+                insert_identity,
+                "UPDATE store_meta SET store_uuid = 'x' WHERE id = 1",
+                "DELETE FROM store_meta WHERE id = 1",
+            ):
+                with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+                    store.connection.execute(statement)
         finally:
             store.close()
 

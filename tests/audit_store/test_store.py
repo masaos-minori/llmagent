@@ -5,7 +5,8 @@ Unit tests for audit_store/store.py (implementation procedure 5).
 Covers: durability pragmas applied; authorizer denies UPDATE on audit_events,
 DELETE, and DDL; duplicate event_id and stream-sequence conflict rejected;
 insert and stream-head update atomic; committed events visible after reopen;
-hash chain recomputable from stored rows (AC-4, AC-5, AC-6).
+hash chain recomputable from stored rows, including a stored `previous_hash`
+resolved from the stream head (AC-4, AC-5, AC-6).
 """
 
 from __future__ import annotations
@@ -129,6 +130,20 @@ class TestAppend:
             # canonical serialization.
             recomputed = mod.recompute_from_stored_row(row, first_hash)
             assert row["record_hash"] == recomputed
+        finally:
+            store.close()
+
+    def test_previous_hash_is_the_resolved_pointer(self, tmp_path) -> None:
+        """An append that carries no pointer stores the pointer the store resolved from the head."""
+        store = mod.AuditStore(str(tmp_path / "audit.sqlite"))
+        try:
+            first_hash = store.append(_event(event_id="e1"))
+            second_hash = store.append(_event(event_id="e2"))
+            row = _stored_row(store._conn, "e2")
+            # The stored column is the hash input, so the walk can prove the row from the pointer.
+            assert row["previous_hash"] == first_hash
+            assert row["record_hash"] == second_hash
+            assert mod.recompute_from_stored_row(row, first_hash) == second_hash
         finally:
             store.close()
 

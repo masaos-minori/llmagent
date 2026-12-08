@@ -45,6 +45,7 @@ DEPLOY_LOGS="/opt/llm/logs"
 DEPLOY_RAG_SRC="/opt/llm/rag-src"
 DEPLOY_TESTS="/opt/llm/tests"
 DEPLOY_DOCS="/opt/llm/docs"
+DEPLOY_BACKUP="/opt/llm/backups/audit"
 
 echo "=== deploy.sh: デプロイ開始 ==="
 echo "リポジトリ: ${REPO_ROOT}"
@@ -62,6 +63,8 @@ mkdir -p "${DEPLOY_TESTS}"
 mkdir -p "${DEPLOY_DOCS}"
 mkdir -p /opt/llm/storage
 mkdir -p /opt/llm/deadletter
+mkdir -p "${DEPLOY_BACKUP}"
+chmod 700 "${DEPLOY_BACKUP}"
 
 # ── uv プロジェクト設定 ───────────────────────────────────────────────────────
 echo "--- pyproject.toml / uv.lock → /opt/llm/ ---"

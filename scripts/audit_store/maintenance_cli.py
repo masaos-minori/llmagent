@@ -1,38 +1,78 @@
 """scripts/audit_store/maintenance_cli.py — Operator commands for the maintenance socket.
 
 Run as `python -m audit_store.maintenance_cli <command> [options]`, where the command is one
-of the four maintenance kinds: `purge`, `verify`, `hold`, `release`. Each command sends exactly
-its kind with typed named arguments, so no argument is a statement string (REQ-008, AC-8). The
-argument names, the required arguments and the scope grammar come from
-`audit_store.maintenance_protocol`, the same rule the Writer applies, so this module has no
+of the maintenance kinds: `purge`, `verify`, `hold`, `release`, `query`, `export`, `backup`.
+Each command sends exactly its kind with typed named arguments, so no argument is a statement
+string (REQ-008, AC-8). The argument names, the required arguments and the scope grammar come
+from `audit_store.maintenance_protocol`, the same rule the Writer applies, so this module has no
 argument rules of its own and cannot drift from the kind set.
+
+`restore` is the exception (REQ-007, AC-5): it is not a maintenance kind, because a request on
+the socket requires the Writer to be running while restore runs only with the Writer stopped. It
+is the one command this module names, the one that refuses before connecting, and the one that
+opens the store directly, since no socket stands between the operator and the store.
 
 The Writer checks the peer against the maintenance allow-list before it reads any argument
 (AC-2), so a command from a peer outside the list answers `unauthorized`.
 
-Exit codes: 0 for an ok reply; 1 for a refusal, which is an error reply or a command the
-protocol would not accept; 2 when the socket cannot be reached or answers outside the protocol.
+Exit codes: 0 for an ok reply; 1 for a refusal, which is an error reply, a command the protocol
+would not accept, or a restore refusal; 2 when the socket cannot be reached or answers outside
+the protocol.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import socket
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from audit_store import ipc_protocol as proto
+from audit_store import maintenance_export, maintenance_restore
 from audit_store import maintenance_protocol as mp
+from audit_store.events import AuditEvent
 from audit_store.socket_writer import resolve_socket_path
+from audit_store.store import AuditStore
+from audit_store.writer_config import (
+    CONFIG_ENV_VAR,
+    DEFAULT_CONFIG_PATH,
+    WriterConfig,
+    WriterConfigError,
+    load_writer_config,
+)
 from audit_store.writer_server import MAINTENANCE_SOCKET_SUFFIX
 
 EXIT_OK = 0
 EXIT_REFUSED = 1
 EXIT_UNREACHABLE = 2
 
+# The command this module names, the offline one outside the protocol's kind set (REQ-007).
+RESTORE_COMMAND = "restore"
+
 # The typed fields one command may carry, in the order the reply and the print use them.
-_ARGUMENT_FIELDS = ("stream_id", "hold_id", "scope")
+# `backup_id` is not here: it belongs to the offline command, not to a request.
+_ARGUMENT_FIELDS = (
+    "stream_id",
+    "hold_id",
+    "scope",
+    "period_start",
+    "period_end",
+    "filter_column",
+    "filter_value",
+    "limit",
+    "format",
+)
+
+
+@dataclass(frozen=True)
+class RestoreCommand:
+    """The offline command's parsed arguments; it never becomes a request."""
+
+    backup_id: str
 
 
 class MaintenanceUnreachableError(RuntimeError):
@@ -44,36 +84,62 @@ def resolve_maintenance_socket_path() -> str:
     return f"{resolve_socket_path()}{MAINTENANCE_SOCKET_SUFFIX}"
 
 
-def parse_command(argv: Sequence[str] | None = None) -> mp.MaintenanceRequest:
+def resolve_config() -> WriterConfig:
+    """The Writer configuration, or the defaults when no configuration file is present."""
+    path = Path(os.environ.get(CONFIG_ENV_VAR) or DEFAULT_CONFIG_PATH)
+    if not path.is_file():
+        return WriterConfig()
+    return load_writer_config(path)
+
+
+def parse_command(
+    argv: Sequence[str] | None = None,
+) -> mp.MaintenanceRequest | RestoreCommand:
     """Read the command and its typed named options; refuse before connecting.
 
     The command is not matched against a list here: `parse_maintenance_request` is the one
     rule that knows the kind set, the argument names, the required arguments and the scope
-    grammar, so an unknown command or a missing argument is refused by that rule.
+    grammar, so an unknown command or a missing argument is refused by that rule. `restore` is
+    the one exception, because it is outside the kind set (REQ-007).
     """
     parser = argparse.ArgumentParser(
         prog="audit_store.maintenance_cli",
         exit_on_error=False,  # a usage refusal must reach main, not exit through argparse
     )
-    parser.add_argument("command", help="purge, verify, hold or release")
+    parser.add_argument(
+        "command",
+        help="purge, verify, hold, release, query, export, backup, or restore",
+    )
     parser.add_argument(
         "--stream-id", default="", help="restrict the run to one stream"
     )
     parser.add_argument("--hold-id", default="", help="the hold to create or release")
     parser.add_argument("--scope", default="", help="all, or stream:<stream_id>")
+    parser.add_argument("--period-start", default="", help="the period's first second")
+    parser.add_argument("--period-end", default="", help="the period's last second")
+    parser.add_argument(
+        "--filter-column", default="", help="one column from the query whitelist"
+    )
+    parser.add_argument("--filter-value", default="", help="the value to bound")
+    parser.add_argument("--limit", default="", help="the row cap for the run")
+    parser.add_argument(
+        "--format",
+        default="",
+        choices=sorted(maintenance_export.EXPORT_FORMATS),
+        help="the export format",
+    )
+    parser.add_argument("--backup-id", default="", help="the generation to restore")
     try:
         args = parser.parse_args(argv)
     except argparse.ArgumentError as exc:  # the usage error is the protocol's refusal
         raise mp.ProtocolError(str(exc)) from exc
     arguments = {
-        name: value
-        for name, value in (
-            ("stream_id", args.stream_id),
-            ("hold_id", args.hold_id),
-            ("scope", args.scope),
-        )
-        if value
+        name: value for name in _ARGUMENT_FIELDS if (value := getattr(args, name))
     }
+    if args.command == RESTORE_COMMAND:
+        if not args.backup_id:
+            raise mp.ProtocolError("missing required argument for restore: backup_id")
+        return RestoreCommand(backup_id=args.backup_id)
     return mp.parse_maintenance_request({"kind": args.command, "arguments": arguments})
 
 
@@ -82,30 +148,82 @@ def run_command(
     *,
     socket_path: str | None = None,
     timeout: float = proto.DEFAULT_REQUEST_TIMEOUT_SECONDS,
-    max_frame_bytes: int = proto.DEFAULT_MAX_FRAME_BYTES,
+    max_frame_bytes: int | None = None,
 ) -> dict[str, Any]:
     """One connection, one request, one reply, as the runtime client is."""
     path = socket_path or resolve_maintenance_socket_path()
+    # The reply is read with the configured maintenance limit, not the runtime default, so a
+    # reply built for the maintenance boundary is not truncated here (AC-3).
+    limit = (
+        max_frame_bytes
+        if max_frame_bytes is not None
+        else resolve_config().maintenance_frame_bytes
+    )
     payload = {
         "kind": request.kind,
         "arguments": {
             name: value
             for name in _ARGUMENT_FIELDS
-            if (value := getattr(request, name))
+            if (value := request.arguments.get(name))
         },
     }
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     sock.settimeout(timeout)
     try:
         sock.connect(path)
-        sock.sendall(proto.encode_frame(payload, max_frame_bytes))
-        return proto.recv_frame(sock, max_frame_bytes)
+        sock.sendall(proto.encode_frame(payload, limit))
+        return proto.recv_frame(sock, limit)
     except (OSError, mp.ProtocolError) as exc:
         raise MaintenanceUnreachableError(
             f"maintenance socket {path!r} cannot be reached"
         ) from exc
     finally:
         sock.close()
+
+
+def run_offline(command: RestoreCommand) -> maintenance_restore.RestoreResult:
+    """Run the offline command; it refuses while the maintenance socket answers (AC-5).
+
+    The liveness check runs before the store is opened, so the CLI never opens the audit store
+    for write while the Writer is live (ADR-018 INV-01). A missing store file is refused here as
+    well: the offline command never recreates an empty store (REQ-007).
+
+    The sidecar refusal is a pre-open step here. A refused sidecar is one the store already had
+    when the run started; once this command opens the append connection the sidecar exists by the
+    documented durability setting, so the check cannot run after the open.
+
+    The append connection is opened when the record is written, which is after activation, not
+    before the run. A connection opened before the swap keeps writing to the file that was moved
+    aside, so the completion record would land on the store the operator is replacing.
+    """
+    config = resolve_config()
+    path = resolve_maintenance_socket_path()
+    maintenance_restore.refuse_live_writer(path)
+    store_path = Path(config.store_path)
+    if not store_path.is_file():
+        raise maintenance_restore.RestoreError(
+            f"{store_path} does not exist: restore never recreates an empty store"
+        )
+    maintenance_restore.refuse_open_wal(store_path)
+    return maintenance_restore.run_restore(
+        config,
+        command.backup_id,
+        append=_append_after_activation(store_path),
+        socket_path=path,
+    )
+
+
+def _append_after_activation(store_path: Path) -> Callable[[AuditEvent], str]:
+    """The append callable the restore run uses, bound to the store as it is after activation."""
+
+    def append(event: AuditEvent) -> str:
+        store = AuditStore(str(store_path))
+        try:
+            return store.append(event)
+        finally:
+            store.close()
+
+    return append
 
 
 def print_reply(request: mp.MaintenanceRequest, reply: dict[str, Any]) -> None:
@@ -133,16 +251,48 @@ def print_reply(request: mp.MaintenanceRequest, reply: dict[str, Any]) -> None:
             f"hold: {request.hold_id or 'assigned by the Writer'} "
             f"scope={request.scope} created={reply.get('created')}"
         )
+    elif request.kind == mp.KIND_QUERY:
+        print(
+            f"query: rows={len(reply.get('rows') or [])} "
+            f"truncated={str(reply.get('truncated')).lower()}"
+        )
+    elif request.kind == mp.KIND_EXPORT:
+        manifest = reply.get("manifest") or {}
+        print(
+            f"export: format={manifest.get('format')} "
+            f"rows={manifest.get('rows_returned')} "
+            f"truncated={manifest.get('truncated')} path_hash={manifest.get('path_hash')}"
+        )
+    elif request.kind == mp.KIND_BACKUP:
+        manifest = reply.get("manifest") or {}
+        print(
+            f"backup: backup_id={manifest.get('backup_id')} rows={manifest.get('row_count')}"
+        )
     else:
         print(f"release: {request.hold_id} released={reply.get('released')}")
+
+
+def print_restore(result: maintenance_restore.RestoreResult) -> None:
+    """Print what the offline run activated, as the module reports it (REQ-007)."""
+    print(
+        f"restore: backup_id={result.backup_id} rows={result.rows_returned} "
+        f"activated={result.store_path} replaced={result.aside_path}"
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one command; return the process exit code."""
     try:
-        request = parse_command(argv)
-        reply = run_command(request)
+        command = parse_command(argv)
+        if isinstance(command, RestoreCommand):
+            print_restore(run_offline(command))
+            return EXIT_OK
+        reply = run_command(command)
     except mp.ProtocolError as exc:
+        print(f"maintenance command refused: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    except (WriterConfigError, maintenance_restore.RestoreError) as exc:
+        # The offline command's refusal is the same shape the socket commands print.
         print(f"maintenance command refused: {exc}", file=sys.stderr)
         return EXIT_REFUSED
     except MaintenanceUnreachableError as exc:
@@ -156,7 +306,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_REFUSED
-    print_reply(request, reply)
+    print_reply(command, reply)
     return EXIT_OK
 
 

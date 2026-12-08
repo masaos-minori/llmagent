@@ -283,12 +283,11 @@ owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
   read-only call still runs because its record is best-effort. `scripts/agent/services/mcp_tool_discovery.py`
   (`_audit_unavailable_servers()`) reads the field from the parsed report, so an emitting server
   that cannot prove audit availability never has its tools reported ready.
-- Needs confirmation: the `audit.sqlite` store is approved (ADR-018) and consumers append through
-  the client, the Audit Writer process is implemented (`scripts/audit_store/writer_main.py`) and no read interface exists for it, so its query interface is undecided,
-  so this document states no SQLite query interface for audit data and delegates by reference only.
-  Tracked as `NC-004` in
-  [governance_03](../00_governance/governance_03_issue-and-uncertainty-management.md). The health mapping
-  above is current behavior and is not part of what that entry leaves open.
+- The `audit.sqlite` store is approved (ADR-018) and consumers append through the client, and the
+  Audit Writer process (`scripts/audit_store/writer_main.py`) also serves the bounded read path for it,
+  so the audit query interface is the operator command path the canonical audit runbook
+  [mcp_06_05](./mcp_06_05_reading-audit-logs.md) states; this document delegates by reference only and
+  states no SQL for audit data. The health mapping above is current behavior.
 
 ## Serialization And Statistics
 

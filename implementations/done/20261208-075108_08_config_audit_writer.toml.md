@@ -7,8 +7,8 @@
 - `config/audit_writer.toml`: six new keys with the owner-approved values. The existing 16 keys, including `max_frame_bytes = 16384` at `config/audit_writer.toml:8`, are not changed.
 
 ## Assumptions
-- The key names come from row 7's procedure (`backup_dir`, `backup_generations`, `export_dir`, `query_row_cap`, `query_max_period_days`, `maintenance_frame_bytes`); the loader refuses an unknown key, so both files must change in the same commit.
-- Values are the owner decisions of 2026-12-08: /opt/llm/backups/audit, 10 generations, /opt/llm/run/audit_exports, 1000 rows, 90 days, 524288 B.
+- Confirmed this cycle: the key names come from row 7's procedure (`backup_dir`, `backup_generations`, `export_dir`, `query_row_cap`, `query_max_period_days`, `maintenance_frame_bytes`), confirmed by the owner on 2026-12-08; the loader refuses an unknown key, so both files changed in the same change (row 7 landed first, this file matches it).
+- Values are the owner decisions of 2026-12-08: /opt/llm/backups/audit, 10 generations, /opt/llm/run/audit_exports, 1000 rows, 90 days, 1048576 B (the frame value amended from 524288 B on 2026-12-08 during procedure 3; see the plan Blocker Log).
 
 ## Design decisions
 - The maintenance frame limit is written as its own key rather than raising `max_frame_bytes`, so the runtime limit stays as the pinned value its test asserts.
@@ -57,8 +57,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Key names depend on row 7, needs confirmation |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Config change, no test step of its own: its test is row 7's companion |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-101339 | 20261208-101339 | Six keys appended, one comment line each; maintenance_frame_bytes written as 1048576 (amended value), the runtime key stays 16384. Header gained the 2026-12-08 decisions line. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-101339 | 20261208-101339 | check_config_comment_length 0 errors 0 warnings; 46 existing tests pass; end-of-batch full suite pending |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

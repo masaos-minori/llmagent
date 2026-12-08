@@ -3,7 +3,8 @@ tests/audit_store/test_writer_config.py
 Unit tests for audit_store/writer_config.py and the shipped config/audit_writer.toml.
 
 Covers: the shipped values, every refusal (unknown key, bad limit, bad uid, missing
-file), path resolution order, and the effective allow-list (REQ-002, AC-2).
+file), the six recovery and read keys and their defaults, path resolution order, and the
+effective allow-list (REQ-002, REQ-009, AC-2, AC-3).
 """
 
 from __future__ import annotations
@@ -151,6 +152,80 @@ class TestValidation:
             mod.load_writer_config(_write(tmp_path, "retention_days = -12345"))
         assert "retention_days" in str(info.value)
         assert "12345" not in str(info.value)
+
+
+class TestRecoveryAndReadKeys:
+    """REQ-009: the recovery and read limits are configuration keys, not module constants."""
+
+    NEW_KEYS = (
+        "backup_dir",
+        "backup_generations",
+        "export_dir",
+        "query_row_cap",
+        "query_max_period_days",
+        "maintenance_frame_bytes",
+    )
+
+    def test_the_six_names_are_inside_the_closed_key_set(self) -> None:
+        # The unknown-key refusal is computed from `_KEYS`, so a name outside it cannot load.
+        for key in self.NEW_KEYS:
+            assert key in mod._KEYS
+            assert key in mod.WriterConfig.__dataclass_fields__
+
+    def test_the_six_defaults_are_the_approved_values(self, tmp_path: Path) -> None:
+        config = mod.load_writer_config(_write(tmp_path, ""))
+        assert config.backup_dir == mod.DEFAULT_BACKUP_DIR
+        assert config.backup_generations == mod.DEFAULT_BACKUP_GENERATIONS
+        assert config.export_dir == mod.DEFAULT_EXPORT_DIR
+        assert config.query_row_cap == mod.DEFAULT_QUERY_ROW_CAP
+        assert config.query_max_period_days == mod.DEFAULT_QUERY_MAX_PERIOD_DAYS
+        assert config.maintenance_frame_bytes == mod.DEFAULT_MAINTENANCE_FRAME_BYTES
+
+    def test_the_shipped_file_carries_the_six_approved_values(self) -> None:
+        config = mod.load_writer_config(SHIPPED)
+        assert config.backup_dir == "/opt/llm/backups/audit"
+        assert config.backup_generations == 10
+        assert config.export_dir == "/opt/llm/run/audit_exports"
+        assert config.query_row_cap == 1000
+        assert config.query_max_period_days == 90
+        # The value the owner amended on 2026-12-08 during procedure 3: the full-cap query
+        # reply measures 651056 B, which the first recorded value cannot carry.
+        assert config.maintenance_frame_bytes == 1048576
+
+    @pytest.mark.parametrize(
+        ("key", "text"),
+        [
+            ("backup_dir", 'backup_dir = ""'),
+            ("backup_dir", "backup_dir = 3"),
+            ("backup_generations", "backup_generations = 0"),
+            ("backup_generations", 'backup_generations = "10"'),
+            ("export_dir", 'export_dir = ""'),
+            ("export_dir", "export_dir = 3"),
+            ("query_row_cap", "query_row_cap = -1"),
+            ("query_row_cap", "query_row_cap = true"),
+            ("query_max_period_days", "query_max_period_days = 0"),
+            ("query_max_period_days", "query_max_period_days = 1.5"),
+            ("maintenance_frame_bytes", "maintenance_frame_bytes = 0"),
+            ("maintenance_frame_bytes", "maintenance_frame_bytes = true"),
+        ],
+    )
+    def test_a_bad_value_is_refused_and_names_the_key(
+        self, tmp_path: Path, key: str, text: str
+    ) -> None:
+        with pytest.raises(mod.WriterConfigError) as info:
+            mod.load_writer_config(_write(tmp_path, text))
+        assert key in str(info.value)
+
+    def test_the_maintenance_limit_does_not_widen_the_runtime_limit(
+        self, tmp_path: Path
+    ) -> None:
+        # AC-3: the two frame limits are independent, so a maintenance reply size cannot
+        # change what the append path accepts.
+        config = mod.load_writer_config(
+            _write(tmp_path, "maintenance_frame_bytes = 1048576")
+        )
+        assert config.maintenance_frame_bytes == 1048576
+        assert config.max_frame_bytes == mod.DEFAULT_MAX_FRAME_BYTES == 16384
 
 
 class TestPathResolution:

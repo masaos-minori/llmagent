@@ -14,7 +14,7 @@ related:
 
 To trace a failed tool call through agent, transport, and server logs, follow these steps:
 
-1. The Agent records the call identity as `request_id` (the contract field renamed from `mcp_request_id`) on its audit records. Records are read through the store, and the query interface for it is not available yet (tracked by NC-004); the record shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), so this step names the identifier to join on rather than a command to run.
+1. The Agent records the call identity as `request_id` (the contract field renamed from `mcp_request_id`) on its audit records. Records are read through the store by the bounded read path the canonical audit runbook [mcp_06_05](./mcp_06_05_reading-audit-logs.md) states; the record shape is owned by [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#audit-log-format), so this step names the identifier to join on rather than a command to run.
 2. The server-side `mcp_tool_exec` record for the same call carries the same `request_id`, so the Agent-side record and the server-side record join on it.
 3. The same value is returned as the `X-Request-Id` response header, which is the header the server read for its record.
 4. Check the health status of the `server_key` at that time in `<log_dir>/agent.log`.

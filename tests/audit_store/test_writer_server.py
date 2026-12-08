@@ -11,7 +11,10 @@ record is still written, `queue_full` still winning at critical, the first readi
 taken before the socket accepts, the maintenance socket serving only its own kinds, the
 maintenance allow-list, its error replies, the startup verification refusing before
 serving, and that the same worker owns both connections (REQ-002, REQ-003, REQ-004,
-REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5).
+REQ-005; AC-1, AC-2, AC-3, AC-4, AC-5). The routing of `query`, `export` and `backup` to
+their modules, the refusal of those kinds on the runtime socket, and the configured
+maintenance frame limit in both directions while the runtime limit stays its own are covered by
+`TestMaintenanceSocket` (implementation procedure 18).
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+import time
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
@@ -30,6 +34,7 @@ from typing import Any
 import pytest
 from audit_store import capacity, integrity
 from audit_store import ipc_protocol as proto
+from audit_store import maintenance_backup as mb
 from audit_store import maintenance_protocol as mp
 from audit_store import writer_server as mod
 from audit_store.events import AuditEvent
@@ -728,6 +733,193 @@ class TestMaintenanceSocket:
             {"kind": mp.KIND_VERIFY, "arguments": {"stream_id": STREAM}},
         ) == {"ok": True, "kind": "verify", "findings": []}
 
+    async def test_the_three_new_kinds_on_the_runtime_socket_are_refused(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        # AC-2: adding kinds to the maintenance vocabulary does not widen the runtime set.
+        for kind in (mp.KIND_QUERY, mp.KIND_EXPORT, mp.KIND_BACKUP):
+            assert await _call(_socket(workdir), {"kind": kind, "arguments": {}}) == {
+                "ok": False,
+                "error": proto.ERR_BAD_REQUEST,
+            }
+
+    async def test_query_runs_through_the_maintenance_socket(
+        self, server: mod.AuditWriterServer, workdir: Path
+    ) -> None:
+        now = time.time()
+        assert (
+            await _call(_socket(workdir), _append_payload(_event(1, occurred_at=now)))
+        )["ok"] is True
+        reply = await _call(
+            _maintenance_socket(workdir),
+            {
+                "kind": mp.KIND_QUERY,
+                "arguments": {
+                    "period_start": str(now - 60),
+                    "period_end": str(now + 60),
+                },
+            },
+        )
+        assert reply["ok"] is True and reply["kind"] == "query"
+        assert reply["truncated"] is False
+        assert [row["stream_id"] for row in reply["rows"]] == [STREAM]
+        # The reply row is the projection: the excluded fields are not in it.
+        assert set(reply["rows"][0]) == set(mp.QUERY_ROW_FIELDS)
+
+    async def test_export_writes_its_file_and_answers_the_manifest(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, export_dir=str(workdir / "exports")), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            now = time.time()
+            assert (
+                await _call(
+                    _socket(workdir), _append_payload(_event(1, occurred_at=now))
+                )
+            )["ok"] is True
+            reply = await _call(
+                _maintenance_socket(workdir),
+                {
+                    "kind": mp.KIND_EXPORT,
+                    "arguments": {
+                        "period_start": str(now - 60),
+                        "period_end": str(now + 60),
+                        "format": "jsonl",
+                    },
+                },
+            )
+            # The reply is the manifest object, not `rows` (owner decision of 2026-12-08).
+            assert reply["ok"] is True and reply["kind"] == "export"
+            assert reply["manifest"]["format"] == "jsonl"
+            assert reply["manifest"]["rows_returned"] == "1"
+            written = list((workdir / "exports").glob("*"))
+            assert [path.name for path in written] == [
+                f"{reply['manifest']['backup_id']}.jsonl"
+            ]
+            assert written[0].stat().st_mode & 0o777 == 0o600
+            assert len(written[0].read_text(encoding="utf-8").splitlines()) == 1
+            assert [row["event_type"] for row in _rows(workdir)] == [
+                "turn_start",
+                "maintenance_op",
+            ]
+        finally:
+            await instance.stop()
+
+    async def test_backup_answers_its_manifest_through_the_maintenance_socket(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir, backup_dir=str(workdir / "backups")), _socket(workdir)
+        )
+        await instance.start()
+        try:
+            assert (await _call(_socket(workdir), _append_payload(_event(1))))[
+                "ok"
+            ] is True
+            reply = await _call(
+                _maintenance_socket(workdir), {"kind": mp.KIND_BACKUP, "arguments": {}}
+            )
+            assert reply["ok"] is True and reply["kind"] == "backup"
+            manifest = reply["manifest"]
+            assert set(manifest) == set(mb.MANIFEST_FIELDS)
+            assert manifest["row_count"] == 1
+            root = workdir / "backups"
+            assert sorted(path.name for path in root.iterdir()) == sorted(
+                [
+                    f"{manifest['backup_id']}{mb.GENERATION_SUFFIX}",
+                    f"{manifest['backup_id']}{mb.MANIFEST_SUFFIX}",
+                ]
+            )
+            assert [row["event_type"] for row in _rows(workdir)] == [
+                "turn_start",
+                "maintenance_op",
+            ]
+        finally:
+            await instance.stop()
+
+    async def test_the_maintenance_limit_is_read_on_the_maintenance_socket_only(
+        self, workdir: Path
+    ) -> None:
+        # A frame whose body is between the two configured limits is accepted on the maintenance
+        # socket and refused on the runtime socket, so the runtime boundary keeps its own value
+        # while the maintenance socket reads up to its configured limit (AC-3).
+        instance = mod.AuditWriterServer(
+            _config(workdir, max_frame_bytes=64, maintenance_frame_bytes=256),
+            _socket(workdir),
+        )
+        await instance.start()
+        try:
+            payload = {"kind": mp.KIND_VERIFY, "arguments": {"stream_id": "s" * 80}}
+            frame = proto.encode_frame(payload)
+            # `encode_frame` prefixes the body length, so the declared size is the frame less 4.
+            assert 64 < len(frame) - 4 < 256
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            writer.write(frame)
+            await writer.drain()
+            reply = await proto.read_frame(reader)
+            writer.close()
+            assert reply == {"ok": True, "kind": "verify", "findings": []}
+
+            reader, writer = await asyncio.open_unix_connection(_socket(workdir))
+            writer.write(frame)
+            await writer.drain()
+            reply = await proto.read_frame(reader)
+            writer.close()
+            assert reply == {"ok": False, "error": proto.ERR_FRAME_TOO_LARGE}
+        finally:
+            await instance.stop()
+
+    async def test_a_reply_above_the_runtime_limit_is_sent_on_the_maintenance_socket(
+        self, workdir: Path
+    ) -> None:
+        # The reply is encoded with the limit of the socket it is written to, so a reply that is
+        # inside the maintenance limit and above the runtime limit is delivered on the maintenance
+        # socket (REQ-003, AC-3). Before the fix the handler raised on the send side and the
+        # connection closed inside the frame.
+        instance = mod.AuditWriterServer(
+            _config(workdir, max_frame_bytes=1024, maintenance_frame_bytes=4096),
+            _socket(workdir),
+        )
+        await instance.start()
+        try:
+            padded = {
+                "occurred_at": time.time(),
+                "tool_name": "t" * 120,
+                "session_id": "s" * 64,
+                "actor_id_hash": "a" * 64,
+            }
+            for seq in (1, 2, 3):
+                assert (
+                    await _call(_socket(workdir), _append_payload(_event(seq, **padded)))
+                )["ok"]
+            request = {
+                "kind": mp.KIND_QUERY,
+                "arguments": {
+                    "period_start": str(time.time() - 60.0),
+                    "period_end": str(time.time() + 60.0),
+                },
+            }
+            # Every request stays inside the runtime limit, so only the reply needs the
+            # maintenance limit.
+            assert len(proto.encode_frame(request, 4096)) - 4 < 1024
+            reader, writer = await asyncio.open_unix_connection(
+                _maintenance_socket(workdir)
+            )
+            writer.write(proto.encode_frame(request, 4096))
+            await writer.drain()
+            reply = await proto.read_frame(reader, 4096)
+            writer.close()
+            assert reply["ok"] is True
+            assert len(reply["rows"]) == 3
+            assert len(proto.encode_frame(reply, 4096)) - 4 > 1024
+        finally:
+            await instance.stop()
+
     async def test_unreadable_peer_credentials_close_the_maintenance_connection(
         self, workdir: Path
     ) -> None:
@@ -754,8 +946,10 @@ class TestMaintenanceSocket:
         self, workdir: Path
     ) -> None:
         # The limit is above the size of an error reply, so the refusal itself can be sent.
+        # The maintenance socket is read with its own configured limit, so the refusal needs the
+        # maintenance limit set, not the runtime one (`rules/toolchain.md` finding of 2026-12-08).
         instance = mod.AuditWriterServer(
-            _config(workdir, max_frame_bytes=64), _socket(workdir)
+            _config(workdir, maintenance_frame_bytes=64), _socket(workdir)
         )
         await instance.start()
         try:
@@ -924,8 +1118,11 @@ class TestStartupVerification:
                         "event_seq": seq,
                         "reason": integrity.REASON_HASH_MISMATCH,
                     }
-                    for seq in (1, 2, 3)
+                    for seq in (1, 2)
                 ],
             }
+            # Row 1 is the tampered row. Row 2 is reported because its stored pointer is the hash
+            # the tampered row had before, and row 3 is provable: `append` stores the pointer it
+            # resolved from the head, so a row that carried no pointer is verifiable from the chain.
         finally:
             await instance.stop()

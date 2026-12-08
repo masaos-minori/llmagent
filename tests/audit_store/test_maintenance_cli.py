@@ -4,8 +4,10 @@ Unit tests for audit_store/maintenance_cli.py (the operator commands).
 
 Covers: each command's request payload against a stand-in maintenance server, the
 refusals that happen before any connection, the printed reply fields, the exit code for
-each error reply code, an unreachable socket, and the path resolver
-(REQ-008, AC-8; AC-2).
+each error reply code, an unreachable socket, the frame limit the reply is read with, the
+offline `restore` command (its refusal while the socket answers, its refusal of a store it
+would have to recreate, its pre-open refusal of a stale `-wal` sibling, and what it prints),
+and the path resolver (REQ-008, AC-8; AC-2, AC-3, AC-5).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import pytest
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_cli as mod
 from audit_store import maintenance_protocol as mp
+from audit_store import writer_config as wc
 
 Behavior = Callable[[dict[str, Any]], dict[str, Any] | None]
 
@@ -205,6 +208,91 @@ class TestCommands:
         }
         assert server.requests == [{"kind": "purge", "arguments": {}}]
 
+    def test_query_sends_its_period_and_prints_the_counts(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        row = {name: "x" for name in mp.QUERY_ROW_FIELDS}
+        row["event_seq"] = 1
+        server = stub(_answers("query", rows=[row], truncated=True))
+        assert (
+            mod.main(
+                ["query", "--period-start", "1", "--period-end", "2", "--limit", "1"]
+            )
+            == mod.EXIT_OK
+        )
+        assert server.requests == [
+            {
+                "kind": "query",
+                "arguments": {"period_start": "1", "period_end": "2", "limit": "1"},
+            }
+        ]
+        assert capsys.readouterr().out == "query: rows=1 truncated=true\n"
+
+    def test_export_prints_the_manifest_it_reported(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # The reply for export is the manifest object, not rows (owner decision of 2026-12-08).
+        manifest = {
+            "op": "export",
+            "format": "csv",
+            "rows_returned": "2",
+            "truncated": "false",
+            "path_hash": "a" * 64,
+            "backup_id": "job-1",
+        }
+        server = stub(_answers("export", manifest=manifest))
+        assert (
+            mod.main(
+                [
+                    "export",
+                    "--period-start",
+                    "1",
+                    "--period-end",
+                    "2",
+                    "--format",
+                    "csv",
+                ]
+            )
+            == mod.EXIT_OK
+        )
+        assert server.requests == [
+            {
+                "kind": "export",
+                "arguments": {
+                    "period_start": "1",
+                    "period_end": "2",
+                    "format": "csv",
+                },
+            }
+        ]
+        assert capsys.readouterr().out == (
+            f"export: format=csv rows=2 truncated=false path_hash={'a' * 64}\n"
+        )
+
+    def test_backup_prints_the_manifest_identifier(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        manifest = {
+            "backup_id": "job-1",
+            "store_uuid": "u",
+            "generation": 1,
+            "user_version": 4,
+            "schema_fingerprint": "f",
+            "row_count": 12,
+            "verified_at": 1.0,
+            "source_store_path_hash": "h",
+        }
+        server = stub(_answers("backup", manifest=manifest))
+        assert mod.main(["backup"]) == mod.EXIT_OK
+        assert server.requests == [{"kind": "backup", "arguments": {}}]
+        assert capsys.readouterr().out == "backup: backup_id=job-1 rows=12\n"
+
 
 class TestRefusedBeforeConnecting:
     def test_unknown_command_is_refused_by_the_protocol_rule(
@@ -251,6 +339,50 @@ class TestRefusedBeforeConnecting:
         server = stub(_answers("release", released=1))
         assert mod.main(["release", "--scope", "all"]) == mod.EXIT_REFUSED
         assert "outside the allowed names" in capsys.readouterr().err
+        assert server.requests == []
+
+    def test_query_without_its_period_is_refused_before_connecting(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # AC-3: the mandatory period is refused by the protocol rule, before any connection.
+        server = stub(_answers("query", rows=[], truncated=False))
+        assert mod.main(["query", "--period-end", "2"]) == mod.EXIT_REFUSED
+        assert "period_start" in capsys.readouterr().err
+        assert server.requests == []
+
+    def test_export_format_outside_the_closed_set_is_refused(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        server = stub(_answers("export", manifest={}))
+        assert (
+            mod.main(
+                [
+                    "export",
+                    "--period-start",
+                    "1",
+                    "--period-end",
+                    "2",
+                    "--format",
+                    "xml",
+                ]
+            )
+            == mod.EXIT_REFUSED
+        )
+        assert "--format" in capsys.readouterr().err
+        assert server.requests == []
+
+    def test_restore_without_a_generation_is_refused_before_connecting(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        server = stub(_answers("backup", manifest={}))
+        assert mod.main(["restore"]) == mod.EXIT_REFUSED
+        assert "backup_id" in capsys.readouterr().err
         assert server.requests == []
 
 
@@ -307,6 +439,173 @@ class TestUnreachableSocket:
             mod.run_command(
                 mod.parse_command(["verify"]), socket_path=str(hang.path), timeout=0.1
             )
+
+
+class TestReplyFrameLimit:
+    def test_the_reply_is_read_with_the_configured_maintenance_limit(
+        self,
+        workdir: Path,
+        stub: Callable[[Behavior], _StubServer],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # The configured limit governs the reply read, so a reply that the protocol default
+        # would accept is refused when the configuration names a smaller one (AC-3).
+        config = workdir / "writer.toml"
+        config.write_text(
+            f'maintenance_frame_bytes = 128\nstore_path = "{workdir / "audit.sqlite"}"\n'
+        )
+        monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(config))
+        row = {name: "x" * 20 for name in mp.QUERY_ROW_FIELDS}
+        server = stub(_answers("query", rows=[row], truncated=False))
+        assert mod.main(["query", "--period-start", "1", "--period-end", "2"]) == (
+            mod.EXIT_UNREACHABLE
+        )
+        assert "cannot be reached" in capsys.readouterr().err
+        # The refusal happened at the reply read: the request itself was sent.
+        assert len(server.requests) == 1
+
+    def test_no_configuration_file_leaves_the_writer_default(
+        self, workdir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The configured limit is the authority; the default is used only when no file is present.
+        monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(workdir / "absent.toml"))
+        assert mod.resolve_config().maintenance_frame_bytes == (
+            wc.DEFAULT_MAINTENANCE_FRAME_BYTES
+        )
+
+
+class _StandInStore:
+    """The store the offline command opens: it records what the run appended through it."""
+
+    def __init__(self, db_path: str) -> None:
+        self.db_path = db_path
+        self.appended: list[Any] = []
+        self.closed = False
+
+    def append(self, event: Any) -> str:
+        self.appended.append(event)
+        return "record-hash"
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class TestOfflineRestore:
+    def test_restore_refuses_while_the_maintenance_socket_answers(
+        self,
+        stub: Callable[[Behavior], _StubServer],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # AC-5: the offline command refuses before it opens the store for write.
+        opened: list[str] = []
+
+        def _store(path: str) -> _StandInStore:
+            opened.append(path)
+            return _StandInStore(path)
+
+        monkeypatch.setattr(mod, "AuditStore", _store)
+        server = stub(_answers("backup", manifest={}))
+        assert mod.main(["restore", "--backup-id", "job-1"]) == mod.EXIT_REFUSED
+        err = capsys.readouterr().err
+        assert "answers" in err and "Writer stopped" in err
+        assert opened == []
+        # The liveness check only connects; the offline command sends no request.
+        assert server.requests == []
+
+    def test_restore_refused_before_opening_a_store_that_does_not_exist(
+        self,
+        workdir: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # REQ-007: an empty recreation is prohibited, so a missing store is a refusal.
+        monkeypatch.setenv(proto.SOCKET_ENV_VAR, str(workdir / "absent.sock"))
+        monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(workdir / "writer.toml"))
+        opened: list[str] = []
+
+        def _store(path: str) -> _StandInStore:
+            opened.append(path)
+            return _StandInStore(path)
+
+        monkeypatch.setattr(mod, "AuditStore", _store)
+        assert mod.main(["restore", "--backup-id", "job-1"]) == mod.EXIT_REFUSED
+        assert "recreates" in capsys.readouterr().err
+        assert opened == []
+
+    def test_restore_refused_before_opening_a_store_left_with_a_stale_sidecar(
+        self,
+        workdir: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # The sidecar refusal is the offline command's pre-open step: once it opens the append
+        # connection the sidecar exists by the documented durability setting, so the check has to
+        # run before the open (owner decision of 2026-12-08).
+        monkeypatch.setenv(proto.SOCKET_ENV_VAR, str(workdir / "absent.sock"))
+        store_path = workdir / "audit.sqlite"
+        store_path.touch()
+        store_path.with_name(store_path.name + "-wal").write_bytes(b"stale frames")
+        monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(workdir / "writer.toml"))
+        (workdir / "writer.toml").write_text(f'store_path = "{store_path}"\n')
+        opened: list[str] = []
+
+        def _store(path: str) -> _StandInStore:
+            opened.append(path)
+            return _StandInStore(path)
+
+        monkeypatch.setattr(mod, "AuditStore", _store)
+        assert mod.main(["restore", "--backup-id", "job-1"]) == mod.EXIT_REFUSED
+        err = capsys.readouterr().err
+        assert "-wal" in err and "refuses before any filesystem change" in err
+        assert opened == []
+
+    def test_the_record_is_appended_through_a_connection_opened_after_activation(
+        self,
+        workdir: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setenv(proto.SOCKET_ENV_VAR, str(workdir / "absent.sock"))
+        store_path = workdir / "audit.sqlite"
+        store_path.touch()
+        monkeypatch.setenv(mod.CONFIG_ENV_VAR, str(workdir / "writer.toml"))
+        (workdir / "writer.toml").write_text(f'store_path = "{store_path}"\n')
+        recorder = _StandInStore(str(store_path))
+        order: list[str] = []
+
+        def _store(path: str) -> _StandInStore:
+            order.append("open")
+            return recorder
+
+        monkeypatch.setattr(mod, "AuditStore", _store)
+
+        def _fake_run(
+            config: Any, backup_id: str, append: Any, socket_path: str
+        ) -> Any:
+            # The record goes through the store the append callable opens, so the open has to come
+            # after activation: a connection opened before the swap keeps writing to the file that
+            # was moved aside (owner decision of 2026-12-08).
+            order.append("activate")
+            append({"event_type": "maintenance_op"})
+            order.append("appended")
+            return mod.maintenance_restore.RestoreResult(
+                backup_id=backup_id,
+                store_path=str(store_path),
+                aside_path=f"{store_path}.pre-restore",
+                rows_returned=12,
+            )
+
+        monkeypatch.setattr(mod.maintenance_restore, "run_restore", _fake_run)
+        assert mod.main(["restore", "--backup-id", "job-1"]) == mod.EXIT_OK
+        assert capsys.readouterr().out == (
+            f"restore: backup_id=job-1 rows=12 activated={store_path} "
+            f"replaced={store_path}.pre-restore\n"
+        )
+        assert order == ["activate", "open", "appended"]
+        assert recorder.appended == [{"event_type": "maintenance_op"}]
+        assert recorder.closed is True
 
 
 class TestSocketPathResolver:

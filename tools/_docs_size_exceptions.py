@@ -15,5 +15,11 @@ fails; a new ceiling is recorded with a dated comment naming the procedure that 
 # Per-file ceilings above MAX_SIZE, keyed by basename. Each ceiling equals the file's
 # accepted size, so any further growth fails.
 # Emptied 2026-12-03: `MAX_SIZE` was raised to 65536, above every previously accepted
-# ceiling (the largest was 59859), so no per-file exception remains.
-SIZE_EXCEPTIONS: dict[str, int] = {}
+# ceiling (the largest was 59859).
+# Added 2026-12-08 by procedure 20261208-075108_30 (plan auditops003): the amendment of the
+# four `audit.sqlite` cells of ADR-008's Recovery Policy Matrix takes the file to 66597 bytes,
+# which no wording compression can bring under MAX_SIZE. Approved by the repository owner on
+# 2026-12-08, per the owner-approved per-file exceptions rule of governance_04.
+SIZE_EXCEPTIONS: dict[str, int] = {
+    "adr_02_05_008_db-seven-sqlite-store-separation.md": 66597,
+}

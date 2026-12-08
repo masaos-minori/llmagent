@@ -183,6 +183,11 @@ class AuditStore:
         Rejects an event failing `validate_event`, a duplicate `event_id`, and a
         stream-sequence conflict. The insert and the stream-head update share one
         `BEGIN IMMEDIATE` transaction.
+
+        `previous_hash` is the pointer the store resolves from the stream head, not the value
+        the event carried. The hash input is that pointer, so the stored row has to carry it for
+        the chain to be recomputable from stored rows. A carried value that disagrees with the
+        head is replaced by the resolved pointer.
         """
         validate_event(event)
         self._execute("BEGIN IMMEDIATE")
@@ -204,7 +209,15 @@ class AuditStore:
                     f"does not match the allocated {next_seq} for stream "
                     f"{event.stream_id!r}"
                 )
-            event = event.__class__(**{**asdict(event), "event_seq": next_seq})
+            # The stored `previous_hash` is the resolved pointer, so the row and the hash input
+            # agree for every append, including one that carried an empty value.
+            event = event.__class__(
+                **{
+                    **asdict(event),
+                    "event_seq": next_seq,
+                    "previous_hash": previous_hash,
+                }
+            )
             record_hash = compute_record_hash(event, previous_hash)
             # details_json is stored as canonical TEXT; the chain input is the
             # same canonical serialization (the stored form must be fixed).

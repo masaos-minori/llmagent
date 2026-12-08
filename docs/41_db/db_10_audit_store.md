@@ -23,16 +23,14 @@ related:
 # Audit Store
 
 The decision set for `audit.sqlite` is approved and recorded in
-[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), and `NC-004` stays open for
-the audit query interface in
-[Issue and Uncertainty Management](../00_governance/governance_03_issue-and-uncertainty-management.md).
-The event contract, the canonical DDL, store identity handling, the append-only connection, and the
+[ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md), and this document is the
+canonical source for the audit query interface, whose read path is current behavior. The event contract, the canonical DDL, store identity handling, the append-only connection, and the
 Audit Writer process are current behavior in `scripts/audit_store/`. The Writer
 (`scripts/audit_store/writer_main.py`) is a separate process and the only writer of the store. It serves a
 Unix domain socket at a fixed path, authenticates callers by kernel peer credentials against an allow-list,
 queues appends in a bounded queue, and acknowledges an event only after its commit. It reads its own
-settings from `config/audit_writer.toml`, which no client reads. The audit query interface is not
-implemented.
+settings from `config/audit_writer.toml`, which no client reads. The bounded read path, the export writer,
+the verified backup path, and the offline restore path are current behavior, described below.
 
 This document owns the store-level architecture facts for `audit.sqlite`: DDL authority, store
 identity handling, lifecycle, and the operator resolution runbook. The process-boundary decisions
@@ -222,6 +220,29 @@ Runbook ownership: [db_08](db_08_active_databases.md) holds the inventory row an
 this store; the integrity-check and restoration sequence stays in
 [db_07](db_07_api_and_operations-recovery-and-reference.md) section 9.
 
+The commands that read, copy, and restore this store are the operator path for those operations: `query`,
+`export`, and `backup` run against the maintenance socket, while `restore` runs with the Writer stopped,
+because it changes the file the Writer owns. The recovery drill is that path run against a temporary store,
+`tests/integration/test_audit_recovery_drill.py`, and the step sequence it follows is recorded in
+[db_07](db_07_api_and_operations-recovery-and-reference.md) section 12.
+
+The backup and restore rules the operator depends on are:
+
+- the backup root is created by the deployment layout with owner-only permissions, and every generation inside
+  it is written with owner-only permissions explicitly rather than through the process umask;
+- `backup_generations` bounds how many generations the root holds, counted from the manifests, and a generation
+  whose manifest cannot be read is neither removed nor counted, so retention cannot delete a generation it
+  cannot identify;
+- a restore validates the candidate before it moves anything: the manifest fields, the candidate's own identity
+  row, and the lineage the manifest records as `source_store_path_hash`. A candidate that passes is activated
+  by rename, and the file it replaces is kept beside it rather than removed;
+- a restore refuses while the maintenance socket answers, and refuses a `-wal` sibling of the live store that
+  predates the run, because those frames belong to the store being replaced. That refusal is the command's
+  pre-open step: the connection the command opens to write its own completion record creates the sidecar
+  itself, so the check cannot run after the open;
+- the completion record of a restore is appended after activation, through the connection opened when the
+  record is written, so it lands on the activated store rather than on the file that was moved aside.
+
 ## Append-only guarantees
 
 - `append(event)` is the only write path on a runtime connection, and a caller has no arbitrary-SQL surface.
@@ -235,15 +256,18 @@ this store; the integrity-check and restoration sequence stays in
   refused.
 - `record_hash` is SHA-256 over the canonical JSON serialization of the event without `record_hash`,
   concatenated with `previous_hash`, with keys sorted so the chain is recomputable from the stored rows.
+- `previous_hash` is stored as the pointer the store resolves from the stream head in the same transaction,
+  not as the value the event carried, so a row appended without a carried pointer is still verifiable from the
+  chain. A carried value that disagrees with the head is replaced by the resolved pointer.
 - Durability on the append connection is WAL, `synchronous=FULL`, `foreign_keys=ON`, and a bounded busy
   timeout; a committed event stays visible after the connection is reopened without a clean close.
 - This store does not use the shared DB helper, which does not provide the durability, authorizer, and
   identity behavior the audit store requires.
 - Retention, backup, restore, and integrity verification sit behind a separate authenticated maintenance
   connection and are outside this contract. That connection's authorizer grants `DELETE` on `audit_events`,
-  writes on the retention tables, and reads on the audit tables, and refuses every DDL action; the runtime
-  authorizer keeps its denials. The two connections are never shared, so a maintenance run does not use the
-  runtime connection and an append does not use the maintenance one.
+  writes on the retention tables, and reads on the audit tables plus `store_meta`, and refuses every DDL action;
+  the runtime authorizer keeps its denials. The two connections are never shared, so a maintenance run does not
+  use the runtime connection and an append does not use the maintenance one.
 - The import-layer contract keeps the package a leaf: it is importable by `agent` and `mcp_servers` and
   imports nothing from them, from `rag`, or from `db`. `tests/audit_store/test_package_contract.py` reads the
   contract from `.importlinter` rather than restating it.
@@ -286,9 +310,32 @@ serves, and a finding there stops the process with the integrity exit code.
   a caller permitted on the runtime path is not therefore permitted on the maintenance path.
 - One worker thread owns both connections, so the maintenance connection never shares the runtime connection's
   authorizer or its transaction.
+- The maintenance socket reads and replies with its own configured frame limit (`maintenance_frame_bytes`), so
+  the largest reply a bounded query can produce is deliverable on that socket. The runtime socket keeps
+  `max_frame_bytes` in both directions.
 - The operator commands are the client surface for this socket. The path is the runtime path with the shared
   suffix recorded in `scripts/audit_store/writer_server.py`, so a Writer started with a different maintenance
   path is not reachable from the command.
+- The read and copy kinds on that socket are `query`, `export` and `backup`. `query` and `export` require
+  `period_start` and `period_end`, `export` also names its format from the closed set, `backup` takes no
+  argument because its generation identifier is the job id the Writer assigns, and every argument is a named
+  typed field, so no argument value can be read as SQL text.
+- The bounds a read runs under are configuration, not request fields: `query_max_period_days` bounds the
+  period and `query_row_cap` bounds the rows, so a request argument cannot widen either. A reply that filled
+  the cap says so through `truncated` rather than presenting itself as the whole period.
+- A query reply carries the contract identification fields only: `details_json` and the hash-chain fields are
+  not read, which is what keeps the largest bounded reply inside the configured maintenance frame limit. The
+  filter columns sit outside that projection, so a caller can filter on a column the reply does not return.
+- Export answers through `manifest` rather than `rows`: the export projection is the query projection plus
+  `details_json`, which the reply contract's `rows` cannot carry, so the file is the evidence for the rows and
+  the reply reports the same facts the audit record carries.
+- The maintenance connection is granted read on `store_meta` as well as on the audit tables, because the
+  identity row is what a backup generation and a restore candidate are compared against. The grant is read
+  only, and it reaches `store_meta` through the identity read set rather than through the audit-table set the
+  other grants use.
+- Each completed read or copy run appends one `maintenance_op` record through the normal append path, so a
+  query, an export, and a backup are auditable in the same stream as the writes. A refused request appends
+  nothing, because the run never started.
 
 ## Verification references
 
@@ -298,12 +345,16 @@ creation, identity refusal and drift, duplicate and stream-sequence refusal, the
 transaction, the runtime authorizer, and the import-layer contract read from `.importlinter`. The behavior
 above is owned by `scripts/audit_store/retention.py`, `scripts/audit_store/integrity.py`,
 `scripts/audit_store/maintenance_protocol.py`, `scripts/audit_store/maintenance_store.py`,
-`scripts/audit_store/writer_config.py`, and `scripts/audit_store/maintenance_cli.py`, and each is covered under
-the same directory: the contiguous prefix rule and the batch bound, each protected-row condition, the anchor
+`scripts/audit_store/writer_config.py`, `scripts/audit_store/maintenance_cli.py`, and the read and copy path:
+`scripts/audit_store/maintenance_query.py`, `scripts/audit_store/maintenance_export.py`,
+`scripts/audit_store/maintenance_backup.py`, and `scripts/audit_store/maintenance_restore.py`. Each is covered
+under the same directory: the contiguous prefix rule and the batch bound, each protected-row condition, the anchor
 and counters written in one transaction, each finding reason, the bounded startup window, the argument allow-list
 per kind, the maintenance grants, the retention configuration values and their refusals, the operator commands
 and their exit codes, and the socket-path rule. The real-process run, including the two cross-socket refusals,
-is under `tests/integration/` and is kept out of the default suite by the `integration` marker.
+the query reply shape, the export file inside its root with the asserted permissions, the backup generation and
+its manifest, the reply read at the configured maintenance limit, and the `maintenance_op` record each run leaves
+in the store, is under `tests/integration/` and is kept out of the default suite by the `integration` marker.
 
 A non-`healthy` classification that refuses without changing the file is covered by
 `tests/audit_store/test_identity.py`; the test that the archived copy is retained is still open, and the

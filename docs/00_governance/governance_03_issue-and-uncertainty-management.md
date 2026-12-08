@@ -267,32 +267,6 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the decision recorded in ADR-006 Decision item 14
 - **Blocking:** None
 
-#### NC-004
-
-- **ID:** NC-004
-- **Source File:** `mcp_06_10_health-reasons-and-error-kinds.md`
-- **Section:** Audit Boundary And Query Delegation
-- **Line Number:** 231
-- **Question:** Which source becomes the canonical audit query interface once audit data moves from the JSON-lines audit log to `audit.sqlite` (approved 2026-12-03).
-- **Evidence:** Every consumer appends through the audit client (`scripts/audit_store/client.py`,
-  `AuditClient`) and no consumer writes an audit file; the Audit Writer process is implemented and no
-  read interface exists for it. `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md`
-  states the `audit.sqlite` domain is describable only once approved; the query interface has no code
-  path, and the open audit issues `auditsql001`/`auditsql005` are unresolved. The permission convention
-  and fail-closed availability decisions are recorded in ADR-018.
-- **Impact:** Until resolved, the health document delegates audit query guidance to the reading doc
-  `docs/22_mcp/mcp_06_05_reading-audit-logs.md` by reference and documents no SQLite query interface;
-  a reader could otherwise treat a not-yet-implemented store as current behavior.
-- **Required Action:** Decide the audit query interface, then point the delegated reference in the
-  reading doc at the approved schema after the audit issues close.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-03
-- **Priority:** Medium
-- **Related NC:** None
-- **Resolution Target:** the audit query interface is decided and the delegated reference points at the approved schema
-- **Blocking:** None
-
 #### NC-005
 
 - **ID:** NC-005
@@ -412,8 +386,10 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Evidence:** `not_reconcilable` and `reconciler_failed` are control codes in
   `scripts/shared/mcp_call_state_contract.py` with no audit-side rule behind them. The only
   implemented evidence rule is the CI/CD reconciler's outcome mapping in
-  `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which answers for one tool. No audit
-  query interface exists (`NC-004`), so no audit-side read path can answer for a call.
+  `scripts/mcp_servers/cicd/cicd_service_github_actions.py`, which answers for one tool. The audit
+  read path exists and is the bounded query command stated by `docs/22_mcp/mcp_06_05_reading-audit-logs.md`,
+  so a query can show the record a call appended, but no rule states what that record proves when the
+  Writer was unavailable during the call.
 - **Impact:** A reconciliation result is reported with codes whose conditions are undefined for the
   audit side, so a reader cannot tell what evidence a resolution requires for a Writer outage.
 - **Required Action:** The maintainer defines the audit-side evidence rule for a Writer outage and
@@ -582,6 +558,15 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 - **Approver:** Not recorded
 - **Date:** Not recorded
 - **Scope:** Decision Detail #17
+
+#### AAL-044
+
+- **ID:** AAL-044
+- **ADR:** ADR-008
+- **Decision:** The four `audit.sqlite` cells of the Recovery Policy Matrix that this plan makes true: recovery source, manual restore, backup method, and physical integrity verification.
+- **Approver:** Not recorded
+- **Date:** Not recorded
+- **Scope:** `audit.sqlite` column of the Recovery Policy Matrix
 
 ## Resolution Rules
 

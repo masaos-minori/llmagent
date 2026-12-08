@@ -55,7 +55,7 @@ Span names (`workflow.run`, `workflow.stage`, `workflow.retry`) are defined in [
 
 ### Troubleshooting Failure
 
-1. Look for the `workflow_start` and `stage_completed` audit records of the run to identify which stage failed; no tool reads the store yet, so the reading interface is tracked by NC-004 and is not available.
+1. Look for the `workflow_start` and `stage_completed` audit records of the run to identify which stage failed; the reading path for those records is the bounded query command the canonical audit runbook [mcp_06_05](../22_mcp/mcp_06_05_reading-audit-logs.md) states.
 2. Check the task status and the failed attempt's failure kind in `workflow.sqlite` (see [agent_03_03](agent_03_03_turn-processing-flow-workflow-engine.md)).
 3. Refer to OTel spans for detailed execution time and metadata.
 

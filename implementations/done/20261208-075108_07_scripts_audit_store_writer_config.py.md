@@ -7,10 +7,11 @@
 - `scripts/audit_store/writer_config.py`: `_KEYS`, `WriterConfig`, the defaults, and `load_writer_config()`. The existing keys and their validators are not changed.
 
 ## Assumptions
-- The six key names are this procedure's choice, not an owner decision: `backup_dir`, `backup_generations` (new), `export_dir` (new), `query_row_cap` (new), `query_max_period_days` (new), `maintenance_frame_bytes` (new). The owner decisions of 2026-12-08 name the values, not the names. `config/audit_writer.toml` (row 8) and `docs/41_db/db_10_audit_store.md` (docs row 26) must use the same names, and `tools/check_docs_consistency.py --domain db` cross-checks the keys against `scripts/`.
+- Confirmed (owner decision of 2026-12-08, this cycle): the six key names are `backup_dir`, `backup_generations` (new), `export_dir` (new), `query_row_cap` (new), `query_max_period_days` (new), `maintenance_frame_bytes` (new), and they are pinned by `tests/audit_store/test_writer_config.py`. The owner decisions of 2026-12-08 named the values, not the names. `config/audit_writer.toml` (row 8) and `docs/41_db/db_10_audit_store.md` (docs row 26) must use the same names, and `tools/check_docs_consistency.py --domain db` cross-checks the keys against `scripts/`.
+- Corrected (this cycle, owner decision of 2026-12-08): `DEFAULT_MAINTENANCE_FRAME_BYTES` is 1048576, not 524288. The full-cap query reply (1000 rows, 17 fields) measures 651056 B at the realistic maximum row shape, which 524288 B cannot carry; the Plan's REQ-003 was amended in procedure 3.
 - `maintenance_frame_bytes` (new) is a second limit for the maintenance socket only; `max_frame_bytes` stays the runtime limit at 16384 (`config/audit_writer.toml:8`), so a runtime frame is never widened.
 - The directories are created by the Writer process with owner-only permissions; `deploy/deploy.sh` (row 24) only creates the backup directory.
-- Cross-plan overlap: `config/audit_writer.toml` and this module are shared with the executed retention Plan (4 keys) and the capacity Plan (7 keys); this Plan lands after both, so the file is re-read before editing — the current `_KEYS` holds 16 keys.
+- Cross-plan overlap: `config/audit_writer.toml` and this module are shared with the executed retention Plan (4 keys) and the capacity Plan (7 keys); this Plan lands after both, so the file is re-read before editing — the current `_KEYS` holds 16 keys, 22 after this change.
 
 ## Design decisions
 - The limits are configuration, not constants, per REQ-009: the query module and the backup module read them from `WriterConfig` rather than defining their own values.
@@ -25,7 +26,7 @@
 `scripts/audit_store/writer_config.py`
 
 ### Procedure
-- Add the six `DEFAULT_*` constants next to the existing defaults at `scripts/audit_store/writer_config.py:23-38`, with the approved values: /opt/llm/backups/audit, 10, /opt/llm/run/audit_exports, 1000, 90, 524288.
+- Add the six `DEFAULT_*` constants next to the existing defaults at `scripts/audit_store/writer_config.py:23-38`, with the approved values: /opt/llm/backups/audit, 10, /opt/llm/run/audit_exports, 1000, 90, 1048576 (amended, see Assumptions).
 - Add the six names to `_KEYS` at `scripts/audit_store/writer_config.py:40-57`.
 - Add the six fields to `WriterConfig` at `scripts/audit_store/writer_config.py:70-87`, after the capacity fields, in the same order as `_KEYS`.
 
@@ -65,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Key names are this procedure's choice, needs confirmation from the owner |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/tool-gates.md`, `rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 26 owns the key list; not this document's target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-101253 | 20261208-101253 | Six keys added; names confirmed by owner 2026-12-08. maintenance_frame_bytes default amended to 1048576 (the full-cap reply measures 651056 B), recorded in the plan Blocker Log. |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-101253 | 20261208-101253 | 46 existing tests pass; the key-name pin is added by procedure 9 (this file is its own Plan row, not a companion). |
+| 3 | Run the validation sequence (`rules/tool-gates.md`, `rules/toolchain.md`) | Completed | 20261208-101253 | 20261208-101253 | gates pass; ruff and mypy clean; check_docs_consistency --domain db reports no issue with the six names undocumented yet (procedure 26 writes them); end-of-batch full suite pending |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261208-101253 | 20261208-101253 | N/A: the key list is documented by procedure 26 (docs/41_db/db_10_audit_store.md) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

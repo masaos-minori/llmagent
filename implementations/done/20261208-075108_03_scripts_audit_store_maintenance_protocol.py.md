@@ -7,7 +7,8 @@
 - `scripts/audit_store/maintenance_protocol.py`: `MAINTENANCE_ARGS`, `_REQUIRED_ARGS`, `REPLY_FIELDS`, `MaintenanceRequest`, `parse_maintenance_request()`, `maintenance_reply()`, and the new `QUERY_ROW_FIELDS` (new) constant. The runtime request set in `scripts/audit_store/ipc_protocol.py` is not changed.
 
 ## Assumptions
-- Needs confirmation (non-blocking): REQ-003 states the reply carries 17 identification fields but does not enumerate them. The 17 read from the runbook's stable-identifier table (`docs/22_mcp/mcp_06_05_reading-audit-logs.md:28-38`) plus the identity fields are `event_id`, `schema_version`, `event_type`, `occurred_at`, `recorded_at`, `service`, `stream_id`, `event_seq`, `source`, `actor_type`, `actor_id_hash`, `session_id`, `turn_id`, `workflow_id`, `task_id`, `operation_id`, `request_id`. The filter columns `tool_name`, `outcome`, `error_code` and `target_id` (REQ-002) sit outside that set, so the projection can filter on them without returning them. The field list needs the owner's confirmation before the projection is pinned.
+- Confirmed (owner decision of 2026-12-08, this cycle): the 17-field projection list is the one read from the runbook's stable-identifier table (`docs/22_mcp/mcp_06_05_reading-audit-logs.md:28-38`) plus the identity fields: `event_id`, `schema_version`, `event_type`, `occurred_at`, `recorded_at`, `service`, `stream_id`, `event_seq`, `source`, `actor_type`, `actor_id_hash`, `session_id`, `turn_id`, `workflow_id`, `task_id`, `operation_id`, `request_id`. `idempotency_key_hash` is excluded: including it would make 18 fields and contradict REQ-003's frozen count. The filter columns `tool_name`, `outcome`, `error_code` and `target_id` (REQ-002) sit outside that set, so the projection can filter on them without returning them. Pinned by `tests/audit_store/test_maintenance_protocol.py`.
+- Corrected (this cycle, owner decision of 2026-12-08): the frame limit in Validation plan is 1048576 B, not 524288 B. At the realistic maximum row shape the 17-field projection encodes 650 B per row, so the 1000-row reply encodes 651,056 B and exceeds 524288 B; the contract has no per-field length cap, so the worst case is larger. The Plan's REQ-003 and its Background bullet were amended in this cycle. The limit value itself is configuration owned by row 7 (`scripts/audit_store/writer_config.py`); this procedure's test asserts the largest reply against the amended limit.
 - Argument values stay non-empty strings under the existing rule (`scripts/audit_store/maintenance_protocol.py:88`); numeric bounds are configuration read by the caller, not request fields, so no argument can widen a cap.
 - `backup` takes no arguments: the generation identifier is the job id the Writer assigns, as `run_id` is for a purge (`scripts/audit_store/retention.py:193`); this is this procedure's choice, not an owner decision.
 - Cross-plan overlap: this file is owned by the executed retention Plan (id `auditops001`), which froze the four-kind vocabulary; this row adds to it, so the file is re-read before editing.
@@ -58,7 +59,7 @@
 | Target File/Module | Testing Strategy | Tool / Command | Expected Outcome |
 |---|---|---|---|
 | `scripts/audit_store/maintenance_protocol.py` | Unit | `uv run pytest tests/audit_store/test_maintenance_protocol.py -q` | The updated pins and the new argument and reply-shape cases pass |
-| Reply size | Unit | `uv run pytest tests/audit_store/test_maintenance_protocol.py -q` | The largest reply fits inside 524288 B (AC-4) |
+| Reply size | Unit | `uv run pytest tests/audit_store/test_maintenance_protocol.py -q` | The largest reply fits inside the amended maintenance frame limit of 1048576 B (AC-4) |
 | All changed Python files | Static | `uv run ruff format`, `uv run ruff check`, `uv run mypy`, `uv run lint-imports` | No new finding |
 
 ## Completion criteria
@@ -73,10 +74,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Needs confirmation: the 17-field projection list is this procedure's reading, not an owner decision |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 26 states the query interface; not this document's target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-100747 | 20261208-100747 | Files: scripts/audit_store/maintenance_protocol.py, tests/audit_store/test_maintenance_protocol.py. Findings: the 17-field projection confirmed by owner (idempotency_key_hash excluded); frame limit amended to 1048576 B because the full-cap reply measures 651056 B, recorded in the plan Blocker Log with approval. |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-100747 | 20261208-100747 | 37 targeted tests pass. Pins updated: kind set 7, reply fields, parse equality (dataclass gained arguments), typed-name AC-8 test. New: reply shape rules, largest reply inside 1048576 B and outside 524288 B. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-100747 | 20261208-100747 | gates pass; mypy clean on scripts/audit_store/maintenance_protocol.py; ruff format applied; tests/audit_store/ 385 passed; end-of-batch full suite pending |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261208-100747 | 20261208-100747 | N/A: documentation owned by procedure 26 (docs/41_db/db_10_audit_store.md) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -36,6 +36,7 @@ EVENT_TYPES: frozenset[str] = frozenset(
     {
         "auth_failure",
         "corrupt_record",
+        "maintenance_op",
         "memory_op",
         "mcp_tool_exec",
         "privileged_action",
@@ -116,6 +117,11 @@ _PREVIEW_KEYS = frozenset(
 DETAILS_ALLOW_LIST: dict[str, frozenset[str]] = {
     "auth_failure": _PREVIEW_KEYS,
     "corrupt_record": _PREVIEW_KEYS | {"message_id"},
+    # `maintenance_op` is not part of the 2026-12-03 enumeration: its keys are the contract
+    # values of one maintenance run (Plan 20261208-065410_auditops003, REQ-008), describing
+    # one query, export or backup run rather than the store's state.
+    "maintenance_op": _PREVIEW_KEYS
+    | {"op", "rows_returned", "format", "path_hash", "backup_id", "truncated"},
     "memory_op": _PREVIEW_KEYS
     | {"action", "memory_id", "dry_run", "count", "ok", "job_id"},
     "mcp_tool_exec": _PREVIEW_KEYS

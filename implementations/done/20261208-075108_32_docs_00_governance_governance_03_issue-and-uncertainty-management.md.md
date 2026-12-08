@@ -58,13 +58,21 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Blocked by the implementation-evidence rule until row 10 lands |
-| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | `run_validation_gates.py`, `check_docs_consistency.py --domain governance` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-074500 | 20261208-075200 | The `NC-004` entry is removed, not kept with a closed status. The resolution reference lives in the canonical sources that answer the question: `docs/41_db/db_10_audit_store.md` names itself as the canonical source for the interface, and `docs/22_mcp/mcp_06_05_reading-audit-logs.md` (row 29) states the operator surface. Six citations elsewhere were rewritten in the same change; no `NC-004` reference remains in `docs/`. |
+| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261208-075200 | 20261208-075700 | check_needs_confirmation_inventory, check_docs_quality, check_docs_structure, check_docs_content_policy pass; check_docs_consistency for `mcp`, `agent` and `db` pass. Full suite deferred to the end of the batch. |
+
+### Findings
+
+- Assumption falsified: the Resolution Target that names ADR-006 Decision item 14 belongs to `NC-003`, the entry immediately before `NC-004`, not to this entry. `NC-004`'s Resolution Target was the interface decision and the delegated reference, so this row records no ADR-006 citation and `NC-003` stays open with its own target.
+- The document has no section that records resolutions for removed entries, and its removal rule keeps nothing behind, so the resolution reference can only live in the canonical sources, which is where rows 26 and 29 place it. Because a citation to a removed entry reads as an open question, every remaining citation had to be rewritten in the same change; the list is in row 31's Findings. `check_needs_confirmation_inventory.py` reports no untracked marker, which is what forced the Source File's inline marker to be rewritten rather than left in place.
+- The implementation-evidence rule at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:551` is satisfied before closure: `scripts/audit_store/maintenance_query.py` serves the bounded read path and `tests/audit_store/test_maintenance_query.py` passes, so this is not a documentation-only closure of a design-vs-code conflict.
+- Cross-plan overlap re-read: the retention plan (auditops001) touched this document's Part 1 entries, and none of them concerns the audit query interface, so the removal does not interact with that plan's recorded state.
+- The same file also carries `AAL-044` from row 30, in Part 5. The two parts do not interact; the ADR pending bullet cites that entry, and the rule that an active ledger entry records no Approver or Date value is why the change is written as pending rather than as an approval.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | Closure required implementation evidence for the query interface before a documentation-only edit could close the design-vs-code conflict | Yes | 2026-12-08 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

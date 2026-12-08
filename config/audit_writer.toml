@@ -1,4 +1,5 @@
 # config/audit_writer.toml — Audit Writer settings (ADR-018). Initial values approved 2026-12-07.
+# Recovery and read values approved 2026-12-08.
 # Read only by `python -m audit_store.writer_main`; no client process reads this file.
 
 # Location of the audit store. Owned and opened only by the Writer.
@@ -48,3 +49,21 @@ wal_size_warning_mb = 64
 
 # WAL sidecar critical level, in MB.
 wal_size_critical_mb = 256
+
+# Directory for retained backup generations.
+backup_dir = "/opt/llm/backups/audit"
+
+# Number of backup generations the Writer retains.
+backup_generations = 10
+
+# Root for export files.
+export_dir = "/opt/llm/run/audit_exports"
+
+# Maximum rows one query reply carries.
+query_row_cap = 1000
+
+# Longest period a query may cover, in days.
+query_max_period_days = 90
+
+# Maintenance socket frame limit, in bytes. The runtime frame limit above stays 16384.
+maintenance_frame_bytes = 1048576

@@ -43,8 +43,9 @@ AUTH_UPDATE = 23
 AUTH_ALTER_TABLE = 26
 AUTH_UNSCOPED = 31  # reported with no table argument
 
-# Tables the maintenance path reads. `store_meta` is not listed: its stamp is read before
-# the authorizer is installed, and a table outside this set is refused by default.
+# Tables the maintenance path reads. `store_meta` is not in this set: it is the audit-table
+# boundary the pin asserts. It is granted for read only through `IDENTITY_READ_TABLES`
+# below, and a table outside the read set is refused by default.
 AUDIT_TABLES = frozenset(
     {
         "audit_events",
@@ -54,6 +55,12 @@ AUDIT_TABLES = frozenset(
         "audit_legal_holds",
     }
 )
+
+# Read grant set: the audit tables plus the identity table (REQ-006, owner decision of
+# 2026-12-08). A backup generation's identity row is read through the granted connection,
+# so `store_meta` needs the read code. Read only: the identity stamp is still read before
+# the authorizer is installed, and `store_meta` is not granted for INSERT, UPDATE or DELETE.
+IDENTITY_READ_TABLES = AUDIT_TABLES | {"store_meta"}
 
 # Tables retention mutates. `audit_events` receives INSERT for the append path and DELETE
 # for the purge; the retention and hold tables receive INSERT, UPDATE and DELETE.
@@ -66,9 +73,10 @@ _MUTABLE_TABLES = frozenset(
 TRANSACTION_NAMES = frozenset({"BEGIN", "COMMIT", "ROLLBACK"})
 
 # Capability boundary: action code to the tables it is granted on (AC-1). Everything else,
-# including every DDL code, is refused.
+# including every DDL code, is refused. Read is the only action widened to the identity
+# table; the other actions stay on their own sets.
 MAINTENANCE_GRANTS: dict[int, frozenset[str]] = {
-    AUTH_READ: AUDIT_TABLES,
+    AUTH_READ: IDENTITY_READ_TABLES,
     AUTH_INSERT: AUDIT_TABLES,
     AUTH_UPDATE: _MUTABLE_TABLES,
     AUTH_DELETE: AUDIT_TABLES,

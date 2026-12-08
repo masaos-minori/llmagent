@@ -39,7 +39,14 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from typing import Any
 
-from audit_store import capacity, integrity, retention
+from audit_store import (
+    capacity,
+    integrity,
+    maintenance_backup,
+    maintenance_export,
+    maintenance_query,
+    retention,
+)
 from audit_store import ipc_protocol as proto
 from audit_store import maintenance_protocol as mp
 from audit_store.events import AuditEvent, validate_event
@@ -341,9 +348,13 @@ class AuditWriterServer:
     # -- connections ----------------------------------------------------------
 
     async def _send(
-        self, writer: asyncio.StreamWriter, payload: dict[str, Any]
+        self,
+        writer: asyncio.StreamWriter,
+        payload: dict[str, Any],
+        max_frame_bytes: int,
     ) -> None:
-        writer.write(proto.encode_frame(payload, self._config.max_frame_bytes))
+        """Encode one reply with the limit of the socket it is written to (AC-3)."""
+        writer.write(proto.encode_frame(payload, max_frame_bytes))
         await writer.drain()
 
     async def _handle_connection(
@@ -357,24 +368,31 @@ class AuditWriterServer:
             return
         identity = peer_identity(uid)
         authorized = uid in self._allowed
+        # The runtime socket keeps `max_frame_bytes` on both directions, so the runtime
+        # boundary does not widen (AC-3).
+        limit = self._config.max_frame_bytes
         try:
             while True:
                 try:
-                    frame = await proto.read_frame(reader, self._config.max_frame_bytes)
+                    frame = await proto.read_frame(reader, limit)
                 except proto.FrameTooLargeError:
                     await self._send(
-                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE)
+                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE), limit
                     )
                     break
                 except proto.ProtocolError:
                     if reader.at_eof():
                         break
-                    await self._send(writer, proto.error_reply(proto.ERR_BAD_REQUEST))
+                    await self._send(
+                        writer, proto.error_reply(proto.ERR_BAD_REQUEST), limit
+                    )
                     break
                 if not authorized:
-                    await self._send(writer, proto.error_reply(proto.ERR_UNAUTHORIZED))
+                    await self._send(
+                        writer, proto.error_reply(proto.ERR_UNAUTHORIZED), limit
+                    )
                     break
-                await self._send(writer, await self._dispatch(frame, identity))
+                await self._send(writer, await self._dispatch(frame, identity), limit)
         except (ConnectionError, OSError):
             logger.debug("audit writer connection closed by the peer")
         finally:
@@ -390,25 +408,31 @@ class AuditWriterServer:
         except OSError:
             writer.close()
             return
+        # The maintenance socket uses its own configured limit in both directions: a full-cap
+        # reply is inside it (REQ-003), so the reply a query can produce is also a reply the
+        # socket can deliver. The runtime socket keeps `max_frame_bytes` (AC-3).
+        limit = self._config.maintenance_frame_bytes
         if uid not in self._maintenance_allowed:
-            await self._send(writer, proto.error_reply(proto.ERR_UNAUTHORIZED))
+            await self._send(writer, proto.error_reply(proto.ERR_UNAUTHORIZED), limit)
             writer.close()
             return
         try:
             while True:
                 try:
-                    frame = await proto.read_frame(reader, self._config.max_frame_bytes)
+                    frame = await proto.read_frame(reader, limit)
                 except proto.FrameTooLargeError:
                     await self._send(
-                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE)
+                        writer, proto.error_reply(proto.ERR_FRAME_TOO_LARGE), limit
                     )
                     break
                 except proto.ProtocolError:
                     if reader.at_eof():
                         break
-                    await self._send(writer, proto.error_reply(proto.ERR_BAD_REQUEST))
+                    await self._send(
+                        writer, proto.error_reply(proto.ERR_BAD_REQUEST), limit
+                    )
                     break
-                await self._send(writer, await self._maintenance_dispatch(frame))
+                await self._send(writer, await self._maintenance_dispatch(frame), limit)
         except (ConnectionError, OSError):
             logger.debug("audit writer maintenance connection closed by the peer")
         finally:
@@ -530,7 +554,36 @@ class AuditWriterServer:
                 conn, hold_id=request.hold_id or job.job_id, scope=request.scope
             )
             return mp.maintenance_reply(mp.KIND_HOLD, created=1)
+        if request.kind == mp.KIND_RELEASE:
+            return mp.maintenance_reply(
+                mp.KIND_RELEASE,
+                released=retention.release_hold(conn, hold_id=request.hold_id),
+            )
+        if request.kind == mp.KIND_QUERY:
+            query = maintenance_query.run_query(
+                conn, append=store.append, config=self._config, request=request
+            )
+            return mp.maintenance_reply(
+                mp.KIND_QUERY, rows=query.rows, truncated=query.truncated
+            )
+        if request.kind == mp.KIND_EXPORT:
+            export = maintenance_export.run_export(
+                conn,
+                append=store.append,
+                config=self._config,
+                request=request,
+                run_id=job.job_id,
+            )
+            # The reply is the manifest, not the rows: `rows` is the query projection and cannot
+            # carry the export projection's `details_json` (owner decision of 2026-12-08).
+            return mp.maintenance_reply(mp.KIND_EXPORT, manifest=export.manifest)
         return mp.maintenance_reply(
-            mp.KIND_RELEASE,
-            released=retention.release_hold(conn, hold_id=request.hold_id),
+            mp.KIND_BACKUP,
+            manifest=maintenance_backup.run_backup(
+                maintenance,
+                append=store.append,
+                config=self._config,
+                request=request,
+                run_id=job.job_id,
+            ).manifest,
         )

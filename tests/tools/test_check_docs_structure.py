@@ -245,7 +245,7 @@ class TestCheckSizeExceptions:
     """A per-file ceiling above MAX_SIZE applies only to the listed basename and
     equals the accepted size, so further growth is still caught.
 
-    The shipped table is empty, so each test installs one synthetic ceiling."""
+    The accepted entries are not depended on: each test installs its own synthetic ceiling."""
 
     @pytest.fixture(autouse=True)
     def _ceiling(self, monkeypatch: pytest.MonkeyPatch) -> None:

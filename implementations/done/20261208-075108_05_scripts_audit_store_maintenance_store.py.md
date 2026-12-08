@@ -66,10 +66,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Divergence from the executed retention Plan recorded as `UNK-03` |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Replaces the pin at line 40 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 26 owns the statement; not this document's target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-101040 | 20261208-101040 | Verified against current source: AUDIT_TABLES and the comment block match the procedure; IDENTITY_READ_TABLES added, AUTH_READ entry widened. Divergence from auditops001 already recorded in the plan Blocker Log. |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-101040 | 20261208-101040 | 15 targeted tests pass. Pin at line 40 replaced: store_meta read granted, INSERT/UPDATE/DELETE refused; audit-table pin kept. New authorizer case uses the real store_meta columns (id, store_uuid, generation, schema_fingerprint, created_epoch). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-101040 | 20261208-101040 | gates pass; ruff and mypy clean; lint-imports kept; tests/audit_store/ 387 passed; end-of-batch full suite pending |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261208-101040 | 20261208-101040 | N/A: the docs statement naming AUDIT_TABLES only is rewritten by procedure 26 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1,7 +1,8 @@
 """tests/deploy/test_setup_services_audit_writer.py
 
-Tests for the Audit Writer section of deploy/setup_services.sh and the configuration
-copy line of deploy/deploy.sh (plan `auditwriter001`, REQ-007).
+Tests for the Audit Writer section of deploy/setup_services.sh, the configuration
+copy line and the owner-only backup directory of deploy/deploy.sh (plan `auditwriter001`,
+REQ-007; plan `auditops003`, REQ-005).
 
 `setup_services.sh` cannot be sourced as a whole, so the section between the two
 `audit-writer` marker comments is extracted into a driver script whose `uv` is a shell
@@ -14,10 +15,12 @@ import os
 import pathlib
 import stat
 import subprocess
+import tomllib
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SETUP = _REPO_ROOT / "deploy" / "setup_services.sh"
 _DEPLOY = _REPO_ROOT / "deploy" / "deploy.sh"
+_AUDIT_CONFIG = _REPO_ROOT / "config" / "audit_writer.toml"
 _BEGIN = "# --- audit-writer:begin ---"
 _END = "# --- audit-writer:end ---"
 
@@ -85,6 +88,21 @@ class TestStaticOrder:
             'cp "${REPO_ROOT}/config/audit_writer.toml"              "${DEPLOY_CONFIG}/"'
             in text
         )
+
+    def test_backup_directory_is_created_owner_only(self) -> None:
+        text = _DEPLOY.read_text(encoding="utf-8")
+        declared = next(
+            line.split("=", 1)[1].strip('"')
+            for line in text.splitlines()
+            if line.startswith("DEPLOY_BACKUP=")
+        )
+        # `deploy.sh` does not read the configuration, so the two must state the same path.
+        assert (
+            declared
+            == tomllib.loads(_AUDIT_CONFIG.read_text(encoding="utf-8"))["backup_dir"]
+        )
+        assert 'mkdir -p "${DEPLOY_BACKUP}"' in text
+        assert 'chmod 700 "${DEPLOY_BACKUP}"' in text
 
     def test_only_the_exact_value_zero_skips_the_section(self) -> None:
         section = _section()

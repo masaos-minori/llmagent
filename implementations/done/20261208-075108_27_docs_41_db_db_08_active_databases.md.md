@@ -57,8 +57,15 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Must land with row 30 |
-| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | `check_docs_consistency.py --domain db` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-055500 | 20261208-060500 | Line 25 keeps the rotation statement for the other stores and states the audit store as the one store whose verified backup path and generation count are defined by code. The audit entry's classification states the four amended cell values: verified generation as the recovery source, operator-initiated validated manual restore, the online backup API copy with the retained generation count, and physical integrity verification before acceptance. |
+| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261208-060500 | 20261208-061000 | check_docs_quality, check_docs_structure, check_docs_content_policy, check_docs_consistency --domain db, check_needs_confirmation_inventory all pass. Full suite deferred to the end of the batch. |
+
+### Findings
+
+- A claim in the same document, outside the two listed targets, is falsified by this Plan: the capacity paragraph asserted that no verified-backup producer exists in the repository. The backup path is one for `audit.sqlite`, so the sentence now states only what stays true, that the collector measures no backup age for any store.
+- Confirmed against source: the copy is taken through the online backup API (`scripts/audit_store/maintenance_backup.py`, `run_backup()`), the retained count is `backup_generations`, verification of a copy compares the identity row, the chain, and the stream heads without the installation marker rule, and restore refuses while the maintenance socket answers (`scripts/audit_store/maintenance_restore.py`, `refuse_live_writer()`).
+- The classification wording matches the values row 30 amends, and the two rows land in the same commit; `INV-14` becomes applicable to this store through that row.
+- This procedure is archived before row 30 is written, because the memo order puts row 30 after it. The pairing the plan requires is met at commit time: both rows are in the same batch commit, so the document and the matrix it points to change together.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

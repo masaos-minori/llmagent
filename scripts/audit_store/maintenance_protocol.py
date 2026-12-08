@@ -1,7 +1,8 @@
 """scripts/audit_store/maintenance_protocol.py — Maintenance request vocabulary of the Audit Writer.
 
-The maintenance socket accepts four kinds only: `purge`, `verify`, `hold` and `release`
-(REQ-008). The runtime request set in `scripts/audit_store/ipc_protocol.py` stays the
+The maintenance socket accepts seven kinds only: `purge`, `verify`, `hold`, `release`,
+`query`, `export` and `backup` (REQ-001). The runtime request set in
+`scripts/audit_store/ipc_protocol.py` stays the
 three-kind set pinned by its test, so the two vocabularies cannot serve each other's
 kinds: the append path stays append-only by construction, and this module is the
 vocabulary of the maintenance path.
@@ -23,7 +24,20 @@ KIND_PURGE = "purge"
 KIND_VERIFY = "verify"
 KIND_HOLD = "hold"
 KIND_RELEASE = "release"
-MAINTENANCE_KINDS = frozenset({KIND_PURGE, KIND_VERIFY, KIND_HOLD, KIND_RELEASE})
+KIND_QUERY = "query"
+KIND_EXPORT = "export"
+KIND_BACKUP = "backup"
+MAINTENANCE_KINDS = frozenset(
+    {
+        KIND_PURGE,
+        KIND_VERIFY,
+        KIND_HOLD,
+        KIND_RELEASE,
+        KIND_QUERY,
+        KIND_EXPORT,
+        KIND_BACKUP,
+    }
+)
 
 # Hold scope grammar (the Plan's assumption, pinned by the companion test): the whole
 # store, or one stream named as `stream:<stream_id>`.
@@ -31,12 +45,27 @@ SCOPE_ALL = "all"
 SCOPE_STREAM_PREFIX = "stream:"
 
 # Allowed argument names per kind. `verify` takes the optional stream; `hold` needs its
-# scope and `release` needs the hold it lifts.
+# scope and `release` needs the hold it lifts. The read and copy kinds need their period;
+# `backup` takes no argument, its generation identifier is the job id the Writer assigns.
 MAINTENANCE_ARGS: dict[str, frozenset[str]] = {
     KIND_PURGE: frozenset({"stream_id"}),
     KIND_VERIFY: frozenset({"stream_id"}),
     KIND_HOLD: frozenset({"stream_id", "hold_id", "scope"}),
     KIND_RELEASE: frozenset({"hold_id"}),
+    KIND_QUERY: frozenset(
+        {"period_start", "period_end", "filter_column", "filter_value", "limit"}
+    ),
+    KIND_EXPORT: frozenset(
+        {
+            "period_start",
+            "period_end",
+            "filter_column",
+            "filter_value",
+            "limit",
+            "format",
+        }
+    ),
+    KIND_BACKUP: frozenset(),
 }
 
 _REQUIRED_ARGS: dict[str, frozenset[str]] = {
@@ -44,15 +73,56 @@ _REQUIRED_ARGS: dict[str, frozenset[str]] = {
     KIND_VERIFY: frozenset(),
     KIND_HOLD: frozenset({"scope"}),
     KIND_RELEASE: frozenset({"hold_id"}),
+    KIND_QUERY: frozenset({"period_start", "period_end"}),
+    KIND_EXPORT: frozenset({"period_start", "period_end"}),
+    KIND_BACKUP: frozenset(),
 }
 
 # Reply fields: counts and findings, the shape the operator commands and the tests read.
 # `created` and `released` are the hold write results (owner decision of 2026-12-07): the
 # purge and verify kinds use the other fields, so every reply is still a count or findings.
+# `rows`, `manifest` and `truncated` are the read and copy results (REQ-003): `rows` is a
+# list of query row payloads, `manifest` the backup manifest object, `truncated` a bool.
 REPLY_FIELDS = frozenset(
-    {"deleted", "blocked", "batches", "findings", "created", "released"}
+    {
+        "deleted",
+        "blocked",
+        "batches",
+        "findings",
+        "created",
+        "released",
+        "rows",
+        "manifest",
+        "truncated",
+    }
 )
 FINDING_FIELDS = frozenset({"stream_id", "event_seq", "reason"})
+
+# Query row payload (REQ-003, owner decision of 2026-12-08): the 17 identification fields,
+# `details_json` and the hash-chain fields excluded. The filter columns `tool_name`,
+# `outcome`, `error_code` and `target_id` sit outside this set, so a query can filter on
+# them without returning them.
+QUERY_ROW_FIELDS = frozenset(
+    {
+        "event_id",
+        "schema_version",
+        "event_type",
+        "occurred_at",
+        "recorded_at",
+        "service",
+        "stream_id",
+        "event_seq",
+        "source",
+        "actor_type",
+        "actor_id_hash",
+        "session_id",
+        "turn_id",
+        "workflow_id",
+        "task_id",
+        "operation_id",
+        "request_id",
+    }
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -63,6 +133,7 @@ class MaintenanceRequest:
     stream_id: str = ""
     hold_id: str = ""
     scope: str = ""
+    arguments: dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 def parse_maintenance_request(payload: dict[str, Any]) -> MaintenanceRequest:
@@ -103,6 +174,7 @@ def parse_maintenance_request(payload: dict[str, Any]) -> MaintenanceRequest:
         stream_id=typed.get("stream_id", ""),
         hold_id=typed.get("hold_id", ""),
         scope=scope,
+        arguments=typed,
     )
 
 
@@ -110,7 +182,9 @@ def maintenance_reply(kind: str, **fields: Any) -> dict[str, Any]:
     """Build the ok reply for one maintenance kind with the result fields.
 
     Counts are ints and `findings` is a list of objects carrying the finding fields; the
-    error path uses `ipc_protocol.error_reply` with the closed reply-code set.
+    read and copy kinds add `rows` (objects inside `QUERY_ROW_FIELDS`), `manifest` (an
+    object) and `truncated` (a bool); the error path uses `ipc_protocol.error_reply` with
+    the closed reply-code set.
     """
     if kind not in MAINTENANCE_KINDS:
         raise ProtocolError(f"kind outside the maintenance vocabulary: {kind!r}")
@@ -128,6 +202,23 @@ def maintenance_reply(kind: str, **fields: Any) -> dict[str, Any]:
                     raise ProtocolError(
                         f"finding field outside the contract: {unknown}"
                     )
+        elif name == "rows":
+            if not isinstance(value, list):
+                raise ProtocolError("rows must be a list")
+            for row in value:
+                if not isinstance(row, dict):
+                    raise ProtocolError("a query row must be an object")
+                unknown = sorted(set(row) - QUERY_ROW_FIELDS)
+                if unknown:
+                    raise ProtocolError(
+                        f"query row field outside the contract: {unknown}"
+                    )
+        elif name == "manifest":
+            if not isinstance(value, dict):
+                raise ProtocolError("manifest must be an object")
+        elif name == "truncated":
+            if not isinstance(value, bool):
+                raise ProtocolError("truncated must be a bool")
         elif not isinstance(value, int):
             raise ProtocolError(f"reply field {name!r} must be a count")
     return ok_reply(kind=kind, **fields)

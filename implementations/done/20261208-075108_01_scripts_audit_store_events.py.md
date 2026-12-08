@@ -70,10 +70,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-095412 | 20261208-095412 | Files: scripts/audit_store/events.py, tests/audit_store/test_events.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-095412 | 20261208-095412 | 26 targeted tests pass (testmon not used: cycle 1 baseline) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-095412 | 20261208-095412 | gates pass; mypy clean on scripts/audit_store/events.py; bandit unchanged from baseline; end-of-batch full suite pending |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261208-095412 | 20261208-095412 | N/A: documentation owned by procedure 26 (docs/41_db/db_10_audit_store.md) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -70,8 +70,8 @@ The OTel SDK is treated as an optional dependency; the agent always falls back t
 - Without a reachable Writer nothing is written: an audit-required append is refused with
   `AuditUnavailableError` before the operation runs, and a best-effort append failure is counted
   and reported rather than skipped. Records are read from the store through the canonical audit
-  runbook [mcp_06_05](../22_mcp/mcp_06_05_reading-audit-logs.md); this section does not define a
-  query interface (NC-004).
+  runbook [mcp_06_05](../22_mcp/mcp_06_05_reading-audit-logs.md), which states the bounded read path;
+  this section does not restate it.
 
 ### Record Kinds
 

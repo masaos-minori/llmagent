@@ -8,8 +8,8 @@
 - This row is its own document rather than a companion because the same test file is named in the `Related Tests` cell of two Plan rows (row 7 `scripts/audit_store/writer_config.py` and row 8 `config/audit_writer.toml`), so it fails the companion condition that exactly one other row name it.
 
 ## Assumptions
-- The key names are those recorded in row 7's Assumptions (`backup_dir`, `backup_generations`, `export_dir`, `query_row_cap`, `query_max_period_days`, `maintenance_frame_bytes`) and must match `config/audit_writer.toml` (row 8); a test written before the names are confirmed must name them through the same constants the loader uses.
-- Values asserted are the owner decisions of 2026-12-08: /opt/llm/backups/audit, 10, /opt/llm/run/audit_exports, 1000, 90, 524288.
+- Confirmed this cycle: the key names are those recorded in row 7's Assumptions (`backup_dir`, `backup_generations`, `export_dir`, `query_row_cap`, `query_max_period_days`, `maintenance_frame_bytes`), confirmed by the owner on 2026-12-08, and they match `config/audit_writer.toml` (row 8). The cases name them through the constants the loader uses.
+- Values asserted are the owner decisions of 2026-12-08: /opt/llm/backups/audit, 10, /opt/llm/run/audit_exports, 1000, 90, 1048576 (amended from 524288 on 2026-12-08 during procedure 3, see the plan Blocker Log).
 - The existing shipped-file case reads `config/audit_writer.toml` at `tests/audit_store/test_writer_config.py:29`; the default case is the one that asserts the defaults without a file.
 
 ## Design decisions
@@ -31,7 +31,7 @@
 - Reuse the module's existing helpers for building a configuration from a dict; do not write a temporary TOML file.
 
 ### Details
-- `maintenance_frame_bytes` is asserted as 524288 while `max_frame_bytes` stays 16384, so the two limits are provably independent (AC-3).
+- `maintenance_frame_bytes` is asserted as 1048576 (the amended value) while `max_frame_bytes` stays 16384, so the two limits are provably independent (AC-3).
 
 ## Compatibility considerations
 - `tools/check_config_comment_length.py` and `tools/check_docs_consistency.py --domain db` read the shipped file and `docs/41_db/db_10_audit_store.md`, so the names asserted here must be the names both row 7 and row 8 write.
@@ -59,10 +59,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Key names need owner confirmation (row 7, Assumptions) |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document is the test change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Docs row 26 owns the key list; not this document's target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-101507 | 20261208-101507 | Six new cases added (defaults, shipped values, key-set, one refusal case per key, the two frame limits independent). Values amended to 1048576 per procedure 3. |
+| 2 | Add or update tests per Validation plan | Completed | 20261208-101507 | 20261208-101507 | 62 tests pass, 16 new. Existing cases and pins unchanged. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261208-101507 | 20261208-101507 | check_conftest_integrity no findings; ruff and mypy clean; end-of-batch full suite pending |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | 20261208-101507 | 20261208-101507 | N/A: the key list is documented by procedure 26 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

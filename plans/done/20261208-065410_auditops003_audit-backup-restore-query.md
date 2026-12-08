@@ -21,7 +21,7 @@ Medium
   - `Corrected (design finding)`: `identity.verify_identity()` cannot be applied to a backup generation. `marker_path()` (`scripts/audit_store/identity.py:78`) is one marker file in the store's parent directory, not a per-file marker, so a copy under the backup directory would read the marker of whatever directory holds it, and a file with tables but no `store_meta` row is refused as `legacy_or_unverified` (`scripts/audit_store/identity.py:107-121`). Identity for a backup generation is therefore established by comparing the copy's `store_meta` row with the live store's stamped identity, not by the marker rule. The marker rule stays the authority for the live store only.
   - `Confirmed` by probe (2026-12-08, `sqlite3` 3.53.4): `Connection.backup()` issues no authorizer callback, so a copy of the store is produced through a connection whose authorizer denies `store_meta`; `VACUUM INTO` does issue callbacks and is refused. The online backup API is therefore the only copy path that needs no new grant, and the new grant is needed only for verification. This is recorded in `tests/audit_store/test_maintenance_backup.py`.
   - `Corrected (design finding)`: `restore` cannot be a maintenance socket kind. Restore runs with the Writer stopped, and a request on the maintenance socket requires the Writer to be running. Restore is an offline operator command in the Writer domain (`scripts/audit_store/maintenance_restore.py`, run through `scripts/audit_store/maintenance_cli.py`) that refuses while the maintenance socket answers. The Issue's Implementation Intent says all four operations are served on the maintenance socket; query, export and backup are, restore is not.
-  - `Corrected (design finding)`: the configured frame limit is 16384 B (`config/audit_writer.toml:8`) and a 1000-row reply of the contract fields is far larger, so a query reply cannot cross the existing limit. The owner decision of 2026-12-08 is a separate maintenance frame limit of 524288 B and a row payload limited to the contract identification fields, so the largest possible reply is inside the limit and a test pins it. `scripts/shared/protocols` and the runtime limit are unchanged.
+  - `Corrected (design finding)`: the configured frame limit is 16384 B (`config/audit_writer.toml:8`) and a 1000-row reply of the contract fields is far larger, so a query reply cannot cross the existing limit. The owner decision of 2026-12-08 is a separate maintenance frame limit of 524288 B and a row payload limited to the contract identification fields, so the largest possible reply is inside the limit and a test pins it. `scripts/shared/protocols` and the runtime limit are unchanged. Amended on 2026-12-08 during procedure 3: measured at the realistic maximum row shape (64-character `actor_id_hash`, UUID-shaped identifiers), one 17-field row is 650 B, so the 1000-row reply encodes 651,056 B and exceeds 524288 B; the contract has no per-field length cap, so the worst case is larger. The owner decision amended the maintenance frame limit to 1048576 B, which keeps the 1000 row cap and the 17-field projection. A row cap of 800 would be the alternative that keeps 524288 B.
   - `Corrected`: the Issue's Unknowns about runbook locations are resolved by `docs/00_index.md`'s task mapping: the audit store task maps to `docs/41_db/db_10_audit_store.md` (its Maintenance socket section at line 280 and its operator runbook at line 210), and recovery and drills are owned by `docs/41_db/db_07_api_and_operations-recovery-and-reference.md` (sections 9.5, 9.7 and 12). `docs/22_mcp/mcp_06_05_reading-audit-logs.md:22` is the sentence that states no query interface exists; rewriting it closes `NC-004` in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` (entry at line 265). No new document file is created.
   - `Confirmed`: `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` states for `audit.sqlite` in the Recovery Policy Matrix: no backup source (line 94), restore not applicable (line 96), backup method none (line 98), physical integrity verification not applicable (line 101). These are the rows this Plan amends; ADR convention requires every item of an amended list to carry its identifier in the same change (`docs/00_governance/governance_01_documentation-policy.md:375`). `INV-14` (line 279) is unchanged and becomes applicable to the audit store.
   - `Confirmed`: the Issue's "deploy wrapper" question is answered by the repository convention — `deploy/deploy.sh:168` already copies `config/audit_writer.toml`, and no per-store backup wrapper exists, so no shell wrapper is added; the operator surface is `python -m audit_store.maintenance_cli` (owner decision of 2026-12-08). `deploy/deploy.sh` changes only by creating the backup directory.
@@ -46,7 +46,7 @@ Medium
 ## Requirements
 - `REQ-001`: The maintenance vocabulary MUST gain `query`, `export` and `backup` with typed arguments; the runtime request set MUST stay unchanged, and the two vocabularies MUST still refuse each other's kinds.
 - `REQ-002`: Query MUST be a closed set of parameterized statements built from a whitelist of filter columns (`event_type`, `service`, `stream_id`, `session_id`, `turn_id`, `workflow_id`, `task_id`, `operation_id`, `request_id`, `tool_name`, `outcome`, `error_code`, `actor_id_hash`, `target_id`); no `SELECT` text, table name or column name may come from the caller. A period is mandatory, the period is bounded by 90 days, and the result is bounded by 1000 rows with the truncation reported.
-- `REQ-003`: A query reply MUST carry the contract identification fields only (17 fields, `details_json` and the hash-chain fields excluded); the maintenance socket MUST use its own configured frame limit (524288 B) and the largest possible reply MUST fit inside it.
+- `REQ-003`: A query reply MUST carry the contract identification fields only (17 fields, `details_json` and the hash-chain fields excluded); the maintenance socket MUST use its own configured frame limit (1048576 B, amended from 524288 B by the owner decision of 2026-12-08 during procedure 3, see the Blocker Log) and the largest possible reply MUST fit inside it.
 - `REQ-004`: Export MUST write JSON, JSON Lines or CSV under the configured root, with directory `0700` and file `0600`; CSV cells with a formula-leading character MUST be escaped; no new redaction rule may be introduced — the export reuses the contract's value rules, so no secret, raw URL or absolute path leaves the store.
 - `REQ-005`: Backup MUST run on the live worker through the SQLite online backup API into a staging file, verify it, then move it into the backup directory and write a manifest; the configured number of generations (10) is retained and older ones are removed by the Writer.
 - `REQ-006`: Backup verification MUST check the copy's identity row (`store_uuid`, `generation`, `PRAGMA user_version`, schema fingerprint) against the live store's stamped identity, verify the whole hash chain on the copy with the existing integrity walk, and compare each stream head and last sequence with the live store; the maintenance connection MUST gain READ on `store_meta` for this, and the copy MUST never be treated as a live store by the installation-marker rule.
@@ -268,33 +268,36 @@ N/A: no release unit
 | 2 | The `store_meta` read grant diverges from the frozen retention Plan's statement that the maintenance connection is granted READ on `AUDIT_TABLES` only; the divergence is recorded because a Frozen Plan cannot be amended, and the document statement is rewritten by row 26 | Yes (owner decision of 2026-12-08) | 2026-12-08 |
 | 1 | Path B divergence: `restore` is an operator command, not a maintenance socket kind, because restore runs with the Writer stopped; this contradicts the Issue's Implementation Intent that all four operations are served on the maintenance socket | Yes (resolved as a documented boundary before freeze) | 2026-12-08 |
 | 3 | Path B divergence: the configured 16384 B frame limit cannot carry a 1000-row reply; resolved by the owner decision of 2026-12-08 (separate maintenance limit, 524288 B, identification fields only) | Yes | 2026-12-08 |
+| 3 | Amendment approved 2026-12-08 during procedure 3: 524288 B cannot carry the full-cap reply either (measured 651,056 B at the realistic maximum 17-field row shape), so REQ-003's maintenance frame limit is amended to 1048576 B, keeping the 1000 row cap and the 17-field projection. Pinned by `tests/audit_store/test_maintenance_protocol.py::TestReplies::test_largest_reply_fits_the_amended_maintenance_frame_limit` | Yes (owner decision of 2026-12-08) | 2026-12-08 |
 | 11 | ADR-008's audit column currently states no backup source and no restore; this Plan amends four rows of that matrix, approved by the owner decision of 2026-12-08 | Yes | 2026-12-08 |
+| 9 | Procedure 22 found that REQ-003's limit was applied on the read path only: `_send()` encoded every reply with `max_frame_bytes`, so the full-cap reply the query module can produce was not deliverable on the maintenance socket. Owner decision of 2026-12-08: the reply is encoded with the limit of the socket it is written to, so the maintenance handler uses `maintenance_frame_bytes` and the runtime socket keeps `max_frame_bytes` (AC-3) | Yes (owner decision of 2026-12-08) | 2026-12-08 |
+| 9 | Procedure 22 found that a `maintenance_op` record is not verifiable from the chain: `append()` hashed with the head pointer but stored the event's carried `previous_hash`, so the backup refused its own copy. Owner decision of 2026-12-08: `append()` stores the pointer it resolves from the head. Recorded as a divergence because `scripts/audit_store/store.py` is not a row of the frozen Implementation Target Files table | Yes (owner decision of 2026-12-08) | 2026-12-08 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261208-075108_01_scripts_audit_store_events.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-075108_03_scripts_audit_store_maintenance_protocol.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261208-075108_05_scripts_audit_store_maintenance_store.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261208-075108_07_scripts_audit_store_writer_config.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-075108_08_config_audit_writer.toml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-075108_09_tests_audit_store_test_writer_config.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261208-075108_10_scripts_audit_store_maintenance_query.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261208-075108_12_scripts_audit_store_maintenance_export.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261208-075108_14_scripts_audit_store_maintenance_backup.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261208-075108_16_scripts_audit_store_maintenance_restore.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261208-075108_18_scripts_audit_store_writer_server.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261208-075108_20_scripts_audit_store_maintenance_cli.py.md | 8 | Procedure | Pending | — | — |
-| implementations/20261208-075108_22_tests_integration_test_audit_maintenance_roundtrip.py.md | 9 | Procedure | Pending | — | — |
-| implementations/20261208-075108_23_tests_integration_test_audit_recovery_drill.py.md | 9 | Procedure | Pending | — | — |
-| implementations/20261208-075108_24_deploy_deploy.sh.md | 10,12 | Procedure | Pending | — | — |
-| implementations/20261208-075108_26_docs_41_db_db_10_audit_store.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_27_docs_41_db_db_08_active_databases.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_28_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_29_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_30_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_31_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 11 | Procedure | Pending | — | — |
-| implementations/20261208-075108_32_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 11 | Procedure | Pending | — | — |
+| implementations/20261208-075108_01_scripts_audit_store_events.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-075108_03_scripts_audit_store_maintenance_protocol.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261208-075108_05_scripts_audit_store_maintenance_store.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261208-075108_07_scripts_audit_store_writer_config.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-075108_08_config_audit_writer.toml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-075108_09_tests_audit_store_test_writer_config.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261208-075108_10_scripts_audit_store_maintenance_query.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261208-075108_12_scripts_audit_store_maintenance_export.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261208-075108_14_scripts_audit_store_maintenance_backup.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261208-075108_16_scripts_audit_store_maintenance_restore.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261208-075108_18_scripts_audit_store_writer_server.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261208-075108_20_scripts_audit_store_maintenance_cli.py.md | 8 | Procedure | Completed | — | — |
+| implementations/20261208-075108_22_tests_integration_test_audit_maintenance_roundtrip.py.md | 9 | Procedure | Completed | — | — |
+| implementations/20261208-075108_23_tests_integration_test_audit_recovery_drill.py.md | 9 | Procedure | Completed | — | — |
+| implementations/20261208-075108_24_deploy_deploy.sh.md | 10,12 | Procedure | Completed | — | — |
+| implementations/20261208-075108_26_docs_41_db_db_10_audit_store.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_27_docs_41_db_db_08_active_databases.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_28_docs_41_db_db_07_api_and_operations-recovery-and-reference.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_29_docs_22_mcp_mcp_06_05_reading-audit-logs.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_30_docs_10_adr_adr_02_05_008_db-seven-sqlite-store-separation.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_31_docs_10_adr_adr_02_01_018_platform-audit-writer-process-boundary.md.md | 11 | Procedure | Completed | — | — |
+| implementations/20261208-075108_32_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 11 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

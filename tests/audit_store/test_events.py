@@ -149,6 +149,18 @@ class TestDetailsAllowList:
     def test_allow_list_covers_every_event_type(self) -> None:
         assert set(mod.DETAILS_ALLOW_LIST) == set(mod.EVENT_TYPES)
 
+    def test_maintenance_op_entry_carries_the_run_keys(self) -> None:
+        """REQ-008: the maintenance run entry is the six contract keys plus the preview keys."""
+        run_keys = {
+            "op",
+            "rows_returned",
+            "format",
+            "path_hash",
+            "backup_id",
+            "truncated",
+        }
+        assert mod.DETAILS_ALLOW_LIST["maintenance_op"] == mod._PREVIEW_KEYS | run_keys
+
     def test_record_fields_allow_listed_by_owner_decision_pass(self) -> None:
         """Owner decision of 2026-12-04: non-contract record fields pass for their event types."""
         mod.validate_event(

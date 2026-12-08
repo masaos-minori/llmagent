@@ -73,11 +73,12 @@ invent them.
 ## Assumptions
 
 - Single-operator deployment on one host; a cross-host client is out of scope (see Review Triggers).
-- The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record); the Needs
-  Confirmation entry `NC-004` stays open for the audit query interface and the delegated references.
+- The decisions here were approved by the maintainer on 2026-12-03 (see Approval Record).
 - The Audit Writer process and its IPC surface are implemented in `scripts/audit_store/` (see db_10),
-  so the process-boundary statements below describe current behavior; the audit query interface is
-  not implemented.
+  so the process-boundary statements below describe current behavior. The bounded read path and the
+  export and backup commands are served on the maintenance connection inside that same process, and
+  restore is the offline command that runs with the Writer stopped. The client still has no SQL access:
+  it reaches the store only through the Writer's API, which is decision item 2.
 
 ## Decision
 
@@ -296,7 +297,7 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-None open for the Writer process and its IPC contract; the audit query interface remains `NC-004`.
+None open for the Writer process and its IPC contract, including the read path it serves.
 
 ## Review Triggers
 
@@ -352,7 +353,7 @@ Acceptance conditions and their current state.
 - [x] Exceptions or out-of-scope cases are clear
 - [x] Each Invariant has a corresponding Verification (gaps: Verification > Manual Review)
 - [x] Automatable verification does not rely only on Manual Review — the Writer, protocol, client and integration tests cover INV-01, INV-03, INV-04 and INV-05; INV-02 and INV-06 stay under Manual Review
-- [x] Discrepancies with the current implementation are registered as Known Issues (none open for the Writer; the query interface is `NC-004`)
+- [x] Discrepancies with the current implementation are registered as Known Issues (none open for the Writer)
 - [x] The Owner and required Reviewers are defined
 - [x] Review Triggers are recorded
 - [x] The ADR is registered in the ADR index and the Document Guides of related areas

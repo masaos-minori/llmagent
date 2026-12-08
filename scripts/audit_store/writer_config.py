@@ -37,6 +37,17 @@ DEFAULT_STORE_SIZE_WARNING_MB = 1024
 DEFAULT_STORE_SIZE_CRITICAL_MB = 4096
 DEFAULT_WAL_SIZE_WARNING_MB = 64
 DEFAULT_WAL_SIZE_CRITICAL_MB = 256
+# Recovery and read limits (REQ-009, owner decisions of 2026-12-08). Key names are this
+# procedure's choice, pinned here; the values are the owner's.
+DEFAULT_BACKUP_DIR = "/opt/llm/backups/audit"
+DEFAULT_BACKUP_GENERATIONS = 10
+DEFAULT_EXPORT_DIR = "/opt/llm/run/audit_exports"
+DEFAULT_QUERY_ROW_CAP = 1000
+DEFAULT_QUERY_MAX_PERIOD_DAYS = 90
+# Second frame limit for the maintenance socket only. Amended from 524288 B on 2026-12-08
+# during procedure 3: the full-cap query reply measures 651056 B at the realistic maximum
+# row shape, which 524288 B cannot carry. `max_frame_bytes` stays the runtime limit.
+DEFAULT_MAINTENANCE_FRAME_BYTES = 1048576
 
 _KEYS = frozenset(
     {
@@ -56,6 +67,12 @@ _KEYS = frozenset(
         "store_size_critical_mb",
         "wal_size_warning_mb",
         "wal_size_critical_mb",
+        "backup_dir",
+        "backup_generations",
+        "export_dir",
+        "query_row_cap",
+        "query_max_period_days",
+        "maintenance_frame_bytes",
     }
 )
 
@@ -84,6 +101,12 @@ class WriterConfig:
     store_size_critical_mb: int = DEFAULT_STORE_SIZE_CRITICAL_MB
     wal_size_warning_mb: int = DEFAULT_WAL_SIZE_WARNING_MB
     wal_size_critical_mb: int = DEFAULT_WAL_SIZE_CRITICAL_MB
+    backup_dir: str = DEFAULT_BACKUP_DIR
+    backup_generations: int = DEFAULT_BACKUP_GENERATIONS
+    export_dir: str = DEFAULT_EXPORT_DIR
+    query_row_cap: int = DEFAULT_QUERY_ROW_CAP
+    query_max_period_days: int = DEFAULT_QUERY_MAX_PERIOD_DAYS
+    maintenance_frame_bytes: int = DEFAULT_MAINTENANCE_FRAME_BYTES
 
 
 def _positive_int(key: str, value: Any) -> int:
@@ -185,6 +208,14 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
     _check_pair("free_disk", free_warning, free_critical, high_water=False)
     _check_pair("store_size", store_warning, store_critical, high_water=True)
     _check_pair("wal_size", wal_warning, wal_critical, high_water=True)
+    # The two directories are operator paths read as strings; the loader does not create or
+    # resolve them.
+    backup_dir = raw.get("backup_dir", defaults.backup_dir)
+    if not isinstance(backup_dir, str) or not backup_dir:
+        raise WriterConfigError("backup_dir must be a non-empty string")
+    export_dir = raw.get("export_dir", defaults.export_dir)
+    if not isinstance(export_dir, str) or not export_dir:
+        raise WriterConfigError("export_dir must be a non-empty string")
     return WriterConfig(
         store_path=store_path,
         max_frame_bytes=_positive_int(
@@ -223,6 +254,23 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
         store_size_critical_mb=store_critical,
         wal_size_warning_mb=wal_warning,
         wal_size_critical_mb=wal_critical,
+        backup_dir=backup_dir,
+        backup_generations=_positive_int(
+            "backup_generations",
+            raw.get("backup_generations", defaults.backup_generations),
+        ),
+        export_dir=export_dir,
+        query_row_cap=_positive_int(
+            "query_row_cap", raw.get("query_row_cap", defaults.query_row_cap)
+        ),
+        query_max_period_days=_positive_int(
+            "query_max_period_days",
+            raw.get("query_max_period_days", defaults.query_max_period_days),
+        ),
+        maintenance_frame_bytes=_positive_int(
+            "maintenance_frame_bytes",
+            raw.get("maintenance_frame_bytes", defaults.maintenance_frame_bytes),
+        ),
     )
 
 

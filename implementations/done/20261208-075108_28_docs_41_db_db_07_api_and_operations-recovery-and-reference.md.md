@@ -58,8 +58,16 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Must land with rows 27, 30 |
-| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | `check_docs_consistency.py --domain db` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261208-061500 | 20261208-062500 | §9.5: the audit store's classification as the ADR-008 column, the validated generation as the source, operator-initiated validated restore, and the two refusals. §9.7: physical integrity verification of a copy before acceptance (INV-14) and the per-domain audit entry. §12: the audit drill inventory entry with its test path and the statement that `scripts/db/recovery_drill.py` owns no audit behavior. §13: the drill named as that store's recovery-path check. |
+| 3 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261208-062500 | 20261208-063000 | check_docs_quality, check_docs_structure, check_docs_content_policy, check_docs_consistency --domain db, generate_reference_table.py --check all pass. Full suite deferred to the end of the batch. |
+
+### Findings
+
+- Assumption confirmed: the drill harness covers the three Agent-side domain targets, and `audit.sqlite` is not in its store map, so the inventory entry states the drill as `tests/integration/test_audit_recovery_drill.py`.
+- The step sequence written in §12 matches what the test asserts: append, backup, a damaged stored `record_hash` refused at Writer startup, offline restore of the validated generation, and the chain check after activation. The corruption is a stored field rather than file bytes, which is what lets the documented offline restore path open the damaged store.
+- §9.7 asserted that no recovery step for the audit store is stated in this document. That sentence is falsified by this row, so it now points to §9.5 and states the verification rule.
+- The preserved-original detail is stated in §9.5 as the file kept beside the activated candidate, which is the audit form of the sequence's preservation step.
+- The wording matches the ADR-008 cells row 30 amends; that row is written after this one in the memo order and lands in the same commit, so the recovery document and the matrix agree at commit time.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

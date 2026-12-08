@@ -19,7 +19,7 @@ Audit records are rows in the `audit.sqlite` store. Every consumer appends throu
 
 - `audit.sqlite`, whose write owner is the single Audit Writer process: Agent and MCP processes reach it as clients and have no SQL access ([ADR-018](../10_adr/adr_02_01_018_platform-audit-writer-process-boundary.md)).
 - Store identity, the append-time stamped fields, and the operator resolution runbook are owned by [db_10](../41_db/db_10_audit_store.md); the per-store attributes are in [db_08](../41_db/db_08_active_databases.md).
-- The canonical audit query interface is not defined. It is the open question of `NC-004`, so this document states no command and no SQL for reading records: no query interface exists to document.
+- The canonical audit query interface is the bounded read path the Audit Writer serves on its maintenance socket, and the operator commands below are that interface. The whitelist, the closed statement templates, and the reply field contract are owned by [db_10](../41_db/db_10_audit_store.md); this document states the operator surface only.
 
 ## Identifying a record
 
@@ -37,6 +37,18 @@ A record is identified by contract fields, and the fields that carry a stable id
 | `service` | the process that appended the record, stamped by the client from the server key it built the client with |
 
 Stored values stay hashed: `target_id` is a root-relative identifier inside an authorized root or the same 16 hex characters otherwise, `idempotency_key_hash` and `actor_id_hash` are hashes, and a path-shaped or URL-shaped value in `details_json` enters as sha256 hex. No record carries an absolute path or a URL, and `validate_event()` refuses one.
+
+## Operator commands
+
+The operator surface is one command per process, run through the Audit Writer's operator command module. Every option is a typed named field, so no argument value can be read as statement text, and the argument rules are the same ones the Writer applies. The exit code is `0` for an ok reply, `1` for a refusal, and `2` when the maintenance socket cannot be reached; a caller outside that socket's own allow-list is refused before any argument is read. The command prints the reply fields as they are, and interprets no finding.
+
+- `query` requires `--period-start` and `--period-end`. `--filter-column` names one column from the whitelist, `--filter-value` the value to bound, and `--limit` narrows the rows. The period bound (`query_max_period_days`) and the row cap (`query_row_cap`) are configuration, so an argument can only narrow them, never widen them.
+- The query reply returns the identifying fields listed above except `idempotency_key_hash` and `record_hash`, so `details_json` is not in the reply; that is what keeps the largest bounded reply inside the configured maintenance frame limit. A reply that filled the cap reports `truncated` rather than presenting itself as the whole period. The filter columns sit outside the reply projection, so a run can filter on a column the reply does not return.
+- `export` takes the same period and filter arguments plus `--format` from the closed set `json`, `jsonl`, and `csv`, and writes one file inside the configured export root: `json` is one array, `jsonl` one object per line, `csv` one row per record. A cell that begins with a formula character is written with a leading escape marker, because quoting alone does not stop a spreadsheet from evaluating the cell. The root and the file are created with owner-only permissions set explicitly rather than through the process umask. The export projection is the query projection plus `details_json`, so the file carries what the reply cannot.
+- `export` answers through its manifest rather than through rows: the manifest reports the run, the file as its hashed path, the rows the file carries, and whether the cap was reached, which are the same facts the audit record for the run carries.
+- `backup` takes no argument: the generation identifier is the job id the Writer assigns. A copy enters the backup root only after its identity row, hash chain, and stream heads match the live store, and `backup_generations` bounds how many generations the root holds. A refused run writes nothing.
+- `restore` is the one command that is not a socket kind, because a request on the socket requires the Writer to be running while restore changes the file the Writer owns. It runs with the Writer stopped, requires `--backup-id`, validates the candidate against its manifest, its own identity row, and the lineage the manifest records, and activates it by rename while keeping the file it replaces. It refuses while the maintenance socket answers.
+- Each completed read or copy run appends one `maintenance_op` record through the normal append path, so a query, an export, and a backup are auditable in the same stream as the writes. A refused request appends nothing, because the run never started.
 
 ## Application logs
 
