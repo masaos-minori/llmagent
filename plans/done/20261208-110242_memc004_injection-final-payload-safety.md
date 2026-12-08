@@ -40,9 +40,9 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tests/agent/test_llm_turn_runner.py` | Add tests: claimed-marker content without the flag, injected blocks plus irreducible overflow, no client call | Residual runner-boundary cases not in `TestPayloadBudgetEnforcement` | REQ-001, REQ-002, REQ-005 / AC-001, AC-002, AC-005 | `tests/agent/test_llm_turn_runner.py` class `TestPayloadBudgetEnforcement` lines 1480-1700 (14 tests; none uses a user message that merely starts with a marker); `scripts/agent/llm_turn_runner.py` lines 209-262, 316-355 (checked in Step 3) | `tests/agent/test_llm_turn_runner.py` | Verified |
-| `tests/agent/memory/test_memory_injection_security.py` | Add a `filter_pii` limits test and a snippet-forgery test (snippet text equal to the repository-context markers keeps the block header first) | Redaction limits and snippet forgery are unproven | REQ-003, REQ-004 / AC-003, AC-004 | `tests/agent/memory/test_memory_injection_security.py` lines 28-110 (redaction patterns) and 318-335 (header lookalike); `scripts/agent/memory/snippet_filter.py` lines 48-128 (checked in Step 3) | `tests/agent/memory/test_memory_injection_security.py` | Verified |
-| `tests/agent/repository_context/test_framing.py` | Add a test that file content containing `[repository-context]` and `[/repository-context]` cannot produce a second block boundary | `_neutralize` does not touch the markers (framing.py lines 52-66) | REQ-004 / AC-004 | `tests/agent/repository_context/test_framing.py` lines 33-34 and 69-70, 137, 193 test the markers only on header lines; `scripts/agent/repository_context/framing.py` lines 31-32, 52-81 (checked in Step 3) | `tests/agent/repository_context/test_framing.py` | Verified |
+| `tests/agent/test_llm_turn_runner.py` | Add tests: claimed-marker content without the flag, injected blocks plus irreducible overflow, no client call | Residual runner-boundary cases not in `TestPayloadBudgetEnforcement` | REQ-001, REQ-002, REQ-005 / AC-001, AC-002, AC-005 | `tests/agent/test_llm_turn_runner.py` class `TestPayloadBudgetEnforcement` lines 1480-1700 (14 tests; none uses a user message that merely starts with a marker); `scripts/agent/llm_turn_runner.py` lines 209-262, 316-355 (checked in Step 3) | N/A: documentation or test row | Verified |
+| `tests/agent/memory/test_memory_injection_security.py` | Add a `filter_pii` limits test and a snippet-forgery test (snippet text equal to the repository-context markers keeps the block header first) | Redaction limits and snippet forgery are unproven | REQ-003, REQ-004 / AC-003, AC-004 | `tests/agent/memory/test_memory_injection_security.py` lines 28-110 (redaction patterns) and 318-335 (header lookalike); `scripts/agent/memory/snippet_filter.py` lines 48-128 (checked in Step 3) | N/A: documentation or test row | Verified |
+| `tests/agent/repository_context/test_framing.py` | Add a test that file content containing `[repository-context]` and `[/repository-context]` cannot produce a second block boundary | `_neutralize` does not touch the markers (framing.py lines 52-66) | REQ-004 / AC-004 | `tests/agent/repository_context/test_framing.py` lines 33-34 and 69-70, 137, 193 test the markers only on header lines; `scripts/agent/repository_context/framing.py` lines 31-32, 52-81 (checked in Step 3) | N/A: documentation or test row | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified. Same
@@ -136,7 +136,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Prove the residual cases | Pending | — | — | |
+| 1 | Prove the residual cases | In Progress | — | — |  |
 | 2 | Validate and report | Pending | — | — | |
 
 ### Blocker Log
@@ -147,7 +147,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-133014_01_tests_agent_test_llm_turn_runner.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261208-133014_02_tests_agent_memory_test_memory_injection_security.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-133014_03_tests_agent_repository_context_test_framing.py.md | 1 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,7 +158,7 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261208-110242
-- **Evidence revision**: affcbd475c833f25995fa50fdbf67d56e5cd2584
+- **Evidence revision**: ab7d5b7b017334176d26a23688ab4717081786f1
 - **Related target files**: `tests/agent/test_llm_turn_runner.py`, `tests/agent/memory/test_memory_injection_security.py`, `tests/agent/repository_context/test_framing.py`
 
 ### Requirement Traceability
@@ -170,3 +172,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-003 | Issue Required Changes (redaction limits); Constraints (no completeness claim) | `tests/agent/memory/test_memory_injection_security.py` | 1 | AC-003, AC-004 | `tests/agent/memory/test_memory_injection_security.py` | Explicit in issue |
 | REQ-004 | Issue Required Changes (untrusted snippet framing, marker forgery); framing.py:52-66 | `tests/agent/memory/test_memory_injection_security.py` | 1 | AC-003, AC-004 | `tests/agent/memory/test_memory_injection_security.py` | Derived from confirmed evidence |
 | REQ-004 | Issue Required Changes (untrusted snippet framing, marker forgery); framing.py:52-66 | `tests/agent/repository_context/test_framing.py` | 1 | AC-004 | `tests/agent/repository_context/test_framing.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-133014 -->
