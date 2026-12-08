@@ -46,6 +46,10 @@ A misread boolean can enable an expensive or unsafe stage that the operator disa
 **Freeze status**: Frozen (set to `Frozen` only once `issue-to-plan` Step 8's
 Implementation Target Files Validation passes — see `rules/workflow-lifecycle.md`
 Implementation Target Files Validation (Plan Freeze)).
+Amended 2026-12-08 (fallout): added tests/shared/test_config_validator.py — Add startup numeric range validation tests (retries, workers, top-k, busy timeout, score ranges) that the Plan's Tests section assigns to this file but no row listed
+Plan correction 2026-12-08 (owner approval): `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` and `tests/mcp_servers/rag_pipeline/test_rag_security_validation.py` are demoted to Reference Files because no change is required there; the posture-view derivation (REQ-004) is implemented in `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` (`_rag_security_view` duplicates `RagPipelineConfig.non_secret_view()` under different keys) and its test.
+Amended 2026-12-08 (scope): added scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py — Replace the hand-built _rag_security_view with RagPipelineConfig.non_secret_view() so the posture view derives from the same DTO instance; the fingerprint keys change from *_configured to *_present (owner approval 2026-12-08)
+Amended 2026-12-08 (scope): added tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py — Update the posture-view assertions that call rag_pipeline_server._rag_security_view to the DTO view keys
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -59,13 +63,15 @@ table — no other file may be treated as a modification target.
 | `scripts/shared/config_validator.py` | Modify | Add startup numeric range validation (retries, workers, top-k, busy timeout, score ranges); `validate()` currently has no range checks | REQ-003 | `grep` for range/bound rules in `scripts/shared/config_validator.py` found none (checked in Step 3) | `tests/shared/test_config_validator.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py` | Modify | Tighten the four tool schemas and declare the delete resource scope mapping | REQ-005 | `resource_scope_keys: {}` at lines 45, 74, 105, 132; no enum/bounds present in `inputSchema` (checked in Step 2) | `tests/shared/test_rag_tools_consistency.py` | Verified |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | Modify | `start()` uses the single DTO instance; remove `_build_module_cfg`; reject blank-after-trim query/URL; remove the undeclared `debug` read | REQ-001, REQ-004, REQ-006, REQ-007 | `_build_module_cfg` at line 80, used at lines 108-109; undeclared `debug` read at line 255 (checked in Step 2) | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Verified |
-| `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` | Modify | Posture checks and fingerprint derive from the same DTO instance (consumer-scan hit; not in the Issue's target list) | REQ-004 | `RagPipelineConfig` import at line 30 and `validate_rag_pipeline_security(cfg)` at line 33; `non_secret_view()` contract stated in the module docstring (checked in Step 3) | `tests/mcp_servers/rag_pipeline/test_rag_security_validation.py` | Verified |
 | `tests/shared/test_config_utils.py` | Modify | Add boolean strict-validation tests (string, integer, null rejected with field-specific message) | REQ-002; Acceptance criterion 3 | Existing `get_typed` type-matrix tests, `tests/shared/test_config_utils.py:40-45` (checked in Step 3) | — | Verified |
 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | Modify | Add DTO tests: single instance, immutability after posture validation, runtime values equal validated TOML values | REQ-001, REQ-004; Acceptance criteria 1, 2 | Existing file exists, no bool-assertion test present (`grep` found none, checked in Step 3) | — | Verified |
 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Modify | Add tests for `start()` deriving all views from one DTO and blank-after-trim rejection at the service boundary | REQ-004, REQ-006; Acceptance criterion 4 | Existing file exists (checked in Step 3) | — | Verified |
 | `tests/shared/test_rag_tools_consistency.py` | Modify | Extend the membership-only tests with a registry-versus-`TOOL_LIST` schema comparison and tool schema bound tests | REQ-005, REQ-008; Acceptance criteria 4, 5 | Current tests assert registry membership only (checked in Step 3) | — | Verified |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify | Document the single configuration object and the strict boolean/numeric range rules | REQ-009 | RAG configuration reference exists (checked in Step 3); Issue Constraint requires the entry | — | Verified |
 | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | Modify | Document the tightened RAG tool input bounds | REQ-009 | RAG MCP tool reference exists, `rag_list_documents` bounds described at line 33 (checked in Step 3) | — | Verified |
+| `tests/shared/test_config_validator.py` | Modify | Add startup numeric range validation tests (retries, workers, top-k, busy timeout, score ranges) that the Plan's Tests section assigns to this file but no row listed | REQ-003 / AC-6 | Existing file; Plan Tests section and Validation plan name it for REQ-003, Step 3a found no row | — | Verified |
+| `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Modify | Replace the hand-built _rag_security_view with RagPipelineConfig.non_secret_view() so the posture view derives from the same DTO instance; the fingerprint keys change from *_configured to *_present (owner approval 2026-12-08) | REQ-004 / AC-2 | scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py lines 67-118: _cfg is loaded once and _rag_security_view(_cfg) builds a second view with different keys; web_search_server uses cfg.non_secret_view() (checked in Step 3a) | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Verified |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Modify | Update the posture-view assertions that call rag_pipeline_server._rag_security_view to the DTO view keys | REQ-004 / AC-2 | tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py line 141 calls rag_pipeline_server._rag_security_view (checked in Step 3a) | — | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -98,6 +104,8 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/rag/models_config.py` | `RagConfigImpl` field set the DTO must match (`_DTO_FIELDS` consumers) | REQ-001 |
 | `scripts/rag/pipeline.py` | Confirms `resolve_rag_config` call path and the DTO-as-cfg protocol shape | REQ-001 |
 | `scripts/mcp_servers/rag_pipeline/document_manager.py` | Confirms no modification is required: blank-URL rejection lands at the service boundary, not in the manager (correction to the Issue's target list) | REQ-006 |
+| `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` | Posture checks read `cfg` attributes the DTO preserves; no modification needed (demoted from a target row on 2026-12-08) | REQ-004 |
+| `tests/mcp_servers/rag_pipeline/test_rag_security_validation.py` | Existing `non_secret_view()` and posture tests that must keep passing unchanged | REQ-004 |
 | `scripts/shared/resource_scope.py` | `validate_tool_schema_v2()` rules the new `resource_scope_keys` mapping must pass | REQ-005 |
 | `scripts/shared/tool_metadata.py` | `ResourceKeyKind` closed value set (`path`, `branch`, `repo`, `issue`, `pull_request`, `non_escalating`) — no `"url"` kind exists (checked in Step 2) | REQ-005 |
 | `scripts/agent/services/mcp_tool_discovery_registry.py` | Agent-side tool view built from the MCP-published `TOOL_LIST`; basis for the comparison test | REQ-008 |
@@ -154,20 +162,22 @@ separate scope-of-record.
 | `scripts/shared/config_validator.py` | Modify | Medium — consumers are production_config_validator and the RAG config path (checked in Step 3) | 3 | High (100% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py` | Modify | Medium — single importer `rag_pipeline_server.py` plus the registry pipeline (checked in Step 3) | 1 | High (86% single author) | not applicable (rsynced) |
 | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | Modify | Medium — single importer `rag_pipeline_server.py` (checked in Step 3) | 0 | High (90% single author) | not applicable (rsynced) |
-| `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` | Modify | Low — package-internal consumers only (checked in Step 3) | 1 | High (100% single author) | not applicable (rsynced) |
 | `tests/shared/test_config_utils.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Modify | Low | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/shared/test_rag_tools_consistency.py` | Modify | Low | 1 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify | Low | 7 | High (100% single author) | not applicable (rsynced) |
 | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | Modify | Low | 10 | High (100% single author) | not applicable (rsynced) |
+| `tests/shared/test_config_validator.py` | Modify | Not assessed (amendment 2026-12-08) | N/A | N/A | Not assessed (amendment 2026-12-08) |
+| `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` | Modify | Not assessed (amendment 2026-12-08) | N/A | N/A | Not assessed (amendment 2026-12-08) |
+| `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Modify | Not assessed (amendment 2026-12-08) | N/A | N/A | Not assessed (amendment 2026-12-08) |
 
 ## Design
 Path B. Architecture (layer contract per `.importlinter`, `lint-imports` pass: 10 contracts kept):
 - `shared` is the leaf layer; the strict boolean helper added in `scripts/shared/config_utils.py` must not import other layers. `mcp_servers` may depend on `shared`; the DTO lives in `scripts/mcp_servers/rag_pipeline/` and satisfies the `RagConfig` protocol defined in `scripts/rag/models_config.py` without importing `rag` (the service already lazily imports `rag.pipeline` at runtime, an existing accepted pattern).
 - Design decision (python-design, narrow): the DTO is passed as the single `cfg` input to `RagPipeline`; `resolve_rag_config` is not modified. Alternative considered: add a no-fallback branch inside `resolve_rag_config` — rejected because the layering gap exists only when keys are omitted, and a complete DTO removes it without touching a widely used function (`tests/rag/test_config_resolution.py` pins that layering behavior).
 - `build_llm_url` / `build_embed_url` normalization remains at the service boundary; URL construction output is derived from the DTO values, so the DTO is still the single source.
-- Consumer scan (Step 3, import scan per target): the DTO change reaches `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` (added as a target row) and `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `scripts/mcp_servers/rag_pipeline/document_manager.py` (read-only, not affected: they consume `RagPipelineConfig` attribute names the DTO preserves).
+- Consumer scan (Step 3, import scan per target): the DTO change reaches `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` (reads `cfg` attributes the DTO preserves: not affected, Reference row) and `scripts/mcp_servers/rag_pipeline/document_manager.py` (not affected); `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py` builds its own `_rag_security_view` and becomes a target row by the 2026-12-08 correction.
 - Predictable fallout (Step 3): module sizes of all Python targets are between 865 B and 12,171 B, below the 32768 B gate — no split rows. No `tools/` inventory change. No pinned counts found in the RAG tests for the changed lists (`grep` of length assertions — checked in Step 3). No generated-reference-domain file content changes (`config/agent.toml` unchanged).
 - Historical analysis (Path B): Churn/Bus Factor recorded by `tools/fill_affected_areas.py` into the Affected areas table.
 - Operational dependency inspection (Path B): port 8013 (`[mcp_servers.rag_pipeline]` in `config/agent.toml:378`) shows no listening process on this host; the production DB path is `/opt/llm/db/rag.sqlite` and `fuser` reported the file does not exist on this dev host, so the lock check is recorded as not run against production. No dependency upgrade is planned, so `pip-audit` does not apply.
@@ -182,11 +192,13 @@ Path B. Architecture (layer contract per `.importlinter`, `lint-imports` pass: 1
    - [ ] Replace `bool()` coercions and `build_rag_cfg_adapter()` with one frozen DTO built once after validation in `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`; `non_secret_view()` reads the same instance (REQ-001, REQ-004).
    - [ ] Startup numeric range validation in `scripts/shared/config_validator.py` (REQ-003); unit tests in `tests/shared/test_config_validator.py`.
    - [ ] DTO unit tests in `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` (REQ-001, REQ-004).
+   - [ ] Modify (REQ-003; `tests/shared/test_config_validator.py`) — amendment 2026-12-08
 3. **Phase 3: Tool contract tightening**
    - [ ] Tighten the four schemas and the delete resource scope mapping in `scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py` (REQ-005).
    - [ ] Remove the undeclared `debug` read and add blank-after-trim rejection at the service boundary in `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`; `start()` derives posture, service configuration, and fingerprint from the DTO instance (REQ-004, REQ-006, REQ-007).
-   - [ ] Posture/fingerprint derivation in `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` (REQ-004).
    - [ ] Schema bound and registry-versus-`TOOL_LIST` tests in `tests/shared/test_rag_tools_consistency.py` (REQ-005, REQ-008); service tests in `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` (REQ-004, REQ-006).
+   - [ ] Modify (REQ-004; `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`) — amendment 2026-12-08
+   - [ ] Modify (REQ-004; `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py`) — amendment 2026-12-08
 4. **Phase 4: Documentation**
    - [ ] Update `docs/21_rag/rag_05_01-configuration-reference.md` (REQ-009).
    - [ ] Update `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` (REQ-009).
@@ -195,7 +207,7 @@ Path B. Architecture (layer contract per `.importlinter`, `lint-imports` pass: 1
    - [ ] Hand-off to `skills/deploy/SKILL.md`: the change must be committed and pushed first, and deploying is the user's decision (approval gate). No `deploy.sh` `cp` line change is needed (`scripts/` is rsynced; no new `config/*.toml`). Prerequisite: this Plan's files are the only RAG-runtime scope (REQ-001-REQ-009).
 
 ### Release units
-N/A: no release unit — every phase passes validation alone.
+**Unit**: single-dto | **Phases**: 2, 3 | **Reason**: removing `build_rag_cfg_adapter` and `_build_module_cfg` breaks the service, its tests and the server posture view until the service and server rows land (Plan correction 2026-12-08).
 
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
@@ -225,10 +237,10 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Config boundary — strict boolean validation (`scripts/shared/config_utils.py`, `tests/shared/test_config_utils.py`) | Pending | — | — | |
-| 2 | Single frozen DTO + startup range validation (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, tests) | Pending | — | — | |
-| 3 | Tool contract tightening + service boundary + security derivation (rows 4-6, tests rows 7-10) | Pending | — | — | |
-| 4 | Documentation (`docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`) | Pending | — | — | |
+| 1 | Config boundary — strict boolean validation (`scripts/shared/config_utils.py`, `tests/shared/test_config_utils.py`) | In Progress | — | — |  |
+| 2 | Single frozen DTO + startup range validation (`scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, tests) | In Progress | — | — |  |
+| 3 | Tool contract tightening + service boundary + security derivation (rows 4-6, tests rows 7-10) | In Progress | — | — |  |
+| 4 | Documentation (`docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`) | In Progress | — | — |  |
 | 5 | Deployment & verification (gates, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -239,7 +251,14 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261208-140526_01_scripts_shared_config_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261208-140526_02_scripts_mcp_servers_rag_pipeline_rag_pipeline_models.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-140526_03_scripts_shared_config_validator.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261208-140526_04_scripts_mcp_servers_rag_pipeline_rag_pipeline_tools.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-140526_05_scripts_mcp_servers_rag_pipeline_rag_pipeline_service.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261208-140526_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-140526_11_docs_22_mcp_mcp_04_03_rag-pipeline-and-cicd.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261208-140526_13_scripts_mcp_servers_rag_pipeline_rag_pipeline_server.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -248,8 +267,8 @@ Table structure, status/type vocabulary, and general guidance: see
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261206-193117
-- **Evidence revision**: e1f441e4220edb2f322db9dc63819d84c816e23e — the 40-hex HEAD at which the evidence was verified (`tools/check_evidence_freshness.py record`)
-- **Related target files**: `scripts/shared/config_utils.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py`, `tests/shared/test_config_utils.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py`, `tests/shared/test_rag_tools_consistency.py`, `docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`
+- **Evidence revision**: 1fe240220a5cbe9f95388f7ef3e0d0188ac2107a
+- **Related target files**: `scripts/shared/config_utils.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py`, `scripts/shared/config_validator.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py`, `tests/shared/test_config_utils.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py`, `tests/shared/test_rag_tools_consistency.py`, `docs/21_rag/rag_05_01-configuration-reference.md`, `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md`, `tests/shared/test_config_validator.py`, `scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py`, `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py`
 
 ### Requirement Traceability
 
@@ -265,7 +284,6 @@ Table structure, status/type vocabulary, and general guidance: see
 | REQ-004 | Required Changes; `start()` builds two views from one config (Step 2) | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | 3 | AC-2 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Confirmed by repository evidence |
 | REQ-006 | Required Changes | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | 3 | AC-4 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Explicit in issue |
 | REQ-007 | Required Changes; undeclared `debug` read confirmed in Step 2 (`rag_pipeline_service.py:255`) | `scripts/mcp_servers/rag_pipeline/rag_pipeline_service.py` | 3 | AC-8 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_mcp_service.py` | Confirmed by repository evidence |
-| REQ-004 | Required Changes; posture checks read the same config object (Step 3) | `scripts/mcp_servers/rag_pipeline/rag_pipeline_security.py` | 3 | AC-2 | `tests/mcp_servers/rag_pipeline/test_rag_security_validation.py` | Confirmed by repository evidence |
 | REQ-002 | Required Changes; existing type-matrix tests read in Step 3 | `tests/shared/test_config_utils.py` | 1 | AC-3 | N/A: test row, exercised by the Unit test entry in Tests | Confirmed by repository evidence |
 | REQ-001 | Required Changes | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | 2 | AC-1, AC-2 | N/A: test row, exercised by the Unit test entry in Tests | Explicit in issue |
 | REQ-004 | Required Changes | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_models.py` | 2 | AC-2 | N/A: test row, exercised by the Unit test entry in Tests | Explicit in issue |
@@ -275,3 +293,8 @@ Table structure, status/type vocabulary, and general guidance: see
 | REQ-008 | Testing Expectations; registry-built Agent view confirmed in Step 2 | `tests/shared/test_rag_tools_consistency.py` | 3 | AC-5 | N/A: test row, exercised by the comparison test entry in Tests | Confirmed by repository evidence |
 | REQ-009 | Documentation Impact | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-7 | N/A: documentation row | Explicit in issue |
 | REQ-009 | Documentation Impact | `docs/22_mcp/mcp_04_03_rag-pipeline-and-cicd.md` | 4 | AC-7 | N/A: documentation row | Explicit in issue |
+| REQ-003 | Amendment 2026-12-08: Add startup numeric range validation tests (retries, workers, top-k, busy timeout, score ranges) that the Plan's Tests section assigns to this file but no row listed | tests/shared/test_config_validator.py | Phase 2 | AC-6 | — | Confirmed by repository evidence |
+| REQ-004 | Amendment 2026-12-08: Replace the hand-built _rag_security_view with RagPipelineConfig.non_secret_view() so the posture view derives from the same DTO instance; the fingerprint keys change from *_configured to *_present (owner approval 2026-12-08) | scripts/mcp_servers/rag_pipeline/rag_pipeline_server.py | Phase 3 | AC-2 | `tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py` | Confirmed by repository evidence |
+| REQ-004 | Amendment 2026-12-08: Update the posture-view assertions that call rag_pipeline_server._rag_security_view to the DTO view keys | tests/mcp_servers/rag_pipeline/test_rag_pipeline_health_posture.py | Phase 3 | AC-2 | — | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261208-140526 -->
