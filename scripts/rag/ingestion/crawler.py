@@ -43,6 +43,8 @@ _REQUIRED_KEYS: tuple[str, ...] = (
     "min_chunk",
     "fetch_retry",
     "target_urls",
+    "allowed_private_hosts",
+    "max_body_bytes",
 )
 
 

@@ -17,8 +17,9 @@ from urllib.parse import urldefrag, urljoin, urlparse
 import httpx
 
 from rag.ingestion.crawler_utils import (
-    host_is_public,
+    pinned_url,
     redirect_allowed,
+    resolve_and_classify,
 )
 
 if TYPE_CHECKING:
@@ -33,6 +34,15 @@ _REDIRECT_STATUS: frozenset[int] = frozenset({301, 302, 303, 307, 308})
 # Hard bound on redirect hops; a loop or an over-long chain past this
 # returns the failed outcome with a distinct log.
 _MAX_REDIRECT_HOPS = 8
+
+# Content types accepted before any parse call (ragrem008, AC-3); anything
+# else, including binaries, is refused before the HTML parser runs.
+_ACCEPTED_CONTENT_TYPES: frozenset[str] = frozenset(
+    {"text/html", "application/xhtml+xml"}
+)
+# Documented default body bound; the required-key pins make the key mandatory,
+# the default keeps the rollback path (an old config file) running.
+_DEFAULT_MAX_BODY_BYTES = 2097152
 
 
 @dataclass(frozen=True)
@@ -69,6 +79,15 @@ class HttpFetcher:
             config.get("sqlite_busy_timeout_ms", 30000)
         )
         self._rag_db_path: str = str(config.get("rag_db_path", ""))
+        # Network policy inputs (ragrem008): the explicit allowlist and the body
+        # bound. Both are required keys per the config row; the defaults here
+        # keep an old config file running (documented defaults, fail-closed).
+        self._allowlist: tuple[str, ...] = tuple(
+            config.get("allowed_private_hosts", ())
+        )
+        self._max_body_bytes: int = int(
+            config.get("max_body_bytes", _DEFAULT_MAX_BODY_BYTES)
+        )
         # Guards against logging the empty-path warning on every fetch when
         # rag_db_path is misconfigured (see get_conditional_headers).
         self._logged_empty_path: bool = False
@@ -83,16 +102,50 @@ class HttpFetcher:
     ) -> FetchResult:
         """Fetch HTML and follow redirects hop by hop until a non-redirect response or a refusal.
 
-        ``origin`` is the crawl start URL (``scheme://netloc``); each redirect hop
-        is validated against it before it is requested. Returns
-        ``Fetched`` (with the final accepted URL) on a 200, ``NotModified`` on a
-        304, and ``FetchFailed`` on retry exhaustion, a missing Location header, a
-        refused hop, or a chain longer than :data:`_MAX_REDIRECT_HOPS`.
+        ``origin`` is the crawl start URL (``scheme://netloc``). The initial URL
+        and every hop, same-host hops included, pass through the policy point
+        (:func:`resolve_and_classify`) before a request is made, and the request
+        is made to the judged address with the original host preserved as the
+        ``Host`` header and as the TLS server name. A response is accepted only
+        when its content type is one of :data:`_ACCEPTED_CONTENT_TYPES` and its
+        body is within ``max_body_bytes``; both gates run before any parse call.
+        Returns ``Fetched`` (with the final accepted URL) on a 200,
+        ``NotModified`` on a 304, and ``FetchFailed`` on retry exhaustion, a
+        missing Location header, a refused hop, a refused destination address, a
+        refused content type, an oversized body, or a chain longer than
+        :data:`_MAX_REDIRECT_HOPS`.
         """
         req_headers = dict(extra_headers or {})
+        judged: dict[str, str] = {}
+        origin_host = urlparse(origin).hostname if origin else None
         current_url = url
         for _hop in range(_MAX_REDIRECT_HOPS):
-            response = await self._request_with_retry(current_url, req_headers, client)
+            parsed = urlparse(current_url)
+            host = parsed.hostname
+            if host is None:
+                logger.error(
+                    "refused destination: %s (non-public destination)", current_url
+                )
+                return FetchFailed()
+            address = judged.get(host)
+            if address is None:
+                address = await resolve_and_classify(
+                    host,
+                    self._allowlist,
+                    judged.get(origin_host) if origin_host else None,
+                )
+                if address is None:
+                    logger.error(
+                        "refused destination: %s (non-public destination)", current_url
+                    )
+                    return FetchFailed()
+                judged[host] = address
+            response = await self._request_with_retry(
+                pinned_url(parsed, address),
+                self._request_headers(req_headers, parsed.netloc),
+                client,
+                extensions={"sni_hostname": host},
+            )
             if response is None:
                 return FetchFailed()
             if response.status_code == HTTPStatus.NOT_MODIFIED:
@@ -103,11 +156,27 @@ class HttpFetcher:
                 )
                 return NotModified()
             if response.status_code not in _REDIRECT_STATUS:
+                if not self._content_type_ok(response):
+                    logger.error(
+                        "refused content type: %s (%s)",
+                        current_url,
+                        response.headers.get("Content-Type") or "missing",
+                    )
+                    return FetchFailed()
+                if not self._body_within_limit(response):
+                    logger.error(
+                        "refused body size: %s (max_body_bytes %d)",
+                        current_url,
+                        self._max_body_bytes,
+                    )
+                    return FetchFailed()
                 return self._build_fetched(response, current_url)
             target = self._redirect_target(response, current_url)
             if target is None:
                 return FetchFailed()
-            allowed, reason = await self._hop_policy(origin, target, robots_cache)
+            allowed, reason = await self._hop_policy(
+                origin, target, robots_cache, judged
+            )
             if not allowed:
                 logger.error("refused redirect hop: %s (%s)", target, reason)
                 return FetchFailed()
@@ -124,11 +193,20 @@ class HttpFetcher:
         url: str,
         req_headers: dict[str, str],
         client: httpx.AsyncClient,
+        extensions: dict[str, str] | None = None,
     ) -> httpx.Response | None:
-        """Request ``url`` with back-off retries; return the response or None after retry exhaustion."""
+        """Request ``url`` with back-off retries; return the response or None after retry exhaustion.
+
+        ``extensions`` carries the TLS server name (``sni_hostname``) read by
+        httpcore, so the connection to the judged literal address keeps the
+        original host as the TLS server name. The retry and status handling is
+        unchanged.
+        """
         for i in range(self._fetch_retry):
             try:
-                response = await client.get(url, headers=req_headers)
+                response = await client.get(
+                    url, headers=req_headers, extensions=extensions
+                )
                 # Only 4xx/5xx responses are real fetch errors worth retrying.
                 # ``is_error`` is False for 2xx, 304, and redirects, so those
                 # pass through to their upstream handling instead of raising.
@@ -153,14 +231,19 @@ class HttpFetcher:
         origin: str | None,
         url: str,
         robots_cache: RobotsCache | None = None,
+        judged: dict[str, str] | None = None,
     ) -> tuple[bool, str]:
         """Return ``(allowed, reason)`` for following a redirect hop to ``url``.
 
         A hop to the crawl start host is governed by :func:`redirect_allowed`
-        (same scheme or an http-to-https upgrade allowed, a downgrade refused); a
-        hop to any other host is allowed only when every resolved address is public
-        (:func:`host_is_public`, fail closed). A configured robots cache then
-        disallows a hop path for a host whose parser is loaded.
+        (same scheme or an http-to-https upgrade allowed, a downgrade refused),
+        and the address check now runs for same-host hops too (ragrem008). A hop
+        to any other host is allowed only through the policy point
+        (:func:`resolve_and_classify`, fail closed). When ``judged`` is supplied,
+        the judged address is recorded there so the request is pinned to the
+        address that was judged (single resolution per hop, the rebinding guard).
+        A configured robots cache then disallows a hop path for a host whose
+        parser is loaded.
         """
         origin_host = urlparse(origin).hostname if origin else None
         url_host = urlparse(url).hostname
@@ -169,11 +252,47 @@ class HttpFetcher:
         if origin and origin_host is not None and url_host == origin_host:
             if not redirect_allowed(origin, url):
                 return False, "same-host downgrade refused"
-        elif not await host_is_public(url_host):
+        address = judged.get(url_host) if judged is not None else None
+        if address is None:
+            address = await resolve_and_classify(
+                url_host,
+                self._allowlist,
+                judged.get(origin_host) if judged is not None and origin_host else None,
+            )
+            if judged is not None and address is not None:
+                judged[url_host] = address
+        if address is None:
             return False, "non-public destination"
         if robots_cache is not None and not robots_cache.is_allowed(url):
             return False, "robots denied"
         return True, ""
+
+    @staticmethod
+    def _request_headers(req_headers: dict[str, str], netloc: str) -> dict[str, str]:
+        """Return the request headers with the original host preserved as ``Host``."""
+        return {**req_headers, "Host": netloc}
+
+    @staticmethod
+    def _content_type_ok(response: httpx.Response) -> bool:
+        """Return True when the response content type is an accepted HTML type."""
+        ctype = str(response.headers.get("Content-Type") or "").split(";", 1)[0]
+        return ctype.strip().lower() in _ACCEPTED_CONTENT_TYPES
+
+    def _body_within_limit(self, response: httpx.Response) -> bool:
+        """Return True when the body is within ``max_body_bytes``.
+
+        The ``Content-Length`` value is checked before any parse call; the length
+        of the read body is checked as well, because a lying header cannot be
+        trusted before the read has happened.
+        """
+        raw = response.headers.get("Content-Length")
+        if raw is not None:
+            try:
+                if int(raw) > self._max_body_bytes:
+                    return False
+            except ValueError:
+                pass
+        return len(response.content) <= self._max_body_bytes
 
     @staticmethod
     def _redirect_target(response: httpx.Response, current_url: str) -> str | None:

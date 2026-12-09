@@ -56,6 +56,16 @@ crawl_concurrency = 3
 # NOTE: max_pages default (200 in both code and TOML) also lacks measured justification
 max_pages = 200
 
+# Network policy (ragrem008): hosts whose private-range addresses are explicitly allowed.
+# Default empty: an empty allowlist keeps every private, loopback, link-local, and
+# metadata destination refused, so the policy stays fail-closed. Membership is the exact
+# host name, not a prefix or a CIDR range.
+allowed_private_hosts = []
+
+# Maximum response body size in bytes. A body over this bound is refused before any
+# HTML parse call; the required key prevents an unbounded read from silently defaulting.
+max_body_bytes = 2097152
+
 skip_nofollow = true
 skip_external = true
 

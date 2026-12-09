@@ -14,8 +14,9 @@ import logging
 import re
 import socket
 import tomllib
+from collections.abc import Collection
 from pathlib import Path
-from urllib.parse import urldefrag, urlparse
+from urllib.parse import ParseResult, urldefrag, urlparse
 
 import trafilatura
 from bs4 import BeautifulSoup
@@ -155,6 +156,66 @@ def _ip_is_public(ip: str) -> bool:
         and not address.is_multicast
         and not address.is_unspecified
     )
+
+
+def host_is_allowlisted(host: str, allowlist: Collection[str]) -> bool:
+    """Return True when the host is an exact member of the allowlist.
+
+    No normalization: entries are compared exactly as configured, per the Plan's
+    explicit allowlist contract.
+    """
+    return host in allowlist
+
+
+async def resolve_and_classify(
+    host: str,
+    allowlist: Collection[str],
+    pin: str | None = None,
+) -> str | None:
+    """Resolve the host once and return the first validated address, or None.
+
+    This is the single policy point the fetcher and robots rows call: it takes
+    the allowlist as an explicit parameter (this module has no config access)
+    and resolves once with the running event loop's asynchronous resolver, so the
+    returned address is the one the caller connects to. When the host is
+    allowlisted and a pin is given, every answer must equal the pinned address;
+    a mismatch returns None so the caller fails closed. Otherwise every answer
+    must pass :func:`_ip_is_public`. A failed lookup or an empty answer set
+    returns None.
+    """
+    try:
+        addr_infos = await asyncio.get_event_loop().getaddrinfo(host, None)
+    except (socket.gaierror, OSError, RuntimeError) as e:
+        logger.debug("resolve %s failed: %s", host, e)
+        return None
+    if not addr_infos:
+        return None
+    answers = sorted(
+        info[4][0].split("%", 1)[0] if "%" in info[4][0] else info[4][0]
+        for info in addr_infos
+    )
+    if host_is_allowlisted(host, allowlist):
+        # The allowlist is a narrowing exception, not a wildcard: when a pin is
+        # given, every answer must still equal it (rebinding guard).
+        if pin is None or all(answer == pin for answer in answers):
+            return answers[0]
+        return None
+    if all(_ip_is_public(answer) for answer in answers):
+        return answers[0]
+    return None
+
+
+def pinned_url(parsed: ParseResult, address: str) -> str:
+    """Return the request URL whose netloc is the judged ``address``.
+
+    One shape for the pinned connection, shared by the fetcher and the robots
+    rows: IPv6 literals are bracketed and the port is preserved. Formatting
+    only — the ``Host`` header and the TLS server name stay with each caller.
+    """
+    netloc = f"[{address}]" if ":" in address else address
+    if parsed.port:
+        netloc = f"{netloc}:{parsed.port}"
+    return str(parsed._replace(netloc=netloc).geturl())
 
 
 async def host_is_public(host: str) -> bool:

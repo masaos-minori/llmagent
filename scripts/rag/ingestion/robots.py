@@ -6,23 +6,39 @@ Isolated component for the opt-in robots.txt policy (crawl005). Fetches and pars
 ``can_fetch(user_agent, url)`` queries so external crawling respects Disallow rules.
 
 ragrev014: ``ensure_host`` is the async entry point with an explicit outcome
-table (200 parses; 404 and other 4xx except 401/403 allow all; 401/403, 5xx and
-network errors disallow all, fail-closed) and a per-request ``follow_redirects``
-flag. ``fetch_host`` delegates to it and keeps its signature.
+table (200 parses; 404 and other 4xx except 401/403 allow all; 401/403, 5xx,
+network errors, and a malformed body disallow all, fail-closed). ``fetch_host``
+delegates to it and keeps its signature.
+
+ragrem008: the robots request goes through the same policy point as the page
+fetch (:func:`resolve_and_classify`), so a robots fetch can no longer bypass the
+crawler address policy. Redirects are not followed automatically: every hop is
+judged by the policy point before it is requested, and a refused hop stores the
+fail-closed outcome the table prescribes. The request is sent to the judged
+address with the original host kept as the ``Host`` header and as the TLS server
+name.
 """
 
 from __future__ import annotations
 
 import logging
-from urllib.parse import urlparse
+from collections.abc import Collection
+from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import httpx
+
+from rag.ingestion.crawler_utils import pinned_url, resolve_and_classify
 
 logger = logging.getLogger(__name__)
 
 # Statuses whose fetch failure must block the whole host.
 _DISALLOW_ALL_STATUSES = frozenset({401, 403})
+# Status codes that represent a redirect the hop loop resolves itself (ragrem008).
+_REDIRECT_STATUS: frozenset[int] = frozenset({301, 302, 303, 307, 308})
+# Same hop bound as the page-fetch path: a refused hop or an over-long chain
+# stores the fail-closed outcome instead of being followed.
+_MAX_ROBOTS_HOPS = 8
 
 
 def _disallow_all_parser() -> RobotFileParser:
@@ -34,50 +50,61 @@ def _disallow_all_parser() -> RobotFileParser:
 class RobotsCache:
     """Fetches and parses robots.txt per host; answers can_fetch queries."""
 
-    def __init__(self, user_agent: str) -> None:
+    def __init__(
+        self,
+        user_agent: str,
+        allowlist: Collection[str] | None = None,
+    ) -> None:
         self._user_agent = user_agent
+        # The policy point takes the allowlist as a parameter; this module has no
+        # config access, so the caller supplies it. The default keeps every
+        # existing one-argument call site unchanged and stays fail-closed.
+        self._allowlist: Collection[str] = allowlist if allowlist is not None else ()
         self._parsers: dict[str, RobotFileParser] = {}
 
     async def ensure_host(self, origin: str, client: httpx.AsyncClient) -> None:
         """Fetch and cache robots.txt for one host at most once (idempotent).
 
         Outcome table: 200 parses the body; 404 and any other 4xx
-        except 401/403 allow all; 401, 403, 5xx and transport errors disallow
-        all (fail-closed). A malformed robots.txt (ValueError) keeps the old
-        allow-all fallback. No timeout mechanism is added here: the
-        caller-supplied client carries the fetch timeout unchanged.
+        except 401/403 allow all; 401, 403, 5xx, transport errors, and a
+        malformed body (ValueError) disallow all (fail-closed). The policy point
+        judges the host before each request, so a refused host is never contacted;
+        a redirect is followed only when the hop target passes the same policy
+        point. No timeout mechanism is added here: the caller-supplied client
+        carries the fetch timeout unchanged.
         """
         parsed = urlparse(origin)
         host = parsed.netloc
         if host in self._parsers:
             return
-        robots_url = f"{parsed.scheme}://{host}/robots.txt"
-        try:
-            resp = await client.get(robots_url, follow_redirects=True)
-            status = resp.status_code
-            if status == 200:
-                parser = RobotFileParser()
-                parser.parse(resp.text.splitlines())
-            elif status in _DISALLOW_ALL_STATUSES or status >= 500:
-                parser = _disallow_all_parser()
+        current = f"{parsed.scheme}://{host}/robots.txt"
+        for _hop in range(_MAX_ROBOTS_HOPS):
+            hop = urlparse(current)
+            address = await resolve_and_classify(hop.hostname or "", self._allowlist)
+            if address is None:
                 logger.warning(
-                    "Failed to fetch %s (status %d); disallowing all",
-                    robots_url,
-                    status,
+                    "refused destination: %s (non-public destination)", current
                 )
-            else:
-                # 404 and other 4xx except 401/403: allow all (unchanged).
-                parser = RobotFileParser()
-                parser.parse([])
-            self._parsers[host] = parser
-        except httpx.RequestError as exc:
-            self._parsers[host] = _disallow_all_parser()
-            logger.warning("Failed to fetch %s (%s); disallowing all", robots_url, exc)
-        except ValueError:
-            fallback = RobotFileParser()
-            fallback.parse([])
-            self._parsers.setdefault(host, fallback)
-            logger.warning("Failed to parse %s; allowing all", robots_url)
+                self._parsers[host] = _disallow_all_parser()
+                return
+            response = await self._request(client, pinned_url(hop, address), hop.netloc)
+            if response is None:
+                # The transport-error row of the outcome table; _request logged it.
+                self._parsers[host] = _disallow_all_parser()
+                return
+            if response.status_code in _REDIRECT_STATUS:
+                target = self._hop_target(current, response)
+                if target is None:
+                    self._parsers[host] = _disallow_all_parser()
+                    return
+                current = target
+                continue
+            self._parsers[host] = self._parser_for_status(current, response)
+            return
+        logger.warning(
+            "redirect chain exceeds %d hops, refusing: %s", _MAX_ROBOTS_HOPS, current
+        )
+        self._parsers[host] = _disallow_all_parser()
 
     async def fetch_host(self, origin: str, client: httpx.AsyncClient) -> None:
         await self.ensure_host(origin, client)
@@ -88,3 +115,63 @@ class RobotsCache:
         if parser is None:
             return True
         return parser.can_fetch(self._user_agent, url)
+
+    async def _request(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        host_header: str,
+    ) -> httpx.Response | None:
+        """Request the pinned ``url``; return the response or None on a transport error.
+
+        The original host is kept as the ``Host`` header and as the TLS server
+        name, so the pinned connection still presents the name it was judged for.
+        Redirects are not followed here: the caller re-checks each hop.
+        """
+        try:
+            return await client.get(
+                url,
+                headers={"Host": host_header},
+                extensions={"sni_hostname": host_header},
+            )
+        except httpx.RequestError as exc:
+            logger.warning("Failed to fetch %s (%s); disallowing all", url, exc)
+            return None
+
+    def _hop_target(self, url: str, response: httpx.Response) -> str | None:
+        """Return the redirect target to request next, or None when the hop is refused.
+
+        The target is returned as the name the policy point will judge on the next
+        iteration, so each hop is resolved once, before its request.
+        """
+        location = response.headers.get("Location")
+        if not location:
+            logger.warning(
+                "Failed to fetch %s (redirect without Location); disallowing all", url
+            )
+            return None
+        target = str(urljoin(url, location))
+        logger.info("robots hop: %s -> %s", url, target)
+        return target
+
+    def _parser_for_status(self, url: str, response: httpx.Response) -> RobotFileParser:
+        """Apply the outcome table to a non-redirect response."""
+        status = response.status_code
+        if status == 200:
+            parser = RobotFileParser()
+            try:
+                parser.parse(response.text.splitlines())
+            except ValueError:
+                # ragrem008: an unparseable robots.txt no longer grants permission.
+                logger.warning("Failed to parse %s; disallowing all", url)
+                return _disallow_all_parser()
+            return parser
+        if status in _DISALLOW_ALL_STATUSES or status >= 500:
+            logger.warning(
+                "Failed to fetch %s (status %d); disallowing all", url, status
+            )
+            return _disallow_all_parser()
+        # 404 and other 4xx except 401/403: allow all (unchanged).
+        parser = RobotFileParser()
+        parser.parse([])
+        return parser
