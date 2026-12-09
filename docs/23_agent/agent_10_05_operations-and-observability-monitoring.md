@@ -62,6 +62,9 @@ normalized to that unit before it is classified; a value is never compared acros
   contract has one capacity code and it names the critical condition; a critical level reports
   degraded with `capacity_critical` and makes readiness false, which requires an `ok` reading. An
   unconfigured metric or an unmeasured store assigns no level, so it reports `ok`.
+  The audit store is the one exception to the critical mapping: the `audit_availability` contract field
+  reports its `critical` as `unavailable`, not as `degraded` with `capacity_critical`, because the field
+  gates new side-effecting calls (see [mcp_06_10](../22_mcp/mcp_06_10_health-reasons-and-error-kinds.md)).
 - Report-only metrics: `backup_age` has no verified-backup producer in this repository, so the
   collector never measures it, no level is assigned, and no alert can fire on it. The MCP dedup
   `[dedup]` keys stay operator-supplied with no default, and their status gates no store or

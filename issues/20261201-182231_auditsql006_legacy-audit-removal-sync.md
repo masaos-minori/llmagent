@@ -9,7 +9,7 @@ After the new audit infrastructure is complete, delete all legacy JSON Lines aud
 ## Background
 Evidence (Confirmed by repository reads, 2026-12-01):
 - Legacy audit configuration still exists: `config/shell_mcp_server.toml` (line 39, `audit_log_path = "/opt/llm/logs/shell_audit.log"`), `config/github_mcp_server.toml` (line 51, `audit_log_path`), and `scripts/mcp_servers/shell/shell_models.py` (lines 59 and 85) and `scripts/shared/protocols/shell.py` (line 40) carry `audit_log_path`. Git, File delete, and MDQ configs already contain comments recording earlier removal of `audit_log_path`.
-- `docs/22_mcp/mcp_06_05_reading-audit-logs.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` contain `audit.log` and `jq`-based audit viewing instructions (see `issues/20261201-180801_healthdocs003_mcp-health-doc-rebuild.md`).
+- Superseded 2026-12-09: the `audit.log` and `jq` viewing instructions once recorded for `docs/22_mcp/mcp_06_05_reading-audit-logs.md` and `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` no longer exist; `healthdocs003` is done (see the 2026-12-09 re-verification below).
 
 Evidence (Explicit in memo, not re-verified): the confirmed policy is to delete historical audit data and all legacy functionality without migration, retention, or compatibility support; application logs from `shared/logger.py`, MCP application logs, MCP subprocess stderr, session diagnostics, and OpenTelemetry must remain.
 
@@ -26,10 +26,11 @@ This is the final cutover that makes SQLite the only audit system of record and 
 - Synchronize every architecture, operations, and verification document to the seven-store contract.
 
 ## Target Files or Areas
-- All legacy audit writers, readers, parsers, append, flush, and rotation logic (locate by search; `Unknown` until enumerated)
-- `config/agent.toml` and all `config/*_mcp_server.toml` files; `registry/manifests/config_ownership.yaml`; `deploy/init_db.sh`
-- Documentation: the SQLite store separation ADR, database overview, schema, recovery, and Active Databases documents, Agent and MCP audit documentation, configuration inventory, audit query runbook, backup and restore runbook, monitoring guide, pre-production checklist, and generated references
+- Legacy audit-path remnants in the MCP servers (re-verified 2026-12-09): `scripts/mcp_servers/git/git_server.py`, `git_models.py`; `scripts/mcp_servers/shell/shell_models.py`, `shell_service.py`; `scripts/shared/protocols/shell.py`; `scripts/mcp_servers/github/github_service_security.py`, `github_models_config.py`, `github_server.py`; `scripts/mcp_servers/file/write_server.py`, `write_service.py`, `delete_server.py`, `delete_service.py`; `scripts/shared/security/posture_contract.py` (`server.audit_log_writable`)
+- Configuration: `config/shell_mcp_server.toml`, `config/github_mcp_server.toml` (live `audit_log_path`), and the removal comments in `config/git_mcp_server.toml`, `config/file_delete_mcp_server.toml`, `config/mdq_mcp_server.toml`
+- Documentation still naming the removed keys as live: `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md`, `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`, `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`, `docs/22_mcp/mcp_04_04_mdq.md`, `docs/22_mcp/mcp_04_05_git.md`; the generated references and the SQLite store separation, database overview, recovery, and Active Databases documents
 - The aggregate-document and generated-reference generators, Markdown lint configuration, and the current audit test suite
+- Not removal targets (re-verified): `config/agent.toml`, `registry/manifests/config_ownership.yaml`, and `deploy/init_db.sh` contain no `audit` match; they change only for the Writer's own entries, which the Writer issues already own
 
 ## Required Changes
 - Delete legacy audit data, `audit.log`, rotated audit logs, JSON Lines audit writers, append, flush, and rotation logic, legacy readers and parsers, `jq`-based audit viewing, old-schema compatibility, backend-selection settings, `audit_log_path`, dual-write logic, migration, archival, and manifest logic, legacy tests, and legacy runbooks.
@@ -63,12 +64,13 @@ This issue is a large documentation synchronization: seven-store consistency, au
 - Any new audit capability (earlier issues), changing ordinary application logging, session diagnostics, or OpenTelemetry, and migrating or archiving historical audit data.
 
 ## Dependencies
-- Depends on issues/done/20261201-182226_auditsql001_audit-domain-writer-boundary.md, issues/done/20261201-182227_auditsql002_audit-event-store-contract.md, issues/done/20261201-182228_auditsql003_audit-emission-migration.md and issues/done/20261201-182229_auditsql004_audit-intent-before-dispatch.md (done), and on issues/20261201-182230_auditsql005_audit-ops-recovery-query.md and issues/20261207-093603_auditwriter001_audit-writer-process-ipc.md (open, added 2026-12-07); start only after both are done.
-- Overlaps `issues/20261201-180801_healthdocs003_mcp-health-doc-rebuild.md` (removes the `audit.log` instruction from the health document) and `issues/20261201-180802_editdocs004_docs-editorial-cleanup.md`; re-run the `audit.log` search across `docs/` instead of assuming their results.
+- Depends on, all done: issues/done/20261201-182226_auditsql001_audit-domain-writer-boundary.md, issues/done/20261201-182227_auditsql002_audit-event-store-contract.md, issues/done/20261201-182228_auditsql003_audit-emission-migration.md, issues/done/20261201-182229_auditsql004_audit-intent-before-dispatch.md, issues/done/20261201-182230_auditsql005_audit-ops-recovery-query.md, issues/done/20261207-093603_auditwriter001_audit-writer-process-ipc.md, issues/done/20261207-100130_auditops001_audit-retention-integrity.md, issues/done/20261207-100130_auditops002_audit-capacity-health.md, issues/done/20261207-100130_auditops003_audit-backup-restore-query.md. Their plans are in `plans/done/` and every procedure is in `implementations/done/` (as of 2026-12-09).
+- Sequencing: `plans/20261207-091718_shellmcp003_shell-audit-writer-events.md` (procedures open, not executed) edits `scripts/mcp_servers/shell/shell_service.py`, `shell_server.py` and the shell audit documentation that this cutover also touches; run it before the cutover Plan freezes, or list its files as shared. Deployment of the audit store to `/opt/llm` is also a precondition (see the 2026-12-09 re-verification).
+- Overlaps, both done: issues/done/20261202-142205_healthdocs003_mcp-health-doc-rebuild.md and issues/done/20261202-143154_editdocs004_docs-editorial-cleanup.md; the `audit.log` search over `docs/` was re-run on 2026-12-09 instead of reusing their results.
 
 ## Unresolved Questions
 - 不明: the full set of legacy audit writers, readers, parsers, and rotation code; enumerate by search before editing.
-- 不明: whether the deployed `/opt/llm/logs` legacy audit files should be deleted by this issue or by the operator at deployment; deletion of production data needs explicit user confirmation.
+- Resolved 2026-12-09: the legacy audit files under `/opt/llm/logs` (`audit.log`, `shell_audit.log`, `write_audit.log`; no rotated copies, no `github_audit.log` or `delete_audit.log`) were deleted at the owner's explicit instruction, so Step 6 of the realization approach no longer applies.
 - 不明: how legacy `audit_log_path` keys in deployed `/opt/llm` configuration are handled during cutover (rejection of unknown keys could prevent startup until configs are updated).
 
 ## AI Implementation Instruction
@@ -111,6 +113,14 @@ This issue is a large documentation synchronization: seven-store consistency, au
 - Sequencing note: `auditops003` owns the rewrite of `docs/22_mcp/mcp_06_05_reading-audit-logs.md` as the query runbook and the `NC-004` closure. This Issue's remaining scope in that file is only legacy wording, which after the re-verification above is none; the cutover must not restate the query interface. `deploy/deploy.sh` gains the backup directory from that plan, so the deployment test that pins it is a shared file.
 - Out of scope for planning: deletion of the legacy files under production `/opt/llm/logs` remains a multi-file production deletion and needs explicit user confirmation before execution.
 
+## Re-verification (2026-12-09)
+- Gate status: every issue this one depends on is done and every procedure of their plans is archived (commits `485816540`, `68d9414d9`, `e31ce577a`, `b6761166f`). `plans/done/20261208-065410_auditops003_audit-backup-restore-query.md` steps 1 to 11 were marked Completed to match the archived procedures; its step 12 and the final hand-off steps of the earlier plans stay Pending because deployment is the owner's decision.
+- Not deployed: `/opt/llm/scripts/audit_store`, `/opt/llm/config/audit_writer.toml` and `/opt/llm/data` do not exist, so the Writer is not running in production. The cutover must follow a deployment that updates `/opt/llm/config` before the restart, because unknown-key rejection can block startup on a deployed configuration that still carries `audit_log_path`.
+- Unchanged: the removed-name search still hits 13 files for `audit_log_path`, 3 for `_audit_log_safe` and 3 for `server.audit_log_writable` under `scripts config deploy registry`, and the live keys remain in `config/shell_mcp_server.toml:35` and `config/github_mcp_server.toml:51`. No `audit_logger` or `audit_log_file` remains in `scripts/`. Unknown-key rejection is not implemented in any parser.
+- Corrected documentation: `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` no longer describes a dedicated `github_audit.log` layer (GitHub write records go through the audit client), `docs/22_mcp/mcp_04_05_git.md` no longer says the other servers keep dedicated audit files, and `docs/23_agent/agent_09_03_data-layer-indexing-boundaries.md` lists `audit.sqlite` instead of `audit.log`. `docs/22_mcp/mcp_05_03_fail-open-fail-closed-and-risk-tiers.md:59` still names `audit_log_path` and `server.audit_log_writable` because that posture check is still live in code; it changes with the key.
+- Known test hazard: `tests/audit_store/test_maintenance_backup.py::TestVerificationBeforeAcceptance::test_a_refused_run_leaves_nothing_behind` failed in 1 of 3 parallel (`-n logical`) runs, because it compares staging directories in the shared system temporary directory; it passes alone. It can produce a false failure in the cutover's end-of-batch full suite and needs its own issue (not part of this one).
+- Plan status: still held, no Plan generated. The target files that the audit operations plans create (`config/audit_writer.toml`, `scripts/audit_store/maintenance_cli.py`) now exist, so the path audit no longer blocks freezing; the cutover Plan can be generated once the shell audit batch and the deployment are settled.
+
 ## Proposed Realization Approach
 - Preconditions gate (script, not prose): a check that 001 to 005 acceptance is met: the Writer unit exists, no `audit_logger.info` call remains for audit events (search), side-effect intent gating test passes, health/availability test passes, recovery drill test passes. If any fails, stop.
 - Step 1, inventory freeze: run the case-insensitive removed-name search above and write the hit list into the plan as the closed deletion set; every hit is classified as audit-legacy (delete) or non-audit (keep, with reason). `shared/logger.py` itself, console/stderr fallback, MCP stderr capture (`http_lifecycle_stderr_log_manager.py`), session diagnostics (`diagnostic_store.py`), and OpenTelemetry stay.
@@ -118,7 +128,7 @@ This issue is a large documentation synchronization: seven-store consistency, au
 - Step 3, config: add unknown-key rejection for the removed keys (explicit message), update `config/*.toml`, and update deployed-config handling in `deploy/deploy.sh` documentation so `/opt/llm/config` is edited before restart.
 - Step 4, tests: delete legacy audit file tests; add a removed-name test (AST or text scan of `scripts/` for the maintained list, with an allow-list for the unknown-key rejection messages), config rejection tests per parser, a restart test asserting no `*audit*.log` file is created in the configured log directory, and keep the application logging tests.
 - Step 5, documentation: edit `mcp_06_05` (after 005), `mcp_06_10`, `agent_10_02`, `mcp_02_03`, `db_01`-`db_08`, ADR-008 references, configuration inventory, pre-production checklist; regenerate references with `uv run python tools/generate_reference_table.py` (never hand-edit generated blocks); run `tools/check_docs_consistency.py` for `db`, `mcp`, `agent` domains and `tools/run_validation_gates.py`.
-- Step 6, production data: present the exact file list from `/opt/llm/logs` to the user and delete only after explicit confirmation; if declined, record that the operator removes them and keep a runbook line.
+- Step 6, production data: done 2026-12-09 at the owner's instruction (the three legacy audit files were deleted); re-check `/opt/llm/logs` for any `*audit*.log` before the cutover and confirm none was recreated.
 
 ## Traceability
 - **Workflow phase**: issue-creator
@@ -127,4 +137,4 @@ This issue is a large documentation synchronization: seven-store consistency, au
 - **Source plan**: N/A: not filed from a Plan
 - **Source implementation procedure**: N/A: not filed from an implementation procedure
 - **Generated at**: 20261201-182231
-- **Related target files**: `config/agent.toml`, `config/shell_mcp_server.toml`, `config/github_mcp_server.toml`, `registry/manifests/config_ownership.yaml`, `deploy/init_db.sh`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`
+- **Related target files**: `scripts/mcp_servers/shell/shell_models.py`, `scripts/mcp_servers/github/github_service_security.py`, `scripts/mcp_servers/github/github_models_config.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/git/git_server.py`, `scripts/mcp_servers/file/write_server.py`, `scripts/mcp_servers/file/delete_server.py`, `scripts/shared/protocols/shell.py`, `scripts/shared/security/posture_contract.py`, `config/shell_mcp_server.toml`, `config/github_mcp_server.toml`, `docs/22_mcp/mcp_06_05_reading-audit-logs.md`

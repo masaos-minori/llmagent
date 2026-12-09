@@ -50,7 +50,7 @@ A disabled tool called via `/v1/call_tool` returns `Tool disabled: <reason>`.
 - `pull_timeout` / `push_timeout`: optional per-operation timeout (seconds) for `git_pull`/`git_push`, applied inside the `git` subprocess call. When the deadline fires the child's process group is terminated with `SIGTERM` and `subprocess.TimeoutExpired` propagates; the pipeline reports the result as outcome `outcome_unknown`, because the write may or may not have landed. Unset means no deadline.
 - `max_log_entries` limits `git_log`; the `git_log` `inputSchema` `max_entries` has its own default. `git_show` output is truncated at a fixed character limit.
 - `/health`: `dependencies.git` reports `git` not found in PATH (degraded, HTTP 503).
-- Audit has no configured path: `GitConfig.audit_log_path` exists but is unused and no code path writes to it. Call logging goes through `_audit_log` in `git_server.py::call_tool` into the server's application log `git-mcp.log`, unlike github-mcp, shell-mcp, and file-delete-mcp, which keep dedicated audit files.
+- Audit has no configured path: `GitConfig.audit_log_path` exists but is unused and no code path writes to it. Call logging goes through `_audit_log` in `git_server.py::call_tool` into the server's application log `git-mcp.log`, unlike github-mcp, shell-mcp, and file-delete-mcp, which append their records through the audit client to the single audit store.
 
 ### Implementation Notes
 
