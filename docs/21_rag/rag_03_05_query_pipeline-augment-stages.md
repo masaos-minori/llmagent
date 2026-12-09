@@ -30,7 +30,7 @@ related:
 ### 5.4 RerankStage
 
 - `use_rerank=False`: Returns top `rag_top_k` in RRF order (sliced) + `deduplicate_chunks`
-- `use_rerank=True`: `RagLLM.cross_encoder_rerank(query, candidates, top_k, rag_min_score)`; raises `RagRerankError` if the LLM fails
+- `use_rerank=True`: `RagLLM.cross_encoder_rerank(query, candidates, top_k, rag_min_score)`; raises `RagRerankError` if the LLM fails or if the score response is invalid. Parsing is all-or-nothing in `scripts/rag/llm_prompts.py::_apply_rerank_scores`: the response must contain exactly one numeric score in the 0-10 range for every candidate id 1..N, and a duplicate, missing, unknown, out-of-range, or non-numeric value raises `RagRerankError` naming the rejection class and candidate id rather than defaulting a single candidate. No candidate content appears in the exception message.
 - Filters by `rag_min_score`; on `RagRerankError`, `RerankStage.run()` falls back to the RRF-ranked results (see below)
 - Deduplication: `deduplicate_chunks(hits, max_chunks_per_doc)` limits the number of hits per URL. It requires input sorted by descending relevance and is applied after reranking (not before), so only the top chunks per document remain.
 
@@ -45,6 +45,7 @@ AugmentStage formats `ctx.reranked` for the LLM. `_format_chunks` (`scripts/rag/
 - Stores in `ctx.augment_result`
 - Sanitizes content using `rag.utils.sanitize_document(c.content)` before formatting
 - If `reranked` is empty, returns `[RAG_CONTEXT_START]\n\n[RAG_CONTEXT_END]`
+- Refined path: `scripts/rag/pipeline_refiner.py` passes the model output through `sanitize_document_full` and wraps the sanitized text with the same `[RAG_CONTEXT_START]` / `[RAG_CONTEXT_END]` markers, so the refined path produces the same outer structure as the raw-chunk path. Marker neutralization runs before the wrap, so a marker inside the model output cannot close the boundary. The detection categories and per-category counts are logged without document text. This is risk reduction at the formatting site, not a claim that retrieved content is trustworthy.
 
 **Stage Status (Explicit in code):** AugmentStage reports its own status through the same stage loop as the other stages, so its result carries a status and timings: `success` when the formatting produced a block from non-empty `ctx.reranked`, and `degraded` with reason `no reranked results` when `ctx.reranked` is empty (the empty boundary block is still stored in `ctx.augment_result`).
 
