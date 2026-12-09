@@ -177,7 +177,8 @@ def _validate_int_non_negative(data: dict[str, Any], key: str, label: str) -> in
 def read_crawl_json(path: Path) -> CrawlDocument:
     """Read and validate a crawl JSON file; return a CrawlDocument.
 
-    Raises ChunkFormatError on any validation failure.
+    The accepted key set is the crawl domain keys plus ``ENVELOPE_KEYS``; any
+    other key raises. Raises ChunkFormatError on any validation failure.
     """
     try:
         raw = path.read_bytes()
@@ -191,7 +192,7 @@ def read_crawl_json(path: Path) -> CrawlDocument:
         raise ChunkFormatError(
             f"Expected JSON object in crawl file {path}, got {type(data).__name__}"
         )
-    # Exact key-set check
+    # Exact key-set check: missing keys and unknown keys
     required_keys = {
         "url",
         "content",
@@ -206,6 +207,9 @@ def read_crawl_json(path: Path) -> CrawlDocument:
     missing = required_keys - actual_keys
     if missing:
         raise ChunkFormatError(f"Missing keys in crawl payload: {sorted(missing)}")
+    extra = actual_keys - required_keys - ENVELOPE_KEYS
+    if extra:
+        raise ChunkFormatError(f"Unknown keys in crawl payload: {sorted(extra)}")
     validate_envelope(data, ARTIFACT_TYPE_CRAWL, "crawl")
     # Per-field validation
     url = _validate_str(data, "url", "crawl")
@@ -236,7 +240,8 @@ def read_crawl_json(path: Path) -> CrawlDocument:
 def read_chunk_json(path: Path) -> ChunkDocument:
     """Read and validate a chunk JSON file; return ChunkDocument.
 
-    Raises ChunkFormatError on any validation failure.
+    The accepted key set is the chunk domain keys plus ``ENVELOPE_KEYS``; any
+    other key raises. Raises ChunkFormatError on any validation failure.
     """
     try:
         raw = path.read_bytes()
@@ -250,7 +255,7 @@ def read_chunk_json(path: Path) -> ChunkDocument:
         raise ChunkFormatError(
             f"Expected JSON object in chunk file {path}, got {type(data).__name__}"
         )
-    # Exact key-set check
+    # Exact key-set check: missing keys and unknown keys
     required_keys = {
         "url",
         "content",

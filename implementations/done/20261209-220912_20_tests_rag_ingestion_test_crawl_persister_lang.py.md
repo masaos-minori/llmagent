@@ -100,9 +100,9 @@ N/A: revert the commit. No production change is paired with it, because the emis
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the canonical-constant import | Pending | — | — | |
-| 2 | Add the constant-sourced envelope-emission pin for both writers | Pending | — | — | |
-| 3 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, ruff |
+| 1 | Add the canonical-constant import | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 2 | Add the constant-sourced envelope-emission pin for both writers | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 3 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -21,7 +21,11 @@ import orjson
 from shared.logger import Logger
 
 from rag.exceptions import ChunkFormatError, IngestionFailureReason
-from rag.ingestion.pipeline_utils import read_chunk_json
+from rag.ingestion.pipeline_utils import (
+    ARTIFACT_TYPE_CHUNK,
+    ENVELOPE_SCHEMA_VERSION,
+    read_chunk_json,
+)
 
 logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
@@ -263,9 +267,12 @@ class FileRouter:
     def write_error_metadata(self, path: Path, failure_reason: str) -> dict:
         """Write .error.json metadata for a failed chunk; a sidecar is always returned.
 
-        Payload-derived keys (url, chunk_index, source_file) are present only when the
-        payload can be parsed; an unreadable payload yields the envelope plus an
-        ``error`` note instead.
+        Both branches carry the envelope keys ``schema_version`` (from
+        ``ENVELOPE_SCHEMA_VERSION``) and ``artifact_type`` (``chunk``) plus the
+        ``rag_ingester`` creator. Payload-derived keys (url, chunk_index,
+        source_file) are present only when the payload can be parsed; an
+        unreadable payload yields the envelope plus an ``error`` note instead.
+        ``chunk_index`` is an integer when present.
         """
         try:
             chunk_data = read_chunk_json(path)
@@ -277,7 +284,8 @@ class FileRouter:
                 extra={"source_type": "file", "stage_name": "ingester"},
             )
             return {
-                "schema_version": "1",
+                "schema_version": ENVELOPE_SCHEMA_VERSION,
+                "artifact_type": ARTIFACT_TYPE_CHUNK,
                 "created_by": "rag_ingester",
                 "failure_reason": failure_reason,
                 "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
@@ -285,7 +293,8 @@ class FileRouter:
             }
 
         metadata: dict[str, object] = {
-            "schema_version": "1",
+            "schema_version": ENVELOPE_SCHEMA_VERSION,
+            "artifact_type": ARTIFACT_TYPE_CHUNK,
             "created_by": "rag_ingester",
             "failure_reason": failure_reason,
             "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),

@@ -86,9 +86,9 @@ N/A: revert the commit (no change expected).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Verify both crawl writers emit the four canonical envelope keys | Pending | — | — | no edit expected |
-| 2 | Confirm the row 20 emission pins pass | Pending | — | — | row 20 owns the test file |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest |
+| 1 | Verify both crawl writers emit the four canonical envelope keys | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 2 | Confirm the row 20 emission pins pass | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

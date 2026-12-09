@@ -85,6 +85,13 @@ class TestReadCrawlJson:
         with pytest.raises(ChunkFormatError, match="Missing keys"):
             read_crawl_json(_make_tmp_file(tmp_path, data))
 
+    def test_crawl_extra_key_raises(self, tmp_path: Path) -> None:
+        """Every domain key stays present so the unknown-key branch reports first."""
+        data = dict(CRAWL_PAYLOAD)
+        data["unknown_field"] = "bad"
+        with pytest.raises(ChunkFormatError, match="Unknown keys"):
+            read_crawl_json(_make_tmp_file(tmp_path, data))
+
     def test_non_dict_json_raises(self, tmp_path: Path) -> None:
         p = tmp_path / "arr.json"
         p.write_text("[1, 2, 3]")
@@ -316,3 +323,25 @@ class TestEnvelopeValidation:
         data = {k: v for k, v in CHUNK_PAYLOAD.items() if k not in _ENVELOPE_KEYS}
         with pytest.raises(ChunkFormatError, match="envelope"):
             read_chunk_json(_make_tmp_file(tmp_path, data))
+
+    @pytest.mark.parametrize("key", _ENVELOPE_KEYS)
+    def test_wrong_type_envelope_value_raises_for_crawl(
+        self, key: str, tmp_path: Path
+    ) -> None:
+        data = dict(CRAWL_PAYLOAD)
+        data[key] = 1
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_crawl_json(_make_tmp_file(tmp_path, data))
+
+    @pytest.mark.parametrize("bad", ["XYZ", "0123456789ABCDEF", "short", "0" * 17])
+    def test_malformed_generation_id_is_rejected_for_crawl(
+        self, bad: str, tmp_path: Path
+    ) -> None:
+        data = dict(CRAWL_PAYLOAD, generation_id=bad)
+        with pytest.raises(ChunkFormatError, match="generation_id"):
+            read_crawl_json(_make_tmp_file(tmp_path, data))
+
+    def test_pre_envelope_crawl_payload_is_rejected(self, tmp_path: Path) -> None:
+        data = {k: v for k, v in CRAWL_PAYLOAD.items() if k not in _ENVELOPE_KEYS}
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_crawl_json(_make_tmp_file(tmp_path, data))

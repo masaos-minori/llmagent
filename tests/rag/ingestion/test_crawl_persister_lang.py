@@ -13,7 +13,12 @@ import orjson
 import pytest
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler import WebCrawler
-from rag.ingestion.pipeline_utils import read_crawl_json
+from rag.ingestion.pipeline_utils import (
+    ARTIFACT_TYPE_CRAWL,
+    CREATED_BY_BY_TYPE,
+    ENVELOPE_KEYS,
+    read_crawl_json,
+)
 
 # Japanese fixture >= 100 chars so detect_lang() is deterministic (CJK ratio >= threshold).
 _JAPANESE_FIXTURE = (
@@ -98,6 +103,29 @@ class TestCrawlEnvelope:
 
         (path,) = (tmp_path / "rag-src").glob("*.json")
         self._assert_envelope(orjson.loads(path.read_bytes()), path)
+
+    def test_written_envelope_keys_come_from_the_canonical_constants(
+        self, tmp_path: Path
+    ) -> None:
+        """Both crawl writers source the envelope values from the canonical constants."""
+        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src-http")})
+        persister.save_http(
+            "http://example.com/a", title="A", lang="en", content="body", code_blocks=[]
+        )
+        http_payload = _read_written_json(tmp_path / "rag-src-http")
+
+        config = _config(tmp_path)
+        config["rag_src_dir"] = str(tmp_path / "rag-src-file")
+        crawler = WebCrawler(config)
+        target = tmp_path / "doc.txt"
+        target.write_text(_ENGLISH_FIXTURE)
+        assert crawler.crawl_file(target, "en") == 1
+        file_payload = _read_written_json(tmp_path / "rag-src-file")
+
+        for payload in (http_payload, file_payload):
+            assert ENVELOPE_KEYS <= set(payload)
+            assert payload["artifact_type"] == ARTIFACT_TYPE_CRAWL
+            assert payload["created_by"] == CREATED_BY_BY_TYPE["crawl"]
 
     def test_generation_id_follows_the_content(self, tmp_path: Path) -> None:
         persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})

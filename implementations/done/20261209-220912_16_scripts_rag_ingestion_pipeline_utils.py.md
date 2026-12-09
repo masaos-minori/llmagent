@@ -121,10 +121,10 @@ N/A: revert the commit together with row 19's pins, so the reader and its pins a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the crawl-side unknown-key rejection | Pending | — | — | |
-| 2 | Fix the key-set comment and both reader docstrings | Pending | — | — | |
-| 3 | Confirm the row 19 pins and the writer-to-reader runs pass | Pending | — | — | row 19 owns the pins |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, ruff, mypy |
+| 1 | Add the crawl-side unknown-key rejection | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 2 | Fix the key-set comment and both reader docstrings | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 3 | Confirm the row 19 pins and the writer-to-reader runs pass | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-012600 | 20261210-012600 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; crawl reader gained unknown-key rejection, sidecar gained artifact_type from canonical constants; row 17 verified with no edit; 1046 tests/rag passed; ruff/mypy(51 src) clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
