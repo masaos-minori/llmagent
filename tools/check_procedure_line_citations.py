@@ -64,12 +64,14 @@ def check_document(doc_path: Path, quiet: bool) -> list[str]:
             if not identifiers:
                 continue
             for name in identifiers:
-                if name in cited:
+                # A symbol citation is written `name()`; the source defines it as `def name(`.
+                needle = name[:-2] if name.endswith("()") else name
+                if needle in cited:
                     continue
                 actual = [
                     index
                     for index, source_line in enumerate(source_lines, start=1)
-                    if name in source_line
+                    if needle in source_line
                 ]
                 if not actual:
                     findings.append(
