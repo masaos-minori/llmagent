@@ -4,27 +4,39 @@ Unit tests for ShellService guard methods:
   - _filter_env: allowlist / denylist filtering
   - _resolve_cwd: the required validated CWD, with no inheritance fallback
   - the normalized vector: one plan read by every stage, including the audit identity
+  - the handler result, the audit outcome, and the code the mapping decided for the recorded
+    evidence (REQ-004, REQ-006, REQ-011)
 The empty-allowlist/empty-denylist pass-through is recorded behavior with no requirement
 source, so it is marked characterization rather than the guard contract.
+
+Requirement source for the outcome and code assertions: REQ-004, REQ-006, REQ-008, REQ-011,
+from plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md.
 """
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import os
 import resource
 import signal
 from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from audit_store.client import AuditUnavailableError
 from audit_store.events import carry_value
 from mcp_servers import dispatch
+from mcp_servers.dispatch import HandlerExecutionResult
+from mcp_servers.shell import shell_error_codes
+from mcp_servers.shell import shell_outcome_mapping as mapping
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
+    ShellProcessResult,
     ShellRunRequest,
+    ShellRunResponse,
+    ShellTerminationKind,
     ShellValidationError,
     load_shell_policy,
 )
@@ -34,6 +46,7 @@ from mcp_servers.shell.shell_service_static_helpers import make_preexec as _make
 from mcp_servers.shell.shell_service_static_helpers import (
     set_resource_limits as _set_resource_limits,
 )
+from shared import error_codes, write_outcome
 from shared.protocols.shell import ShellPolicy
 from shared.security.result_dto import (
     REASON_CWD_NOT_VALIDATED,
@@ -128,6 +141,44 @@ def _make_executable(tmp_path: Path, name: str) -> str:
     binary.write_text("#!/bin/sh\nexit 0\n")
     binary.chmod(0o755)
     return str(binary)
+
+
+async def _pending_read(_: int) -> bytes:
+    """A read that never returns, so the deadline is what ends the call."""
+    await asyncio.Event().wait()
+    return b""
+
+
+def _make_stream(payload: bytes, pending: bool = False) -> MagicMock:
+    """A pipe reader the runner can await: the payload is delivered, then EOF, or it never returns."""
+    stream = MagicMock()
+    if pending:
+        stream.read = AsyncMock(side_effect=_pending_read)
+    else:
+        stream.read = AsyncMock(side_effect=[payload, b""])
+    return stream
+
+
+def _make_mock_proc(
+    pid: int,
+    *,
+    returncode: int | None = 0,
+    stdout: bytes = b"",
+    stderr: bytes = b"",
+    pending_reads: bool = False,
+) -> MagicMock:
+    """Build the process the runner reads, so the record is built from awaited pipe reads.
+
+    `pending_reads` keeps a reader pending, so the deadline is what ends the call, which is the
+    state the kill policy runs on. `wait` returns the exit code the record carries.
+    """
+    proc = MagicMock()
+    proc.pid = pid
+    proc.returncode = returncode
+    proc.stdout = _make_stream(stdout, pending_reads)
+    proc.stderr = _make_stream(stderr, pending_reads)
+    proc.wait = AsyncMock(return_value=returncode)
+    return proc
 
 
 # ── _filter_env ───────────────────────────────────────────────────────────────
@@ -332,6 +383,52 @@ class TestCheckCommand:
         with pytest.raises(ShellAuthorizationError):
             svc._check_command(ShellRunRequest(argv=("rm", "-rf", "/")))
 
+    @pytest.mark.contract
+    def test_the_denial_code_the_rule_reads_is_rejected(self, tmp_path: Path) -> None:
+        """The record's outcome for a refusal is the value the shared rule derives (REQ-011, AC-3).
+
+        The pins above keep their reason-code assertion; this case adds the REQ-009 domain code and
+        the derived outcome for the same decision points. A denial happens before the spawn, so the
+        rule reads its code as `rejected`, and no record is written here because the plan build
+        raises before the audit stage; the emission path that writes the denial record is asserted
+        in `tests/mcp_servers/shell/test_shell_server_endpoints.py` (Plan row 22).
+        """
+        svc = _make_service(tmp_path)
+        for request, reason in (
+            (ShellRunRequest(argv=()), REASON_VECTOR_INVALID),
+            (ShellRunRequest(argv=("git", "log; rm")), REASON_TOKEN_FORM_UNSUPPORTED),
+        ):
+            with pytest.raises(ShellValidationError) as exc:
+                svc._check_command(request)
+            code = shell_error_codes.code_for_exception(exc.value)
+            assert code == shell_error_codes.ARGUMENT_SHAPE_NOT_ALLOWED
+            assert (
+                error_codes.derive_audit_outcome(code)
+                == error_codes.AUDIT_OUTCOME_REJECTED
+            )
+
+
+def _make_record(
+    *,
+    termination_kind: ShellTerminationKind = "confirmed_exit",
+    returncode: int | None = 0,
+    truncated: bool = False,
+    spawned: bool = True,
+    code: str | None = None,
+) -> ShellProcessResult:
+    """The process record `_write_audit_log` reads, with evidence only."""
+    return ShellProcessResult(
+        termination_kind=termination_kind,
+        returncode=returncode,
+        signal_number=None,
+        kill_steps=(),
+        stdout=b"",
+        stderr=b"",
+        truncated=truncated,
+        spawned=spawned,
+        code=code,
+    )
+
 
 # ── _write_audit_log ──────────────────────────────────────────────────────────
 
@@ -344,7 +441,9 @@ class TestWriteAuditLog:
         _make_executable(tmp_path, "git")
         # The plan the authorization decided is the audit identity, so the record is read from it.
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        svc._write_audit_log(plan, 0, 0.12, False)
+        record = _make_record()
+        mapped = mapping.map_process_result(record)
+        svc._write_audit_log(plan, record, mapped, 0.12)
         records = [dataclasses.asdict(event) for event in audit.events]
         assert len(records) == 1
         details = records[0]["details_json"]
@@ -354,11 +453,32 @@ class TestWriteAuditLog:
         assert details["cwd"] == carry_value(plan.cwd)
         assert details["exit"] == "0"
         assert details["truncated"] == "false"
+        # The outcome and the code are contract event fields, not detail keys (REQ-011).
+        assert records[0]["outcome"] == error_codes.derive_audit_outcome(mapped.code)
+        assert records[0]["error_code"] == mapping.NO_FAILURE_CODE
+
+    @pytest.mark.contract
+    def test_a_post_spawn_code_is_reported_as_error_not_ok(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
+        # A completed call that failed in its own terms is recorded as the derived outcome for
+        # its code, so the record is not a fixed `ok` (REQ-011, AC-3).
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        record = _make_record(termination_kind="nonzero_exit", returncode=7)
+        mapped = mapping.map_process_result(record)
+        svc._write_audit_log(plan, record, mapped, 0.1)
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert records[0]["outcome"] == error_codes.AUDIT_OUTCOME_ERROR
+        assert records[0]["error_code"] == "nonzero_exit"
+        assert records[0]["details_json"]["exit"] == "7"
 
     def test_audit_append_failure_does_not_propagate(self, tmp_path: Path) -> None:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        record = _make_record()
         # A refused append is counted and reported, never raised over the caller's result.
         with patch(
             "mcp_servers.shell.shell_service.audit_client",
@@ -366,7 +486,38 @@ class TestWriteAuditLog:
                 "no audit client is bound to the boundary"
             ),
         ):
-            svc._write_audit_log(plan, 0, 0.1, False)
+            reported = svc._write_audit_log(
+                plan, record, mapping.map_process_result(record), 0.1
+            )
+        # The value the caller is told for that state is the code the mapping reads, not the
+        # code the run had, and no event was written.
+        assert reported.code == shell_error_codes.AUDIT_PERSIST_FAILED
+        assert reported.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
+        assert reported.side_effect_applied is True
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_an_audit_failure_reports_the_code_without_changing_the_response(
+        self, tmp_path: Path, audit: AuditClientFixture
+    ) -> None:
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        mock_proc = _make_mock_proc(4245, stdout=b"ok\n")
+        req = ShellRunRequest(argv=("git", "log"))
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            with patch(
+                "mcp_servers.shell.shell_service.audit_client",
+                side_effect=AuditUnavailableError(
+                    "no audit client is bound to the boundary"
+                ),
+            ):
+                result = await svc.run_command(req)
+        # The command result the caller receives is unchanged; only the reported code is the
+        # audit state, and the outcome says the write landed while the record did not.
+        assert result.exit_code == 0
+        assert result.stdout == "ok\n"
+        assert result.code == shell_error_codes.AUDIT_PERSIST_FAILED
+        assert result.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
 
     def test_write_audit_log_honors_custom_op(
         self, tmp_path: Path, audit: AuditClientFixture
@@ -375,7 +526,10 @@ class TestWriteAuditLog:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        svc._write_audit_log(plan, 0, 0.1, False, op="custom_op")
+        record = _make_record()
+        svc._write_audit_log(
+            plan, record, mapping.map_process_result(record), 0.1, op="custom_op"
+        )
         records = [dataclasses.asdict(event) for event in audit.events]
         assert len(records) == 1
         assert records[0]["tool_name"] == "custom_op"
@@ -393,14 +547,9 @@ class TestRunCommandAuditLog:
     async def test_run_command_emits_audit_record_with_context_result_and_op(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
-        mock_proc = MagicMock()
-        mock_proc.returncode = 0
-        mock_proc.pid = 4242
-        mock_proc.communicate = AsyncMock(return_value=(b"", b""))
+        mock_proc = _make_mock_proc(4242)
 
         req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
@@ -433,14 +582,9 @@ class TestRunCommandRegression:
     async def test_legitimate_run_command_succeeds_with_audit_written(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
-        mock_proc = MagicMock()
-        mock_proc.returncode = 0
-        mock_proc.pid = 4243
-        mock_proc.communicate = AsyncMock(return_value=(b"ok\n", b""))
+        mock_proc = _make_mock_proc(4243, stdout=b"ok\n")
 
         req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
@@ -458,8 +602,6 @@ class TestRunCommandRegression:
 class TestOutputTruncation:
     @pytest.mark.asyncio
     async def test_output_over_limit_is_truncated(self, tmp_path: Path) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         # Build a service with max_output_kb=1 (1 KB = 1024 bytes)
         svc2 = ShellService(
             _make_policy(tmp_path, default_cwd=str(tmp_path), max_output_kb=1)
@@ -467,15 +609,13 @@ class TestOutputTruncation:
         _make_executable(tmp_path, "git")
 
         large_stdout = b"A" * 2048  # 2 KB > 1 KB limit
-        mock_proc = MagicMock()
-        mock_proc.returncode = 0
-        mock_proc.pid = 12345
-        mock_proc.communicate = AsyncMock(return_value=(large_stdout, b""))
+        mock_proc = _make_mock_proc(12345, stdout=large_stdout)
 
         req = ShellRunRequest(argv=("git", "log"), max_output_kb=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc2.run_command(req)
 
+        # The flag is the one the bound produced and the record carried, not one the caller recomputed.
         assert result.truncated is True
         assert len(result.stdout.encode()) <= 512  # half of 1 KB limit
 
@@ -486,39 +626,36 @@ class TestOutputTruncation:
 class TestExitCodeResolution:
     @pytest.mark.asyncio
     async def test_run_command_returns_process_exit_code(self, tmp_path: Path) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
-        mock_proc = MagicMock()
-        mock_proc.returncode = 7
-        mock_proc.pid = 12345
-        mock_proc.communicate = AsyncMock(return_value=(b"", b""))
+        mock_proc = _make_mock_proc(12345, returncode=7)
 
         req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
         assert result.exit_code == 7
+        # The exit the process ended with is the failure evidence the mapping reads, so the
+        # response reports the code for it rather than an empty value (REQ-006, REQ-011).
+        assert result.code == shell_error_codes.NONZERO_EXIT
+        assert result.write_outcome == write_outcome.PARTIALLY_APPLIED
 
     @pytest.mark.asyncio
     async def test_run_command_exit_code_defaults_to_negative_one_when_none(
         self, tmp_path: Path
     ) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
-        mock_proc = MagicMock()
-        mock_proc.returncode = None
-        mock_proc.pid = 12345
-        mock_proc.communicate = AsyncMock(return_value=(b"", b""))
+        mock_proc = _make_mock_proc(12345, returncode=None)
 
         req = ShellRunRequest(argv=("git", "log"))
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
             result = await svc.run_command(req)
 
         assert result.exit_code == -1
+        # No exit evidence is an unconfirmed termination, which the mapping decides from the record.
+        assert result.code == shell_error_codes.TERMINATION_UNCONFIRMED
+        assert result.write_outcome == write_outcome.TERMINATION_UNCONFIRMED
 
 
 # ── load_shell_policy ─────────────────────────────────────────────────────────
@@ -666,8 +803,6 @@ class TestMakePreexec:
 class TestKillPolicy:
     @pytest.mark.asyncio
     async def test_sigkill_only_sends_sigkill_on_timeout(self, tmp_path: Path) -> None:
-        from unittest.mock import AsyncMock, MagicMock
-
         policy = dataclasses.replace(
             _make_policy(tmp_path, default_cwd=str(tmp_path)),
             kill_policy="sigkill_only",
@@ -675,11 +810,8 @@ class TestKillPolicy:
         svc = ShellService(policy)
         _make_executable(tmp_path, "git")
 
-        mock_proc = MagicMock()
-        mock_proc.returncode = -9
-        mock_proc.pid = 99999
-        mock_proc.communicate = AsyncMock(side_effect=TimeoutError())
-        mock_proc.wait = AsyncMock(return_value=-9)
+        # The readers stay pending, so the deadline is what ends the call: the state the kill policy runs on.
+        mock_proc = _make_mock_proc(99999, returncode=-9, pending_reads=True)
 
         req = ShellRunRequest(argv=("git", "log"), timeout_sec=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
@@ -688,21 +820,21 @@ class TestKillPolicy:
 
         assert result.timed_out is True
         mock_killpg.assert_called_with(99999, signal.SIGKILL)
+        # The kill policy decision is the mapping's, read from the timeout record (REQ-006).
+        assert result.code == shell_error_codes.TIMEOUT
+        assert result.write_outcome == write_outcome.PARTIALLY_APPLIED
+        assert result.side_effect_applied is True
 
     @pytest.mark.asyncio
     async def test_sigterm_then_sigkill_sends_sigterm_first(
         self, tmp_path: Path
     ) -> None:
-        from unittest.mock import AsyncMock, MagicMock, call
+        from unittest.mock import call
 
         svc = ShellService(_make_policy(tmp_path, default_cwd=str(tmp_path)))
         _make_executable(tmp_path, "git")
 
-        mock_proc = MagicMock()
-        mock_proc.returncode = -15
-        mock_proc.pid = 99998
-        mock_proc.communicate = AsyncMock(side_effect=TimeoutError())
-        mock_proc.wait = AsyncMock(return_value=-15)
+        mock_proc = _make_mock_proc(99998, returncode=-15, pending_reads=True)
 
         req = ShellRunRequest(argv=("git", "log"), timeout_sec=1)
         with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
@@ -722,8 +854,6 @@ class TestSingleNormalizedPlan:
     async def test_preview_audit_and_execution_read_the_same_plan(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
-        from unittest.mock import AsyncMock, MagicMock, patch
-
         import orjson
 
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
@@ -732,18 +862,20 @@ class TestSingleNormalizedPlan:
         req = ShellRunRequest(argv=("git", "log"))
         plan = svc._build_execution_plan(req)
 
-        # Preview stage: the display text is the plan's tokens joined.
-        preview_text = await svc.fmt_run_command(
+        # Preview stage: the display text is the plan's tokens joined. The handler result carries
+        # the text as its own field, so the display assertion reads `text` (REQ-004).
+        handler_result = await svc.fmt_run_command(
             {"argv": list(req.argv), "dry_run": True}
         )
-        payload = orjson.loads(preview_text)
+        payload = orjson.loads(handler_result.text)
         assert payload["preview"].startswith(f"Would execute: {' '.join(plan.argv)}")
         assert plan.cwd in payload["preview"]
+        # A preview spawned nothing, so it reports no outcome, no code, and no execution evidence.
+        assert handler_result.outcome == ""
+        assert handler_result.code == ""
+        assert handler_result.side_effect_applied is False
 
-        mock_proc = MagicMock()
-        mock_proc.returncode = 0
-        mock_proc.pid = 4244
-        mock_proc.communicate = AsyncMock(return_value=(b"", b""))
+        mock_proc = _make_mock_proc(4244)
 
         # Execution stage: the launched vector is the plan's tokens, with argv[0] replaced by the
         # path the resolver proved, after the sandbox wrapper.
@@ -793,7 +925,8 @@ class TestSingleNormalizedPlan:
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
         assert plan.uid == 1001
-        svc._write_audit_log(plan, 0, 0.1, False)
+        record = _make_record()
+        svc._write_audit_log(plan, record, mapping.map_process_result(record), 0.1)
         records = [dataclasses.asdict(event) for event in audit.events]
         details = records[0]["details_json"]
         # The recorded identity is the identity the child runs under, taken from the plan.
@@ -831,11 +964,15 @@ class TestDryRun:
         result = await svc.fmt_run_command(
             {"argv": ["git", "log"], "dry_run": True, "cwd": cwd}
         )
-        payload = orjson.loads(result)
+        payload = orjson.loads(result.text)
         assert payload["dry_run"] is True
         assert "Would execute" in payload["preview"]
         # The preview text is the token join of the normalized vector, not request text.
         assert "git log" in payload["preview"]
+        # A preview spawned nothing, so the execution-evidence flag is false, not the tool entry's
+        # side-effect flag (REQ-008, AC-6).
+        assert result.side_effect_applied is False
+        assert result.outcome == ""
 
     @pytest.mark.asyncio
     async def test_dry_run_shows_default_cwd_when_cwd_not_provided(
@@ -846,7 +983,7 @@ class TestDryRun:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
         _make_executable(tmp_path, "git")
         result = await svc.fmt_run_command({"argv": ["git", "log"], "dry_run": True})
-        payload = orjson.loads(result)
+        payload = orjson.loads(result.text)
         assert payload["dry_run"] is True
         # The default cwd is resolved and validated before the preview is built, so the preview
         # reports the validated directory, not an inherited one.
@@ -866,8 +1003,6 @@ class TestDryRun:
 
     @pytest.mark.asyncio
     async def test_fmt_run_command_formats_success_result(self, tmp_path: Path) -> None:
-        from mcp_servers.shell.shell_models import ShellRunResponse
-
         svc = _make_service(tmp_path)
         mock_result = ShellRunResponse(
             stdout="hello\n",
@@ -878,14 +1013,45 @@ class TestDryRun:
             elapsed_sec=0.1,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"argv": ["git", "log"]})
-        assert "exit_code=0" in result
-        assert "hello" in result
+            handler_result = await svc.fmt_run_command({"argv": ["git", "log"]})
+        # The pinned display shape is read from the typed result's `text` field (REQ-004).
+        assert "exit_code=0" in handler_result.text
+        assert "hello" in handler_result.text
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_display_text_stays_separate_from_the_code(
+        self, tmp_path: Path
+    ) -> None:
+        """The text is display and the code is the machine-readable fact (REQ-004, REQ-006).
+
+        A handler that embedded the code in the text instead of carrying it as a field fails this
+        case, and the applied flag is the execution evidence the record carried, not the tool
+        entry's side-effect flag (REQ-008, AC-6).
+        """
+        svc = _make_service(tmp_path)
+        mock_result = ShellRunResponse(
+            stdout="",
+            stderr="",
+            exit_code=7,
+            timed_out=False,
+            truncated=False,
+            elapsed_sec=0.1,
+            code=shell_error_codes.NONZERO_EXIT,
+            write_outcome=write_outcome.PARTIALLY_APPLIED,
+            side_effect_applied=True,
+        )
+        with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
+            handler_result = await svc.fmt_run_command({"argv": ["git", "log"]})
+        assert isinstance(handler_result, HandlerExecutionResult)
+        assert "exit_code=7" in handler_result.text
+        assert shell_error_codes.NONZERO_EXIT not in handler_result.text
+        assert handler_result.code == shell_error_codes.NONZERO_EXIT
+        assert handler_result.outcome == write_outcome.PARTIALLY_APPLIED
+        assert handler_result.side_effect_applied is True
 
     @pytest.mark.asyncio
     async def test_fmt_run_command_timed_out_flag(self, tmp_path: Path) -> None:
-        from mcp_servers.shell.shell_models import ShellRunResponse
-
         svc = _make_service(tmp_path)
         mock_result = ShellRunResponse(
             stdout="",
@@ -896,13 +1062,11 @@ class TestDryRun:
             elapsed_sec=30.0,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"argv": ["git", "log"]})
-        assert "TIMED OUT" in result
+            handler_result = await svc.fmt_run_command({"argv": ["git", "log"]})
+        assert "TIMED OUT" in handler_result.text
 
     @pytest.mark.asyncio
     async def test_fmt_run_command_truncated_flag(self, tmp_path: Path) -> None:
-        from mcp_servers.shell.shell_models import ShellRunResponse
-
         svc = _make_service(tmp_path)
         mock_result = ShellRunResponse(
             stdout="a" * 1000,
@@ -913,8 +1077,8 @@ class TestDryRun:
             elapsed_sec=0.5,
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
-            result = await svc.fmt_run_command({"argv": ["git", "log"]})
-        assert "TRUNCATED" in result
+            handler_result = await svc.fmt_run_command({"argv": ["git", "log"]})
+        assert "TRUNCATED" in handler_result.text
 
 
 class TestHealthResponse:

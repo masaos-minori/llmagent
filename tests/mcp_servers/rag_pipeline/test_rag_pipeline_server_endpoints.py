@@ -534,6 +534,7 @@ class TestCallToolEndpoint:
             "execution_mode": "applied",
             "side_effect_applied": False,
             "write_outcome": "",
+            "error_type": "",
         }
         handler.assert_awaited_once_with({"query": "hi"})
 

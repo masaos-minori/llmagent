@@ -102,6 +102,33 @@ Messages constructed by the LLM client's streaming aggregation logic consist onl
 - If all tools in a round fail `tool_error_max_consecutive` times consecutively, the tool loop exits.
 - For partial failures (only some tools fail), the counter is maintained and reset upon a fully successful round.
 
+### Result Values the Tool Loop Reads
+
+One result object per call (`ToolCallResult`, `scripts/shared/transport_dto.py`) carries the values as
+separate fields, so the loop reads them as fields and not from the message text:
+
+- **Code** (`error_type`): the machine-readable fact, read at two points and never from the message
+  text. The audit record reads it through `record_tool_exec()` (`scripts/agent/tool_result_audit.py`),
+  which derives the recorded outcome from it, and the transport-failure diagnostic is recorded only when
+  the code names `transport` (`scripts/agent/tool_result_audit.py::record_transport_failure()`). The retry
+  decision reads the outcome, not the code. Text that names a code is display content and reports
+  nothing; the field is what the audit record and the ledger read. When no code is reported, `tool`,
+  `transport`, and `routing` are the classes the audit record uses, and the vocabulary is defined once in
+  [mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#common-error-formats).
+- **Write outcome** (`write_outcome`): the value the retry decision reads.
+  `ToolLoopGuard.record_no_auto_retry()` records membership in `NO_AUTO_RETRY_OUTCOMES`
+  (`scripts/agent/tool_runner.py:425`, `scripts/agent/tool_loop_guard.py:315`), and `check_retry()`
+  tests that key before the failed-call set (`scripts/agent/tool_loop_guard.py:467`), so the guard
+  decides from the classified outcome rather than from `is_error`. The gate reads the set as a whole,
+  so a member added to the vocabulary is refused by this same branch without naming members here; the
+  vocabulary and the rule are defined in
+  [mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#write-outcomes). An outcome outside the
+  set records nothing, so a call with no classified outcome keeps the failed-call behavior, and the
+  declared `RetryPolicy` is not consulted at that point.
+- The recorded outcome and the failed-call set share one canonical `(tool, args)` key, so the outcome
+  override applies to the same pair as the counter in Consecutive Tool Errors above, which stays the
+  `is_error`-based counter.
+
 ## Operational Notes
 
 - Guard-trigger fallback, incomplete-output inspection via `/stats`, and the opt-in thresholds are described in Final Answer Fallback on Guard Trigger, Isolation of Incomplete Outputs, and Known Limitations.
@@ -119,3 +146,5 @@ Messages constructed by the LLM client's streaming aggregation logic consist onl
 - error handling
 - validated history append
 - append_message
+- result values read by the loop
+- no-auto-retry outcome set

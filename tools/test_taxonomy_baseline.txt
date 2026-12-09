@@ -150,10 +150,8 @@ tests/agent/test_tool_approval_request_binding.py	issues/done/20261119-145310_cl
 tests/agent/test_tool_approval_risk.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_arg_validator.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_argument_injection_security.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_tool_audit.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_loop_guard.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_loop_guard_wiring.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/agent/test_tool_models.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_output.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_policy.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/agent/test_tool_policy_comprehensive.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
@@ -195,7 +193,6 @@ tests/shared/test_execution_mode.py	issues/done/20261119-145310_cliplc012_charac
 tests/shared/test_execution_snapshot.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_formatters.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_git_helper.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/shared/test_http_transport.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_json_utils.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_llm_hot_config.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_llm_payload.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
@@ -207,7 +204,6 @@ tests/shared/test_logger.py	issues/done/20261119-145310_cliplc012_characterizati
 tests/shared/test_mcp_call_state_contract.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_mcp_config.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_mcp_config_validation.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
-tests/shared/test_mcp_dedup.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_mcp_dedup_concurrency.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_mcp_dedup_identity.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_mcp_dedup_metrics.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md

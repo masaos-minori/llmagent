@@ -4,6 +4,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from shared.error_codes import ERROR_CODES
 from shared.execution_mode import ExecutionMode
 from shared.mcp_health import McpServerHealthState
 from shared.write_outcome import WriteOutcome
@@ -50,9 +51,14 @@ class ToolExecutionContext:
 class ToolCallResult:
     """Typed result from a single tool call execution.
 
-    ``error_type`` may also be ``"routing"``: it marks a failure before any
-    transport call (see ``ToolExecutor.execute``). ``dedup_state`` carries the
-    dispatcher dedup branch as reported by the server, "" when no branch applies.
+    ``error_type`` is the stable code from the closed code vocabulary: the value the
+    Agent's audit record stores as ``error_code`` (REQ-010). A server-reported code is
+    validated against `shared.error_codes.ERROR_CODES`, so raw text can never become a
+    code. ``transport``, ``tool`` and ``routing`` are the fallback classes used when the
+    caller classified the failure instead of the server reporting a code; ``routing``
+    marks a failure before any transport call (see ``ToolExecutor.execute``). ``""`` means
+    no code was reported. ``dedup_state`` carries the dispatcher dedup branch as reported
+    by the server, "" when no branch applies.
     """
 
     output: str  # tool result text, or error message when is_error=True
@@ -60,7 +66,9 @@ class ToolCallResult:
     request_id: str  # x-request-id from HTTP transport; "" for cache hits
     server_key: str  # server key that handled the call
     source: str = ""  # "mcp" for MCP tools, "" for error paths
-    error_type: str = ""  # "transport" | "tool" | "routing" | "" (empty on success)
+    error_type: str = (
+        ""  # closed code vocabulary value, transport classes as fallbacks; "" when none
+    )
     availability_hint: DynamicAvailabilityHint | None = (
         None  # advisory dynamic health signal; None means no signal
     )
@@ -93,6 +101,7 @@ class ToolCallResult:
         side_effect_applied: bool = False,
         dedup_state: str = "",
         write_outcome: WriteOutcome | Literal[""] = "",
+        error_type: str = "",
     ) -> "ToolCallResult":
         """Build a ToolCallResult from a successful transport response.
 
@@ -104,14 +113,25 @@ class ToolCallResult:
         branch as reported by the server, "" when no branch applies.
         ``write_outcome`` carries the closed write-outcome vocabulary as
         reported by the server, "" when no outcome was classified.
+        ``error_type`` is the code the server reported, checked against the
+        closed code vocabulary here; when the server reported nothing the
+        fallback class is used, so no reported value can reach the audit record
+        without being a vocabulary member (REQ-010, AC-5).
         """
+        code = error_type or ("tool" if is_error else "")
+        if code and code not in ERROR_CODES:
+            # Protocol error: a value outside the closed vocabulary never becomes a code.
+            # The value is not echoed into the message, matching the parser's rule.
+            raise ValueError(
+                "ToolCallResult 'error_type' is outside the closed vocabulary"
+            )
         return cls(
             output=output,
             is_error=is_error,
             request_id=request_id,
             server_key="",
             source="mcp",
-            error_type="tool" if is_error else "",
+            error_type=code,
             execution_mode=execution_mode,
             side_effect_applied=side_effect_applied,
             dedup_state=dedup_state,

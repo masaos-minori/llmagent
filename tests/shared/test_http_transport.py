@@ -44,6 +44,8 @@ from shared.http_transport import (
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.transport_dto import ToolExecutionContext
 
+pytestmark = pytest.mark.characterization
+
 
 def _http_cfg(
     url: str = "http://127.0.0.1:8000", call_timeout_sec: float = 60.0
@@ -780,6 +782,113 @@ class TestResponseWriteOutcomeParsing:
         with pytest.raises(TransportError) as excinfo:
             await transport.call("delete_file", {}, _ctx("delete_file"))
         assert excinfo.value.stage == "response"
+
+
+class TestResponseErrorCodeParsing:
+    """shellmcp002 REQ-010 / AC-5 (row 14): the reported code is read as a key separate
+    from `detail`, which stays the display reason, and is checked against the shared code
+    vocabulary on both paths. The `tool` fallback is unchanged when the server reports
+    nothing, so the pins at `tests/shared/test_http_transport.py:455,471,480,660` hold."""
+
+    @staticmethod
+    def _make_transport() -> tuple[HttpTransport, AsyncMock]:
+        transport = HttpTransport(
+            http=MagicMock(spec=httpx.AsyncClient),
+            base_url="http://127.0.0.1:8000",
+            server_key="srv",
+            cfg=_http_cfg(),
+        )
+        mock_post = AsyncMock()
+        transport._http.post = mock_post
+        return transport, mock_post
+
+    @staticmethod
+    def _json_resp(body: bytes, status_code: int = 200) -> MagicMock:
+        resp = MagicMock()
+        resp.status_code = status_code
+        resp.content = body
+        resp.text = body.decode("utf-8")
+        resp.headers = {"x-request-id": "req-1"}
+        resp.raise_for_status = MagicMock()
+        return resp
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_success_path_carries_the_reported_code(self) -> None:
+        """AC-4: a completed call can report a code the display text does not state."""
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"result":"completed with a non-zero exit","is_error":false,'
+                b'"error_type":"nonzero_exit"}'
+            )
+        ]
+        result = await transport.call("shell_run", {"command": "ls"}, _ctx("shell_run"))
+        assert result.error_type == "nonzero_exit"
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_tool_error_path_carries_the_reported_code(self) -> None:
+        """REQ-010: the refusal code arrives on the tool-level status path too."""
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"detail":"command not allowed","error_type":"command_not_allowed"}',
+                status_code=403,
+            )
+        ]
+        result = await transport.call("shell_run", {"command": "ls"}, _ctx("shell_run"))
+        assert result.is_error
+        # `detail` stays the display reason; the code is the separate fact.
+        assert result.output == "command not allowed"
+        assert result.error_type == "command_not_allowed"
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_no_reported_code_keeps_the_tool_fallback(self) -> None:
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(b'{"detail":"refused"}', status_code=403)
+        ]
+        result = await transport.call("shell_run", {"command": "ls"}, _ctx("shell_run"))
+        assert result.error_type == "tool"
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_a_code_outside_the_vocabulary_is_refused_on_the_success_path(
+        self,
+    ) -> None:
+        """AC-5: the refusal is a protocol error and the message does not echo the value."""
+        raw = "maybe_error"
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"result":"ok","is_error":false,"error_type":"' + raw.encode() + b'"}'
+            )
+        ]
+        with pytest.raises(TransportError) as excinfo:
+            await transport.call("shell_run", {"command": "ls"}, _ctx("shell_run"))
+        assert excinfo.value.stage == "response"
+        assert raw not in str(excinfo.value)
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_a_code_outside_the_vocabulary_is_refused_on_the_tool_error_path(
+        self,
+    ) -> None:
+        """AC-5: the refusal is not swallowed by the tolerant parse fallback."""
+        raw = "maybe_error"
+        transport, mock_post = self._make_transport()
+        mock_post.side_effect = [
+            self._json_resp(
+                b'{"detail":"refused","error_type":"' + raw.encode() + b'"}',
+                status_code=403,
+            )
+        ]
+        with pytest.raises(TransportError) as excinfo:
+            await transport.call("shell_run", {"command": "ls"}, _ctx("shell_run"))
+        assert excinfo.value.stage == "response"
+        assert raw not in str(excinfo.value)
 
 
 # ── ControlClient (mcpdl004 REQ-001, row 07) ─────────────────────────────────

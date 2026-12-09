@@ -17,7 +17,9 @@ migrate in plan 003, no legacy shape survives here):
 
 The values of ``event_type``, ``outcome``, and ``error_code`` are the frozen union
 of the live values enumerated from the emitters and the contract's own values,
-never a subset. ``error_code`` is ``""`` when no failure occurred.
+never a subset. ``error_code`` values are read from the shared vocabulary
+(``scripts/shared/error_codes.py``), so the closed set is stated once. ``error_code``
+is ``""`` when no failure occurred.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from typing import get_args
 
 import orjson
+from shared.error_codes import ERROR_CODES as SHARED_ERROR_CODES
 from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
 
@@ -58,49 +61,10 @@ OUTCOMES: frozenset[str] = frozenset({"ok", "error", "rejected", "allowed"})
 # the spelling decision stays there. "" means the event is not a write event.
 WRITE_OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))
 
-# Frozen union of the live error codes enumerated from scripts/ emitters on
-# 2026-12-03 (tool_audit, eventbus, dispatch, dedup_gate, shared transport,
-# mdq_error_codes.py, web_search, cicd) plus the contract's own values.
-# The web_search http_<category> family is fixed to its documented categories.
-ERROR_CODES: frozenset[str] = frozenset(
-    {
-        "authorization_error",
-        "conflict",
-        "consistency_error",
-        "database_unavailable",
-        "dedup_in_progress",
-        "dedup_store_error",
-        "dedup_unreplayable",
-        "denied",
-        "dispatch_error",
-        "fetch_error",
-        "http_client_error",
-        "http_other",
-        "http_rate_limited",
-        "http_redirect",
-        "http_server_error",
-        "idempotency_key_required",
-        "idempotency_key_reused",
-        "invalid_tool_name",
-        "network_error",
-        "not_found",
-        "parse_error",
-        "provider_error",
-        "rate_limit",
-        "routing",
-        # Registered by the MCP vocabulary consumers (Plan rows 26, 29): `timeout` is the code
-        # mdq resolves from a cause and web_search classifies from its own subclass.
-        "timeout",
-        "tool",
-        "tool_disabled",
-        "transport",
-        "unexpected_error",
-        "unknown_tool",
-        "unsupported_content",
-        "upstream_error",
-        "validation_error",
-    }
-)
+# Derived reference: the closed code vocabulary is stated in scripts/shared/error_codes.py,
+# the lowest layer this module is allowed to read, so no code is restated here
+# (plan shellmcp002 row 35; asserted by tests/shared/test_error_codes.py).
+ERROR_CODES: frozenset[str] = SHARED_ERROR_CODES
 
 MAX_EVENT_BYTES = 8192
 

@@ -58,6 +58,7 @@ class DedupLedger(DedupClaim):
         result: Any,
         owner_id: str,
         *,
+        outcome: str = "",
         now_epoch: float | None = None,
         external_ref: str | None = None,
     ) -> None:
@@ -65,6 +66,10 @@ class DedupLedger(DedupClaim):
 
         Result metadata is classified once at store time (REQ-003):
         `secure_reference` is stored only when `external_ref` is supplied.
+
+        `outcome` is the terminal write outcome the caller classified, persisted in the existing
+        `result_code` column (REQ-012). The empty value means no outcome was classified, so the
+        column keeps `NULL` and the failed path remains the only other writer of that column.
         """
         now = time.time() if now_epoch is None else now_epoch
         stored = classify_result(result)
@@ -77,7 +82,7 @@ class DedupLedger(DedupClaim):
                     "UPDATE dedup_call_state SET status='completed', snapshot_json=?,"
                     " updated_epoch=?, result_json=?, result_sha256=?,"
                     " result_size_bytes=?, result_class=?, external_ref=?,"
-                    " lease_expires_epoch=NULL"
+                    " result_code=?, lease_expires_epoch=NULL"
                     " WHERE key=? AND status='pending' AND owner_id=?"
                     " AND lease_expires_epoch > ?",
                     (
@@ -88,6 +93,7 @@ class DedupLedger(DedupClaim):
                         stored.size_bytes,
                         result_class,
                         external_ref,
+                        outcome or None,
                         key,
                         owner_id,
                         now,

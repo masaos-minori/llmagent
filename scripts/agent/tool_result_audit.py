@@ -101,7 +101,10 @@ def record_tool_exec(
 
     ``dedup_state``, ``write_outcome``, and the logical call id ride on the
     result and the preparation-time identity; the writers populate the event ids
-    from context.
+    from context. The outcome is not decided here: the writer derives it from the
+    code carried by ``error_type`` through the rule in
+    scripts/shared/error_codes.py, so ``is_error`` reaches the writer only as that
+    rule's failed input, which the rule reads when no code was reported.
     """
     audit_tool_exec(
         ctx,

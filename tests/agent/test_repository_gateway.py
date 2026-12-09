@@ -265,7 +265,9 @@ class TestDenialAuditEndToEnd:
         record = dataclasses.asdict(ctx.audit.events[0])
         assert record["event_type"] == "tool_exec"
         assert record["error_code"] == "denied"
-        assert record["outcome"] == "error"
+        # Row 15 derives the outcome from the code: the policy denial is decided before the tool's
+        # work, so the record is `rejected` (`PRE_SPAWN_REFUSAL_CODES`).
+        assert record["outcome"] == "rejected"
         warnings = [
             r
             for r in caplog.records

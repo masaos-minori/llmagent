@@ -23,6 +23,7 @@ from hashlib import sha256
 from typing import Any, Literal
 
 from audit_store.client import AuditClient, AuditUnavailableError
+from shared.error_codes import EXCEPTION_CODE_FIELD, code_for_reason_code
 from shared.execution_snapshot import build_execution_snapshot
 from shared.mcp_dedup import (
     DedupLeaseConflict,
@@ -57,11 +58,30 @@ from mcp_servers.models import CallToolResponse
 
 logger = logging.getLogger(__name__)
 
-# Handler return contract (filemcp003 REQ-004): a handler returns plain text, or
-# a text-plus-outcome pair when it classifies a write outcome. Plain text means
-# no classified outcome, so every existing handler stays valid.
+# Handler return contract (filemcp003 REQ-004, extended by shellmcp002 REQ-004): a handler
+# returns plain text, a text-plus-outcome pair, or the named typed result that carries the code
+# and the execution evidence it decided. Plain text and the pair carry neither, so every
+# existing handler stays valid.
 HandlerOutcome = WriteOutcome | Literal[""]
-HandlerResult = str | tuple[str, HandlerOutcome]
+
+
+@dataclass(frozen=True)
+class HandlerExecutionResult:
+    """Named handler result: the values the handler decided for one call (REQ-004).
+
+    `text` is the display text, `outcome` is the classified write outcome, `code` is a member
+    of the closed vocabulary in `scripts/shared/error_codes.py`, and `side_effect_applied` is
+    execution evidence recorded by the handler, not the tool entry's side-effect flag (REQ-008).
+    The dispatcher transports these values unchanged; it decides none of them.
+    """
+
+    text: str
+    outcome: HandlerOutcome = ""
+    code: str = ""
+    side_effect_applied: bool = False
+
+
+HandlerResult = str | tuple[str, HandlerOutcome] | HandlerExecutionResult
 
 # The durable-dedup decision machinery (DispatchResult, ToolArgs, the overlay
 # cache, the owner nonce, the acquisition-branch mapping, the owned-state set)
@@ -282,15 +302,37 @@ async def _dispatch_with_heartbeat(
         await heartbeat.stop()
 
 
-def _split_handler_result(result: HandlerResult) -> tuple[str, HandlerOutcome]:
-    """Split a handler return value into display text and the classified outcome.
+def _normalize_handler_result(
+    result: HandlerResult, *, evidence_default: bool
+) -> HandlerExecutionResult:
+    """Normalize a handler return value to the typed result (REQ-004).
 
-    A handler returns plain text, or a text-plus-outcome pair when it classifies
-    a write outcome (filemcp003 REQ-004). Plain text means no classified outcome.
+    Plain text and the pair form carry no code and no execution evidence, so they take the
+    tool entry's side-effect flag as the evidence value; a handler that records evidence
+    returns the typed form, and its value is used unchanged (REQ-008).
     """
+    if isinstance(result, HandlerExecutionResult):
+        return result
     if isinstance(result, str):
-        return result, ""
-    return result[0], result[1]
+        return HandlerExecutionResult(text=result, side_effect_applied=evidence_default)
+    return HandlerExecutionResult(
+        text=result[0], outcome=result[1], side_effect_applied=evidence_default
+    )
+
+
+def _failed_row_code(exc: BaseException) -> str:
+    """Return the value the failed ledger row records for a handler exception (REQ-012).
+
+    A code the exception carries is resolved through the shared reason-code table, the only place
+    that maps a reason code to a vocabulary code, so the dispatcher reads no per-server module and
+    the `agent-mcp-config-models` contract stays kept (owner decision on 2026-12-08). An exception
+    that carries no code keeps the exception class name, since nothing can be resolved from it,
+    and a code the table does not name resolves to the vocabulary's unclassified code.
+    """
+    code: str | None = getattr(exc, EXCEPTION_CODE_FIELD, None)
+    if code is None:
+        return type(exc).__name__
+    return code_for_reason_code(code)
 
 
 def _to_call_tool_response(r: DispatchResult) -> CallToolResponse:
@@ -302,6 +344,7 @@ def _to_call_tool_response(r: DispatchResult) -> CallToolResponse:
         execution_mode=r.execution_mode,
         side_effect_applied=r.side_effect_applied,
         write_outcome=r.write_outcome,
+        error_type=r.error_type or "",
     )
 
 
@@ -403,12 +446,16 @@ def _finalize_dedup(
     heartbeat: _LeaseHeartbeat | None,
     result: str,
     dedup_state: str,
+    outcome: str,
 ) -> str:
     """Close the ledger row this call owns after the handler returned.
 
     Returns the dedup_state to report: a lost lease (renewal failed during the
     handler, or a finalization write that matched zero rows) is surfaced as
     ``lease_conflict`` and never re-dispatches the handler (AC-4).
+
+    `outcome` is the terminal write outcome the handler classified, so the persisted row
+    and the response report the same value (REQ-012).
     """
     if store is None or owner is None or snapshot is None:
         return dedup_state
@@ -416,7 +463,7 @@ def _finalize_dedup(
         return "lease_conflict"
     if not _store_op(
         store,
-        lambda: store.record_completed(key, snapshot, result, owner),
+        lambda: store.record_completed(key, snapshot, result, owner, outcome=outcome),
         "record-completed",
     ):
         return "lease_conflict"
@@ -526,13 +573,14 @@ async def dispatch_tool(
                 error_type="validation_error",
                 execution_mode="preview",
             )
-        output, outcome = _split_handler_result(result)
+        typed = _normalize_handler_result(result, evidence_default=False)
         return DispatchResult(
-            output=output,
+            output=typed.text,
             is_error=False,
+            error_type=typed.code or None,
             execution_mode="preview",
             side_effect_applied=False,
-            write_outcome=outcome,
+            write_outcome=typed.outcome,
         )
 
     # Duplicate-check for side-effecting tools. With a durable store the one
@@ -588,7 +636,7 @@ async def dispatch_tool(
     except Exception as exc:  # noqa: BLE001 -- re-raised unchanged; the only added
         # behavior is closing the durable pending row (pending -> failed) before the
         # exception propagates to the transport-level handler.
-        error_class = type(exc).__name__
+        error_class = _failed_row_code(exc)
         if store is not None and owner is not None:
             _store_op(
                 store,
@@ -599,26 +647,28 @@ async def dispatch_tool(
     # All other exceptions (CancelledError aside, RuntimeError, IOError,
     # HTTPException, etc.) propagate to caller.
 
-    # Only the text is recorded in the durable row and the overlay key check;
-    # the outcome travels on the constructed result, so normalization does not
-    # change the dedup decision.
-    output, outcome = _split_handler_result(handler_result)
+    # Only the text is recorded in the durable row and the overlay key check; the outcome
+    # travels on the constructed result and on the finalize, so normalization does not
+    # change the dedup decision (REQ-012).
+    typed = _normalize_handler_result(handler_result, evidence_default=side_effecting)
     dedup_state = _finalize_dedup(
         store,
         key,
         owner,
         snapshot_at_start,
         heartbeat,
-        output,
+        typed.text,
         dedup_state,
+        typed.outcome,
     )
     dispatched_result = DispatchResult(
-        output=output,
+        output=typed.text,
         is_error=False,
+        error_type=typed.code or None,
         dedup_state=dedup_state,
         execution_mode="applied",
-        side_effect_applied=side_effecting,
-        write_outcome=outcome,
+        side_effect_applied=typed.side_effect_applied,
+        write_outcome=typed.outcome,
     )
     # Cache only real, successful results, and only on the degraded path: on the
     # durable path the store is the record and a replay is served from it, so

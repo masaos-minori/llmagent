@@ -266,7 +266,14 @@ finalization. `result_class` is one of:
 - `complete` — the serialized result stored in full, replayed exactly,
 - `secure_reference` — an external reference is recorded,
 - `redacted_preview` — the truncated sentinel,
-- `replay_unavailable` — a failed row, where `result_code` is the error class.
+- `replay_unavailable` — a failed row, where `result_code` is the code reported for the failure.
+
+`result_code` names the vocabulary value for the terminal state: the write outcome on a completed
+row, and the code on a failed row. A completed row for which no outcome was classified keeps
+`NULL`, so the value is read together with the row state. Both vocabularies are defined once in
+[mcp_02_03](../22_mcp/mcp_02_03_audit-logging-and-errors.md#common-error-formats). The ledger
+stores the value the caller reports without checking membership, so the closed-set refusal applies
+to the audit record, not to this column.
 
 `result_sha256` and `result_size_bytes` describe the full serialized result whatever the class.
 These columns record facts only: they do not change the replay decision, and a row whose stored

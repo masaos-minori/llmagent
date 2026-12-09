@@ -16,6 +16,7 @@ file exists solely to close the coverage gap on shell_server.py's own route/disp
 from __future__ import annotations
 
 import dataclasses
+import json
 import uuid
 from collections.abc import Iterator
 from typing import Any
@@ -26,7 +27,13 @@ from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.execution_context import ExecutionContext
 from mcp_servers.shell import server as shell_server
-from mcp_servers.shell.shell_models import ShellConfig
+from mcp_servers.shell.shell_models import (
+    ShellAuthorizationError,
+    ShellConfig,
+    ShellValidationError,
+)
+from shared import error_codes
+from shared.security.result_dto import REASON_CWD_NOT_VALIDATED, REASON_VECTOR_INVALID
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
@@ -165,6 +172,7 @@ class TestCallToolEndpoint:
             "execution_mode": "applied",
             "side_effect_applied": True,
             "write_outcome": "",
+            "error_type": "",
         }
         handler.assert_awaited_once_with({"argv": ["git", "log"]})
 
@@ -213,6 +221,75 @@ class TestCallToolEndpoint:
         body = resp.json()
         assert body["is_error"] is True
         assert "Unknown tool" in body["result"]
+
+
+class TestErrorEnvelope:
+    """The handlers report the closed code, so `detail` stays display text (REQ-004, REQ-010)."""
+
+    @pytest.mark.contract
+    def test_auth_envelope_reports_the_code_the_mapping_decides(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A reason code that names one condition is reported as its vocabulary code (REQ-009)."""
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        exc = ShellAuthorizationError(
+            "cwd is outside the allowed boundary", code=REASON_CWD_NOT_VALIDATED
+        )
+        fake_service._dispatch_table["shell_run"] = AsyncMock(side_effect=exc)
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "shell_run", "args": {"argv": ["git", "log"]}},
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 403
+        body = resp.json()
+        assert body["detail"] == str(exc)
+        assert body["error_type"] == "cwd_not_allowed"
+        assert body["error_type"] in error_codes.ERROR_CODES
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_validation_handler_reports_the_code_the_mapping_decides(
+        self,
+    ) -> None:
+        """An argument-shape violation is reported as its vocabulary code, not as message text (REQ-004).
+
+        The handler is called directly, because `dispatch_tool` intercepts a `ValueError` before
+        the exception handler runs (`scripts/mcp_servers/dispatch.py:621-634`) and reports the
+        dispatcher's own `validation_error` value, so the endpoint path cannot reach this handler.
+        """
+        exc = ShellValidationError(
+            "argv contains a control character", code=REASON_VECTOR_INVALID
+        )
+        resp = await shell_server._on_shell_validation_error(None, exc)
+        assert resp.status_code == 422
+        body = json.loads(resp.body)
+        assert body["detail"] == str(exc)
+        assert body["error_type"] == "argument_shape_not_allowed"
+        assert body["error_type"] in error_codes.ERROR_CODES
+
+    @pytest.mark.contract
+    def test_an_error_with_no_recorded_code_keeps_the_current_body(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """No code is written when the raise site recorded none, so the transport keeps its fallback (row 14)."""
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        exc = ShellAuthorizationError("policy check failed")
+        fake_service._dispatch_table["shell_run"] = AsyncMock(side_effect=exc)
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "shell_run", "args": {"argv": ["git", "log"]}},
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 403
+        body = resp.json()
+        assert body == {"detail": str(exc)}
 
 
 class TestShellMCPServerDispatch:

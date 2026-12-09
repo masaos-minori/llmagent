@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 import httpx
 
+from shared.error_codes import ERROR_CODES
 from shared.execution_mode import EXECUTION_MODES
 from shared.json_utils import parse_http_json
 from shared.logger import attach_redaction_filter, register_secret
@@ -25,6 +26,21 @@ attach_redaction_filter(logger)
 # shared.write_outcome (single source of truth). Values are the members only;
 # "" means no classified outcome.
 WRITE_OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))
+
+
+# The code a server reports is read as a separate key from `detail`, which stays the
+# display reason, and is checked here against the shared closed code vocabulary, so a
+# reported value cannot reach the Agent's record as `error_code` without being a member
+# (REQ-010, AC-5). The offending value is not echoed into the message, matching the
+# write-outcome rule: the code is the machine-readable fact, message text is display only.
+def _validate_reported_code(value: str) -> str:
+    """Return the reported code, refusing a value outside the closed vocabulary.
+
+    An empty value means the server reported nothing, so the caller's fallback stays.
+    """
+    if value and value not in ERROR_CODES:
+        raise ValueError("MCP 'error_type' is outside the closed vocabulary")
+    return value
 
 
 # Write/state-mutating tools: reads the shared canonical set in
@@ -113,6 +129,9 @@ class HttpTransport:
         Absent metadata fields default to "" and False. ``dedup_state`` is
         extracted tolerantly: a missing or non-string value yields "" and
         never raises or changes error classification (mcpai007 REQ-002).
+        ``error_type`` is the code the server reported; an absent value keeps the
+        fallback class, and a value outside the closed code vocabulary is a
+        protocol error (REQ-010, AC-5).
         """
         data = parse_http_json(resp)
         result_val = data.get("result")
@@ -155,6 +174,12 @@ class HttpTransport:
             # metadata. The value is not echoed into the message.
             raise ValueError("MCP 'write_outcome' is outside the closed vocabulary")
         write_outcome = cast(WriteOutcome | Literal[""], raw_write_outcome)
+        raw_code = data.get("error_type", "")
+        if not isinstance(raw_code, str):
+            raise ValueError(
+                f"MCP 'error_type' must be str, got {type(raw_code).__name__}"
+            )
+        code = _validate_reported_code(raw_code)
         return ToolCallResult.from_transport(
             output=result_val,
             is_error=is_error_val,
@@ -163,6 +188,7 @@ class HttpTransport:
             side_effect_applied=side_effect_applied,
             dedup_state=dedup_state,
             write_outcome=write_outcome,
+            error_type=code,
         )
 
     _RETRYABLE_STATUS: frozenset[int] = frozenset({429, 502, 503, 504})
@@ -176,9 +202,13 @@ class HttpTransport:
         Tolerant parsing: any body parse failure falls back to the first 512 chars
         of the raw text; a malformed body at a tool-level status must not re-enter
         the transport path (healthcascade001). A missing or non-string
-        ``dedup_state`` yields "" (mcpai007 REQ-002).
+        ``dedup_state`` yields "" (mcpai007 REQ-002). A missing or non-string
+        ``error_type`` yields "" as well, but a body that parses and names a value
+        outside the closed code vocabulary is refused as a protocol error (REQ-010,
+        AC-5), so the check runs after the tolerant parse block.
         """
         dedup_state = ""
+        code = ""
         try:
             data = parse_http_json(resp)
             reason = data.get("detail") or data.get("result") or ""
@@ -187,13 +217,18 @@ class HttpTransport:
             raw_dedup = data.get("dedup_state", "")
             if isinstance(raw_dedup, str):
                 dedup_state = raw_dedup
+            raw_code = data.get("error_type", "")
+            if isinstance(raw_code, str):
+                code = raw_code
         except ValueError:
             reason = resp.text[:512]
+        code = _validate_reported_code(code)
         return ToolCallResult.from_transport(
             output=str(reason),
             is_error=True,
             request_id=resp.headers.get("x-request-id", ""),
             dedup_state=dedup_state,
+            error_type=code,
         )
 
     def _transport_error(
@@ -319,7 +354,10 @@ class HttpTransport:
                     return dataclasses.replace(
                         result,
                         server_key=self._server_key,
-                        error_type="tool",
+                        # The parsed code, or the tool fallback the DTO derived when the
+                        # server reported nothing (REQ-010). The literal here would
+                        # overwrite a reported code, so the DTO's value is used.
+                        error_type=result.error_type,
                         context=context,
                         dispatch_stage="response",
                     )

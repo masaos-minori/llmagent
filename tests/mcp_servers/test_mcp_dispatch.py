@@ -16,6 +16,7 @@ from audit_store.client import AuditUnavailableError
 from mcp_servers.dispatch import (
     _IDEMPOTENCY_CACHE_MAX_ENTRIES,
     _IDEMPOTENCY_CACHE_TTL_SECONDS,
+    HandlerExecutionResult,
     HandlerResult,
     _duplicate_cache,
     _is_side_effecting,
@@ -23,10 +24,24 @@ from mcp_servers.dispatch import (
     dispatch_tool,
 )
 from mcp_servers.execution_context import ExecutionContext
+from shared.error_codes import (
+    EXCEPTION_CODE_FIELD,
+    UNEXPECTED_ERROR,
+    code_for_reason_code,
+)
 from shared.execution_mode import ExecutionMode
 from shared.mcp_dedup import DedupStoreError
+from shared.security.result_dto import (
+    REASON_CONTRACT_ENTRY_MISSING,
+    REASON_SYMLINK_ESCAPE,
+)
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
-from shared.write_outcome import APPLIED_AUDIT_FAILED
+from shared.write_outcome import (
+    APPLIED,
+    APPLIED_AUDIT_FAILED,
+    PARTIALLY_APPLIED,
+    TERMINATION_UNCONFIRMED,
+)
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 
@@ -256,6 +271,104 @@ class TestWriteOutcomeNormalization:
         assert calls == [1]
         assert second.dedup_state == first.dedup_state
         assert second.write_outcome == APPLIED_AUDIT_FAILED
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_typed_result_carries_the_code_to_the_response(self) -> None:
+        """REQ-004, REQ-010: the code the handler decided reaches the control response.
+
+        The code is asserted on the constructed response, not on the handler's return value, so
+        the case proves the carrier reaches the boundary rather than only existing inside the
+        handler.
+        """
+        code = code_for_reason_code(REASON_CONTRACT_ENTRY_MISSING)
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return HandlerExecutionResult(
+                text="deleted",
+                outcome=APPLIED_AUDIT_FAILED,
+                code=code,
+                side_effect_applied=True,
+            )
+
+        r = await dispatch_tool(
+            {"delete_file": handler},
+            "delete_file",
+            {"p": "/tmp/x"},
+            context=_ctx("k-typed"),
+        )
+        assert not r.is_error
+        assert r.output == "deleted"
+        assert r.write_outcome == APPLIED_AUDIT_FAILED
+        assert r.error_type == code
+        resp = _to_call_tool_response(r)
+        assert resp.result == "deleted"
+        assert resp.write_outcome == APPLIED_AUDIT_FAILED
+        assert resp.error_type == code
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_pair_form_reports_no_code_beside_the_pin_above(self) -> None:
+        """REQ-010: the pair shape carries no code, so the pinned pair case keeps its empty value.
+
+        Both shapes stay accepted, which is what the pin above and this case assert together.
+        """
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return "deleted", APPLIED_AUDIT_FAILED
+
+        r = await dispatch_tool(
+            {"delete_file": handler},
+            "delete_file",
+            {"p": "/tmp/x"},
+            context=_ctx("k-pair-code"),
+        )
+        assert r.write_outcome == APPLIED_AUDIT_FAILED
+        assert _to_call_tool_response(r).error_type == ""
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_side_effect_applied_is_the_evidence_not_the_tool_entry_flag(
+        self,
+    ) -> None:
+        """REQ-008, AC-6: the flag is the evidence the handler recorded, not its tool entry.
+
+        A side-effecting tool entry whose handler reports no execution evidence must report
+        false, and a read-only tool entry whose handler records evidence must report true, so
+        neither direction reads the entry's classification.
+        """
+
+        async def no_evidence(args: dict[str, Any]) -> HandlerResult:
+            return HandlerExecutionResult(
+                text="deleted",
+                outcome=APPLIED_AUDIT_FAILED,
+                side_effect_applied=False,
+            )
+
+        r = await dispatch_tool(
+            {"delete_file": no_evidence},
+            "delete_file",
+            {"p": "/tmp/x"},
+            context=_ctx("k-evidence-false"),
+        )
+        assert _is_side_effecting("delete_file") is True
+        assert _to_call_tool_response(r).side_effect_applied is False
+
+        async def evidence(args: dict[str, Any]) -> HandlerResult:
+            return HandlerExecutionResult(
+                text="read",
+                outcome="",
+                side_effect_applied=True,
+            )
+
+        r2 = await dispatch_tool(
+            {"read_text_file": evidence},
+            "read_text_file",
+            {"p": "/tmp/y"},
+            context=_ctx("k-evidence-true"),
+        )
+        assert _is_side_effecting("read_text_file") is False
+        assert _to_call_tool_response(r2).side_effect_applied is True
 
 
 class TestDispatchIdempotencyCache:
@@ -1437,6 +1550,206 @@ class TestDurableDedup:
         assert r3.side_effect_applied is True
         assert durable["store"].get_execution("k2").status == "completed"
         assert len(calls) == 2  # the preview ran, the applied call ran again
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_finalize_persists_the_outcome_the_handler_classified(
+        self, durable: dict, monkeypatch: Any
+    ) -> None:
+        """REQ-012: the outcome the finalize receives is the value the row stores.
+
+        The finalize argument is captured through the store's own `record_completed`, so the case
+        reads the value the dispatcher passed, not a value the test wrote.
+        """
+        seen: dict[str, str] = {}
+        original = durable["store"].record_completed
+
+        def record_completed(
+            key: str, snapshot: Any, result: Any, owner_id: str, **kw: Any
+        ) -> None:
+            seen["outcome"] = str(kw.get("outcome", ""))
+            original(key, snapshot, result, owner_id, **kw)
+
+        monkeypatch.setattr(durable["store"], "record_completed", record_completed)
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return HandlerExecutionResult(text="wrote", outcome=APPLIED_AUDIT_FAILED)
+
+        r = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert seen["outcome"] == APPLIED_AUDIT_FAILED
+        assert r.write_outcome == APPLIED_AUDIT_FAILED
+        row = durable["store"].get_execution("k1")
+        assert row is not None
+        assert row.status == "completed"
+        assert row.result_code == APPLIED_AUDIT_FAILED
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_failed_row_records_the_code_the_shared_table_produces(
+        self, durable: dict
+    ) -> None:
+        """REQ-012, AC-5: the failed row holds the vocabulary code, not the exception text.
+
+        The asserted value comes from the exception the handler raised, resolved through the
+        shared table, so the dispatcher reads `shared` and not a per-server module.
+        """
+
+        class Denied(Exception):
+            code = REASON_CONTRACT_ENTRY_MISSING
+
+        async def handler(args: dict[str, Any]) -> str:
+            raise Denied("the command is not on the allowlist")
+
+        with pytest.raises(Denied) as raised:
+            await dispatch_tool(
+                {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+            )
+        # The carrier name the shared module states is the field the exception carries it in.
+        assert (
+            getattr(raised.value, EXCEPTION_CODE_FIELD) == REASON_CONTRACT_ENTRY_MISSING
+        )
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "failed"
+        assert row.result_code == code_for_reason_code(REASON_CONTRACT_ENTRY_MISSING)
+        assert "allowlist" not in (row.result_code or "")
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_a_failed_row_from_an_exception_with_no_code_keeps_the_class_name(
+        self, durable: dict
+    ) -> None:
+        """REQ-012: nothing can be resolved from a codeless exception, so the class name stays."""
+
+        class HandlerFailure(Exception):
+            pass
+
+        async def handler(args: dict[str, Any]) -> str:
+            raise HandlerFailure("internal failure")
+
+        with pytest.raises(HandlerFailure):
+            await dispatch_tool(
+                {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+            )
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "failed"
+        assert row.result_code == "HandlerFailure"
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_a_failed_row_records_the_unclassified_code_for_an_unnamed_code(
+        self, durable: dict
+    ) -> None:
+        """REQ-012: a code the shared table does not names resolves to the unclassified member.
+
+        `symlink_escape` names more than one condition, so the table stays total by falling back
+        to `unexpected_error`, which is a vocabulary member.
+        """
+
+        class Denied(Exception):
+            code = REASON_SYMLINK_ESCAPE
+
+        async def handler(args: dict[str, Any]) -> str:
+            raise Denied("escaped the boundary")
+
+        with pytest.raises(Denied):
+            await dispatch_tool(
+                {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+            )
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "failed"
+        assert row.result_code == UNEXPECTED_ERROR
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("outcome", [PARTIALLY_APPLIED, TERMINATION_UNCONFIRMED])
+    async def test_a_completed_row_that_recorded_a_no_auto_retry_outcome_is_refused(
+        self, durable: dict, outcome: str
+    ) -> None:
+        """REQ-007, REQ-012, AC-9: the refusal reads the recorded outcome, not the state name.
+
+        The row keeps `completed`, so the new members are visible only through `result_code`; the
+        handler is not executed again and the row is not mutated by the refusal (AC-3).
+        """
+        calls: list[int] = []
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            calls.append(1)
+            return HandlerExecutionResult(text="wrote", outcome=outcome)
+
+        r1 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert not r1.is_error
+        row = durable["store"].get_execution("k1")
+        assert row is not None and row.status == "completed"
+        assert row.result_code == outcome
+
+        r2 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r2.is_error
+        assert r2.error_type == "dedup_unreplayable"
+        assert r2.dedup_state == "reconciliation_required"
+        assert len(calls) == 1  # refused, never replayed
+        row2 = durable["store"].get_execution("k1")
+        assert row2 is not None
+        assert row2.status == "completed" and row2.result_code == outcome
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_recorded_outcome_is_refused_for_a_non_retryable_policy(
+        self, durable: dict
+    ) -> None:
+        """REQ-007, AC-9: the refusal is the same on both sides of the declared retry policy.
+
+        `retryable` cannot authorize a replay for a member of the no-auto-retry set, so the
+        non-retryable policy reaches the same refusal as the fixture's retryable one.
+        """
+        durable["mod"]._tool_retry_policies = {}
+        calls: list[int] = []
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            calls.append(1)
+            return HandlerExecutionResult(text="wrote", outcome=PARTIALLY_APPLIED)
+
+        r1 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert not r1.is_error
+        r2 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r2.is_error
+        assert r2.error_type == "dedup_unreplayable"
+        assert r2.dedup_state == "reconciliation_required"
+        assert len(calls) == 1
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_the_served_terminal_state_reports_the_recorded_outcome(
+        self, durable: dict
+    ) -> None:
+        """REQ-012: a served duplicate reports the outcome the row recorded, not an empty value.
+
+        `applied` is not a member of the no-auto-retry set, so the row is still served, and the
+        served response is the one that carries the recorded value.
+        """
+
+        async def handler(args: dict[str, Any]) -> HandlerResult:
+            return HandlerExecutionResult(text="wrote", outcome=APPLIED)
+
+        r1 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert r1.write_outcome == APPLIED
+        r2 = await dispatch_tool(
+            {self.TOOL: handler}, self.TOOL, {"p": "a"}, context=_ctx("k1")
+        )
+        assert not r2.is_error
+        assert r2.dedup_state == "duplicate_hit"
+        assert r2.write_outcome == APPLIED
 
 
 class TestDurableDedupDryRunClear:

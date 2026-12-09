@@ -24,6 +24,7 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from shared.error_codes import EXCEPTION_CODE_FIELD
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import (
@@ -53,6 +54,7 @@ from mcp_servers.server import (
     extract_request_context,
     require_auth_token,
 )
+from mcp_servers.shell.shell_error_codes import code_for_exception
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellConfig,
@@ -168,18 +170,31 @@ require_auth_token("shell-mcp", "MCP_SHELL_AUTH_TOKEN", _cfg.auth_token)
 attach_auth_middleware(cast(_FastAPIApp, app), _cfg.auth_token)
 
 
+def _error_body(exc: BaseException) -> dict[str, str]:
+    """Build the error envelope, where `detail` is the display reason and `error_type` is the code.
+
+    The code is written only when the exception carries one, so an error with no recorded reason
+    keeps the current body shape and the transport's `tool` fallback. The server states no code
+    table of its own: the value is the name the mapping module decides (REQ-004, REQ-009).
+    """
+    body = {"detail": str(exc)}
+    if getattr(exc, EXCEPTION_CODE_FIELD, None) is not None:
+        body["error_type"] = code_for_exception(exc)
+    return body
+
+
 @app.exception_handler(ShellAuthorizationError)
 async def _on_shell_auth_error(_req: Any, exc: ShellAuthorizationError) -> JSONResponse:
-    """Handle authorization errors by returning a 403 response."""
-    return JSONResponse({"detail": str(exc)}, status_code=403)
+    """Handle authorization errors by returning a 403 response that carries the stable code."""
+    return JSONResponse(_error_body(exc), status_code=403)
 
 
 @app.exception_handler(ShellValidationError)
 async def _on_shell_validation_error(
     _req: Any, exc: ShellValidationError
 ) -> JSONResponse:
-    """Handle validation errors by returning a 422 response."""
-    return JSONResponse({"detail": str(exc)}, status_code=422)
+    """Handle validation errors by returning a 422 response that carries the stable code."""
+    return JSONResponse(_error_body(exc), status_code=422)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

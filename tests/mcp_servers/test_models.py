@@ -124,4 +124,6 @@ class TestCallToolResponse:
             "execution_mode",
             "side_effect_applied",
             "write_outcome",
+            # The code field plan row 9 added to the response model, with its empty default.
+            "error_type",
         }

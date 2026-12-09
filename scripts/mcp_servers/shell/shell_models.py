@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 from collections.abc import Mapping, Sequence
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from pydantic import BaseModel, Field
 from shared.config_field_types import (
@@ -29,6 +29,7 @@ from shared.security.result_dto import (
     REASON_TOKEN_FORM_UNSUPPORTED,
     REASON_VECTOR_INVALID,
 )
+from shared.write_outcome import WriteOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,9 @@ class ShellAuthorizationError(RuntimeError):
 
     Attributes:
         code: reason code from `SECURITY_REASON_CODES` naming the violated rule, so a denial
-            is reportable without echoing the input text (REQ-004).
+            is reportable without echoing the input text (REQ-004). The shell mapping
+            (`shell_error_codes.py`) turns it into a REQ-009 domain code; the value is read, not
+            redefined, and `None` means no condition was recorded at the raise site.
     """
 
     def __init__(self, message: str, code: str | None = None) -> None:
@@ -63,7 +66,8 @@ class ShellValidationError(ValueError):
     """Raised on invalid input (HTTP 400/422).
 
     Attributes:
-        code: reason code from `SECURITY_REASON_CODES` naming the violated rule (REQ-004).
+        code: the reason-code field shared with `ShellAuthorizationError`, whose meaning is
+            stated there (REQ-004).
     """
 
     def __init__(self, message: str, code: str | None = None) -> None:
@@ -348,7 +352,13 @@ class NormalizedExecutionPlan:
 
 
 class ShellRunResponse(BaseModel):
-    """Response body from shell command execution."""
+    """Response body from shell command execution.
+
+    The display fields describe what the run produced; the three fields after them carry the values
+    the mapping decided, so the handler reads a decided outcome and code instead of deciding one
+    (REQ-006, REQ-008). The empty values are the ones the contract defines for a call the mapping
+    could not classify, and the code is what the response boundary reports as `error_type` (REQ-010).
+    """
 
     stdout: str
     stderr: str
@@ -356,3 +366,60 @@ class ShellRunResponse(BaseModel):
     timed_out: bool
     truncated: bool
     elapsed_sec: float
+    code: str = Field(
+        default="",
+        description="Stable code from the closed vocabulary ('' when the mapping decided none)",
+    )
+    write_outcome: WriteOutcome | Literal[""] = Field(
+        default="",
+        description=(
+            "Write outcome from the closed vocabulary in "
+            "scripts/shared/write_outcome.py ('' when no outcome was classified)"
+        ),
+    )
+    side_effect_applied: bool = Field(
+        default=False,
+        description="True when the run spawned and the outcome is applied evidence (REQ-008)",
+    )
+
+
+# The kinds the runner records (row 6): what the parent observed, not the code the mapping
+# derives from it. `signal_exit` covers an unattributable resource-limit death, which is why the
+# attribution rule lives in the mapping (UNK-01, owner 2026-12-08).
+ShellTerminationKind = Literal[
+    "confirmed_exit",
+    "nonzero_exit",
+    "signal_exit",
+    "timeout",
+    "resource_limit_kill",
+    "spawn_failed",
+    "unconfirmed_exit",
+]
+
+ShellKillStep = Literal["graceful_signal", "forced_kill", "final_wait"]
+
+
+@dataclasses.dataclass(frozen=True)
+class ShellProcessResult:
+    """The execution evidence a process ended with, produced by the runner (REQ-001, REQ-004).
+
+    Every field is an observation, not a decision: `returncode` is the exit the parent confirmed,
+    `signal_number` is the signal the process died from, and `kill_steps` lists the steps the
+    runner performed. `stdout` and `stderr` are the bounded partial output the pipes delivered,
+    so a timeout keeps its evidence, and `truncated` is the flag the bound produced, which the
+    caller cannot recompute from a bounded pair. `spawned` is the spawn evidence the mapping reads
+    for `side_effect_applied` (REQ-008). `code` is the name the caller already decided at a decision
+    point, such as `audit_persist_failed`, or `None` when the mapping must derive it from the
+    evidence; it is a plain string because this module cannot read the vocabulary module that owns
+    the names, which imports this module.
+    """
+
+    termination_kind: ShellTerminationKind
+    returncode: int | None
+    signal_number: int | None
+    kill_steps: tuple[ShellKillStep, ...]
+    stdout: bytes
+    stderr: bytes
+    truncated: bool
+    spawned: bool
+    code: str | None

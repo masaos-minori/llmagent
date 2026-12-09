@@ -20,8 +20,10 @@ from mcp_servers import control_api
 from mcp_servers.models import CallStateResponse, ReconcileResponse
 from mcp_servers.server import attach_auth_middleware
 from pydantic import ValidationError
+from shared.error_codes import ERROR_CODES
 from shared.mcp_call_state_contract import RESULT_CLASSES, ReconcileEvidence
 from shared.mcp_dedup import DedupStore, DedupStoreConfig, open_dedup_store
+from shared.write_outcome import PARTIALLY_APPLIED
 
 TOOL_TOKEN = "tool-secret"
 CONTROL_TOKEN = "control-secret"
@@ -207,16 +209,37 @@ class TestCallStateShape:
         with pytest.raises(ValidationError):
             ReconcileResponse(**{**reconcile, "request_body": "extra"})
 
+    @pytest.mark.contract
     def test_failed_row_reports_handler_failed(self, tmp_path: Path) -> None:
+        """REQ-012, AC-5: the reported result_code is a registry code, not an exception class name,
+        so the case asserts membership in the closed vocabulary as the rule and keeps the equality to
+        the code the store was given, because the store itself does not check the vocabulary."""
         client, store = _setup(tmp_path)
         _seed(store, "call-failed")
-        store.record_failed("call-failed", "TimeoutError", OWNER)
+        store.record_failed("call-failed", "timeout", OWNER)
         body = client.get("/v1/call_state/call-failed", headers=_headers()).json()
         assert body["ledger_status"] == "failed"
         assert body["agent_state"] == "failed"
         assert body["result_class"] == "replay_unavailable"
-        assert body["result_code"] == "TimeoutError"
+        assert body["result_code"] in ERROR_CODES
+        assert body["result_code"] == "timeout"
         assert body["error_code"] == "handler_failed"
+
+    @pytest.mark.contract
+    def test_completed_row_reports_the_persisted_write_outcome(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-012, AC-10: a completed row that classified an outcome reports that outcome through
+        result_code, so the API reads the persisted value, not only the payload classification."""
+        client, store = _setup(tmp_path)
+        _seed(store, "call-outcome")
+        store.record_completed(
+            "call-outcome", SNAPSHOT, {"stdout": "ok"}, OWNER, outcome=PARTIALLY_APPLIED
+        )
+        body = client.get("/v1/call_state/call-outcome", headers=_headers()).json()
+        assert body["ledger_status"] == "completed"
+        assert body["result_class"] == "complete"
+        assert body["result_code"] == PARTIALLY_APPLIED
 
 
 class TestReconcileFlow:

@@ -9,6 +9,12 @@ in TestResultMetadata and TestCallStateView.
 Multi-caller concurrency lives in test_mcp_dedup_concurrency.py; the
 identity/loss matrix lives in test_mcp_dedup_identity.py.
 
+The terminal outcome persisted in `result_code` is asserted at the storage layer (REQ-012, plan
+shellmcp002 row 11): the completed row stores the write outcome the caller classified, and the
+failed row stores a code inside the closed vocabulary. The cases that carry that citation are marked
+`contract`; the module records observed behavior for the rest, so the module kind stays
+`characterization`.
+
 All SQLite access is on tmp_path files; /opt/llm/db/ is never touched.
 """
 
@@ -21,9 +27,11 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from shared.config_errors import ConfigMissingError, ConfigParseError
+from shared.error_codes import ERROR_CODES
 from shared.mcp_dedup import (
     _USER_VERSION,
     DEFAULT_DB_PATH,
@@ -37,6 +45,11 @@ from shared.mcp_dedup import (
     read_store_identity,
 )
 from shared.mcp_dedup_config import dedup_db_dir
+from shared.write_outcome import PARTIALLY_APPLIED, WriteOutcome
+
+_OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))
+
+pytestmark = pytest.mark.characterization
 
 # Component-keyed snapshot (execution_snapshot.COMPONENT_KEYS shape).
 _SNAP = {
@@ -944,8 +957,23 @@ class TestResultMetadata:
             row.result_sha256 == hashlib.sha256(serialized.encode("utf-8")).hexdigest()
         )
         assert row.result_size_bytes == len(serialized.encode("utf-8"))
+        # REQ-012, AC-10: the empty outcome means nothing was classified, so the column keeps NULL.
         assert row.result_code is None
         assert row.external_ref is None
+
+    @pytest.mark.contract
+    def test_completed_row_stores_the_classified_write_outcome(self, store) -> None:
+        """REQ-012, AC-10: a completed row stores the outcome the caller classified, and the stored
+        value is a member of the write-outcome vocabulary read from its source."""
+        store.try_acquire_execution("k1", "write_file", "h1", _SNAP, "owner-a")
+        store.record_completed(
+            "k1", _SNAP, {"ok": True}, "owner-a", outcome=PARTIALLY_APPLIED
+        )
+        row = store.get_execution("k1")
+        assert row is not None
+        assert row.result_code == PARTIALLY_APPLIED
+        assert row.result_code in _OUTCOME_VALUES
+        assert row.result_class == "complete"
 
     def test_oversized_result_stores_redacted_preview(self, store):
         payload = "x" * 9000
@@ -980,13 +1008,18 @@ class TestResultMetadata:
         assert row2 is not None and row2.result_class == "complete"
         assert "dummy-secret" in row2.result
 
-    def test_record_failed_stores_replay_unavailable(self, store):
+    @pytest.mark.contract
+    def test_record_failed_stores_replay_unavailable(self, store) -> None:
+        """REQ-012, AC-10: the failed row stores the code the caller reported, which is a vocabulary
+        member. The store binds what it is given without checking the vocabulary, so the membership
+        is asserted as the rule rather than as a restatement of the seeded value."""
         store.try_acquire_execution("k1", "git", "h1", _SNAP, "owner-a")
         store.record_failed("k1", "timeout", "owner-a")
         row = store.get_execution("k1")
         assert row is not None
         assert row.result_class == "replay_unavailable"
         assert row.result_code == "timeout"
+        assert row.result_code in ERROR_CODES
 
     def test_external_ref_stores_secure_reference(self, store):
         store.try_acquire_execution("k1", "github", "h1", _SNAP, "owner-a")

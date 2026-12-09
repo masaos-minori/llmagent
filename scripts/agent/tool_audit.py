@@ -32,6 +32,7 @@ from audit_store.events import (
 from audit_store.events import (
     detail_value as contract_detail_value,
 )
+from shared.error_codes import derive_audit_outcome
 from shared.execution_snapshot import build_execution_snapshot, snapshot_json
 from shared.json_utils import dumps as _json_dumps
 from shared.write_outcome import WriteOutcome
@@ -423,8 +424,10 @@ def audit_tool_exec(
     ``task_linkage`` is populated from the workflow context
     (``ctx.workflow.current_task_id``) when the caller supplies an empty value; the
     record carries it as `task_id`, and `turn_id` is always the turn id (mcpai007
-    REQ-004, REQ-007). ``mcp_request_id`` is carried as `request_id`, `error_type` as
-    `error_code`, and ``is_error`` as `outcome`.
+    REQ-004, REQ-007). ``mcp_request_id`` is carried as `request_id` and `error_type` as
+    `error_code`. `outcome` is the value the shared derivation rule produces from the reported
+    code (REQ-011, plan shellmcp002 row 15); ``is_error`` is that rule's `failed` input, which the
+    rule reads only when the caller reports no code.
 
     ``idempotency_key`` carries the logical call id (mcpdl001 REQ-008). For
     side-effecting calls the record is mandatory (REQ-007, AC-5): a missing call
@@ -482,7 +485,10 @@ def audit_tool_exec(
         build_event(
             ctx,
             "tool_exec",
-            "error" if is_error else "ok",
+            # The outcome is derived from the reported code, not from the wire flag (REQ-011).
+            # `is_error` is passed as the rule's `failed` keyword, which the rule reads only when
+            # no code is reported, so a consumer that reports nothing keeps its current behavior.
+            derive_audit_outcome(error_type, failed=is_error),
             details,
             tool_name=tool_name,
             error_code=error_type,

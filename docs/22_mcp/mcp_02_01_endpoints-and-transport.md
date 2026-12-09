@@ -69,10 +69,10 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 ### Response
 
 ```json
-{"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true, "write_outcome": ""}
+{"result": "<formatted text>", "is_error": false, "dedup_state": "", "execution_mode": "applied", "side_effect_applied": true, "write_outcome": "", "error_type": ""}
 ```
 
-`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`, plus the optional `write_outcome` field carrying the closed-vocabulary write outcome (empty default when no outcome was classified; vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#write-outcomes)). A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the `error_type` vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
+`CallToolResponse` (`scripts/mcp_servers/models.py`) carries `result`, `is_error`, the dispatcher metadata `dedup_state`, `execution_mode` (`preview`, `applied`, `no_op`, or empty), and `side_effect_applied`, plus the optional `write_outcome` field carrying the closed-vocabulary write outcome (empty default when no outcome was classified; vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#write-outcomes)) and the `error_type` field carrying the code the server reported, which is empty when the server reported nothing. A tool-level failure returned by the dispatcher is HTTP 200 with `is_error=true`. How the Agent classifies HTTP statuses, which failures are tool-level and which are transport-level, and the code vocabulary are defined once in [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 
 ### Idempotency Key for Side-Effecting Calls
 
@@ -82,7 +82,7 @@ Every MCP server registers that middleware and enforces the `Authorization` head
 
 ## Request and Response Models
 
-`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`result`, `is_error`, and the optional `write_outcome`) are shared by all MCP servers so that the request/response structure is identical across servers. Definitions: `scripts/mcp_servers/models.py`.
+`CallToolRequest` (`name`, `args`) and `CallToolResponse` (`result`, `is_error`, and the optional `write_outcome` and `error_type`) are shared by all MCP servers so that the request/response structure is identical across servers. `error_type` carries the code the server decided, which is a member of the closed code vocabulary, and `tool`, `transport`, and `routing` are the classes the Agent records when the server reported nothing. Definitions: `scripts/mcp_servers/models.py`; the vocabulary: [mcp_02_03](./mcp_02_03_audit-logging-and-errors.md#common-error-formats).
 
 ---
 
@@ -119,7 +119,7 @@ Two control paths are served alongside the tool paths. They are evidence paths f
 | `ledger_status` | the row state the mapping table covers: `pending`, `completed`, `failed`, `interrupted` |
 | `agent_state` | the state the shared mapping table gives for `ledger_status` and `lease_live` |
 | `attempt_number`, `lease_live`, `lease_expires_epoch` | attempt and lease facts |
-| `result_class`, `result_code`, `result_size_bytes`, `result_sha256`, `external_ref` | result availability facts, recorded at terminal finalization: the stored result for a completed call, the error class with `replay_unavailable` for a failed call |
+| `result_class`, `result_code`, `result_size_bytes`, `result_sha256`, `external_ref` | result availability facts, recorded at terminal finalization: the stored result for a completed call, and the code from the closed vocabulary for a failed call |
 | `reconciliation_required` | true when the state needs an operator decision |
 | `error_code` | stable code, see Error codes |
 
@@ -132,7 +132,7 @@ Every field is a closed-vocabulary value or an opaque identifier. No response ca
 | `complete` | the stored result is available in full |
 | `secure_reference` | the result is represented by an opaque external reference |
 | `redacted_preview` | only a redacted preview is stored; `result_sha256` and `result_size_bytes` still describe the full result |
-| `replay_unavailable` | no result facts can be reported beyond the error class, so the caller must not re-run the tool |
+| `replay_unavailable` | no stored result exists, so a failed call reports the class and the code recorded in `result_code`, and the caller must not re-run the tool |
 
 `result_sha256` and `result_size_bytes` always describe the full serialized result, whatever the class.
 

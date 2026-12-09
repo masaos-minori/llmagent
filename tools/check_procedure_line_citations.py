@@ -11,6 +11,8 @@ For every `path:N` or `path:N-M` citation in the document:
   cited range; when it appears elsewhere in the file only, the citation is reported as
   `drift` with the line where the identifier actually is.
 
+In non-quiet mode the tool prints each citing document line and the cited range.
+
 Exit codes: 0 no findings, 1 findings, 2 usage or environment error.
 
 Usage:
@@ -52,6 +54,8 @@ def check_document(doc_path: Path, quiet: bool) -> list[str]:
                 )
                 continue
             cited = "\n".join(source_lines[start - 1 : end])
+            if not quiet:
+                print(f"doc line {doc_line}: {line}")
             identifiers = [
                 name
                 for name in IDENT_RE.findall(line)
@@ -78,7 +82,8 @@ def check_document(doc_path: Path, quiet: bool) -> list[str]:
                         f" (doc line {doc_line})"
                     )
             if not quiet:
-                print(f"{path}:{start}-{end} -> {cited.splitlines()[0][:120]}")
+                first = (cited.splitlines() or [""])[0][:120]
+                print(f"{path}:{start}-{end} -> {first}")
     return findings
 
 

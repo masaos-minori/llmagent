@@ -17,13 +17,12 @@ is not duplicated or re-implemented in Orchestrator/ToolExecutor layers.
 # ADR-014: MCP Server owns technical safety of shell execution
 from __future__ import annotations
 
-import asyncio
 import fnmatch
 import logging
 import os
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
@@ -42,14 +41,24 @@ from mcp_servers.audit import (
     count_and_report,
     path_identifier,
 )
-from mcp_servers.dispatch import audit_client
+from mcp_servers.dispatch import (
+    HandlerExecutionResult,
+    HandlerResult,
+    audit_client,
+)
 from mcp_servers.server import ToolArgs
+from mcp_servers.shell.shell_error_codes import AUDIT_PERSIST_FAILED
 from mcp_servers.shell.shell_models import (
     NormalizedExecutionPlan,
     ShellAuthorizationError,
+    ShellProcessResult,
     ShellRunRequest,
     ShellRunResponse,
     normalize_vector,
+)
+from mcp_servers.shell.shell_outcome_mapping import (
+    MappedProcessResult,
+    map_process_result,
 )
 
 from .shell_service_static_helpers import (
@@ -433,18 +442,19 @@ class ShellService:
     def _write_audit_log(
         self,
         plan: NormalizedExecutionPlan,
-        exit_code: int,
+        record: ShellProcessResult,
+        mapped: MappedProcessResult,
         elapsed: float,
-        truncated: bool,
         op: str = "run_command",
-    ) -> None:
+    ) -> MappedProcessResult:
         """Append one audit record through the client (Plan row 33, REQ-001).
 
         The key=value pairs this writer used to write as text are the contract fields and the
         allow-listed `details_json` keys: `op` is `tool_name`, the working directory the
         authorization decision used is `target_id`, and `cmd`, `argv`, `cwd`, `uid`, `exit`,
         `elapsed`, and `truncated` stay the keys a test asserts. The record is the
-        post-execution (completion) record, so its `outcome` is `ok`.
+        post-execution (completion) record, and its `outcome` is the value the shared derivation
+        rule gives for the code the mapping decided, not a fixed value (REQ-011).
 
         The normalized plan is the audit identity: `cmd` and `argv` carry the same normalized
         vector the authorization decided, not a rendering of the request text and not a pre-wrapper
@@ -454,7 +464,9 @@ class ShellService:
         A refused append is the typed client failure state, reported through the shared
         best-effort counter and never propagated: an audit failure must not block the caller
         from receiving the command result, the policy this writer already had. There is no
-        second destination (ADR-018 INV-06).
+        second destination (ADR-018 INV-06). The value the caller is told for that state is
+        `audit_persist_failed`, which is read through the mapping rather than named here, so the
+        return value is the mapping result the caller reports (REQ-009).
         """
         event = build_event(
             session_id="",
@@ -463,25 +475,24 @@ class ShellService:
             target_id=path_identifier(
                 plan.cwd, [str(d) for d in self._cwd_allowed_dirs]
             ),
-            outcome="ok",
+            outcome=mapped.audit_outcome,
+            error_code=mapped.code,
             details={
                 "cmd": list(plan.argv),
                 "argv": list(plan.argv),
                 "cwd": plan.cwd,
                 "uid": plan.uid if plan.uid is not None else os.getuid(),
-                "exit": exit_code,
+                "exit": ShellService._resolve_exit_code(record),
                 "elapsed": round(elapsed, 2),
-                "truncated": truncated,
+                "truncated": record.truncated,
             },
         )
         try:
             append_event(audit_client(), event)
         except AuditUnavailableError as exc:
             count_and_report(str(exc), op)
-
-    async def _kill_timed_out_process(self, proc: asyncio.subprocess.Process) -> None:
-        """Send SIGTERM/SIGKILL to the process group after a timeout."""
-        await self._subprocess_runner.kill_timed_out_process(proc)
+            return map_process_result(replace(record, code=AUDIT_PERSIST_FAILED))
+        return mapped
 
     async def _run_subprocess(
         self,
@@ -489,10 +500,13 @@ class ShellService:
         cwd: str,
         env: dict[str, str],
         timeout_sec: int,
-    ) -> tuple[asyncio.subprocess.Process, bytes, bytes, bool]:
-        """Launch subprocess and wait with timeout; kill on TimeoutError.
+        max_output_bytes: int,
+    ) -> ShellProcessResult:
+        """Launch the process and return the record the runner produced (REQ-001).
 
-        Returns (process, stdout, stderr, timed_out).
+        The runner's policy-aware path is the only kill path, so this call site has no kill logic
+        of its own (REQ-013); the policy and the grace period are passed unchanged, and the
+        recorded output is already bounded by `max_output_bytes` (REQ-002).
         """
         return await self._subprocess_runner.run_subprocess(
             argv,
@@ -501,32 +515,37 @@ class ShellService:
             timeout_sec,
             self._policy.kill_policy,
             self._policy.kill_grace_sec,
+            max_output_bytes,
         )
 
     @staticmethod
-    def _resolve_exit_code(proc: asyncio.subprocess.Process) -> int:
-        """Return proc.returncode, or -1 if the process has no exit code yet."""
-        return proc.returncode if proc.returncode is not None else -1
+    def _resolve_exit_code(record: ShellProcessResult) -> int:
+        """Return the recorded exit evidence, or -1 when the process has no exit code yet."""
+        return record.returncode if record.returncode is not None else -1
 
     @staticmethod
     def _build_run_response(
-        req: ShellRunRequest,
-        proc: asyncio.subprocess.Process,
+        record: ShellProcessResult,
+        mapped: MappedProcessResult,
         stdout: str,
         stderr: str,
-        timed_out: bool,
-        truncated: bool,
         elapsed: float,
     ) -> ShellRunResponse:
-        """Build a ShellRunResponse from execution results."""
-        exit_code = ShellService._resolve_exit_code(proc)
+        """Build a ShellRunResponse from the recorded evidence and the mapping's values.
+
+        `timed_out` and `truncated` are the runner's observations; the code, the outcome, and the
+        applied flag are the mapping's decisions, forwarded unchanged (REQ-004, REQ-006).
+        """
         return ShellRunResponse(
             stdout=stdout,
             stderr=stderr,
-            exit_code=exit_code,
-            timed_out=timed_out,
-            truncated=truncated,
+            exit_code=ShellService._resolve_exit_code(record),
+            timed_out=record.termination_kind == "timeout",
+            truncated=record.truncated,
             elapsed_sec=round(elapsed, 3),
+            code=mapped.code,
+            write_outcome=mapped.write_outcome,
+            side_effect_applied=mapped.side_effect_applied,
         )
 
     async def run_command(self, req: ShellRunRequest) -> ShellRunResponse:
@@ -537,9 +556,10 @@ class ShellService:
              CWD, environment, and identity (the plan every later stage reads)
           2. Clamp timeout_sec and max_output_kb to server-configured maxima
           3. Launch the validated absolute path with resource limits via preexec_fn
-          4. Wait with asyncio timeout; kill on timeout using configured kill_policy
-          5. Truncate combined stdout+stderr if over the output limit
-          6. Write the audit record with the normalized vector as its identity
+          4. Wait with asyncio timeout; the runner's policy-aware path records how the process ended
+          5. Read the bounded partial output the runner recorded, including the flag the cap produced
+          6. Write the audit record with the normalized vector as its identity and the values the
+             mapping decided for the recorded evidence
         """
         plan = self._build_execution_plan(req)
         # The sandbox wrapper is prepended to the validated vector, so the spawned binary is the
@@ -551,36 +571,33 @@ class ShellService:
         max_output_bytes = min(req.max_output_kb, self._max_output_kb) * 1024
 
         start = time.monotonic()
-        proc, stdout_b, stderr_b, timed_out = await self._run_subprocess(
-            argv, plan.cwd, dict(plan.env), timeout_sec
+        record = await self._run_subprocess(
+            argv, plan.cwd, dict(plan.env), timeout_sec, max_output_bytes
         )
         elapsed = time.monotonic() - start
 
-        # Slice bytes before decoding so multibyte characters do not inflate the count
-        stdout_b, stderr_b, truncated = self._subprocess_runner.truncate_output(
-            stdout_b, stderr_b, max_output_bytes
+        # The mapping is the only place the terminal state is decided, so this call site forwards
+        # what it decided instead of classifying the run itself (REQ-006).
+        mapped = map_process_result(record)
+        reported = self._write_audit_log(
+            plan, record, mapped, elapsed, op="run_command"
         )
 
         # Decode bytes to strings; replace undecodable bytes to avoid decode errors
-        stdout = stdout_b.decode("utf-8", errors="replace")
-        stderr = stderr_b.decode("utf-8", errors="replace")
+        stdout = record.stdout.decode("utf-8", errors="replace")
+        stderr = record.stderr.decode("utf-8", errors="replace")
 
-        self._write_audit_log(
-            plan,
-            self._resolve_exit_code(proc),
-            elapsed,
-            truncated,
-            op="run_command",
-        )
+        return self._build_run_response(record, reported, stdout, stderr, elapsed)
 
-        return self._build_run_response(
-            req, proc, stdout, stderr, timed_out, truncated, elapsed
-        )
+    # ── Dispatch handlers: format service results as the typed handler result for the LLM ──
 
-    # ── Dispatch handlers: format service results as plain text for the LLM ──
+    async def fmt_run_command(self, args: ToolArgs) -> HandlerExecutionResult:
+        """Execute a shell command and return the typed handler result (REQ-004).
 
-    async def fmt_run_command(self, args: ToolArgs) -> str:
-        """Execute a shell command via the service and format the result as plain text."""
+        The display text keeps the shape the tests pin; the outcome, the code, and the execution
+        evidence are the values the mapping decided, so the handler adds no decision of its own
+        (REQ-006, REQ-008).
+        """
         req = ShellRunRequest(
             argv=tuple(args["argv"]),
             timeout_sec=args.get("timeout_sec", 30),
@@ -591,12 +608,20 @@ class ShellService:
         )
         if req.dry_run:
             # The plan is built before the preview text, so a call an applied run would refuse
-            # cannot be previewed (REQ-001, AC-1).
+            # cannot be previewed (REQ-001, AC-1). Nothing was spawned, so the result reports no
+            # outcome and no execution evidence (REQ-008).
             plan = self._build_execution_plan(req)
             preview = f"Would execute: {' '.join(plan.argv)} (cwd: {plan.cwd})"
-            return _json_dumps({"preview": preview, "dry_run": True})
+            return HandlerExecutionResult(
+                text=_json_dumps({"preview": preview, "dry_run": True})
+            )
         result = await self.run_command(req)
-        return self._format_run_result(result)
+        return HandlerExecutionResult(
+            text=self._format_run_result(result),
+            outcome=result.write_outcome,
+            code=result.code,
+            side_effect_applied=result.side_effect_applied,
+        )
 
     @staticmethod
     def _format_run_result(
@@ -617,7 +642,7 @@ class ShellService:
 
     def get_dispatch_table(
         self,
-    ) -> dict[str, Callable[[ToolArgs], Awaitable[str]]]:
+    ) -> dict[str, Callable[[ToolArgs], Awaitable[HandlerResult]]]:
         """Build and return the MCP tool dispatch table keyed by tool name."""
         return {
             "shell_run": self.fmt_run_command,

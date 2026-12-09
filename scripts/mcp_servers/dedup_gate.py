@@ -20,7 +20,7 @@ import sqlite3
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast, get_args
 
 from shared.mcp_dedup import DedupLeaseConflict, DedupStore, DedupStoreConfig
 from shared.write_outcome import NO_AUTO_RETRY_OUTCOMES, WriteOutcome
@@ -43,7 +43,9 @@ class DispatchResult:
     - ``dedup_unreplayable``: terminal/uncertain durable outcome refused
       (reconciliation_required, outcome_unknown, replay_unavailable). A member of
       ``NO_AUTO_RETRY_OUTCOMES`` is refused for every retry class and routed to
-      reconciliation instead of replay (REQ-003, AC-4).
+      reconciliation instead of replay (REQ-003, AC-4). The value the rule reads is the
+      row status when it is a state-shaped member, and the outcome the row recorded
+      (``result_code``) when the status is only a state name (REQ-012).
     - ``dedup_store_error``: durable dedup store unavailable for a non-retryable tool
     - ``dispatch_error``: generic dispatch failure (no specific category)
     - ``idempotency_key_required``: side-effecting call without an idempotency key
@@ -62,7 +64,9 @@ class DispatchResult:
 
     ``write_outcome`` carries the closed write-outcome vocabulary
     (``scripts/shared/write_outcome.py``) reported by the handler, ``""`` when
-    no outcome was classified.
+    no outcome was classified. On a served terminal state it carries the outcome the
+    ledger row recorded, so the caller sees the recorded value rather than an empty one
+    (REQ-012).
     """
 
     output: str
@@ -175,6 +179,76 @@ def _refusal_interrupted(
     )
 
 
+# The vocabulary members a recorded `result_code` can hold as an outcome. `audit_store.events`
+# carries the same set (`WRITE_OUTCOME_VALUES`), and this module cannot import that layer, so the
+# members are read from the type this module already imports.
+WRITE_OUTCOME_MEMBERS: frozenset[str] = frozenset(get_args(WriteOutcome))
+
+
+def _persisted_outcome(store: DedupStore, key: str) -> WriteOutcome | Literal[""]:
+    """Read the outcome the ledger row recorded for one key (`result_code`, REQ-012).
+
+    The acquisition result carries the row status only, and a completed row keeps a state name even
+    when it recorded an outcome, so the outcome-shaped members of the no-auto-retry set are visible
+    only through this read. A `failed` row records the error class in the same column, so only a
+    vocabulary member is reported as an outcome. The read mutates nothing (AC-3).
+    """
+    row = store.get_execution(key)
+    code = row.result_code if row is not None else ""
+    if code in WRITE_OUTCOME_MEMBERS:
+        return cast(WriteOutcome, code)
+    return ""
+
+
+def _no_auto_retry_refusal(
+    store: DedupStore,
+    key: str,
+    name: str,
+    value: str,
+    attempt_number: int,
+    *,
+    attempt_cap: bool,
+) -> tuple[DispatchResult, str]:
+    """Refusal for a row whose recorded value is a member of the no-auto-retry set (REQ-007, AC-4).
+
+    `value` is the value the rule read: the row status for a state-shaped member, the persisted
+    outcome for a completed row that recorded one. `retryable` cannot authorize a replay here, so
+    the call is routed to reconciliation and the stored row is not mutated (AC-3). The code is the
+    gate's own decision and stays `dedup_unreplayable`, a member of the closed vocabulary in
+    `scripts/shared/error_codes.py` (REQ-009).
+    """
+    logger.warning(
+        "Dedup outcome %s is never retried automatically (attempt %d of %d); "
+        "call to tool %r refused and routed to reconciliation: key=%s",
+        value,
+        attempt_number,
+        store.max_attempts,
+        name,
+        key,
+    )
+    if attempt_cap:
+        output = (
+            f"Outcome {value} for idempotency key {key!r} (attempt "
+            f"cap reached) is never retried automatically; call to tool "
+            f"{name!r} refused and needs reconciliation before retry"
+        )
+    else:
+        output = (
+            f"Outcome {value} recorded for idempotency key {key!r} is never "
+            f"retried automatically; call to tool {name!r} refused and needs "
+            f"reconciliation before retry"
+        )
+    return (
+        DispatchResult(
+            output=output,
+            is_error=True,
+            error_type="dedup_unreplayable",
+            dedup_state="reconciliation_required",
+        ),
+        "reconciliation_required",
+    )
+
+
 def _dedup_decision(
     store: DedupStore,
     config: DedupStoreConfig,
@@ -194,7 +268,9 @@ def _dedup_decision(
     retryable reconciliation reacquisition; both it and a fresh acquisition are
     owner-scoped (dedup_state in _OWNED_STATES), every other branch is not.
     ``retryable`` is the dispatcher's already-resolved declared policy: the gate
-    never reads the tool-policy map (D-4).
+    never reads the tool-policy map (D-4). A persisted outcome that is a member of
+    the no-auto-retry set takes precedence over the state transition, so it is read
+    after the acquisition and before any replay is served (REQ-012).
     """
     acq = store.try_acquire_execution(
         key,
@@ -224,9 +300,20 @@ def _dedup_decision(
             ),
             "",
         )
+    persisted = _persisted_outcome(store, key)
+    if persisted in NO_AUTO_RETRY_OUTCOMES:
+        # REQ-012 precedence: the outcome the row recorded is checked before any state
+        # transition can serve a replay, because a completed row keeps a state name and
+        # the store alone cannot see the recorded outcome. The row is not mutated (AC-3).
+        return _no_auto_retry_refusal(
+            store, key, name, persisted, acq.attempt_number, attempt_cap=False
+        )
     if acq.status == "replay_completed":
         served = DispatchResult(
-            output=str(acq.result), is_error=False, dedup_state="duplicate_hit"
+            output=str(acq.result),
+            is_error=False,
+            dedup_state="duplicate_hit",
+            write_outcome=persisted,
         )
         logger.info(
             "Duplicate tool call served from durable store: %s (key=%s)", name, key
@@ -271,28 +358,9 @@ def _dedup_decision(
         # Outcome-based rule (REQ-003, AC-4): a member of the no-auto-retry set
         # is refused for every retry class, so `retryable` cannot authorize a
         # replay here; the call is routed to reconciliation and the stored row
-        # is not mutated (AC-3).
-        logger.warning(
-            "Dedup outcome %s is never retried automatically (attempt %d of %d); "
-            "call to tool %r refused and routed to reconciliation: key=%s",
-            acq.status,
-            acq.attempt_number,
-            store.max_attempts,
-            name,
-            key,
-        )
-        return (
-            DispatchResult(
-                output=(
-                    f"Outcome {acq.status} for idempotency key {key!r} (attempt "
-                    f"cap reached) is never retried automatically; call to tool "
-                    f"{name!r} refused and needs reconciliation before retry"
-                ),
-                is_error=True,
-                error_type="dedup_unreplayable",
-                dedup_state="reconciliation_required",
-            ),
-            "reconciliation_required",
+        # is not mutated (AC-3). The value here is the state-shaped member itself.
+        return _no_auto_retry_refusal(
+            store, key, name, acq.status, acq.attempt_number, attempt_cap=True
         )
     # replay_unavailable: terminal evidence (completed with a snapshot
     # mismatch or a truncated payload, or failed). Refused in every retry

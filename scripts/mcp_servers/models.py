@@ -89,6 +89,13 @@ class CallToolResponse(BaseModel):
             "scripts/shared/write_outcome.py ('' when no outcome was classified)"
         ),
     )
+    error_type: str = Field(
+        default="",
+        description=(
+            "Stable code from the closed vocabulary in scripts/shared/error_codes.py, the "
+            "field the transport and the Agent already read ('' when no code was reported)"
+        ),
+    )
 
 
 # Decision vocabulary for the reconcile endpoint (mcpdl004 REQ-001). It is the

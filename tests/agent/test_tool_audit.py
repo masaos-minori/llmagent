@@ -6,6 +6,11 @@ Every assertion is made against the event the shared audit-client fixture record
 each site (Plan row 41): the mandatory path refuses with the typed unavailable error,
 and the one approved exception (owner decision of 2026-12-04, option C) is the READ
 `tool_exec` path, whose failure is counted and reported instead of denied.
+
+The exec writer's `outcome` is asserted as the value the shared derivation rule produces from the
+reported code rather than from the response flag (REQ-011, plan shellmcp002 row 15). The cases that
+carry that citation are marked `contract`; the module records observed behavior for the rest, so the
+module kind stays `characterization`.
 """
 
 from __future__ import annotations
@@ -46,6 +51,8 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import make_producer_registry
+
+pytestmark = pytest.mark.characterization
 
 _CALL_ID = "018f0000-0000-7000-8000-000000000005"  # logical call id fixture (REQ-008)
 
@@ -227,6 +234,30 @@ class TestAuditToolExec:
         assert _scope(event) == {"path": _sha("/tmp/f")}
         assert event.turn_id == "turn-abc"
         assert event.task_id == "test-task-id"
+
+    @pytest.mark.contract
+    def test_post_spawn_code_decides_the_outcome_without_the_flag(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """REQ-011, AC-3: the handler returned normally, so the flag alone recorded `ok`; the rule
+        reads the post-spawn code, so the record is `error`."""
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
+        audit_tool_exec(ctx, "read_text_file", {}, False, "req-123", "nonzero_exit")
+        event = _appended(fixture)
+        assert event.error_code == "nonzero_exit"
+        assert event.outcome == "error"
+
+    @pytest.mark.contract
+    def test_completed_call_records_ok_from_a_code_that_names_no_stage(
+        self, audit_client_fixture: Any
+    ) -> None:
+        """REQ-011, AC-3: the `tool` fallback names no failure stage, so the rule's completed branch
+        gives `ok` for a call that reports a code rather than reporting nothing."""
+        ctx, fixture = _make_ctx(audit_client_fixture, with_registry=True)
+        audit_tool_exec(ctx, "read_text_file", {}, False, "req-123", "tool")
+        event = _appended(fixture)
+        assert event.error_code == "tool"
+        assert event.outcome == "ok"
 
     def test_read_path_counts_and_reports_the_failure(
         self, audit_client_fixture: Any, caplog: pytest.LogCaptureFixture
@@ -731,7 +762,10 @@ class TestWorkflowIdSkipWarn:
 class TestDeniedResultAudit:
     """Denied results are audited despite empty identity (toolaudit001 REQ-001/REQ-002)."""
 
+    @pytest.mark.contract
     def test_denied_result_is_audited(self, audit_client_fixture: Any) -> None:
+        """REQ-011, AC-3: the outcome comes from the code, so a refusal decided before the tool's work
+        records `rejected` while the response flag is the same flag a post-spawn failure would set."""
         ctx, fixture = _make_ctx(audit_client_fixture)
         audit_tool_exec(
             ctx, "write_file", {"path": "/tmp/x"}, True, "", "denied", source=""
@@ -739,7 +773,9 @@ class TestDeniedResultAudit:
         event = _appended(fixture)
         assert event.event_type == "tool_exec"
         assert event.error_code == "denied"
-        assert event.outcome == "error"
+        # `denied` is a member of PRE_SPAWN_REFUSAL_CODES, so the rule's first branch decides the
+        # record here; the flag is read only when no code is reported.
+        assert event.outcome == "rejected"
         assert event.request_id == ""
         assert event.source == "agent"
 
