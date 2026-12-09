@@ -39,11 +39,14 @@ RESOURCE_LIMIT_EXCEEDED = "resource_limit_exceeded"
 SPAWN_FAILED = "spawn_failed"
 NONZERO_EXIT = "nonzero_exit"
 AUDIT_PERSIST_FAILED = "audit_persist_failed"
+AUDIT_UNAVAILABLE = "audit_unavailable"
 
 # Closed lowercase-snake vocabulary (REQ-009): the seven refusal codes the caller can know
-# before the process spawns, the five codes decided from the process result after it, and the
-# three codes the shell reuses from the shared vocabulary. Every member is already in the shared
-# set, so the subset assertion holds against `scripts/shared/error_codes.py`.
+# before the process spawns, the five codes decided from the process result after it, the three
+# codes the shell reuses from the shared vocabulary, and the audit-failure code the call boundary
+# reports at the boundary instead of from the process result (`audit_unavailable`, plan shellmcp003
+# row 1). Every member is already in the shared set, so the subset assertion holds against
+# `scripts/shared/error_codes.py`.
 SHELL_DOMAIN_ERROR_CODES: frozenset[str] = frozenset(
     {
         COMMAND_NOT_ALLOWED,
@@ -58,6 +61,7 @@ SHELL_DOMAIN_ERROR_CODES: frozenset[str] = frozenset(
         SPAWN_FAILED,
         NONZERO_EXIT,
         AUDIT_PERSIST_FAILED,
+        AUDIT_UNAVAILABLE,
         DEDUP_STORE_ERROR,
         TIMEOUT,
         UNEXPECTED_ERROR,

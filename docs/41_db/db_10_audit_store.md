@@ -88,7 +88,7 @@ record shape locally. Field meanings are the same for an Agent event and an MCP 
 | `target_id` | identifier of that object |
 | `outcome` | closed-vocabulary outcome of the event |
 | `write_outcome` | write-phase outcome aligned with `scripts/shared/write_outcome.py`; empty for a non-write event |
-| `error_code` | closed-vocabulary failure code; empty when no failure occurred |
+| `error_code` | closed-vocabulary failure code; empty when no failure occurred; the emitter that produces each member is named with the vocabulary statement below |
 | `details_json` | the only unstructured field: per-`event_type` allow-listed keys only |
 | `previous_hash` | `record_hash` of the preceding row in the same stream |
 | `record_hash` | hash-chain value computed by the store at append time |
@@ -96,7 +96,12 @@ record shape locally. Field meanings are the same for an Agent event and an MCP 
 `event_type`, `outcome`, `error_code`, and `write_outcome` are closed vocabularies frozen in the contract
 module. The frozen values are the union of the values the live emitters produce, so the contract is never a
 subset of what a caller can emit. `write_outcome` is the opaque closed enum defined in
-`scripts/shared/write_outcome.py`, and its spelling stays there.
+`scripts/shared/write_outcome.py`, and its spelling stays there. The two audit-failure members answer
+different conditions, so they cannot be read as one policy: `audit_unavailable` is the Writer that cannot be
+reached at append time, and the shell call boundary is the emitter that produces it, reporting it on the
+result contract when the append is refused; `audit_persist_failed` answers the other condition, a persist
+refused after the call's work landed. The vocabulary is carried by the contract module and validated there,
+and no persisted constraint carries it, so a new member needs no schema change.
 
 `details_json` accepts only the keys allow-listed for its `event_type`; a truncated preview keeps original
 length, content hash, and a truncation flag. An absolute path or URL in any value is refused, which is the

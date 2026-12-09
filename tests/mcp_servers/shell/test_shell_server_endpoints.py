@@ -23,6 +23,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.execution_context import ExecutionContext
@@ -221,6 +222,131 @@ class TestCallToolEndpoint:
         body = resp.json()
         assert body["is_error"] is True
         assert "Unknown tool" in body["result"]
+
+
+class TestCallToolAuditRecord:
+    """The record the handler appends for a call: the shell kind, the redacted values, the path
+    that raises, and the response a refused append decides (REQ-003, REQ-004, AC-1, AC-2, AC-3, AC-8)."""
+
+    def test_the_record_carries_the_shell_kind_and_the_redacted_values(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The values the record carries are the ones `shell_audit_details` returns, so the request
+        text is not persisted (REQ-003, AC-1, AC-2).
+
+        The command is outside the allowlist and the working directory is outside an authorized
+        root, so both have no identifier form and the module hashes them.
+        """
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
+        secret = "token=supersecretvalue"
+        resp = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "shell_run",
+                "args": {"argv": ["curl", secret], "cwd": "/etc/other"},
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 200
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        record = records[0]
+        assert record["target_type"] == "command"
+        details = record["details_json"]
+        assert sorted(details) == ["argv", "cmd", "cwd"]
+        assert all(len(value) == 16 for value in details.values())
+        assert len(record["target_id"]) == 16
+        persisted = json.dumps(record)
+        assert secret not in persisted
+        assert "/etc/other" not in persisted
+        assert "curl" not in persisted
+
+    def test_a_working_directory_inside_a_root_stays_root_relative(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The `cwd` value identifies the path relative to the authorized root, never as the
+        absolute path (REQ-003, AC-1)."""
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
+        resp = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "shell_run",
+                "args": {"argv": ["git"], "cwd": "/srv/project/src"},
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 200
+        record = dataclasses.asdict(audit.events[0])
+        assert record["details_json"]["cwd"] == "src"
+        assert "/srv/project" not in json.dumps(record)
+
+    def test_a_refused_append_reports_the_audit_failure_response(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A Writer that cannot be reached is reported on the result contract, because with no
+        record the response is the only place the failure is visible (REQ-008, AC-8).
+
+        The code and the write outcome are the vocabulary source and the mapping table, read
+        through `shell_outcome_mapping`, not values the handler names.
+        """
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
+        audit.writer.set_append_error(
+            AuditUnavailableError("audit Writer is unavailable")
+        )
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "shell_run", "args": {"argv": ["git"]}},
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["is_error"] is True
+        assert body["error_type"] == "audit_unavailable"
+        assert body["write_outcome"] == "applied_audit_failed"
+        assert len(audit.events) == 0
+
+    def test_a_path_that_raises_still_appends_one_record(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The record is appended before the handler re-raises, so a call refused by the
+        authorization path is audited with the outcome the shared rule derives from its code
+        (REQ-001, REQ-006, AC-5)."""
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        exc = ShellAuthorizationError(
+            "cwd is outside the allowed boundary", code=REASON_CWD_NOT_VALIDATED
+        )
+        fake_service._dispatch_table["shell_run"] = AsyncMock(side_effect=exc)
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "shell_run", "args": {"argv": ["git"]}},
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 403
+        records = [dataclasses.asdict(event) for event in audit.events]
+        assert len(records) == 1
+        record = records[0]
+        assert record["outcome"] == "rejected"
+        assert record["error_code"] == "cwd_not_allowed"
+        assert record["target_type"] == "command"
 
 
 class TestErrorEnvelope:

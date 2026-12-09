@@ -24,7 +24,7 @@ from typing import Any, cast
 from audit_store.client import AuditUnavailableError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from shared.error_codes import EXCEPTION_CODE_FIELD
+from shared.error_codes import EXCEPTION_CODE_FIELD, derive_audit_outcome
 from shared.logger import Logger
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import (
@@ -54,13 +54,20 @@ from mcp_servers.server import (
     extract_request_context,
     require_auth_token,
 )
-from mcp_servers.shell.shell_error_codes import code_for_exception
+from mcp_servers.shell.shell_audit_details import (
+    command_identity,
+    cwd_identifier,
+    hash_arguments,
+    hash_command,
+)
+from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE, code_for_exception
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellConfig,
     ShellValidationError,
     load_shell_policy,
 )
+from mcp_servers.shell.shell_outcome_mapping import CODE_OUTCOME
 from mcp_servers.shell.shell_service import (
     _COMMAND_ARG_CONTRACT,
     ShellService,
@@ -251,14 +258,34 @@ async def list_tools(
     )
 
 
+def _audit_failure_response(response: CallToolResponse) -> CallToolResponse:
+    """Return the response the boundary reports when the Writer refused this call's append.
+
+    The code and the write outcome are read from the vocabulary source and the mapping table, so
+    neither is named here. `is_error` is the handler-level failure the plan gives this case: a
+    refused append leaves no record, so the call must not read as a plain success (REQ-008, AC-8).
+    """
+    return response.model_copy(
+        update={
+            "is_error": True,
+            "error_type": AUDIT_UNAVAILABLE,
+            "write_outcome": CODE_OUTCOME[AUDIT_UNAVAILABLE],
+        }
+    )
+
+
 @app.post("/v1/call_tool", response_model=CallToolResponse)
 async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     """Dispatch an MCP tool call through the shell service with one audit record.
 
-    The record is appended from the single `finally` through the client this process bound with
-    its server key (Plan row 32), so the disabled-tool and the malformed-context paths are
-    covered by the same emission. A refused append is reported through the shared counter,
-    never swallowed here (INV-04).
+    One emission helper is called on every path, so the record is appended whichever branch the
+    call takes, including the path that raises. A `finally` cannot change the response the handler
+    already returned, so the append decision has to be read before a response is chosen (plan Risk,
+    AC-8). The guard is built at call entry with the shell kind, before the disabled-tool and the
+    malformed-context branches, so every path shares it, and the detail values are the redacted ones
+    `shell_audit_details` returns (REQ-002, REQ-003, REQ-004, REQ-006). The correlation fields are
+    the three request values the boundary reads, and `operation_id` stays empty (REQ-011). Shell
+    writes the completion record only (REQ-010).
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
     emission = AuditEmission(
@@ -266,40 +293,65 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         session_id=session_id,
         request_id=request_id,
         action=req.name,
+        target_type="command",
         idempotency_key=idempotency_key,
     )
-    outcome = "ok"
-    error_code = ""
-    # The audit target is the normalized vector's executable token, not a joined request string:
-    # the record identifies the tool call by the vector it invokes (REQ-001).
-    argv = req.args.get("argv") or ()
-    target = str(argv[0])[:80] if argv else ""
-    try:
-        enabled, reason = _shell_tool_availability(_cfg, req.name)
-        if not enabled:
-            # Rejected before dispatch, so no command runs and no state is created.
-            outcome = "rejected"
-            error_code = "tool_disabled"
-            return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+    argv = [str(value) for value in (req.args.get("argv") or ())]
+    details = {
+        "cmd": hash_command(argv[0] if argv else ""),
+        "argv": hash_arguments(argv),
+        "cwd": cwd_identifier(
+            str(req.args.get("cwd") or ""), _cfg.shell_cwd_allowed_dirs
+        ),
+    }
+    target = command_identity(argv, _cfg.command_allowlist)
 
+    def emit(outcome: str, error_code: str) -> bool:
+        """Append this path's record and report whether the append landed (INV-04)."""
         try:
-            exec_ctx = extract_execution_context(request, req.name, req.args)
-        except ExecutionContextError as exc:
-            outcome = "rejected"
-            error_code = "validation_error"
-            return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
-
-        r = await _dispatch_shell_tool(req.name, req.args, context=exec_ctx)
-        outcome, error_code = r.outcome, r.error_type or ""
-        return _to_call_tool_response(r)
-    finally:
-        try:
-            emission.emit(
-                target=target, outcome=outcome, error_code=error_code, details={}
+            return emission.emit(
+                target=target, outcome=outcome, error_code=error_code, details=details
             )
         except AuditUnavailableError as exc:
-            # Reported here rather than raised over whatever the handler is already returning.
             count_and_report(str(exc), req.name)
+            return False
+
+    def respond(
+        outcome: str, error_code: str, response: CallToolResponse
+    ) -> CallToolResponse:
+        """Return the response the append result decides for a path that has one (AC-8)."""
+        return (
+            response if emit(outcome, error_code) else _audit_failure_response(response)
+        )
+
+    enabled, reason = _shell_tool_availability(_cfg, req.name)
+    if not enabled:
+        # Rejected before dispatch, so no command runs and no state is created.
+        return respond(
+            "rejected",
+            "tool_disabled",
+            CallToolResponse(result=f"Tool disabled: {reason}", is_error=True),
+        )
+
+    try:
+        exec_ctx = extract_execution_context(request, req.name, req.args)
+    except ExecutionContextError as exc:
+        return respond(
+            "rejected",
+            "validation_error",
+            CallToolResponse(result=f"Validation error: {exc}", is_error=True),
+        )
+
+    try:
+        r = await _dispatch_shell_tool(req.name, req.args, context=exec_ctx)
+    except (ShellAuthorizationError, ShellValidationError) as exc:
+        # A path that raises has no response to change, so the record is appended here and the
+        # status-code handlers keep reporting the code the exception carries. The outcome is the
+        # value the shared rule derives from that code, so a failure is not recorded as `ok`.
+        code = code_for_exception(exc)
+        emit(derive_audit_outcome(code, failed=True), code)
+        raise
+    return respond(r.outcome, r.error_type or "", _to_call_tool_response(r))
 
 
 # ──────────────────────────────────────────────────────────────────────────────

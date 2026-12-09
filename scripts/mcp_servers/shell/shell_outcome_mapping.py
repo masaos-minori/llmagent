@@ -32,6 +32,7 @@ from shared.write_outcome import (
 
 from .shell_error_codes import (
     AUDIT_PERSIST_FAILED,
+    AUDIT_UNAVAILABLE,
     NONZERO_EXIT,
     RESOURCE_LIMIT_EXCEEDED,
     SPAWN_FAILED,
@@ -65,8 +66,13 @@ TERMINATION_RESULT: dict[ShellTerminationKind, tuple[WriteOutcome, str]] = {
 }
 
 # The outcome a code the caller recorded carries, for the codes the evidence table cannot decide:
-# a write that ran and then failed to persist its audit record is still a write that ran.
-CODE_OUTCOME: dict[str, WriteOutcome] = {AUDIT_PERSIST_FAILED: APPLIED_AUDIT_FAILED}
+# a write that ran and then failed to persist its audit record is still a write that ran, whether the
+# Writer was unreachable at append time (`audit_unavailable`, plan shellmcp003 row 15) or refused the
+# persist (`audit_persist_failed`).
+CODE_OUTCOME: dict[str, WriteOutcome] = {
+    AUDIT_PERSIST_FAILED: APPLIED_AUDIT_FAILED,
+    AUDIT_UNAVAILABLE: APPLIED_AUDIT_FAILED,
+}
 
 # The outcomes that are evidence the write landed, which is what `side_effect_applied` reports
 # (REQ-008). An unconfirmed termination is not evidence, so it is not in the set.

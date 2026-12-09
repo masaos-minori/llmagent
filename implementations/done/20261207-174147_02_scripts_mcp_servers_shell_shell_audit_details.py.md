@@ -7,18 +7,18 @@ Provide the shell's policy-only redaction module: the values that enter an audit
 One new module inside the shell layer. No I/O, no configuration reads, no record shape, no logging.
 
 ## Assumptions
-- The shared helpers are `hash_query_value()` (`scripts/mcp_servers/audit.py:82`, first 16 hex of the SHA-256 of a trimmed, lowercased value) and `path_identifier()` (`scripts/mcp_servers/audit.py:127`, root-relative identifier inside an authorized root, the same 16 hex characters otherwise). Both are read, not modified: `scripts/mcp_servers/audit.py` has 16 importing modules, so the plan keeps it out of this Plan's rows.
-- `carry_value()` hashes only path-shaped or URL-shaped strings (`scripts/audit_store/events.py:291-320`), so an argument list would enter `details_json` as canonical JSON text. The caller must hash the list itself, which is why the module exposes the hashed list (plan Risk).
-- The detail key names `cmd`, `argv`, `cwd` are retained and only their values change (owner decision recorded in plan Assumptions); the keys stay inside `DETAILS_ALLOW_LIST["mcp_tool_exec"]` (`scripts/audit_store/events.py:156-158`).
+- The shared helpers are `hash_query_value()` (`scripts/mcp_servers/audit.py:82`, first 16 hex of the SHA-256 of a trimmed, lowercased value) and `path_identifier()` (`scripts/mcp_servers/audit.py:127`, root-relative identifier inside an authorized root, the same 16 hex characters otherwise). Both are read, not modified: `scripts/mcp_servers/audit.py` has 17 importing modules under `scripts/` (counted against HEAD on 2026-12-09), so the plan keeps it out of this Plan's rows.
+- `carry_value()` hashes only path-shaped or URL-shaped strings (`scripts/audit_store/events.py:267-277`, re-verified against HEAD on 2026-12-09) and carries every other value as its string form, so an argument list would enter `details_json` as canonical JSON text. The caller must hash the list itself, which is why the module exposes the hashed list (plan Risk).
+- The detail key names `cmd`, `argv`, `cwd` are retained and only their values change (owner decision recorded in plan Assumptions); the keys stay inside `DETAILS_ALLOW_LIST["mcp_tool_exec"]` (`scripts/audit_store/events.py:91`, with `cmd`, `argv`, `cwd` registered at `:127-129` against HEAD on 2026-12-09).
 - `scripts/mcp_servers/shell/shell_server.py` is in the coverage omit list (`pyproject.toml:166`), so the rule that can be tested must live in a measured module and the handler stays a thin caller.
 - The module takes the values it needs as arguments, including the allow-listed executable names, so it reads no configuration and no policy object (plan Implementation steps, step 2).
 - Import direction: the module imports `scripts/mcp_servers/audit.py`, which is the same layer, so `audit_store gains no import of mcp_servers` and `mcp_servers must not import from agent` both stay kept contracts.
 
 ## Design decisions
 - The module returns strings only: each function produces the value that will be stored, and no function decides the record shape, the outcome, or the code. That keeps the redaction rule testable without a client, a database, or an HTTP request.
-- Command identity is the base name of the first argument, the same base-name rule the authorization path already uses (`scripts/mcp_servers/shell/shell_service.py:341`), and the allow-list membership is decided by the caller, because membership needs the configuration the module must not read.
+- Command identity is the base name of the first argument, the same base-name rule the authorization path already uses (`scripts/mcp_servers/shell/shell_service.py:336-337`, re-verified against HEAD on 2026-12-09), and the allow-list membership is decided by the caller, because membership needs the configuration the module must not read.
 - The hashed list is canonical JSON text hashed by `hash_query_value()`, not the JSON text itself: AC-1 requires that no raw argument value appears in the record.
-- Values that are already identifiers pass through unchanged, so the module does not hash a hash.
+- Values that are already identifiers pass through unchanged, so the module does not hash a hash. The rule is applied by the single-value functions (`hash_command()` and `cwd_identifier()`) and is limited to the 16-hex form, because a relative path that is not an identifier must still be hashed; a root-relative path is returned unchanged by `path_identifier()` itself when it is inside an authorized root. The argument list is always hashed as a whole, because a list is never an identifier.
 
 ## Alternatives considered
 - Hash in the handler with `carry_value()`: rejected, because `carry_value()` hashes only path-shaped or URL-shaped strings, so a list value would be stored as JSON text (AC-2 would fail), and the handler is excluded from coverage.
@@ -27,13 +27,13 @@ One new module inside the shell layer. No I/O, no configuration reads, no record
 
 ## Implementation
 ### Target file
-`scripts/mcp_servers/shell/shell_audit_details.py` (new)
+`scripts/mcp_servers/shell/shell_audit_details.py` (new at generation time; created by this cycle on 2026-12-09)
 ### Procedure
 1. Create the module with the shell policy-module docstring shape: policy only, no I/O, no configuration reads, no record shape, and the dependency direction on `scripts/mcp_servers/audit.py`.
 2. Add `hash_command(command)` (new): the value for the `cmd` key, produced by `hash_query_value()` on the command string (REQ-003).
 3. Add `hash_arguments(argv)` (new): the value for the `argv` key, produced by `hash_query_value()` on the canonical JSON text of the list, so no raw argument value can enter `details_json` (REQ-003, AC-2).
-4. Add `cwd_identifier(cwd, roots)` (new): the value for the `cwd` key, `path_identifier()` inside an authorized root and the 16 hex characters otherwise; an empty or missing working directory yields the same empty-value rule the shared helper applies (REQ-003, AC-1).
-5. Add `command_identity(argv, allowlist)` (new): the base name of the first argument when it is an allow-listed executable, otherwise `hash_query_value()` on that base name, so the value is never raw command text (REQ-004, AC-3).
+4. Add `cwd_identifier(cwd, roots)` (new): the value for the `cwd` key, `path_identifier()` inside an authorized root and the 16 hex characters otherwise. An empty or missing working directory is not inside a root, so it carries the hash `path_identifier()` produces for the normalized empty value (`scripts/mcp_servers/audit.py:148-151`); the module never returns an empty string for `cwd` (REQ-003, AC-1).
+5. Add `command_identity(argv, allowlist)` (new): the base name of the first argument when it is an allow-listed executable, otherwise `hash_query_value()` on that base name, so the value is never raw command text (REQ-004, AC-3). An empty argument list has no executable token, so it returns the empty value instead of raising `IndexError`; what the record stores for that call is the handler's decision (plan row 3).
 6. Keep the module free of configuration reads and of any record shape: every value it needs arrives as an argument, and the handler composes the record (REQ-003, REQ-005, step 2).
 
 ### Method
@@ -61,7 +61,7 @@ N/A: delete the new module; plan row 3 is its only caller, so the rollback is th
 
 ## Validation plan
 - `uv run ruff check scripts/mcp_servers/shell/shell_audit_details.py`, `uv run mypy scripts/mcp_servers/shell/shell_audit_details.py`.
-- `uv run pytest tests/mcp_servers/shell/test_shell_audit_emission.py -q` (every returned value is a hash or a root-relative identifier).
+- `uv run pytest tests/mcp_servers/test_audit_redaction.py -q` (the shared redaction rules this module must not change). The test file named in the Companion test files row does not exist yet, so this cycle runs no new test and the coverage gate is executed once at the batch close, after plan row 5 creates it.
 - `uv run lint-imports` for the new module (10 kept contracts, 0 broken).
 - `uv run bandit -r scripts/mcp_servers/shell/ -c pyproject.toml`, `uv run radon cc scripts/mcp_servers/shell/shell_audit_details.py -s` (every block grade A).
 - `uv run python tools/check_docstrings.py`, then `git add -N` for new files and `uv run python tools/run_validation_gates.py`.
@@ -79,10 +79,10 @@ N/A: delete the new module; plan row 3 is its only caller, so the rollback is th
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | New module; row 3 is its only caller. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Row 5 has its own procedure document. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Coverage gate reads this module, not the coverage-omitted handler. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is plan rows 10 and 11. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | — | Module created with the four pure functions. Citations re-verified against HEAD on 2026-12-09: audit.py:82 and :127, carry_value() at events.py:267-277, the allow-list keys cmd/argv/cwd registered at events.py:127-129 inside DETAILS_ALLOW_LIST[mcp_tool_exec], the base-name rule at shell_service.py:336-337, pyproject.toml:166, and 17 importing modules of mcp_servers/audit.py under scripts/. The pass-through rule was narrowed to the 16-hex identifier form, and the empty-cwd and empty-argv cases were stated, because the shared helper returns the hash of the normalized empty path rather than an empty value. |
+| 2 | Add or update tests per Validation plan | Completed | — | — | N/A for this cycle - plan row 5 creates the test file with its own procedure. Ran tests/mcp_servers/test_audit_redaction.py as the Compatibility check named in this document: 41 passed unchanged. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | — | ruff format, ruff check, mypy (510 source files), bandit -ll, radon (all blocks grade A), check_docstrings and lint-imports (10 kept contracts) pass. The coverage gate is not run in this cycle because the module has no test yet; the batch single run is executed at batch close after plan row 5. detect_stale_references reported new_target_exists for the target declared new, which is the state after this cycle created it, so the Target file row was rewritten to record that and the gate now passes. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | N/A - documentation of the single path and the redaction rules is plan rows 10 and 11, which run as their own procedures. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

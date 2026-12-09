@@ -18,6 +18,7 @@ from collections.abc import Sequence
 import pytest
 from mcp_servers.shell import shell_outcome_mapping as mapping
 from mcp_servers.shell import subprocess_runner
+from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE
 from mcp_servers.shell.shell_models import (
     ShellKillStep,
     ShellProcessResult,
@@ -115,6 +116,17 @@ class TestMappingTable:
         assert mapped.write_outcome == mapping.CODE_OUTCOME["audit_persist_failed"]
         assert mapped.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
         assert mapped.audit_outcome == error_codes.AUDIT_OUTCOME_ERROR
+
+    def test_the_refusal_code_resolves_through_the_table(self) -> None:
+        # REQ-006, AC-8: the call boundary records the refusal after the process ended, so the
+        # table entry decides the outcome for it. The `confirmed_exit` kind row would report
+        # `applied`, so this case is the entry winning over the fallback.
+        mapped = mapping.map_process_result(
+            _record(termination_kind="confirmed_exit", code=AUDIT_UNAVAILABLE)
+        )
+        assert mapped.code == AUDIT_UNAVAILABLE
+        assert mapped.write_outcome == mapping.CODE_OUTCOME[AUDIT_UNAVAILABLE]
+        assert mapped.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
 
     def test_the_code_a_caller_records_outside_the_table_falls_back_to_the_kind(
         self,

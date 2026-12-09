@@ -3,7 +3,8 @@ tests/test_shell_mcp_service.py
 Unit tests for ShellService guard methods:
   - _filter_env: allowlist / denylist filtering
   - _resolve_cwd: the required validated CWD, with no inheritance fallback
-  - the normalized vector: one plan read by every stage, including the audit identity
+  - the normalized vector: one plan read by every stage; the record the audit stage writes is
+    asserted in `tests/mcp_servers/shell/test_shell_audit_emission.py`, not here
   - the handler result, the audit outcome, and the code the mapping decided for the recorded
     evidence (REQ-004, REQ-006, REQ-011)
 The empty-allowlist/empty-denylist pass-through is recorded behavior with no requirement
@@ -25,18 +26,13 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from audit_store.client import AuditUnavailableError
-from audit_store.events import carry_value
 from mcp_servers import dispatch
 from mcp_servers.dispatch import HandlerExecutionResult
 from mcp_servers.shell import shell_error_codes
-from mcp_servers.shell import shell_outcome_mapping as mapping
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
-    ShellProcessResult,
     ShellRunRequest,
     ShellRunResponse,
-    ShellTerminationKind,
     ShellValidationError,
     load_shell_policy,
 )
@@ -408,178 +404,13 @@ class TestCheckCommand:
             )
 
 
-def _make_record(
-    *,
-    termination_kind: ShellTerminationKind = "confirmed_exit",
-    returncode: int | None = 0,
-    truncated: bool = False,
-    spawned: bool = True,
-    code: str | None = None,
-) -> ShellProcessResult:
-    """The process record `_write_audit_log` reads, with evidence only."""
-    return ShellProcessResult(
-        termination_kind=termination_kind,
-        returncode=returncode,
-        signal_number=None,
-        kill_steps=(),
-        stdout=b"",
-        stderr=b"",
-        truncated=truncated,
-        spawned=spawned,
-        code=code,
-    )
-
-
-# ── _write_audit_log ──────────────────────────────────────────────────────────
-
-
-class TestWriteAuditLog:
-    def test_audit_record_written_with_all_fields(
-        self, tmp_path: Path, audit: AuditClientFixture
-    ) -> None:
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        # The plan the authorization decided is the audit identity, so the record is read from it.
-        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        record = _make_record()
-        mapped = mapping.map_process_result(record)
-        svc._write_audit_log(plan, record, mapped, 0.12)
-        records = [dataclasses.asdict(event) for event in audit.events]
-        assert len(records) == 1
-        details = records[0]["details_json"]
-        # `cmd` and `argv` carry the same normalized vector, as canonical JSON.
-        assert details["cmd"] == '["git","log"]'
-        assert details["argv"] == '["git","log"]'
-        assert details["cwd"] == carry_value(plan.cwd)
-        assert details["exit"] == "0"
-        assert details["truncated"] == "false"
-        # The outcome and the code are contract event fields, not detail keys (REQ-011).
-        assert records[0]["outcome"] == error_codes.derive_audit_outcome(mapped.code)
-        assert records[0]["error_code"] == mapping.NO_FAILURE_CODE
-
-    @pytest.mark.contract
-    def test_a_post_spawn_code_is_reported_as_error_not_ok(
-        self, tmp_path: Path, audit: AuditClientFixture
-    ) -> None:
-        # A completed call that failed in its own terms is recorded as the derived outcome for
-        # its code, so the record is not a fixed `ok` (REQ-011, AC-3).
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        record = _make_record(termination_kind="nonzero_exit", returncode=7)
-        mapped = mapping.map_process_result(record)
-        svc._write_audit_log(plan, record, mapped, 0.1)
-        records = [dataclasses.asdict(event) for event in audit.events]
-        assert records[0]["outcome"] == error_codes.AUDIT_OUTCOME_ERROR
-        assert records[0]["error_code"] == "nonzero_exit"
-        assert records[0]["details_json"]["exit"] == "7"
-
-    def test_audit_append_failure_does_not_propagate(self, tmp_path: Path) -> None:
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        record = _make_record()
-        # A refused append is counted and reported, never raised over the caller's result.
-        with patch(
-            "mcp_servers.shell.shell_service.audit_client",
-            side_effect=AuditUnavailableError(
-                "no audit client is bound to the boundary"
-            ),
-        ):
-            reported = svc._write_audit_log(
-                plan, record, mapping.map_process_result(record), 0.1
-            )
-        # The value the caller is told for that state is the code the mapping reads, not the
-        # code the run had, and no event was written.
-        assert reported.code == shell_error_codes.AUDIT_PERSIST_FAILED
-        assert reported.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
-        assert reported.side_effect_applied is True
-
-    @pytest.mark.contract
-    @pytest.mark.asyncio
-    async def test_an_audit_failure_reports_the_code_without_changing_the_response(
-        self, tmp_path: Path, audit: AuditClientFixture
-    ) -> None:
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        mock_proc = _make_mock_proc(4245, stdout=b"ok\n")
-        req = ShellRunRequest(argv=("git", "log"))
-        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
-            with patch(
-                "mcp_servers.shell.shell_service.audit_client",
-                side_effect=AuditUnavailableError(
-                    "no audit client is bound to the boundary"
-                ),
-            ):
-                result = await svc.run_command(req)
-        # The command result the caller receives is unchanged; only the reported code is the
-        # audit state, and the outcome says the write landed while the record did not.
-        assert result.exit_code == 0
-        assert result.stdout == "ok\n"
-        assert result.code == shell_error_codes.AUDIT_PERSIST_FAILED
-        assert result.write_outcome == write_outcome.APPLIED_AUDIT_FAILED
-
-    def test_write_audit_log_honors_custom_op(
-        self, tmp_path: Path, audit: AuditClientFixture
-    ) -> None:
-        """The op approval-correlation identity (row 3) is the record's `tool_name`."""
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        record = _make_record()
-        svc._write_audit_log(
-            plan, record, mapping.map_process_result(record), 0.1, op="custom_op"
-        )
-        records = [dataclasses.asdict(event) for event in audit.events]
-        assert len(records) == 1
-        assert records[0]["tool_name"] == "custom_op"
-
-
-# ── run_command audit record (REQ-004) ────────────────────────────────────────
-
-
-class TestRunCommandAuditLog:
-    """A successful run_command emits an audit record capturing the pre-execution
-    context (cmd/argv/cwd/uid), the post-execution result (exit/elapsed/truncated),
-    and the op approval-correlation identity. Command stdout/stderr is never recorded."""
-
-    @pytest.mark.asyncio
-    async def test_run_command_emits_audit_record_with_context_result_and_op(
-        self, tmp_path: Path, audit: AuditClientFixture
-    ) -> None:
-        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
-        _make_executable(tmp_path, "git")
-        mock_proc = _make_mock_proc(4242)
-
-        req = ShellRunRequest(argv=("git", "log"))
-        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
-            result = await svc.run_command(req)
-
-        assert result.exit_code == 0
-        records = [dataclasses.asdict(event) for event in audit.events]
-        assert len(records) == 1
-        details = records[0]["details_json"]
-        # Pre-execution context (before): the normalized vector, not a rendering of request text
-        assert details["cmd"] == '["git","log"]'
-        assert details["argv"] == '["git","log"]'
-        assert details["cwd"] == carry_value(str(tmp_path.resolve()))
-        assert "uid" in details
-        # Post-execution result (after)
-        assert details["exit"] == "0"
-        assert "elapsed" in details
-        assert "truncated" in details
-        # Approval-correlation identity
-        assert records[0]["tool_name"] == "run_command"
-        # Never records command stdout/stderr contents
-        assert "hello" not in str(records)
-
-
 class TestRunCommandRegression:
-    """Legitimate shell calls still succeed with unchanged response semantics while
-    emitting their audit record (the audit extension must not alter behavior)."""
+    """Legitimate shell calls still succeed with unchanged response semantics (the audit
+    extension must not alter behavior). The service appends nothing: the call boundary owns
+    the single record (REQ-007, AC-6)."""
 
     @pytest.mark.asyncio
-    async def test_legitimate_run_command_succeeds_with_audit_written(
+    async def test_legitimate_run_command_succeeds_and_the_service_appends_no_record(
         self, tmp_path: Path, audit: AuditClientFixture
     ) -> None:
         svc = _make_service(tmp_path, default_cwd=str(tmp_path))
@@ -593,7 +424,7 @@ class TestRunCommandRegression:
         assert result.exit_code == 0
         assert result.stdout == "ok\n"
         assert result.truncated is False
-        assert len(audit.events) == 1
+        assert not audit.events
 
 
 # ── output truncation ─────────────────────────────────────────────────────────
@@ -851,8 +682,8 @@ class TestKillPolicy:
 
 class TestSingleNormalizedPlan:
     @pytest.mark.asyncio
-    async def test_preview_audit_and_execution_read_the_same_plan(
-        self, tmp_path: Path, audit: AuditClientFixture
+    async def test_preview_and_execution_read_the_same_plan(
+        self, tmp_path: Path
     ) -> None:
         import orjson
 
@@ -890,16 +721,8 @@ class TestSingleNormalizedPlan:
             *list(plan.argv)[1:],
         ]
 
-        # Audit stage: the recorded identity is the same vector, as canonical JSON.
-        records = [dataclasses.asdict(event) for event in audit.events]
-        assert len(records) == 1
-        details = records[0]["details_json"]
-        assert details["cmd"] == details["argv"]
-        assert details["argv"] == '["git","log"]'
-        assert details["cwd"] == carry_value(plan.cwd)
-
-    def test_audit_identity_is_the_plan_identity_not_the_server_process(
-        self, tmp_path: Path, audit: AuditClientFixture, monkeypatch: pytest.MonkeyPatch
+    def test_plan_identity_is_the_execution_identity_not_the_server_process(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from types import SimpleNamespace
 
@@ -924,14 +747,10 @@ class TestSingleNormalizedPlan:
         )
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
+        # The identity the child runs under is the plan's, not the server process's; the record
+        # that carried it as a raw value is removed with the writer (plan row 4).
         assert plan.uid == 1001
-        record = _make_record()
-        svc._write_audit_log(plan, record, mapping.map_process_result(record), 0.1)
-        records = [dataclasses.asdict(event) for event in audit.events]
-        details = records[0]["details_json"]
-        # The recorded identity is the identity the child runs under, taken from the plan.
-        assert details["uid"] == str(plan.uid)
-        assert details["uid"] != str(os.getuid())
+        assert plan.uid != os.getuid()
 
 
 # ── build_service ─────────────────────────────────────────────────────────────

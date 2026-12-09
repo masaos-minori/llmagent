@@ -50,6 +50,13 @@ class TestClosedVocabularies:
         for error_code in sorted(mod.ERROR_CODES):
             mod.validate_event(_event(error_code=error_code))
 
+    def test_the_audit_failure_member_is_registered(self) -> None:
+        # REQ-009, AC-9: the shell call boundary reports this code, so the closed union carries it.
+        # `ERROR_CODES` here is the derived reference to `scripts/shared/error_codes.py`, so the
+        # member can only come from the vocabulary source, not from a restatement in this module.
+        assert "audit_unavailable" in mod.ERROR_CODES
+        mod.validate_event(_event(error_code="audit_unavailable"))
+
     def test_write_outcome_values_are_sourced_from_shared(self) -> None:
         # The spelling decision stays in scripts/shared/write_outcome.py (UNK-05);
         # this test reads the live definition instead of restating literals.

@@ -87,6 +87,10 @@ ERROR_CODES: frozenset[str] = frozenset(
         "spawn_failed",
         "nonzero_exit",
         "audit_persist_failed",
+        # Registered by plan shellmcp003 row 1 (REQ-009): the code the shell call boundary reports
+        # when the Writer cannot be reached at append time. `audit_persist_failed` answers the
+        # other question, whether the call's work landed while its record did not.
+        "audit_unavailable",
     }
 )
 

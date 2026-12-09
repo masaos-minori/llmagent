@@ -84,6 +84,9 @@ class TestShellCodeVocabulary:
                 "spawn_failed",
                 "nonzero_exit",
                 "audit_persist_failed",
+                # Registered by plan shellmcp003 row 1 (REQ-009, AC-9): the code the call boundary
+                # reports when the Writer cannot be reached at append time.
+                "audit_unavailable",
                 "unexpected_error",
             }
         )

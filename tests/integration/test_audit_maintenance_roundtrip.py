@@ -297,7 +297,9 @@ def _tamper(
 
 
 def _reply(
-    socket_path: str, frame: dict[str, Any], max_frame_bytes: int = proto.DEFAULT_MAX_FRAME_BYTES
+    socket_path: str,
+    frame: dict[str, Any],
+    max_frame_bytes: int = proto.DEFAULT_MAX_FRAME_BYTES,
 ) -> dict[str, Any]:
     """One request and one reply on a raw connection, so the vocabulary boundary is the only rule in the run."""
     sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -480,7 +482,9 @@ class TestQueryReplyShape:
         for _ in range(2):
             _append(client, stream, old=False, previous_hash="")
 
-        reply = _reply(writer.maintenance_socket_path, _read_request(mp.KIND_QUERY, stream))
+        reply = _reply(
+            writer.maintenance_socket_path, _read_request(mp.KIND_QUERY, stream)
+        )
         assert reply["ok"] is True
         assert set(reply) == {"ok", "kind", "rows", "truncated"}
         assert reply["truncated"] is False
@@ -634,8 +638,9 @@ class TestAuditedRecords:
             assert record["event_type"] == "maintenance_op"
             assert record["source"] == "maintenance"
             assert record["outcome"] == "ok"
-            assert set(orjson.loads(record["details_json"])) <= (
-                DETAILS_ALLOW_LIST["maintenance_op"]
+            assert (
+                set(orjson.loads(record["details_json"]))
+                <= (DETAILS_ALLOW_LIST["maintenance_op"])
             )
 
         by_op = {

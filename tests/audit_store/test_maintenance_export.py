@@ -268,16 +268,19 @@ class TestRecord:
             "backup_id": RUN_ID,
         }
 
-    def test_the_reply_manifest_is_the_record_it_appends(self, granted: Granted) -> None:
+    def test_the_reply_manifest_is_the_record_it_appends(
+        self, granted: Granted
+    ) -> None:
         # The reply shape for export is the manifest object, not `rows`: `rows` in the reply
         # contract is limited to the query projection, which excludes `details_json`
         # (owner decision of 2026-12-08). The same dict is the record's `details_json`.
         result = _run(granted, "json")
         assert result.manifest == EMITTED[0].details_json
         assert result.manifest["backup_id"] == RUN_ID
-        assert result.manifest["path_hash"] == hashlib.sha256(
-            result.path.encode("utf-8")
-        ).hexdigest()
+        assert (
+            result.manifest["path_hash"]
+            == hashlib.sha256(result.path.encode("utf-8")).hexdigest()
+        )
 
     def test_the_record_is_appended_after_the_file_is_written(
         self, granted: Granted

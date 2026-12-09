@@ -22,11 +22,10 @@ import logging
 import os
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from audit_store.client import AuditUnavailableError
 from shared.json_utils import dumps as _json_dumps
 from shared.protocols.shell import ShellPolicy
 from shared.security.result_dto import (
@@ -35,19 +34,8 @@ from shared.security.result_dto import (
     REASON_SYMLINK_ESCAPE,
 )
 
-from mcp_servers.audit import (
-    append_event,
-    build_event,
-    count_and_report,
-    path_identifier,
-)
-from mcp_servers.dispatch import (
-    HandlerExecutionResult,
-    HandlerResult,
-    audit_client,
-)
+from mcp_servers.dispatch import HandlerExecutionResult, HandlerResult
 from mcp_servers.server import ToolArgs
-from mcp_servers.shell.shell_error_codes import AUDIT_PERSIST_FAILED
 from mcp_servers.shell.shell_models import (
     NormalizedExecutionPlan,
     ShellAuthorizationError,
@@ -298,7 +286,6 @@ class ShellService:
         self._max_timeout_sec = policy.timeout_sec
         self._max_output_kb = policy.max_output_kb
         self._max_memory_mb = policy.max_memory_mb
-        self._audit_log_path = policy.audit_log_path
         # Validate firejail availability once at init; falls back to "none" if absent
         self._sandbox_backend = init_sandbox(policy.sandbox_backend)
         self._default_cwd = policy.default_cwd
@@ -345,8 +332,9 @@ class ShellService:
     def _build_execution_plan(self, req: ShellRunRequest) -> NormalizedExecutionPlan:
         """Assemble the one decision result every stage reads (REQ-001).
 
-        Resolution, CWD, environment, and identity are decided here once, so preview, approval,
-        audit, and execution read the same values the authorization decided (REQ-005, REQ-007).
+        Resolution, CWD, environment, and identity are decided here once, so preview, execution,
+        and the audit record the call boundary emits from this plan read the same values the
+        authorization decided (REQ-001, REQ-005, REQ-007).
 
         Raises:
             ShellAuthorizationError: the executable is not allowed, its shape does not match a
@@ -439,61 +427,6 @@ class ShellService:
             code=REASON_CWD_NOT_VALIDATED,
         )
 
-    def _write_audit_log(
-        self,
-        plan: NormalizedExecutionPlan,
-        record: ShellProcessResult,
-        mapped: MappedProcessResult,
-        elapsed: float,
-        op: str = "run_command",
-    ) -> MappedProcessResult:
-        """Append one audit record through the client (Plan row 33, REQ-001).
-
-        The key=value pairs this writer used to write as text are the contract fields and the
-        allow-listed `details_json` keys: `op` is `tool_name`, the working directory the
-        authorization decision used is `target_id`, and `cmd`, `argv`, `cwd`, `uid`, `exit`,
-        `elapsed`, and `truncated` stay the keys a test asserts. The record is the
-        post-execution (completion) record, and its `outcome` is the value the shared derivation
-        rule gives for the code the mapping decided, not a fixed value (REQ-011).
-
-        The normalized plan is the audit identity: `cmd` and `argv` carry the same normalized
-        vector the authorization decided, not a rendering of the request text and not a pre-wrapper
-        copy, and `uid` is the identity the child runs under rather than the server process identity
-        (REQ-001, REQ-008). Only the recorded value changes; the event shape is `shellmcp003`'s.
-
-        A refused append is the typed client failure state, reported through the shared
-        best-effort counter and never propagated: an audit failure must not block the caller
-        from receiving the command result, the policy this writer already had. There is no
-        second destination (ADR-018 INV-06). The value the caller is told for that state is
-        `audit_persist_failed`, which is read through the mapping rather than named here, so the
-        return value is the mapping result the caller reports (REQ-009).
-        """
-        event = build_event(
-            session_id="",
-            request_id="",
-            tool_name=op,
-            target_id=path_identifier(
-                plan.cwd, [str(d) for d in self._cwd_allowed_dirs]
-            ),
-            outcome=mapped.audit_outcome,
-            error_code=mapped.code,
-            details={
-                "cmd": list(plan.argv),
-                "argv": list(plan.argv),
-                "cwd": plan.cwd,
-                "uid": plan.uid if plan.uid is not None else os.getuid(),
-                "exit": ShellService._resolve_exit_code(record),
-                "elapsed": round(elapsed, 2),
-                "truncated": record.truncated,
-            },
-        )
-        try:
-            append_event(audit_client(), event)
-        except AuditUnavailableError as exc:
-            count_and_report(str(exc), op)
-            return map_process_result(replace(record, code=AUDIT_PERSIST_FAILED))
-        return mapped
-
     async def _run_subprocess(
         self,
         argv: list[str],
@@ -558,8 +491,8 @@ class ShellService:
           3. Launch the validated absolute path with resource limits via preexec_fn
           4. Wait with asyncio timeout; the runner's policy-aware path records how the process ended
           5. Read the bounded partial output the runner recorded, including the flag the cap produced
-          6. Write the audit record with the normalized vector as its identity and the values the
-             mapping decided for the recorded evidence
+          6. Return the result the mapping decided for the recorded evidence; the audit record is
+             the call boundary's single emission, so this path appends none (REQ-007, AC-6)
         """
         plan = self._build_execution_plan(req)
         # The sandbox wrapper is prepended to the validated vector, so the spawned binary is the
@@ -577,17 +510,15 @@ class ShellService:
         elapsed = time.monotonic() - start
 
         # The mapping is the only place the terminal state is decided, so this call site forwards
-        # what it decided instead of classifying the run itself (REQ-006).
+        # what it decided instead of classifying the run itself (REQ-006). The call boundary owns the
+        # single audit record, so the execution path appends nothing here (REQ-007, AC-6).
         mapped = map_process_result(record)
-        reported = self._write_audit_log(
-            plan, record, mapped, elapsed, op="run_command"
-        )
 
         # Decode bytes to strings; replace undecodable bytes to avoid decode errors
         stdout = record.stdout.decode("utf-8", errors="replace")
         stderr = record.stderr.decode("utf-8", errors="replace")
 
-        return self._build_run_response(record, reported, stdout, stderr, elapsed)
+        return self._build_run_response(record, mapped, stdout, stderr, elapsed)
 
     # ── Dispatch handlers: format service results as the typed handler result for the LLM ──
 

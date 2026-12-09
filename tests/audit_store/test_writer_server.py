@@ -895,7 +895,9 @@ class TestMaintenanceSocket:
             }
             for seq in (1, 2, 3):
                 assert (
-                    await _call(_socket(workdir), _append_payload(_event(seq, **padded)))
+                    await _call(
+                        _socket(workdir), _append_payload(_event(seq, **padded))
+                    )
                 )["ok"]
             request = {
                 "kind": mp.KIND_QUERY,

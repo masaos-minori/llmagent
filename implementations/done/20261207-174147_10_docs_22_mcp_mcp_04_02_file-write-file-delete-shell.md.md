@@ -8,7 +8,8 @@ One source Markdown document, the one that owns the shell server's guard, postco
 
 ## Assumptions
 - Statements are written as current-state rules, not as change history, because `tools/check_docs_quality.py` reports Migration Notes content found in an active section (`migration_notes_in_active`).
-- The stale claims are the numbered audit item at `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md:92`, the logs and audit bullet at `:101`, and the audit bullet in the guard section at `:108`; all three name a dedicated shell audit file, and `:108` also states that a disabled-tool rejection returns before the audit call and writes no record, which the current handler does not do (`scripts/mcp_servers/shell/shell_server.py:198-244`).
+- Re-verified against HEAD on 2026-12-09: the dedicated shell audit file is no longer named anywhere in the docs tree (`grep -rn shell_audit docs/` returns nothing), so the dedicated-file claims the issue lists are already gone; the stale statements that remain are the numbered audit item at `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md:92`, the logs and audit bullet at `:105`, and the audit bullet in the guard section at `:124` (the plan's `:92,101,108` positions shifted when the Result contract section was added by the archived plan's row 29).
+- `:92` and `:105` describe two records for one call, which the deleted second writer (`scripts/mcp_servers/shell/shell_service.py`, plan row 4) no longer produces. `:124` states three things the current handler does not do: a disabled-tool rejection returns before the audit call and writes no record; `target` is the command truncated to 80 characters; and a refused append is counted and never propagates to the caller (`scripts/mcp_servers/shell/shell_server.py:277-355`, `:261-272`).
 - The guard section at `:105` states the order the service enforces; the audit statement must match the handler, where a disabled tool is still rejected before dispatch but emits through the boundary.
 - The outcome derivation rule is defined once in `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` (plan row 11), so this document references that rule instead of restating it.
 - The archived plan `plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md` row 29 writes the same document's result-contract statements, which are a different section; this row writes only the audit statements, per the plan Assumptions.
@@ -27,11 +28,11 @@ One source Markdown document, the one that owns the shell server's guard, postco
 ### Target file
 `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md`
 ### Procedure
-1. Rewrite the numbered audit item (`docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md:92`) as one typed record per authenticated call through the shared client and the exactly-once guard bound to the shell server key, with no dedicated audit file (REQ-014, AC-14).
-2. Rewrite the logs and audit bullet (`:101`) so the audit destination is the single store, keeping the application-log statement, and remove the layered file claim (REQ-014).
-3. Rewrite the guard-section audit bullet (`:108`): the single record is produced at the call boundary on every path, including a disabled-tool rejection, `target_type` is the shell kind, `target_id` is the allow-listed executable identity or its hash, and the detail values are hashed or root-relative (REQ-004, REQ-005, AC-3).
+1. Rewrite the numbered audit item (`docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md:92`) as one typed record per authenticated call produced at the call boundary through the shared client and the exactly-once guard bound to the shell server key, on every path, with no dedicated audit file (REQ-014, AC-14).
+2. Rewrite the logs and audit bullet (`:105`) so the audit destination is the single store and one record per call, keeping the application-log statement; the `tool_exec` records an Agent call produces are Agent-side and not written by this server (REQ-014, REQ-010).
+3. Rewrite the guard-section audit bullet (`:124`): the single record is produced at the call boundary on every path, including a disabled-tool rejection, `target_type` is `command`, `target_id` is the allow-listed executable identity or its hash, the detail values are hashed or root-relative, and the 80-character truncation claim is removed with the retired path (REQ-004, REQ-005, AC-3).
 4. Add the completion-only boundary in one sentence: shell contributes only the completion record, and the intent record for a shell call is the Agent-side one, which is the same rule the audit document states (REQ-010, AC-14).
-5. Add the failure outcome in one sentence: a refused append is reported to the caller as its own code with `is_error` true, and the execution outcome is not reported as a plain success (REQ-008, AC-8, AC-14).
+5. Add the failure outcome in one sentence: a refused append is reported to the caller as its own code with `is_error` true, the write outcome is the value the mapping table gives that code, and the execution outcome is not reported as a plain success (REQ-008, AC-8, AC-14). The shared counter still counts the failure, so both statements are kept.
 
 ### Method
 Source Markdown edits in an existing document; no generated block, no new document, so `check_docs_structure.py` size, H1, Front Matter, and Keywords rules apply to the existing file.
@@ -74,10 +75,10 @@ N/A: revert the commit; the document and the code rows of the same plan must rol
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Must match the handler and the redaction module of the same plan. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Documentation-only row, no test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This row is the documentation change. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 2026-12-09 | 2026-12-09 | Executed against the corrected line positions (`:92`, `:105`, `:124`). The numbered audit item, the logs and audit bullet, and the guard-section audit bullet now state one record per authenticated call at the call boundary, the redaction rule, the completion-only boundary, and the failure outcome; the 80-character truncation claim and the never-propagates claim are removed. |
+| 2 | Add or update tests per Validation plan | Completed | 2026-12-09 | 2026-12-09 | Documentation-only row, no test. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 2026-12-09 | 2026-12-09 | `check_docs_quality`, `check_docs_structure` (this file), `check_docs_content_policy`, `check_docs_consistency --domain mcp`, `detect_stale_references`, `generate_reference_table --check`, `check_docs_japanese`, `run_validation_gates` all pass. Coverage is measured at batch close. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 2026-12-09 | 2026-12-09 | This row is the documentation change. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
