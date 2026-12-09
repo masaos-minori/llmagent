@@ -62,8 +62,8 @@ A restart of real servers; the production log directory.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test module with the four driver cases | Pending | — | — |  |
-| 2 | Run the taxonomy gate and the validation sequence (`rules/toolchain.md`) | Pending | — | — | after rows 1 to 42 |
+| 1 | Create the test module with the four driver cases | Completed | 20261210-010142 | 20261210-010142 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; 9 guard tests passed; tests/mcp_servers 4510 + tests/audit_store 519 passed; taxonomy/ruff/mypy clean |
+| 2 | Run the taxonomy gate and the validation sequence (`rules/toolchain.md`) | Completed | 20261210-010142 | 20261210-010142 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; 9 guard tests passed; tests/mcp_servers 4510 + tests/audit_store 519 passed; taxonomy/ruff/mypy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
