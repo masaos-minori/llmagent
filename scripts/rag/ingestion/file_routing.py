@@ -7,9 +7,14 @@ Chunk files are routed based on success/failure:
 - Successful chunks → rag-src/registered/
 - Failed chunks → rag-src/failed/ next to their .error.json
 - Error metadata (.error.json) written for failed chunks
+- Every move attempt returns one RoutingResult and appends one line to the append-only
+  rag-src/journal.jsonl, so a retried run never re-attempts a completed move
 """
 
 import datetime
+import os
+from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import orjson
@@ -34,6 +39,63 @@ def _is_known_reason(reason: str) -> bool:
         return reason in _KNOWN_NON_ENUM_REASONS
 
 
+class RoutingStatus(StrEnum):
+    """Outcome of one routing move attempt."""
+
+    MOVED = "moved"
+    FAILED = "failed"
+    SKIPPED_CONFLICT = "skipped_conflict"
+    DB_COMMITTED_ROUTING_PENDING = "db_committed_routing_pending"
+
+
+@dataclass(frozen=True)
+class RoutingResult:
+    """One per-file routing attempt: source, destination, status, and failure reason."""
+
+    source: Path
+    destination: Path
+    status: RoutingStatus
+    failure_reason: str | None = None
+
+
+_RUN_START = datetime.datetime.now(datetime.UTC)
+
+
+def _run_id() -> str:
+    """Return the journal run id: process id plus run start time."""
+    return f"{os.getpid()}-{_RUN_START.isoformat()}"
+
+
+def _journal_entry(result: RoutingResult) -> dict[str, object]:
+    """Build one journal line from a routing result."""
+    return {
+        "run_id": _run_id(),
+        "timestamp": datetime.datetime.now(datetime.UTC).isoformat(),
+        "source": str(result.source),
+        "destination": str(result.destination),
+        "status": str(result.status),
+        "failure_reason": result.failure_reason,
+    }
+
+
+def append_journal_entry(journal_path: Path, entry: dict[str, object]) -> None:
+    """Append one JSONL line to the routing journal; the journal is append-only.
+
+    A journal write failure is logged and does not stop routing, so the move attempt itself is
+    still reported to the caller.
+    """
+    try:
+        with journal_path.open("ab") as handle:
+            handle.write(orjson.dumps(entry) + b"\n")
+    except OSError as e:
+        logger.warning(
+            "Failed to append routing journal entry for %s: %s",
+            entry.get("source"),
+            e,
+            extra={"stage_name": "ingester"},
+        )
+
+
 class FileRouter:
     """Routes chunk files based on ingestion success/failure and writes error metadata."""
 
@@ -44,14 +106,34 @@ class FileRouter:
 
     def route(
         self, successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
-    ) -> None:
-        """Route chunk files based on success/failure: successful→registered/, failed→failed/ with a .error.json sidecar always written for each failed file."""
+    ) -> list[RoutingResult]:
+        """Route chunk files based on success/failure: successful→registered/, failed→failed/ with a .error.json sidecar always written for each failed file; one RoutingResult is returned per attempted file.
+
+        A file whose journal entry is already recorded as moved is not re-attempted, so a
+        retried run finishes routing without duplicate work. An existing destination name is
+        kept, the attempt is recorded as skipped_conflict, and the incoming file stays where
+        it is.
+        """
         self._registered_dir.mkdir(parents=True, exist_ok=True)
         failed_dir = self._chunk_dir.parent / "failed"
         failed_dir.mkdir(parents=True, exist_ok=True)
+        journal_path = self._journal_path()
+        already_moved = self._journal_moved_sources(journal_path)
 
+        results: list[RoutingResult] = []
         for path in successful_paths:
             dest = self._registered_dir / path.name
+            if str(path) in already_moved:
+                results.append(RoutingResult(path, dest, RoutingStatus.MOVED, None))
+                continue
+            if dest.exists():
+                results.append(
+                    self._record_attempt(
+                        journal_path,
+                        RoutingResult(path, dest, RoutingStatus.SKIPPED_CONFLICT, None),
+                    )
+                )
+                continue
             try:
                 import shutil
 
@@ -74,8 +156,30 @@ class FileRouter:
                         "stage_name": "ingester",
                     },
                 )
+                results.append(
+                    self._record_attempt(
+                        journal_path,
+                        RoutingResult(
+                            path,
+                            dest,
+                            RoutingStatus.DB_COMMITTED_ROUTING_PENDING,
+                            str(e),
+                        ),
+                    )
+                )
+                continue
+            results.append(
+                self._record_attempt(
+                    journal_path, RoutingResult(path, dest, RoutingStatus.MOVED, None)
+                )
+            )
 
         for path, reason in failed_paths:
+            dest = failed_dir / path.name
+            if str(path) in already_moved:
+                results.append(RoutingResult(path, dest, RoutingStatus.MOVED, reason))
+                continue
+
             error_metadata = self.write_error_metadata(path, reason)
             if error_metadata is not None:
                 error_path = failed_dir / f"{path.stem}.error.json"
@@ -91,7 +195,17 @@ class FileRouter:
 
             if not _is_known_reason(reason):
                 logger.warning("Unknown ingest failure reason %s for %s", reason, path)
-            dest = failed_dir / path.name
+
+            if dest.exists():
+                results.append(
+                    self._record_attempt(
+                        journal_path,
+                        RoutingResult(
+                            path, dest, RoutingStatus.SKIPPED_CONFLICT, reason
+                        ),
+                    )
+                )
+                continue
             try:
                 import shutil
 
@@ -104,6 +218,47 @@ class FileRouter:
                     e,
                     extra={"stage_name": "ingester"},
                 )
+                results.append(
+                    self._record_attempt(
+                        journal_path,
+                        RoutingResult(path, dest, RoutingStatus.FAILED, reason),
+                    )
+                )
+                continue
+            results.append(
+                self._record_attempt(
+                    journal_path, RoutingResult(path, dest, RoutingStatus.MOVED, reason)
+                )
+            )
+
+        return results
+
+    def _journal_path(self) -> Path:
+        """Return the append-only routing journal path under rag-src/, next to failed/."""
+        return self._chunk_dir.parent / "journal.jsonl"
+
+    def _journal_moved_sources(self, journal_path: Path) -> set[str]:
+        """Return the sources the journal already records as moved (skip them on retry)."""
+        try:
+            lines = journal_path.read_bytes().splitlines()
+        except OSError:
+            return set()
+        moved: set[str] = set()
+        for line in lines:
+            try:
+                entry = orjson.loads(line)
+            except orjson.JSONDecodeError:
+                continue
+            if entry.get("status") == str(RoutingStatus.MOVED):
+                moved.add(str(entry.get("source", "")))
+        return moved
+
+    def _record_attempt(
+        self, journal_path: Path, result: RoutingResult
+    ) -> RoutingResult:
+        """Append one journal line for the attempt and return its result."""
+        append_journal_entry(journal_path, _journal_entry(result))
+        return result
 
     def write_error_metadata(self, path: Path, failure_reason: str) -> dict:
         """Write .error.json metadata for a failed chunk; a sidecar is always returned.

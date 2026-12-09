@@ -10,13 +10,16 @@ Pipeline position: crawler -> chunk_splitter -> ingester
 
 import argparse
 import sqlite3
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import httpx
 from db.helper import SQLiteHelper
 from db.models import RagConsistencyReport
+from db.rag_consistency import is_consistent
 from shared.capacity_metrics import CapacityLevel, RevalidationTracker
 from shared.config_loader import ConfigLoader
 from shared.llm_client import build_embed_url
@@ -28,7 +31,7 @@ from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.embedding import EmbeddingService
-from rag.ingestion.file_routing import FileRouter
+from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
 from rag.ingestion.pipeline_utils import read_chunk_json, select_active_chunk_files
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import ChunkDocument, PreparedChunk
@@ -105,6 +108,52 @@ class IngestUrlResult:
         )
 
 
+class VerificationState(StrEnum):
+    """Run-level consistency verification state the exit code is derived from."""
+
+    VERIFIED = "verified"
+    INCONSISTENT = "inconsistent"
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True)
+class RejectedFileEntry:
+    """One grouping rejection: the rejected file and its original failure reason."""
+
+    file: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class IngestionRunSummary:
+    """Run-level ingestion outcome: counters, grouping rejections, verification state, report."""
+
+    groups_processed: int
+    groups_succeeded: int
+    groups_failed: int
+    chunks_succeeded: int
+    chunks_failed: int
+    chunks_embed_failed: int
+    chunks_skipped: int
+    chunks_rolled_back: int
+    routing_failures: int
+    rejected_files: tuple[RejectedFileEntry, ...]
+    verification_state: VerificationState
+    consistency_report: RagConsistencyReport | None
+
+    def exit_code(self) -> int:
+        """Return 0 only when every group succeeded, verification is verified, and no move failed.
+
+        Grouping rejections, unavailable or inconsistent verification, and a failed move each
+        return 1; `skipped_conflict` is the documented conflict rule, not a failed move.
+        """
+        if self.groups_failed or self.rejected_files or self.routing_failures:
+            return 1
+        if self.verification_state is not VerificationState.VERIFIED:
+            return 1
+        return 0
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # RagIngester class
 # ──────────────────────────────────────────────────────────────────────────────
@@ -133,6 +182,10 @@ class RagIngester:
         )
         self._chunk_grouping_strategy = ChunkGroupingStrategy()
         self._file_router = FileRouter(self._registered_dir, self._chunk_dir)
+        # Run-level counters read by the run summary: routing outcomes come from FileRouter.route(),
+        # rolled-back chunks from the commit boundary's failure branch.
+        self._routing_results: list[RoutingResult] = []
+        self._rolled_back_chunks: int = 0
         # Note: DocumentStore and DocumentManager are created per-ingest
         # because they depend on the SQLite connection context.
 
@@ -173,24 +226,30 @@ class RagIngester:
         on_ingest_complete=None,
         *,
         capacity: RevalidationTracker | None = None,
-    ) -> RagConsistencyReport | None:
+    ) -> IngestionRunSummary:
         """Process all chunk files in chunk_dir grouped by URL; force=True deletes existing document records before re-inserting.
 
-        Returns the post-ingestion consistency report, or None if the check failed.
+        Returns the run summary with the counters, the grouping rejections, the verification
+        state, and the post-ingestion consistency report.
         Callers that do not inspect the return value are unaffected.
 
         `capacity` is the revalidation tracker. The whole batch is refused at the entry when the
         RAG store reports `critical` (REQ-005): no group is processed and no connection is opened,
-        so the return stays None and no URL can be counted as ingested. `force=True` re-ingestion,
-        the re-insert path this entry point provides, is refused by the same guard before any
-        delete runs.
+        so the summary reports zero counters and an unavailable verification state, and no URL can
+        be counted as ingested. `force=True` re-ingestion, the re-insert path this entry point
+        provides, is refused by the same guard before any delete runs.
+
+        A run that processes nothing (empty `chunk/`) is the same no-op path: no verification runs,
+        so its verification state is unavailable and `main()` exits 1 for it.
         """
+        self._routing_results = []
+        self._rolled_back_chunks = 0
         if self._capacity_refuses_write("ingest_all", capacity):
-            return None
+            return self._build_summary([], (), None)
         chunk_files = select_active_chunk_files(self._chunk_dir)
         if not chunk_files:
             logger.info("No chunk files to process")
-            return None
+            return self._build_summary([], (), None)
         url_groups, rejected_files = self._chunk_grouping_strategy.group(chunk_files)
         self._route_group_failed(rejected_files)
 
@@ -212,20 +271,16 @@ class RagIngester:
                 ),
                 on_ingest_complete=on_ingest_complete,
             )
-            total_success = sum(r.n_success for r in results)
-
-        total_failed = sum(r.n_failed for r in results if r.n_failed > 0)
-        total_embed_failed = sum(
-            r.n_embed_failed for r in results if r.n_embed_failed > 0
-        )
-        total_skipped = sum(1 for r in results if r.skipped)
+        summary = self._build_summary(results, rejected_files, consistency_report)
         logger.info(
-            "=== done: %s URLs processed (%d success, %d failed, %d embed-failed, %d skipped) ===",
+            "=== done: %s URLs processed (%d success, %d failed, %d embed-failed, %d skipped, %d rejected, %d routing-failed) ===",
             len(results),
-            total_success,
-            total_failed,
-            total_embed_failed,
-            total_skipped,
+            summary.chunks_succeeded,
+            summary.chunks_failed,
+            summary.chunks_embed_failed,
+            summary.chunks_skipped,
+            len(summary.rejected_files),
+            summary.routing_failures,
             extra={"stage_name": "ingester"},
         )
         if consistency_report is None:
@@ -236,7 +291,7 @@ class RagIngester:
                 len(consistency_report.issues),
                 "; ".join(consistency_report.issues),
             )
-        return consistency_report
+        return summary
 
     def ingest_url_group(
         self,
@@ -340,7 +395,7 @@ class RagIngester:
         )
         if skip:
             logger.info("already registered, skipping", extra={"url": url})
-            self._file_router.route(chunk_files, [])
+            self._record_routing(self._file_router.route(chunk_files, []))
             return IngestUrlResult.skip(url)
 
         effective_doc_id = doc_id if doc_id is not None else -1
@@ -388,7 +443,7 @@ class RagIngester:
             failed_all = [
                 (p, "embedding_partial_failure") for p in prepared_paths
             ] + failed_paths
-            self._file_router.route([], failed_all)
+            self._record_routing(self._file_router.route([], failed_all))
 
         n_success = len(prepared_chunks) if len(failed_paths) == 0 else 0
         IngestUrlResult.log_ingestion_result(
@@ -458,18 +513,76 @@ class RagIngester:
             )
         except sqlite3.IntegrityError as e:
             logger.warning("commit IntegrityError for %s: %s", url, e)
+            # The transaction rolled back: these chunks are counted as rolled-back.
+            self._rolled_back_chunks += len(prepared_chunks)
             self._route_group_failed(
                 [(p, IngestionFailureReason.STORAGE_FAILED) for p in prepared_paths]
             )
             return None
-        self._file_router.route(prepared_paths, [])
+        self._record_routing(self._file_router.route(prepared_paths, []))
         return result
 
     def _route_group_failed(self, failed_paths: Sequence[tuple[Path, str]]) -> None:
         """Move every file of a rejected group to failed/ with .error.json metadata."""
         if not failed_paths:
             return
-        self._file_router.route([], [(path, reason) for path, reason in failed_paths])
+        self._record_routing(
+            self._file_router.route(
+                [], [(path, reason) for path, reason in failed_paths]
+            )
+        )
+
+    def _record_routing(self, results: list[RoutingResult]) -> None:
+        """Record one route() result list into the run counters the summary reads."""
+        self._routing_results.extend(results)
+
+    def _build_summary(
+        self,
+        results: Sequence[IngestUrlResult],
+        rejected_files: Sequence[tuple[Path, str]],
+        consistency_report: RagConsistencyReport | None,
+    ) -> IngestionRunSummary:
+        """Build the run summary from the per-URL results, grouping rejections, and routing outcomes.
+
+        The verification state is read only through `DocumentManager.check_consistency`: a `None`
+        report means unavailable, and a report with findings is inconsistent.
+        """
+        if consistency_report is None:
+            state = VerificationState.UNAVAILABLE
+        elif is_consistent(consistency_report):
+            state = VerificationState.VERIFIED
+        else:
+            state = VerificationState.INCONSISTENT
+        return IngestionRunSummary(
+            groups_processed=len(results),
+            groups_succeeded=sum(
+                1
+                for r in results
+                if not r.skipped and r.failure_reason is None and r.n_failed == 0
+            ),
+            groups_failed=sum(
+                1
+                for r in results
+                if not r.skipped and (r.n_failed > 0 or r.failure_reason is not None)
+            ),
+            chunks_succeeded=sum(r.n_success for r in results),
+            chunks_failed=sum(r.n_failed for r in results),
+            chunks_embed_failed=sum(r.n_embed_failed for r in results),
+            chunks_skipped=sum(1 for r in results if r.skipped),
+            chunks_rolled_back=self._rolled_back_chunks,
+            routing_failures=sum(
+                1
+                for r in self._routing_results
+                if r.status
+                in (RoutingStatus.FAILED, RoutingStatus.DB_COMMITTED_ROUTING_PENDING)
+            ),
+            rejected_files=tuple(
+                RejectedFileEntry(file=str(path), reason=str(reason))
+                for path, reason in rejected_files
+            ),
+            verification_state=state,
+            consistency_report=consistency_report,
+        )
 
     def _process_url_groups(
         self,
@@ -498,8 +611,12 @@ class RagIngester:
 # ──────────────────────────────────────────────────────────────────────────────
 # Entry point
 # ──────────────────────────────────────────────────────────────────────────────
-def main() -> None:
-    """CLI entry point for embedding generation and database ingestion."""
+def main() -> int:
+    """CLI entry point for embedding generation and database ingestion.
+
+    Returns the run summary's exit code: 0 only when every group succeeded, verification is
+    verified, and no move failed; 1 otherwise.
+    """
     parser = argparse.ArgumentParser(
         description=(
             "Embedding generation and DB ingestion: rag-src/chunk/*.json -> SQLite -> rag-src/registered/"
@@ -514,11 +631,12 @@ def main() -> None:
 
     ingester = RagIngester()
     try:
-        ingester.ingest_all(args.force)
+        summary = ingester.ingest_all(args.force)
     finally:
         ingester.close()
+    return summary.exit_code()
 
 
 if __name__ == "__main__":
     ConfigLoader.restrict_to("ingester.toml")
-    main()
+    sys.exit(main())
