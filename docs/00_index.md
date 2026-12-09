@@ -187,6 +187,7 @@ Load only the necessary documents according to the task type. DO NOT load all `d
 | chunk_splitter.py changes / API reference | `21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md` |
 | ingester.py changes / API reference | `21_rag/rag_02_04_ingestion_pipeline-ingester.md` |
 | Embedding vector validation contract (response boundary, stored vectors) | `21_rag/rag_02_04_ingestion_pipeline-ingester.md` + `21_rag/rag_05_07-rag-index-consistency-checks.md` + `40_shared/shared_01_overview.md` |
+| Ingestion exit status and routing recovery | `21_rag/rag_05_02-execution-guide.md` + `21_rag/rag_02_04_ingestion_pipeline-ingester.md` |
 | RAG known bugs / inconsistencies | `00_governance/governance_03_issue-and-uncertainty-management.md` (Part 1, Area: RAG) |
 | RAG configuration parameters | `21_rag/rag_05_01-configuration-reference.md` |
 | RAG index consistency checks | `21_rag/rag_05_07-rag-index-consistency-checks.md` |

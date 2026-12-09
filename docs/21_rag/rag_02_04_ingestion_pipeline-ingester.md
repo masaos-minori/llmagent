@@ -113,7 +113,23 @@ chunk group fails and is routed to `failed/`, with a `.error.json` file naming t
 reason — group signature mismatch or parse failure — written for every file the group
 routes, with keys taken from the payload present only when the payload is readable, and
 is not counted toward `n_embed_failed`), chunk files rejected during grouping reach
-`failed/` the same way, and file-move failure logging.
+`failed/` the same way, and the per-file routing result for every move attempt.
+`FileRouter.route()` returns one result per attempted file with its source, destination,
+failure reason, and one of the statuses `moved`, `failed`, `skipped_conflict`, or
+`db_committed_routing_pending`; `shutil.move` stays the mechanism, and
+`db_committed_routing_pending` marks a file whose transaction committed before its move
+failed, so the file is still pending routing while its rows are already in the DB.
+
+Each move attempt appends one line to the append-only `journal.jsonl` under `rag-src/`;
+the field names are the ones `scripts/rag/ingestion/file_routing.py` writes, and a journal
+write failure is logged without stopping routing. An attempt already recorded as `moved` is
+not re-attempted, so a retried run reports the recorded status without appending a new line
+and finishes routing without duplicate DB rows.
+
+Destination conflict rule: when the destination name already exists the existing file is
+kept, the attempt is recorded as `skipped_conflict`, and the incoming file stays where it is.
+A conflict is not a failed move, so it does not change the process exit status
+(see [rag_05_02-execution-guide.md](rag_05_02-execution-guide.md)).
 
 Deterministic integrity and validation failures quarantine the whole group in `failed/`:
 a wrong-dimension embedding BLOB (zero bytes, a size that is not a multiple of four, or an
