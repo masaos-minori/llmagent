@@ -47,6 +47,11 @@ Apply the crawler address policy at the request boundary in `scripts/rag/ingesti
 - Keep `_hop_policy` at or below radon grade C by putting the new checks in helper functions (content-type check, bounded read, pinned-request builder).
 - IPv6 literal addresses in the pinned URL are bracketed in the netloc, as the existing pattern does.
 
+### Companion test files
+- `tests/rag/ingestion/test_crawler_integration.py`
+  - Procedure: add an HTML content type to every pin that asserts an accepted outcome (respx responses default to `text/plain` and the MagicMock pins set `headers = {}` at `:73`), and add a stub resolver for the accepted hosts so the pinned request matches the respx route without real DNS.
+  - Validation: `uv run pytest tests/rag/ingestion/test_crawler_integration.py`
+
 ## Compatibility considerations
 
 - Existing response-body pins in `tests/rag/ingestion/test_crawler_integration.py` must stay green for content that passes both checks. Verified 2026-12-09: they do not pass as they stand — the MagicMock pins carry no content type (`:73` sets `headers = {}`), and respx responses default to `text/plain`, so every pin that asserts an accepted outcome must gain an HTML content type. `test_crawler_redirects.py` (row 6) needs the same addition for its accepted-page pins. This is a test-row update, recorded here because the gate makes it unavoidable.
@@ -109,4 +114,4 @@ Apply the crawler address policy at the request boundary in `scripts/rag/ingesti
 - **Source plan**: `plans/20261207-023442_ragrem008_rag-crawler-security-policy.md`
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261209-150724
-- **Related target files**: `scripts/rag/ingestion/http_fetcher.py`
+- **Related target files**: `scripts/rag/ingestion/http_fetcher.py`, `tests/rag/ingestion/test_crawler_integration.py`
