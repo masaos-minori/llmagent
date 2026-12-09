@@ -393,7 +393,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 4 | Phase 4: comparison checker (rows 22-24) | Completed | — | 20261210-014123 |  |
 | 5 | Phase 5: registration and CI wiring (rows 25-29, 34) | Completed | — | 20261210-015418 | row 34 added by the 2026-12-09 fallout amendment |
 | 6 | Phase 6: contract-pin documentation (rows 30-31) | Completed | — | 20261210-015809 |  |
-| 7 | Phase 7: deployment and verification | Pending | — | — | unmapped by this cycle: the step runs checks, gates, baselines, and service restarts and modifies no file, so `code-implementation` or a person carries it out |
+| 7 | Phase 7: deployment and verification (hand-off) | Pending | — | — | unmapped by this cycle: the 2026-12-10 memo3 batch ran the validation gates, the whole suite, and the new checker green, except the pre-existing bandit medium finding in `scripts/db/episodic_retention.py` that predates every phase here; `deploy.sh` and the `rag-pipeline-mcp` plus ingestion restarts are the owner's decision |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
