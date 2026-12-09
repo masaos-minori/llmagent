@@ -53,8 +53,8 @@ Hand edits of the manifest; other manifests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate with `--manifests` and inspect the diff | Pending | — | — |  |
-| 2 | Run `--check` and the generator test | Pending | — | — |  |
+| 1 | Regenerate with `--manifests` and inspect the diff | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
+| 2 | Run `--check` and the generator test | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

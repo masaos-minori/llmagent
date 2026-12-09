@@ -50,8 +50,8 @@ The deployed copy (Plan Phase 8).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the comment and the key | Pending | — | — |  |
-| 2 | Run `tools/check_config_comment_length.py` and the GitHub service test | Pending | — | — |  |
+| 1 | Delete the comment and the key | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
+| 2 | Run `tools/check_config_comment_length.py` and the GitHub service test | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

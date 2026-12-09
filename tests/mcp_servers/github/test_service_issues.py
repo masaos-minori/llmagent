@@ -35,7 +35,6 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from datetime import datetime
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -235,12 +234,9 @@ class TestCreateIssue:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_number_and_title(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.create_issue.return_value = _make_mock_issue(number=55)
 
@@ -325,12 +321,9 @@ class TestAddIssueComment:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_repo_and_issue_number(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.get_issue.return_value.create_comment.return_value = MagicMock(
             html_url="https://github.com/org/repo/issues/5#comment-1"

@@ -15,17 +15,17 @@ N/A: single mechanical edit; no alternative needed (Plan D-rows record the decis
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/github/test_service_repository.py`
+`tests/mcp_servers/github/test_service_dispatch.py`
 
 ### Procedure
-1. Remove the `"audit_log_path": ...` entry from each configuration dictionary (lines 281 to 304 at plan time, two tests).
+1. Remove the `"audit_log_path": ...` entry from each configuration dictionary (lines 1008, 1012, 1045, 1049, 1062, 1066, and 1083 at plan time; the dictionary at 1083 passes an empty value).
 2. Remove the now-unused `log_file`/`audit_path` local variable (`... = tmp_path / "audit.log"`) and, when `tmp_path` has no other use in that test, the `tmp_path` parameter.
 
 ### Method
 - Locate each dictionary with `rg -n audit_log_path` in this file; keep every other key (`allowed_repos`, and so on) unchanged.
 
 ### Details
-- After the edit `rg -n -i "audit_log_path|audit\.log" tests/mcp_servers/github/test_service_repository.py` prints nothing.
+- After the edit `rg -n -i "audit_log_path|audit\.log" tests/mcp_servers/github/test_service_dispatch.py` prints nothing.
 
 ## Compatibility considerations
 Test-only.
@@ -37,11 +37,11 @@ N/A: test-only edit.
 N/A: revert the commit.
 
 ## Validation plan
-- `uv run pytest tests/mcp_servers/github/test_service_repository.py -v` after rows 18 and 19 landed
-- `uv run ruff format --check tests/mcp_servers/github/test_service_repository.py` and `uv run ruff check tests/mcp_servers/github/test_service_repository.py`; `uv run mypy --no-namespace-packages tests/mcp_servers/github/test_service_repository.py` for a Python file
+- `uv run pytest tests/mcp_servers/github/test_service_dispatch.py -v` after rows 18 and 19 landed
+- `uv run ruff format --check tests/mcp_servers/github/test_service_dispatch.py` and `uv run ruff check tests/mcp_servers/github/test_service_dispatch.py`; `uv run mypy --no-namespace-packages tests/mcp_servers/github/test_service_dispatch.py` for a Python file
 
 ## Completion criteria
-- `tests/mcp_servers/github/test_service_repository.py` has no `audit_log_path` and passes.
+- `tests/mcp_servers/github/test_service_dispatch.py` has no `audit_log_path` and passes.
 
 ## Out of Scope
 Any other change to the tests.
@@ -51,8 +51,8 @@ Any other change to the tests.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the test as described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | phase run after the last GitHub row |
+| 1 | Edit the test as described in Implementation > Procedure/Method/Details | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -72,4 +72,4 @@ Any other change to the tests.
 - **Source plan**: plans/20261209-131458_auditsql006_legacy-audit-removal-sync.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261209-164632
-- **Related target files**: `tests/mcp_servers/github/test_service_repository.py`
+- **Related target files**: `tests/mcp_servers/github/test_service_dispatch.py`

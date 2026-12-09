@@ -378,7 +378,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 1 | Shared removed-key helper | Completed | — | 20261210-001734 | rows 1, 2 |
 | 2 | Shell cutover | Completed | — | 20261210-001734 | rows 3 to 12; revalidate rows 4, 7, 9, 10, 11 against the open Shell Plans (UNK-01) |
 | 3 | Git cutover | Completed | — | 20261210-002322 | rows 13 to 17 |
-| 4 | GitHub cutover and health-check removal | In Progress | — | — | rows 18 to 34; regenerate row 22 |
+| 4 | GitHub cutover and health-check removal | Completed | — | 20261210-003849 | rows 18 to 34; regenerate row 22 |
 | 5 | File servers, MDQ, and Agent test residue | In Progress | — | — | rows 35 to 42 |
 | 6 | Guard tests | In Progress | — | — | rows 43, 44; UNK-03 |
 | 7 | Documentation | In Progress | — | — | rows 45 to 51 |
@@ -407,20 +407,20 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-164632_15_config_git_mcp_server.toml.md | 3 | Procedure | Completed | — | — |
 | implementations/20261209-164632_16_tests_mcp_servers_git_test_git_models.py.md | 3 | Procedure | Completed | — | — |
 | implementations/20261209-164632_17_tests_mcp_servers_git_test_git_health_posture.py.md | 3 | Procedure | Completed | — | — |
-| implementations/20261209-164632_18_scripts_mcp_servers_github_github_models_config.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_19_scripts_mcp_servers_github_github_service_security.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_20_scripts_mcp_servers_github_github_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_21_scripts_shared_security_posture_contract.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_22_registry_manifests_health_contracts.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_23_config_github_mcp_server.toml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_24_tests_mcp_servers_github_test_service_repository.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_26_tests_mcp_servers_github_test_service_dispatch.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_27_tests_mcp_servers_github_test_github_mcp_service.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_28_tests_mcp_servers_github_test_service_pull_requests.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_29_tests_mcp_servers_github_test_service_file.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_30_tests_mcp_servers_github_test_service_security.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_32_tests_mcp_servers_github_test_service_issues.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-164632_33_tests_mcp_servers_github_test_github_write_outcomes.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-164632_18_scripts_mcp_servers_github_github_models_config.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_19_scripts_mcp_servers_github_github_service_security.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_20_scripts_mcp_servers_github_github_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_21_scripts_shared_security_posture_contract.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_22_registry_manifests_health_contracts.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_23_config_github_mcp_server.toml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_24_tests_mcp_servers_github_test_service_repository.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_26_tests_mcp_servers_github_test_service_dispatch.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_27_tests_mcp_servers_github_test_github_mcp_service.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_28_tests_mcp_servers_github_test_service_pull_requests.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_29_tests_mcp_servers_github_test_service_file.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_30_tests_mcp_servers_github_test_service_security.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_32_tests_mcp_servers_github_test_service_issues.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-164632_33_tests_mcp_servers_github_test_github_write_outcomes.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261209-164632_35_scripts_mcp_servers_file_write_server.py.md | 5 | Procedure | Pending | — | — |
 | implementations/20261209-164632_36_scripts_mcp_servers_file_write_service.py.md | 5 | Procedure | Pending | — | — |
 | implementations/20261209-164632_37_scripts_mcp_servers_file_delete_server.py.md | 5 | Procedure | Pending | — | — |

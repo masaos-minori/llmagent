@@ -13,7 +13,6 @@ import dataclasses
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -34,6 +33,7 @@ from mcp_servers.github.github_models import (
 from mcp_servers.github.github_models_config import GitHubAppliedAuditError
 from mcp_servers.github.github_service_dispatch import GitHubService
 from mcp_servers.github.github_service_security import bind_call_identity
+from shared.config_field_types import ConfigFieldTypeError
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 
@@ -204,16 +204,16 @@ class TestAssertMaxFileSize:
 
 
 class TestWriteGithubAuditLog:
-    def test_empty_audit_path_still_records(self, audit: AuditClientFixture) -> None:
-        # There is no second destination, so an empty configured path no longer skips a record.
-        with _patch_cfg({"audit_log_path": ""}) as svc:
+    def test_default_config_still_records(self, audit: AuditClientFixture) -> None:
+        # There is no second destination: every operation writes a record through the client.
+        with _patch_cfg({}) as svc:
             svc._write_github_audit_log("push_files", repo="a/b")
         assert records(audit)
 
     def test_record_carries_the_target_identity_and_detail_keys(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service({"audit_log_path": ""})
+        svc = _make_service({})
         svc._write_github_audit_log(
             "push_files", repo="org/repo", branch="main", commit="abc12345"
         )
@@ -225,7 +225,7 @@ class TestWriteGithubAuditLog:
         assert content["details_json"]["commit"] == "abc12345"
 
     def test_multiple_calls_append_two_records(self, audit: AuditClientFixture) -> None:
-        svc = _make_service({"audit_log_path": ""})
+        svc = _make_service({})
         svc._write_github_audit_log("create_branch", repo="a/b")
         svc._write_github_audit_log("merge_pull_request", repo="a/b")
         lines = records(audit)
@@ -236,7 +236,7 @@ class TestWriteGithubAuditLog:
     def test_refused_append_raises_audit_error(self, audit: AuditClientFixture) -> None:
         # A refused append is the typed client failure state, carried as GitHubAuditError.
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
-        with _patch_cfg({"audit_log_path": ""}) as svc:
+        with _patch_cfg({}) as svc:
             with pytest.raises(GitHubAuditError, match="Audit append failed"):
                 svc._write_github_audit_log("push_files", repo="x/y")
         assert not records(audit)
@@ -251,7 +251,7 @@ class TestWriteGithubAuditLog:
     def test_intent_and_completion_records_carry_phase_and_identifiers(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service({"audit_log_path": ""})
+        svc = _make_service({})
         with bind_call_identity("s1", "r1", "c1"):
             svc._write_intent_audit("push_files", repo="a/b")
             svc._complete_write_audit("push_files", repo="a/b")
@@ -270,7 +270,7 @@ class TestWriteGithubAuditLog:
     ) -> None:
         """A post-call refusal names applied_audit_failed and increments the shared counter."""
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
-        svc = _make_service({"audit_log_path": ""})
+        svc = _make_service({})
         before = audit_module.audit_failure_count()
         with pytest.raises(GitHubAppliedAuditError, match="applied_audit_failed"):
             svc._complete_write_audit("push_files", repo="x/y")
@@ -488,15 +488,13 @@ async def test_delete_repo_file_empty_branch_protected_raises(
 
 @pytest.mark.asyncio
 async def test_push_files_writes_audit_log_on_success(
-    tmp_path: Path, audit: AuditClientFixture
+    audit: AuditClientFixture,
 ) -> None:
-    log_file = tmp_path / "audit.log"
     cfg = {
         "allowed_repos": ["a/b"],
         "protected_branches": [],
         "path_denylist": [],
         "max_file_size_kb": 0,
-        "audit_log_path": str(log_file),
     }
     mock_result = MagicMock()
     mock_result.branch = "main"
@@ -939,7 +937,7 @@ class TestGitHubDomainExceptions:
 
     def test_audit_failure_raises_audit_error(self, audit: AuditClientFixture) -> None:
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
-        svc = _make_service({"audit_log_path": ""})
+        svc = _make_service({})
         with pytest.raises(GitHubAuditError, match="Audit append failed"):
             svc._write_github_audit_log("test_op", key="value")
         assert not records(audit)
@@ -949,7 +947,7 @@ class TestGitHubDomainExceptions:
         self, audit: AuditClientFixture
     ) -> None:
         """The intent append is refused before the API call: the API stub is never touched."""
-        svc = _make_service({"allowed_repos": ["org/repo"], "audit_log_path": ""})
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         audit.writer.set_append_error(
             AuditUnavailableError("caller identity not allow-listed")
         )
@@ -979,4 +977,17 @@ class TestGitHubDomainExceptions:
         cfg = GitHubConfig.from_dict({})
         assert cfg.allowed_repos == []
         assert cfg.max_per_page == 100
-        assert cfg.audit_log_path == ""
+
+    def test_removed_audit_log_path_is_rejected_by_name(self) -> None:
+        """The removed key is rejected by name; the message never carries its value."""
+        from mcp_servers.github.github_models import GitHubConfig
+
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitHubConfig.from_dict(
+                {"audit_log_path": "/should/not/appear/in/the/message"}
+            )
+        message = str(excinfo.value)
+        assert "audit_log_path" in message
+        assert "was removed" in message
+        assert excinfo.value.rule == "unknown_key"
+        assert "/should/not/appear" not in message

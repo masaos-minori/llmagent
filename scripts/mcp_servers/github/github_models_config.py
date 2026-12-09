@@ -13,6 +13,7 @@ import logging
 import math
 from typing import Any
 
+from shared.config_field_types import reject_removed_keys
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_non_negative_number, get_str, get_typed
 from shared.repo_identity import is_canonical_repo_key, normalize_repo_key
@@ -83,7 +84,6 @@ class GitHubConfig:
     protected_branches: list[str] = dataclasses.field(default_factory=list)
     max_file_size_kb: int = 0
     max_file_read_size_kb: int = 0
-    audit_log_path: str = ""
     allow_force_push: bool = False
     require_pr_review: bool = True
     allow_global_search: bool = False
@@ -98,6 +98,7 @@ class GitHubConfig:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> GitHubConfig:
         """Construct from a raw config dict (e.g. loaded from TOML)."""
+        reject_removed_keys(d, ("audit_log_path",), section="github_mcp_server.toml")
         return cls(
             allowed_repos=_normalize_allowed_repos(
                 list(get_typed(d, "allowed_repos", list, "a list", default=[]))
@@ -114,7 +115,6 @@ class GitHubConfig:
             max_file_read_size_kb=get_non_negative_number(
                 d, "max_file_read_size_kb", int, "an integer", default=0
             ),
-            audit_log_path=get_str(d, "audit_log_path"),
             allow_force_push=get_typed(
                 d, "allow_force_push", bool, "a boolean", default=False
             ),
@@ -206,7 +206,7 @@ class GitHubUpstreamError(RuntimeError):
 
 
 class GitHubAuditError(RuntimeError):
-    """Raised when audit log writing fails and audit_log_path is configured."""
+    """Raised when an audit append is refused by the audit client."""
 
 
 class GitHubOutcomeUnknownError(RuntimeError):

@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Iterator
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -295,12 +294,9 @@ class TestCreateOrUpdateFile:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_truncated_commit_sha(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_commit = MagicMock()
         mock_commit.sha = "0123456789abcdef"
@@ -386,12 +382,9 @@ class TestPushFiles:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_all_pushed_paths(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.get_git_ref.return_value.object.sha = "sha"
         mock_repo.create_git_blob.return_value = MagicMock(sha="blobsha")
@@ -462,12 +455,9 @@ class TestDeleteRepoFile:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_default_branch_label(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_commit = MagicMock()
         mock_commit.sha = "0011223344556677"

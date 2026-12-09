@@ -20,7 +20,6 @@ from __future__ import annotations
 import asyncio
 import fnmatch
 import logging
-import os
 import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -36,7 +35,6 @@ from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_ALLOWLIST_INVALID,
     REASON_CONFIG_INVALID,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_DESTRUCTIVE_GUARD_MISSING,
     REASON_FORCE_PUSH_ENABLED,
     REASON_NOT_APPLICABLE,
@@ -183,7 +181,7 @@ class GitHubSecurityGuards:
         `operation_id` so the intent and completion records of one operation group under the same
         operation, and the before/after target identity enters as the condition fields. `phase`
         and the approval-correlation flag stay `details_json` keys. Every operation writes a
-        record, so an empty `audit_log_path` no longer skips one: there is no second destination
+        record: there is no second destination
         (ADR-018 INV-06, Fallback Policy) and this writer chooses no failure policy of its own.
 
         A refused append is the typed client failure state, re-raised as `GitHubAuditError`, the
@@ -423,24 +421,6 @@ def _check(
     )
 
 
-def _audit_log_reason(cfg: GitHubConfig) -> str:
-    """Return the reason code for the configured audit log path without writing to it.
-
-    An empty path means auditing is disabled, which is the skip _write_github_audit_log()
-    already performs; the posture makes that skip visible instead of changing it. A configured
-    path is checked by its parent directory so validation stays side-effect free.
-    """
-    path = cfg.audit_log_path
-    if not path:
-        return REASON_NOT_APPLICABLE
-    parent = os.path.dirname(path) or "."
-    if not os.path.isdir(parent) or not os.access(parent, os.W_OK):
-        return REASON_DEPENDENCY_UNREACHABLE
-    if os.path.isdir(path):
-        return REASON_DEPENDENCY_UNREACHABLE
-    return REASON_OK
-
-
 def _global_search_check(cfg: GitHubConfig) -> SecurityCheckResult:
     """Report whether search queries are scoped to the repository allowlist.
 
@@ -580,27 +560,6 @@ def validate_github_security(cfg: GitHubConfig) -> list[SecurityCheckResult]:
             "max_file_size_kb is zero or negative so the size limit is disabled",
         )
 
-    audit_reason = _audit_log_reason(cfg)
-    audit_status = (
-        SecurityCheckStatus.FAILED
-        if audit_reason == REASON_DEPENDENCY_UNREACHABLE
-        else SecurityCheckStatus.OK
-        if audit_reason == REASON_OK
-        else SecurityCheckStatus.NOT_APPLICABLE
-    )
-    audit_check = _check(
-        "server.audit_log_writable",
-        audit_status,
-        audit_reason,
-        {
-            REASON_OK: "configured audit log path has a writable parent directory",
-            REASON_DEPENDENCY_UNREACHABLE: (
-                "the audit log path parent directory is missing or not writable"
-            ),
-            REASON_NOT_APPLICABLE: "audit_log_path is empty so audit records are not written",
-        }[audit_reason],
-    )
-
     if cfg.max_per_page <= 0 or cfg.default_per_page > cfg.max_per_page:
         per_page_check = _check(
             "server.per_page_bounds",
@@ -623,7 +582,6 @@ def validate_github_security(cfg: GitHubConfig) -> list[SecurityCheckResult]:
         branch_check,
         path_check,
         size_check,
-        audit_check,
         per_page_check,
         _global_search_check(cfg),
         _max_file_read_size_check(cfg),

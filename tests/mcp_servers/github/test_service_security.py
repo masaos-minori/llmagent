@@ -192,9 +192,8 @@ class TestGithubAuditLog:
 
     @pytest.mark.asyncio
     async def test_create_or_update_file_emits_audit_with_before_after_and_approved(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
         gh = MagicMock()
         repo_mock = MagicMock()
         repo_mock.create_file.return_value = {
@@ -206,7 +205,6 @@ class TestGithubAuditLog:
             cfg=GitHubConfig.from_dict(
                 {
                     "allowed_repos": ["org/repo"],
-                    "audit_log_path": str(audit_path),
                     "protected_branches": ["release/*"],
                 }
             ),
@@ -298,9 +296,8 @@ class TestGuardSufficiency:
 class TestLegitimateCallRegression:
     @pytest.mark.asyncio
     async def test_create_or_update_file_succeeds_and_returns_response(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
         gh = MagicMock()
         repo_mock = MagicMock()
         repo_mock.create_file.return_value = {
@@ -312,7 +309,6 @@ class TestLegitimateCallRegression:
             cfg=GitHubConfig.from_dict(
                 {
                     "allowed_repos": ["org/repo"],
-                    "audit_log_path": str(audit_path),
                     "protected_branches": ["release/*"],
                 }
             ),

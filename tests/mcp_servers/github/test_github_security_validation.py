@@ -7,8 +7,6 @@ non-fatal, and never names a repository identifier or a denylist pattern.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from mcp_servers.github.github_models_config import GitHubConfig
 from mcp_servers.github.github_service_security import validate_github_security
 from shared.security.posture_contract import COMMON_CHECK_IDS, REQUIRED_CHECK_IDS
@@ -16,7 +14,6 @@ from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_ALLOWLIST_INVALID,
     REASON_CONFIG_INVALID,
-    REASON_DEPENDENCY_UNREACHABLE,
     REASON_DESTRUCTIVE_GUARD_MISSING,
     REASON_FORCE_PUSH_ENABLED,
     REASON_NOT_APPLICABLE,
@@ -32,7 +29,6 @@ GITHUB_SERVER_CHECK_IDS = (
     "server.protected_branches",
     "server.path_denylist",
     "server.max_file_size",
-    "server.audit_log_writable",
     "server.per_page_bounds",
     "server.global_search",
     "server.max_file_read_size",
@@ -97,9 +93,7 @@ class TestWarningPolicySettings:
         assert result.reason_code == REASON_ALLOWLIST_INVALID
 
     def test_warnings_alone_leave_no_failed_check(self) -> None:
-        cfg = _safe_cfg(
-            allow_force_push=True, require_pr_review=False, audit_log_path=""
-        )
+        cfg = _safe_cfg(allow_force_push=True, require_pr_review=False)
         produced = validate_github_security(cfg)
         assert all(
             result.status is not SecurityCheckStatus.FAILED for result in produced
@@ -110,7 +104,7 @@ class TestWarningPolicySettings:
 class TestInapplicableChecks:
     """A rule that is switched off is reported not_applicable instead of omitted.
 
-    Covers `path_denylist`, `max_file_size_kb` and `audit_log_path`; an empty
+    Covers `path_denylist` and `max_file_size_kb`; an empty
     `protected_branches` is no longer such a rule (ADR-004, REQ-004): it is a
     config-invalid failure.
     """
@@ -138,11 +132,6 @@ class TestInapplicableChecks:
         assert result.status is SecurityCheckStatus.NOT_APPLICABLE
         assert result.reason_code == REASON_NOT_APPLICABLE
 
-    def test_empty_audit_log_path(self) -> None:
-        result = _results(_safe_cfg(audit_log_path=""))["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.NOT_APPLICABLE
-        assert result.reason_code == REASON_NOT_APPLICABLE
-
     def test_configured_rules_are_ok(self) -> None:
         results = _results(_safe_cfg())
         for check_id in (
@@ -151,41 +140,6 @@ class TestInapplicableChecks:
             "server.max_file_size",
         ):
             assert results[check_id].status is SecurityCheckStatus.OK
-
-
-class TestAuditLogWritable:
-    """A configured audit path that cannot be written fails before the first guarded call."""
-
-    def test_writable_path_is_ok(self, tmp_path: Path) -> None:
-        cfg = _safe_cfg(audit_log_path=str(tmp_path / "audit.log"))
-        result = _results(cfg)["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.OK
-        assert result.reason_code == REASON_OK
-
-    def test_missing_parent_directory_fails(self, tmp_path: Path) -> None:
-        cfg = _safe_cfg(audit_log_path=str(tmp_path / "absent" / "audit.log"))
-        result = _results(cfg)["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_parent_that_is_a_file_fails(self, tmp_path: Path) -> None:
-        blocker = tmp_path / "not-a-directory"
-        blocker.write_text("blocker", encoding="utf-8")
-        cfg = _safe_cfg(audit_log_path=str(blocker / "audit.log"))
-        result = _results(cfg)["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_audit_path_that_is_a_directory_fails(self, tmp_path: Path) -> None:
-        cfg = _safe_cfg(audit_log_path=str(tmp_path))
-        result = _results(cfg)["server.audit_log_writable"]
-        assert result.status is SecurityCheckStatus.FAILED
-        assert result.reason_code == REASON_DEPENDENCY_UNREACHABLE
-
-    def test_failure_message_does_not_name_the_path(self, tmp_path: Path) -> None:
-        cfg = _safe_cfg(audit_log_path=str(tmp_path / "absent" / "audit.log"))
-        result = _results(cfg)["server.audit_log_writable"]
-        assert str(tmp_path) not in result.message
 
 
 class TestPerPageBounds:
@@ -240,14 +194,12 @@ class TestCheckSet:
         produced = validate_github_security(GitHubConfig())
         assert [result.check_id for result in produced] == list(GITHUB_SERVER_CHECK_IDS)
 
-    def test_check_set_is_identical_across_configurations(self, tmp_path: Path) -> None:
+    def test_check_set_is_identical_across_configurations(self) -> None:
         configurations = (
             GitHubConfig(),
             _safe_cfg(),
             _safe_cfg(allow_force_push=True, require_pr_review=False),
-            _safe_cfg(
-                audit_log_path=str(tmp_path / "absent" / "audit.log"), max_per_page=0
-            ),
+            _safe_cfg(max_per_page=0),
         )
         for cfg in configurations:
             produced = validate_github_security(cfg)

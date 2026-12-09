@@ -1003,14 +1003,11 @@ class TestIntentAuditInFunnel:
     and an intent failure prevents the callback."""
 
     async def test_intent_audit_runs_before_the_callback_for_a_real_call(
-        self, tmp_path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
         svc = GitHubService(
             gh=MagicMock(),
-            cfg=GitHubConfig.from_dict(
-                {"allowed_repos": ["org/repo"], "audit_log_path": str(audit_path)}
-            ),
+            cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
         )
         order: list[str] = []
         real_write = svc._write_github_audit_log
@@ -1040,14 +1037,11 @@ class TestIntentAuditInFunnel:
         assert record["target_id"] == "org/repo"
 
     async def test_dry_run_writes_no_intent_audit(
-        self, tmp_path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        audit_path = tmp_path / "audit.log"
         svc = GitHubService(
             gh=MagicMock(),
-            cfg=GitHubConfig.from_dict(
-                {"allowed_repos": ["org/repo"], "audit_log_path": str(audit_path)}
-            ),
+            cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
         )
         await svc.fmt_create_issue(
             {"owner": "org", "repo": "repo", "title": "t", "dry_run": True}
@@ -1055,16 +1049,13 @@ class TestIntentAuditInFunnel:
         assert not records(audit)
 
     async def test_denied_repository_writes_no_intent_audit(
-        self, tmp_path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
         from mcp_servers.github.github_models_config import GitHubAuthorizationError
 
-        audit_path = tmp_path / "audit.log"
         svc = GitHubService(
             gh=MagicMock(),
-            cfg=GitHubConfig.from_dict(
-                {"allowed_repos": ["org/repo"], "audit_log_path": str(audit_path)}
-            ),
+            cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
         )
         with pytest.raises(GitHubAuthorizationError):
             await svc.fmt_create_issue(
@@ -1079,9 +1070,7 @@ class TestIntentAuditInFunnel:
 
         svc = GitHubService(
             gh=MagicMock(),
-            cfg=GitHubConfig.from_dict(
-                {"allowed_repos": ["org/repo"], "audit_log_path": ""}
-            ),
+            cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
         )
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
         svc.create_issue = AsyncMock()  # type: ignore[method-assign]  — instance-level stub replaces the business-layer call; only the intent audit is under test here

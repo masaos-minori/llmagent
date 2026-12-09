@@ -47,7 +47,6 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from datetime import datetime
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -276,12 +275,9 @@ class TestCreateBranch:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_truncated_sha_and_default_label(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_repo.default_branch = "main"
         mock_source = MagicMock()
@@ -297,12 +293,9 @@ class TestCreateBranch:
 
     @pytest.mark.asyncio
     async def test_writes_audit_log_with_explicit_from_branch(
-        self, tmp_path: Path, audit: AuditClientFixture
+        self, audit: AuditClientFixture
     ) -> None:
-        log_file = tmp_path / "audit.log"
-        svc = _make_service(
-            {"allowed_repos": ["org/repo"], "audit_log_path": str(log_file)}
-        )
+        svc = _make_service({"allowed_repos": ["org/repo"]})
         mock_repo = svc._gh.get_repo.return_value
         mock_source = MagicMock()
         mock_source.commit.sha = "0123456789abcdef"

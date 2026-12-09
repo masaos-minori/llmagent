@@ -54,7 +54,6 @@ SERVER_CHECK_IDS: dict[str, tuple[str, ...]] = {
         "server.protected_branches",
         "server.path_denylist",
         "server.max_file_size",
-        "server.audit_log_writable",
         "server.per_page_bounds",
         "server.global_search",
         "server.max_file_read_size",

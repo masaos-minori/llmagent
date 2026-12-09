@@ -5,7 +5,7 @@ Remove `server.audit_log_writable` from the GitHub posture-contract tuple (`REQ-
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- This file is also a target of the open Shell procedure batches (shellmcp004, shellmcp005, shellmcp006; UNK-01 of the Plan). Execute this procedure after those batches, re-read the file first, and locate each edit by symbol or text, not by the line numbers cited here.
+- This file is also a target of the open Shell procedure batches (shellmcp005, shellmcp006; UNK-01 of the Plan). Order update (2026-12-10, owner instruction `memo3.md`): this Plan runs before those batches. Re-read the file first and locate each edit by symbol or text, not by the line numbers cited here. The shared rows of shellmcp005/006 must be revalidated against this file when those batches run.
 - Phase 4. The contract feeds the generated manifest (row 22) and the posture tests; the tuple, the manifest, and the tests must lose the id in the same phase. `posture_contract.py` had 5 commits in 30 days: re-read before editing.
 
 ## Design decisions
@@ -57,8 +57,8 @@ The generated manifest (row 22, never hand-edited).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the tuple entry and update the companion test | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — |  |
+| 1 | Remove the tuple entry and update the companion test | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-003849 | 20261210-003849 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; 749 pytest passed (github/posture/manifest); ruff/mypy/module-size/lint-imports/config-comment clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

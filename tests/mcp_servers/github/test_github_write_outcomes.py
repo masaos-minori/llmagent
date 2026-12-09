@@ -66,13 +66,11 @@ def records(fixture: AuditClientFixture) -> list[dict[str, str]]:
     return [dataclasses.asdict(event) for event in fixture.events]
 
 
-def _make_service(audit_log_path: str = "") -> GitHubService:
+def _make_service() -> GitHubService:
     """Minimal GitHubService instance; the GitHub API is never called."""
     return GitHubService(
         gh=MagicMock(),
-        cfg=GitHubConfig.from_dict(
-            {"allowed_repos": ["org/repo"], "audit_log_path": audit_log_path}
-        ),
+        cfg=GitHubConfig.from_dict({"allowed_repos": ["org/repo"]}),
     )
 
 
@@ -150,7 +148,7 @@ class TestIntentAudit:
     def test_intent_record_carries_phase_and_identifiers(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         with bind_call_identity("s1", "r1", "c1"):
             svc._write_intent_audit("create_issue", repo="org/repo")
         record = records(audit)[0]
@@ -166,7 +164,7 @@ class TestIntentAudit:
     def test_failure_propagates_before_anything_is_applied(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
         before = audit_module.audit_failure_count()
         with pytest.raises(GitHubAuditError):
@@ -180,7 +178,7 @@ class TestIntentAudit:
         self, audit: AuditClientFixture
     ) -> None:
         """There is no second destination, so an empty configured path no longer skips a record."""
-        svc = _make_service("")
+        svc = _make_service()
         before = audit_module.audit_failure_count()
         svc._write_intent_audit("create_issue", repo="org/repo")
         svc._complete_write_audit("create_issue", repo="org/repo")
@@ -195,7 +193,7 @@ class TestIntentAudit:
         self, audit: AuditClientFixture
     ) -> None:
         """A refused intent append fails closed before the API call."""
-        svc = _make_service("")
+        svc = _make_service()
         audit.writer.set_append_error(
             AuditUnavailableError("caller identity not allow-listed")
         )
@@ -211,7 +209,7 @@ class TestCompletionAudit:
     def test_completion_record_carries_phase_and_identifiers(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         with bind_call_identity("s2", "r2", "c2"):
             svc._complete_write_audit("merge_pull_request", repo="org/repo")
         record = records(audit)[0]
@@ -224,7 +222,7 @@ class TestCompletionAudit:
     def test_failure_reports_applied_audit_failed_and_counts(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
         before = audit_module.audit_failure_count()
         with pytest.raises(
@@ -377,7 +375,7 @@ class TestAppliedAuditFailureViaApi:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> GitHubService:
         """Intent audit succeeds; the completion audit raises."""
-        svc = _make_service("")
+        svc = _make_service()
 
         def _audit(op: str, **kwargs: Any) -> None:
             if kwargs.get("phase") == "completion":
@@ -480,7 +478,7 @@ class TestAuditIdentifiersNoPayload:
     async def test_records_carry_the_ids_and_no_payload_text(
         self, audit: AuditClientFixture
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         repo = svc._gh.get_repo.return_value
         repo.create_issue.return_value = _fake_issue()
         repo.get_issue.return_value.create_comment.return_value = SimpleNamespace(
@@ -528,7 +526,7 @@ class TestClientConstructionAndHealthCounter:
     def test_health_reports_the_audit_failure_count(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        svc = _make_service("")
+        svc = _make_service()
         monkeypatch.setattr(audit_module, "_audit_failure_count", 2)
         monkeypatch.setattr(github_server, "_service", svc)
         monkeypatch.setattr(github_server, "_GITHUB_TOKEN", "fake-token")

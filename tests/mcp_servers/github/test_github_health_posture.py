@@ -35,7 +35,6 @@ _GITHUB_CHECK_IDS = {
     "server.protected_branches",
     "server.path_denylist",
     "server.max_file_size",
-    "server.audit_log_writable",
     "server.per_page_bounds",
 }
 _FINGERPRINT_RE = re.compile(r"\A[0-9a-f]{64}\Z")
@@ -108,7 +107,6 @@ class TestPosturePublication:
         cfg = github_server._cfg
         forbidden = [
             cfg.auth_token,
-            cfg.audit_log_path,
             cfg.llm_url,
             *cfg.allowed_repos,
             *cfg.path_denylist,

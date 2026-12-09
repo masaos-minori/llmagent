@@ -101,7 +101,7 @@ GITHUB_OWN_CONFIG_FILE = "github_mcp_server.toml"
 def _github_security_view(cfg: GitHubConfig) -> dict[str, object]:
     """Build the non-secret view the posture fingerprint is computed from.
 
-    Only scalars and counts are carried: `auth_token`, `audit_log_path`, `llm_url`, and
+    Only scalars and counts are carried: `auth_token`, `llm_url`, and
     every `allowed_repos` / `path_denylist` / `protected_branches` value are never hashed
     by value.
     """
