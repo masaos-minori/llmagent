@@ -258,11 +258,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Structure checker | Pending | — | — | rows 1, 2 |
-| 2 | Preservation checker | Pending | — | — | rows 3, 4; UNK-01 |
-| 3 | Generator | Pending | — | — | rows 5, 6 |
-| 4 | Policy documents | Pending | — | — | rows 7 to 9; row 7 regenerates the mirror |
-| 5 | Dependent statements | Pending | — | — | rows 10 to 12; row 10 must not grow |
+| 1 | Structure checker | In Progress | — | — | rows 1, 2 |
+| 2 | Preservation checker | In Progress | — | — | rows 3, 4; UNK-01 |
+| 3 | Generator | In Progress | — | — | rows 5, 6 |
+| 4 | Policy documents | In Progress | — | — | rows 7 to 9; row 7 regenerates the mirror |
+| 5 | Dependent statements | In Progress | — | — | rows 10 to 12; row 10 must not grow ; adr-template.md is mapped by hand (UNK-04) |
 | 6 | Final validation | Pending | — | — | no file row |
 
 ### Blocker Log
@@ -273,7 +273,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261209-172818_01_tools_check_adr_structure.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261209-172818_03_tools_check_adr_preservation.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-172818_05_tools_generate_adr_authority.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-172818_07_docs_00_governance_governance_01_documentation-policy.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-172818_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-172818_09_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-172818_10_rules_tool-gates.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-172818_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-172818_12_adr-template.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -313,3 +321,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-008 | Required Changes (synchronize dependent documents and tool-gates rows); Step 3 fallout check | `tools/TOOL_DESCRIPTIONS.md` | 5 | AC-7 | `uv run python tools/check_tool_descriptions_sync.py` | Explicit in issue |
 | REQ-008 | Required Changes (synchronize dependent documents and tool-gates rows); Step 3 fallout check | `adr-template.md` | 5 | AC-7 | `uv run python tools/check_skills_references.py` | Explicit in issue |
 | REQ-002 | Required Changes (Acceptance Evidence Standard); D1, D2 | `adr-template.md` | 5 | AC-7 | `uv run python tools/check_skills_references.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-172818 -->
