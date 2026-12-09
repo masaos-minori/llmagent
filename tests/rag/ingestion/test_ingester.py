@@ -167,6 +167,10 @@ class _ChunkSpec:
     chunk_type: str = "text"
     chunking_strategy: str = "text"
     fetched_at: str = "2024-01-01T00:00:00Z"
+    schema_version: str = "1"
+    artifact_type: str = "chunk"
+    created_by: str = "chunk_splitter"
+    generation_id: str = "0123456789abcdef"
 
 
 _DEFAULT_CHUNK = _ChunkSpec()
@@ -1041,7 +1045,7 @@ class TestGroupValidation:
             ("last_modified", "2025-01-01T00:00:00Z"),
             ("source_file", "other.json"),
             ("chunking_strategy", "semantic"),
-            ("chunk_type", "code"),
+            ("generation_id", "fedcba9876543210"),
         ],
     )
     def test_mismatched_field_rejects_group(
@@ -1494,3 +1498,87 @@ class TestEmptyNormalizedContent:
         ).fetchall()
         assert len(fts_rows) == 1
         assert fts_rows[0][0] == chunk_id
+
+
+class TestActiveGenerationResolution:
+    """Only the active generation of each stem is ingested; sidecars carry integers."""
+
+    _OLD = "aaaaaaaaaaaaaaaa"
+    _NEW = "bbbbbbbbbbbbbbbb"
+
+    def _write_generations(self, chunk_dir: Path) -> tuple[Path, Path]:
+        old = _write_chunk(
+            chunk_dir,
+            f"doc-{self._OLD}-0000.json",
+            dataclasses.replace(_DEFAULT_CHUNK, generation_id=self._OLD),
+        )
+        new = _write_chunk(
+            chunk_dir,
+            f"doc-{self._NEW}-0000.json",
+            dataclasses.replace(_DEFAULT_CHUNK, generation_id=self._NEW),
+        )
+        return old, new
+
+    def test_ingest_all_ingests_only_the_active_generation(
+        self, tmp_path: Path
+    ) -> None:
+        from rag.ingestion.pipeline_utils import write_pointer
+
+        _, fake_db = _make_db()
+        chunk_dir = tmp_path / "chunk"
+        old, new = self._write_generations(chunk_dir)
+        write_pointer(chunk_dir, "doc", self._NEW)
+        ingester = _make_ingester(tmp_path)
+        captured: dict[str, object] = {}
+
+        def _capture(doc_manager, db, doc_store, url_groups, force):
+            captured["groups"] = url_groups
+            return []
+
+        with (
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            patch.object(ingester, "_process_url_groups", side_effect=_capture),
+        ):
+            ingester.ingest_all(force=False)
+
+        groups = captured["groups"]
+        assert isinstance(groups, dict)
+        assert [p for paths in groups.values() for p in paths] == [new]
+        assert old.exists()  # a stale generation is left in place, never ingested
+
+    def test_ingest_all_ignores_a_stem_without_a_pointer(self, tmp_path: Path) -> None:
+        _, fake_db = _make_db()
+        chunk_dir = tmp_path / "chunk"
+        self._write_generations(chunk_dir)
+        ingester = _make_ingester(tmp_path)
+        with (
+            patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            patch.object(ingester, "_process_url_groups") as process,
+        ):
+            ingester.ingest_all(force=False)
+        process.assert_not_called()
+
+    def test_error_sidecar_keeps_chunk_index_an_integer(self, tmp_path: Path) -> None:
+        path = _write_chunk(
+            tmp_path / "chunk",
+            f"doc-{self._NEW}-0003.json",
+            dataclasses.replace(_DEFAULT_CHUNK, chunk_index=3, generation_id=self._NEW),
+        )
+        ingester = _make_ingester(tmp_path)
+
+        metadata = ingester._file_router.write_error_metadata(path, "parse_failed")
+
+        assert metadata["chunk_index"] == 3
+        assert isinstance(metadata["chunk_index"], int)
+
+    def test_failed_file_keeps_its_generation_scoped_name(self, tmp_path: Path) -> None:
+        chunk_dir = tmp_path / "chunk"
+        _, new = self._write_generations(chunk_dir)
+        ingester = _make_ingester(tmp_path)
+
+        ingester._file_router.route([], [(new, "validation_failed")])
+
+        failed_dir = tmp_path / "failed"
+        assert (failed_dir / new.name).exists()
+        sidecar = orjson.loads((failed_dir / f"{new.stem}.error.json").read_bytes())
+        assert sidecar["chunk_index"] == 0

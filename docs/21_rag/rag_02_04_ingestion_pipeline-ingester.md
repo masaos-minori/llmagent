@@ -38,7 +38,12 @@ related:
 
 
 `read_chunk_json()` (`scripts/rag/ingestion/pipeline_utils.py`) is the canonical
-reader for chunk-stage JSON artifacts; `RagIngester._read_chunk_json()`
+reader for chunk-stage JSON artifacts. It validates the envelope and rejects a crawl artifact or
+an unsupported `schema_version`. `ingest_all` resolves the chunk files through
+`select_active_chunk_files()`: only the active generation of each source document (named by its
+`{stem}.active` pointer) is ingested, and a stale generation is left in place. The grouping key
+(`ChunkGeneration`) has no `chunk_type` and carries `generation_id`, so the text and code chunks
+of one generation form one group; `RagIngester._read_chunk_json()`
 (`scripts/rag/ingestion/ingester.py`, calling `read_chunk_json()`) is
 its wrapper, used within `ingester.py`. A missing required key or invalid field
 type raises `ChunkFormatError` — see [rag_05_04-error-handling-reference.md](rag_05_04-error-handling-reference.md)

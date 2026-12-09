@@ -596,6 +596,10 @@ class TestJapaneseMergeOversized:
 _FAKE_EMBEDDING = [0.1] * 384
 
 _CRAWL_PAYLOAD_BASE = {
+    "schema_version": "1",
+    "artifact_type": "crawl",
+    "created_by": "crawler",
+    "generation_id": "0123456789abcdef",
     "url": "http://example.com/page",
     "title": "Test Page",
     "lang": "en",
@@ -608,6 +612,7 @@ _CHUNK_JSON_TEMPLATE = {
     "schema_version": "1",
     "artifact_type": "chunk",
     "created_by": "chunk_splitter",
+    "generation_id": "0123456789abcdef",
     "url": "http://example.com/page",
     "title": "Test Page",
     "lang": "en",
@@ -970,6 +975,7 @@ class TestChunkPayloadKeyContract:
         "schema_version",
         "artifact_type",
         "created_by",
+        "generation_id",
         "url",
         "content",
         "title",
@@ -1020,8 +1026,9 @@ def _make_crawl_json(
         "content": content,
         "code_blocks": [],
         "schema_version": "1",
-        "artifact_type": "chunk",
-        "created_by": "chunk_splitter",
+        "artifact_type": "crawl",
+        "created_by": "crawler",
+        "generation_id": "0123456789abcdef",
         "etag": "etag-test",
         "last_modified": "2024-01-01T00:00:00",
     }
@@ -1186,8 +1193,8 @@ class TestProcessFileEndToEnd:
             assert payload.chunk_index == i
             assert payload.lang == "ja"
             assert payload.content  # index 0 and every index carries real content
-        # The completeness sentinel is the index-0 file and must be consumable.
-        assert read_chunk_json(chunk_dir / f"{src.stem}-0000.json").content
+        # The index-0 file of the active generation must be consumable.
+        assert read_chunk_json(outputs[0]).content
         # The loop symptom is gone: a rerun is skipped, not re-chunked.
         assert chunker.process_file(src, force=False) == 0
 
@@ -1285,7 +1292,7 @@ def _chunk_series(chunk_dir: Path, stem: str) -> list[Path]:
     """Files of chunk_dir whose full name belongs to the stem's chunk series."""
     if not chunk_dir.exists():
         return []
-    pattern = re.compile(rf"^{re.escape(stem)}-\d{{4,}}\.json$")
+    pattern = re.compile(rf"^{re.escape(stem)}-[0-9a-f]{{16}}-\d{{4,}}\.json$")
     return sorted(p for p in chunk_dir.glob("*.json") if pattern.fullmatch(p.name))
 
 
@@ -1659,8 +1666,11 @@ class TestAtomicChunkWrite:
         ):
             with _patch_os_replace(order):
                 splitter.process_file(src, force=False)
-        assert order[-1].endswith("-0000.json")
-        assert order[0].endswith("-0004.json")
+        chunk_order = [name for name in order if name.endswith(".json")]
+        assert chunk_order[-1].endswith("-0000.json")
+        assert chunk_order[0].endswith("-0004.json")
+        # The pointer rename is the activation step and comes last.
+        assert order[-1].endswith("order.active")
 
         # publish-step OSError variant: cleanup removes published finals + remaining temps
         chunk_dir = tmp_path / "chunk"
@@ -1883,12 +1893,11 @@ class TestRunAllAndMainExitStatus:
     def test_run_all_classifies_already_chunked_as_skipped(
         self, tmp_path: Path
     ) -> None:
-        # A file whose sentinel already exists is skipped under force=False.
+        # A file whose generation is active and valid is skipped under force=False.
         _write_prune_src(tmp_path, "skipme", _LONG_SINGLE)
-        (tmp_path / "chunk").mkdir(exist_ok=True)
-        (tmp_path / "chunk" / "skipme-0000.json").write_bytes(orjson.dumps({}))
         splitter = _make_prune_splitter(tmp_path)
-        result = splitter.run_all()
+        assert splitter.run_all().processed == 1
+        result = _make_prune_splitter(tmp_path).run_all()
         assert result.skipped == 1
         assert result.processed == 0
         assert result.failed == 0
@@ -2019,10 +2028,11 @@ class TestNormalizationFailureIngest:
         assert after == before
         assert {p.name: p.read_bytes() for p in after} == before_bytes
         assert list((tmp_path / "chunk").glob("*.json.tmp")) == []
-        assert {
-            p.name: read_chunk_json(p).content
+        # The other source rebuilt successfully: same content, possibly a new generation.
+        assert sorted(
+            read_chunk_json(p).content
             for p in _chunk_series(tmp_path / "chunk", "other")
-        } == control_other_content
+        ) == sorted(control_other_content.values())
 
 
 # ── TestTokenizerIndependence (adrr008 REQ-002) ────────────────────────────────
@@ -2062,3 +2072,73 @@ class TestTokenizerIndependence:
         norm_default = [norm for _, norm in pairs_default]
         norm_filtered = [norm for _, norm in pairs_filtered]
         assert norm_default != norm_filtered
+
+
+# ── Generation-scoped layout: names, manifest, pointer (ragrem006) ─────────────
+
+
+class TestGenerationScopedLayout:
+    """The writer publishes {stem}-{gen}-{idx}.json, a manifest, and an active pointer."""
+
+    def _build(self, tmp_path: Path) -> tuple[ChunkSplitter, Path, int]:
+        src = _write_prune_src(tmp_path, "page", _LONG_SINGLE)
+        splitter = _make_prune_splitter(tmp_path, max_chunk=200)
+        return splitter, src, splitter.process_file(src, force=True)
+
+    def test_names_manifest_and_pointer(self, tmp_path: Path) -> None:
+        _, _, count = self._build(tmp_path)
+        chunk_dir = tmp_path / "chunk"
+        generation_id = (chunk_dir / "page.active").read_text().strip()
+
+        assert re.fullmatch(r"[0-9a-f]{16}", generation_id)
+        files = sorted(chunk_dir.glob(f"page-{generation_id}-*.json"))
+        assert [f.name for f in files] == [
+            f"page-{generation_id}-{i:04d}.json" for i in range(count)
+        ]
+        manifest = orjson.loads(
+            (chunk_dir / f"page-{generation_id}.manifest").read_bytes()
+        )
+        assert manifest["generation_id"] == generation_id
+        assert manifest["expected_count"] == count
+        assert [e["name"] for e in manifest["files"]] == [f.name for f in files]
+        assert all(len(e["sha256"]) == 64 for e in manifest["files"])
+        assert {read_chunk_json(f).generation_id for f in files} == {generation_id}
+
+    def test_non_forced_rerun_of_an_active_generation_is_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        splitter, src, _ = self._build(tmp_path)
+
+        assert splitter.process_file(src, force=False) == 0
+
+    def test_a_broken_active_generation_is_rebuilt_without_force(
+        self, tmp_path: Path
+    ) -> None:
+        splitter, src, count = self._build(tmp_path)
+        chunk_dir = tmp_path / "chunk"
+        generation_id = (chunk_dir / "page.active").read_text().strip()
+        next(iter(chunk_dir.glob(f"page-{generation_id}-*.json"))).unlink()
+
+        assert splitter.process_file(src, force=False) == count
+
+    def test_forced_rebuild_of_changed_content_replaces_the_generation(
+        self, tmp_path: Path
+    ) -> None:
+        splitter, src, _ = self._build(tmp_path)
+        chunk_dir = tmp_path / "chunk"
+        old = (chunk_dir / "page.active").read_text().strip()
+        src.write_bytes(
+            orjson.dumps(
+                _make_crawl_json(
+                    lang="en",
+                    content=_LONG_SINGLE + " One more sentence for a new generation.",
+                    url="http://example.com/page",
+                )
+            )
+        )
+
+        assert splitter.process_file(src, force=True) >= 1
+
+        new = (chunk_dir / "page.active").read_text().strip()
+        assert new != old
+        assert not list(chunk_dir.glob(f"page-{old}-*"))

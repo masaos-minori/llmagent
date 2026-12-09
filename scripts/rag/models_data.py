@@ -35,6 +35,8 @@ class ChunkDocument:
     etag: str | None = None
     last_modified: str | None = None
     normalized_content: str | None = None
+    # Generation id from the validated chunk envelope; empty for an unpersisted document.
+    generation_id: str = ""
 
 
 @dataclass(frozen=True)

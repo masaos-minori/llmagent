@@ -26,6 +26,24 @@ from rag.ingestion.crawler_utils import (
 )
 
 
+def _crawl_envelope(url: str, content: str, code_blocks: list[str]) -> dict[str, str]:
+    """Return the artifact envelope of a crawl payload, with its generation id."""
+    # Local import: pipeline_utils is imported lazily in this module (see above).
+    from rag.ingestion.pipeline_utils import (
+        ARTIFACT_TYPE_CRAWL,
+        CREATED_BY_BY_TYPE,
+        ENVELOPE_SCHEMA_VERSION,
+        compute_crawl_generation_id,
+    )
+
+    return {
+        "schema_version": ENVELOPE_SCHEMA_VERSION,
+        "artifact_type": ARTIFACT_TYPE_CRAWL,
+        "created_by": CREATED_BY_BY_TYPE[ARTIFACT_TYPE_CRAWL],
+        "generation_id": compute_crawl_generation_id(url, content, code_blocks),
+    }
+
+
 class CrawlPersister:
     """Owns JSON payload construction and write to rag-src/."""
 
@@ -70,6 +88,9 @@ class CrawlPersister:
         sha256 = hashlib.sha256(content.encode("utf-8", errors="ignore")).hexdigest()
         # Python files are stored as code blocks so the code chunker applies.
         is_python = path.suffix == ".py"
+        env = _crawl_envelope(
+            url, "" if is_python else content, [content] if is_python else []
+        )
         payload: CrawlJsonPayload = {
             "url": url,
             "title": path.name,
@@ -79,6 +100,10 @@ class CrawlPersister:
             "code_blocks": [content] if is_python else [],
             "etag": sha256,
             "last_modified": mtime_utc,
+            "schema_version": env["schema_version"],
+            "artifact_type": env["artifact_type"],
+            "created_by": env["created_by"],
+            "generation_id": env["generation_id"],
         }
         self._rag_src_dir.mkdir(parents=True, exist_ok=True)
         out = self.make_crawl_filepath(url)
@@ -128,6 +153,7 @@ class CrawlPersister:
             return None
         self._rag_src_dir.mkdir(parents=True, exist_ok=True)
         path = self.make_crawl_filepath(url)
+        env = _crawl_envelope(url, content, code_blocks)
         payload: CrawlJsonPayload = {
             "url": url,
             "title": title,
@@ -138,6 +164,10 @@ class CrawlPersister:
             "code_blocks": code_blocks,
             "etag": etag,
             "last_modified": last_modified,
+            "schema_version": env["schema_version"],
+            "artifact_type": env["artifact_type"],
+            "created_by": env["created_by"],
+            "generation_id": env["generation_id"],
         }
         path.write_bytes(orjson.dumps(payload, option=orjson.OPT_INDENT_2))
         logger.info(

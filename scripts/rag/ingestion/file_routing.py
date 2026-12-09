@@ -129,7 +129,7 @@ class FileRouter:
                 "error": "chunk payload unreadable; no metadata fields extracted",
             }
 
-        metadata = {
+        metadata: dict[str, object] = {
             "schema_version": "1",
             "created_by": "rag_ingester",
             "failure_reason": failure_reason,
@@ -142,7 +142,7 @@ class FileRouter:
 
         chunk_index_raw = chunk_data.chunk_index
         if chunk_index_raw is not None:
-            metadata["chunk_index"] = str(chunk_index_raw)
+            metadata["chunk_index"] = chunk_index_raw
 
         source_file = chunk_data.source_file or ""
         if source_file:

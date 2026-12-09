@@ -29,7 +29,7 @@ from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.embedding import EmbeddingService
 from rag.ingestion.file_routing import FileRouter
-from rag.ingestion.pipeline_utils import read_chunk_json
+from rag.ingestion.pipeline_utils import read_chunk_json, select_active_chunk_files
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import ChunkDocument, PreparedChunk
 
@@ -187,7 +187,7 @@ class RagIngester:
         """
         if self._capacity_refuses_write("ingest_all", capacity):
             return None
-        chunk_files = sorted(self._chunk_dir.glob("*.json"))
+        chunk_files = select_active_chunk_files(self._chunk_dir)
         if not chunk_files:
             logger.info("No chunk files to process")
             return None
@@ -279,17 +279,7 @@ class RagIngester:
             )
             return IngestUrlResult.validation_failure(url, chunk_files)
 
-        first_fields = (
-            first_data.url,
-            first_data.title,
-            first_data.lang,
-            first_data.fetched_at,
-            first_data.etag,
-            first_data.last_modified,
-            first_data.source_file,
-            first_data.chunking_strategy,
-            first_data.chunk_type,
-        )
+        first_key = ChunkGeneration.from_document(first_data)
         chunk_indices: set[int] = set()
         for cp in chunk_files:
             try:
@@ -299,18 +289,8 @@ class RagIngester:
                     [(p, IngestionFailureReason.PARSE_FAILED) for p in chunk_files]
                 )
                 return IngestUrlResult.validation_failure(url, chunk_files)
-            cf = (
-                cd.url,
-                cd.title,
-                cd.lang,
-                cd.fetched_at,
-                cd.etag,
-                cd.last_modified,
-                cd.source_file,
-                cd.chunking_strategy,
-                cd.chunk_type,
-            )
-            if cf != first_fields:
+            cf = ChunkGeneration.from_document(cd)
+            if cf != first_key:
                 self._route_group_failed(
                     [
                         (p, IngestionFailureReason.GROUP_VALIDATION_FAILED)

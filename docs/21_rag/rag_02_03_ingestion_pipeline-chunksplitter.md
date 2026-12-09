@@ -30,7 +30,7 @@ related:
 
 ### 3.1 Class Overview
 
-`ChunkSplitter` splits `rag-src/*.json` files into chunks based on language and content type, saving them to `rag-src/chunk/`. It is idempotent: chunk files are published in descending index order so the `{stem}-0000.json` sentinel is written last and only ever coexists with a complete chunk set. A rerun with `force=False` is therefore skipped when that sentinel exists (it can be overwritten with `--force`). A forced run is authoritative for the source's chunk series: chunk files of the previous run that the new run does not produce are removed, including when the new run produces no chunks at all. Non-forced reruns never remove files, and a source that cannot be read or chunked keeps its existing series. Language-specific splitting is composed from `ChunkEnglishMixin` and `ChunkJapaneseMixin`. The JSON payload shapes are defined by `CrawlJsonPayload`, `ChunkJsonRaw`, and `ChunkMetadata` in `scripts/rag/ingestion/pipeline_utils.py`.
+`ChunkSplitter` splits `rag-src/*.json` files into chunks based on language and content type, saving them to `rag-src/chunk/`. Each run writes one generation per source: chunk files `{stem}-{generation_id}-{idx:04d}.json` (the id is a deterministic 16-hex digest of the grouping-key fields and the ordered chunk content) and a manifest `{stem}-{generation_id}.manifest`. Files are written under temporary names and published in descending index order, the manifest is published, the complete generation is validated through the envelope-validated reader (manifest, count, SHA-256 hashes, generation id, contiguous indices), and only then the pointer `{stem}.active` is switched with `os.replace`. The previous generation is removed after activation, never before, so a failed rebuild leaves the previous generation active. A rerun with `force=False` is skipped when the pointer names a generation that validates completely; a forced rebuild of identical content is a no-op, and a forced run that produces no chunks retires the previous generation. A source that cannot be read or chunked keeps its existing generation. Language-specific splitting is composed from `ChunkEnglishMixin` and `ChunkJapaneseMixin`. The JSON payload shapes are defined by `CrawlJsonPayload`, `ChunkJsonRaw`, and `ChunkMetadata` in `scripts/rag/ingestion/pipeline_utils.py`.
 
 ### 3.1.1 Markdown Heading Chunking Configuration
 
@@ -126,9 +126,11 @@ See `read_chunk_json()` and its `_validate_*` helper functions in
 `scripts/rag/ingestion/pipeline_utils.py` for the exact per-field
 classification/validator mapping.
 
-`read_chunk_json()` additionally rejects any key beyond these 13, except
-`schema_version`, `artifact_type`, and `created_by`, which are accepted but not
-validated or mapped onto `ChunkDocument`'s own fields.
+`read_chunk_json()` additionally rejects any key beyond these 13 plus the four envelope
+keys. The envelope is validated, not merely accepted: `schema_version` must be `"1"` (an
+unknown or future version is rejected), `artifact_type` must be `chunk` (a crawl artifact is
+rejected), `created_by` must be `chunk_splitter`, and `generation_id` must be 16 lowercase hex
+characters; `generation_id` is mapped onto `ChunkDocument.generation_id`.
 
 #### Cross-Field Validation Rules
 

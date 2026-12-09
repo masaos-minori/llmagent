@@ -43,6 +43,7 @@ DTO-level field types (`scripts/rag/models_data.py`):
   `read_crawl_json()` and `read_chunk_json()` convert an explicit JSON `null` to `""`
   (`title or ""`) before constructing `ChunkDocument`. This differs from the
   JSON-input-level classification (see below), where `title` is Nullable.
+- `ChunkDocument.generation_id` (default `""`) carries the generation id read from the validated chunk envelope; `CrawlDocument` has no such field (its envelope is validated and not mapped).
 - `chunking_strategy`/`source_file`/`chunk_type` are always non-`None` `str` here;
   crawl artifacts always set them to `"text"`/`""`/`""` respectively (crawl-stage
   values do not exist yet); chunk artifacts allow `source_file`/`chunk_type` to be

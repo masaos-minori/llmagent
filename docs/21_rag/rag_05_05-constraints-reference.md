@@ -32,6 +32,7 @@ The chunk-size, chunk-overlap, crawl-depth, and max-pages bounds are unvalidated
 **Evidence:**
 - CJK threshold, character count threshold, chunk size/overlap, embedding dims/endianness: Explicit in code (`scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/shared/vector_validation.py` for the element, finiteness, and float32-range rules applied by `scripts/rag/utils.py:floats_to_blob`, `scripts/db/store_protocols.py` for the dimension, `config/chunk_splitter.toml`).
 - Crawl depth and max pages: Explicit in code, but operational values in `config/crawler.toml` differ from code defaults.
+- Artifact envelope: `schema_version` is `1`, `artifact_type` is `crawl` or `chunk` (the reader's own type), `created_by` is `crawler` or `chunk_splitter`, and `generation_id` matches 16 lowercase hex characters: Explicit in code (`scripts/rag/ingestion/pipeline_utils.py` `validate_envelope()`).
 - `chunk_index`/`url`/`content` validation, `lang`/`chunking_strategy` parse-time non-enforcement: Explicit in code
   (`scripts/rag/ingestion/pipeline_utils.py` validator definitions, `read_crawl_json()`/`read_chunk_json()` call sites).
 - `lang` allowed set (`ja`, `en`): Explicit in code (`scripts/rag/ingestion/document_persistence.py` `DocumentStore.validate_lang()`, `scripts/db/schema_sql.py` `documents.lang` CHECK).

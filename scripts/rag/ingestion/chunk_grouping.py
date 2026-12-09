@@ -26,11 +26,12 @@ logger = Logger(__name__, "/opt/llm/logs/ingest.log")
 
 @dataclass(frozen=True)
 class ChunkGeneration:
-    """Generation signature of one chunk file: url plus the 9 payload fields.
+    """Generation signature of one chunk file: the url, 7 payload fields, and the id.
 
-    Equal signatures mean the files come from the same crawl generation, so
-    they may be ingested as one document group. The field set matches exactly
-    what `ingest_url_group` compares as its defense-in-depth group check.
+    Equal signatures mean the files come from the same generation, so they may be
+    ingested as one document group. `chunk_type` is deliberately not part of the
+    signature: text and code chunks of one generation belong to one group. The field
+    set matches exactly what `ingest_url_group` compares as its group check.
     """
 
     url: str
@@ -41,7 +42,7 @@ class ChunkGeneration:
     last_modified: str | None
     source_file: str
     chunking_strategy: str
-    chunk_type: str
+    generation_id: str
 
     @classmethod
     def from_document(cls, data: ChunkDocument) -> "ChunkGeneration":
@@ -55,7 +56,7 @@ class ChunkGeneration:
             last_modified=data.last_modified,
             source_file=data.source_file,
             chunking_strategy=data.chunking_strategy,
-            chunk_type=data.chunk_type,
+            generation_id=data.generation_id,
         )
 
 

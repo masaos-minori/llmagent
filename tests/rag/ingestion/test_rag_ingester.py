@@ -47,6 +47,7 @@ def _make_chunk_json(
         "schema_version": "1",
         "artifact_type": "chunk",
         "created_by": "chunk_splitter",
+        "generation_id": "0123456789abcdef",
         "url": url,
         "title": title,
         "lang": lang,
@@ -91,7 +92,7 @@ def _group_key(url: str, fetched_at: str = "2024-01-01T00:00:00Z") -> ChunkGener
         last_modified=None,
         source_file="page.json",
         chunking_strategy="heading",
-        chunk_type="",
+        generation_id="0123456789abcdef",
     )
 
 

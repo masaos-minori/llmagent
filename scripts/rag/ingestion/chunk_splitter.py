@@ -37,9 +37,17 @@ from rag.ingestion.chunk_english import ChunkEnglishMixin
 from rag.ingestion.chunk_japanese import ChunkJapaneseMixin, Tokenizer
 from rag.ingestion.chunk_utils import merge_text_items
 from rag.ingestion.pipeline_utils import (
+    build_manifest,
+    chunk_file_name,
+    cleanup_other_generations,
     collect_source_files,
-    is_already_processed,
+    compute_chunk_generation_id,
+    manifest_path,
+    pointer_path,
     read_crawl_json,
+    read_pointer,
+    validate_generation,
+    write_pointer,
 )
 from rag.models_data import ChunkDocument, ChunkSettings, CrawlDocument
 from rag.utils import normalize_unicode
@@ -275,8 +283,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         if not src_path.exists():
             logger.error("Source file does not exist: %s", src_path)
             return 0
-        sentinel = self._chunk_dir / f"{src_path.stem}-0000.json"
-        if is_already_processed(sentinel, force):
+        if not force and self._generation_is_active(src_path.stem):
             chunk_doc = self._read_source_data(src_path)
             if chunk_doc is not None:
                 logger.info(
@@ -290,8 +297,6 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             return 0
         chunks = self._build_chunk_list(chunk_doc)
         chunking_strategy = "heading" if self._is_markdown_source(chunk_doc) else "text"
-        if force:
-            self._prune_stale_chunk_files(src_path.stem)
         written = self._write_chunk_files(
             chunks, chunk_doc, src_path, chunking_strategy
         )
@@ -319,31 +324,20 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
             )
         return written
 
-    def _prune_stale_chunk_files(self, stem: str) -> int:
-        """Delete existing chunk files matching {stem}-{NNNN}.json; returns the number removed.
-
-        Called on forced runs so the new series is authoritative: obsolete chunks of
-        a previous (longer) run must not survive and be re-ingested with fresh ones.
-        A failure to remove one file is logged and does not stop the run.
-        """
-        if not self._chunk_dir.exists():
-            return 0
-        pattern = re.compile(rf"^{re.escape(stem)}-\d{{4,}}\.json$")
-        removed: int = 0
-        for path in self._chunk_dir.iterdir():
-            if not path.is_file() or not pattern.fullmatch(path.name):
-                continue
-            try:
-                path.unlink()
-                removed += 1
-            except OSError as e:
-                logger.error("failed to remove stale chunk %s: %s", path, e)
-        if removed:
-            logger.info("pruned %s stale chunk files for %s", removed, stem)
-        return removed
+    def _generation_is_active(self, stem: str) -> bool:
+        """Return True when *stem* has an active generation that validates completely."""
+        generation_id = read_pointer(self._chunk_dir, stem)
+        if generation_id is None:
+            return False
+        try:
+            validate_generation(self._chunk_dir, stem, generation_id)
+        except ChunkFormatError as e:
+            logger.warning("active generation of %s is not valid: %s", stem, e)
+            return False
+        return True
 
     def _clear_leftover_temp_files(self, stem: str) -> None:
-        """Remove leftover {stem}-*.json.tmp files from an interrupted earlier run.
+        """Remove leftover {stem} temp chunk, manifest, and pointer files of an interrupted run.
 
         Called before writing so a crash in a previous run never leaves temp files
         that would otherwise be ingested or confuse the next run. A failure to
@@ -351,7 +345,12 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         """
         if not self._chunk_dir.exists():
             return
-        for path in self._chunk_dir.glob(f"{stem}-*.json.tmp"):
+        leftovers = [
+            *self._chunk_dir.glob(f"{stem}-*.json.tmp"),
+            *self._chunk_dir.glob(f"{stem}-*.manifest.tmp"),
+            *self._chunk_dir.glob(f"{stem}.active.tmp"),
+        ]
+        for path in leftovers:
             try:
                 path.unlink()
             except OSError as e:
@@ -516,33 +515,68 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         src_path: Path,
         chunking_strategy: str = "text",
     ) -> int:
-        """Write (chunk_type, content, normalized_content) triples to chunk_dir.
+        """Write one generation of (chunk_type, content, normalized_content) triples.
 
-        Every chunk is first written under a temporary name; the final names are
-        then published with os.replace in descending index order so the -0000
-        sentinel appears last. On any OSError this run's temp and published files
-        are removed and the error is re-raised so process_all logs one error.
+        Every file and the manifest are first written under temporary names, then
+        published with os.replace (chunk files in descending index order, then the
+        manifest); the complete generation is validated through the canonical reader
+        and only then activated by renaming the pointer. The previous generation is
+        removed after activation. On any failure before activation this run's files
+        are removed and the error is re-raised, leaving the previous generation
+        active. A rebuild of identical content that is already active writes nothing.
         """
+        stem = src_path.stem
         if not chunks:
+            # An empty rebuild is the new truth for this source: retire the previous
+            # generation so its stale chunks are not ingested.
+            if self._chunk_dir.exists():
+                pointer_path(self._chunk_dir, stem).unlink(missing_ok=True)
+                cleanup_other_generations(self._chunk_dir, stem, "")
             return 0
         self._chunk_dir.mkdir(parents=True, exist_ok=True)
         metadata = self._extract_chunk_metadata(data, src_path, chunking_strategy)
+        generation_id = compute_chunk_generation_id(metadata, chunks)
+        if read_pointer(
+            self._chunk_dir, stem
+        ) == generation_id and self._generation_is_active(stem):
+            logger.info("generation %s of %s is already active", generation_id, stem)
+            return len(chunks)
         pairs: list[tuple[Path, Path]] = []
+        manifest_final = manifest_path(self._chunk_dir, stem, generation_id)
+        manifest_temp = manifest_final.with_name(manifest_final.name + ".tmp")
         try:
             for idx, (chunk_type, chunk_content, norm_content) in enumerate(chunks):
-                final_path = self._chunk_dir / f"{src_path.stem}-{idx:04d}.json"
+                final_path = self._chunk_dir / chunk_file_name(stem, generation_id, idx)
                 temp_path = final_path.with_name(final_path.name + ".tmp")
                 payload = self._build_chunk_payload(
-                    metadata, idx, chunk_type, chunk_content, norm_content
+                    metadata,
+                    idx,
+                    chunk_type,
+                    chunk_content,
+                    norm_content,
+                    generation_id,
                 )
                 temp_path.write_bytes(
                     orjson.dumps(payload, option=orjson.OPT_INDENT_2),
                 )
                 pairs.append((temp_path, final_path))
-            return self.publish_chunk_files(pairs)
-        except OSError:
+            written = self.publish_chunk_files(pairs)
+            manifest = build_manifest(generation_id, [final for _, final in pairs])
+            manifest_temp.write_bytes(
+                orjson.dumps(manifest, option=orjson.OPT_INDENT_2)
+            )
+            os.replace(manifest_temp, manifest_final)
+            validate_generation(self._chunk_dir, stem, generation_id)
+            write_pointer(self._chunk_dir, stem, generation_id)
+        except (OSError, ChunkFormatError):
             self.cleanup_chunk_files(pairs)
+            manifest_temp.unlink(missing_ok=True)
+            manifest_final.unlink(missing_ok=True)
             raise
+        removed = cleanup_other_generations(self._chunk_dir, stem, generation_id)
+        if removed:
+            logger.info("removed %s files of previous generations of %s", removed, stem)
+        return written
 
     def publish_chunk_files(self, pairs: list[tuple[Path, Path]]) -> int:
         """Publish (temp_path, final_path) pairs via os.replace in descending index order.
@@ -590,12 +624,14 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
         chunk_type: str,
         chunk_content: str,
         norm_content: str | None,
+        generation_id: str,
     ) -> dict[str, object]:
         """Build a single chunk JSON payload from shared metadata and chunk-specific fields."""
         return {
             "schema_version": "1",
             "artifact_type": "chunk",
             "created_by": "chunk_splitter",
+            "generation_id": generation_id,
             **metadata,
             "chunk_index": idx,
             "chunk_type": chunk_type,
@@ -617,7 +653,7 @@ class ChunkSplitter(ChunkEnglishMixin, ChunkJapaneseMixin):
 def main() -> int:
     """CLI entry point for chunking rag-src JSON files into document chunks."""
     parser = argparse.ArgumentParser(
-        description="Chunking: rag-src/*.json → rag-src/chunk/{stem}-{idx:04d}.json",
+        description="Chunking: rag-src/*.json → rag-src/chunk/{stem}-{generation_id}-{idx:04d}.json",
     )
     parser.add_argument(
         "--file",

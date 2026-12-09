@@ -30,6 +30,10 @@ def _make_tmp_file(tmp_path: Path, data: dict[str, Any]) -> Path:
 
 
 CRAWL_PAYLOAD: dict[str, Any] = {
+    "schema_version": "1",
+    "artifact_type": "crawl",
+    "created_by": "crawler",
+    "generation_id": "0123456789abcdef",
     "url": "https://example.com/page",
     "content": "some text",
     "title": "Page Title",
@@ -41,6 +45,10 @@ CRAWL_PAYLOAD: dict[str, Any] = {
 }
 
 CHUNK_PAYLOAD: dict[str, Any] = {
+    "schema_version": "1",
+    "artifact_type": "chunk",
+    "created_by": "chunk_splitter",
+    "generation_id": "0123456789abcdef",
     "url": "https://example.com/page",
     "content": "chunked text",
     "title": "Chunk Title",
@@ -236,3 +244,75 @@ class TestReadChunkJson:
         data["title"] = None
         result = read_chunk_json(_make_tmp_file(tmp_path, data))
         assert result.title == ""
+
+
+# --- envelope validation (REQ-001) ---
+
+_ENVELOPE_KEYS = ["schema_version", "artifact_type", "created_by", "generation_id"]
+
+
+class TestEnvelopeValidation:
+    @pytest.mark.parametrize("key", _ENVELOPE_KEYS)
+    def test_missing_envelope_key_raises_for_both_readers(
+        self, key: str, tmp_path: Path
+    ) -> None:
+        crawl = {k: v for k, v in CRAWL_PAYLOAD.items() if k != key}
+        chunk = {k: v for k, v in CHUNK_PAYLOAD.items() if k != key}
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_crawl_json(_make_tmp_file(tmp_path, crawl))
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_chunk_json(_make_tmp_file(tmp_path, chunk))
+
+    @pytest.mark.parametrize("key", _ENVELOPE_KEYS)
+    def test_wrong_type_envelope_value_raises(self, key: str, tmp_path: Path) -> None:
+        data = dict(CHUNK_PAYLOAD)
+        data[key] = 1
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_chunk_json(_make_tmp_file(tmp_path, data))
+
+    @pytest.mark.parametrize("version", ["2", "0", "1.0"])
+    def test_unsupported_schema_version_is_rejected(
+        self, version: str, tmp_path: Path
+    ) -> None:
+        crawl = dict(CRAWL_PAYLOAD, schema_version=version)
+        chunk = dict(CHUNK_PAYLOAD, schema_version=version)
+        with pytest.raises(ChunkFormatError, match="schema_version"):
+            read_crawl_json(_make_tmp_file(tmp_path, crawl))
+        with pytest.raises(ChunkFormatError, match="schema_version"):
+            read_chunk_json(_make_tmp_file(tmp_path, chunk))
+
+    def test_crawl_reader_rejects_a_chunk_artifact(self, tmp_path: Path) -> None:
+        data = dict(CRAWL_PAYLOAD, artifact_type="chunk", created_by="chunk_splitter")
+        with pytest.raises(ChunkFormatError, match="artifact_type"):
+            read_crawl_json(_make_tmp_file(tmp_path, data))
+
+    def test_chunk_reader_rejects_a_crawl_artifact(self, tmp_path: Path) -> None:
+        data = dict(CHUNK_PAYLOAD, artifact_type="crawl", created_by="crawler")
+        with pytest.raises(ChunkFormatError, match="artifact_type"):
+            read_chunk_json(_make_tmp_file(tmp_path, data))
+
+    def test_unexpected_created_by_is_rejected(self, tmp_path: Path) -> None:
+        data = dict(CHUNK_PAYLOAD, created_by="someone_else")
+        with pytest.raises(ChunkFormatError, match="created_by"):
+            read_chunk_json(_make_tmp_file(tmp_path, data))
+
+    @pytest.mark.parametrize("bad", ["XYZ", "0123456789ABCDEF", "short", "0" * 17])
+    def test_malformed_generation_id_is_rejected(
+        self, bad: str, tmp_path: Path
+    ) -> None:
+        data = dict(CHUNK_PAYLOAD, generation_id=bad)
+        with pytest.raises(ChunkFormatError, match="generation_id"):
+            read_chunk_json(_make_tmp_file(tmp_path, data))
+
+    def test_valid_chunk_payload_exposes_its_generation_id(
+        self, tmp_path: Path
+    ) -> None:
+        result = read_chunk_json(_make_tmp_file(tmp_path, CHUNK_PAYLOAD))
+        assert result.generation_id == CHUNK_PAYLOAD["generation_id"]
+
+    def test_pre_envelope_payload_is_rejected_with_a_clear_message(
+        self, tmp_path: Path
+    ) -> None:
+        data = {k: v for k, v in CHUNK_PAYLOAD.items() if k not in _ENVELOPE_KEYS}
+        with pytest.raises(ChunkFormatError, match="envelope"):
+            read_chunk_json(_make_tmp_file(tmp_path, data))

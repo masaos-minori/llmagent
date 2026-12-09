@@ -68,6 +68,7 @@ The three chunking paths route through it while keeping their language-specific 
 `pipeline_utils.py` provides the two strict validator/reader pairs used at the
 crawl-to-chunk seam. `read_crawl_json(path)` validates a raw crawl JSON file and
 returns a `CrawlDocument` (the raw-crawl DTO; no chunk-only fields).
+Both readers validate the artifact envelope first (`validate_envelope()`: `schema_version`, `artifact_type`, `created_by`, `generation_id`) and raise `ChunkFormatError` on a missing value, an unsupported version, or a cross-artifact-type read. The generation helpers are `compute_crawl_generation_id()` and `compute_chunk_generation_id()` (deterministic ids), `build_manifest()` and `validate_generation()` (manifest, count, hashes, contiguous indices), `read_pointer()` and `write_pointer()` (the atomic `{stem}.active` switch), `cleanup_other_generations()`, and `select_active_chunk_files()` (the active generation only).
 `read_chunk_json(path)` validates a chunk JSON file and returns a `ChunkDocument`
 (the chunk-ready DTO). The boundary between them is expressed in the type system:
 the splitter converts the `CrawlDocument` to a `ChunkDocument` at the single

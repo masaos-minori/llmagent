@@ -37,6 +37,10 @@ def _capture_warnings():
 
 def _payload(**overrides) -> dict:
     data = {
+        "schema_version": "1",
+        "artifact_type": "chunk",
+        "created_by": "chunk_splitter",
+        "generation_id": "0123456789abcdef",
         "url": "https://example.com/doc",
         "content": "本文",
         "title": "Test Doc",
@@ -112,6 +116,52 @@ class TestGenerationSafeKey:
             "doc-0000.json",
             "doc-0001.json",
             "doc-0002.json",
+        ]
+
+    def test_text_and_code_chunks_of_one_generation_share_one_group(
+        self, tmp_path: Path
+    ) -> None:
+        files = [
+            _write_chunk(
+                tmp_path,
+                "doc-0000.json",
+                _payload(chunk_index=0, chunk_type="text"),
+            ),
+            _write_chunk(
+                tmp_path,
+                "doc-0001.json",
+                _payload(chunk_index=1, chunk_type="code"),
+            ),
+            _write_chunk(
+                tmp_path,
+                "doc-0002.json",
+                _payload(chunk_index=2, chunk_type="code"),
+            ),
+        ]
+
+        groups, rejected = _group(ChunkGroupingStrategy(), files)
+
+        assert rejected == []
+        assert len(groups) == 1
+        (key,) = groups.keys()
+        assert not hasattr(key, "chunk_type")
+
+    def test_two_generation_ids_of_one_url_form_two_groups(
+        self, tmp_path: Path
+    ) -> None:
+        first = _write_chunk(
+            tmp_path, "a.json", _payload(generation_id="aaaaaaaaaaaaaaaa")
+        )
+        second = _write_chunk(
+            tmp_path, "b.json", _payload(generation_id="bbbbbbbbbbbbbbbb")
+        )
+
+        groups, _ = _group(ChunkGroupingStrategy(), [first, second])
+
+        assert len(groups) == 2
+        assert sorted(k.generation_id for k in groups) == [
+            "aaaaaaaaaaaaaaaa",
+            "bbbbbbbbbbbbbbbb",
         ]
 
     def test_group_key_carries_url_and_fetched_at(self, tmp_path: Path) -> None:
@@ -242,7 +292,7 @@ def test_chunk_generation_dataclass_is_hashable_and_frozen() -> None:
         last_modified=None,
         source_file="doc.json",
         chunking_strategy="heading",
-        chunk_type="paragraph",
+        generation_id="0123456789abcdef",
     )
     other = dataclasses.replace(key, fetched_at="2025-06-01T00:00:00Z")
 

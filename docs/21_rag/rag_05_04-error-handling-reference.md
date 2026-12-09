@@ -79,6 +79,12 @@ either reader.
 | Conditional-classified field has the wrong type (`_validate_str_or_empty`) | `ChunkFormatError` |
 | Nullable-classified field is present but neither `str` nor `null` (`_validate_nullable_str`) | `ChunkFormatError` |
 | `chunk_index` is `bool`, non-`int`, or negative (`_validate_int_non_negative`; `bool` explicitly rejected before the `int` check) | `ChunkFormatError` |
+| An envelope key (`schema_version`, `artifact_type`, `created_by`, `generation_id`) is missing, not a string, or malformed (`validate_envelope`) | `ChunkFormatError` |
+| `schema_version` is not the supported version | `ChunkFormatError` |
+| `artifact_type` is not the reader's own type (a chunk artifact read by `read_crawl_json()` or a crawl artifact read by `read_chunk_json()`) | `ChunkFormatError` |
+| A generation fails validation before activation (`validate_generation`: manifest unreadable or mismatched, missing file, hash mismatch, count mismatch, non-contiguous `chunk_index`) | `ChunkFormatError` |
+
+The `.error.json` sidecar of a failed chunk writes `chunk_index` as an integer.
 | Crawl artifact only: `content` is empty and `code_blocks` is also empty (cross-field rule) | `ChunkFormatError` |
 
 **Catch guidance**: Callers should catch `ChunkFormatError` specifically, not the broader `RagLayerError` base class (see Catch-site pattern below).

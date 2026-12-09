@@ -40,6 +40,8 @@ Define one envelope (`schema_version`, `artifact_type`, `created_by`, `generatio
 **Freeze status**: Frozen (`issue-to-plan` Step 8 validation passed: every row `Verified`,
 paths audited by `finalize_plan.py`; see `rules/workflow-lifecycle.md`
 Implementation Target Files Validation (Plan Freeze)).
+Amended 2026-12-09 (fallout): added scripts/rag/models_data.py — ChunkGeneration.from_document(data: ChunkDocument) is the only source of the grouping key, so generation_id (REQ-002) must reach it through the DTO; the Plan's earlier statement that no DTO field is added cannot hold. Execute this row first: rows 1 and 2 read the new field
+Amended 2026-12-09 (fallout): added tests/rag/ingestion/test_rag_ingestion_pipeline.py — The strict reader rejects payloads without the envelope, and the crawl-shaped fixture _make_chunk_json carries artifact_type chunk, which the cross-artifact-type rule rejects; the whole lifecycle test module writes both shapes through the real readers
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -49,11 +51,11 @@ table — no other file may be treated as a modification target.
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
 | `scripts/rag/ingestion/pipeline_utils.py` | Envelope constants and strict envelope validation in `read_chunk_json()` / `read_crawl_json()` (value validation, version rejection, cross-artifact-type rejection); manifest read and pre-activation validation helper (expected count, file names, hashes, index continuity); active-generation resolution helper for consumers | Extra envelope keys are accepted unvalidated (`scripts/rag/ingestion/pipeline_utils.py:180`); there is no manifest or pointer concept to validate today | REQ-001, REQ-002, REQ-003, AC-2, AC-3 | Module read this cycle | `tests/rag/ingestion/test_pipeline_utils_strict.py` | Verified |
-| `scripts/rag/ingestion/chunk_grouping.py` | Drop `chunk_type` from `ChunkGeneration` and add `generation_id`; keep `chunk_type` per chunk; reject a group whose chunk indices are not contiguous within the generation | Key fields at `chunk_grouping.py:44,58` include `chunk_type`; `from_document` maps it (`:47-60`) | REQ-002, AC-1 | Class and `group()` read this cycle | `tests/rag/ingestion/test_chunk_grouping.py` | Verified |
-| `scripts/rag/ingestion/chunk_splitter.py` | Generation-scoped file naming in `chunk/`; write the manifest; validate the complete generation through the helper before activation; activate the pointer with `os.replace`; move the prune step to post-activation cleanup of the previous generation only | Current order prunes before writing (`chunk_splitter.py:293-297`); envelope keys are written at `:596-598`; publish uses `os.replace` on `.tmp` pairs (`:512-559`), the pattern the activation reuses | REQ-003, REQ-001, AC-3 | Methods read this cycle | `tests/rag/ingestion/test_chunk_splitter.py` | Verified |
+| `scripts/rag/ingestion/chunk_grouping.py` | Drop `chunk_type` from `ChunkGeneration` and add `generation_id`; keep `chunk_type` per chunk; reject a group whose chunk indices are not contiguous within the generation | Key fields at `chunk_grouping.py:44,58` include `chunk_type`; `from_document` maps it (`:47-60`) | REQ-002, AC-1 | Class and `group()` read this cycle | `tests/rag/ingestion/test_chunk_grouping.py`, `tests/rag/ingestion/test_rag_ingester.py` | Verified |
+| `scripts/rag/ingestion/chunk_splitter.py` | Generation-scoped file naming in `chunk/`; write the manifest; validate the complete generation through the helper before activation; activate the pointer with `os.replace`; move the prune step to post-activation cleanup of the previous generation only | Current order prunes before writing (`chunk_splitter.py:293-297`); envelope keys are written at `:596-598`; publish uses `os.replace` on `.tmp` pairs (`:512-559`), the pattern the activation reuses | REQ-003, REQ-001, AC-3 | Methods read this cycle | `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_generation_lifecycle.py` | Verified |
 | `scripts/rag/ingestion/crawl_persister.py` | Write the full envelope on crawl artifacts, including `generation_id` | The written payload has no envelope keys (`scripts/rag/ingestion/crawl_persister.py:73-84`) | REQ-001, AC-2 | Method read this cycle | `tests/rag/ingestion/test_crawl_persister_lang.py` | Verified |
 | `scripts/rag/ingestion/file_routing.py` | Write `chunk_index` as an integer in the error sidecar; preserve generation-scoped file names when moving files to `failed/` | `file_routing.py:145` stringifies `chunk_index_raw`; routing renames nothing today | REQ-004, AC-3 | Module read this cycle | `tests/rag/ingestion/test_ingester.py` | Verified |
-| `scripts/rag/ingestion/ingester.py` | Consume only the active generation resolved through the pointer instead of globbing `chunk/*.json`; keep per-group defense-in-depth checks consistent with the new key | `ingester.py:190` globs all `chunk/*.json`; `ingest_url_group` compares the grouping key (`:241`, D(21)) | REQ-002, REQ-003, AC-1, AC-3 | Methods read this cycle | `tests/rag/ingestion/test_ingester.py` | Verified |
+| `scripts/rag/ingestion/ingester.py` | Consume only the active generation resolved through the pointer instead of globbing `chunk/*.json`; keep per-group defense-in-depth checks consistent with the new key | `ingester.py:190` globs all `chunk/*.json`; `ingest_url_group` compares the grouping key (`:241`, D(21)) | REQ-002, REQ-003, AC-1, AC-3 | Methods read this cycle | `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Verified |
 | `tests/rag/ingestion/test_generation_lifecycle.py` | Create: generation lifecycle and failure-injection tests — activation failure keeps the previous pointer, hash mismatch or missing file invalidates before activation, consumers never see a partial generation, cross-type grouping keeps one group, index continuity across text and code | No activation/failure-injection tests exist; current pins cover grouping keys and prune behavior only | REQ-003, REQ-005, AC-1, AC-3 | New file | `tests/rag/ingestion/test_generation_lifecycle.py` | Verified |
 | `tests/rag/ingestion/test_pipeline_utils_strict.py` | Update the envelope pins: the extra-key test becomes envelope validation with value checks, version rejection, and cross-artifact-type rejection | `tests/rag/ingestion/test_pipeline_utils_strict.py:182` pins "extra key raises" with the three envelope keys exempted | REQ-001, REQ-005, AC-2 | Lines read this cycle | `tests/rag/ingestion/test_pipeline_utils_strict.py` | Verified |
 | `tests/rag/ingestion/test_chunk_grouping.py` | Update the grouping pins for the key without `chunk_type` plus `generation_id`; add text/code grouping and continuity cases | Payload pins at `tests/rag/ingestion/test_chunk_grouping.py:48-60`, key construction at `:232-250` pin the current field set | REQ-002, REQ-005, AC-1 | Lines read this cycle | `tests/rag/ingestion/test_chunk_grouping.py` | Verified |
@@ -68,6 +70,8 @@ table — no other file may be treated as a modification target.
 | `docs/21_rag/rag_04_dto-models-types.md` | Keep the `ChunkDocument`/`CrawlDocument` null-conversion wording accurate under the new envelope fields | `:43` pins the null-to-`""` conversion through the canonical readers | REQ-001, REQ-006, AC-4 | Line read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_05_04-error-handling-reference.md` | Add the envelope-validation and generation-validation failure rows and keep the `chunk_index` integer row consistent with the sidecar change | `:64` and `:81` pin the validation-error table for the canonical readers | REQ-001, REQ-004, REQ-006, AC-3, AC-4 | Lines read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_05_05-constraints-reference.md` | Record the envelope field constraints and the allowed version values as code-grounded constraints | `:36` names the validator definitions as the constraint source | REQ-001, REQ-006, AC-4 | Line read this cycle | N/A: documentation row | Verified |
+| `scripts/rag/models_data.py` | Modify: add generation_id to ChunkDocument (default empty string, last field) | ChunkGeneration.from_document(data: ChunkDocument) is the only source of the grouping key, so generation_id (REQ-002) must reach it through the DTO; the Plan's earlier statement that no DTO field is added cannot hold. Execute this row first: rows 1 and 2 read the new field | REQ-002 / AC-1 | `scripts/rag/ingestion/chunk_grouping.py:47-60` builds the key only from `ChunkDocument` attributes; `scripts/rag/models_data.py:22-37` has no generation field; constructors at `scripts/rag/ingestion/pipeline_utils.py:200`, `scripts/rag/ingestion/chunk_splitter.py:50`, `tests/rag/ingestion/test_chunk_splitter.py:118` keep working with a defaulted field | `tests/rag/ingestion/test_chunk_grouping.py` | Verified |
+| `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Modify: give the chunk and crawl fixtures the validated envelope and generation_id | The strict reader rejects payloads without the envelope, and the crawl-shaped fixture _make_chunk_json carries artifact_type chunk, which the cross-artifact-type rule rejects; the whole lifecycle test module writes both shapes through the real readers | REQ-005 / AC-4 | `tests/rag/ingestion/test_rag_ingestion_pipeline.py:95-146` builds `_make_chunk_json` (crawl-shaped, `artifact_type: chunk`) and `_make_chunk_output_json` (no envelope keys), used at `:165`, `:216`, `:263`, `:404`, `:505`, `:568`, `:603`, `:638`, `:672`, `:734`, `:745`, `:762` | `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -97,7 +101,6 @@ glob patterns, components, file groups, or vague phrases.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/rag/exceptions.py` | `ChunkFormatError` and `IngestionFailureReason` are the existing classes the envelope and generation validation raise; no new exception class is created | REQ-001, REQ-002 |
-| `scripts/rag/models_data.py` | `ChunkDocument` and `CrawlDocument` field sets; the envelope values are validated without adding fields to the DTOs | REQ-001 |
 | `scripts/rag/ingestion/embedding.py` | Non-target consumer of `read_chunk_json()` (`:78`) that receives file paths from the consumer row; must keep working unchanged | REQ-003 |
 | `scripts/rag/ingestion/document_persistence.py` | Non-target consumer that reads crawl payloads; adding envelope keys must not break its pins | REQ-001 |
 | `config/chunk_splitter.toml`, `config/crawler.toml`, `config/ingester.toml` | All three point at the same `rag_src_dir`; the naming change must not need a new configuration key | REQ-003, operational dependency inspection |
@@ -122,7 +125,7 @@ glob patterns, components, file groups, or vague phrases.
 ## Documentation Impact
 Per `docs/00_index.md` "Document References by Task": the task rows "Ingestion pipeline run
 (execute commands, file lifecycle)", "chunk_splitter.py changes / API reference", and
-"ingester.py changes / API reference" (`docs/00_index.md:182-185`) already map the
+"ingester.py changes / API reference" (`docs/00_index.md:184-187`) already map the
 documentation rows of this Plan, so no new mapping row is required. The pinned claims to
 update are `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md:35` (file lifecycle),
 `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md:129-131` (unvalidated envelope
@@ -133,7 +136,12 @@ keys), `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:40-42` (canonical r
 
 ## Assumptions
 - The generation id is a deterministic lowercase hex digest (first 16 hex chars of SHA-256) over the canonical grouping-key fields in fixed field order plus the ordered chunk content hashes, so a rebuild of identical content produces the same id and a regenerated manifest; alternative considered: timestamp-based id — rejected because it makes activation comparisons non-reproducible across a rerun.
-- The active-generation pointer is a regular file in `chunk/` containing the active generation id; activation writes `active.json.tmp` with the new id and `os.replace`s it onto `active.json`, matching the constraint that atomicity relies on rename semantics within one directory. Consumers resolve active files by the pointer value plus the generation-scoped file-name pattern.
+- Corrected at procedure generation (20261209): the pointer is per source document, not one file for the directory, because `chunk/` holds the chunks of every source document and one pointer cannot resolve many generations. The pointer is `chunk/{stem}.active` (no `.json` suffix, so the `chunk/*.json` glob at `scripts/rag/ingestion/ingester.py:190` never reads it) containing the active generation id; activation writes `{stem}.active.tmp` and `os.replace`s it onto `{stem}.active` (atomic within one directory). Generation-scoped chunk files are `chunk/{stem}-{generation_id}-{idx:04d}.json` and the manifest is `chunk/{stem}-{generation_id}.manifest` (JSON content, no `.json` suffix). Consumers resolve active files by the pointer value plus that file-name pattern.
+- Corrected (20261209): the "already chunked" skip (`scripts/rag/ingestion/chunk_splitter.py:278-279`, sentinel `{stem}-0000.json`) cannot name a generation-scoped file before the chunks are built, so the skip rule becomes: not forced and `{stem}.active` exists and the manifest it names validates. A forced run rebuilds; when the new generation id equals the active one (identical content) the files are rewritten in place and the post-activation cleanup removes nothing.
+- Corrected (20261209): `ChunkGeneration.from_document` reads only `ChunkDocument` attributes (`scripts/rag/ingestion/chunk_grouping.py:47-60`), so `generation_id` reaches the key through a new defaulted last field `ChunkDocument.generation_id` in `scripts/rag/models_data.py` (added as a fallout row); `CrawlDocument` gets no field. Crawl artifacts carry their own `generation_id`, the first 16 hex characters of SHA-256 over the url and the content digest (`etag`) written by `scripts/rag/ingestion/crawl_persister.py`.
+- Corrected (20261209): the ingester's per-group check compares nine fields (`scripts/rag/ingestion/ingester.py:282-292`, `:302-312`) and the continuity check `chunk_indices != set(range(len(chunk_files)))` (`:329`) already holds for one mixed text+code sequence once `chunk_type` leaves the key, so no new continuity code is needed in the ingester; pre-activation validation in `pipeline_utils.py` checks the same on the splitter side. `chunk_files = sorted(..., key=lambda p: p.stem)` (`:273`) stays correct because the zero-padded index is the last name component of one generation.
+- Corrected (20261209): the strict reader rejects every payload without the envelope, so every test fixture that writes chunk or crawl JSON through the real readers must carry it; `tests/rag/ingestion/test_rag_ingestion_pipeline.py` was added as a fallout row (its crawl-shaped `_make_chunk_json` also carries `artifact_type: chunk`, which the cross-artifact-type rule rejects). The `tests/integration/test_ingestion_e2e.py` dummy payloads never reach the readers (the group step is mocked) and are not targets.
+- Corrected (20261209): `FileRouter.write_error_metadata` builds `metadata` as a string dict (`scripts/rag/ingestion/file_routing.py:132-137`); writing the integer needs `dict[str, object]`.
 - Pre-activation validation reads files from disk through the envelope-validated reader, so the manifest hash check and the reader validation share one code path in `scripts/rag/ingestion/pipeline_utils.py` rather than duplicating validation logic in the splitter.
 - The DB commit remains the transaction boundary for a generation; activation of the pointer happens before the group is committed, and post-activation cleanup removes only the previous generation's files, per the issue's instruction not to delete before activation succeeds.
 - Adding envelope keys to crawl payloads does not break consumers that read only named fields; the only pinned crawl-payload shape is `tests/rag/ingestion/test_crawl_persister_lang.py`'s field checks, which is a target row.
@@ -184,6 +192,8 @@ separate scope-of-record.
 | `docs/21_rag/rag_04_dto-models-types.md` | Modify | Docs consistency gates | 3 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_05_04-error-handling-reference.md` | Modify | Docs consistency gates | 5 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_05_05-constraints-reference.md` | Modify | Docs consistency gates | 0 | High (100% single author) | not applicable (rsynced) |
+| `scripts/rag/models_data.py` | Modify | Not assessed (amendment 2026-12-09) | N/A | N/A | Not assessed (amendment 2026-12-09) |
+| `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Modify | Not assessed (amendment 2026-12-09) | N/A | N/A | Not assessed (amendment 2026-12-09) |
 
 ## Design
 Path B classification: the envelope contract is read by four ingestion modules, the MCP
@@ -265,6 +275,7 @@ activation order, so no behavior lock beyond the existing characterization tests
 1. **Phase 1: Shared validation seam**
    - [ ] Envelope constants, strict envelope validation, version and cross-artifact-type rejection, manifest validation helper, active-generation resolution helper (REQ-001, REQ-002, REQ-003; `scripts/rag/ingestion/pipeline_utils.py`)
    - [ ] Grouping key change: drop `chunk_type`, add `generation_id` (REQ-002; `scripts/rag/ingestion/chunk_grouping.py`)
+   - [ ] Modify: add generation_id to ChunkDocument (default empty string, last field) (REQ-002; `scripts/rag/models_data.py`) — amendment 2026-12-09
 2. **Phase 2: Write and activation path**
    - [ ] Generation-scoped naming, manifest build, pre-activation validation, atomic pointer activation, post-activation cleanup (REQ-003; `scripts/rag/ingestion/chunk_splitter.py`)
    - [ ] Crawl envelope writing (REQ-001; `scripts/rag/ingestion/crawl_persister.py`)
@@ -273,6 +284,7 @@ activation order, so no behavior lock beyond the existing characterization tests
 3. **Phase 3: Tests**
    - [ ] Create generation-lifecycle and failure-injection tests (REQ-005, AC-1, AC-3; `tests/rag/ingestion/test_generation_lifecycle.py`)
    - [ ] Update envelope pins, grouping pins, writer/manifest pins, crawl envelope shape pin, sidecar and resolution pins (REQ-001, REQ-002, REQ-003, REQ-004, REQ-005; `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_grouping.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingester.py`)
+   - [ ] Modify: give the chunk and crawl fixtures the validated envelope and generation_id (REQ-005; `tests/rag/ingestion/test_rag_ingestion_pipeline.py`) — amendment 2026-12-09
 4. **Phase 4: Documentation, deployment verification, and gates**
    - [ ] Update the file-lifecycle, envelope, reader, utils, DTO, error-handling, and constraints claims (REQ-006, AC-4, AC-5; `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md`, `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md`, `docs/21_rag/rag_04_dto-models-types.md`, `docs/21_rag/rag_05_04-error-handling-reference.md`, `docs/21_rag/rag_05_05-constraints-reference.md`)
    - [ ] Run the full validation sequence per `rules/toolchain.md` for every changed path, including the module-size gate on `scripts/rag/ingestion/chunk_splitter.py` and `radon cc`; deployment check: `deploy.sh` copies scripts to `/opt/llm/scripts/` with no entry or service change, and no existing `/opt/llm/rag-src/` artifact requires migration
@@ -311,10 +323,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Shared validation seam | Pending | — | — | rows 1-2 |
-| 2 | Phase 2: Write and activation path | Pending | — | — | rows 3-6 |
-| 3 | Phase 3: Tests | Pending | — | — | rows 7-13 |
-| 4 | Phase 4: Documentation, deployment verification, and gates | Pending | — | — | rows 14-21 |
+| 1 | Phase 1: Shared validation seam | Completed | — | 20261209-104337 | rows 1-2 |
+| 2 | Phase 2: Write and activation path | Completed | — | 20261209-104337 | rows 3-6 |
+| 3 | Phase 3: Tests | Completed | — | 20261209-104337 | rows 7-13 |
+| 4 | Phase 4: Documentation, deployment verification, and gates | Completed | — | 20261209-104337 | rows 14-21 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -324,7 +336,28 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261209-101646_01_scripts_rag_ingestion_pipeline_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-101646_02_scripts_rag_ingestion_chunk_grouping.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-101646_03_scripts_rag_ingestion_chunk_splitter.py.md | 2,4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_04_scripts_rag_ingestion_crawl_persister.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-101646_05_scripts_rag_ingestion_file_routing.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-101646_06_scripts_rag_ingestion_ingester.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-101646_07_tests_rag_ingestion_test_generation_lifecycle.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_08_tests_rag_ingestion_test_pipeline_utils_strict.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_09_tests_rag_ingestion_test_chunk_grouping.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_10_tests_rag_ingestion_test_chunk_splitter.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_11_tests_rag_ingestion_test_crawl_persister_lang.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_12_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_13_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-101646_14_docs_21_rag_rag_02_01_ingestion_pipeline-overview.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_15_docs_21_rag_rag_02_03_ingestion_pipeline-chunksplitter.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_16_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_17_docs_21_rag_rag_02_07_ingestion_pipeline-utils.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_18_docs_21_rag_rag_04_dto-models-types.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_19_docs_21_rag_rag_05_04-error-handling-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_20_docs_21_rag_rag_05_05-constraints-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-101646_21_scripts_rag_models_data.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-101646_22_tests_rag_ingestion_test_rag_ingestion_pipeline.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -334,7 +367,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261206-205030
 - **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
-- **Related target files**: `scripts/rag/ingestion/pipeline_utils.py`, `scripts/rag/ingestion/chunk_grouping.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/rag/ingestion/crawl_persister.py`, `scripts/rag/ingestion/file_routing.py`, `scripts/rag/ingestion/ingester.py`, `tests/rag/ingestion/test_generation_lifecycle.py`, `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_grouping.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingester.py`, `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md`, `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md`, `docs/21_rag/rag_04_dto-models-types.md`, `docs/21_rag/rag_05_04-error-handling-reference.md`, `docs/21_rag/rag_05_05-constraints-reference.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
+- **Related target files**: `scripts/rag/ingestion/pipeline_utils.py`, `scripts/rag/ingestion/chunk_grouping.py`, `scripts/rag/ingestion/chunk_splitter.py`, `scripts/rag/ingestion/crawl_persister.py`, `scripts/rag/ingestion/file_routing.py`, `scripts/rag/ingestion/ingester.py`, `tests/rag/ingestion/test_generation_lifecycle.py`, `tests/rag/ingestion/test_pipeline_utils_strict.py`, `tests/rag/ingestion/test_chunk_grouping.py`, `tests/rag/ingestion/test_chunk_splitter.py`, `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingester.py`, `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md`, `docs/21_rag/rag_02_03_ingestion_pipeline-chunksplitter.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/21_rag/rag_02_07_ingestion_pipeline-utils.md`, `docs/21_rag/rag_04_dto-models-types.md`, `docs/21_rag/rag_05_04-error-handling-reference.md`, `docs/21_rag/rag_05_05-constraints-reference.md`, `scripts/rag/models_data.py`, `tests/rag/ingestion/test_rag_ingestion_pipeline.py` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
 
@@ -382,3 +415,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-006 | Documentation Impact | `docs/21_rag/rag_05_04-error-handling-reference.md` | 4 | AC-3, AC-4 | N/A | Explicit in issue |
 | REQ-001 | Required Changes (allowed values); evidence: `docs/21_rag/rag_05_05-constraints-reference.md:36` names the validator definitions as the constraint source for the artifact fields | `docs/21_rag/rag_05_05-constraints-reference.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact | `docs/21_rag/rag_05_05-constraints-reference.md` | 4 | AC-4 | N/A | Explicit in issue |
+| REQ-002 | Amendment 2026-12-09: ChunkGeneration.from_document(data: ChunkDocument) is the only source of the grouping key, so generation_id (REQ-002) must reach it through the DTO; the Plan's earlier statement that no DTO field is added cannot hold. Execute this row first: rows 1 and 2 read the new field | scripts/rag/models_data.py | Phase 1 | AC-1 | `tests/rag/ingestion/test_chunk_grouping.py` | Confirmed by repository evidence |
+| REQ-005 | Amendment 2026-12-09: The strict reader rejects payloads without the envelope, and the crawl-shaped fixture _make_chunk_json carries artifact_type chunk, which the cross-artifact-type rule rejects; the whole lifecycle test module writes both shapes through the real readers | tests/rag/ingestion/test_rag_ingestion_pipeline.py | Phase 3 | AC-4 | `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-101646 -->

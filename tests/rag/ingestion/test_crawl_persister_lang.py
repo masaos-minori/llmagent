@@ -13,6 +13,7 @@ import orjson
 import pytest
 from rag.ingestion.crawl_persister import CrawlPersister
 from rag.ingestion.crawler import WebCrawler
+from rag.ingestion.pipeline_utils import read_crawl_json
 
 # Japanese fixture >= 100 chars so detect_lang() is deterministic (CJK ratio >= threshold).
 _JAPANESE_FIXTURE = (
@@ -57,6 +58,60 @@ def _read_written_json(rag_src: Path) -> dict:
     assert len(files) == 1, f"expected exactly one JSON, found {len(files)}"
     parsed: dict[str, object] = orjson.loads(files[0].read_bytes())
     return parsed
+
+
+class TestCrawlEnvelope:
+    """Both crawl writers emit the full validated envelope (REQ-001)."""
+
+    _ENVELOPE = {
+        "schema_version": "1",
+        "artifact_type": "crawl",
+        "created_by": "crawler",
+    }
+
+    def _assert_envelope(self, payload: dict, path: Path) -> None:
+        for key, value in self._ENVELOPE.items():
+            assert payload[key] == value
+        generation_id = payload["generation_id"]
+        assert isinstance(generation_id, str) and len(generation_id) == 16
+        assert int(generation_id, 16) >= 0
+        assert read_crawl_json(path).url == payload["url"]  # strict reader accepts it
+
+    def test_local_file_payload_carries_the_envelope(self, tmp_path: Path) -> None:
+        crawler = WebCrawler(_config(tmp_path))
+        target = tmp_path / "doc.txt"
+        target.write_text(_ENGLISH_FIXTURE)
+
+        assert crawler.crawl_file(target, "en") == 1
+
+        (path,) = (tmp_path / "rag-src").glob("*.json")
+        self._assert_envelope(orjson.loads(path.read_bytes()), path)
+
+    def test_http_payload_carries_the_envelope(self, tmp_path: Path) -> None:
+        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+
+        persister.save_http(
+            "http://example.com/a", title="A", lang="en", content="body", code_blocks=[]
+        )
+
+        (path,) = (tmp_path / "rag-src").glob("*.json")
+        self._assert_envelope(orjson.loads(path.read_bytes()), path)
+
+    def test_generation_id_follows_the_content(self, tmp_path: Path) -> None:
+        persister = CrawlPersister({"rag_src_dir": str(tmp_path / "rag-src")})
+        ids = []
+        for content in ("one", "two"):
+            persister.save_http(
+                "http://example.com/a",
+                title="A",
+                lang="en",
+                content=content,
+                code_blocks=[],
+            )
+            (path,) = (tmp_path / "rag-src").glob("*.json")
+            ids.append(orjson.loads(path.read_bytes())["generation_id"])
+            path.unlink()
+        assert ids[0] != ids[1]
 
 
 class TestSaveAutoResolution:

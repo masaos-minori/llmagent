@@ -108,8 +108,9 @@ def _make_chunk_json(
         "content": content,
         "code_blocks": [],
         "schema_version": "1",
-        "artifact_type": "chunk",
-        "created_by": "chunk_splitter",
+        "artifact_type": "crawl",
+        "created_by": "crawler",
+        "generation_id": content_hash[:16],
         "etag": f"etag-{content_hash[:8]}",
         "last_modified": "2024-01-01T00:00:00",
     }
@@ -130,6 +131,10 @@ def _make_chunk_output_json(
     """Create a chunk JSON payload matching the chunk output format."""
     content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     return {
+        "schema_version": "1",
+        "artifact_type": "chunk",
+        "created_by": "chunk_splitter",
+        "generation_id": content_hash[:16],
         "url": url,
         "title": title,
         "lang": lang,
@@ -204,7 +209,8 @@ class TestJsonLifecycle:
         chunk_dir.mkdir(exist_ok=True)
         result = chunker.process_file(chunk_json, force=True)
         assert result >= 1
-        assert (chunk_dir / f"{chunk_json.stem}-0000.json").exists()
+        assert (chunk_dir / f"{chunk_json.stem}.active").exists()
+        assert list(chunk_dir.glob(f"{chunk_json.stem}-*-0000.json"))
 
     def test_ingester_reads_chunk_json(self, chunk_json: Path, tmp_path: Path) -> None:
         """RagIngester must read chunk JSON and store it in the RAG database."""
@@ -317,6 +323,10 @@ class TestChunkSplitterOutputEndToEnd:
 
     def _source_payload(self, url: str) -> dict:
         return {
+            "schema_version": "1",
+            "artifact_type": "crawl",
+            "created_by": "crawler",
+            "generation_id": "0123456789abcdef",
             "url": url,
             "title": "Test Page",
             "lang": "en",
