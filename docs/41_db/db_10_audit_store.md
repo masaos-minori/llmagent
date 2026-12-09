@@ -122,10 +122,14 @@ the next issue.
 ### Stream choice
 
 A stream is the sequence `stream_id` names, and the store allocates `event_seq` per stream from the stream
-head. The working assumption for the DDL shape is one stream per `service_instance_id`, so a restart of the
-same instance continues its own chain. Whether the store instead uses a single global stream is PENDING
-(Needs confirmation; NC-005): no owner decision is recorded in the repository. The choice does not change
-the contract fields, only how `stream_id` is filled.
+head. The decision (owner, 2026-12-09) is one stream per `service_instance_id`. Every process start
+generates its own instance id (a fresh random identifier in the Agent and in each MCP server), so a restart
+begins a new stream with its own sequence and chain instead of continuing the previous one, and a chain
+never spans more than one process lifetime. That keeps chain verification and the retention prefix local to
+one producer lifetime: a gap or a truncation is attributed to one stream, and it does not invalidate the
+verification of any other producer's stream. A single global stream was rejected for that reason. The
+choice does not change the contract fields, only how `stream_id` is filled (the client stamps it with its
+instance id).
 
 ### Store identity
 
