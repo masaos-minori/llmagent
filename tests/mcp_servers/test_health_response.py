@@ -15,7 +15,6 @@ from pathlib import Path
 
 import mcp_servers.dispatch as dispatch
 import pytest
-from audit_store import capacity
 from fastapi.responses import JSONResponse
 from mcp_servers.health_response import (
     HEALTH_STATUS_DEGRADED,
@@ -332,17 +331,23 @@ class TestAuditAvailability:
 
         assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_UNAVAILABLE
 
-    def test_a_degraded_state_maps_to_degraded(self, audit: AuditClientFixture) -> None:
-        audit.writer.set_capacity_state(capacity.STATE_DEGRADED)
+    def test_a_warning_state_maps_to_degraded(self, audit: AuditClientFixture) -> None:
+        audit.writer.set_capacity_state(CapacityLevel.WARNING)
         body = _body(make_health_response({}, {"service": "shell-mcp"}))
 
         assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_DEGRADED
+
+    def test_an_ok_state_maps_to_ok(self, audit: AuditClientFixture) -> None:
+        audit.writer.set_capacity_state(CapacityLevel.OK)
+        body = _body(make_health_response({}, {"service": "shell-mcp"}))
+
+        assert body[HEALTH_FIELD_AUDIT_AVAILABILITY] == CAPABILITY_STATE_OK
 
     def test_a_critical_state_maps_to_unavailable(
         self, audit: AuditClientFixture
     ) -> None:
         """Critical means new operations are refused, which is the state the Agent reads (AC-4)."""
-        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        audit.writer.set_capacity_state(CapacityLevel.CRITICAL)
         body = _body(make_health_response({}, {"service": "shell-mcp"}))
 
         assert audit.writer.is_available() is True
@@ -361,7 +366,7 @@ class TestAuditAvailability:
         self, audit: AuditClientFixture
     ) -> None:
         """The field is a state name only, so the capacity code stays on the capability block."""
-        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        audit.writer.set_capacity_state(CapacityLevel.CRITICAL)
         body = _body(
             make_health_response(
                 {},

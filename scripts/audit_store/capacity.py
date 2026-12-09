@@ -1,16 +1,17 @@
 """scripts/audit_store/capacity.py — Capacity model of the Audit Writer process.
 
 The pure core of the capacity policy the Plan freezes for this store: one reading, the
-configured thresholds, and the classification into `healthy`, `degraded` and `critical`
-with the reasons that decided it. `classify` takes values and returns the decision, so
+configured thresholds, and the classification into `ok`, `warning` and `critical` with
+the reasons that decided it. `classify` takes values and returns the decision, so
 the boundary tests call it directly; the file and filesystem reads live in `sample`,
 which is the only I/O here. The server row owns the sampling task, the counters and the
 reply shape.
 
-The state names and the severity direction are this store's own and diverge from the
-canonical vocabulary owned by `scripts/shared/capacity_metrics.py`, which is an open owner
-decision recorded in the Plan's Blocker Log; the unit for a size reading is MB, the
-canonical unit, so `sample` converts the byte readings before classification.
+The levels, the severity direction and the per-measure classification come from the
+canonical vocabulary owned by `scripts/shared/capacity_metrics.py`; the unit of every size and
+free-disk reading is MB, the canonical unit, so `sample` converts the readings before
+classification. Two rules stay local to this store: an unreadable measure is never `ok`, and
+the worst contributing measure decides the level.
 
 Plan `auditops002`, REQ-001 and REQ-002.
 """
@@ -22,9 +23,14 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-STATE_HEALTHY = "healthy"
-STATE_DEGRADED = "degraded"
-STATE_CRITICAL = "critical"
+from shared.capacity_metrics import (
+    METRIC_DB_SIZE,
+    METRIC_FREE_DISK,
+    METRIC_WAL_SIZE,
+    CapacityLevel,
+    direction_for,
+)
+from shared.capacity_metrics import classify as shared_classify
 
 MEASURE_STORE_SIZE = "store_size"
 MEASURE_WAL_SIZE = "wal_size"
@@ -33,14 +39,11 @@ MEASURE_FREE_DISK = "free_disk"
 # Measures listed in classification order, the order the reasons are reported in.
 MEASURES = (MEASURE_STORE_SIZE, MEASURE_WAL_SIZE, MEASURE_FREE_DISK)
 
-# Severity direction. A size worsens as the value rises, so warning sits below critical;
-# free space worsens as the value falls, so warning sits above critical.
-HIGH_WATER = "high_water"
-LOW_WATER = "low_water"
-SEVERITY_DIRECTION: dict[str, str] = {
-    MEASURE_STORE_SIZE: HIGH_WATER,
-    MEASURE_WAL_SIZE: HIGH_WATER,
-    MEASURE_FREE_DISK: LOW_WATER,
+# The shared metric each measure is classified as, which fixes its severity direction.
+_SHARED_METRIC = {
+    MEASURE_STORE_SIZE: METRIC_DB_SIZE,
+    MEASURE_WAL_SIZE: METRIC_WAL_SIZE,
+    MEASURE_FREE_DISK: METRIC_FREE_DISK,
 }
 
 WINDOW_MAX_ENTRIES = 256
@@ -48,7 +51,7 @@ PERCENTILES = (("p50", 0.50), ("p95", 0.95), ("p99", 0.99))
 
 BYTES_PER_MB = 1024 * 1024
 
-_RANK = {STATE_HEALTHY: 0, STATE_DEGRADED: 1, STATE_CRITICAL: 2}
+_RANK = {CapacityLevel.OK: 0, CapacityLevel.WARNING: 1, CapacityLevel.CRITICAL: 2}
 _UNREADABLE = "unreadable"
 
 
@@ -60,8 +63,8 @@ class Thresholds:
     store_size_critical_mb: float
     wal_size_warning_mb: float
     wal_size_critical_mb: float
-    free_disk_warning_percent: float
-    free_disk_critical_percent: float
+    free_disk_warning_mb: float
+    free_disk_critical_mb: float
 
     def measures(self) -> dict[str, tuple[float, float]]:
         """The warning and critical pair of each measure, keyed by measure name."""
@@ -72,8 +75,8 @@ class Thresholds:
             ),
             MEASURE_WAL_SIZE: (self.wal_size_warning_mb, self.wal_size_critical_mb),
             MEASURE_FREE_DISK: (
-                self.free_disk_warning_percent,
-                self.free_disk_critical_percent,
+                self.free_disk_warning_mb,
+                self.free_disk_critical_mb,
             ),
         }
 
@@ -84,7 +87,7 @@ class Reading:
 
     store_size_mb: float | None
     wal_size_mb: float | None
-    free_disk_percent: float | None
+    free_disk_mb: float | None
     queue_depth: int | None
     last_commit_time: float | None
     p50_ms: float | None
@@ -102,7 +105,7 @@ class Reading:
         return {
             MEASURE_STORE_SIZE: self.store_size_mb,
             MEASURE_WAL_SIZE: self.wal_size_mb,
-            MEASURE_FREE_DISK: self.free_disk_percent,
+            MEASURE_FREE_DISK: self.free_disk_mb,
         }
 
 
@@ -110,7 +113,7 @@ class Reading:
 class Decision:
     """The state a reading reaches and the reasons that decided it."""
 
-    state: str
+    state: CapacityLevel
     reasons: tuple[str, ...]
 
 
@@ -165,27 +168,22 @@ def _nearest_rank(count: int, fraction: float) -> int:
     return max(1, math.ceil(fraction * count)) - 1
 
 
-def _level(measure: str, value: float | None, warning: float, critical: float) -> str:
-    """State one measure reaches; an unreadable measure is never healthy."""
+def _level(
+    measure: str, value: float | None, warning: float, critical: float
+) -> CapacityLevel:
+    """Level one measure reaches; an unreadable measure is never `ok`."""
     if value is None:
-        return STATE_CRITICAL
-    if SEVERITY_DIRECTION[measure] == HIGH_WATER:
-        if value >= critical:
-            return STATE_CRITICAL
-        if value >= warning:
-            return STATE_DEGRADED
-    else:
-        if value <= critical:
-            return STATE_CRITICAL
-        if value <= warning:
-            return STATE_DEGRADED
-    return STATE_HEALTHY
+        return CapacityLevel.CRITICAL
+    level = shared_classify(
+        value, warning, critical, direction_for(_SHARED_METRIC[measure])
+    )
+    return CapacityLevel.CRITICAL if level is None else level
 
 
-def _reason(measure: str, value: float | None, state: str) -> str:
+def _reason(measure: str, value: float | None, level: CapacityLevel) -> str:
     """Reason naming the measure and the value that decided it."""
     shown = _UNREADABLE if value is None else f"{value:g}"
-    return f"{measure}={shown} {state}"
+    return f"{measure}={shown} {level.value}"
 
 
 def classify(reading: Reading, thresholds: Thresholds) -> Decision:
@@ -198,11 +196,11 @@ def classify(reading: Reading, thresholds: Thresholds) -> Decision:
         )
         for measure in MEASURES
     }
-    worst = max(decided.values(), key=lambda state: _RANK[state])
+    worst = max(decided.values(), key=lambda level: _RANK[level])
     reasons = tuple(
-        _reason(measure, values[measure], state)
-        for measure, state in ((measure, decided[measure]) for measure in MEASURES)
-        if _RANK[state] == _RANK[worst] and _RANK[state] > _RANK[STATE_HEALTHY]
+        _reason(measure, values[measure], level)
+        for measure, level in ((measure, decided[measure]) for measure in MEASURES)
+        if _RANK[level] == _RANK[worst] and _RANK[level] > _RANK[CapacityLevel.OK]
     )
     return Decision(state=worst, reasons=reasons)
 
@@ -215,15 +213,13 @@ def _size_mb(path: Path) -> float | None:
         return None
 
 
-def _free_percent(directory: Path) -> float | None:
-    """Free space as a percentage of the filesystem holding the directory."""
+def _free_mb(directory: Path) -> float | None:
+    """Free space of the filesystem holding the directory in MB, or None when unreadable."""
     try:
         usage = shutil.disk_usage(directory)
     except OSError:
         return None
-    if usage.total <= 0:
-        return None
-    return usage.free / usage.total * 100.0
+    return usage.free / BYTES_PER_MB
 
 
 def sample(
@@ -250,7 +246,7 @@ def sample(
     return Reading(
         store_size_mb=_size_mb(store),
         wal_size_mb=_size_mb(Path(f"{store}-wal")),
-        free_disk_percent=_free_percent(directory),
+        free_disk_mb=_free_mb(directory),
         queue_depth=queue_depth,
         last_commit_time=last_commit_time,
         p50_ms=percentiles["p50"],

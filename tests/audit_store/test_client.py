@@ -20,9 +20,9 @@ import hashlib
 import inspect
 
 import pytest
-from audit_store import capacity
 from audit_store import client as mod
 from audit_store.events import AuditEvent
+from shared.capacity_metrics import CapacityLevel
 
 
 def _event() -> AuditEvent:
@@ -68,18 +68,22 @@ class TestUnavailableState:
         assert fixture.client.capacity_state() is None
         assert fixture.client.accepts_new_operations() is True
 
-        fixture.writer.set_capacity_state(capacity.STATE_DEGRADED)
-        assert fixture.client.capacity_state() == capacity.STATE_DEGRADED
+        fixture.writer.set_capacity_state(CapacityLevel.OK)
+        assert fixture.client.capacity_state() == CapacityLevel.OK
         assert fixture.client.accepts_new_operations() is True
 
-        fixture.writer.set_capacity_state(capacity.STATE_CRITICAL)
-        assert fixture.client.capacity_state() == capacity.STATE_CRITICAL
+        fixture.writer.set_capacity_state(CapacityLevel.WARNING)
+        assert fixture.client.capacity_state() == CapacityLevel.WARNING
+        assert fixture.client.accepts_new_operations() is True
+
+        fixture.writer.set_capacity_state(CapacityLevel.CRITICAL)
+        assert fixture.client.capacity_state() == CapacityLevel.CRITICAL
         assert fixture.client.accepts_new_operations() is False
 
     def test_append_still_runs_at_a_critical_state(self, audit_client_fixture) -> None:
         """AC-4: the refusal rule is at the call boundary, so a completion record is written."""
         fixture = audit_client_fixture()
-        fixture.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        fixture.writer.set_capacity_state(CapacityLevel.CRITICAL)
         fixture.client.append(_event())
         assert len(fixture.events) == 1
 

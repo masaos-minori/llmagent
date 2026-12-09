@@ -19,11 +19,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from audit_store import capacity
 from audit_store import ipc_protocol as proto
 from audit_store import socket_writer as mod
 from audit_store.client import AuditClient, AuditUnavailableError
 from audit_store.events import AuditEvent
+from shared.capacity_metrics import CapacityLevel
 
 Behavior = Callable[[dict[str, Any]], dict[str, Any] | None]
 
@@ -243,12 +243,12 @@ class TestCapacityState:
         def behavior(frame: dict[str, Any]) -> dict[str, Any]:
             if frame["kind"] == proto.KIND_STATUS:
                 return proto.ok_reply(
-                    store_open=True, capacity_state=capacity.STATE_CRITICAL
+                    store_open=True, capacity_state=CapacityLevel.CRITICAL.value
                 )
             return _normal(frame)
 
         writer = mod.SocketWriter(stub(behavior).path, timeout=2)
-        assert writer.capacity_state() == capacity.STATE_CRITICAL
+        assert writer.capacity_state() == CapacityLevel.CRITICAL
 
     def test_no_state_is_reported_as_none_not_as_healthy(self, stub: Any) -> None:
         # A Writer that predates the reply change answers without the key; that is no state,
@@ -264,28 +264,47 @@ class TestCapacityState:
                 return proto.ok_reply(store_open=True, capacity_state=state)
             return _normal(frame)
 
-        critical = [capacity.STATE_DEGRADED]
+        critical = [CapacityLevel.WARNING.value]
         server = stub(behavior)
         now = [100.0]
         writer = mod.SocketWriter(
             server.path, timeout=2, cache_seconds=1.0, clock=lambda: now[0]
         )
         assert writer.is_available() is True
-        assert writer.capacity_state() == capacity.STATE_DEGRADED
+        assert writer.capacity_state() == CapacityLevel.WARNING
         # Inside the window the cached entry answers both reads, so no second request runs.
-        critical[0] = capacity.STATE_CRITICAL
-        assert writer.capacity_state() == capacity.STATE_DEGRADED
+        critical[0] = CapacityLevel.CRITICAL.value
+        assert writer.capacity_state() == CapacityLevel.WARNING
         assert writer.accepts_new_operations() is True
         assert sum(frame["kind"] == proto.KIND_STATUS for frame in server.requests) == 1
         now[0] += 5
-        assert writer.capacity_state() == capacity.STATE_CRITICAL
+        assert writer.capacity_state() == CapacityLevel.CRITICAL
         assert sum(frame["kind"] == proto.KIND_STATUS for frame in server.requests) == 2
+
+    @pytest.mark.parametrize(
+        ("level", "accepts"),
+        [
+            (CapacityLevel.OK, True),
+            (CapacityLevel.WARNING, True),
+            (CapacityLevel.CRITICAL, False),
+        ],
+    )
+    def test_new_operations_are_refused_only_at_critical(
+        self, stub: Any, level: CapacityLevel, accepts: bool
+    ) -> None:
+        def behavior(frame: dict[str, Any]) -> dict[str, Any]:
+            if frame["kind"] == proto.KIND_STATUS:
+                return proto.ok_reply(store_open=True, capacity_state=level.value)
+            return _normal(frame)
+
+        writer = mod.SocketWriter(stub(behavior).path, timeout=2)
+        assert writer.accepts_new_operations() is accepts
 
     def test_accepts_new_operations_is_false_at_critical(self, stub: Any) -> None:
         def behavior(frame: dict[str, Any]) -> dict[str, Any]:
             if frame["kind"] == proto.KIND_STATUS:
                 return proto.ok_reply(
-                    store_open=True, capacity_state=capacity.STATE_CRITICAL
+                    store_open=True, capacity_state=CapacityLevel.CRITICAL.value
                 )
             return _normal(frame)
 

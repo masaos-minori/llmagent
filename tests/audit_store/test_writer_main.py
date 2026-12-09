@@ -303,8 +303,8 @@ class TestStatus:
     ) -> None:
         reply = proto.ok_reply(
             store_open=True,
-            capacity_state="degraded",
-            readings={"store_size_mb": 2000.0, "free_disk_percent": 15.0},
+            capacity_state="warning",
+            readings={"store_size_mb": 2000.0, "free_disk_mb": 20000.0},
         )
         path = str(workdir / "w.sock")
         live = _StatusServer(path, reply)
@@ -313,7 +313,7 @@ class TestStatus:
             printed = json.loads(capsys.readouterr().out)
             assert printed == reply
             assert mod.main(["--socket", path, "--status"]) == mod.EXIT_OK
-            assert json.loads(capsys.readouterr().out)["capacity_state"] == "degraded"
+            assert json.loads(capsys.readouterr().out)["capacity_state"] == "warning"
         finally:
             live.stop()
 

@@ -39,8 +39,8 @@ class TestShippedFile:
         assert config.startup_verify_events == 100
         assert config.maintenance_allowed_uids == ()
         assert config.sampling_interval_seconds == 10.0
-        assert config.free_disk_warning_percent == 20.0
-        assert config.free_disk_critical_percent == 5.0
+        assert config.free_disk_warning_mb == 4096
+        assert config.free_disk_critical_mb == 1024
         assert config.store_size_warning_mb == 1024
         assert config.store_size_critical_mb == 4096
         assert config.wal_size_warning_mb == 64
@@ -64,13 +64,8 @@ class TestValidation:
         assert (
             defaults.sampling_interval_seconds == mod.DEFAULT_SAMPLING_INTERVAL_SECONDS
         )
-        assert (
-            defaults.free_disk_warning_percent == mod.DEFAULT_FREE_DISK_WARNING_PERCENT
-        )
-        assert (
-            defaults.free_disk_critical_percent
-            == mod.DEFAULT_FREE_DISK_CRITICAL_PERCENT
-        )
+        assert defaults.free_disk_warning_mb == mod.DEFAULT_FREE_DISK_WARNING_MB
+        assert defaults.free_disk_critical_mb == mod.DEFAULT_FREE_DISK_CRITICAL_MB
         assert defaults.store_size_warning_mb == mod.DEFAULT_STORE_SIZE_WARNING_MB
         assert defaults.store_size_critical_mb == mod.DEFAULT_STORE_SIZE_CRITICAL_MB
         assert defaults.wal_size_warning_mb == mod.DEFAULT_WAL_SIZE_WARNING_MB
@@ -98,17 +93,17 @@ class TestValidation:
             "maintenance_allowed_uids = [-1]",
             "this is not toml",
             "sampling_interval_seconds = 0",
-            "free_disk_warning_percent = 0",
-            "free_disk_critical_percent = 100",
-            "free_disk_warning_percent = 120",
-            "free_disk_warning_percent = -5",
+            "free_disk_warning_mb = 0",
+            "free_disk_warning_mb = 1.5",
+            'free_disk_critical_mb = "1024"',
+            "free_disk_critical_mb = true",
             "store_size_warning_mb = 1.5",
             'store_size_critical_mb = "4096"',
             "wal_size_warning_mb = 0",
             "wal_size_critical_mb = true",
             "store_size_warning_mb = 4096\nstore_size_critical_mb = 1024",
             "wal_size_warning_mb = 256\nwal_size_critical_mb = 64",
-            "free_disk_warning_percent = 5\nfree_disk_critical_percent = 20",
+            "free_disk_warning_mb = 1024\nfree_disk_critical_mb = 4096",
         ],
     )
     def test_invalid_values_are_refused(self, tmp_path: Path, text: str) -> None:
@@ -124,7 +119,7 @@ class TestValidation:
             ),
             ("wal_size_warning_mb = 256\nwal_size_critical_mb = 64", "wal_size"),
             (
-                "free_disk_warning_percent = 5\nfree_disk_critical_percent = 20",
+                "free_disk_warning_mb = 1024\nfree_disk_critical_mb = 4096",
                 "free_disk",
             ),
         ],
@@ -136,6 +131,43 @@ class TestValidation:
         with pytest.raises(mod.WriterConfigError) as info:
             mod.load_writer_config(_write(tmp_path, text))
         assert f"{pair} pair" in str(info.value)
+
+    @pytest.mark.parametrize(
+        ("text", "pair"),
+        [
+            (
+                "store_size_warning_mb = 4096\nstore_size_critical_mb = 4096",
+                "store_size",
+            ),
+            ("wal_size_warning_mb = 256\nwal_size_critical_mb = 256", "wal_size"),
+            ("free_disk_warning_mb = 2048\nfree_disk_critical_mb = 2048", "free_disk"),
+        ],
+    )
+    def test_equal_pair_is_refused_and_names_the_pair(
+        self, tmp_path: Path, text: str, pair: str
+    ) -> None:
+        with pytest.raises(mod.WriterConfigError) as info:
+            mod.load_writer_config(_write(tmp_path, text))
+        assert f"{pair} pair" in str(info.value)
+
+    @pytest.mark.parametrize(
+        ("removed", "replacement"),
+        [
+            ("free_disk_warning_percent", "free_disk_warning_mb"),
+            ("free_disk_critical_percent", "free_disk_critical_mb"),
+        ],
+    )
+    def test_a_removed_key_is_refused_by_name_with_its_replacement(
+        self, tmp_path: Path, removed: str, replacement: str
+    ) -> None:
+        with pytest.raises(mod.WriterConfigError) as info:
+            mod.load_writer_config(_write(tmp_path, f"{removed} = 12345"))
+        message = str(info.value)
+        assert removed in message
+        assert "removed" in message
+        assert replacement in message
+        assert "12345" not in message
+        assert "unknown" not in message
 
     def test_missing_file_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(mod.WriterConfigError):

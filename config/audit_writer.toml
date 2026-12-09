@@ -32,11 +32,11 @@ maintenance_allowed_uids = []
 # Sampling interval, in seconds.
 sampling_interval_seconds = 10
 
-# Free disk warning level, as a percentage of the filesystem holding the store.
-free_disk_warning_percent = 20
+# Free disk warning level, in MB.
+free_disk_warning_mb = 4096
 
-# Free disk critical level, as a percentage of the filesystem holding the store.
-free_disk_critical_percent = 5
+# Free disk critical level, in MB.
+free_disk_critical_mb = 1024
 
 # Store size warning level, in MB.
 store_size_warning_mb = 1024

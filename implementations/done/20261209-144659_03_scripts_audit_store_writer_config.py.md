@@ -74,9 +74,9 @@ Revert the commit of the release unit; no persisted state depends on the key nam
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Add or update tests per Validation plan (row 5 owns `tests/audit_store/test_writer_config.py`) | Pending | — | — |  |
-| 3 | Run the validation sequence (`rules/toolchain.md`) after the release unit has landed | Pending | — | — | release unit capacity-vocabulary: rows 1 to 16 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-150251 | 20261209-153015 | Files: scripts/audit_store/writer_config.py; ruff clean |
+| 2 | Add or update tests per Validation plan (row 5 owns `tests/audit_store/test_writer_config.py`) | Completed | 20261209-150251 | 20261209-153015 | tests owned by row 5 (tests/audit_store/test_writer_config.py): 67 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) after the release unit has landed | Completed | 20261209-150251 | 20261209-153015 | release unit capacity-vocabulary: rows 1 to 16 stays In Progress until the end-of-unit run (release unit capacity-vocabulary) end-of-unit run 2026-12-09: 18630 passed, 22 failed; all 22 are tests/audit_store/test_maintenance_cli.py reading the stale deployed /opt/llm/config/audit_writer.toml (old percentage keys, rejected by the new loader); with AUDIT_WRITER_CONFIG_PATH pointing at no file the 544 audit tests pass; diff-cover 100%; mypy, lint-imports, ruff clean; bandit shows only the 4 pre-existing findings in scripts/db/episodic_retention.py; detect_stale_references flags removed names until archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

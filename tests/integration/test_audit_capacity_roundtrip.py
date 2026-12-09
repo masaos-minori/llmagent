@@ -35,6 +35,7 @@ from audit_store.writer_config import DEFAULT_WAL_SIZE_WARNING_MB
 from mcp_servers import dispatch
 from mcp_servers.dispatch import dispatch_tool
 from mcp_servers.execution_context import ExecutionContext
+from shared.capacity_metrics import CapacityLevel
 
 pytestmark = pytest.mark.integration
 
@@ -53,8 +54,8 @@ CRITICAL_MB = 2
 
 # The pairs that cannot be crossed by a test store, so the store-size measure is the only
 # contributor to the state.
-FREE_DISK_WARNING_PERCENT = 1.0
-FREE_DISK_CRITICAL_PERCENT = 0.5
+FREE_DISK_WARNING_MB = 2
+FREE_DISK_CRITICAL_MB = 1
 SAMPLING_INTERVAL_SECONDS = 1.0
 
 
@@ -112,8 +113,8 @@ def _start(workdir: Path) -> Writer:
                 f'store_path = "{store}"',
                 f"store_size_warning_mb = {WARNING_MB}",
                 f"store_size_critical_mb = {CRITICAL_MB}",
-                f"free_disk_warning_percent = {FREE_DISK_WARNING_PERCENT}",
-                f"free_disk_critical_percent = {FREE_DISK_CRITICAL_PERCENT}",
+                f"free_disk_warning_mb = {FREE_DISK_WARNING_MB}",
+                f"free_disk_critical_mb = {FREE_DISK_CRITICAL_MB}",
                 f"sampling_interval_seconds = {SAMPLING_INTERVAL_SECONDS}",
             ]
         )
@@ -198,7 +199,7 @@ def _state(socket_path: str) -> str:
     deadline = time.monotonic() + STATE_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         reply = _request(socket_path, {"kind": proto.KIND_STATUS})
-        if reply.get("capacity_state") == capacity.STATE_CRITICAL:
+        if reply.get("capacity_state") == CapacityLevel.CRITICAL:
             return str(reply["capacity_state"])
         time.sleep(0.2)
     raise AssertionError(f"state never reached critical: {reply}")
@@ -218,16 +219,16 @@ def _operation_event(operation_id: str, outcome: str) -> AuditEvent:
 
 class TestCapacityRoundtrip:
     def test_status_reports_the_state_and_the_readings(self, writer: Writer) -> None:
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
         reply = _request(writer.socket_path, {"kind": proto.KIND_STATUS})
         readings = reply["readings"]
 
-        assert reply["capacity_state"] == capacity.STATE_CRITICAL
+        assert reply["capacity_state"] == CapacityLevel.CRITICAL
         # Only the reading fields are carried, so no path or identity reaches the reply (AC-5).
         assert set(readings) == {
             "store_size_mb",
             "wal_size_mb",
-            "free_disk_percent",
+            "free_disk_mb",
             "queue_depth",
             "last_commit_time",
             "p50_ms",
@@ -240,10 +241,10 @@ class TestCapacityRoundtrip:
         # The store-size measure is the one that crosses: the other two stay below warning.
         assert readings["store_size_mb"] >= CRITICAL_MB
         assert readings["wal_size_mb"] < DEFAULT_WAL_SIZE_WARNING_MB
-        assert readings["free_disk_percent"] > FREE_DISK_WARNING_PERCENT
+        assert readings["free_disk_mb"] > FREE_DISK_WARNING_MB
 
     def test_intent_append_is_refused_with_the_typed_code(self, writer: Writer) -> None:
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
         reply = _request(
             writer.socket_path,
             {
@@ -262,7 +263,7 @@ class TestCapacityRoundtrip:
         operation_id = uuid.uuid4().hex
         client = _client(writer.socket_path)
 
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
         record_hash = client.append(_operation_event(operation_id, "ok"))
         assert len(record_hash) == 64
 
@@ -271,8 +272,8 @@ class TestCapacityRoundtrip:
     ) -> None:
         client = _client(writer.socket_path)
 
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
-        assert client.capacity_state() == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
+        assert client.capacity_state() == CapacityLevel.CRITICAL
         assert client.is_available() is True
         assert client.accepts_new_operations() is False
 
@@ -281,7 +282,7 @@ class TestCapacityRoundtrip:
         self, writer: Writer
     ) -> None:
         client = _client(writer.socket_path)
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
         previous = dispatch.audit_client()
         dispatch.configure_audit_client(client)
         calls: list[str] = []
@@ -328,11 +329,11 @@ class TestCapacityRoundtrip:
     def test_status_printer_reports_the_state_and_check_still_exits_zero(
         self, writer: Writer
     ) -> None:
-        assert _state(writer.socket_path) == capacity.STATE_CRITICAL
+        assert _state(writer.socket_path) == CapacityLevel.CRITICAL
         printed = _run_main("--socket", writer.socket_path, "--status")
 
         assert printed.returncode == 0
         body = json.loads(printed.stdout)
-        assert body["capacity_state"] == capacity.STATE_CRITICAL
+        assert body["capacity_state"] == CapacityLevel.CRITICAL
         assert "readings" in body
         assert _check(writer.socket_path) == 0

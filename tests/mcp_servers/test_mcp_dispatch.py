@@ -11,7 +11,6 @@ from typing import Any
 
 import mcp_servers.dispatch as dispatch_mod
 import pytest
-from audit_store import capacity
 from audit_store.client import AuditUnavailableError
 from mcp_servers.dispatch import (
     _IDEMPOTENCY_CACHE_MAX_ENTRIES,
@@ -24,6 +23,7 @@ from mcp_servers.dispatch import (
     dispatch_tool,
 )
 from mcp_servers.execution_context import ExecutionContext
+from shared.capacity_metrics import CapacityLevel
 from shared.error_codes import (
     EXCEPTION_CODE_FIELD,
     UNEXPECTED_ERROR,
@@ -1924,7 +1924,7 @@ class TestCapacityGate:
             calls.append(1)
             return "wrote"
 
-        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        audit.writer.set_capacity_state(CapacityLevel.CRITICAL)
         # The store is still reachable for an append, so the refusal is the decision alone.
         assert audit.client.is_available() is True
         assert dispatch_mod.audit_client_available() is False
@@ -1947,7 +1947,7 @@ class TestCapacityGate:
             calls.append(1)
             return "contents"
 
-        audit.writer.set_capacity_state(capacity.STATE_CRITICAL)
+        audit.writer.set_capacity_state(CapacityLevel.CRITICAL)
         tool = "read_text_file"
         assert not _is_side_effecting(tool)
         r = await dispatch_tool({tool: handler}, tool, {"p": "a"}, context=_ctx())

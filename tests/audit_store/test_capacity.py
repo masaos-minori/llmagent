@@ -13,19 +13,20 @@ from pathlib import Path
 
 import pytest
 from audit_store import capacity as mod
+from shared.capacity_metrics import CapacityLevel
 
 THRESHOLDS = mod.Thresholds(
     store_size_warning_mb=1024.0,
     store_size_critical_mb=4096.0,
     wal_size_warning_mb=64.0,
     wal_size_critical_mb=256.0,
-    free_disk_warning_percent=20.0,
-    free_disk_critical_percent=5.0,
+    free_disk_warning_mb=4096.0,
+    free_disk_critical_mb=1024.0,
 )
 
 
 # Values that classify every measure as healthy, so one measure is the only one tested.
-HEALTHY = {"store_size_mb": 1.0, "wal_size_mb": 1.0, "free_disk_percent": 90.0}
+HEALTHY = {"store_size_mb": 1.0, "wal_size_mb": 1.0, "free_disk_mb": 100000.0}
 
 
 def _reading(**overrides: float | None) -> mod.Reading:
@@ -35,7 +36,7 @@ def _reading(**overrides: float | None) -> mod.Reading:
     return mod.Reading(
         store_size_mb=values["store_size_mb"],
         wal_size_mb=values["wal_size_mb"],
-        free_disk_percent=values["free_disk_percent"],
+        free_disk_mb=values["free_disk_mb"],
         queue_depth=0,
         last_commit_time=None,
         p50_ms=None,
@@ -50,22 +51,22 @@ class TestBoundaries:
     @pytest.mark.parametrize(
         ("measure", "value", "expected"),
         [
-            ("store_size_mb", 1024.0, mod.STATE_DEGRADED),
-            ("store_size_mb", 1023.0, mod.STATE_HEALTHY),
-            ("store_size_mb", 4096.0, mod.STATE_CRITICAL),
-            ("store_size_mb", 4095.0, mod.STATE_DEGRADED),
-            ("wal_size_mb", 64.0, mod.STATE_DEGRADED),
-            ("wal_size_mb", 63.0, mod.STATE_HEALTHY),
-            ("wal_size_mb", 256.0, mod.STATE_CRITICAL),
-            ("wal_size_mb", 255.0, mod.STATE_DEGRADED),
-            ("free_disk_percent", 20.0, mod.STATE_DEGRADED),
-            ("free_disk_percent", 21.0, mod.STATE_HEALTHY),
-            ("free_disk_percent", 5.0, mod.STATE_CRITICAL),
-            ("free_disk_percent", 6.0, mod.STATE_DEGRADED),
+            ("store_size_mb", 1024.0, CapacityLevel.WARNING),
+            ("store_size_mb", 1023.0, CapacityLevel.OK),
+            ("store_size_mb", 4096.0, CapacityLevel.CRITICAL),
+            ("store_size_mb", 4095.0, CapacityLevel.WARNING),
+            ("wal_size_mb", 64.0, CapacityLevel.WARNING),
+            ("wal_size_mb", 63.0, CapacityLevel.OK),
+            ("wal_size_mb", 256.0, CapacityLevel.CRITICAL),
+            ("wal_size_mb", 255.0, CapacityLevel.WARNING),
+            ("free_disk_mb", 4096.0, CapacityLevel.WARNING),
+            ("free_disk_mb", 4097.0, CapacityLevel.OK),
+            ("free_disk_mb", 1024.0, CapacityLevel.CRITICAL),
+            ("free_disk_mb", 1025.0, CapacityLevel.WARNING),
         ],
     )
     def test_measure_classifies_at_its_boundary(
-        self, measure: str, value: float, expected: str
+        self, measure: str, value: float, expected: CapacityLevel
     ) -> None:
         reading = _reading(**{measure: value})
         assert mod.classify(reading, THRESHOLDS).state == expected
@@ -76,34 +77,43 @@ class TestBoundaries:
 
     def test_healthy_reading_carries_no_reason(self) -> None:
         decision = mod.classify(
-            _reading(store_size_mb=1.0, wal_size_mb=1.0, free_disk_percent=90.0),
+            _reading(store_size_mb=1.0, wal_size_mb=1.0, free_disk_mb=100000.0),
             THRESHOLDS,
         )
-        assert decision.state == mod.STATE_HEALTHY
+        assert decision.state == CapacityLevel.OK
         assert decision.reasons == ()
 
 
 class TestWorstMeasure:
     def test_the_worst_measure_wins(self) -> None:
         reading = _reading(
-            store_size_mb=2000.0, wal_size_mb=300.0, free_disk_percent=90.0
+            store_size_mb=2000.0, wal_size_mb=300.0, free_disk_mb=100000.0
         )
         decision = mod.classify(reading, THRESHOLDS)
-        assert decision.state == mod.STATE_CRITICAL
+        assert decision.state == CapacityLevel.CRITICAL
         assert decision.reasons == ("wal_size=300 critical",)
 
     def test_ties_name_every_measure_that_reached_the_state(self) -> None:
         reading = _reading(
-            store_size_mb=4096.0, wal_size_mb=256.0, free_disk_percent=90.0
+            store_size_mb=4096.0, wal_size_mb=256.0, free_disk_mb=100000.0
         )
         decision = mod.classify(reading, THRESHOLDS)
-        assert decision.state == mod.STATE_CRITICAL
+        assert decision.state == CapacityLevel.CRITICAL
         assert decision.reasons == ("store_size=4096 critical", "wal_size=256 critical")
 
     def test_an_unreadable_measure_is_critical_never_healthy(self) -> None:
         decision = mod.classify(_reading(store_size_mb=None), THRESHOLDS)
-        assert decision.state == mod.STATE_CRITICAL
+        assert decision.state == CapacityLevel.CRITICAL
         assert decision.reasons == ("store_size=unreadable critical",)
+
+    def test_an_unreadable_free_disk_is_critical_never_ok(self) -> None:
+        decision = mod.classify(_reading(free_disk_mb=None), THRESHOLDS)
+        assert decision.state == CapacityLevel.CRITICAL
+        assert decision.reasons == ("free_disk=unreadable critical",)
+
+    def test_the_state_is_a_shared_capacity_level(self) -> None:
+        decision = mod.classify(_reading(), THRESHOLDS)
+        assert isinstance(decision.state, CapacityLevel)
 
     def test_latency_and_counts_change_no_state(self) -> None:
         window = mod.Window()
@@ -114,7 +124,7 @@ class TestWorstMeasure:
         reading = mod.Reading(
             store_size_mb=1.0,
             wal_size_mb=1.0,
-            free_disk_percent=90.0,
+            free_disk_mb=100000.0,
             queue_depth=3,
             last_commit_time=1000.0,
             p50_ms=20.0,
@@ -123,7 +133,7 @@ class TestWorstMeasure:
             timeout_count=window.timeout_count,
             busy_count=window.busy_count,
         )
-        assert mod.classify(reading, THRESHOLDS).state == mod.STATE_HEALTHY
+        assert mod.classify(reading, THRESHOLDS).state == CapacityLevel.OK
 
 
 class TestWindow:
@@ -163,10 +173,15 @@ class TestSample:
         assert reading.store_size_mb == pytest.approx(1025 / 1024)
         assert reading.wal_size_mb is None
 
+    def test_free_disk_is_reported_in_mb(self, tmp_path: Path) -> None:
+        reading = mod.sample(tmp_path / "absent.sqlite", data_dir=tmp_path)
+        assert reading.free_disk_mb is not None
+        assert reading.free_disk_mb > 0.0
+
     def test_missing_store_yields_no_measurement(self, tmp_path: Path) -> None:
         reading = mod.sample(tmp_path / "absent.sqlite", data_dir=tmp_path)
         assert reading.store_size_mb is None
-        assert mod.classify(reading, THRESHOLDS).state == mod.STATE_CRITICAL
+        assert mod.classify(reading, THRESHOLDS).state == CapacityLevel.CRITICAL
 
     def test_sidecar_and_caller_values_reach_the_reading(self, tmp_path: Path) -> None:
         store = tmp_path / "audit.sqlite"

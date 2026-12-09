@@ -568,9 +568,9 @@ class _StandInAuditWriter:
 
     def accepts_new_operations(self) -> bool:
         """False only at the critical state, which is the gate the call boundary reads."""
-        from audit_store import capacity
+        from shared.capacity_metrics import CapacityLevel
 
-        return self._available and self._capacity_state != capacity.STATE_CRITICAL
+        return self._available and self._capacity_state != CapacityLevel.CRITICAL
 
     def caller_identity(self) -> str:
         return self._caller_identity

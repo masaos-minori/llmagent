@@ -18,6 +18,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from shared.capacity_metrics import (
+    HIGH_WATER,
+    METRIC_DB_SIZE,
+    METRIC_FREE_DISK,
+    METRIC_WAL_SIZE,
+    check_pair_direction,
+    direction_for,
+)
+
 from audit_store.ipc_protocol import (
     DEFAULT_MAX_FRAME_BYTES,
     DEFAULT_REQUEST_TIMEOUT_SECONDS,
@@ -31,8 +40,8 @@ DEFAULT_RETENTION_DAYS = 365
 DEFAULT_BATCH_ROWS = 1000
 DEFAULT_STARTUP_VERIFY_EVENTS = 100
 DEFAULT_SAMPLING_INTERVAL_SECONDS = 10.0
-DEFAULT_FREE_DISK_WARNING_PERCENT = 20.0
-DEFAULT_FREE_DISK_CRITICAL_PERCENT = 5.0
+DEFAULT_FREE_DISK_WARNING_MB = 4096
+DEFAULT_FREE_DISK_CRITICAL_MB = 1024
 DEFAULT_STORE_SIZE_WARNING_MB = 1024
 DEFAULT_STORE_SIZE_CRITICAL_MB = 4096
 DEFAULT_WAL_SIZE_WARNING_MB = 64
@@ -61,8 +70,8 @@ _KEYS = frozenset(
         "startup_verify_events",
         "maintenance_allowed_uids",
         "sampling_interval_seconds",
-        "free_disk_warning_percent",
-        "free_disk_critical_percent",
+        "free_disk_warning_mb",
+        "free_disk_critical_mb",
         "store_size_warning_mb",
         "store_size_critical_mb",
         "wal_size_warning_mb",
@@ -75,6 +84,20 @@ _KEYS = frozenset(
         "maintenance_frame_bytes",
     }
 )
+
+
+# Keys the loader no longer reads, each with the key that replaces it.
+_REMOVED_KEYS = {
+    "free_disk_warning_percent": "free_disk_warning_mb",
+    "free_disk_critical_percent": "free_disk_critical_mb",
+}
+
+# The shared capacity metric each threshold pair is classified as, which fixes its direction.
+_PAIR_METRICS = {
+    "store_size": METRIC_DB_SIZE,
+    "wal_size": METRIC_WAL_SIZE,
+    "free_disk": METRIC_FREE_DISK,
+}
 
 
 class WriterConfigError(ValueError):
@@ -95,8 +118,8 @@ class WriterConfig:
     startup_verify_events: int = DEFAULT_STARTUP_VERIFY_EVENTS
     maintenance_allowed_uids: tuple[int, ...] = ()
     sampling_interval_seconds: float = DEFAULT_SAMPLING_INTERVAL_SECONDS
-    free_disk_warning_percent: float = DEFAULT_FREE_DISK_WARNING_PERCENT
-    free_disk_critical_percent: float = DEFAULT_FREE_DISK_CRITICAL_PERCENT
+    free_disk_warning_mb: int = DEFAULT_FREE_DISK_WARNING_MB
+    free_disk_critical_mb: int = DEFAULT_FREE_DISK_CRITICAL_MB
     store_size_warning_mb: int = DEFAULT_STORE_SIZE_WARNING_MB
     store_size_critical_mb: int = DEFAULT_STORE_SIZE_CRITICAL_MB
     wal_size_warning_mb: int = DEFAULT_WAL_SIZE_WARNING_MB
@@ -121,32 +144,32 @@ def _positive_number(key: str, value: Any) -> float:
     return float(value)
 
 
-def _percent(key: str, value: Any) -> float:
-    """Refuse a percentage outside the open interval 0 to 100 (AC-2, fail closed).
-
-    A value of 0 or 100 would silently mean "never" or "always", so neither is accepted.
-    """
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise WriterConfigError(f"{key} must be a percentage between 0 and 100")
-    percent = float(value)
-    if not 0.0 < percent < 100.0:
-        raise WriterConfigError(f"{key} must be a percentage between 0 and 100")
-    return percent
-
-
-def _check_pair(
-    pair: str, warning: float, critical: float, *, high_water: bool
-) -> None:
+def _check_pair(pair: str, warning: float, critical: float) -> None:
     """Refuse a threshold pair that contradicts the severity direction (AC-2).
 
-    A size worsens as the value rises, so warning must sit below critical; free space
-    worsens as the value falls, so warning must sit above critical. A swapped pair would
-    produce a state that never fires, so it is refused at load time.
+    The direction comes from the shared capacity vocabulary: a size worsens as the value
+    rises, so warning must sit below critical; free space worsens as the value falls, so
+    warning must sit above critical. An equal pair is refused too, because its warning level
+    could never fire.
     """
-    if high_water and warning >= critical:
-        raise WriterConfigError(f"{pair} pair must have warning below critical")
-    if not high_water and warning <= critical:
-        raise WriterConfigError(f"{pair} pair must have warning above critical")
+    metric = _PAIR_METRICS[pair]
+    side = "below" if direction_for(metric) == HIGH_WATER else "above"
+    message = f"{pair} pair must have warning {side} critical"
+    try:
+        check_pair_direction(metric, warning, critical)
+    except ValueError as exc:
+        raise WriterConfigError(message) from exc
+    if warning == critical:
+        raise WriterConfigError(message)
+
+
+def _refuse_removed_keys(raw: dict[str, Any]) -> None:
+    """Refuse a key this loader no longer reads, naming it and the key that replaces it."""
+    for key, replacement in _REMOVED_KEYS.items():
+        if key in raw:
+            raise WriterConfigError(
+                f"configuration key {key!r} was removed; use {replacement!r}"
+            )
 
 
 def _uids(key: str, value: Any) -> tuple[int, ...]:
@@ -170,6 +193,7 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
         raise WriterConfigError("Writer configuration file not found") from exc
     except tomllib.TOMLDecodeError as exc:
         raise WriterConfigError("Writer configuration is not valid TOML") from exc
+    _refuse_removed_keys(raw)
     unknown = set(raw) - _KEYS
     if unknown:
         raise WriterConfigError(f"unknown configuration keys: {sorted(unknown)}")
@@ -181,13 +205,13 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
         "sampling_interval_seconds",
         raw.get("sampling_interval_seconds", defaults.sampling_interval_seconds),
     )
-    free_warning = _percent(
-        "free_disk_warning_percent",
-        raw.get("free_disk_warning_percent", defaults.free_disk_warning_percent),
+    free_warning = _positive_int(
+        "free_disk_warning_mb",
+        raw.get("free_disk_warning_mb", defaults.free_disk_warning_mb),
     )
-    free_critical = _percent(
-        "free_disk_critical_percent",
-        raw.get("free_disk_critical_percent", defaults.free_disk_critical_percent),
+    free_critical = _positive_int(
+        "free_disk_critical_mb",
+        raw.get("free_disk_critical_mb", defaults.free_disk_critical_mb),
     )
     store_warning = _positive_int(
         "store_size_warning_mb",
@@ -205,9 +229,9 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
         "wal_size_critical_mb",
         raw.get("wal_size_critical_mb", defaults.wal_size_critical_mb),
     )
-    _check_pair("free_disk", free_warning, free_critical, high_water=False)
-    _check_pair("store_size", store_warning, store_critical, high_water=True)
-    _check_pair("wal_size", wal_warning, wal_critical, high_water=True)
+    _check_pair("free_disk", free_warning, free_critical)
+    _check_pair("store_size", store_warning, store_critical)
+    _check_pair("wal_size", wal_warning, wal_critical)
     # The two directories are operator paths read as strings; the loader does not create or
     # resolve them.
     backup_dir = raw.get("backup_dir", defaults.backup_dir)
@@ -248,8 +272,8 @@ def load_writer_config(path: Path | str | None = None) -> WriterConfig:
             ),
         ),
         sampling_interval_seconds=interval,
-        free_disk_warning_percent=free_warning,
-        free_disk_critical_percent=free_critical,
+        free_disk_warning_mb=free_warning,
+        free_disk_critical_mb=free_critical,
         store_size_warning_mb=store_warning,
         store_size_critical_mb=store_critical,
         wal_size_warning_mb=wal_warning,

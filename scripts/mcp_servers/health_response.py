@@ -23,7 +23,6 @@ import logging
 import sqlite3
 from collections.abc import Mapping, Sequence
 
-from audit_store import capacity
 from fastapi.responses import JSONResponse
 from shared.capacity_metrics import CapacityLevel
 from shared.mcp_dedup import collect_dedup_metrics
@@ -74,14 +73,14 @@ def audit_availability_state() -> CapabilityStateName:
 
     The client is the single source of the state; this module maps that state to the contract's
     capability names and decides nothing about thresholds. The mapping is three-way plus the
-    unreachable case: a bound, reachable client reports `healthy` as `ok` and `degraded` as
+    unreachable case: a bound, reachable client reports `ok` as `ok` and `warning` as
     `degraded`; `critical` reports `unavailable`, because that state means new side-effecting
     operations are refused even though the store may still serve an append, and that is the state
     the Agent reads to drop side-effecting tools. A client that reports no state reports `ok`, the
     state a Writer that answers without the field has always reported, and an unbound or
     unreachable client reports `unavailable`, the fail-closed reading AC-5 keeps.
 
-    The state names are the capacity module's constants, so a mistyped name fails at import. Only
+    The state names are the shared `CapacityLevel` members, so a mistyped name fails at import. Only
     a state name is returned here: no reason code can be attached to the audit field, since the
     closed vocabulary's capacity code names the store-level condition of the capability block, not
     this field.
@@ -95,9 +94,9 @@ def audit_availability_state() -> CapabilityStateName:
     if client is None or not client.is_available():
         return CAPABILITY_STATE_UNAVAILABLE
     state = client.capacity_state()
-    if state == capacity.STATE_DEGRADED:
+    if state == CapacityLevel.WARNING:
         return CAPABILITY_STATE_DEGRADED
-    if state == capacity.STATE_CRITICAL:
+    if state == CapacityLevel.CRITICAL:
         return CAPABILITY_STATE_UNAVAILABLE
     return CAPABILITY_STATE_OK
 

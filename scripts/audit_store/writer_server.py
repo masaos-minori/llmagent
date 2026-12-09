@@ -39,6 +39,8 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from typing import Any
 
+from shared.capacity_metrics import CapacityLevel, RevalidationTracker
+
 from audit_store import (
     capacity,
     integrity,
@@ -109,6 +111,9 @@ def ensure_store_not_lost(store_path: str) -> None:
 INTENT_EVENT_TYPES: frozenset[str] = frozenset({"tool_exec", "mcp_tool_exec"})
 INTENT_OUTCOME = "allowed"
 
+# The key this Writer's store is recorded under in its revalidation tracker.
+_CAPACITY_STORE = "audit"
+
 
 def is_intent(event: AuditEvent) -> bool:
     """Whether one event records the start of an operation rather than its completion."""
@@ -122,8 +127,8 @@ def thresholds_from_config(config: WriterConfig) -> capacity.Thresholds:
         store_size_critical_mb=float(config.store_size_critical_mb),
         wal_size_warning_mb=float(config.wal_size_warning_mb),
         wal_size_critical_mb=float(config.wal_size_critical_mb),
-        free_disk_warning_percent=config.free_disk_warning_percent,
-        free_disk_critical_percent=config.free_disk_critical_percent,
+        free_disk_warning_mb=float(config.free_disk_warning_mb),
+        free_disk_critical_mb=float(config.free_disk_critical_mb),
     )
 
 
@@ -181,7 +186,8 @@ class AuditWriterServer:
         self._maintenance_allowed = effective_uids(config.maintenance_allowed_uids)
         self._thresholds = thresholds or thresholds_from_config(config)
         self._window = window or capacity.Window()
-        self._state: str | None = None
+        self._state: CapacityLevel | None = None
+        self._tracker = RevalidationTracker()
         self._reading: capacity.Reading | None = None
         self._sampler: asyncio.Task[None] | None = None
         self._last_commit_time: float | None = None
@@ -261,7 +267,12 @@ class AuditWriterServer:
             window=self._window,
         )
         self._reading = reading
-        self._state = capacity.classify(reading, self._thresholds).state
+        decision = capacity.classify(reading, self._thresholds)
+        # A Writer that is serving has passed its startup verification, so the integrity
+        # confirmation of the revalidation rule holds.
+        self._state = self._tracker.record(
+            _CAPACITY_STORE, decision.state, integrity_ok=True
+        )
         return reading
 
     async def _sampling_task(self) -> None:
@@ -339,7 +350,7 @@ class AuditWriterServer:
             store_open=self._store_open,
             queue_depth=self._queue.qsize(),
             protocol_version=proto.PROTOCOL_VERSION,
-            capacity_state=self._state,
+            capacity_state=None if self._state is None else self._state.value,
             readings=dataclasses.asdict(self._reading)
             if self._reading is not None
             else {},
@@ -467,7 +478,7 @@ class AuditWriterServer:
         if self._queue.full():
             self._window.count_busy()
             return proto.error_reply(proto.ERR_QUEUE_FULL)
-        if is_intent(event) and self._state == capacity.STATE_CRITICAL:
+        if is_intent(event) and self._state == CapacityLevel.CRITICAL:
             # The completion record of an operation that already ran is never refused, so
             # only an intent record is refused here (REQ-003, AC-3).
             return proto.error_reply(proto.ERR_CAPACITY_CRITICAL)

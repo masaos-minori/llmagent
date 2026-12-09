@@ -266,7 +266,7 @@ owned by [mcp_02_03](mcp_02_03_audit-logging-and-errors.md).
   health wording for that state is the server `degraded` with the side-effecting capabilities
   `unavailable`. `audit_availability` is the contract field that names the append path's state
   (`scripts/mcp_servers/health_response.py`, `audit_availability_state()`): `ok` when the client bound at
-  the call boundary can be reached and the store it reports is `healthy`; `degraded` when that store is
+  the call boundary can be reached and the store it reports is `ok`; `degraded` when that store is
   at warning and the path stays serviceable; `unavailable` when the client cannot be reached, when the
   store reports `critical`, or for a body that carries no field, which is the fail-closed default.
   `degraded` is also the state for a counted best-effort failure that leaves the path serviceable. The

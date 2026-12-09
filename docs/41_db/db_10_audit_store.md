@@ -182,27 +182,30 @@ archived file is retained as the archived copy, not as recoverable rows.
 
 ### Capacity policy
 
-The Writer samples the store on its own interval and classifies each reading into `healthy`,
-`degraded`, or `critical` (`scripts/audit_store/capacity.py`). The classification is the single
+The Writer samples the store on its own interval and classifies each reading into `ok`,
+`warning`, or `critical`, the levels of the shared capacity vocabulary (`scripts/audit_store/capacity.py`). The classification is the single
 decision for this store: the reply, the client, and the call boundary report what it decided, and no
 other module re-decides it.
 
 - What is sampled: the store file size, the `-wal` sidecar size, and free disk at the store
   directory decide the state, and the worst contributing measure wins. The queue depth, the last
   commit time, the latency percentiles, and the timeout and busy counters are reported but decide no
-  state. A measure the sample cannot take is never healthy, so an unreadable measure classifies as
+  state. A measure the sample cannot take is never `ok`, so an unreadable measure classifies as
   critical.
-- Thresholds: each measure carries a warning and critical pair read from the Writer configuration
-  (`store_size_warning_mb`, `store_size_critical_mb`, `wal_size_warning_mb`,
-  `wal_size_critical_mb`, `free_disk_warning_percent`, `free_disk_critical_percent`), validated so
-  each pair agrees with that measure's severity direction, and the interval is
-  `sampling_interval_seconds`. The values themselves are recorded in the inventory row of
-  [db_08](db_08_active_databases.md) and are not restated here.
-- Vocabulary: the state names and the unit of a size reading are the Writer's own and diverge from
-  the canonical vocabulary `scripts/shared/capacity_metrics.py` owns. The divergence is an open owner
-  decision recorded in Plan `auditops002`, so until the owner decides, the monitoring vocabulary in
-  [agent_10_05](../23_agent/agent_10_05_operations-and-observability-monitoring.md) does not name this
-  store's states.
+- Thresholds: each measure carries a warning and critical pair read from the Writer configuration, in
+  the shared unit (megabytes for the sizes and for free disk), validated so each pair agrees with that
+  measure's severity direction (warning below critical for a size, above critical for free disk; an
+  equal pair is refused). The sampling interval is a configuration key in seconds. The values themselves
+  are recorded in the inventory row of [db_08](db_08_active_databases.md) and are not restated here. A
+  key the loader no longer reads is rejected by name.
+- Vocabulary: the levels, the severity-direction rule, and the units follow the canonical vocabulary
+  `scripts/shared/capacity_metrics.py` owns, so the monitoring vocabulary in
+  [agent_10_05](../23_agent/agent_10_05_operations-and-observability-monitoring.md) describes this
+  store's levels too. Two rules stay specific to this store: an unreadable measure is never `ok`, and
+  the worst contributing measure decides the level.
+- Recovery: the published level leaves `critical` only after two consecutive normal samples, the shared
+  revalidation rule. Its integrity confirmation holds while the Writer serves, because a chain that
+  fails the startup verification refuses to start.
 - Fail-closed rule: at critical a new intent record is refused with the typed capacity code, while the
   completion record of an operation that already ran is still appended, so the audit trail stays
   complete for work that happened. A saturated queue keeps its own code, so a full queue and a

@@ -21,7 +21,8 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from audit_store import capacity
+from shared.capacity_metrics import CapacityLevel
+
 from audit_store import ipc_protocol as proto
 from audit_store.client import AuditUnavailableError
 from audit_store.events import AuditEvent
@@ -141,7 +142,7 @@ class SocketWriter:
         unreachable Writer answers false, the same fail-closed reading availability has.
         """
         _, available, state = self._status_entry()
-        return available and state != capacity.STATE_CRITICAL
+        return available and state != CapacityLevel.CRITICAL
 
     def _status_entry(self) -> tuple[float, bool, str | None]:
         """The cached status entry, refreshed by one `status` exchange when it is stale."""

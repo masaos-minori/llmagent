@@ -42,6 +42,7 @@ from audit_store.identity import AuditStoreIdentityError, marker_path
 from audit_store.maintenance_store import MaintenanceStore
 from audit_store.store import AuditStore
 from audit_store.writer_config import WriterConfig
+from shared.capacity_metrics import CapacityLevel
 
 STREAM = "instance-a"
 
@@ -419,8 +420,8 @@ CRITICAL_THRESHOLDS = capacity.Thresholds(
     store_size_critical_mb=0.000001,
     wal_size_warning_mb=0.000001,
     wal_size_critical_mb=0.000001,
-    free_disk_warning_percent=0.000001,
-    free_disk_critical_percent=0.0000005,
+    free_disk_warning_mb=0.000001,
+    free_disk_critical_mb=0.0000005,
 )
 
 # The same measures with limits no test file can reach, so a reading classifies as healthy.
@@ -429,8 +430,8 @@ HEALTHY_THRESHOLDS = capacity.Thresholds(
     store_size_critical_mb=1_000_001.0,
     wal_size_warning_mb=1_000_000.0,
     wal_size_critical_mb=1_000_001.0,
-    free_disk_warning_percent=1.0,
-    free_disk_critical_percent=0.5,
+    free_disk_warning_mb=1.0,
+    free_disk_critical_mb=0.5,
 )
 
 _INTENT = {"event_type": "tool_exec", "outcome": "allowed"}
@@ -465,7 +466,7 @@ class TestCapacityState:
         try:
             # Nothing has been requested over the socket yet, so the reply is not empty.
             snapshot = instance.status_snapshot()
-            assert snapshot["capacity_state"] == capacity.STATE_HEALTHY
+            assert snapshot["capacity_state"] == CapacityLevel.OK
             assert snapshot["readings"]["store_size_mb"] > 0.0
         finally:
             await instance.stop()
@@ -477,15 +478,15 @@ class TestCapacityState:
         await instance.start()
         try:
             reply = await _call(_socket(workdir), {"kind": proto.KIND_STATUS})
-            assert reply["capacity_state"] == capacity.STATE_HEALTHY
+            assert reply["capacity_state"] == CapacityLevel.OK
             readings = reply["readings"]
-            assert readings["free_disk_percent"] > 0.0
+            assert readings["free_disk_mb"] > 0.0
             assert readings["queue_depth"] == 0
             # AC-5: the readings carry sizes and counts only, never a path or an identity.
             assert set(readings) == {
                 "store_size_mb",
                 "wal_size_mb",
-                "free_disk_percent",
+                "free_disk_mb",
                 "queue_depth",
                 "last_commit_time",
                 "p50_ms",
@@ -495,6 +496,45 @@ class TestCapacityState:
                 "busy_count",
             }
             assert all(not isinstance(value, str) for value in readings.values())
+        finally:
+            await instance.stop()
+
+    async def test_leaving_critical_takes_two_consecutive_normal_samples(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), thresholds=CRITICAL_THRESHOLDS
+        )
+        await instance.start()
+        try:
+            state = instance.status_snapshot
+            assert state()["capacity_state"] == CapacityLevel.CRITICAL
+            instance._thresholds = HEALTHY_THRESHOLDS
+            await asyncio.to_thread(instance._sample)
+            assert state()["capacity_state"] == CapacityLevel.CRITICAL
+            await asyncio.to_thread(instance._sample)
+            assert state()["capacity_state"] == CapacityLevel.OK
+        finally:
+            await instance.stop()
+
+    async def test_a_non_normal_sample_resets_the_recovery_count(
+        self, workdir: Path
+    ) -> None:
+        instance = mod.AuditWriterServer(
+            _config(workdir), _socket(workdir), thresholds=CRITICAL_THRESHOLDS
+        )
+        await instance.start()
+        try:
+            state = instance.status_snapshot
+            instance._thresholds = HEALTHY_THRESHOLDS
+            await asyncio.to_thread(instance._sample)
+            instance._thresholds = CRITICAL_THRESHOLDS
+            await asyncio.to_thread(instance._sample)
+            instance._thresholds = HEALTHY_THRESHOLDS
+            await asyncio.to_thread(instance._sample)
+            assert state()["capacity_state"] == CapacityLevel.CRITICAL
+            await asyncio.to_thread(instance._sample)
+            assert state()["capacity_state"] == CapacityLevel.OK
         finally:
             await instance.stop()
 
@@ -571,7 +611,7 @@ class TestCapacityState:
         await instance.start()
         try:
             assert (
-                instance.status_snapshot()["capacity_state"] == capacity.STATE_CRITICAL
+                instance.status_snapshot()["capacity_state"] == CapacityLevel.CRITICAL
             )
             refused = await _call(
                 _socket(workdir), _append_payload(_event(1, **_INTENT))
@@ -599,7 +639,7 @@ class TestCapacityState:
         await instance.start()
         try:
             assert (
-                instance.status_snapshot()["capacity_state"] == capacity.STATE_CRITICAL
+                instance.status_snapshot()["capacity_state"] == CapacityLevel.CRITICAL
             )
             first = asyncio.create_task(
                 _call(_socket(workdir), _append_payload(_event(1, **_COMPLETION)))

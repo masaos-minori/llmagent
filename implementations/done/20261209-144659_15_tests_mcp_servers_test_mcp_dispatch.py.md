@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update `tests/mcp_servers/test_mcp_dispatch.py` per Implementation > Procedure | Pending | — | — |  |
-| 2 | Run the validation commands after the release unit has landed | Pending | — | — | release unit capacity-vocabulary: rows 1 to 16 |
+| 1 | Update `tests/mcp_servers/test_mcp_dispatch.py` per Implementation > Procedure | Completed | 20261209-153015 | 20261209-153015 |  |
+| 2 | Run the validation commands after the release unit has landed | Completed | 20261209-153015 | 20261209-153015 | release unit capacity-vocabulary: rows 1 to 16 end-of-unit run 2026-12-09: 18630 passed, 22 failed; all 22 are tests/audit_store/test_maintenance_cli.py reading the stale deployed /opt/llm/config/audit_writer.toml (old percentage keys, rejected by the new loader); with AUDIT_WRITER_CONFIG_PATH pointing at no file the 544 audit tests pass; diff-cover 100%; mypy, lint-imports, ruff clean; bandit shows only the 4 pre-existing findings in scripts/db/episodic_retention.py; detect_stale_references flags removed names until archival |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
