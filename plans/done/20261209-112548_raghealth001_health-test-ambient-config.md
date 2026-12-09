@@ -165,9 +165,9 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reproduce the host dependence of the two cases and record the controlling value in `tests/mcp_servers/cicd/test_mcp_server_health_status.py` | In Progress | — | — |  |
-| 2 | Rewrite the two cases onto a test-controlled `_cfg` helper in `tests/mcp_servers/cicd/test_mcp_server_health_status.py` | In Progress | — | — |  |
-| 3 | Verify with random seeds, mock-patch check, validation gates and the full suite; no deploy | Pending | — | — | |
+| 1 | Reproduce the host dependence of the two cases and record the controlling value in `tests/mcp_servers/cicd/test_mcp_server_health_status.py` | Completed | — | 20261209-125800 |  |
+| 2 | Rewrite the two cases onto a test-controlled `_cfg` helper in `tests/mcp_servers/cicd/test_mcp_server_health_status.py` | Completed | — | 20261209-125800 |  |
+| 3 | Verify with random seeds, mock-patch check, validation gates and the full suite; no deploy | Completed | — | 20261209-125800 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -177,7 +177,7 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-114715_01_tests_mcp_servers_cicd_test_mcp_server_health_status.py.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261209-114715_01_tests_mcp_servers_cicd_test_mcp_server_health_status.py.md | 1,2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

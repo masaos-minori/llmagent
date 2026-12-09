@@ -82,9 +82,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reproduce the host dependence with the unchanged cases by forcing the embed probe, and record the result (`REQ-001`) | Pending | — | — | |
-| 2 | Add `_rag_health_client` (new) and rewrite the two cases onto it (`REQ-002`, `REQ-003`) | Pending | — | — | |
-| 3 | Run the validation plan: random seeds, mock-patch check, gates, ruff, mypy, full suite (`REQ-004`) | Pending | — | — | |
+| 1 | Reproduce the host dependence with the unchanged cases by forcing the embed probe, and record the result (`REQ-001`) | Completed | 20261209-123438 | 20261209-125746 | Files: tests/mcp_servers/cicd/test_mcp_server_health_status.py. Step 2 stale check clean; REQ-001 repro: forced reachable -> degraded case fails (200 != 503), forced unreachable -> 2 passed Applied: _rag_health_client helper + two cases rewritten onto it |
+| 2 | Add `_rag_health_client` (new) and rewrite the two cases onto it (`REQ-002`, `REQ-003`) | Completed | — | 20261209-125746 | Targeted: 14 passed (3 random seeds; probe forced reachable and unreachable: 2 passed each) |
+| 3 | Run the validation plan: random seeds, mock-patch check, gates, ruff, mypy, full suite (`REQ-004`) | Completed | — | 20261209-125746 | ruff, mypy, bandit (B101 asserts only), run_validation_gates pass; full suite 18610 passed (earlier two runs hit /tmp tmpfs full, unrelated); diff-cover N/A: no scripts/ change |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

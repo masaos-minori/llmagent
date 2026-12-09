@@ -7,6 +7,8 @@ When ready=true (fully healthy), the endpoint returns HTTP 200.
 
 from __future__ import annotations
 
+import dataclasses
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -277,57 +279,70 @@ class TestFileServerHealth:
         assert data["operator_action_required"] is True
 
 
+async def _db_ok(*_args: object, **_kwargs: object) -> str:
+    return "ok"
+
+
+def _rag_health_client(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> TestClient:
+    """Build a rag-pipeline client whose health inputs are all set by the test.
+
+    Confirmed by repository evidence: the old cases patched the config loader after
+    import, so the outcome came from the isolated config copy and the real reachability
+    of its embed_url (forcing the probe to "reachable" turned the degraded case into
+    HTTP 200). Replace the process config, disable the LLM stages and stub the RAG
+    database probe instead.
+    """
+    from mcp_servers.rag_pipeline import rag_pipeline_health_probe as probe
+    from mcp_servers.rag_pipeline import rag_pipeline_server as rag_server
+
+    cfg = dataclasses.replace(
+        rag_server._cfg,
+        use_mqe=False,
+        use_rerank=False,
+        use_refiner=False,
+        **overrides,
+    )
+    monkeypatch.setattr(rag_server, "_cfg", cfg)
+    probe.reset_cache()
+    monkeypatch.setattr(probe, "probe_rag_db", _db_ok)
+    return TestClient(
+        rag_server.app,
+        raise_server_exceptions=False,
+        headers={"Authorization": f"Bearer {cfg.auth_token}"},
+    )
+
+
 class TestRagPipelineServerHealth:
     """Test /health endpoint for rag-pipeline-mcp."""
 
-    def test_degraded_when_embed_url_not_configured(self) -> None:
-        """rag-pipeline-mcp returns 503 when embed_url is absent from config."""
-        from mcp_servers.rag_pipeline import rag_pipeline_server as rag_server
-        from mcp_servers.rag_pipeline.rag_pipeline_server import (
-            app as rag_app,
-        )
-
-        cfg: dict = {}
-        with patch("shared.config_loader.ConfigLoader.load", return_value=cfg):
-            client = TestClient(
-                rag_app,
-                raise_server_exceptions=False,
-                headers={"Authorization": f"Bearer {rag_server._cfg.auth_token}"},
-            )
-            response = client.get("/health")
+    def test_degraded_when_embed_url_not_configured(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """rag-pipeline-mcp returns 503 when embed_url is empty in the config."""
+        client = _rag_health_client(monkeypatch, embed_url="")
+        response = client.get("/health")
         assert response.status_code == 503
         data = response.json()
         assert data["ready"] is False
         assert data["status"] == "degraded"
-        assert "embed_url" in data["dependencies"]
+        assert data["dependencies"]["embed_url"] == "not configured"
         assert data["restart_recommended"] is False
         assert data["operator_action_required"] is True
 
-    def test_ok_when_embed_url_configured(self) -> None:
-        """rag-pipeline-mcp returns 200 when embed_url is present in config."""
-        from mcp_servers.rag_pipeline import rag_pipeline_server as rag_server
-        from mcp_servers.rag_pipeline.rag_pipeline_server import (
-            app as rag_app,
-        )
+    def test_ok_when_embed_url_configured(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """rag-pipeline-mcp returns 200 when embed_url is set and reachable."""
+        from mcp_servers.rag_pipeline import rag_pipeline_health_probe as probe
 
         async def _reachable(embed_url: str, **_kwargs: object) -> str:
             return "reachable"
 
-        cfg = {"embed_url": "http://localhost:11434/api/embeddings"}
-        with (
-            patch("shared.config_loader.ConfigLoader.load", return_value=cfg),
-            patch(
-                "mcp_servers.rag_pipeline.rag_pipeline_health_probe"
-                ".probe_embed_reachable",
-                new=_reachable,
-            ),
-        ):
-            client = TestClient(
-                rag_app,
-                raise_server_exceptions=False,
-                headers={"Authorization": f"Bearer {rag_server._cfg.auth_token}"},
-            )
-            response = client.get("/health")
+        client = _rag_health_client(
+            monkeypatch, embed_url="http://localhost:11434/api/embeddings"
+        )
+        monkeypatch.setattr(probe, "probe_embed_reachable", _reachable)
+        response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
         assert data["ready"] is True
