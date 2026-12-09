@@ -9,7 +9,7 @@ Apply one bounded network policy to every crawler request: the initial URL, ever
 Medium
 
 ## Scope
-- **In-Scope**: address classification extension (IPv6 ULA and metadata destinations) and an explicit private-host allowlist in `scripts/rag/ingestion/crawler_utils.py`; IP pinning with Host header and TLS server name preserved; initial-URL validation and same-host hop validation in `scripts/rag/ingestion/http_fetcher.py`; content-type restriction and body-size enforcement before parsing; robots.txt routed through the same policy without automatic redirects, with malformed bodies fail-closed; new config keys for the allowlist and the body limit; tests with a stub resolver and transport; documentation updates.
+- **In-Scope**: ULA pin tests (classification already covers ULA and metadata destinations via `ipaddress` at the Python 3.13 floor, correction in Background) and an explicit private-host allowlist in `scripts/rag/ingestion/crawler_utils.py`; IP pinning with Host header and TLS server name preserved; initial-URL validation and same-host hop validation in `scripts/rag/ingestion/http_fetcher.py`; content-type restriction and body-size enforcement before parsing; robots.txt routed through the same policy without automatic redirects, with malformed bodies fail-closed; new config keys for the allowlist and the body limit; tests with a stub resolver and transport; documentation updates.
 - **Out-of-Scope**: deployment firewall or proxy changes (issue Out of Scope); the crawl BFS, persistence, freshness, and language behavior (behavior preserved); agent-side network policy (`scripts/agent/`, `scripts/mcp_servers/` — the web-search pinning pattern is a reference only, that module owns its own policy); the robots opt-in design itself (kept per issue Constraints).
 - **Dependencies**: N/A: none (independent of the other remediation issues).
 
@@ -17,13 +17,17 @@ Medium
 Verified against the evidence revision `e1f441e4220edb2f322db9dc63819d84c816e23e`:
 
 - Confirmed: robots.txt is fetched with `follow_redirects=True` (`scripts/rag/ingestion/robots.py:56`), outside the hop policy; the policy's outcome table is documented at `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:89` and pinned by `tests/rag/ingestion/test_robots.py` (`:63`, `:102`, `:111` allow-all fallback for malformed bodies, `:154` transport-error fail-closed, `:144-150` pins the `follow_redirects=True` kwarg).
-- Confirmed: `host_is_public` is applied only in `_hop_policy` for cross-host hops (`scripts/rag/ingestion/http_fetcher.py:151-180`, check at `:172`); a same-host hop is governed only by the scheme rule (`redirect_allowed`); no call of `host_is_public` for the initial URL exists in `scripts` (only `http_fetcher.py:20` import and `:172` call).
+- Confirmed: `host_is_public` is applied only in `_hop_policy` for cross-host hops (`scripts/rag/ingestion/http_fetcher.py:151-180`, check at `:172`); a same-host hop is governed only by the scheme rule (`redirect_allowed`); no call of `host_is_public` for the initial URL exists in `scripts` (only `scripts/rag/ingestion/http_fetcher.py:20` import and `:172` call).
 - Confirmed: resolution happens in `host_is_public` via `getaddrinfo` (`scripts/rag/ingestion/crawler_utils.py:160-183`) and the connection is made separately by the httpx client, so there is no IP pinning — the function's own docstring states this gap (`:166-168`). The repository has a pinning pattern elsewhere: the web-search server connects to the validated address while preserving the `Host` header and TLS server name (`docs/22_mcp/mcp_04_01_web-search-file-read-github.md:49`), and it does not use environment proxies because a proxy would defeat pinning.
 - Confirmed: no content-type or body-size limit exists in the fetch path; `_build_fetched` uses `response.text` (`scripts/rag/ingestion/http_fetcher.py:195`).
 - Confirmed: `config/crawler.toml` sets `respect_robots = false` (documented opt-in, `docs/21_rag/rag_05_01-configuration-reference.md:35`); User-Agent is `Mozilla/5.0 (compatible; RAG-bot/1.0; +local)` (`scripts/rag/ingestion/crawler.py:56`); the only request-rate mechanism is the per-request `crawl_delay` (`config/crawler.toml`).
 - Resolved this cycle (operational dependency inspection, issue Unresolved Question): no egress firewall or proxy exists in the deployment — iptables filter table is empty and no proxy configuration is present in `deploy/` or `config/`. Therefore the pinning branch of the requirement applies; the document-the-egress-control branch is not available.
 - Resolved this cycle (owner decision): malformed robots.txt becomes fail-closed disallow-all, matching the documented unavailable-host policy; the body-size limit default is 2 MiB (`max_body_bytes = 2097152`); `respect_robots` stays opt-in `false` and this decision is recorded in the configuration documentation.
 - Observation: the issue names `tests/rag/ingestion/test_crawler_utils.py`, which does not exist; the DNS-stub pins are in `tests/rag/ingestion/test_crawler_redirects.py:142-175`. New tests are created in a new file and existing pins are updated in the file that actually holds them.
+- Corrected this cycle (adversarial verification, 2026-12-09): the claim "no ULA/metadata coverage" is stale. `_ip_is_public` (`scripts/rag/ingestion/crawler_utils.py`) already rejects IPv6 ULA (`fc00::/7` is private in `ipaddress` since Python 3.13 per gh-113171; `pyproject.toml:4` sets `requires-python = ">=3.13"`; verified live: `ipaddress.ip_address("fd00::1").is_private` is `True` in both venvs) via `is_private`, and metadata destinations via `is_link_local` (pinned at `tests/rag/ingestion/test_crawler_redirects.py:154`). The remaining classification gap is a ULA pin test only; row 1's code work is the explicit allowlist check and the resolve-classify-pin helper, and ULA is covered by pins in row 5.
+- Corrected this cycle (adversarial verification, 2026-12-09): `scripts/rag/ingestion/robots.py` does not import `scripts/rag/ingestion/crawler_utils.py` today (its imports are at `:16-20`); the row applies the policy by adding that import. No import cycle is introduced because `crawler_utils.py` imports neither module.
+- Corrected this cycle (adversarial verification, 2026-12-09): the required-key mechanism lives in `_REQUIRED_KEYS` at `scripts/rag/ingestion/crawler.py:39`, and `test_crawler_config_validation.py` parametrizes over that tuple. Making the two new keys required keys (AC-4) requires modifying `crawler.py`, which this Plan lists only in `Reference Files`; that is an additional target file discovery, recorded in the Blocker Log pending maintainer approval. `scripts/rag/ingestion/crawler.py:100` passes the full config dict to `HttpFetcher`, so no other `scripts/rag/ingestion/crawler.py` change is needed for the new keys to reach the fetch path.
+- Corrected this cycle (adversarial verification, 2026-12-09): stale line citations — `deploy/deploy.sh` copies `config/crawler.toml` at `:173` (was cited as `:168`); `docs/00_index.md` maps `crawler.py changes / API reference` at `:186` (was `:183`) and `RAG configuration parameters` at `:192` (was `:187`). Bandit has no `hardcoded_ip` rule and `rules/tool-gates.md` has no bandit inventory (bandit runs via `rules/toolchain.md` section 5); generating test IPs from the classification ranges is retained as this Plan's own convention, not a tool-gate rule.
 
 ## Problem
 The crawler trusts the resolver twice: the initial URL is never classified, same-host redirects skip the address check, robots.txt follows redirects outside the policy, and a rebinding response can point the separately-made connection at a private or metadata address; binary and oversized bodies reach the HTML parser.
@@ -46,7 +50,7 @@ One policy point in `scripts/rag/ingestion/crawler_utils.py` resolves a host, cl
 ## Constraints
 - Keep the documented opt-in robots design unless the maintainer changes it (issue Constraints).
 - The allowlist for intentionally allowed private hosts must be explicit configuration (issue Constraints) — new `allowed_private_hosts` key in `config/crawler.toml`, default empty.
-- Bandit's `hardcoded_ip` rule (bandit inventory, `rules/tool-gates.md`) means literal test IPs must be generated from the classification ranges, not pasted as literals.
+- Test IPs must be generated from the classification ranges, not pasted as literals. Corrected this cycle: this is this Plan's own convention, not a bandit rule — bandit has no `hardcoded_ip` check and `rules/tool-gates.md` has no bandit inventory (bandit runs per `rules/toolchain.md` section 5).
 
 ## Acceptance Criteria
 - AC-1: Private and metadata destinations are blocked for initial and redirected requests, and a rebinding test cannot reach a newly returned private address (REQ-001, REQ-002).
@@ -61,7 +65,7 @@ One policy point in `scripts/rag/ingestion/crawler_utils.py` resolves a host, cl
 - Ingestion pipeline regression: existing `tests/rag/ingestion/` suite plus `tests/rag/test_config_resolution.py`; whole-suite run and changed-path gates including bandit per `rules/toolchain.md`.
 
 ## Documentation Impact
-Per `docs/00_index.md` "Document References by Task": `crawler.py changes / API reference` maps `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` (`docs/00_index.md:183`) and `RAG configuration parameters` maps `docs/21_rag/rag_05_01-configuration-reference.md` (`:187`), so no new task row is needed. Claims to update: the robots policy paragraph (`docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:89`, malformed behavior and hop coverage), the crawler pipeline policy section, the User-Agent and rate-policy statements, and the configuration key list plus the recorded `respect_robots` decision (`docs/21_rag/rag_05_01-configuration-reference.md:33-35`). The `docs/91_security/security_01_architecture-and-trust-boundaries.md` boundary table already records the web-search address policy (`:94`); the crawler row is not changed by this Plan (its timeout row at `:230` stays as is).
+Per `docs/00_index.md` "Document References by Task": `crawler.py changes / API reference` maps `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` (`docs/00_index.md:186`) and `RAG configuration parameters` maps `docs/21_rag/rag_05_01-configuration-reference.md` (`:192`), so no new task row is needed. Corrected this cycle: the citations were `:183`/`:187` before verification. Claims to update: the robots policy paragraph (`docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:89`, malformed behavior and hop coverage), the crawler pipeline policy section, the User-Agent and rate-policy statements, and the configuration key list plus the recorded `respect_robots` decision (`docs/21_rag/rag_05_01-configuration-reference.md:33-35`). The `docs/91_security/security_01_architecture-and-trust-boundaries.md` boundary table already records the web-search address policy (`:94`); the crawler row is not changed by this Plan (its timeout row at `:230` stays as is).
 
 ## Assumptions
 - The repository cannot pin httpx connections to an already-classified address without a custom transport, so the pinning helper lives in `scripts/rag/ingestion/crawler_utils.py` as a resolve-classify-pin function returning the validated address, and `scripts/rag/ingestion/http_fetcher.py` uses it to connect while preserving the `Host` header and TLS server name — the same pattern the web-search server documents (`docs/22_mcp/mcp_04_01_web-search-file-read-github.md:49`). Alternative considered: document an egress control instead of pinning — not available, no egress control exists in deployment (inspection above).
@@ -89,8 +93,8 @@ separate scope-of-record.
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
 | `scripts/rag/ingestion/crawler_utils.py` | Modify | Consumers: `http_fetcher.py` import (`:20`); pins in `tests/rag/ingestion/test_crawler_redirects.py:142-175`; the new pin helper adds in-module consumers in `http_fetcher.py` | 2 | High (84% single author) | not applicable (rsynced) |
 | `scripts/rag/ingestion/http_fetcher.py` | Modify | Consumers: `crawler.py` and `orchestrator.py` fetch call sites; pins in `tests/rag/ingestion/test_crawler_integration.py` (`:72`, `:134`) | 4 | High (100% single author) | not applicable (rsynced) |
-| `scripts/rag/ingestion/robots.py` | Modify | Consumers: `crawler.py:102`, `orchestrator.py` (`:214`, `:258`, `:338`), `link_discovery.py:37` through the cache interface (preserved); pins in `tests/rag/ingestion/test_robots.py` | 3 | High (100% single author) | not applicable (rsynced) |
-| `config/crawler.toml` | Modify | Required-key pins in `tests/rag/ingestion/test_crawler_config_validation.py`; config-drift gate (`docs/00_governance/governance_04_documentation-checks.md:68`); `deploy.sh` copies the file | 3 | High (100% single author) | existing cp line at `deploy/deploy.sh:168`; no change needed |
+| `scripts/rag/ingestion/robots.py` | Modify | Consumers: `scripts/rag/ingestion/crawler.py:102`, `scripts/rag/ingestion/orchestrator.py` (`:214`, `:258`, `:338`), `scripts/rag/ingestion/link_discovery.py:37` through the cache interface (preserved); pins in `tests/rag/ingestion/test_robots.py` | 3 | High (100% single author) | not applicable (rsynced) |
+| `config/crawler.toml` | Modify | Required-key pins in `tests/rag/ingestion/test_crawler_config_validation.py`; config-drift gate (`docs/00_governance/governance_04_documentation-checks.md:68`); `deploy.sh` copies the file | 3 | High (100% single author) | existing cp line at `deploy/deploy.sh:173`; no change needed |
 | `tests/rag/ingestion/test_crawler_network_policy.py` | Create | Test-only | N/A (new) | N/A (new) | not applicable (rsynced) |
 | `tests/rag/ingestion/test_crawler_redirects.py` | Modify | Test-only | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/rag/ingestion/test_robots.py` | Modify | Test-only | 2 | High (100% single author) | not applicable (rsynced) |
@@ -120,11 +124,11 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/rag/ingestion/crawler_utils.py` | Extend address classification to IPv6 ULA and metadata destinations, add the explicit allowlist check, and add the resolve-classify-pin helper that returns a validated address | No ULA/metadata coverage and no pinning today: `host_is_public` resolves once via `getaddrinfo` separately from the connection (`scripts/rag/ingestion/crawler_utils.py:160-183`, docstring `:166-168`) | REQ-002, AC-1 | Module read this cycle | `tests/rag/ingestion/test_crawler_network_policy.py` | Verified |
+| `scripts/rag/ingestion/crawler_utils.py` | Add the explicit allowlist check and the resolve-classify-pin helper that returns a validated address; the ULA/metadata classification itself already exists via `ipaddress` predicates (see the Background correction) and is locked by pins in row 5, so no classification-code extension is needed | No pinning today: `host_is_public` resolves once via `getaddrinfo` separately from the connection (`scripts/rag/ingestion/crawler_utils.py:160-183`, docstring `:166-168`); no ULA pin test exists | REQ-002, AC-1 | Module read this cycle; ULA `is_private` verified live on the Python 3.13 floor (gh-113171) | `tests/rag/ingestion/test_crawler_network_policy.py` | Verified |
 | `scripts/rag/ingestion/http_fetcher.py` | Apply the policy to the initial URL and every hop including same-host hops, connect through the pinned address with Host and TLS server name preserved, restrict content types to supported HTML types, enforce the body-size limit before parsing | `host_is_public` is called only for cross-host hops (`scripts/rag/ingestion/http_fetcher.py:172`), same-host hops check only the scheme downgrade, the initial URL is never classified, and `response.text` is parsed with no content-type or size check (`:195`) | REQ-001, REQ-002, REQ-003, AC-1, AC-3 | Module read this cycle | `tests/rag/ingestion/test_crawler_network_policy.py` | Verified |
-| `scripts/rag/ingestion/robots.py` | Fetch robots.txt through the guarded policy without automatic redirects and fail closed on a malformed body | `follow_redirects=True` bypasses the hop policy (`scripts/rag/ingestion/robots.py:56`); a malformed body keeps the allow-all fallback (`robots.py:42-46` docstring) | REQ-001, REQ-004, AC-2 | Module read this cycle | `tests/rag/ingestion/test_robots.py` | Verified |
+| `scripts/rag/ingestion/robots.py` | Fetch robots.txt through the guarded policy without automatic redirects and fail closed on a malformed body | `follow_redirects=True` bypasses the hop policy (`scripts/rag/ingestion/robots.py:56`); a malformed body keeps the allow-all fallback (`scripts/rag/ingestion/robots.py:42-46` docstring) | REQ-001, REQ-004, AC-2 | Module read this cycle | `tests/rag/ingestion/test_robots.py` | Verified |
 | `config/crawler.toml` | Add `allowed_private_hosts` (empty default) and `max_body_bytes = 2097152` as required keys; `respect_robots = false` stays per the recorded decision | Issue Constraints require an explicit configuration allowlist; no body-size key exists in `config/crawler.toml` today | REQ-002, REQ-003, REQ-005, AC-4 | File read this cycle | `tests/rag/ingestion/test_crawler_config_validation.py` | Verified |
-| `tests/rag/ingestion/test_crawler_network_policy.py` | Create: stub-resolver and stub-transport tests for IPv4, IPv6, same-host and cross-host redirects, DNS rebinding, content types, and body-size limits; generate test IPs from the classification ranges, not literals (bandit `hardcoded_ip`) | No network-policy unit tests with a stubbed resolver exist today; the issue's named `tests/rag/ingestion/test_crawler_utils.py` does not exist | REQ-003, REQ-006, AC-1, AC-3, AC-4 | New file | `tests/rag/ingestion/test_crawler_network_policy.py` | Verified |
+| `tests/rag/ingestion/test_crawler_network_policy.py` | Create: stub-resolver and stub-transport tests for IPv4, IPv6, same-host and cross-host redirects, DNS rebinding, content types, and body-size limits; generate test IPs from the classification ranges, not literals (this Plan's convention; bandit has no `hardcoded_ip` rule) | No network-policy unit tests with a stubbed resolver exist today; the issue's named `tests/rag/ingestion/test_crawler_utils.py` does not exist | REQ-003, REQ-006, AC-1, AC-3, AC-4 | New file | `tests/rag/ingestion/test_crawler_network_policy.py` | Verified |
 | `tests/rag/ingestion/test_crawler_redirects.py` | Update the hop pins so same-host hops run the address check, and keep the DNS-stub pins consistent with the pinned connection | Pins at `tests/rag/ingestion/test_crawler_redirects.py:115-133` (same-host allowed by scheme alone) and `:142-175` (stubbed resolution) pin the current policy shape | REQ-001, REQ-006, AC-1, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_crawler_redirects.py` | Verified |
 | `tests/rag/ingestion/test_robots.py` | Flip the malformed-body pin from allow-all to disallow-all and replace the `follow_redirects=True` pin with the guarded-policy behavior | Pins at `tests/rag/ingestion/test_robots.py:111-114` and `:144-150` pin the two behaviors this Plan changes | REQ-001, REQ-004, REQ-006, AC-2, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_robots.py` | Verified |
 | `tests/rag/ingestion/test_crawler_config_validation.py` | Add the two new required keys to the required-key pins | `tests/rag/ingestion/test_crawler_config_validation.py:28-54` pins the required crawler key set and the shipped `config/crawler.toml` | REQ-002, REQ-003, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_crawler_config_validation.py` | Verified |
@@ -159,7 +163,7 @@ glob patterns, components, file groups, or vague phrases.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/rag/ingestion/crawler.py` | Owns the User-Agent constant (`:56`) and the `respect_robots` gate (`:102`); call sites preserved, no row | REQ-004, REQ-006 |
-| `scripts/rag/ingestion/orchestrator.py`, `scripts/rag/ingestion/link_discovery.py` | `RobotsCache` consumers through the cache interface (`orchestrator.py:214,258,338`, `link_discovery.py:37`); interface preserved, read to confirm no call-site change is needed | REQ-001 |
+| `scripts/rag/ingestion/orchestrator.py`, `scripts/rag/ingestion/link_discovery.py` | `RobotsCache` consumers through the cache interface (`scripts/rag/ingestion/orchestrator.py:214,258,338`, `scripts/rag/ingestion/link_discovery.py:37`); interface preserved, read to confirm no call-site change is needed | REQ-001 |
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | The repository's existing validated-address pattern (pin the connection, preserve Host and TLS server name, no environment proxies, `:49`) that the pinning helper follows | REQ-002 |
 | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | The trust-boundary table records the crawler policy (`:94`, `:230`); read to keep the new crawler policy wording consistent, not modified by this Plan | REQ-007 |
 | `tests/rag/ingestion/test_crawler_integration.py` | Pins the fetch path through mocked response bodies (`:72`, `:134`); behavior preserved, executed as impact-based regression | REQ-003, AC-3 |
@@ -176,7 +180,9 @@ because `host_is_public` already owns the address vocabulary there; `scripts/rag
 applies the policy at the request boundary (initial URL, every hop, content type, body read);
 `scripts/rag/ingestion/robots.py` keeps its own outcome table but obtains the fetch through the same
 guarded path, so a robots request can no longer bypass the policy. No import cycle is introduced:
-`http_fetcher` and `robots` already import `crawler_utils`, and the new helper lives in the same layer.
+`http_fetcher` already imports `crawler_utils` (`scripts/rag/ingestion/http_fetcher.py:20`), `robots`
+adds that import this cycle (it does not have one today, `scripts/rag/ingestion/robots.py:16-20`), and
+the new helper lives in the same layer, which imports neither module.
 
 Design decisions (Path B, `skills/python-design/SKILL.md` narrow application):
 - **D1 — single policy point**: one resolve-classify-pin helper in `scripts/rag/ingestion/crawler_utils.py`
@@ -232,7 +238,7 @@ Predictable fallout check:
 
 Operational dependency inspection: the production environment has no egress firewall or proxy
 (iptables filter table empty, no proxy configuration in `deploy/` or `config/`), so the pinning branch
-applies. `deploy/deploy.sh:168` copies `config/crawler.toml` to the deployment config directory; the
+applies. `deploy/deploy.sh:173` copies `config/crawler.toml` to the deployment config directory; the
 new keys ride that existing copy, no entry or service change. Production crawler invocation is the
 documented manual command.
 
@@ -244,7 +250,7 @@ replacing them, so any unintended behavior change would show as a pin failure.
 
 ## Implementation steps
 1. **Phase 1: Address policy core**
-   - [ ] Extend classification to IPv6 ULA and metadata destinations, add the explicit allowlist check, and add the resolve-classify-pin helper (REQ-002, AC-1; `scripts/rag/ingestion/crawler_utils.py`)
+   - [ ] Add the explicit allowlist check and the resolve-classify-pin helper; the ULA/metadata classification already exists via `ipaddress` predicates at the Python 3.13 floor (correction in Background), so no classification-code extension is needed (REQ-002, AC-1; `scripts/rag/ingestion/crawler_utils.py`)
 2. **Phase 2: Apply the policy at the fetch and robots call sites**
    - [ ] Initial-URL and same-host hop validation, pinned connection with Host and TLS server name preserved, HTML-only content types, bounded body read before parsing (REQ-001, REQ-002, REQ-003, AC-1, AC-3; `scripts/rag/ingestion/http_fetcher.py`)
    - [ ] Robots fetch through the guarded policy without automatic redirects; malformed body fails closed (REQ-001, REQ-004, AC-2; `scripts/rag/ingestion/robots.py`)
@@ -291,20 +297,27 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Address policy core | Pending | — | — | row 1 |
-| 2 | Phase 2: Apply the policy at the fetch and robots call sites | Pending | — | — | rows 2-4 |
-| 3 | Phase 3: Tests | Pending | — | — | rows 5-8 |
-| 4 | Phase 4: Documentation and gates | Pending | — | — | rows 9-10 |
+| 1 | Phase 1: Address policy core | In Progress | — | — | row 1 |
+| 2 | Phase 2: Apply the policy at the fetch and robots call sites | In Progress | — | — | rows 2-4 |
+| 3 | Phase 3: Tests | In Progress | — | — | rows 5-8 |
+| 4 | Phase 4: Documentation and gates | In Progress | — | — | rows 9-10 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | Additional target-file discovery: AC-4 makes the two new keys required keys, and the required-key mechanism is `_REQUIRED_KEYS` in `scripts/rag/ingestion/crawler.py:39`, which this Plan lists only in Reference Files, not in the frozen target table. Row 8's procedure cannot add code to a non-target file, so `crawler.py` needs maintainer approval before it can be a modification target; the procedure documents the pin update only and flags the tuple change as out of its row scope. | Pending maintainer approval | 2026-12-09 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261209-150724_01_scripts_rag_ingestion_crawler_utils.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261209-150724_02_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-150724_03_scripts_rag_ingestion_robots.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-150724_04_config_crawler.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-150724_05_tests_rag_ingestion_test_crawler_network_policy.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-150724_06_tests_rag_ingestion_test_crawler_redirects.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-150724_09_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-150724_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -346,3 +359,4 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-005 | Documentation Impact (record the `respect_robots` default decision); evidence: `docs/21_rag/rag_05_01-configuration-reference.md:35` documents the opt-in default | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-4 | N/A | Explicit in issue |
 | REQ-007 | Documentation Impact (update the configuration document for the policy, limits, and the robots default decision) | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-4 | N/A | Explicit in issue |
 
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-150724 -->
