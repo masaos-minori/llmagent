@@ -392,7 +392,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 3 | Phase 3: canonical envelope alignment (rows 16-21) | Completed | — | 20261210-012600 | rows 17, 20 carry pins only; the `chunk_index` item is dropped |
 | 4 | Phase 4: comparison checker (rows 22-24) | Completed | — | 20261210-014123 |  |
 | 5 | Phase 5: registration and CI wiring (rows 25-29, 34) | Completed | — | 20261210-015418 | row 34 added by the 2026-12-09 fallout amendment |
-| 6 | Phase 6: contract-pin documentation (rows 30-31) | In Progress | — | — |  |
+| 6 | Phase 6: contract-pin documentation (rows 30-31) | Completed | — | 20261210-015809 |  |
 | 7 | Phase 7: deployment and verification | Pending | — | — | unmapped by this cycle: the step runs checks, gates, baselines, and service restarts and modifies no file, so `code-implementation` or a person carries it out |
 
 ### Blocker Log
@@ -436,8 +436,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-220912_27_docs_00_governance_governance_04_documentation-checks.md.md | 5 | Procedure | Completed | — | — |
 | implementations/20261209-220912_28_routing.md.md | 5 | Procedure | Completed | — | — |
 | implementations/20261209-220912_29_.github_workflows_ci.yml.md | 5 | Procedure | Completed | — | — |
-| implementations/20261209-220912_30_docs_21_rag_rag_04_dto-models-types.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261209-220912_31_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261209-220912_30_docs_21_rag_rag_04_dto-models-types.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261209-220912_31_docs_21_rag_rag_05_04-error-handling-reference.md.md | 6 | Procedure | Completed | — | — |
 | implementations/20261209-220912_32_scripts_rag_ingestion_document_persistence.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261209-220912_33_scripts_rag_ingestion_crawler_utils.py.md | 1 | Procedure | Completed | — | — |
 | implementations/20261209-220912_34_tools__validation_gate_defs.py.md | 5 | Procedure | Completed | — | — |

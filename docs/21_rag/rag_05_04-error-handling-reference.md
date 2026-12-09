@@ -74,7 +74,7 @@ either reader.
 | JSON parse failure | `ChunkFormatError` |
 | Parsed JSON is not an object | `ChunkFormatError` |
 | Missing one or more required keys (exact-key-set check; separate key sets for crawl and chunk artifacts) | `ChunkFormatError` |
-| Unknown key present beyond the required key set (chunk artifacts only; `schema_version`/`artifact_type`/`created_by` are exempted) | `ChunkFormatError` |
+| Unknown key present beyond the required key set and the canonical envelope keys (`ENVELOPE_KEYS` in `scripts/rag/ingestion/pipeline_utils.py`: `schema_version`, `artifact_type`, `created_by`, `generation_id`) — both readers | `ChunkFormatError` |
 | Required-classified field is missing, `null`, or the wrong type (`_validate_str`) | `ChunkFormatError` |
 | Conditional-classified field has the wrong type (`_validate_str_or_empty`) | `ChunkFormatError` |
 | Nullable-classified field is present but neither `str` nor `null` (`_validate_nullable_str`) | `ChunkFormatError` |
@@ -83,9 +83,9 @@ either reader.
 | `schema_version` is not the supported version | `ChunkFormatError` |
 | `artifact_type` is not the reader's own type (a chunk artifact read by `read_crawl_json()` or a crawl artifact read by `read_chunk_json()`) | `ChunkFormatError` |
 | A generation fails validation before activation (`validate_generation`: manifest unreadable or mismatched, missing file, hash mismatch, count mismatch, non-contiguous `chunk_index`) | `ChunkFormatError` |
-
-The `.error.json` sidecar of a failed chunk writes `chunk_index` as an integer.
 | Crawl artifact only: `content` is empty and `code_blocks` is also empty (cross-field rule) | `ChunkFormatError` |
+
+The `.error.json` sidecar a failed chunk writes carries the canonical envelope keys, including `artifact_type`, and `chunk_index` as an integer.
 
 **Catch guidance**: Callers should catch `ChunkFormatError` specifically, not the broader `RagLayerError` base class (see Catch-site pattern below).
 

@@ -143,11 +143,11 @@ re-introduce the contradiction the Plan exists to remove.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the TwoStageFetchResult heading and note | Pending | — | — | after rows 1-5 |
-| 2 | Rewrite the matching constraint bullet | Pending | — | — | |
-| 3 | Extend the envelope bullet | Pending | — | — | |
-| 4 | Add the rag_pipeline_models.py section | Pending | — | — | after rows 8-10 |
-| 5 | Run the three docs checks | Pending | — | — | |
+| 1 | Rewrite the TwoStageFetchResult heading and note | Completed | 20261210-015809 | 20261210-015809 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; procedure path corrected to scripts/mcp_servers/rag_pipeline/document_manager.py (no DocumentItem default there); all rag docs gates green; recorded pre-existing defect: generate_reference_table.py --check --type rag raises KeyError because MANIFESTS_BY_DOMAIN has no rag key (reproduced on clean tree) |
+| 2 | Rewrite the matching constraint bullet | Completed | 20261210-015809 | 20261210-015809 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; procedure path corrected to scripts/mcp_servers/rag_pipeline/document_manager.py (no DocumentItem default there); all rag docs gates green; recorded pre-existing defect: generate_reference_table.py --check --type rag raises KeyError because MANIFESTS_BY_DOMAIN has no rag key (reproduced on clean tree) |
+| 3 | Extend the envelope bullet | Completed | 20261210-015809 | 20261210-015809 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; procedure path corrected to scripts/mcp_servers/rag_pipeline/document_manager.py (no DocumentItem default there); all rag docs gates green; recorded pre-existing defect: generate_reference_table.py --check --type rag raises KeyError because MANIFESTS_BY_DOMAIN has no rag key (reproduced on clean tree) |
+| 4 | Add the rag_pipeline_models.py section | Completed | 20261210-015809 | 20261210-015809 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; procedure path corrected to scripts/mcp_servers/rag_pipeline/document_manager.py (no DocumentItem default there); all rag docs gates green; recorded pre-existing defect: generate_reference_table.py --check --type rag raises KeyError because MANIFESTS_BY_DOMAIN has no rag key (reproduced on clean tree) |
+| 5 | Run the three docs checks | Completed | 20261210-015809 | 20261210-015809 | Closed 2026-12-10 in memo3 batch: Phase 6 landed; procedure path corrected to scripts/mcp_servers/rag_pipeline/document_manager.py (no DocumentItem default there); all rag docs gates green; recorded pre-existing defect: generate_reference_table.py --check --type rag raises KeyError because MANIFESTS_BY_DOMAIN has no rag key (reproduced on clean tree) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
