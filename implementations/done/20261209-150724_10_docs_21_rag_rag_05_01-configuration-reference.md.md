@@ -35,7 +35,7 @@ Add `allowed_private_hosts` (new) and `max_body_bytes` (new) to the crawler key 
 
 ### Details
 
-- Both keys are required keys, so the wording must say they are required, matching `scripts/rag/ingestion/crawler.py` validation; that tuple change is recorded as a blocker in the configuration row's document.
+- Both keys are required keys, so the wording must say they are required, matching `scripts/rag/ingestion/crawler.py` validation; the tuple change was approved by the 2026-12-09 amendment and is carried by procedure 11.
 
 ## Compatibility considerations
 
@@ -68,8 +68,8 @@ Add `allowed_private_hosts` (new) and `max_body_bytes` (new) to the crawler key 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the key entries and the recorded decision described in Implementation > Procedure | Pending | — | — | depends on the configuration row landing |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Add the key entries and the recorded decision described in Implementation > Procedure | Completed | 20261209-184511 | 20261209-184511 | `allowed_private_hosts` (empty default, explicit per-host allowlist, fail-closed when unset), `max_body_bytes` (2097152, bounded read before parsing), `respect_robots` stays opt-in `false`; detail points to the crawler pipeline document |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261209-184511 | 20261209-184511 | docs checkers Pass; the config-drift comparison against `config/crawler.toml` is covered by the gates run (Pass) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

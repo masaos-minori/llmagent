@@ -78,9 +78,9 @@ Create the network-policy unit tests for the crawler: stub-resolver and stub-tra
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test file with the fixtures and cases listed in Implementation > Procedure | Pending | — | — | depends on the code rows landing |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for the changed paths | Pending | — | — | |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: documentation is a separate Plan row |
+| 1 | Create the test file with the fixtures and cases listed in Implementation > Procedure | Completed | 20261209-171923 | 20261209-171923 | depends on the code rows landing |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for the changed paths | Completed | 20261209-171923 | 20261209-171923 |  |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261209-171923 | 20261209-171923 | N/A: documentation is a separate Plan row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

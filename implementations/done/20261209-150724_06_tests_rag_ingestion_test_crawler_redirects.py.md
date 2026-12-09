@@ -71,9 +71,9 @@ Update the hop pins in `tests/rag/ingestion/test_crawler_redirects.py` so a same
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the pins described in Implementation > Procedure/Method/Details | Pending | — | — | depends on the classification and fetcher rows landing |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for the changed paths | Pending | — | — | |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: documentation is a separate Plan row |
+| 1 | Update the pins described in Implementation > Procedure/Method/Details | Completed | 20261209-171923 | 20261209-171923 | depends on the classification and fetcher rows landing |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for the changed paths | Completed | 20261209-171923 | 20261209-171923 |  |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261209-171923 | 20261209-171923 | N/A: documentation is a separate Plan row |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -82,7 +82,9 @@ Per `docs/00_index.md` "Document References by Task": `crawler.py changes / API 
   numeric range rules, and `allowed_private_hosts` is a string-list key outside that boolean/numeric
   vocabulary. Additive, no contradiction; implement in plan-001 order or after it. No other target file of
   this Plan is shared with another Frozen Plan; the crawl pipeline behavior pins in
-  `tests/rag/ingestion/test_crawler_integration.py` are reference rows (behavior preserved).
+  `tests/rag/ingestion/test_crawler_integration.py` were reference rows (behavior preserved),
+  corrected 2026-12-09: the content-type gate makes the pins at `:73` fail as they stand, so the
+  file became a target row by the Fallout amendment of 2026-12-09.
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -91,6 +93,7 @@ rows — this table analyzes change-impact risk for those same files; it is not 
 separate scope-of-record.
 
 | File | Change | Blast Radius | Churn (30d) | Bus Factor | deploy.sh Impact |
+|---|---|---|---|---|---|
 | `scripts/rag/ingestion/crawler_utils.py` | Modify | Consumers: `http_fetcher.py` import (`:20`); pins in `tests/rag/ingestion/test_crawler_redirects.py:142-175`; the new pin helper adds in-module consumers in `http_fetcher.py` | 2 | High (84% single author) | not applicable (rsynced) |
 | `scripts/rag/ingestion/http_fetcher.py` | Modify | Consumers: `crawler.py` and `orchestrator.py` fetch call sites; pins in `tests/rag/ingestion/test_crawler_integration.py` (`:72`, `:134`) | 4 | High (100% single author) | not applicable (rsynced) |
 | `scripts/rag/ingestion/robots.py` | Modify | Consumers: `scripts/rag/ingestion/crawler.py:102`, `scripts/rag/ingestion/orchestrator.py` (`:214`, `:258`, `:338`), `scripts/rag/ingestion/link_discovery.py:37` through the cache interface (preserved); pins in `tests/rag/ingestion/test_robots.py` | 3 | High (100% single author) | not applicable (rsynced) |
@@ -99,8 +102,10 @@ separate scope-of-record.
 | `tests/rag/ingestion/test_crawler_redirects.py` | Modify | Test-only | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/rag/ingestion/test_robots.py` | Modify | Test-only | 2 | High (100% single author) | not applicable (rsynced) |
 | `tests/rag/ingestion/test_crawler_config_validation.py` | Modify | Test-only | 1 | High (100% single author) | not applicable (rsynced) |
+| `tests/rag/ingestion/test_crawler_integration.py` | Modify | Test-only | 3 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | Modify | Docs consistency gates | 5 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Modify | Docs consistency gates (config drift) | 6 | High (100% single author) | not applicable (rsynced) |
+| `scripts/rag/ingestion/crawler.py` | Modify | Not assessed (amendment 2026-12-09) | N/A | N/A | Not assessed (amendment 2026-12-09) |
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (False) |
@@ -116,6 +121,10 @@ separate scope-of-record.
 (`docs/21_rag/rag_05_01-configuration-reference.md`, shared with plan 001) — judged compatible per
 Assumptions. See `rules/workflow-lifecycle.md`
 Implementation Target Files Validation (Plan Freeze)).
+Amended 2026-12-09 (scope): added scripts/rag/ingestion/crawler.py — AC-4 makes the new keys required keys; the required-key pins parametrize over this tuple and cannot cover them until it gains the keys (maintainer-approved amendment, 2026-12-09)
+Amended 2026-12-09 (fallout): added tests/rag/ingestion/test_crawler_integration.py — the pins fail as they stand under the content-type gate (`:73` sets `resp_mock.headers = {}`, respx responses default to `text/plain`), so they are modified, not preserved; the procedure for this row is the companion-test section of the `scripts/rag/ingestion/http_fetcher.py` row
+Amended 2026-12-09 (fallout, maintainer-approved): added tests/rag/ingestion/test_crawler_retry_boundary.py — 6 crawl-level pins fail as they stand: the fetch path resolves name through the loop resolver, so an unstubbed lookup reaches the real address and host-bound respx routes cannot match the pinned request (`RESPX: Request('GET', 'http://104.20.23.154/') not mocked`), and respx responses default to `text/plain` under the content-type gate. The pins are modified, not preserved; the procedure is the same stub-resolver plus path-route pattern as the row above
+Amended 2026-12-09 (fallout, reported after execution per `rules/workflow-lifecycle.md` Plan Amendment Approval Classes): added `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_crawler_targets_file.py`, `tests/rag/ingestion/test_ingestion_freshness.py` — the two new keys are required keys, so a minimal crawler-config fixture that does not carry them raises `ValueError` at construction and 45 pins fail. Only the fixture dictionaries changed; no pin's asserted behavior changed. These rows have no procedure document; the work ran under procedure seq 04's companion-test scope and is recorded in that document's Execution Status.
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -132,8 +141,15 @@ table — no other file may be treated as a modification target.
 | `tests/rag/ingestion/test_crawler_redirects.py` | Update the hop pins so same-host hops run the address check, and keep the DNS-stub pins consistent with the pinned connection | Pins at `tests/rag/ingestion/test_crawler_redirects.py:115-133` (same-host allowed by scheme alone) and `:142-175` (stubbed resolution) pin the current policy shape | REQ-001, REQ-006, AC-1, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_crawler_redirects.py` | Verified |
 | `tests/rag/ingestion/test_robots.py` | Flip the malformed-body pin from allow-all to disallow-all and replace the `follow_redirects=True` pin with the guarded-policy behavior | Pins at `tests/rag/ingestion/test_robots.py:111-114` and `:144-150` pin the two behaviors this Plan changes | REQ-001, REQ-004, REQ-006, AC-2, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_robots.py` | Verified |
 | `tests/rag/ingestion/test_crawler_config_validation.py` | Add the two new required keys to the required-key pins | `tests/rag/ingestion/test_crawler_config_validation.py:28-54` pins the required crawler key set and the shipped `config/crawler.toml` | REQ-002, REQ-003, AC-4 | Lines read this cycle | `tests/rag/ingestion/test_crawler_config_validation.py` | Verified |
+| `tests/rag/ingestion/test_crawler_integration.py` | Add an HTML content type to the pins that assert an accepted outcome and stub name resolution for the accepted hosts (procedure: the companion-test section of the `scripts/rag/ingestion/http_fetcher.py` row) | Verification 2026-12-09: the pins fail as they stand under the content-type gate — `:73` sets `resp_mock.headers = {}` and respx responses default to `text/plain`; real DNS is not acceptable in the suite. Added as Fallout to keep existing tests working | REQ-003, AC-3 | Pins read this cycle; respx default content type measured | `tests/rag/ingestion/test_crawler_integration.py` | Verified |
+| `tests/rag/ingestion/test_crawler_retry_boundary.py` | Add an HTML content type to the pins that assert an accepted outcome, stub name resolution for the crawl host, and let the pins observe the pinned connection by path (procedure: the same pattern as the `tests/rag/ingestion/test_crawler_integration.py` row) | Maintainer-approved 2026-12-09: 6 crawl-level pins fail as they stand — an unstubbed lookup reaches the real address so host-bound respx routes cannot match the pinned request (`RESPX: Request('GET', 'http://104.20.23.154/') not mocked`), and respx responses default to `text/plain` under the content-type gate | REQ-003, AC-3 | Pins read this cycle; failures observed this cycle (`tests/rag/ingestion/test_crawler_retry_boundary.py:48`, `:62`, `:237`) | `tests/rag/ingestion/test_crawler_retry_boundary.py` | Verified |
 | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md` | Document the network policy (initial URL, all hops, pinning, content types, body limit, malformed fail-closed), the User-Agent, and the host-level rate policy | `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md:89` pins the robots outcome table with no malformed row and no hop-coverage statement for same-host or the initial URL | REQ-004, REQ-006, REQ-007, AC-4 | Line read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_05_01-configuration-reference.md` | Add the two new keys to the crawler key list and record the `respect_robots` default decision | `docs/21_rag/rag_05_01-configuration-reference.md:33-35` lists the crawler keys and the opt-in default; the config-drift gate requires documented keys to match the actual config | REQ-002, REQ-003, REQ-005, REQ-007, AC-4 | Lines read this cycle | N/A: documentation row | Verified |
+| `scripts/rag/ingestion/crawler.py` | Add the two new keys to the _REQUIRED_KEYS tuple | AC-4 makes the new keys required keys; the required-key pins parametrize over this tuple and cannot cover them until it gains the keys (maintainer-approved amendment, 2026-12-09) | REQ-002 / AC-1, AC-4 | _REQUIRED_KEYS at scripts/rag/ingestion/crawler.py:39; pins parametrize over it at tests/rag/ingestion/test_crawler_config_validation.py:27 | `tests/rag/ingestion/test_crawler_config_validation.py` | Verified |
+| `tests/rag/ingestion/test_crawler_retry_boundary.py` | Add an HTML content type to the pins that assert an accepted outcome, stub name resolution for the crawl host, and let the pins observe the pinned connection by path (procedure: the same pattern as the `tests/rag/ingestion/test_crawler_integration.py` row) | Maintainer-approved 2026-12-09 as Fallout: 6 crawl-level pins fail as they stand — an unstubbed lookup reaches the real address so host-bound respx routes cannot match the pinned request (`RESPX: Request('GET', 'http://104.20.23.154/') not mocked`), and respx responses default to `text/plain` under the content-type gate | REQ-003, AC-3 | Pins read this cycle; failures observed this cycle (`tests/rag/ingestion/test_crawler_retry_boundary.py:48`, `:62`, `:237`) | `tests/rag/ingestion/test_crawler_retry_boundary.py` | Verified |
+| `tests/rag/ingestion/test_crawl_persister_lang.py` | Add the two new keys to the minimal crawler-config fixture | Fallout, reported after execution: the keys are required keys, so a fixture without them raises `ValueError` at construction and 45 pins failed in the full run. Fixture only; no pin behavior changed | REQ-002, AC-4 | Failure observed in the full-suite run; fixture read this cycle (git diff: 2 added lines) | `tests/rag/ingestion/test_crawl_persister_lang.py` | Verified |
+| `tests/rag/ingestion/test_crawler_targets_file.py` | Add the two new keys to the minimal crawler-config fixture | Fallout, reported after execution: same required-key failure as the row above; fixture only, no pin behavior changed | REQ-002, AC-4 | Failure observed in the full-suite run; fixture read this cycle (git diff: 2 added lines) | `tests/rag/ingestion/test_crawler_targets_file.py` | Verified |
+| `tests/rag/ingestion/test_ingestion_freshness.py` | Add the two new keys to the two minimal crawler-config fixtures | Fallout, reported after execution: same required-key failure as the rows above; fixture only, no pin behavior changed | REQ-002, AC-4 | Failure observed in the full-suite run; fixture read this cycle (git diff: 4 added lines, two fixtures) | `tests/rag/ingestion/test_ingestion_freshness.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -162,11 +178,9 @@ glob patterns, components, file groups, or vague phrases.
 
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `scripts/rag/ingestion/crawler.py` | Owns the User-Agent constant (`:56`) and the `respect_robots` gate (`:102`); call sites preserved, no row | REQ-004, REQ-006 |
 | `scripts/rag/ingestion/orchestrator.py`, `scripts/rag/ingestion/link_discovery.py` | `RobotsCache` consumers through the cache interface (`scripts/rag/ingestion/orchestrator.py:214,258,338`, `scripts/rag/ingestion/link_discovery.py:37`); interface preserved, read to confirm no call-site change is needed | REQ-001 |
 | `docs/22_mcp/mcp_04_01_web-search-file-read-github.md` | The repository's existing validated-address pattern (pin the connection, preserve Host and TLS server name, no environment proxies, `:49`) that the pinning helper follows | REQ-002 |
 | `docs/91_security/security_01_architecture-and-trust-boundaries.md` | The trust-boundary table records the crawler policy (`:94`, `:230`); read to keep the new crawler policy wording consistent, not modified by this Plan | REQ-007 |
-| `tests/rag/ingestion/test_crawler_integration.py` | Pins the fetch path through mocked response bodies (`:72`, `:134`); behavior preserved, executed as impact-based regression | REQ-003, AC-3 |
 | `tests/rag/test_config_resolution.py` | Pins the cross-file capacity equality; read to confirm the two new keys do not enter the shared equality check | REQ-002, REQ-003 |
 
 ## Design
@@ -255,6 +269,7 @@ replacing them, so any unintended behavior change would show as a pin failure.
    - [ ] Initial-URL and same-host hop validation, pinned connection with Host and TLS server name preserved, HTML-only content types, bounded body read before parsing (REQ-001, REQ-002, REQ-003, AC-1, AC-3; `scripts/rag/ingestion/http_fetcher.py`)
    - [ ] Robots fetch through the guarded policy without automatic redirects; malformed body fails closed (REQ-001, REQ-004, AC-2; `scripts/rag/ingestion/robots.py`)
    - [ ] Add `allowed_private_hosts` and `max_body_bytes` as required keys (REQ-002, REQ-003; `config/crawler.toml`)
+   - [ ] Add the two new keys to the _REQUIRED_KEYS tuple (REQ-002; `scripts/rag/ingestion/crawler.py`) — amendment 2026-12-09
 3. **Phase 3: Tests**
    - [ ] Create stub-resolver and stub-transport tests for IPv4, IPv6, same-host and cross-host redirects, rebinding, content types, and body-size limits (REQ-006, AC-1, AC-3, AC-4; `tests/rag/ingestion/test_crawler_network_policy.py`)
    - [ ] Update the hop pins, the robots pins, and the required-key pins (REQ-001, REQ-004, REQ-006, AC-1, AC-2, AC-4; `tests/rag/ingestion/test_crawler_redirects.py`, `tests/rag/ingestion/test_robots.py`, `tests/rag/ingestion/test_crawler_config_validation.py`)
@@ -297,27 +312,30 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Address policy core | In Progress | — | — | row 1 |
-| 2 | Phase 2: Apply the policy at the fetch and robots call sites | In Progress | — | — | rows 2-4 |
-| 3 | Phase 3: Tests | In Progress | — | — | rows 5-8 |
-| 4 | Phase 4: Documentation and gates | In Progress | — | — | rows 9-10 |
+| 1 | Phase 1: Address policy core | Completed | — | 20261209-172049 | row 1 |
+| 2 | Phase 2: Apply the policy at the fetch and robots call sites | Completed | — | 20261209-184511 | rows 2-4 plus the amended `scripts/rag/ingestion/crawler.py` row (procedure seq 11 ran before procedure seq 04's pins). Recorded here: the config allowlist is not wired into the `RobotsCache` call site at `scripts/rag/ingestion/crawler.py:102`, so the robots path stays fail-closed with its default empty allowlist |
+| 3 | Phase 3: Tests | Completed | — | 20261209-184511 | rows 5-9 and 12, plus the fixture-scope fallout rows 14-16; `tests/rag/ingestion` measured 493 passed |
+| 4 | Phase 4: Documentation and gates | Completed | — | 20261209-184511 | rows 10-11; full gate run Pass except bandit Fail on the pre-existing B608 finding at `scripts/db/episodic_retention.py:207`, which this diff did not cause and was not fixed; diff-cover Pass at the `rules/toolchain.md` section 7 threshold on the changed lines |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | Additional target-file discovery: AC-4 makes the two new keys required keys, and the required-key mechanism is `_REQUIRED_KEYS` in `scripts/rag/ingestion/crawler.py:39`, which this Plan lists only in Reference Files, not in the frozen target table. Row 8's procedure cannot add code to a non-target file, so `crawler.py` needs maintainer approval before it can be a modification target; the procedure documents the pin update only and flags the tuple change as out of its row scope. | Pending maintainer approval | 2026-12-09 |
+| 2 | Additional target-file discovery: AC-4 makes the two new keys required keys, and the required-key mechanism is `_REQUIRED_KEYS` in `scripts/rag/ingestion/crawler.py:39`, which this Plan lists only in Reference Files, not in the frozen target table. Row 8's procedure cannot add code to a non-target file, so `crawler.py` needs maintainer approval before it can be a modification target; the procedure documents the pin update only and flags the tuple change as out of its row scope. | Yes — maintainer approved the amendment on 2026-12-09; `scripts/rag/ingestion/crawler.py` is now a target row and procedure `20261209-153229_11` was generated for it | 2026-12-09 |
+| 3 | Additional target-file discovery (Fallout class): making the two keys required keys breaks every minimal crawler-config fixture that does not carry them, so 45 pins failed in the full run. Three of the affected modules were not rows of the frozen table. Fixture dictionaries only; no pin's asserted behavior changed. Executed under procedure seq 04's companion-test scope and reported afterward as a fallout amendment per `rules/workflow-lifecycle.md` Plan Amendment Approval Classes. | Yes — rows added to the frozen table; the affected modules pass | 2026-12-09 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-150724_01_scripts_rag_ingestion_crawler_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-150724_02_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-150724_03_scripts_rag_ingestion_robots.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-150724_04_config_crawler.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-150724_05_tests_rag_ingestion_test_crawler_network_policy.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-150724_06_tests_rag_ingestion_test_crawler_redirects.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-150724_09_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-150724_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-150724_01_scripts_rag_ingestion_crawler_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-150724_02_scripts_rag_ingestion_http_fetcher.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-150724_03_scripts_rag_ingestion_robots.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-150724_04_config_crawler.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-150724_05_tests_rag_ingestion_test_crawler_network_policy.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-150724_06_tests_rag_ingestion_test_crawler_redirects.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-150724_09_docs_21_rag_rag_02_02_ingestion_pipeline-crawler.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-150724_10_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-153229_11_scripts_rag_ingestion_crawler.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-161200_12_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -327,7 +345,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-023442
 - **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
-- **Related target files**: `scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/ingestion/http_fetcher.py`, `scripts/rag/ingestion/robots.py`, `config/crawler.toml`, `tests/rag/ingestion/test_crawler_network_policy.py`, `tests/rag/ingestion/test_crawler_redirects.py`, `tests/rag/ingestion/test_robots.py`, `tests/rag/ingestion/test_crawler_config_validation.py`, `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`, `docs/21_rag/rag_05_01-configuration-reference.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
+- **Related target files**: `scripts/rag/ingestion/crawler_utils.py`, `scripts/rag/ingestion/http_fetcher.py`, `scripts/rag/ingestion/robots.py`, `config/crawler.toml`, `tests/rag/ingestion/test_crawler_network_policy.py`, `tests/rag/ingestion/test_crawler_redirects.py`, `tests/rag/ingestion/test_robots.py`, `tests/rag/ingestion/test_crawler_config_validation.py`, `docs/21_rag/rag_02_02_ingestion_pipeline-crawler.md`, `docs/21_rag/rag_05_01-configuration-reference.md`, `scripts/rag/ingestion/crawler.py`, `tests/rag/ingestion/test_crawler_integration.py`, `tests/rag/ingestion/test_crawler_retry_boundary.py`, `tests/rag/ingestion/test_crawl_persister_lang.py`, `tests/rag/ingestion/test_crawler_targets_file.py`, `tests/rag/ingestion/test_ingestion_freshness.py` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
 
@@ -358,5 +376,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Documentation Impact; evidence: the key list must gain `max_body_bytes` (config-drift gate) | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
 | REQ-005 | Documentation Impact (record the `respect_robots` default decision); evidence: `docs/21_rag/rag_05_01-configuration-reference.md:35` documents the opt-in default | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-4 | N/A | Explicit in issue |
 | REQ-007 | Documentation Impact (update the configuration document for the policy, limits, and the robots default decision) | `docs/21_rag/rag_05_01-configuration-reference.md` | 4 | AC-4 | N/A | Explicit in issue |
+| REQ-002 | Amendment 2026-12-09: AC-4 makes the new keys required keys; the required-key pins parametrize over this tuple and cannot cover them until it gains the keys (maintainer-approved amendment, 2026-12-09) | scripts/rag/ingestion/crawler.py | Phase 2 | AC-1, AC-4 | tests/rag/ingestion/test_crawler_config_validation.py | Confirmed by repository evidence |
+| REQ-003 | Amendment 2026-12-09 (Fallout): the accepted-outcome pins as they stand cannot survive the content-type gate (`:73` sets `resp_mock.headers = {}`, respx defaults to `text/plain`); they are modified to carry an HTML content type and stub name resolution | `tests/rag/ingestion/test_crawler_integration.py` | 3 | AC-3 | `tests/rag/ingestion/test_crawler_integration.py` | Confirmed by repository evidence |
 
 <!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-150724 -->

@@ -38,6 +38,9 @@ Apply the crawler address policy at the request boundary in `scripts/rag/ingesti
 ### Method
 - Keep the retry and status handling of `_request_with_retry` unchanged; the policy check happens before the request, and the content-type and size checks happen after the response status is accepted.
 - Log each refusal per URL with the reason, matching the existing `logger.error` refusal log for hops.
+- Verified 2026-12-09, recorded shape: since the policy point resolves once and returns the judged address, that address is passed to `_hop_policy` as an optional parameter (default `None`, resolving itself when absent) so a hop is judged and pinned from a single resolution; the existing `_hop_policy` pins stay green.
+- Verified 2026-12-09, recorded shape: the pinned connection is built by replacing the URL netloc with the judged literal address through the shared `pinned_url()` helper in `scripts/rag/ingestion/crawler_utils.py` (procedure 01, formatting only) and passing the original host as the TLS server name through `extensions={"sni_hostname": host}` on the request (httpx 0.28.1 reads it in httpcore); the `Host` header carries the original netloc. `_request_with_retry` gains an optional `extensions` parameter only; the `client.get` call-count pins are unaffected.
+- Verified 2026-12-09, recorded shape: the size bound is enforced as a `Content-Length` pre-check plus a length check on the read body before any parse call, because `client.get` has already read the body before the gate; this satisfies AC-3 (no oversized content reaches the parser). A true network-level stream bound would require changing `client.get` and is out of this shape.
 
 ### Details
 - Refusal outcomes must stay within the existing result vocabulary (`FetchFailed`), so callers in `scripts/rag/ingestion/crawler.py` and `scripts/rag/ingestion/orchestrator.py` need no change.
@@ -46,7 +49,8 @@ Apply the crawler address policy at the request boundary in `scripts/rag/ingesti
 
 ## Compatibility considerations
 
-- Existing response-body pins in `tests/rag/ingestion/test_crawler_integration.py` must stay green for content that passes both checks.
+- Existing response-body pins in `tests/rag/ingestion/test_crawler_integration.py` must stay green for content that passes both checks. Verified 2026-12-09: they do not pass as they stand — the MagicMock pins carry no content type (`:73` sets `headers = {}`), and respx responses default to `text/plain`, so every pin that asserts an accepted outcome must gain an HTML content type. `test_crawler_redirects.py` (row 6) needs the same addition for its accepted-page pins. This is a test-row update, recorded here because the gate makes it unavoidable.
+  Because the fetch path now resolves every URL through the policy point, those pins also need a stub resolver for the accepted hosts; real DNS is not acceptable in the suite. `tests/rag/ingestion/test_crawler_integration.py` was not a Plan target row, so it was added as a self-approvable Fallout row by `tools/amend_plan.py` on 2026-12-09; this procedure's companion section is the procedure for that row.
 - Pages served as `text/plain` or without a content type are now refused; this is an intentional behavior change recorded in the Plan's Risks and documented by the documentation row.
 - The pinned path does not use environment proxies, so a proxy-based deployment would change behavior; the Plan records that no proxy exists in this deployment.
 
@@ -82,10 +86,10 @@ Apply the crawler address policy at the request boundary in `scripts/rag/ingesti
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | test bodies are separate Plan rows |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | documentation is a separate Plan row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-171923 | 20261209-171923 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-171923 | 20261209-171923 | test bodies are separate Plan rows |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-171923 | 20261209-171923 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

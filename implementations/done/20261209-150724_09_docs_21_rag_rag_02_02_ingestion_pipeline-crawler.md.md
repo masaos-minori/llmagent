@@ -70,8 +70,8 @@ Document the crawler network policy in `docs/21_rag/rag_02_02_ingestion_pipeline
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the claims listed in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Pending | — | — | |
+| 1 | Update the claims listed in Implementation > Procedure | Completed | 20261209-184511 | 20261209-184511 | hop coverage (initial URL and every hop including same-host), pinned connection with Host and TLS server name preserved, no environment proxies on the pinned path, HTML content types, bounded body read naming `max_body_bytes` default 2097152, malformed-robots fail-closed row, robots request not followed by automatic redirects |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` | Completed | 20261209-184511 | 20261209-184511 | `check_docs_quality.py`, `check_docs_content_policy.py`, `check_docs_structure.py` report no findings for this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -30,9 +30,11 @@ Give `scripts/rag/ingestion/crawler_utils.py` the single address-policy point fo
 `scripts/rag/ingestion/crawler_utils.py`
 
 ### Procedure
-- Add `resolve_and_classify()` (new): resolve the host once, apply `_ip_is_public` to every answer, and return the first validated address; return `None` when the lookup fails or the answer set is empty (fail closed).
-- Add `host_is_allowlisted()` (new): exact membership test against the configured `allowed_private_hosts` (new) value.
+- Add `resolve_and_classify()` (new): takes the allowlist as a parameter, resolve the host once, apply `_ip_is_public` to every answer, and return the first validated address; return `None` when the lookup fails or the answer set is empty (fail closed).
+- Add `host_is_allowlisted()` (new): exact membership test against the `allowed_private_hosts` (new) value passed as an explicit parameter. This module has no config access (`ConfigLoader.restrict_to` confines the crawler to `config/crawler.toml`, read in `scripts/rag/ingestion/crawler.py`), so the caller supplies the value; the fetcher row passes it.
 - Keep `host_is_public()` as a thin boolean wrapper over the helper so its existing pins stay green.
+- Add `pinned_url()` (new): build the request URL from the judged address (netloc replaced, IPv6 bracketed, port preserved). Recorded decision 2026-12-09: this helper lives here because the robots row cannot import the fetcher row (`http_fetcher` imports `RobotsCache` only under `TYPE_CHECKING`), so the pinned-request shape must be defined once for both rows; `http_fetcher` calls it instead of owning its own builder. Each caller still sets its own `Host` header and TLS server name.
+- Add `pinned_url()` (new): format the request URL whose netloc is the judged address (IPv6 bracketed, port preserved). Formatting only, so the fetcher row and the robots row share one pinned-request shape instead of duplicating it; the `Host` header and the TLS server name remain each caller's concern.
 
 ### Method
 - Reuse the running event loop's asynchronous resolver already used by `host_is_public`; keep the scope-id (`%`) strip on IPv6 answers.
@@ -41,7 +43,8 @@ Give `scripts/rag/ingestion/crawler_utils.py` the single address-policy point fo
 ### Details
 - Preserve the current fail-closed outcomes: lookup failure, and an empty answer set both refuse.
 - Keep `logger.debug` on a failed lookup; the refusal log line is the caller's responsibility (the fetcher row logs per URL).
-- This module does not build requests, headers, or TLS settings — the pinned URL and the `Host`/TLS server name are the fetcher row's concern.
+- This module does not build requests, headers, or TLS settings; it only exposes the pinned-URL formatting helper (`pinned_url()`, above), which the fetcher row and the robots row both call. Each caller keeps its own `Host` header and TLS server name.
+- Verified 2026-12-09, recorded decision: the robots row's Assumptions expected a pinned-request helper in this module while this section originally assigned the pinned URL to the fetcher row. The conflict was resolved in favor of the shared formatting helper, so the pinned-request shape is defined once (D1); owner decision recorded here.
 
 ## Compatibility considerations
 
@@ -79,10 +82,10 @@ Give `scripts/rag/ingestion/crawler_utils.py` the single address-policy point fo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: documentation is a separate Plan row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-171923 | 20261209-171923 | scripts/rag/ingestion/crawler_utils.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-171923 | 20261209-171923 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-171923 | 20261209-171923 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

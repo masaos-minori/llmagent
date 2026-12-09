@@ -30,6 +30,7 @@ Make `scripts/rag/ingestion/robots.py` fetch `robots.txt` through the same guard
 
 ### Procedure
 - Add the import of the shared policy helpers from `scripts/rag/ingestion/crawler_utils.py` (`host_is_public` (new import in this module), `resolve_and_classify()` (new)).
+- Receive the allowlist as an optional keyword argument (new), default `None`, so the existing one-argument construction at `scripts/rag/ingestion/crawler.py:102` and every consumer call site stays unchanged; the policy point takes the allowlist as a parameter (row 1 contract), this row only passes it through.
 - Request `robots.txt` without `follow_redirects=True`, through the pinned request built from the validated address, keeping the original host as the `Host` header and TLS server name.
 - When the response is a redirect, run the policy point on the hop target before following it; refuse the hop instead of following it when the policy does not allow it, and record the outcome through the existing status-code table.
 - Change the `ValueError` branch to store a disallow-all parser instead of the allow-all fallback, and update the module docstring outcome table to state the malformed row and the no-automatic-redirect behavior.
@@ -84,10 +85,10 @@ Make `scripts/rag/ingestion/robots.py` fetch `robots.txt` through the same guard
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion pins in `tests/rag/ingestion/test_robots.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | documentation is a separate Plan row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-171923 | 20261209-171923 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-171923 | 20261209-171923 | companion pins in `tests/rag/ingestion/test_robots.py` |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-171923 | 20261209-171923 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | no documentation row matched this procedure's scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
