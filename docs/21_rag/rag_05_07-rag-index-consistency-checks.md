@@ -21,7 +21,8 @@ The RAG index requires synchronization between the following tables:
 
 Each probe of the check returns one of three outcomes: success, mismatch, or unverified. A probe that cannot run (a database error, an unavailable extension) is reported as unverified and is never turned into an empty, clean result.
 
-- **All-row dimension check**: every stored vector row is checked against the configured embedding dimension, not only the first. The report carries the total mismatch count and a bounded sample of affected `chunk_id` values (up to 10).
+- **All-row dimension check**: every stored vector row is checked against the configured embedding dimension, not only the first. The report carries the total mismatch count, a bounded sample of affected `chunk_id` values (up to 10), and the observed dimension of each sampled row (no value for a NULL embedding).
+- **Stored-vector element scan**: rows of the right length are read through the shared contract (`scripts/shared/vector_validation.py`) and checked for non-finite elements, because SQL cannot decide finiteness of a float32 BLOB. The report carries the total count and up to 10 `chunk_id` values; a row already counted by the length check is not counted again. Diagnostics and the recovery summary (`dim_mismatch`, `invalid_vec_elements`) hold counts and identifiers only, never vector contents. A scan error marks the embedding dimension unverified.
 - **Schema outcomes**: schema drift (`schema_mismatch`) is distinct from a schema probe that could not run (`schema_unverified`). Drift names the archive-and-recreate repair; an unverified probe names `rerun_check`.
 - **URL-level probes**: a failed URL-count probe is listed in `unverified_url_probes`; only verified probes contribute to the URL-level mismatch result.
 - **Overall state** (`overall_state`): `verified` (every required probe ran and found nothing), `inconsistent` (a confirmed finding exists), `unavailable` (a required probe is unverified), or `timed_out` (assigned by the startup bound, not by the check). `is_consistent` is false whenever a required probe is unverified.
@@ -110,6 +111,7 @@ Use `/session rag-consistency` to detect issues. The report includes identifiers
 | duplicate `chunk_index` | Fatal | `restore_from_backup` | Restore from a verified backup or re-ingest; duplicate indices indicate data corruption. |
 | FK inconsistency | Fatal | `restore_from_backup` | Restore from a verified backup; a chunk references a missing document. |
 | embedding-dimension mismatch | Fatal | `restore_from_backup` | Restore from a verified backup; stored vectors do not match the configured dimension. |
+| stored vector with non-finite elements | Fatal | `restore_from_backup` | Restore from a verified backup; stored vectors of the right length hold NaN or Infinity. |
 | unknown schema | Fatal | `restore_from_backup` | Restore from a verified backup; a required table is missing. |
 
 The `repair_action` value is appended to the console message at startup (`... Repair action: <value>`). `rebuild_fts` and `prune_orphan_vectors` repair only the findings that name them; `reingest` findings need ingestion to run again; `rerun_check` findings need the check to be run again once the cause is resolved; fatal findings require restore-from-backup or re-ingest.

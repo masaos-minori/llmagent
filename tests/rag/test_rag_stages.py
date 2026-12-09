@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from db.store_protocols import get_embedding_dims
 from rag.models_result import SearchDiagnostics
 from rag.stage import PipelineContext
 from rag.stages.augment import AugmentStage
@@ -368,7 +369,12 @@ class TestSearchStage:
 
         def _embed_response(*args: object, **kwargs: object) -> MagicMock:
             content = kwargs["json"]["content"]
-            body = {"embedding": [1e300] if content == "q_bad" else [0.1, 0.2]}
+            dims = get_embedding_dims()
+            body = {
+                "embedding": [1e300] + [0.1] * (dims - 1)
+                if content == "q_bad"
+                else [0.1] * dims
+            }
             resp = MagicMock()
             resp.content = orjson.dumps(body)
             return resp

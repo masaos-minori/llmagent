@@ -14,6 +14,7 @@ import httpx
 from db.store_protocols import validate_embedding_blob
 from shared.json_utils import parse_http_json
 from shared.logger import Logger
+from shared.vector_validation import first_element_violation
 
 from rag.exceptions import ChunkFormatError, IngestionFailureReason
 from rag.ingestion.pipeline_utils import read_chunk_json
@@ -54,6 +55,16 @@ class EmbeddingService:
                 embedding = data.get("embedding")
                 if not isinstance(embedding, list) or not embedding:
                     raise ValueError("missing or empty 'embedding' field in response")
+                # Element rules only: the length is checked after this call by
+                # validate_embedding_blob (the same shared contract), which keeps a
+                # wrong-size vector a deterministic validation failure, not a retry.
+                violation = first_element_violation(embedding)
+                if violation is not None:
+                    raise ValueError(
+                        f"invalid embedding element at index {violation.index}: "
+                        f"{violation.value_repr} "
+                        "(must be finite and within float32 range)"
+                    )
                 return embedding
             except (
                 httpx.RequestError,

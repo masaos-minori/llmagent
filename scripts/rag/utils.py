@@ -12,6 +12,8 @@ import struct
 import unicodedata
 from urllib.parse import urlparse
 
+from shared.vector_validation import VectorFault, first_element_violation
+
 from rag.models_result import SanitizeResult
 
 MIN_TEXT_LENGTH_FOR_DETECTION = 100
@@ -22,10 +24,6 @@ LOG_KEY_DOC_ID = "doc_id"
 LOG_KEY_CHUNK_ID = "chunk_id"
 LOG_KEY_SOURCE_TYPE = "source_type"
 LOG_KEY_STAGE_NAME = "stage_name"
-
-# Float32 maximum magnitude; elements beyond this cannot be packed by
-# floats_to_blob and are rejected with a typed ValueError before struct.pack.
-_FLOAT32_MAX = 3.4028234663852886e38
 
 # Library module — no FileHandler; caller controls log routing
 logger = logging.getLogger(__name__)
@@ -131,7 +129,7 @@ def floats_to_blob(values: list[float]) -> bytes:
     Raises TypeError  if *values* is not a list.
     Raises ValueError if *values* is empty, contains non-numeric elements,
                       contains non-finite values (NaN, inf, -inf), or contains
-                      values outside the float32 range (abs > _FLOAT32_MAX).
+                      values outside the float32 range. Booleans are not numeric here.
     Raises struct.error if a residual packing failure occurs after validation.
     """
     _validate_float_list(values)
@@ -154,23 +152,29 @@ def validate_url(url: str) -> bool:
 
 
 def _validate_float_list(values: list[float]) -> None:
-    """Guard: ensure *values* is a non-empty list of finite numeric elements."""
+    """Guard: ensure *values* is a non-empty list of finite numeric elements.
+
+    Booleans, strings and null are rejected; the element rules are the shared
+    embedding contract in `shared.vector_validation`. No length rule applies here.
+    """
     if not isinstance(values, list):
         raise TypeError(
             f"floats_to_blob expects list[float], got {type(values).__name__}",
         )
     if not values:
         raise ValueError("floats_to_blob received an empty list.")
-    for i, v in enumerate(values):
-        if not isinstance(v, int | float):
-            raise ValueError(
-                f"floats_to_blob: element {i} must be numeric, got {type(v).__name__}",
-            )
-        if not math.isfinite(v):
-            raise ValueError(
-                f"floats_to_blob: element {i} is not finite ({v!r})",
-            )
-        if abs(v) > _FLOAT32_MAX:
-            raise ValueError(
-                f"floats_to_blob: element {i} is out of float32 range ({v!r})",
-            )
+    violation = first_element_violation(values)
+    if violation is None:
+        return
+    i = violation.index
+    if violation.fault is VectorFault.NOT_NUMERIC:
+        raise ValueError(
+            f"floats_to_blob: element {i} must be numeric, got {violation.type_name}",
+        )
+    if violation.fault is VectorFault.NON_FINITE:
+        raise ValueError(
+            f"floats_to_blob: element {i} is not finite ({violation.value_repr})",
+        )
+    raise ValueError(
+        f"floats_to_blob: element {i} is out of float32 range ({violation.value_repr})",
+    )

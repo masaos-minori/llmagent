@@ -7,7 +7,9 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import orjson
 import pytest
+from db.store_protocols import get_embedding_dims
 from rag.pipeline import RagPipeline
 from rag.stage import StageResult  # noqa: F401 — imported to verify public symbol
 
@@ -47,7 +49,7 @@ def _make_cfg(**overrides: object) -> SimpleNamespace:
 def _make_pipeline(cfg: SimpleNamespace) -> RagPipeline:
     mock_resp = MagicMock()
     mock_resp.raise_for_status = MagicMock()
-    mock_resp.content = b'{"embedding": [0.1]}'
+    mock_resp.content = orjson.dumps({"embedding": [0.1] * get_embedding_dims()})
     http = AsyncMock()
     http.post = AsyncMock(return_value=mock_resp)
     return RagPipeline(http, cfg)

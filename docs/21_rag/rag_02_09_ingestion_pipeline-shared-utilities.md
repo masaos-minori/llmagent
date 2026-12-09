@@ -32,7 +32,7 @@ This module provides stateless helpers shared by ingestion and query code.
 **Vectors**
 
 - `cosine_sim()` returns cosine similarity and returns `0.0` when either vector has zero magnitude.
-- `floats_to_blob()` packs a float list into a little-endian float32 BLOB for sqlite-vec. It raises `TypeError` for a non-list and `ValueError` for an empty list, non-numeric elements, non-finite elements, or elements outside the float32 range; a residual packing failure is logged and the `struct.error` is re-raised.
+- `floats_to_blob()` packs a float list into a little-endian float32 BLOB for sqlite-vec. It raises `TypeError` for a non-list and `ValueError` for an empty list, non-numeric elements (a boolean, string, or null is not numeric), non-finite elements, or elements outside the float32 range; the element rules are the shared contract in `scripts/shared/vector_validation.py`, and no length rule applies because the query path packs vectors of the caller's length; a residual packing failure is logged and the `struct.error` is re-raised.
 
 **Text normalization**
 

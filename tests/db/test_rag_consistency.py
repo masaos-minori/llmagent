@@ -1214,6 +1214,7 @@ def _all_unclean_report() -> RagConsistencyReport:
         },
         fk_inconsistency_count=1,
         dimension_mismatch=1,
+        invalid_vector_element_count=1,
         unknown_schema=1,
         diagnostic_errors=("probe failed",),
         read_smoke_test_ok=False,
@@ -1385,6 +1386,125 @@ class TestAllRowDimensionCheck:
         assert report.affected_dimension_chunk_ids == (bad,)
         assert report.fatal_count >= 1
         assert report.overall_state == "inconsistent"
+
+
+def _nan_blob(dims: int = 1024) -> bytes:
+    import struct
+
+    return struct.pack(f"<{dims}f", float("nan"), *([0.5] * (dims - 1)))
+
+
+def _insert_vec_blob(db: _FakeSQLiteHelper, chunk_id: int, blob: bytes) -> None:
+    db.execute(
+        "INSERT INTO chunks_vec (chunk_id, embedding) VALUES (?, ?)",
+        (chunk_id, blob),
+    )
+
+
+class TestStoredVectorElements:
+    """Stored vectors of the right length are scanned for non-finite elements."""
+
+    def test_a_non_finite_vector_after_a_valid_first_row_is_counted(self) -> None:
+        from db.rag_consistency_queries import _check_stored_vector_elements
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        good = _insert_chunk(db, doc_id, "good")
+        bad = _insert_chunk(db, doc_id, "bad")
+        _insert_vec(db, good)
+        _insert_vec_blob(db, bad, _nan_blob())
+        db.commit()
+
+        assert _check_stored_vector_elements(db, 1024) == (1, (bad,))  # type: ignore[arg-type]
+
+    def test_the_sample_is_bounded_and_the_count_is_total(self) -> None:
+        from db.rag_consistency_queries import _check_stored_vector_elements
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        for index in range(15):
+            _insert_vec_blob(db, _insert_chunk(db, doc_id, f"c{index}"), _nan_blob())
+        db.commit()
+
+        count, sample = _check_stored_vector_elements(db, 1024)  # type: ignore[arg-type]
+
+        assert count == 15
+        assert len(sample) == 10
+
+    def test_empty_and_valid_tables_are_clean(self) -> None:
+        from db.rag_consistency_queries import _check_stored_vector_elements
+
+        assert _check_stored_vector_elements(_make_rag_db(), 1024) == (0, ())  # type: ignore[arg-type]
+        db = _make_rag_db()
+        _insert_vec(db, _insert_chunk(db, _insert_doc(db), "ok"))
+        db.commit()
+        assert _check_stored_vector_elements(db, 1024) == (0, ())  # type: ignore[arg-type]
+
+    def test_a_wrong_length_row_is_not_counted_twice(self) -> None:
+        from db.rag_consistency_queries import _check_stored_vector_elements
+
+        db = _make_rag_db()
+        chunk_id = _insert_chunk(db, _insert_doc(db), "short")
+        _insert_vec_with(db, chunk_id, 12)
+        db.commit()
+
+        assert _check_stored_vector_elements(db, 1024) == (0, ())  # type: ignore[arg-type]
+
+    def test_observed_dimensions_follow_the_sample_and_none_marks_null(self) -> None:
+        from db.rag_consistency_queries import _observed_dimensions
+
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        short = _insert_chunk(db, doc_id, "short")
+        empty = _insert_chunk(db, doc_id, "null")
+        _insert_vec_with(db, short, 12)
+        db.execute(
+            "INSERT INTO chunks_vec (chunk_id, embedding) VALUES (?, NULL)", (empty,)
+        )
+        db.commit()
+
+        assert _observed_dimensions(db, (short, empty)) == (3, None)  # type: ignore[arg-type]
+        assert _observed_dimensions(db, ()) == ()  # type: ignore[arg-type]
+
+    def test_the_report_carries_count_sample_finding_and_no_vector_contents(
+        self,
+    ) -> None:
+        db = _make_rag_db()
+        doc_id = _insert_doc(db)
+        good = _insert_chunk(db, doc_id, "good")
+        bad = _insert_chunk(db, doc_id, "bad")
+        short = _insert_chunk(db, doc_id, "short")
+        _insert_vec(db, good)
+        _insert_vec_blob(db, bad, _nan_blob())
+        _insert_vec_with(db, short, 12)
+        db.commit()
+
+        report = check_rag_consistency(db)  # type: ignore[arg-type]
+
+        assert report.invalid_vector_element_count == 1
+        assert report.affected_invalid_vector_chunk_ids == (bad,)
+        assert report.dimension_mismatch == 1
+        assert report.affected_dimension_observed == (3,)
+        assert report.overall_state == "inconsistent"
+        text = " ".join(summarize_issues(report))
+        assert f"rows=1, chunk_ids=[{bad}]" in text
+        assert "observed_dims=[3]" in text
+        assert "nan" not in text.lower()
+        assert "0.5" not in text
+
+    def test_a_scan_error_marks_the_embedding_unverified_not_clean(self) -> None:
+        db = _make_rag_db()
+        _insert_vec(db, _insert_chunk(db, _insert_doc(db), "ok"))
+        db.commit()
+        helper = _RaisingSQLiteHelper(
+            db.conn, "SELECT chunk_id, embedding FROM chunks_vec"
+        )
+
+        report = check_rag_consistency(helper)  # type: ignore[arg-type]
+
+        assert report.embedding_unverified is True
+        assert report.invalid_vector_element_count == 0
+        assert report.overall_state != "verified"
 
 
 class TestSchemaOutcomes:

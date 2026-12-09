@@ -88,7 +88,7 @@ Content-Type: application/json
 {"content": "{text}"}
 ```
 
-Response: `{"embedding": [float, ...]}` — the vector length must equal the fixed code-level dimension constant (see below)
+Response: `{"embedding": [float, ...]}` — the vector length must equal the fixed code-level dimension constant (see below), and every element must be a finite number (a boolean, string, or null is rejected) within the float32 range. The element rules are the shared contract in `scripts/shared/vector_validation.py`; a response that breaks them is retried and ends as `embedding_failed`
 
 - Embedding dimension: fixed code-level constant returned by
   `scripts/db/store_protocols.py::get_embedding_dims()`, not a
@@ -111,8 +111,9 @@ is not counted toward `n_embed_failed`), chunk files rejected during grouping re
 `failed/` the same way, and file-move failure logging.
 
 Deterministic integrity and validation failures quarantine the whole group in `failed/`:
-a wrong-dimension embedding BLOB is rejected before the transaction (reason
-`validation_failed`, checked in `scripts/rag/ingestion/embedding.py`), an out-of-schema
+a wrong-dimension embedding BLOB (zero bytes, a size that is not a multiple of four, or an
+unexpected size) is rejected before the transaction (reason `validation_failed`, checked in
+`scripts/rag/ingestion/embedding.py` through `validate_embedding_blob()`, with no retry), an out-of-schema
 `chunk_type` is rejected at read time (`parse_failed`), and a `sqlite3.IntegrityError`
 from `TransactionManager.commit` routes the group to `failed/` (`storage_failed`) with
 the transaction rolled back and no partial rows. Every other `sqlite3.Error` (for example

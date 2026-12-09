@@ -48,6 +48,11 @@ def _rag_inconsistency_detail(report: RagConsistencyReport) -> str:
         (report.fts_orphan_count > 0, f"fts_orphan={report.fts_orphan_count}"),
         (report.orphan_vec_count > 0, f"orphan_vec={report.orphan_vec_count}"),
         (report.vec != report.chunks, f"vec={report.vec}/chunks={report.chunks}"),
+        (report.dimension_mismatch > 0, f"dim_mismatch={report.dimension_mismatch}"),
+        (
+            report.invalid_vector_element_count > 0,
+            f"invalid_vec_elements={report.invalid_vector_element_count}",
+        ),
         (
             report.documents_without_chunks_count > 0,
             f"docs_no_chunks={report.documents_without_chunks_count}",

@@ -17,6 +17,8 @@ Stable import surface: use db/store.py for all imports.
 
 from typing import Protocol, runtime_checkable
 
+from shared.vector_validation import VectorFault, blob_violation
+
 from db.models import DocumentRow
 
 QWEN3_EMBEDDING_DIMS = 1024
@@ -33,15 +35,22 @@ def get_embedding_bytes() -> int:
 
 
 def validate_embedding_blob(blob: bytes) -> None:
-    """Raise TypeError/ValueError if blob is not a valid float32 embedding BLOB."""
-    if not isinstance(blob, bytes):
-        raise TypeError(f"Embedding must be bytes, got {type(blob).__name__}")
-    expected_bytes = get_embedding_bytes()
+    """Raise TypeError/ValueError if blob is not a valid float32 embedding BLOB.
+
+    The length rules (zero bytes, a size that is not a multiple of four, an unexpected
+    size) are the shared contract in `shared.vector_validation`. Finiteness is not
+    checked here: the consistency probes count non-finite vectors separately.
+    """
     expected_dims = get_embedding_dims()
-    if len(blob) != expected_bytes:
-        raise ValueError(
-            f"Embedding BLOB must be {expected_bytes} bytes ({expected_dims} float32 dims), got {len(blob)}",
-        )
+    violation = blob_violation(blob, expected_dims, check_finite=False)
+    if violation is None:
+        return
+    if violation.fault is VectorFault.NOT_BYTES:
+        raise TypeError(f"Embedding must be bytes, got {violation.type_name}")
+    raise ValueError(
+        f"Embedding BLOB must be {get_embedding_bytes()} bytes "
+        f"({expected_dims} float32 dims), got {len(blob)}",
+    )
 
 
 # ── Protocol definitions ───────────────────────────────────────────────────────

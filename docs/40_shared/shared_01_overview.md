@@ -86,6 +86,8 @@ Bottom layer. All other layers depend on it.
 
 **Ownership:** `shared` owns configuration types, DTOs, logging infrastructure, caching, client abstractions (LLM/MCP), token measurement, format utilities, OTel tracing, constants, streaming protocol, and the capacity vocabulary.
 
+The embedding vector contract is `shared/vector_validation.py`: the element count (when the caller supplies the expected dimension), the numeric element type (booleans, strings, and null are rejected), finiteness, the float32 range, and the stored-BLOB form of the same rules. It returns a structured violation and imports only the standard library; the dimension itself is defined in `db/store_protocols.py` and passed in by the caller.
+
 The capacity vocabulary is `shared/capacity_metrics.py`: the metric names, the units, the severity levels, the severity-direction rule, the warning and critical classification, and the revalidation state. It is a pure vocabulary leaf that imports no layer module, which is the claim the import-direction rule enforces; the measurements, the integrity condition, and the thresholds are supplied by the caller, and an unconfigured threshold assigns no level. No numeric value is stated here: the values live in configuration.
 
 **NOT in `shared/`:**

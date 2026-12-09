@@ -15,6 +15,7 @@ from db.recovery_classification import (
 from db.recovery_verification import (
     _canonical_inconsistency_entries,
     _run_logical_verification,
+    _verify_rag_logic,
 )
 from db.session_consistency import _CANONICAL_FINDING_FIELDS
 
@@ -416,6 +417,8 @@ def test_recover_rag_fts_gap(mock_db_cfg, mock_sqlite_helper):
         rag_report.chunks_without_vec_count = 0
         rag_report.duplicate_chunk_index_count = 0
         rag_report.url_level_mismatches = {}
+        rag_report.dimension_mismatch = 0
+        rag_report.invalid_vector_element_count = 0
         rag_report.diagnostic_errors = None
 
         with (
@@ -455,6 +458,8 @@ def test_recover_rag_missing_table(mock_db_cfg, mock_sqlite_helper):
         rag_report.chunks_without_vec_count = 0
         rag_report.duplicate_chunk_index_count = 0
         rag_report.url_level_mismatches = {}
+        rag_report.dimension_mismatch = 0
+        rag_report.invalid_vector_element_count = 0
         rag_report.diagnostic_errors = ("Missing table: chunks",)
 
         with (
@@ -494,6 +499,8 @@ def test_recover_rag_fts_orphan(mock_db_cfg, mock_sqlite_helper):
         rag_report.chunks_without_vec_count = 0
         rag_report.duplicate_chunk_index_count = 0
         rag_report.url_level_mismatches = {}
+        rag_report.dimension_mismatch = 0
+        rag_report.invalid_vector_element_count = 0
         rag_report.diagnostic_errors = None
 
         with (
@@ -533,6 +540,8 @@ def test_recover_rag_vector_orphan(mock_db_cfg, mock_sqlite_helper):
         rag_report.chunks_without_vec_count = 0
         rag_report.duplicate_chunk_index_count = 0
         rag_report.url_level_mismatches = {}
+        rag_report.dimension_mismatch = 0
+        rag_report.invalid_vector_element_count = 0
         rag_report.diagnostic_errors = None
 
         with (
@@ -572,6 +581,8 @@ def test_recover_rag_read_smoke_test_failed(mock_db_cfg, mock_sqlite_helper):
         rag_report.chunks_without_vec_count = 0
         rag_report.duplicate_chunk_index_count = 0
         rag_report.url_level_mismatches = {}
+        rag_report.dimension_mismatch = 0
+        rag_report.invalid_vector_element_count = 0
         rag_report.diagnostic_errors = None
         rag_report.read_smoke_test_ok = False
 
@@ -1713,6 +1724,48 @@ def _session_report(**overrides: object) -> SessionConsistencyReport:
     }
     fields.update(overrides)
     return SessionConsistencyReport(**fields)
+
+
+class TestRagVerificationInvalidVectors:
+    """Invalid stored vectors make rag verification fail with a counts-only detail."""
+
+    @staticmethod
+    def _verify(report: RagConsistencyReport) -> tuple[bool, str | None]:
+        with patch(
+            "db.recovery_verification.check_rag_consistency", return_value=report
+        ):
+            return _verify_rag_logic(MagicMock())
+
+    def test_invalid_vector_elements_are_not_healthy_and_are_counted(self) -> None:
+        ok, detail = self._verify(_rag_report(invalid_vector_element_count=2))
+
+        assert ok is False
+        assert detail is not None
+        assert "invalid_vec_elements=2" in detail
+
+    def test_dimension_mismatch_is_named_in_the_detail(self) -> None:
+        ok, detail = self._verify(
+            _rag_report(dimension_mismatch=3, affected_dimension_chunk_ids=(4, 5, 6))
+        )
+
+        assert ok is False
+        assert detail is not None
+        assert "dim_mismatch=3" in detail
+
+    def test_the_detail_holds_counts_only_no_identifiers(self) -> None:
+        _, detail = self._verify(
+            _rag_report(
+                invalid_vector_element_count=1,
+                affected_invalid_vector_chunk_ids=(77,),
+            )
+        )
+
+        assert detail is not None
+        assert "77" not in detail
+        assert "[" not in detail
+
+    def test_a_clean_report_is_healthy(self) -> None:
+        assert self._verify(_rag_report()) == (True, None)
 
 
 class TestClassifyErrorBranchBoundaries:

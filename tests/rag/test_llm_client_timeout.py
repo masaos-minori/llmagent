@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import orjson
 import pytest
+from db.store_protocols import get_embedding_dims
 from rag.exceptions import RagExpansionError
 from rag.llm_client import RagLLM, get_embedding
 from rag.models_config import RagConfigImpl
@@ -71,7 +72,9 @@ _CHAT_BODY = orjson.dumps(
         ]
     }
 )
-_EMBED_BODY = orjson.dumps({"embedding": [0.1, 0.2]})
+_DIMS = get_embedding_dims()
+_VALID_EMBEDDING = [0.1] * _DIMS
+_EMBED_BODY = orjson.dumps({"embedding": _VALID_EMBEDDING})
 
 
 def _make_fake_client(timeout: float, body: bytes) -> MagicMock:
@@ -136,8 +139,8 @@ async def test_forwarded_timeout_matches_production_client_value() -> None:
 
 # orjson serializes non-finite floats as null on the way in, so the inf case
 # arrives at get_embedding as a non-numeric element; both must be rejected.
-_OVER_RANGE_EMBED_BODY = orjson.dumps({"embedding": [0.1, 1e300]})
-_INF_EMBED_BODY = orjson.dumps({"embedding": [0.1, float("inf")]})
+_OVER_RANGE_EMBED_BODY = orjson.dumps({"embedding": [0.1, 1e300] + [0.1] * (_DIMS - 2)})
+_INF_EMBED_BODY = orjson.dumps({"embedding": [0.1, float("inf")] + [0.1] * (_DIMS - 2)})
 
 
 @pytest.mark.asyncio
@@ -161,7 +164,34 @@ async def test_get_embedding_returns_valid_embedding_unchanged() -> None:
     """REQ-001: a normal-range embedding passes validation and is returned as-is."""
     client = _make_fake_client(7.5, _EMBED_BODY)
     result = await get_embedding("text", client, "http://localhost:8000/embeddings")
-    assert result == [0.1, 0.2]
+    assert result == _VALID_EMBEDDING
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [2, _DIMS - 1, _DIMS + 1])
+async def test_get_embedding_rejects_wrong_length(size: int) -> None:
+    """The response boundary requires the configured element count."""
+    client = _make_fake_client(7.5, orjson.dumps({"embedding": [0.1] * size}))
+    with pytest.raises(ValueError, match="does not match the configured dimension"):
+        await get_embedding("text", client, "http://localhost:8000/embeddings")
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_rejects_boolean_element() -> None:
+    """A boolean is not a number: it is rejected naming its index."""
+    body = orjson.dumps({"embedding": [True] + [0.1] * (_DIMS - 1)})
+    client = _make_fake_client(7.5, body)
+    with pytest.raises(ValueError, match="index 0"):
+        await get_embedding("text", client, "http://localhost:8000/embeddings")
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_rejects_null_element() -> None:
+    """A null element is rejected naming its index."""
+    body = orjson.dumps({"embedding": [0.1, 0.1, None] + [0.1] * (_DIMS - 3)})
+    client = _make_fake_client(7.5, body)
+    with pytest.raises(ValueError, match="index 2"):
+        await get_embedding("text", client, "http://localhost:8000/embeddings")
 
 
 # ── MQE malformed-response conversion (ragrev001) ───────────────────────────────

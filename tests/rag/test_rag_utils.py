@@ -83,6 +83,22 @@ class TestFloatsToBlob:
         with pytest.raises(ValueError, match="element 2 must be numeric"):
             floats_to_blob([1.0, 2.0, "x", 4.0])
 
+    def test_bool_first_element_raises_value_error(self):
+        with pytest.raises(ValueError, match="element 0 must be numeric, got bool"):
+            floats_to_blob([True])
+
+    def test_bool_mid_list_raises_value_error(self):
+        with pytest.raises(ValueError, match="element 1 must be numeric, got bool"):
+            floats_to_blob([1.0, False])
+
+    def test_none_element_raises_value_error(self):
+        with pytest.raises(ValueError, match="element 0 must be numeric, got NoneType"):
+            floats_to_blob([None, 1.0])
+
+    def test_huge_int_raises_value_error_not_overflow_error(self):
+        with pytest.raises(ValueError, match="out of float32 range"):
+            floats_to_blob([10**400])
+
     # ragvec001: out-of-float32-range values previously escaped as OverflowError
     def test_out_of_range_mid_list_raises_value_error(self):
         with pytest.raises(ValueError, match="element 1 is out of float32 range"):

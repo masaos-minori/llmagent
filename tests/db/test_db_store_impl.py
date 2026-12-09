@@ -33,6 +33,10 @@ from db.store_impl import (
     SQLiteDocumentStore,
     SQLiteVectorStore,
 )
+from db.store_protocols import (
+    get_embedding_bytes,
+    validate_embedding_blob,
+)
 
 # ── Constants ───────────────────────────────────────────────────────────────
 
@@ -353,6 +357,37 @@ class TestSQLiteVectorStore:
         store = SQLiteVectorStore(mock_db)
         with pytest.raises(TypeError):
             store.vec_insert(1, "not bytes")  # type: ignore[arg-type]
+
+    def test_vec_insert_rejects_zero_byte_blob(self) -> None:
+        mock_db = MagicMock()
+        store = SQLiteVectorStore(mock_db)
+        with pytest.raises(ValueError, match="got 0"):
+            store.vec_insert(1, b"")
+        mock_db.execute.assert_not_called()
+
+    def test_vec_insert_rejects_blob_that_is_not_a_multiple_of_four(self) -> None:
+        mock_db = MagicMock()
+        store = SQLiteVectorStore(mock_db)
+        blob = b"\x00" * (get_embedding_bytes() - 1)
+        with pytest.raises(ValueError, match="float32 dims"):
+            store.vec_insert(1, blob)
+        mock_db.execute.assert_not_called()
+
+    def test_vec_insert_rejects_unexpected_length_blob(self) -> None:
+        mock_db = MagicMock()
+        store = SQLiteVectorStore(mock_db)
+        with pytest.raises(ValueError, match="float32 dims"):
+            store.vec_insert(1, b"\x00" * (384 * 4))
+        mock_db.execute.assert_not_called()
+
+    def test_vec_search_rejects_zero_byte_blob(self) -> None:
+        mock_db = MagicMock()
+        store = SQLiteVectorStore(mock_db)
+        with pytest.raises(ValueError, match="got 0"):
+            store.vec_search(b"", k=5)
+
+    def test_validate_embedding_blob_accepts_the_configured_size(self) -> None:
+        validate_embedding_blob(b"\x00" * get_embedding_bytes())
 
     def test_vec_insert_with_valid_blob_delegates_to_execute(self) -> None:
         mock_db = MagicMock()

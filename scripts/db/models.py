@@ -140,6 +140,13 @@ class RagConsistencyReport:
     # Up to 10 chunk_ids whose vector length breaks the dimension rule; dimension_mismatch
     # holds the total number of mismatching rows.
     affected_dimension_chunk_ids: tuple[int, ...] | None = None
+    # Observed element count of each sampled row, aligned with the ids above (None for a
+    # NULL embedding). Counts only: no vector content is stored.
+    affected_dimension_observed: tuple[int | None, ...] | None = None
+    # Stored vectors of the right length that hold a non-finite element: the total, and
+    # up to 10 chunk_ids. Rows already counted by dimension_mismatch are not repeated.
+    invalid_vector_element_count: int = 0
+    affected_invalid_vector_chunk_ids: tuple[int, ...] | None = None
     # Overall verification state. The report derivation yields verified, inconsistent or
     # unavailable; timed_out is assigned by the startup policy point when the wait times
     # out, because no report exists in that case.

@@ -21,10 +21,12 @@ from db.rag_consistency_queries import (
     _check_fk_consistency,
     _check_read_smoke_test,
     _check_schema_recognition,
+    _check_stored_vector_elements,
     _collect_affected_identifiers,
     _collect_basic_counts,
     _collect_document_checks,
     _collect_url_counts_and_mismatches,
+    _observed_dimensions,
 )
 from db.store_protocols import get_embedding_dims
 
@@ -99,6 +101,9 @@ def check_rag_consistency(
     fk_inconsistency_count = 0
     dimension_mismatch = 0
     affected_dimension_chunk_ids: tuple[int, ...] | None = None
+    affected_dimension_observed: tuple[int | None, ...] | None = None
+    invalid_vector_element_count = 0
+    affected_invalid_vector_chunk_ids: tuple[int, ...] | None = None
     unknown_schema = 0
     schema_mismatch = False
     fk_unverified = embedding_unverified = schema_unverified = False
@@ -112,6 +117,11 @@ def check_rag_consistency(
             db, get_embedding_dims()
         )
         affected_dimension_chunk_ids = dimension_sample or None
+        affected_dimension_observed = _observed_dimensions(db, dimension_sample) or None
+        invalid_vector_element_count, invalid_sample = _check_stored_vector_elements(
+            db, get_embedding_dims()
+        )
+        affected_invalid_vector_chunk_ids = invalid_sample or None
     except sqlite3.Error as e:
         embedding_unverified = True
         diagnostic_errors.append(f"Embedding dimension probe failed: {e}")
@@ -152,6 +162,9 @@ def check_rag_consistency(
         schema_mismatch=schema_mismatch,
         unverified_url_probes=unverified_url_probes,
         affected_dimension_chunk_ids=affected_dimension_chunk_ids,
+        affected_dimension_observed=affected_dimension_observed,
+        invalid_vector_element_count=invalid_vector_element_count,
+        affected_invalid_vector_chunk_ids=affected_invalid_vector_chunk_ids,
         diagnostic_errors=tuple(diagnostic_errors) if diagnostic_errors else None,
     )
     findings = tuple(
@@ -391,7 +404,28 @@ def _embedding_dimension_issue(report: RagConsistencyReport) -> ConsistencyFindi
         message=(
             f"[CRITICAL] Embedding dimension mismatch detected"
             f" (expected={get_embedding_dims()}, rows={report.dimension_mismatch}"
-            f"{_ids_sample(report.affected_dimension_chunk_ids)})."
+            f"{_ids_sample(report.affected_dimension_chunk_ids)}"
+            f"{_observed_sample(report.affected_dimension_observed)})."
+            f" Restore from a verified backup."
+        ),
+        repair_action="restore_from_backup",
+    )
+
+
+def _observed_sample(observed: tuple[int | None, ...] | None) -> str:
+    """Return ", observed_dims=[...]" for the sampled rows, or an empty string."""
+    return f", observed_dims={list(observed)}" if observed else ""
+
+
+def _invalid_vector_elements_issue(report: RagConsistencyReport) -> ConsistencyFinding:
+    """Stored embedding vectors of the right length hold non-finite elements."""
+    return ConsistencyFinding(
+        severity=FindingSeverity.FATAL,
+        message=(
+            "[CRITICAL] Stored embedding vectors contain non-finite elements"
+            f" (expected={get_embedding_dims()},"
+            f" rows={report.invalid_vector_element_count}"
+            f"{_ids_sample(report.affected_invalid_vector_chunk_ids)})."
             f" Restore from a verified backup."
         ),
         repair_action="restore_from_backup",
@@ -564,6 +598,10 @@ _CHECKS: tuple[_ConsistencyCheck, ...] = (
     ),
     _ConsistencyCheck(
         lambda report: not report.schema_mismatch, _schema_mismatch_issue
+    ),
+    _ConsistencyCheck(
+        lambda report: report.invalid_vector_element_count == 0,
+        _invalid_vector_elements_issue,
     ),
 )
 

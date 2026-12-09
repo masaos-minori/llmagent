@@ -10,11 +10,14 @@ report is built from:
   _check_read_smoke_test: one COUNT(*) read per required RAG table
   _check_fk_consistency / _check_embedding_dimension / _check_schema_recognition: the
   fatal-class probes added for
+  _check_stored_vector_elements / _observed_dimensions: the stored-vector element scan and
+  the observed dimensions of the length-mismatch sample
 """
 
 import sqlite3
 
 from shared.schema_fingerprint import assert_matches
+from shared.vector_validation import VectorFault, blob_violation
 
 from db.helper import SQLiteHelper
 from db.schema_sql import build_rag_schema_sql
@@ -268,6 +271,56 @@ def _check_embedding_dimension(
     if not rows:
         return 0, ()
     return int(rows[0][1]), tuple(int(row[0]) for row in rows)
+
+
+_VECTOR_SCAN_BATCH = 256
+_SAMPLE_LIMIT = 10
+
+
+def _observed_dimensions(
+    db: SQLiteHelper, chunk_ids: tuple[int, ...]
+) -> tuple[int | None, ...]:
+    """Return the observed element count of each sampled row (None for NULL).
+
+    Only the sampled ids are queried; the result aligns with `chunk_ids`.
+    """
+    if not chunk_ids:
+        return ()
+    placeholders = ",".join("?" * len(chunk_ids))
+    rows = db.execute(
+        "SELECT chunk_id, length(embedding) FROM chunks_vec"  # nosec B608 — placeholders only
+        f" WHERE chunk_id IN ({placeholders})",
+        chunk_ids,
+    ).fetchall()
+    sizes = {int(row[0]): row[1] for row in rows}
+    return tuple(
+        None if sizes.get(chunk_id) is None else int(sizes[chunk_id]) // 4
+        for chunk_id in chunk_ids
+    )
+
+
+def _check_stored_vector_elements(
+    db: SQLiteHelper, expected_dims: int
+) -> tuple[int, tuple[int, ...]]:
+    """Return (rows holding non-finite elements, up to 10 sample chunk_ids).
+
+    SQL cannot decide the finiteness of a float32 BLOB, so every stored row is read by
+    cursor in batches and checked through the shared contract. Only rows of the right
+    length are counted here: a NULL or wrongly sized embedding is already counted by
+    `_check_embedding_dimension`, so no row is counted twice. Blobs are never kept.
+    """
+    cursor = db.execute("SELECT chunk_id, embedding FROM chunks_vec ORDER BY chunk_id")
+    count = 0
+    sample: list[int] = []
+    while rows := cursor.fetchmany(_VECTOR_SCAN_BATCH):
+        for chunk_id, blob in rows:
+            violation = blob_violation(blob, expected_dims)
+            if violation is None or violation.fault is not VectorFault.NON_FINITE:
+                continue
+            count += 1
+            if len(sample) < _SAMPLE_LIMIT:
+                sample.append(int(chunk_id))
+    return count, tuple(sample)
 
 
 def _check_schema_recognition(db: SQLiteHelper) -> str:
