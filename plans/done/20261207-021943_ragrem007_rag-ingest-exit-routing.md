@@ -14,10 +14,10 @@ High
 ## Background
 Verified against the evidence revision `e1f441e4220edb2f322db9dc63819d84c816e23e`:
 
-- Confirmed: `main()` returns `None` and calls `ingester.ingest_all(args.force)` without using the result (`scripts/rag/ingestion/ingester.py:521-539`, `sys.exit` absent); `ingest_all` returns the consistency report or `None` (`:170-239`).
+- Confirmed: `main()` returns `None` and calls `ingester.ingest_all(args.force)` without using the result (`scripts/rag/ingestion/ingester.py:501-524`, `sys.exit` absent); `ingest_all` returns the consistency report or `None` (`:170-239`).
 - Confirmed: `FileRouter.route` catches `OSError` on each move and only logs it (`scripts/rag/ingestion/file_routing.py:45-101`, `except OSError` at `:59`, `:84`, `:99`), so a post-commit routing failure is not part of any returned result and no journal exists anywhere in the repository (grep `journal` in `scripts/`: PRAGMA statements only).
 - Confirmed (issue "Not verified"): the aggregation misses grouping rejections. `ingest_all` groups and routes rejected files without producing an `IngestUrlResult` (`:194-195`), then sums only processed-group results (`:215-221`), so chunks rejected by group-level atomicity are never counted as failed.
-- Resolved this cycle (issue Unresolved Question, operational dependency inspection): production has no scheduler entry for ingestion — `/etc/systemd/system/` and the crontabs contain no ingester invocation; `deploy/setup_services.sh:283-285` prints manual `uv run --frozen --no-dev python -m rag.ingestion.ingester` commands with no exit-code handling. So the exit code is consumed by the operator shell today; no existing caller needs updating, and the repo's only exit-code convention is the chunk stage's 0/1 rule (`scripts/rag/ingestion/chunk_splitter.py:641`).
+- Resolved this cycle (issue Unresolved Question, operational dependency inspection): production has no scheduler entry for ingestion — `/etc/systemd/system/` and the crontabs contain no ingester invocation; `deploy/setup_services.sh:283-285` prints manual `uv run --frozen --no-dev python -m rag.ingestion.ingester` commands with no exit-code handling. So the exit code is consumed by the operator shell today; no existing caller needs updating, and the repo's only exit-code convention is the chunk stage's 0/1 rule (`scripts/rag/ingestion/chunk_splitter.py:677`).
 - Resolved this cycle (owner decision): exit codes stay 0/1 only — a confirmed inconsistency shares code `1` with rejected groups and unavailable verification; no additional value is introduced. Consistency verification uses the existing unavailable state only, no timeout mechanism is added. The routing journal is `rag-src/journal.jsonl` (one entry per move attempt, append-only JSONL), and a destination conflict keeps the existing destination name and records `skipped_conflict` in the journal.
 - Confirmed (issue "Required Changes", last item): no unused transaction parameter exists in `scripts/rag/ingestion/transaction_commit.py` — `TransactionManager.commit` takes no transaction argument (`:39-60`), so the requirement is satisfied by the current code and no row is created for it.
 
@@ -45,6 +45,7 @@ Schedulers and operators cannot trust the process status, and recovery from a pa
 `tests/rag/ingestion/test_ingester.py`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`,
 `docs/00_index.md`) — all judged compatible per Assumptions. See
 `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan Freeze).
+Amended 2026-12-09 (scope): added tests/rag/ingestion/test_rag_ingester.py — The pin at `tests/rag/ingestion/test_rag_ingester.py:579` asserts the return shape the run summary replaces; a read-only reference row cannot keep that pin green under the summary design, so it is moved to a modification target by the Step 3a adversarial verification (owner decision, 20261209)
 
 This table is the canonical, frozen source of implementation scope for this Plan. Once
 `Frozen`, `Implementation steps`, `Acceptance criteria`, and every downstream
@@ -53,15 +54,16 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/rag/ingestion/ingester.py` | Add the structured run-summary dataclass, count grouping rejections and routing failures in `ingest_all`, derive the int exit code in `main()` from the summary, and pass `sys.exit(main())` | `main()` returns `None` and discards the result (`scripts/rag/ingestion/ingester.py:521-539`); the aggregation sums only processed groups (`:215-221`) while grouping rejections are routed without a result (`:194-195`) | REQ-001, REQ-002, AC-1, AC-2 | Module read this cycle | `tests/rag/ingestion/test_ingestion_summary.py` | Verified |
+| `scripts/rag/ingestion/ingester.py` | Add the structured run-summary dataclass, count grouping rejections and routing failures in `ingest_all`, derive the int exit code in `main()` from the summary, and pass `sys.exit(main())` | `main()` returns `None` and discards the result (`scripts/rag/ingestion/ingester.py:501-524`); the aggregation sums only processed groups (`:215-221`) while grouping rejections are routed without a result (`:194-195`) | REQ-001, REQ-002, AC-1, AC-2 | Module read this cycle | `tests/rag/ingestion/test_ingestion_summary.py` | Verified |
 | `scripts/rag/ingestion/file_routing.py` | Return structured per-file routing results including `db_committed_routing_pending`; append one journal entry per move attempt to `journal.jsonl`; apply the documented conflict rule; keep `shutil.move` as the move mechanism | `route()` currently returns `None` and logs each `OSError` only (`scripts/rag/ingestion/file_routing.py:45-101`, `:59`, `:84`, `:99`); no journal exists in `scripts/` | REQ-003, AC-3 | Module read this cycle | `tests/rag/ingestion/test_ingestion_summary.py` | Verified |
 | `tests/rag/ingestion/test_ingestion_summary.py` | Create: failure-injection tests for move failures, rejected-group counting, the three verification states, exit-code derivation, and retry idempotency (no duplicate DB rows) | No exit-code, journal, or retry-idempotency test exists today in `tests/rag/ingestion/` | REQ-005, AC-1, AC-2, AC-3 | New file | `tests/rag/ingestion/test_ingestion_summary.py` | Verified |
-| `tests/rag/ingestion/test_ingester.py` | Update the routing pins to read the structured route result; keep the sidecar and mixed-routing pins consistent with the journal entry | Pins at `tests/rag/ingestion/test_ingester.py:187-190` (sidecar read helper), `:854` (mixed routing), `:994-1010` (unknown reason routing) observe `route()` through its current `None` return | REQ-003, REQ-005, AC-3 | Lines read this cycle | `tests/rag/ingestion/test_ingester.py` | Verified |
-| `tests/integration/test_ingestion_e2e.py` | Update the `ingest_all()` return-shape pins for the summary; keep the implementation-shape pin on `FileRouter.route` (it asserts `shutil.move` remains in the source) | Pins at `tests/integration/test_ingestion_e2e.py:48-50` (None on no files) and `:86-87` (report or None), and the `inspect.getsource(FileRouter.route)` pin at `:135-143` | REQ-001, REQ-003, REQ-005, AC-1, AC-3 | Lines read this cycle | `tests/integration/test_ingestion_e2e.py` | Verified |
+| `tests/rag/ingestion/test_ingester.py` | Update the routing pins to read the structured route result; keep the sidecar and mixed-routing pins consistent with the journal entry | Pins at `tests/rag/ingestion/test_ingester.py:190-193` (sidecar read helper), `:852-857` (mixed routing), `:998-1011` (unknown reason routing) observe `route()` through its current `None` return | REQ-003, REQ-005, AC-3 | Lines read this cycle | `tests/rag/ingestion/test_ingester.py` | Verified |
+| `tests/integration/test_ingestion_e2e.py` | Update the `ingest_all()` return-shape pins for the summary; keep the implementation-shape pin on `FileRouter.route` (it asserts `shutil.move` remains in the source) | Pins at `tests/integration/test_ingestion_e2e.py:48-50` (None on no files — the file's only return-value assertion; the former citation `:86-87` is a comment and call, not a pin, corrected this cycle), and the `inspect.getsource(FileRouter.route)` pin at `:135-143` | REQ-001, REQ-003, REQ-005, AC-1, AC-3 | Lines read this cycle | `tests/integration/test_ingestion_e2e.py` | Verified |
 | `tests/integration/test_capacity_policy_invariant.py` | Update the capacity-refusal pin so the refusal is reported through the summary (zero processed groups) instead of a bare `None` | The pin at `tests/integration/test_capacity_policy_invariant.py:258` asserts `ingest_all(capacity=...) is None`, the shape the summary replaces | REQ-001, REQ-005, AC-1 | Line read this cycle | `tests/integration/test_capacity_policy_invariant.py` | Verified |
 | `docs/21_rag/rag_05_02-execution-guide.md` | Document the ingestion run-level exit status next to the existing chunk-stage exit-status paragraph | `:46` pins the current behavior: the ingester "does not auto-abort, so inspect the exit code and the logged ERROR", with no ingestion exit-status section | REQ-002, REQ-006, AC-2, AC-4 | Line read this cycle | N/A: documentation row | Verified |
 | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | Document the structured routing result, the journal, and the retry and conflict rules | `:105-118` describe routing as logging-only behavior for move failures and sidecar writing | REQ-003, REQ-006, AC-3, AC-4 | Lines read this cycle | N/A: documentation row | Verified |
 | `docs/00_index.md` | Add a "Document References by Task" row for the ingestion exit-status and routing-recovery task scope | No task row maps `docs/21_rag/rag_05_02-execution-guide.md` (grep `rag_05_02` in `docs/00_index.md` returned zero matches) | REQ-006, AC-4 | `docs/00_index.md` grep this cycle | N/A: documentation row | Verified |
+| `tests/rag/ingestion/test_rag_ingester.py` | Move from Reference Files: update the capacity-refusal return-shape pin at `:579` (`assert report is None`) to read the run summary; keep the no-op and side-effect pins (`:249`, `:566-574`) green | The pin at `tests/rag/ingestion/test_rag_ingester.py:579` asserts the return shape the run summary replaces; a read-only reference row cannot keep that pin green under the summary design, so it is moved to a modification target by the Step 3a adversarial verification (owner decision, 20261209) | REQ-001 / AC-1 | Pin at `tests/rag/ingestion/test_rag_ingester.py:579` (`assert report is None`), line read this cycle | `tests/rag/ingestion/test_rag_ingester.py` | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -93,7 +95,6 @@ glob patterns, components, file groups, or vague phrases.
 | `scripts/rag/exceptions.py` | `IngestionFailureReason` is the existing closed vocabulary whose values the summary must preserve per group | REQ-001 |
 | `scripts/db/models.py` | `RagConsistencyReport` and `FindingSeverity` are the shapes the exit-code rule reads; no field is added | REQ-002 |
 | `scripts/rag/ingestion/document_manager.py` | `check_consistency()` is the verification entry the exit code reads (`:130-139`, returns `None` on `sqlite3.OperationalError`/`sqlite3.DatabaseError`/`ValueError`); its pre-existing vulture findings are out of scope | REQ-002 |
-| `tests/rag/ingestion/test_rag_ingester.py` | Pins the no-op and capacity-refusal outcomes through the shape `ingest_all` currently reports (`:249`, `:566-574`); must stay green or be read before the summary row changes | REQ-001 |
 | `tests/rag/ingestion/test_rag_ingestion_pipeline.py` | Thirteen call-site pins of `ingest_all()` that observe file and DB side effects (`:252`, `:299`, `:380`, `:440`, `:537`, `:552`, `:599`, `:623`, `:669`, `:693`); behavior preserved, executed as impact-based regression | REQ-001, REQ-005 |
 | `tests/rag/ingestion/test_rag_ingester_callback.py` | Pins that `on_ingest_complete` runs exactly once per run and that a callback failure does not break `ingest_all` (`:83-126`); must stay green | REQ-001 |
 | `config/ingester.toml` | The journal path derives from the existing `rag_src_dir` key; no new configuration key is added | REQ-003 |
@@ -115,7 +116,7 @@ glob patterns, components, file groups, or vague phrases.
 ## Documentation Impact
 Per `docs/00_index.md` "Document References by Task": the task rows "Ingestion pipeline run
 (execute commands, file lifecycle)" and "ingester.py changes / API reference"
-(`docs/00_index.md:182`, `:185`) map `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md`
+(`docs/00_index.md:185`, `:188`) map `docs/21_rag/rag_02_01_ingestion_pipeline-overview.md`
 and `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, but no task row maps
 `docs/21_rag/rag_05_02-execution-guide.md` (grep `rag_05_02` in `docs/00_index.md` returned zero
 matches), so this Plan adds one mapping row for the ingestion exit-status and routing-recovery
@@ -128,7 +129,7 @@ the chunk stage and is not modified; the ingestion section cites the same conven
 
 ## Assumptions
 - The run summary is a new dataclass in `scripts/rag/ingestion/ingester.py` that carries counters plus the consistency report, so the exit-code rule can be derived in `main()` from one object; `IngestUrlResult` keeps its current fields and pins. Alternative considered: extend `IngestUrlResult` with routing fields — rejected because its pins at `tests/rag/ingestion/test_ingester.py` and the ADR-cited capacity test observe per-URL results, not run-level counts.
-- Exit codes are `0` and `1` only, per the owner decision this cycle; a confirmed inconsistency shares `1`. Alternative considered: a reserved `2` for confirmed inconsistency — rejected by the owner's choice and because the repository convention has no third value (`scripts/rag/ingestion/chunk_splitter.py:641`).
+- Exit codes are `0` and `1` only, per the owner decision this cycle; a confirmed inconsistency shares `1`. Alternative considered: a reserved `2` for confirmed inconsistency — rejected by the owner's choice and because the repository convention has no third value (`scripts/rag/ingestion/chunk_splitter.py:677`).
 - The journal is one append-only JSONL entry per move attempt with `run_id`, `timestamp`, `source`, `destination`, `status` (`moved`, `failed`, `skipped_conflict`), and `failure_reason`; `run_id` is the process id plus run start time. Retry is idempotent because an attempt recorded as `moved` is never re-attempted, and the DB rows for an already-committed group are not re-inserted (the commit path is unchanged). Alternative considered: a DB table for routing state — rejected by the owner's choice (no schema change).
 - The journal path derives from the existing `rag_src_dir` configuration value (`config/ingester.toml`), so no new configuration key is introduced.
 - The destination-conflict rule is: if the destination name already exists, the existing file is kept, the attempt is recorded as `skipped_conflict`, and the incoming file stays where it is; a same-content duplicate is recorded as `skipped_conflict` with the existing journal entry for that name. This is the documented rule the tests pin.
@@ -168,6 +169,7 @@ separate scope-of-record.
 | `docs/21_rag/rag_05_02-execution-guide.md` | Modify | Docs consistency gates | 3 | High (100% single author) | not applicable (rsynced) |
 | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | Modify | Docs consistency gates | 2 | High (100% single author) | not applicable (rsynced) |
 | `docs/00_index.md` | Modify | Docs index consistency checks | 3 | High (100% single author) | not applicable (rsynced) |
+| `tests/rag/ingestion/test_rag_ingester.py` | Modify | Not assessed (amendment 2026-12-09) | N/A | N/A | Not assessed (amendment 2026-12-09) |
 
 ## Design
 Path B classification: the run summary and the routing result are read by the CLI entry, the MCP
@@ -210,8 +212,9 @@ Consumer scan results (`tools/scan_change_consumers.py`, seeds `FileRouter`, `In
   row) and `tests/integration/test_ingestion_e2e.py:135-143` (implementation-shape pin, target row).
 - `IngestUrlResult`: consumers are `scripts/rag/ingestion/ingester.py` (target row) and the ADR-cited
   `tests/integration/test_capacity_policy_invariant.py` (`:258`, target row through the refusal-shape
-  change); `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:106` names the factory method — target row.
-- `RagIngester.ingest_all`: consumers are `scripts/rag/ingestion/ingester.py:537` (target row),
+  change); `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:111` names the factory method (corrected
+  this cycle; `:106` is the section heading) — target row.
+- `RagIngester.ingest_all`: consumers are `scripts/rag/ingestion/ingester.py:522` (target row),
   `tests/rag/ingestion/test_ingester.py`, `tests/rag/ingestion/test_rag_ingester.py`,
   `tests/rag/ingestion/test_rag_ingestion_pipeline.py`, `tests/rag/ingestion/test_rag_ingester_callback.py`,
   `tests/integration/test_ingestion_e2e.py` — the three pins that read the return value are target rows;
@@ -222,9 +225,9 @@ Predictable fallout check:
 - Module size: all Python targets below the 32768 B gate (largest `scripts/rag/ingestion/ingester.py`
   22311 B; `file_routing.py` 5552 B) — `not affected: no split row`.
 - Skill size: no covered instruction file gains text — `not affected`.
-- Pinned counts: the return-value pins (`tests/integration/test_ingestion_e2e.py:48-50`, `:86-87`,
-  `tests/integration/test_capacity_policy_invariant.py:258`), the routing pins
-  (`tests/rag/ingestion/test_ingester.py:187-190`, `:854`, `:994-1010`), and the
+- Pinned counts: the return-value pins (`tests/integration/test_ingestion_e2e.py:48-50` (the file's only return-value assertion), `tests/integration/test_capacity_policy_invariant.py:258`, `tests/rag/ingestion/test_rag_ingester.py:579` (added to target rows by the 2026-12-09 amendment)),
+  the routing pins
+  (`tests/rag/ingestion/test_ingester.py:190-193`, `:852-857`, `:998-1011`), and the
   `inspect.getsource(FileRouter.route)` shape pin (`tests/integration/test_ingestion_e2e.py:141`) are all
   target rows updated in the same release unit.
 - Tool inventory / generated blocks: no public tool name or input schema changes — `not affected`.
@@ -244,7 +247,7 @@ Historical: the routing behavior is locked by the implementation-shape pin
 (`tests/integration/test_ingestion_e2e.py:135-143`, `shutil.move` must remain in `FileRouter.route`) and
 by the characterization pins for `failed/` routing and sidecar writing in
 `tests/rag/ingestion/test_ingester.py`; the retryable behavior for transient DB errors (files stay in
-`chunk/`) is pinned at `tests/rag/ingestion/test_ingester.py:1438` and must stay green, so this Plan adds
+`chunk/`) is pinned at `tests/rag/ingestion/test_ingester.py:1442-1444` and must stay green, so this Plan adds
 journal behavior to those locks rather than replacing them.
 
 ## Implementation steps
@@ -257,6 +260,7 @@ journal behavior to those locks rather than replacing them.
 3. **Phase 3: Tests**
    - [ ] Create failure-injection, exit-code, and retry-idempotency tests (REQ-005, AC-1, AC-2, AC-3; `tests/rag/ingestion/test_ingestion_summary.py`)
    - [ ] Update the routing pins, the return-shape pins, and the capacity-refusal pin (REQ-003, REQ-005, AC-1, AC-3; `tests/rag/ingestion/test_ingester.py`, `tests/integration/test_ingestion_e2e.py`, `tests/integration/test_capacity_policy_invariant.py`)
+   - [ ] Move from Reference Files: update the capacity-refusal return-shape pin at `:579` (`assert report is None`) to read the run summary; keep the no-op and side-effect pins (`:249`, `:566-574`) green (REQ-001; `tests/rag/ingestion/test_rag_ingester.py`) — amendment 2026-12-09
 4. **Phase 4: Documentation, deployment verification, and gates**
    - [ ] Document the ingestion exit codes and the routing recovery procedure, and add the task-mapping row (REQ-006, AC-2, AC-4; `docs/21_rag/rag_05_02-execution-guide.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/00_index.md`)
    - [ ] Run the full validation sequence per `rules/toolchain.md` for every changed path, including `radon cc` on `scripts/rag/ingestion/ingester.py` and `scripts/rag/ingestion/file_routing.py`; deployment check: `deploy.sh` copies `config/ingester.toml` and rsyncs `scripts/` with no entry or service change, and no production scheduler entry depends on the exit code today
@@ -295,10 +299,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Run summary and routing result | Pending | — | — | rows 1-2 |
-| 2 | Phase 2: Exit code | Pending | — | — | rows 1-2 |
-| 3 | Phase 3: Tests | Pending | — | — | rows 3-6 |
-| 4 | Phase 4: Documentation, deployment verification, and gates | Pending | — | — | rows 7-9 |
+| 1 | Phase 1: Run summary and routing result | Completed | — | 20261209-125833 | rows 1-2 |
+| 2 | Phase 2: Exit code | Completed | — | 20261209-125833 | rows 1-2 |
+| 3 | Phase 3: Tests | Completed | — | 20261209-125833 | rows 3-6, 10 (row 10 added by the 2026-12-09 amendment; Notes corrected to include it) |
+| 4 | Phase 4: Documentation, deployment verification, and gates | Completed | — | 20261209-125833 | rows 7-9. Gates run in this pass: check_plan_target_rows.py, check_plan_citations.py, detect_stale_references.py per document, check_workitem_structure.py, append_plan_work_items.py, check_workitem_traceability.py --plan-coverage. Stale line citations corrected in the plan this cycle; `docs/00_index.md` task row confirmed absent by grep (zero matches). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -308,7 +312,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261209-125833_01_scripts_rag_ingestion_ingester.py.md | 1,2,4 | Procedure | Pending | — | — |
+| implementations/20261209-125833_02_scripts_rag_ingestion_file_routing.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261209-125833_03_tests_rag_ingestion_test_ingestion_summary.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-125833_04_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-125833_05_tests_integration_test_ingestion_e2e.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-125833_06_tests_integration_test_capacity_policy_invariant.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-125833_07_docs_21_rag_rag_05_02-execution-guide.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-125833_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-125833_09_docs_00_index.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-125833_10_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -318,19 +331,19 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261207-021943
 - **Evidence revision**: `e1f441e4220edb2f322db9dc63819d84c816e23e` — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
-- **Related target files**: `scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_ingester.py`, `tests/integration/test_ingestion_e2e.py`, `tests/integration/test_capacity_policy_invariant.py`, `docs/21_rag/rag_05_02-execution-guide.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/00_index.md` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
+- **Related target files**: `scripts/rag/ingestion/ingester.py`, `scripts/rag/ingestion/file_routing.py`, `tests/rag/ingestion/test_ingestion_summary.py`, `tests/rag/ingestion/test_ingester.py`, `tests/integration/test_ingestion_e2e.py`, `tests/integration/test_capacity_policy_invariant.py`, `docs/21_rag/rag_05_02-execution-guide.md`, `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md`, `docs/00_index.md`, `tests/rag/ingestion/test_rag_ingester.py` — the full list of `File Path` values from `Implementation Target Files` above, once `Frozen`
 
 ### Requirement Traceability
 
 | Requirement ID | Source Issue section or evidence | Target file | Implementation step | Acceptance criterion | Test or validation item | Status |
 |---|---|---|---|---|---|---|
-| REQ-001 | Required Changes (structured summary from `ingest_all()`, count every chunk of a rejected generation as failed while keeping the original cause); Background (confirmed): `main()` discards the result (`scripts/rag/ingestion/ingester.py:521-539`), the aggregation sums only processed groups (`:215-221`) while grouping rejections produce no result (`:194-195`); Acceptance Criteria (summary counts match committed rows and routed files) | `scripts/rag/ingestion/ingester.py` | 1, 2, 4 | AC-1, AC-2 | `tests/rag/ingestion/test_ingestion_summary.py` | Explicit in issue |
+| REQ-001 | Required Changes (structured summary from `ingest_all()`, count every chunk of a rejected generation as failed while keeping the original cause); Background (confirmed): `main()` discards the result (`scripts/rag/ingestion/ingester.py:501-524`), the aggregation sums only processed groups (`:215-221`) while grouping rejections produce no result (`:194-195`); Acceptance Criteria (summary counts match committed rows and routed files) | `scripts/rag/ingestion/ingester.py` | 1, 2, 4 | AC-1, AC-2 | `tests/rag/ingestion/test_ingestion_summary.py` | Explicit in issue |
 | REQ-002 | Required Changes (`main()` returns an int, `sys.exit(main())`, non-zero for rejected groups and unavailable or failed verification); exit-code values resolved this cycle by the owner decision (0/1 only, confirmed inconsistency shares 1); `timed_out` excluded per the owner decision (no timeout mechanism in `scripts/rag/ingestion/document_manager.py:130-139`) | `scripts/rag/ingestion/ingester.py` | 1, 2, 4 | AC-1, AC-2 | `tests/rag/ingestion/test_ingestion_summary.py` | Explicit in issue |
 | REQ-003 | Required Changes (structured routing results including `db_committed_routing_pending`, recoverable routing journal, idempotent retry, deterministic destination conflict rule); Background (confirmed): `route()` returns None and only logs each `OSError` (`scripts/rag/ingestion/file_routing.py:45-101`, `:59`, `:84`, `:99`); journal location and conflict rule resolved this cycle by the owner decision | `scripts/rag/ingestion/file_routing.py` | 1, 4 | AC-3 | `tests/rag/ingestion/test_ingestion_summary.py` | Explicit in issue |
 | REQ-005 | Testing Expectations (failure-injection tests for move failures, rejected groups, and consistency states; retry idempotency tests); evidence: no exit-code, journal, or retry-idempotency test exists today in `tests/rag/ingestion/` | `tests/rag/ingestion/test_ingestion_summary.py` | 3 | AC-1, AC-2, AC-3 | `tests/rag/ingestion/test_ingestion_summary.py` | Explicit in issue |
-| REQ-003 | Testing Expectations; evidence: the routing pins at `tests/rag/ingestion/test_ingester.py:187-190`, `:854`, `:994-1010` observe `route()` through its current None return | `tests/rag/ingestion/test_ingester.py` | 3 | AC-3 | `tests/rag/ingestion/test_ingester.py` | Confirmed by repository evidence |
-| REQ-005 | Testing Expectations (unit tests for each acceptance item); evidence: the routing pins at `tests/rag/ingestion/test_ingester.py:187-190`, `:854`, `:994-1010` observe `route()` through its current None return | `tests/rag/ingestion/test_ingester.py` | 3 | AC-3 | `tests/rag/ingestion/test_ingester.py` | Explicit in issue |
-| REQ-001 | Testing Expectations (ingestion regression tests); evidence: the return-shape pins at `tests/integration/test_ingestion_e2e.py:48-50` and `:86-87` and the implementation-shape pin at `:135-143` pin the current behavior | `tests/integration/test_ingestion_e2e.py` | 3 | AC-1, AC-3 | `tests/integration/test_ingestion_e2e.py` | Confirmed by repository evidence |
+| REQ-003 | Testing Expectations; evidence: the routing pins at `tests/rag/ingestion/test_ingester.py:190-193`, `:852-857`, `:998-1011` observe `route()` through its current None return | `tests/rag/ingestion/test_ingester.py` | 3 | AC-3 | `tests/rag/ingestion/test_ingester.py` | Confirmed by repository evidence |
+| REQ-005 | Testing Expectations (unit tests for each acceptance item); evidence: the routing pins at `tests/rag/ingestion/test_ingester.py:190-193`, `:852-857`, `:998-1011` observe `route()` through its current None return | `tests/rag/ingestion/test_ingester.py` | 3 | AC-3 | `tests/rag/ingestion/test_ingester.py` | Explicit in issue |
+| REQ-001 | Testing Expectations (ingestion regression tests); evidence: the return-shape pin at `tests/integration/test_ingestion_e2e.py:48-50` and the implementation-shape pin at `:135-143` pin the current behavior | `tests/integration/test_ingestion_e2e.py` | 3 | AC-1, AC-3 | `tests/integration/test_ingestion_e2e.py` | Confirmed by repository evidence |
 | REQ-003 | Required Changes (structured routing results); evidence: the implementation-shape pin at `tests/integration/test_ingestion_e2e.py:135-143` asserts `shutil.move` stays in `FileRouter.route` | `tests/integration/test_ingestion_e2e.py` | 3 | AC-1, AC-3 | `tests/integration/test_ingestion_e2e.py` | Confirmed by repository evidence |
 | REQ-005 | Testing Expectations (ingestion regression tests, whole-suite run and changed-path gates) | `tests/integration/test_ingestion_e2e.py` | 3 | AC-1, AC-3 | `tests/integration/test_ingestion_e2e.py` | Explicit in issue |
 | REQ-001 | Testing Expectations; evidence: the ADR-cited pin at `tests/integration/test_capacity_policy_invariant.py:258` asserts the bare None refusal shape | `tests/integration/test_capacity_policy_invariant.py` | 3 | AC-1 | `tests/integration/test_capacity_policy_invariant.py` | Confirmed by repository evidence |
@@ -340,3 +353,6 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Documentation Impact (the routing recovery procedure); evidence: `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md:105-118` describes routing as logging-only for move failures | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 4 | AC-3, AC-4 | N/A | Confirmed by repository evidence |
 | REQ-006 | Documentation Impact (task-mapped ingestion documents, `docs/00_index.md:185`) | `docs/21_rag/rag_02_04_ingestion_pipeline-ingester.md` | 4 | AC-3, AC-4 | N/A | Explicit in issue |
 | REQ-006 | Documentation Impact; evidence: no task row maps `docs/21_rag/rag_05_02-execution-guide.md`, so the Plan adds one mapping row | `docs/00_index.md` | 4 | AC-4 | N/A | Confirmed by repository evidence |
+| REQ-001 | Amendment 2026-12-09: The pin at `tests/rag/ingestion/test_rag_ingester.py:579` asserts the return shape the run summary replaces; a read-only reference row cannot keep that pin green under the summary design, so it is moved to a modification target by the Step 3a adversarial verification (owner decision, 20261209) | tests/rag/ingestion/test_rag_ingester.py | Phase 3 | AC-1 | tests/rag/ingestion/test_rag_ingester.py | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-125833 -->
