@@ -120,11 +120,11 @@ N/A: delete the file (it is created by this Plan) together with the checker (row
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the fixture helper and the tool-registry tests | Pending | — | — | after row 23 |
-| 2 | Add the config-versus-DTO tests | Pending | — | — | |
-| 3 | Add the artifact writer/reader tests | Pending | — | — | |
-| 4 | Add the `main()` exit-code test and the live-repository test | Pending | — | — | live test after rows 1-21 |
-| 5 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, ruff |
+| 1 | Create the module with the fixture helper and the tool-registry tests | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 2 | Add the config-versus-DTO tests | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 3 | Add the artifact writer/reader tests | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 4 | Add the `main()` exit-code test and the live-repository test | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 5 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

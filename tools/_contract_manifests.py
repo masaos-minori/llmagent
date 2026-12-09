@@ -11,6 +11,7 @@ never written so committed YAML stays byte-stable.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,184 @@ GENERATED_BY = "tools/generate_reference_table.py"
 
 class ManifestError(RuntimeError):
     """A manifest failed schema validation or an internal consistency rule."""
+
+
+class MappingError(RuntimeError):
+    """A server key or config file required by a drift check is not mapped."""
+
+
+@dataclass(frozen=True)
+class ToolRegistrySource:
+    """One tool-catalog server key and the repo-relative TOOL_LIST file owning its tools."""
+
+    server: str
+    catalog: str
+    tool_list_file: str
+
+
+@dataclass(frozen=True)
+class ConfigDtoContract:
+    """One config TOML file versus one DTO class, with its documented exceptions."""
+
+    config_file: str
+    dto_class: str
+    dto_file: str
+    excluded_keys: frozenset[str]
+    sections: frozenset[str]
+
+
+@dataclass(frozen=True)
+class ArtifactContractPair:
+    """One artifact writer symbol versus one reader symbol, pinned by artifact type."""
+
+    writer_file: str
+    writer_symbol: str
+    reader_file: str
+    reader_symbol: str
+    artifact_type: str
+
+
+# Each config/tool_catalog.toml [server.<key>] must map to exactly one TOOL_LIST
+# file, or the drift check fails closed via tool_registry_source().
+TOOL_REGISTRY_SOURCES: dict[str, ToolRegistrySource] = {
+    server: ToolRegistrySource(
+        server=server,
+        catalog="config/tool_catalog.toml",
+        tool_list_file=file,
+    )
+    for server, file in {
+        "file_read": "scripts/mcp_servers/file/read_tools.py",
+        "file_write": "scripts/mcp_servers/file/write_tools.py",
+        "file_delete": "scripts/mcp_servers/file/delete_tools.py",
+        "rag_pipeline": "scripts/mcp_servers/rag_pipeline/rag_pipeline_tools.py",
+        "cicd": "scripts/mcp_servers/cicd/cicd_tools.py",
+        "mdq": "scripts/mcp_servers/mdq/mdq_tools.py",
+        "git": "scripts/mcp_servers/git/git_tools.py",
+        "shell": "scripts/mcp_servers/shell/shell_tools.py",
+        # github splits its tools across tools_*.py in the server directory
+        # (its TOOL_LIST is an import merge), so its source is the directory.
+        "github": "scripts/mcp_servers/github",
+        "web_search": "scripts/mcp_servers/web_search/web_search_tools.py",
+    }.items()
+}
+
+# Documented exceptions (recorded here, never hard-coded in the checker):
+# - [dedup] and [control] in rag_pipeline_mcp_server.toml have no RagPipelineConfig
+#   counterpart; use_search/embed_retry/embed_workers are fixed in MCP mode.
+# - rag_src_dir is consumed directly, not through the DTO, in ingester.toml and
+#   chunk_splitter.toml. RagConfigImpl keys outside ingester.toml are supplied by
+#   resolve_rag_config layering (rag_pipeline_mcp_server.toml and built-in defaults).
+CONFIG_DTO_CONTRACTS: tuple[ConfigDtoContract, ...] = (
+    ConfigDtoContract(
+        config_file="config/rag_pipeline_mcp_server.toml",
+        dto_class="RagPipelineConfig",
+        dto_file="scripts/mcp_servers/rag_pipeline/rag_pipeline_models.py",
+        excluded_keys=frozenset({"use_search", "embed_retry", "embed_workers"}),
+        sections=frozenset({"dedup", "control"}),
+    ),
+    ConfigDtoContract(
+        config_file="config/ingester.toml",
+        dto_class="RagConfigImpl",
+        dto_file="scripts/rag/models_config.py",
+        excluded_keys=frozenset(
+            {
+                "rag_src_dir",
+                "use_mqe",
+                "top_k_search",
+                "use_rerank",
+                "rag_top_k",
+                "max_chunks_per_doc",
+                "top_k_rerank",
+                "rag_min_score",
+                "use_rrf",
+                "rrf_k",
+                "use_search",
+                "use_refiner",
+                "refiner_max_tokens",
+                "refiner_max_chars_per_chunk",
+                "refiner_timeout",
+                "llm_url",
+                "mqe_prompt_template",
+                "mqe_n_queries",
+                "rerank_prompt_template",
+            }
+        ),
+        sections=frozenset(),
+    ),
+    ConfigDtoContract(
+        config_file="config/chunk_splitter.toml",
+        dto_class="ChunkSettings",
+        dto_file="scripts/rag/models_data.py",
+        excluded_keys=frozenset({"rag_src_dir"}),
+        sections=frozenset(),
+    ),
+)
+
+ARTIFACT_CONTRACT_PAIRS: tuple[ArtifactContractPair, ...] = (
+    ArtifactContractPair(
+        writer_file="scripts/rag/ingestion/crawl_persister.py",
+        writer_symbol="save",
+        reader_file="scripts/rag/ingestion/pipeline_utils.py",
+        reader_symbol="read_crawl_json",
+        artifact_type="crawl",
+    ),
+    ArtifactContractPair(
+        writer_file="scripts/rag/ingestion/crawl_persister.py",
+        writer_symbol="save_http",
+        reader_file="scripts/rag/ingestion/pipeline_utils.py",
+        reader_symbol="read_crawl_json",
+        artifact_type="crawl",
+    ),
+    ArtifactContractPair(
+        writer_file="scripts/rag/ingestion/chunk_splitter.py",
+        writer_symbol="_build_chunk_payload",
+        reader_file="scripts/rag/ingestion/pipeline_utils.py",
+        reader_symbol="read_chunk_json",
+        artifact_type="chunk",
+    ),
+)
+
+
+def tool_registry_source(server: str) -> ToolRegistrySource:
+    """Return the ToolRegistrySource for catalog server key *server*.
+
+    Raises MappingError when the server key has no mapping, so a domain is never
+    skipped silently.
+    """
+    try:
+        return TOOL_REGISTRY_SOURCES[server]
+    except KeyError:
+        raise MappingError(
+            f"tool_catalog server {server!r} is missing from TOOL_REGISTRY_SOURCES"
+        ) from None
+
+
+def config_dto_contract(config_file: str) -> ConfigDtoContract:
+    """Return the ConfigDtoContract for repo-relative *config_file*.
+
+    Raises MappingError when the config file has no mapping.
+    """
+    for contract in CONFIG_DTO_CONTRACTS:
+        if contract.config_file == config_file:
+            return contract
+    raise MappingError(
+        f"config file {config_file!r} is missing from CONFIG_DTO_CONTRACTS"
+    )
+
+
+def artifact_pairs_for(artifact_type: str) -> tuple[ArtifactContractPair, ...]:
+    """Return every ArtifactContractPair pinned to *artifact_type*.
+
+    Raises MappingError when no pair carries the type.
+    """
+    pairs = tuple(
+        p for p in ARTIFACT_CONTRACT_PAIRS if p.artifact_type == artifact_type
+    )
+    if not pairs:
+        raise MappingError(
+            f"artifact type {artifact_type!r} is missing from ARTIFACT_CONTRACT_PAIRS"
+        )
+    return pairs
 
 
 def envelope(

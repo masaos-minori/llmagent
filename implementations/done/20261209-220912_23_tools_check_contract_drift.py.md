@@ -145,12 +145,12 @@ tool tables never advertise a checker that is absent — the condition `tools/ch
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module skeleton with `Issue` and `main()` | Pending | — | — | after row 22 |
-| 2 | Implement the tool-registry sub-check | Pending | — | — | |
-| 3 | Implement the config-DTO sub-check | Pending | — | — | |
-| 4 | Implement the artifact writer/reader sub-check | Pending | — | — | |
-| 5 | Confirm the live run is green and deterministic | Pending | — | — | |
-| 6 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, ruff, mypy, bandit |
+| 1 | Create the module skeleton with `Issue` and `main()` | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 2 | Implement the tool-registry sub-check | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 3 | Implement the config-DTO sub-check | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 4 | Implement the artifact writer/reader sub-check | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 5 | Confirm the live run is green and deterministic | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
+| 6 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-014123 | 20261210-014123 | Closed 2026-12-10 in memo3 batch: Phase 4 landed; TOOL_REGISTRY_SOURCES typed as dict of ToolRegistrySource and github mapped to its split-layout directory per the generate_reference_table precedent; live checker green; 11 tests plus mutation check passed; ruff/mypy/bandit clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

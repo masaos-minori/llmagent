@@ -390,7 +390,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 1 | Phase 1: stale text and type narrowing (rows 1-5, 32, 33) | Completed | — | 20261210-011050 | rows 32-33 added by the 2026-12-09 amendments |
 | 2 | Phase 2: count-parameter rejection (rows 6-15) | Completed | — | 20261210-011817 | rows 9, 10, 15 carry pins only: the behavior already exists at HEAD |
 | 3 | Phase 3: canonical envelope alignment (rows 16-21) | Completed | — | 20261210-012600 | rows 17, 20 carry pins only; the `chunk_index` item is dropped |
-| 4 | Phase 4: comparison checker (rows 22-24) | In Progress | — | — |  |
+| 4 | Phase 4: comparison checker (rows 22-24) | Completed | — | 20261210-014123 |  |
 | 5 | Phase 5: registration and CI wiring (rows 25-29, 34) | In Progress | — | — | row 34 added by the 2026-12-09 fallout amendment |
 | 6 | Phase 6: contract-pin documentation (rows 30-31) | In Progress | — | — |  |
 | 7 | Phase 7: deployment and verification | Pending | — | — | unmapped by this cycle: the step runs checks, gates, baselines, and service restarts and modifies no file, so `code-implementation` or a person carries it out |
@@ -428,9 +428,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-220912_19_tests_rag_ingestion_test_pipeline_utils_strict.py.md | 3 | Procedure | Completed | — | — |
 | implementations/20261209-220912_20_tests_rag_ingestion_test_crawl_persister_lang.py.md | 3 | Procedure | Completed | — | — |
 | implementations/20261209-220912_21_tests_rag_ingestion_test_file_routing.py.md | 3 | Procedure | Completed | — | — |
-| implementations/20261209-220912_22_tools__contract_manifests.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-220912_23_tools_check_contract_drift.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-220912_24_tests_tools_test_check_contract_drift.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-220912_22_tools__contract_manifests.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-220912_23_tools_check_contract_drift.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-220912_24_tests_tools_test_check_contract_drift.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261209-220912_25_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
 | implementations/20261209-220912_26_rules_tool-gates.md.md | 5,7 | Procedure | Pending | — | — |
 | implementations/20261209-220912_27_docs_00_governance_governance_04_documentation-checks.md.md | 5 | Procedure | Pending | — | — |
