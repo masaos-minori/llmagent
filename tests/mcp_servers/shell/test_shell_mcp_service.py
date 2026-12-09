@@ -29,6 +29,7 @@ import pytest
 from mcp_servers import dispatch
 from mcp_servers.dispatch import HandlerExecutionResult
 from mcp_servers.shell import shell_error_codes
+from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellRunRequest,
@@ -137,6 +138,18 @@ def _make_executable(tmp_path: Path, name: str) -> str:
     binary.write_text("#!/bin/sh\nexit 0\n")
     binary.chmod(0o755)
     return str(binary)
+
+
+def _dry_run_args(req: ShellRunRequest) -> dict[str, object]:
+    """The handler arguments for a request, so the record and the text read one input (AC-1)."""
+    return {
+        "argv": list(req.argv),
+        "cwd": req.cwd,
+        "env": dict(req.env),
+        "timeout_sec": req.timeout_sec,
+        "max_output_kb": req.max_output_kb,
+        "dry_run": True,
+    }
 
 
 async def _pending_read(_: int) -> bytes:
@@ -807,6 +820,126 @@ class TestDryRun:
         # The default cwd is resolved and validated before the preview is built, so the preview
         # reports the validated directory, not an inherited one.
         assert str(tmp_path.resolve()) in payload["preview"]
+        # REQ-009, AC-8: the reported value is the record's resolved field, so the text cannot be a
+        # placeholder the service wrote instead of the value the applied path would run in.
+        plan = svc._build_execution_plan(
+            ShellRunRequest(argv=("git", "log"), env={}, dry_run=True)
+        )
+        assert plan.cwd == str(tmp_path.resolve())
+        assert plan.cwd in payload["preview"]
+
+    @pytest.mark.asyncio
+    async def test_dry_run_preview_text_is_the_record_the_applied_path_uses(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-002, AC-1: one request gives one record, and the preview renders that record.
+
+        The service is the read point here: the applied path consumes the same record the preview
+        renders, so the values a client sees are the values the child would get. The record fields the
+        plan adds for this contract (environment key names, effective limits, sandbox backend) are the
+        ones the text shows.
+        """
+        import orjson
+
+        svc = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        req = ShellRunRequest(
+            argv=("git", "log"),
+            cwd=str(tmp_path),
+            env={"HOME": "/home/agent"},
+            timeout_sec=10,
+            max_output_kb=64,
+            dry_run=True,
+        )
+        plan = svc._build_execution_plan(req)
+        payload = orjson.loads((await svc.fmt_run_command(_dry_run_args(req))).text)
+        preview = payload["preview"]
+        assert preview == ShellService._format_plan_preview(plan)
+        # Each field the text reports is the record's value, not a value the handler recomputed.
+        assert " ".join(plan.argv) in preview
+        assert plan.cwd in preview
+        assert ", ".join(plan.env_key_names) in preview
+        assert f"{plan.effective_limits.timeout_sec}s" in preview
+        assert f"{plan.effective_limits.max_output_kb}KB" in preview
+        assert plan.sandbox_backend in preview
+        # The applied path reads the same record values, so the vector it spawns and the environment
+        # names it passes are the reported ones (subprocess_runner, REQ-002).
+        applied_argv = svc._subprocess_runner.build_argv(
+            [plan.executable, *plan.argv[1:]]
+        )
+        # The sandbox wrapper is prepended, so the tail after its separator is the record's vector with
+        # the resolved executable in place of argv[0].
+        assert applied_argv[-len(plan.argv) :] == [plan.executable, *plan.argv[1:]]
+        assert sorted(plan.env) == list(plan.env_key_names)
+
+    @pytest.mark.asyncio
+    async def test_denied_request_produces_no_preview_and_reports_the_applied_code(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-004, AC-2: a refused request reports the same code on both paths and no preview text.
+
+        The service raises the denial record the builder returned, so the code the caller sees is the
+        stage's code, not a copy the handler wrote.
+        """
+        svc = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        req = ShellRunRequest(argv=("ls", "-la"), cwd=str(tmp_path), dry_run=True)
+        # The applied path's decision for the same request: a refusal record, not a plan.
+        denial = build_execution_plan(
+            req.model_copy(update={"dry_run": False}),
+            svc._policy,
+            os.environ,
+            svc._filter_env(req.env),
+            (svc._exec_uid, svc._exec_gid, svc._exec_groups),
+            svc._identity_vars,
+            svc._sandbox_backend,
+        )
+        assert isinstance(denial, PlanDenial)
+        assert denial.stage == "argument_contract"
+        with pytest.raises(ShellAuthorizationError) as raised:
+            await svc.fmt_run_command(_dry_run_args(req))
+        assert raised.value.code == denial.error.code
+        assert shell_error_codes.code_for_exception(raised.value) == denial.code
+        # No preview was produced: the call raises before any text is built, so the handler returned
+        # nothing to assert on.
+        assert denial.write_outcome == write_outcome.CONFIRMED_NOT_APPLIED
+        assert denial.audit_outcome == error_codes.derive_audit_outcome(denial.code)
+
+    @pytest.mark.asyncio
+    async def test_dry_run_reports_env_key_names_without_values(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-009, AC-6: the preview shows the key name and no value.
+
+        The key name is not secret-shaped, so it survives the environment decision and is reported;
+        the value is secret-shaped so the masker would have caught it. A failure here shows the display
+        as the leak point, not the masker. Key names are not secrets (UNK-03), so the case asserts the
+        name is present.
+        """
+        import orjson
+
+        svc = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        secret_value = "postgres://agent:sk-live-9f3c2a1b4d6e@localhost/db"
+        req = ShellRunRequest(
+            argv=("git", "log"),
+            cwd=str(tmp_path),
+            env={"DB_URL": secret_value},
+            dry_run=True,
+        )
+        plan = svc._build_execution_plan(req)
+        payload = orjson.loads((await svc.fmt_run_command(_dry_run_args(req))).text)
+        preview = payload["preview"]
+        env_section = next(
+            part for part in preview.split(" | ") if part.startswith("env keys:")
+        )
+        names = env_section.removeprefix("env keys: ").split(", ")
+        assert "DB_URL" in names
+        assert names == list(plan.env_key_names)
+        assert secret_value not in preview
+        # The env section carries names only, so no value and no path other than the resolved cwd the
+        # case supplied can appear in it.
+        assert not any("/" in name for name in names)
 
     @pytest.mark.asyncio
     async def test_dry_run_does_not_create_subprocess(self, tmp_path: Path) -> None:

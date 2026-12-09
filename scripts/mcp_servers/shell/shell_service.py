@@ -7,6 +7,7 @@ Dependency direction: shell_mcp_models -> shell_mcp_service -> shell_mcp_server
 
 Split layout:
   service_static_helpers.py — Pure static helpers (sandbox, resource limits, preexec)
+  shell_execution_plan.py   — The one plan builder: every stage decision in the REQ-003 order
   shell_service.py          — ShellService class + dispatch table factory + build_service
 
 ADR-014: MCP Server owns the technical safety of external operations (allowlist
@@ -21,24 +22,21 @@ import fnmatch
 import logging
 import os
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from collections.abc import Awaitable, Callable
 
 from shared.json_utils import dumps as _json_dumps
 from shared.protocols.shell import ShellPolicy
-from shared.security.result_dto import (
-    REASON_CONTRACT_ENTRY_MISSING,
-    REASON_CWD_NOT_VALIDATED,
-    REASON_SYMLINK_ESCAPE,
-)
 
 from mcp_servers.dispatch import HandlerExecutionResult, HandlerResult
 from mcp_servers.server import ToolArgs
+from mcp_servers.shell.shell_execution_plan import (
+    PlanDenial,
+    _validate_arg_shape,
+    build_execution_plan,
+    resolve_plan_cwd,
+)
 from mcp_servers.shell.shell_models import (
     NormalizedExecutionPlan,
-    ShellAuthorizationError,
     ShellProcessResult,
     ShellRunRequest,
     ShellRunResponse,
@@ -50,10 +48,8 @@ from mcp_servers.shell.shell_outcome_mapping import (
 )
 
 from .shell_service_static_helpers import (
-    build_command_env,
     identity_child_vars,
     init_sandbox,
-    resolve_executable,
     validate_execution_identity,
 )
 from .subprocess_runner import SubprocessRunner
@@ -62,233 +58,16 @@ from .subprocess_runner import SubprocessRunner
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Command argument-shape contracts
-# ---------------------------------------------------------------------------
-#
-# Each allowlisted command has an immutable, deny-by-default contract describing
-# the exact argv shape the harness will accept. Any argv that does not match
-# raises ShellAuthorizationError. A basename with no contract entry is denied:
-# the basename allowlist alone is not a permission to execute (REQ-003, AC-2).
-
-
-@dataclass(frozen=True)
-class _ArgShapeContract:
-    """Immutable contract for one allowlisted command.
-
-    Attributes:
-        positional_min: Minimum positional arguments required.
-        positional_max: Maximum positional arguments allowed (``None`` =
-            unbounded).
-        positional_exact: Exact positional count when known (``None`` = range
-            only).
-        allowed_flags: Flag tokens accepted anywhere in argv. Anything else
-            fails closed.
-        allowed_subcommands: Permitted leading positional token (subcommand).
-            Empty means the command takes plain operands only (no subcommand
-            gate); used to fail closed on unknown ``git`` subcommands.
-        required_flags: Leading subcommand -> flags that MUST be present for
-            that subcommand to be permitted (e.g. ``push`` requires
-            ``--dry-run``).
-        forbidden_flags: Leading subcommand -> flags that must NEVER appear for
-            that subcommand (e.g. ``branch`` may not use ``-D``/``-F``).
-        deny_all: When true the command rejects every invocation (shipped
-            default for inherently code-executing tools such as ``pytest``).
-    """
-
-    positional_min: int
-    positional_max: int | None
-    positional_exact: int | None
-    allowed_flags: frozenset[str]
-    allowed_subcommands: frozenset[str]
-    required_flags: Mapping[str, frozenset[str]]
-    forbidden_flags: Mapping[str, frozenset[str]]
-    deny_all: bool
-
-
-_COMMAND_ARG_CONTRACT: Final[Mapping[str, _ArgShapeContract]] = {
-    "git": _ArgShapeContract(
-        positional_min=1,
-        positional_max=None,
-        positional_exact=None,
-        allowed_flags=frozenset({"--no-pager", "--help", "--dry-run"}),
-        allowed_subcommands=frozenset(
-            {
-                "log",
-                "show",
-                "status",
-                "diff",
-                "blame",
-                "ls-files",
-                "for-each-ref",
-                "rev-parse",
-                "cat-file",
-                "tag",
-                "branch",
-                "push",
-            }
-        ),
-        required_flags={"push": frozenset({"--dry-run"})},
-        forbidden_flags={"branch": frozenset({"-D", "-F"})},
-        deny_all=False,
-    ),
-    "ruff": _ArgShapeContract(
-        positional_min=1,
-        positional_max=None,
-        positional_exact=None,
-        allowed_flags=frozenset({"--help", "--fix", "-h"}),
-        allowed_subcommands=frozenset(),
-        required_flags={},
-        forbidden_flags={},
-        deny_all=False,
-    ),
-    "mypy": _ArgShapeContract(
-        positional_min=1,
-        positional_max=None,
-        positional_exact=None,
-        allowed_flags=frozenset({"--help", "--version", "-h"}),
-        allowed_subcommands=frozenset(),
-        required_flags={},
-        forbidden_flags={},
-        deny_all=False,
-    ),
-    "python": _ArgShapeContract(
-        positional_min=0,
-        positional_max=0,
-        positional_exact=None,
-        # Shipped default permits only non-executing forms (--version/--help).
-        # -c/-m run free-form code / a module and are rejected (see Plan Design).
-        allowed_flags=frozenset({"--version", "--help", "-h"}),
-        allowed_subcommands=frozenset(),
-        required_flags={},
-        forbidden_flags={},
-        deny_all=False,
-    ),
-    "python3": _ArgShapeContract(
-        positional_min=0,
-        positional_max=0,
-        positional_exact=None,
-        allowed_flags=frozenset({"--version", "--help", "-h"}),
-        allowed_subcommands=frozenset(),
-        required_flags={},
-        forbidden_flags={},
-        deny_all=False,
-    ),
-    "pytest": _ArgShapeContract(
-        positional_min=1,
-        positional_max=None,
-        positional_exact=None,
-        allowed_flags=frozenset(),
-        allowed_subcommands=frozenset(),
-        required_flags={},
-        forbidden_flags={},
-        # pytest imports and runs repository code; shipped default fails closed.
-        deny_all=True,
-    ),
-}
-
-
-def _validate_arg_shape(base: str, argv: Sequence[str]) -> None:
-    """Validate ``argv`` against the contract for ``base``.
-
-    Raises:
-        ShellAuthorizationError: If ``base`` has no contract entry, or ``argv`` does not
-            match the entry it has. A missing entry is a denial, not a pass-through (REQ-003).
-
-    Returns:
-        None. Every non-match raises, so the caller has no decision left to make.
-    """
-    contract = _COMMAND_ARG_CONTRACT.get(base)
-    if contract is None:
-        raise ShellAuthorizationError(
-            f"Command '{base}' has no argument-shape contract entry",
-            code=REASON_CONTRACT_ENTRY_MISSING,
-        )
-
-    if contract.deny_all:
-        raise ShellAuthorizationError(
-            f"Command '{base}' rejects all argument shapes in the shipped contract"
-        )
-
-    # Contract describes argv[1:] (everything after the executable basename).
-    operands = argv[1:]
-    positionals: list[str] = []
-    flags: list[str] = []
-    for token in operands:
-        if token.startswith("-"):
-            flags.append(token)
-        else:
-            positionals.append(token)
-
-    for flag in flags:
-        if flag not in contract.allowed_flags:
-            raise ShellAuthorizationError(
-                f"Disallowed flag '{flag}' for command '{base}'"
-            )
-
-    count = len(positionals)
-    if count < contract.positional_min:
-        raise ShellAuthorizationError(
-            f"Command '{base}' requires at least {contract.positional_min} "
-            f"positional argument(s); got {count}"
-        )
-    if contract.positional_max is not None and count > contract.positional_max:
-        raise ShellAuthorizationError(
-            f"Command '{base}' allows at most {contract.positional_max} "
-            f"positional argument(s); got {count}"
-        )
-    if contract.positional_exact is not None and count != contract.positional_exact:
-        raise ShellAuthorizationError(
-            f"Command '{base}' requires exactly {contract.positional_exact} "
-            f"positional argument(s); got {count}"
-        )
-
-    leading = positionals[0] if positionals else None
-
-    if (
-        contract.allowed_subcommands
-        and leading is not None
-        and leading not in contract.allowed_subcommands
-    ):
-        raise ShellAuthorizationError(
-            f"Subcommand '{leading}' is not permitted for command '{base}'"
-        )
-
-    if leading is not None and leading in contract.required_flags:
-        missing = contract.required_flags[leading] - set(flags)
-        if missing:
-            raise ShellAuthorizationError(
-                f"Command '{base}' subcommand '{leading}' requires flag(s): "
-                f"{sorted(missing)}"
-            )
-
-    if leading is not None and leading in contract.forbidden_flags:
-        bad = set(flags) & contract.forbidden_flags[leading]
-        if bad:
-            raise ShellAuthorizationError(
-                f"Command '{base}' subcommand '{leading}' may not use flag(s): "
-                f"{sorted(bad)}"
-            )
-
-
 class ShellService:
     """Encapsulates sandboxed shell command execution with allowlist and resource limits."""
 
     def __init__(self, policy: ShellPolicy) -> None:
         """Initialize with shell policy including commands, paths, and resource limits."""
         self._policy = policy
-        # Normalize allowlist to base names only for consistent comparison
-        self._allowlist: set[str] = {
-            os.path.basename(c) for c in policy.allowed_commands
-        }
-        self._cwd_allowed_dirs = [Path(d) for d in policy.cwd_allowed_dirs]
-        self._path = policy.shell_path
         self._max_timeout_sec = policy.timeout_sec
-        self._max_output_kb = policy.max_output_kb
         self._max_memory_mb = policy.max_memory_mb
         # Validate firejail availability once at init; falls back to "none" if absent
         self._sandbox_backend = init_sandbox(policy.sandbox_backend)
-        self._default_cwd = policy.default_cwd
         self._env_allowlist: list[str] = list(policy.env_allowlist)
         self._env_denylist: list[str] = list(policy.env_denylist)
         # Resolve the execution identity once at init. An identity that cannot be applied is a
@@ -316,46 +95,43 @@ class ShellService:
         """Verify the normalized vector's executable against the allowlist and its contract.
 
         `argv` is the only input form: nothing is tokenized here, so the vector this method
-        checks is the vector every later stage consumes (REQ-001). Raises domain exceptions if
-        the executable is not allowed or the shape does not match its contract.
+        checks is the vector every later stage consumes (REQ-001). The allowlist and the contract
+        decision are `_validate_arg_shape()`'s, which delegates to `check_argument_shape()`, so this
+        call site holds no argument rule of its own (REQ-003). Raises domain exceptions if the
+        executable is not allowed or the shape does not match its contract.
         """
         argv = normalize_vector(req.argv)
-        # Compare base name to handle full-path commands like /usr/bin/ls
-        base = os.path.basename(argv[0])
-        if base not in self._allowlist:
-            raise ShellAuthorizationError(
-                f"Command not in allowlist: {base!r}",
-            )
-        _validate_arg_shape(base, argv)
+        _validate_arg_shape(self._policy, argv)
         return argv
 
     def _build_execution_plan(self, req: ShellRunRequest) -> NormalizedExecutionPlan:
-        """Assemble the one decision result every stage reads (REQ-001).
+        """Run the plan builder and report its result as the exception this path reports (REQ-001).
 
-        Resolution, CWD, environment, and identity are decided here once, so preview, execution,
-        and the audit record the call boundary emits from this plan read the same values the
-        authorization decided (REQ-001, REQ-005, REQ-007).
+        The values are the plan builder's decisions, so this call site decides nothing: it supplies
+        the already-filtered environment, the identity resolved at init, and the sandbox backend
+        resolved at init, and reads the record back (REQ-001, REQ-005, REQ-007). A refusal is the
+        record the builder returned, re-raised as the domain exception it carries, so the class and
+        the reason code the pins read are the stage's, not a copy, and the denial reaches the
+        approval gate through the exception path (REQ-004, AC-2, AC-7).
 
         Raises:
             ShellAuthorizationError: the executable is not allowed, its shape does not match a
                 contract entry, the resolved binary is outside the server search path, no CWD can
                 be validated, or the configured identity cannot be applied.
+            ShellValidationError: the vector is not a plain normalized vector.
         """
-        argv = self._check_command(req)
-        return NormalizedExecutionPlan(
-            argv=argv,
-            executable=resolve_executable(argv[0], self._path),
-            cwd=self._resolve_cwd(req.cwd),
-            env=build_command_env(
-                os.environ,
-                self._path,
-                self._filter_env(req.env),
-                self._identity_vars,
-            ),
-            uid=self._exec_uid,
-            gid=self._exec_gid,
-            groups=self._exec_groups,
+        result = build_execution_plan(
+            req,
+            self._policy,
+            os.environ,
+            self._filter_env(req.env),
+            (self._exec_uid, self._exec_gid, self._exec_groups),
+            self._identity_vars,
+            self._sandbox_backend,
         )
+        if isinstance(result, PlanDenial):
+            raise result.error
+        return result
 
     def _filter_env(self, req_env: dict[str, str]) -> dict[str, str]:
         """Filter caller-supplied environment variables.
@@ -376,56 +152,18 @@ class ShellService:
     def _resolve_cwd(self, raw_cwd: str | None) -> str:
         """Validate the working directory the child runs in; deny when none can be validated.
 
-        Inheritance from the server process cwd is not a fallback (REQ-007): a request CWD or a
-        validated `default_cwd` is required. The value is checked for existence, type, canonical
-        path, the symlink rule the resolver applies, read and traverse permission, and containment
-        in an authorized root. The message names the rule, never the path.
+        The rule is `resolve_plan_cwd()`'s, which the plan builder runs, so this call site holds no
+        CWD rule of its own and the record it reads and the record this method returns are the same
+        decision for the same request (REQ-002, REQ-007). Inheritance from the server process cwd is
+        not a fallback: a request CWD or a validated `default_cwd` is required. The message names the
+        rule, never the path.
 
         Raises:
-            ShellAuthorizationError: `REASON_CWD_NOT_VALIDATED` when no directory can be validated
-                or the validated one is outside the authorized roots, and `REASON_SYMLINK_ESCAPE`
-                when the declared CWD is a symlink.
+            ShellAuthorizationError: `REASON_CWD_NOT_VALIDATED` when no directory can be validated or
+                the validated one is outside the authorized roots, and `REASON_SYMLINK_ESCAPE` when
+                the declared CWD is a symlink.
         """
-        if raw_cwd is None:
-            if not self._default_cwd:
-                raise ShellAuthorizationError(
-                    "no working directory can be validated",
-                    code=REASON_CWD_NOT_VALIDATED,
-                )
-            raw_cwd = self._default_cwd
-        candidate = Path(raw_cwd)
-        if candidate.is_symlink():
-            raise ShellAuthorizationError(
-                "working directory is a symlink",
-                code=REASON_SYMLINK_ESCAPE,
-            )
-        try:
-            resolved = candidate.resolve()
-        except OSError:
-            raise ShellAuthorizationError(
-                "working directory cannot be canonicalized",
-                code=REASON_CWD_NOT_VALIDATED,
-            )
-        if not resolved.is_dir():
-            raise ShellAuthorizationError(
-                "working directory is not a directory",
-                code=REASON_CWD_NOT_VALIDATED,
-            )
-        if not os.access(resolved, os.R_OK | os.X_OK):
-            raise ShellAuthorizationError(
-                "working directory is not readable and traversable",
-                code=REASON_CWD_NOT_VALIDATED,
-            )
-        for allowed in self._cwd_allowed_dirs:
-            try:
-                resolved.relative_to(allowed.resolve())
-                return str(resolved)
-            except ValueError:
-                continue
-        raise ShellAuthorizationError(
-            "cwd is outside allowed directories",
-            code=REASON_CWD_NOT_VALIDATED,
-        )
+        return resolve_plan_cwd(self._policy, raw_cwd)
 
     async def _run_subprocess(
         self,
@@ -485,9 +223,10 @@ class ShellService:
         """Execute the normalized plan in a sandboxed subprocess with resource limits.
 
         Steps:
-          1. Decide once: normalize the vector, allowlist and contract, executable resolution,
-             CWD, environment, and identity (the plan every later stage reads)
-          2. Clamp timeout_sec and max_output_kb to server-configured maxima
+          1. Decide once: the plan builder runs normalization, the argument contract, executable
+             resolution, CWD validation, environment key policy, limit clamping, sandbox backend, and
+             identity, and this path consumes the record it returns
+          2. Read the effective limits from the record; this call site clamps nothing
           3. Launch the validated absolute path with resource limits via preexec_fn
           4. Wait with asyncio timeout; the runner's policy-aware path records how the process ended
           5. Read the bounded partial output the runner recorded, including the flag the cap produced
@@ -499,9 +238,9 @@ class ShellService:
         # path the resolver returned (REQ-005), and no stage re-derives the vector.
         argv = self._subprocess_runner.build_argv([plan.executable, *plan.argv[1:]])
 
-        # Clamp caller-supplied limits to server-configured maxima
-        timeout_sec = min(req.timeout_sec, self._max_timeout_sec)
-        max_output_bytes = min(req.max_output_kb, self._max_output_kb) * 1024
+        # The limits are the plan's effective values, so this call site clamps nothing (REQ-002).
+        timeout_sec = plan.effective_limits.timeout_sec
+        max_output_bytes = plan.effective_limits.max_output_kb * 1024
 
         start = time.monotonic()
         record = await self._run_subprocess(
@@ -539,12 +278,15 @@ class ShellService:
         )
         if req.dry_run:
             # The plan is built before the preview text, so a call an applied run would refuse
-            # cannot be previewed (REQ-001, AC-1). Nothing was spawned, so the result reports no
-            # outcome and no execution evidence (REQ-008).
+            # cannot be previewed (REQ-001, AC-1). The refusal raises here, so the approval gate
+            # blocks on the error result the exception produces (AC-7). Nothing was spawned, so the
+            # result reports no outcome and no execution evidence (REQ-008), and the limit applier is
+            # not reached (REQ-005, AC-3).
             plan = self._build_execution_plan(req)
-            preview = f"Would execute: {' '.join(plan.argv)} (cwd: {plan.cwd})"
             return HandlerExecutionResult(
-                text=_json_dumps({"preview": preview, "dry_run": True})
+                text=_json_dumps(
+                    {"preview": self._format_plan_preview(plan), "dry_run": True}
+                )
             )
         result = await self.run_command(req)
         return HandlerExecutionResult(
@@ -552,6 +294,23 @@ class ShellService:
             outcome=result.write_outcome,
             code=result.code,
             side_effect_applied=result.side_effect_applied,
+        )
+
+    @staticmethod
+    def _format_plan_preview(plan: NormalizedExecutionPlan) -> str:
+        """Render the plan record in field order as the preview text (REQ-010).
+
+        The values are the record's, so the same request produces the same text on both paths apart
+        from what preview skips. Environment keys are shown as names only, never values (REQ-009,
+        AC-6), and the limits shown are the effective clamped values; no text here states that a
+        limit is enforceable (UNK-01).
+        """
+        limits = plan.effective_limits
+        return (
+            f"Would execute: {' '.join(plan.argv)} (cwd: {plan.cwd})"
+            f" | env keys: {', '.join(plan.env_key_names)}"
+            f" | limits: {limits.timeout_sec}s/{limits.max_output_kb}KB"
+            f" | sandbox: {plan.sandbox_backend}"
         )
 
     @staticmethod

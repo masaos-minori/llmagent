@@ -17,27 +17,37 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
+import pathlib
 import uuid
 from collections.abc import Iterator
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from audit_store.client import AuditUnavailableError
 from fastapi.testclient import TestClient
 from mcp_servers import dispatch
 from mcp_servers.execution_context import ExecutionContext
+from mcp_servers.request_contract import build_input_schema
 from mcp_servers.shell import server as shell_server
+from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
 from mcp_servers.shell.shell_models import (
     ShellAuthorizationError,
     ShellConfig,
+    ShellRunRequest,
     ShellValidationError,
 )
+from mcp_servers.shell.shell_service import ShellService
 from shared import error_codes
 from shared.security.result_dto import REASON_CWD_NOT_VALIDATED, REASON_VECTOR_INVALID
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
+from tests.mcp_servers.shell.test_shell_mcp_service import (
+    _make_executable,
+    _make_service,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -120,6 +130,34 @@ class TestToolsListEndpoint:
         monkeypatch.setattr(shell_server, "_cfg", ShellConfig(command_allowlist=[]))
         resp = client.get("/v1/tools?include_disabled=false")
         assert resp.json()["tools"] == []
+
+    def test_the_published_schema_is_the_generated_model_schema(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-006, REQ-008, AC-4: the wire payload carries the schema the model generates.
+
+        The bounds and the required list are the model's, so a published contract that differs from
+        the contract the server enforces fails here at the discovery boundary. Plan row 8 keeps the
+        in-process equality as the source pin.
+        """
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        body = client.get("/v1/tools").json()
+        entry = {t["name"]: t for t in body["tools"]}["shell_run"]
+        schema = entry["inputSchema"]
+        assert schema == build_input_schema(ShellRunRequest)
+        assert schema["required"] == ["argv"]
+        properties = schema["properties"]
+        assert properties["timeout_sec"]["minimum"] == 1
+        assert properties["timeout_sec"]["maximum"] == 3600
+        assert properties["max_output_kb"]["minimum"] == 1
+        assert properties["max_output_kb"]["maximum"] == 65536
+        for name in ("timeout_sec", "cwd", "env", "max_output_kb"):
+            assert properties[name]["description"] == (
+                ShellRunRequest.model_fields[name].description or ""
+            )
+        # Tool metadata stays outside the schema, so the entry keeps it as its own fields.
+        assert "preview_capability" not in schema
+        assert entry["preview_capability"] == "dry_run"
 
 
 class TestCallToolDisabledGate:
@@ -417,6 +455,54 @@ class TestErrorEnvelope:
         body = resp.json()
         assert body == {"detail": str(exc)}
 
+    @pytest.mark.contract
+    def test_a_denied_preview_reports_the_denial_the_plan_builder_returns(
+        self,
+        client: TestClient,
+        tmp_path: pathlib.Path,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """REQ-004, AC-2: the wire reports the same code and outcome as the applied path.
+
+        The real service is bound so the refusal is the plan builder's record, not a stand-in's value.
+        No preview is produced: the handler raises, so the route reports the error shape and the audit
+        record carries the outcome the shared rule derives from the same code.
+        """
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        svc = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        monkeypatch.setattr(shell_server, "_service", svc)
+        # A request the CWD stage refuses, because the stage records a reason code the mapping resolves.
+        req = ShellRunRequest(argv=("git", "log"), cwd="/etc/other", dry_run=True)
+        denial = build_execution_plan(
+            req.model_copy(update={"dry_run": False}),
+            svc._policy,
+            os.environ,
+            svc._filter_env(req.env),
+            (svc._exec_uid, svc._exec_gid, svc._exec_groups),
+            svc._identity_vars,
+            svc._sandbox_backend,
+        )
+        assert isinstance(denial, PlanDenial)
+        assert denial.stage == "cwd_validation"
+        resp = client.post(
+            "/v1/call_tool",
+            json={
+                "name": "shell_run",
+                "args": {"argv": list(req.argv), "cwd": req.cwd, "dry_run": True},
+            },
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 403
+        body = resp.json()
+        # The code and the outcome are the record's, so the route states the same decision the applied path makes.
+        assert body["error_type"] == denial.code
+        assert body["detail"] == str(denial.error)
+        record = dataclasses.asdict(audit.events[0])
+        assert record["outcome"] == denial.audit_outcome
+        assert record["error_code"] == denial.code
+
 
 class TestShellMCPServerDispatch:
     @pytest.mark.asyncio
@@ -438,3 +524,60 @@ class TestShellMCPServerDispatch:
         )
         assert result.output == "dispatched"
         assert result.is_error is False
+
+    @pytest.mark.contract
+    @pytest.mark.asyncio
+    async def test_preview_call_reports_the_plan_record_and_takes_no_acquisition(
+        self,
+        tmp_path: pathlib.Path,
+        isolated_dedup: pathlib.Path,
+        audit: AuditClientFixture,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """REQ-010, REQ-005, AC-4, AC-3: the dispatch route reports the record the service builds.
+
+        A stand-in cannot show this, so the real service is bound and the subprocess-creation boundary
+        is patched. The branch is asserted through the mode the resolver decided, so the call-count
+        assertions cannot be satisfied by a call that never reached the preview path.
+        """
+        monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
+        svc = _make_service(tmp_path, default_cwd=str(tmp_path))
+        _make_executable(tmp_path, "git")
+        monkeypatch.setattr(shell_server, "_service", svc)
+        key = "preview-dispatch-1"
+        req = ShellRunRequest(
+            argv=("git", "log"),
+            cwd=str(tmp_path),
+            env={"HOME": "/home/agent"},
+            dry_run=True,
+        )
+        args: dict[str, object] = {
+            "argv": list(req.argv),
+            "cwd": req.cwd,
+            "env": dict(req.env),
+            "dry_run": True,
+        }
+        with patch(
+            "mcp_servers.shell.subprocess_runner.asyncio.create_subprocess_exec",
+            side_effect=RuntimeError("a preview must not create a process"),
+        ):
+            result = await shell_server.ShellMCPServer().dispatch(
+                "shell_run",
+                args,
+                context=ExecutionContext.for_programmatic_call("shell_run", args, key),
+            )
+        assert result.execution_mode == "preview"
+        assert result.side_effect_applied is False
+        assert result.is_error is False
+        payload = json.loads(result.output)
+        assert payload["dry_run"] is True
+        # The text is the record's rendering, so the reported values are the ones the applied path uses.
+        assert payload["preview"] == ShellService._format_plan_preview(
+            svc._build_execution_plan(req)
+        )
+        # The preview branch takes no acquisition, so the ledger stays empty for the key.
+        assert len(dispatch._duplicate_cache) == 0
+        store = dispatch._dedup_store
+        assert store is not None
+        assert store.get_execution(key) is None
+        assert audit.events == []

@@ -5,6 +5,8 @@ Unit tests for tool_arg_validator.py: schema-based argument validation.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from agent.tool_arg_validator import (
     _CUSTOM_VALIDATORS,
@@ -13,6 +15,8 @@ from agent.tool_arg_validator import (
     register_custom_validator,
     validate_tool_arguments,
 )
+
+from tests.agent._producer_registry import make_producer_registry
 
 
 class TestValidationResult:
@@ -393,3 +397,85 @@ class TestTypeValidationMalformedSchema:
         result = _check_type_validation("create_item", {"count": "x"}, schema)
         assert result.success is False
         assert "Type mismatch" in result.reason
+
+
+class TestShellRunBoundsEnforcedAtAgentBoundary:
+    """REQ-008, AC-5: the bounds the generated schema declares are enforced at this boundary.
+
+    The schema is read from the runtime registry, which is seeded from the shipped `shell_run`
+    declaration, so a bound that disappears from the schema fails the case instead of being replaced
+    by a value written here. The in-range control keeps the rejection attributable to the bound rather
+    than to the type check. No taxonomy marker is added, because this module is baseline-tracked as
+    unclassified (`tools/test_taxonomy_baseline.txt:151`).
+    """
+
+    def _shell_schema(self) -> dict[str, Any]:
+        """The published schema for `shell_run` as the Agent-side registry holds it."""
+        return make_producer_registry().get("shell_run").input_schema
+
+    def test_timeout_above_the_declared_maximum_is_rejected(self) -> None:
+        """REQ-008, AC-5: the rejected value is one step past the bound the schema states."""
+        schema = self._shell_schema()
+        maximum = schema["properties"]["timeout_sec"]["maximum"]
+        rejected = maximum + 1
+        result = validate_tool_arguments(
+            "shell_run", {"argv": ["git", "log"], "timeout_sec": rejected}, schema
+        )
+        assert result.success is False
+        assert result.reason.startswith("Type mismatch for shell_run")
+        assert str(rejected) in result.reason
+
+    def test_timeout_below_the_declared_minimum_is_rejected(self) -> None:
+        """REQ-008, AC-5: the lower end of the same range is enforced too."""
+        schema = self._shell_schema()
+        minimum = schema["properties"]["timeout_sec"]["minimum"]
+        rejected = minimum - 1
+        result = validate_tool_arguments(
+            "shell_run", {"argv": ["git", "log"], "timeout_sec": rejected}, schema
+        )
+        assert result.success is False
+        assert result.reason.startswith("Type mismatch for shell_run")
+        assert str(rejected) in result.reason
+
+    def test_max_output_kb_above_the_declared_maximum_is_rejected(self) -> None:
+        """REQ-008, AC-5: the output bound is enforced from the schema, not from a copy here."""
+        schema = self._shell_schema()
+        maximum = schema["properties"]["max_output_kb"]["maximum"]
+        rejected = maximum + 1
+        result = validate_tool_arguments(
+            "shell_run", {"argv": ["git", "log"], "max_output_kb": rejected}, schema
+        )
+        assert result.success is False
+        assert result.reason.startswith("Type mismatch for shell_run")
+        assert str(rejected) in result.reason
+
+    def test_max_output_kb_below_the_declared_minimum_is_rejected(self) -> None:
+        """REQ-008, AC-5: the lower end of the output range is enforced too."""
+        schema = self._shell_schema()
+        minimum = schema["properties"]["max_output_kb"]["minimum"]
+        rejected = minimum - 1
+        result = validate_tool_arguments(
+            "shell_run", {"argv": ["git", "log"], "max_output_kb": rejected}, schema
+        )
+        assert result.success is False
+        assert result.reason.startswith("Type mismatch for shell_run")
+        assert str(rejected) in result.reason
+
+    def test_values_at_the_declared_bounds_pass_as_the_control(self) -> None:
+        """REQ-008, AC-5: the bounds themselves are inclusive, so the rejection is the bound's doing."""
+        schema = self._shell_schema()
+        for field in ("timeout_sec", "max_output_kb"):
+            bounds = schema["properties"][field]
+            for value in (bounds["minimum"], bounds["maximum"]):
+                result = validate_tool_arguments(
+                    "shell_run", {"argv": ["git", "log"], field: value}, schema
+                )
+                assert result.success is True, (field, value, result.reason)
+
+    def test_missing_argv_is_rejected_by_the_declared_required_list(self) -> None:
+        """REQ-008, AC-5: the required list the schema declares is what rejects the call."""
+        schema = self._shell_schema()
+        result = validate_tool_arguments("shell_run", {"timeout_sec": 10}, schema)
+        assert result.success is False
+        assert result.reason.startswith("Missing required fields for shell_run")
+        assert "argv" in result.reason

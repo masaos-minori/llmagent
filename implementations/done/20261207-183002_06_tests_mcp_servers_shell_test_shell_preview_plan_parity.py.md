@@ -7,10 +7,11 @@ Assert stage-by-stage parity between the preview plan and the applied plan for a
 One new test file for the plan builder. It compares two consumers of the same record; it does not assert the execution result, which the existing service tests cover.
 
 ## Assumptions
-- The plan builder is called with an injected `ShellPolicy` and an injected base environment, so the parity tests compare the two consumers without configuration IO (plan Test seams); `_make_service` (`tests/mcp_servers/shell/test_shell_mcp_service.py:96-111`) and `_make_policy` are the existing fixtures for the injected boundary.
-- The applied-path record is captured through the patched subprocess-creation boundary, following the existing no-subprocess case (`tests/mcp_servers/shell/test_shell_mcp_service.py:780-800`), so no real process is created and no test depends on the host's `firejail` binary or on the `shutil.which` shim in `tests/conftest.py:356-364`.
-- `tests/mcp_servers/shell` is not a taxonomy-classified area (`tools/check_test_taxonomy.py:66-70`), so a marker is only checked for citation; this file carries `pytestmark = pytest.mark.contract` with the source issue named in the module docstring, as `tests/mcp_servers/shell/test_shell_mcp_service.py:39` does.
-- Baseline: `uv run pytest tests/mcp_servers/shell -q` = 147 passed; new cases add to that count (plan Tests).
+- The plan builder is called with an injected `ShellPolicy` and an injected base environment, so the parity tests compare the two consumers without configuration IO (plan Test seams); `_make_service` (`tests/mcp_servers/shell/test_shell_mcp_service.py:116-133`) and `_make_policy` (`:87-115`) are the existing fixtures for the injected boundary. Corrected citations, 2026-12-09.
+- The applied-path record is captured through the patched subprocess-creation boundary, following the existing no-subprocess case (`tests/mcp_servers/shell/test_shell_mcp_service.py:814-821`), so no real process is created. Correction 2026-12-09: `ShellService()` construction resolves the sandbox backend through `init_sandbox()`, which refuses `none` and needs the `firejail` binary, so the file carries the autouse `_firejail_present` fixture that `tests/mcp_servers/shell/test_shell_command_arg_contract.py:29-38` uses; the claim that no test depends on the `which` shim does not hold. The sandbox case asserts the resolved backend value, not the gate.
+- **Step 3a correction (2026-12-09)**: this file does not exist yet, so it is still a new-file creation. Partial parity is already asserted by `TestSingleNormalizedPlan` (`tests/mcp_servers/shell/test_shell_mcp_service.py:683-758`), which compares one plan object with the preview text; the field-for-field record parity between the two consumers and the per-stage denial cases are what this file adds.
+- `tests/mcp_servers/shell` is not a taxonomy-classified area (`tools/check_test_taxonomy.py:66-70`), so a marker is only checked for citation; this file carries `pytestmark = pytest.mark.contract` with the source issue named in the module docstring, as `tests/mcp_servers/shell/test_shell_mcp_service.py:56` does. Corrected citation, 2026-12-09.
+- Baseline: `uv run pytest tests/mcp_servers/shell -q` = 147 passed; new cases add to that count (plan Tests). Re-baselined 2026-12-09: 262 passed.
 - The outcome and code compared in the denial cases are the vocabulary the frozen shellmcp002 Plan defines (`plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md` rows 2, 3); this row adds no code.
 - The stages asserted are the plan builder's own order: normalization, argument contract, executable resolution, CWD validation, environment key policy, limit clamping, sandbox backend, identity (REQ-003).
 
@@ -26,12 +27,12 @@ One new test file for the plan builder. It compares two consumers of the same re
 
 ## Implementation
 ### Target file
-`tests/mcp_servers/shell/test_shell_preview_plan_parity.py` (new)
+`tests/mcp_servers/shell/test_shell_preview_plan_parity.py` (new at plan time; created 2026-12-09 by this procedure, so its citations are checkable)
 ### Procedure
-1. Build the module around the injected policy and base environment, using the existing `_make_policy` and `_make_service` fixtures (`tests/mcp_servers/shell/test_shell_mcp_service.py:96-111`).
+1. Build the module around the injected policy and base environment, using the existing `_make_policy` (`tests/mcp_servers/shell/test_shell_mcp_service.py:87-115`) and `_make_service` (`:116-133`) fixtures. Corrected citations, 2026-12-09.
 2. Add one allowed-request case per stage — normalization, argument contract, executable resolution, CWD validation, environment key policy, limit clamping, sandbox backend, identity — and assert the preview record equals the applied record field by field (REQ-001, REQ-002, REQ-003, AC-1).
-3. Capture the applied record through the patched subprocess-creation boundary at `scripts/mcp_servers/shell/subprocess_runner.py:36-40`, so the comparison is between the same call and its consumer (AC-1).
-4. Add the denial-parity cases: for each stage denial, assert the same typed outcome and the same registry code on both paths and that no plan record exists (REQ-004, AC-2).
+3. Capture the applied record through the patched subprocess-creation boundary at `scripts/mcp_servers/shell/subprocess_runner.py:78`, so the comparison is between the same call and its consumer (AC-1). Corrected citation, 2026-12-09.
+4. Add the denial-parity cases: for each stage denial, assert the same typed outcome and the same registry code on both paths and that no plan record exists (REQ-004, AC-2). The builder side is asserted as a `PlanDenial` record, and the service side is asserted as the `ShellAuthorizationError` the service raises from that record (row 5 Design decisions, user decision 2026-12-09), so both readings carry the same stage, code, and outcome.
 5. Name the requirement ID in each case so the requirement-to-test mapping is readable from the file.
 
 ### Method
@@ -58,7 +59,7 @@ N/A: delete the new test file; it has no production caller.
 
 ## Validation plan
 - `uv run ruff check tests/mcp_servers/shell/test_shell_preview_plan_parity.py`, `uv run mypy tests/mcp_servers/shell/test_shell_preview_plan_parity.py`.
-- `uv run pytest tests/mcp_servers/shell/test_shell_preview_plan_parity.py tests/mcp_servers/shell/test_shell_preview_no_side_effect.py -q`, then `uv run pytest tests/mcp_servers/shell -q` against the 147-passed baseline (plan Validation plan).
+- `uv run pytest tests/mcp_servers/shell/test_shell_preview_plan_parity.py tests/mcp_servers/shell/test_shell_preview_no_side_effect.py -q`, then `uv run pytest tests/mcp_servers/shell -q` against the 147-passed baseline, re-baselined 2026-12-09 to 262 passed (plan Validation plan).
 - `uv run coverage xml` and `uv run diff-cover coverage.xml --compare-branch=master --fail-under=90`, which reads the plan-builder module through this file (AC-11).
 - `uv run python tools/check_test_taxonomy.py`; `git add -N` for new files, then `uv run python tools/run_validation_gates.py`.
 
@@ -77,10 +78,10 @@ N/A: delete the new test file; it has no production caller.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | New test file; depends on plan rows 1 and 2. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Coverage source for the plan-builder module, AC-11. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is plan rows 13 and 14. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-181339 | 20261209-181339 | New test file; depends on plan rows 1 and 2. Files: tests/mcp_servers/shell/test_shell_preview_plan_parity.py (new, 12 cases). Stage-parity cases read the record fields; the applied record is captured at the subprocess-creation boundary and the limit/identity applier, so no real process is created. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-181339 | 20261209-181339 | This row is the test row. 12 passed; tests/mcp_servers/shell 274 passed against the 262 baseline. Denial parity asserts the record stage, the registry code, and the reported exception agree, so the case compares the same decision rather than object identity. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-181339 | 20261209-195000 | Coverage source for the plan-builder module, AC-11. ruff check/format, check_mock_patch_targets, check_test_taxonomy, check_docstrings, run_validation_gates pass; mypy reports only the pre-existing tests/conftest.py:364 finding. Coverage and full-suite runs pending at end of batch. Correction 2026-12-09: the autouse fixture that reports the firejail binary present is needed for ShellService construction, following test_shell_command_arg_contract.py:29-38, so the procedure's claim that no case depends on the which shim does not hold; the sandbox case asserts the resolved backend value. Full-suite run at end of batch (2026-12-09): 18663 passed, 4 skipped, 0 failed with the plan marker filter; diff-cover 95 percent against the 90 threshold. The first run reported one failure in tests, and no target file of this batch is affected: the failing case tests/agent/test_agent_session.py TestSessionIdConcurrency test_concurrent_starts_all_persisted passes in isolation and on rerun, so it is a flaky parallel-execution failure unrelated to this batch. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is plan rows 13 and 14. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

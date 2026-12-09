@@ -9,6 +9,8 @@ from __future__ import annotations
 from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 
 from mcp_servers.models import McpTool
+from mcp_servers.request_contract import build_input_schema
+from mcp_servers.shell.shell_models import ShellRunRequest
 
 TOOL_LIST: list[McpTool] = [
     {
@@ -18,41 +20,10 @@ TOOL_LIST: list[McpTool] = [
             "argv[0] must be in the configured allowlist. "
             "cwd must be under an allowed directory."
         ),
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "argv": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": (
-                        "Normalized argv vector; the only input form (argv[0] is the executable). "
-                        "An empty vector, NUL or control characters, oversized input, or a token "
-                        "form the contract does not accept is refused before any decision."
-                    ),
-                },
-                "timeout_sec": {
-                    "type": "integer",
-                    "description": "Timeout in seconds (default: 30, max: server-configured)",
-                },
-                "cwd": {
-                    "type": "string",
-                    "description": "Working directory (must be under allowed dirs)",
-                },
-                "env": {
-                    "type": "object",
-                    "description": "Additional environment variables to merge",
-                },
-                "max_output_kb": {
-                    "type": "integer",
-                    "description": "Output size limit in KB (default: 512)",
-                },
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Preview only; command is not executed",
-                },
-            },
-            "required": ["argv"],
-        },
+        # The request model is the single source of the published schema (REQ-006): the bounds and
+        # the required list are the model's, so the wire contract cannot drift from runtime
+        # validation. Tool metadata stays outside the input schema (REQ-007).
+        "inputSchema": build_input_schema(ShellRunRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,

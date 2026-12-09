@@ -34,7 +34,7 @@ from shared.security.result_dto import (
     SecurityCheckStatus,
 )
 
-from mcp_servers.shell.shell_models import ShellAuthorizationError
+from mcp_servers.shell.shell_models import EffectiveLimits, ShellAuthorizationError
 
 logger = logging.getLogger(__name__)
 
@@ -395,28 +395,43 @@ def _sandbox_binary_check(backend: str, reason_code: str | None) -> SecurityChec
     )
 
 
+def compute_effective_limits(
+    max_memory_mb: int, timeout_sec: int, max_output_kb: int = 0
+) -> EffectiveLimits:
+    """Return the effective resource values, without applying them (REQ-003, AC-1).
+
+    The same numbers `set_resource_limits()` applies, decided in one place so the preview can
+    report them without calling `setrlimit` (REQ-005). `timeout_sec` and `max_output_kb` are the
+    values the caller has already clamped; this function does not clamp them, because the clamp
+    rule is the plan builder's (plan row 1). Enforceability is not claimed here: the parent
+    observes only the exit result (plan UNK-01).
+    """
+    return EffectiveLimits(
+        timeout_sec=timeout_sec,
+        max_output_kb=max_output_kb,
+        cpu_sec=max(timeout_sec * _CPU_LIMIT_SAFETY_MULTIPLIER, _MIN_CPU_LIMIT_SEC),
+        memory_bytes=max_memory_mb * _BYTES_PER_MB,
+        nofile=_MAX_OPEN_FILE_DESCRIPTORS,
+        nproc=_MAX_SUBPROCESS_COUNT,
+        fsize_bytes=_MAX_WRITTEN_FILE_MB * _BYTES_PER_MB,
+    )
+
+
 def set_resource_limits(max_memory_mb: int, timeout_sec: int) -> None:
     """Set resource limits in the child process via preexec_fn.
 
-    Limits set:
-      RLIMIT_CPU  — CPU time ceiling (2x timeout as a safety margin)
-      RLIMIT_AS   — virtual address space (max_memory_mb)
-      RLIMIT_NOFILE — open file descriptors
-      RLIMIT_NPROC  — subprocess count (prevent fork bombs)
-      RLIMIT_FSIZE  — written file size (prevent runaway writes)
+    The values are the ones `compute_effective_limits()` decides, so the computation has one
+    implementation and this remains the only `resource.setrlimit` call site; the preview path
+    never reaches it (REQ-005, AC-3). The signature is unchanged because the pins read it.
+
+    Limits set: RLIMIT_CPU, RLIMIT_AS, RLIMIT_NOFILE, RLIMIT_NPROC, RLIMIT_FSIZE.
     """
-    cpu_limit = max(timeout_sec * _CPU_LIMIT_SAFETY_MULTIPLIER, _MIN_CPU_LIMIT_SEC)
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
-    mem_bytes = max_memory_mb * _BYTES_PER_MB
-    resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
-    resource.setrlimit(
-        resource.RLIMIT_NOFILE, (_MAX_OPEN_FILE_DESCRIPTORS, _MAX_OPEN_FILE_DESCRIPTORS)
-    )
-    resource.setrlimit(
-        resource.RLIMIT_NPROC, (_MAX_SUBPROCESS_COUNT, _MAX_SUBPROCESS_COUNT)
-    )
-    fsize = _MAX_WRITTEN_FILE_MB * _BYTES_PER_MB
-    resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
+    limits = compute_effective_limits(max_memory_mb, timeout_sec)
+    resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_sec, limits.cpu_sec))
+    resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes, limits.memory_bytes))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (limits.nofile, limits.nofile))
+    resource.setrlimit(resource.RLIMIT_NPROC, (limits.nproc, limits.nproc))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limits.fsize_bytes, limits.fsize_bytes))
 
 
 def make_preexec(
@@ -496,21 +511,21 @@ def identity_child_vars(execution_user: str) -> dict[str, str]:
     }
 
 
-def build_command_env(
+def _compose_command_env(
     base_env: Mapping[str, str],
     path: str,
     req_env: Mapping[str, str],
     identity_vars: Mapping[str, str] = {},
 ) -> dict[str, str]:
-    """Build the environment of a sandboxed command from an explicit allowlist.
+    """Decide which environment variables the sandboxed command gets (REQ-006, REQ-008).
 
     Copies only the base keys from `base_env`, merges the already filtered caller `req_env`, then
     applies the identity variables, then the server `PATH` last, so a request cannot change which
-    binary the resolver searches or which identity the child reports (REQ-006, REQ-008). Drops
-    every secret-shaped key and every loader or interpreter injection key, whatever source the key
-    came from. `LC_*` base keys are still copied, and `LD_*` loader keys are refused by name
-    regardless of source, so the child variables are decided at this boundary rather than
-    inherited from whatever the caller passed.
+    binary the resolver searches or which identity the child reports. Drops every secret-shaped key
+    and every loader or interpreter injection key, whatever source the key came from. `LC_*` base
+    keys are still copied, and `LD_*` loader keys are refused by name regardless of source, so the
+    child variables are decided at this boundary rather than inherited from whatever the caller
+    passed. This is the single decision; both consumers read it.
     """
     env = {
         key: value
@@ -525,3 +540,32 @@ def build_command_env(
         for key, value in env.items()
         if not is_secret_env_key(key) and not is_loader_env_key(key)
     }
+
+
+def build_command_env(
+    base_env: Mapping[str, str],
+    path: str,
+    req_env: Mapping[str, str],
+    identity_vars: Mapping[str, str] = {},
+) -> dict[str, str]:
+    """Build the environment of a sandboxed command from an explicit allowlist.
+
+    The applied-path view of `_compose_command_env()`, with the signature the existing pins read.
+    """
+    return _compose_command_env(base_env, path, req_env, identity_vars)
+
+
+def command_env_key_names(
+    base_env: Mapping[str, str],
+    path: str,
+    req_env: Mapping[str, str],
+    identity_vars: Mapping[str, str] = {},
+) -> tuple[str, ...]:
+    """Return the sorted names of the environment variables the command gets, without values.
+
+    The display view the plan record carries (REQ-009, AC-6): the names are the ones that survive
+    the same decision `build_command_env()` makes, so the reported names cannot disagree with the
+    names the applied path uses. Key names are not secrets (plan UNK-03); the values, which the
+    masker protects, are never returned here.
+    """
+    return tuple(sorted(_compose_command_env(base_env, path, req_env, identity_vars)))

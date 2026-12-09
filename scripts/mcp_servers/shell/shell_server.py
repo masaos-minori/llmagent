@@ -62,6 +62,7 @@ from mcp_servers.shell.shell_audit_details import (
 )
 from mcp_servers.shell.shell_error_codes import AUDIT_UNAVAILABLE, code_for_exception
 from mcp_servers.shell.shell_models import (
+    _COMMAND_ARG_CONTRACT,
     ShellAuthorizationError,
     ShellConfig,
     ShellValidationError,
@@ -69,7 +70,6 @@ from mcp_servers.shell.shell_models import (
 )
 from mcp_servers.shell.shell_outcome_mapping import CODE_OUTCOME
 from mcp_servers.shell.shell_service import (
-    _COMMAND_ARG_CONTRACT,
     ShellService,
     build_service,
 )

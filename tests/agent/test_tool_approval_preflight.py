@@ -11,6 +11,9 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -34,6 +37,19 @@ from agent.tool_preparation import (
 )
 from agent.tool_runner import execute_one_tool_call
 from audit_store.client import AuditUnavailableError
+from mcp_servers import dispatch
+from mcp_servers.dispatch import dispatch_tool
+from mcp_servers.execution_context import ExecutionContext
+from mcp_servers.shell.shell_error_codes import code_for_exception
+from mcp_servers.shell.shell_execution_plan import PlanDenial, build_execution_plan
+from mcp_servers.shell.shell_models import (
+    NormalizedExecutionPlan,
+    ShellAuthorizationError,
+    ShellRunRequest,
+)
+from mcp_servers.shell.shell_service import ShellService
+from shared.error_codes import REASON_CWD_NOT_VALIDATED, code_for_reason_code
+from shared.http_transport import _validate_reported_code
 from shared.tool_spec import ToolSpec
 from shared.transport_dto import ToolCallResult, ToolExecutionContext
 
@@ -44,7 +60,11 @@ from tests.agent._config_test_defaults import (
     SHIPPED_DB_PATH_KEYS,
 )
 from tests.agent._producer_registry import make_producer_registry as _make_reg
-from tests.conftest import attach_audit
+from tests.conftest import AuditClientFixture, attach_audit, build_audit_fixture
+from tests.mcp_servers.shell.test_shell_mcp_service import (
+    _make_executable,
+    _make_service,
+)
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -792,6 +812,184 @@ class TestCheckApprovalDryRun:
         assert call_args[0] == "delete_file"
         assert call_args[1]["dry_run"] is True
         assert mutations == []  # dry_run=True suppressed the write
+
+
+class TestCheckApprovalShellRunPreviewDenial:
+    """REQ-004, AC-7: a preview the shell policy refuses denies approval through the blocking path.
+
+    The gate blocks only on `is_error` (`scripts/agent/tool_approval.py:162`) and `dispatch_tool()`
+    propagates a handler exception that is not a ValueError (`scripts/mcp_servers/dispatch.py:561-570`),
+    so a policy refusal reaches the gate as an error result built by the boundary: the shell error
+    envelope writes `error_type` through `code_for_exception()`
+    (`scripts/mcp_servers/shell/shell_server.py:189`) and the transport reports the value unchanged
+    (`scripts/shared/http_transport.py:177`). The case compares the code the gate observed with the code
+    the plan record carries, so a conversion that reported a fallback class instead, as
+    `repository_gateway._denied_result()` does for its own denials, would fail here.
+
+    Both cases use one vector, so the CWD is the only difference between them. The vector carries a
+    protected-path positional, which is what keeps the risk HIGH: `git log` alone is auto-approved by
+    `_special_case_risk()` and the gate would never consult the preview.
+
+    No taxonomy marker is added: the module is baseline-tracked as unclassified
+    (`tools/test_taxonomy_baseline.txt:147`).
+    """
+
+    _ARGV = ["git", "log", "/etc/hostname"]
+
+    @pytest.fixture(autouse=True)
+    def boundary(self) -> Iterator[AuditClientFixture]:
+        """Bind the client the dispatch guard needs for a side-effecting tool, for every case here.
+
+        The same client is the sink the approval record is read from, so the case has one place to read.
+        The firejail report is pinned so building the service does not depend on the host.
+        """
+        fixture = build_audit_fixture()
+        previous = dispatch.audit_client()
+        dispatch.configure_audit_client(fixture.client)
+        with patch(
+            "mcp_servers.shell.shell_service_static_helpers.shutil.which",
+            return_value="/usr/bin/firejail",
+        ):
+            try:
+                yield fixture
+            finally:
+                dispatch.configure_audit_client(previous)
+
+    def _executor(self, service: ShellService, observed: list[tuple[bool, str]]) -> Any:
+        """Run the preview call through the dispatch route and record what the gate observed.
+
+        The idempotency key is the logical call id the approval context carries, the same value the
+        transport sends as X-Idempotency-Key, so the call runs on the identity the wire route would use.
+        The conversion is the boundary's: the code is read through the shared mapping and validated
+        against the closed vocabulary, never rewritten here.
+        """
+        table = service.get_dispatch_table()
+
+        async def execute(
+            tool_name: str,
+            args: dict[str, Any],
+            context: ToolExecutionContext | None = None,
+        ) -> ToolCallResult:
+            if context is None:
+                raise AssertionError("the approval gate passes the execution context")
+            call = ExecutionContext(
+                request_id="",
+                session_id="",
+                idempotency_key=context.call_id,
+                execution_mode=context.execution_mode,
+            )
+            try:
+                dispatched = await dispatch_tool(table, tool_name, args, context=call)
+            except ShellAuthorizationError as exc:
+                result = ToolCallResult(
+                    output=str(exc),
+                    is_error=True,
+                    request_id="",
+                    server_key="shell",
+                    error_type=_validate_reported_code(code_for_exception(exc)),
+                )
+            else:
+                result = ToolCallResult(
+                    output=dispatched.output,
+                    is_error=dispatched.is_error,
+                    request_id="",
+                    server_key="shell",
+                    error_type=dispatched.error_type or "",
+                )
+            observed.append((result.is_error, result.error_type))
+            return result
+
+        return execute
+
+    def _plan_record(
+        self, service: ShellService, req: ShellRunRequest
+    ) -> PlanDenial | NormalizedExecutionPlan:
+        """Build the record for the same request the gate sends, through the plan builder."""
+        return build_execution_plan(
+            req,
+            service._policy,
+            os.environ,
+            service._filter_env(req.env),
+            (service._exec_uid, service._exec_gid, service._exec_groups),
+            service._identity_vars,
+            service._sandbox_backend,
+        )
+
+    @pytest.mark.asyncio
+    async def test_denied_preview_denies_approval_with_the_record_code(
+        self, tmp_path: Path, boundary: AuditClientFixture
+    ) -> None:
+        """REQ-004, AC-7: the gate denies, and the code it reports is the record's code."""
+        ctx = _make_ctx()
+        fixture = attach_audit(ctx, boundary)
+        service = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        observed: list[tuple[bool, str]] = []
+        ctx.services_required.tools = MagicMock()
+        ctx.services_required.tools.execute = self._executor(service, observed)
+
+        # A CWD the policy's authorized roots refuse, so the refusal carries a code the vocabulary names.
+        req = ShellRunRequest(
+            argv=tuple(self._ARGV), cwd=str(tmp_path / "outside"), dry_run=True
+        )
+        denial = self._plan_record(service, req)
+        assert isinstance(denial, PlanDenial)
+        assert denial.stage == "cwd_validation"
+        # The record's code is the shared table's value for the reason the stage recorded.
+        assert denial.code == code_for_reason_code(REASON_CWD_NOT_VALIDATED)
+
+        with (
+            patch("builtins.print"),
+            patch(
+                "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
+            ),
+        ):
+            decision = await check_approval(
+                ctx, "shell_run", {"argv": list(req.argv), "cwd": req.cwd}
+            )
+
+        assert decision is False
+        # The gate saw an error result carrying the record's code, so the refusal is the same decision
+        # on both paths.
+        assert observed == [(True, denial.code)]
+        logged = dataclasses.asdict(fixture.events[0])
+        # The blocking branch is the one that denied, so the recorded decision is its own, not the
+        # answer's.
+        assert logged["details_json"]["decision"] == "denied_dry_run_error"
+        assert logged["details_json"]["fallback_reason"] == "dry_run_error"
+
+    @pytest.mark.asyncio
+    async def test_allowed_preview_does_not_deny_approval(
+        self, tmp_path: Path, boundary: AuditClientFixture
+    ) -> None:
+        """REQ-004, AC-7: the control, so the denial is attributable to the refusal."""
+        ctx = _make_ctx()
+        fixture = attach_audit(ctx, boundary)
+        service = _make_service(tmp_path)
+        _make_executable(tmp_path, "git")
+        observed: list[tuple[bool, str]] = []
+        ctx.services_required.tools = MagicMock()
+        ctx.services_required.tools.execute = self._executor(service, observed)
+
+        req = ShellRunRequest(argv=tuple(self._ARGV), cwd=str(tmp_path), dry_run=True)
+        plan = self._plan_record(service, req)
+        assert isinstance(plan, NormalizedExecutionPlan)
+
+        with (
+            patch("builtins.print"),
+            patch(
+                "agent.tool_approval._approval_read", new=AsyncMock(return_value="yes")
+            ),
+        ):
+            decision = await check_approval(
+                ctx, "shell_run", {"argv": list(req.argv), "cwd": req.cwd}
+            )
+
+        assert decision is True
+        # An accepted preview reports no code, so the gate had nothing to block on.
+        assert observed == [(False, "")]
+        logged = dataclasses.asdict(fixture.events[0])
+        assert logged["details_json"]["decision"] == "approved"
 
 
 # ── _audit_tool_exec() ────────────────────────────────────────────────────────

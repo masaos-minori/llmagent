@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """scripts/mcp_servers/shell/shell_models.py
 
-Config loading, Pydantic models, and domain exceptions for shell-mcp.
+Config loading, Pydantic models, domain exceptions, the command argument-shape
+contract, and the plan records for shell-mcp.
 """
 
 from __future__ import annotations
@@ -307,6 +308,136 @@ def load_shell_policy() -> ShellPolicy:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Command argument-shape contracts
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Each allowlisted command has an immutable, deny-by-default contract describing
+# the exact argv shape the harness will accept. Any argv that does not match
+# raises ShellAuthorizationError. A basename with no contract entry is denied:
+# the basename allowlist alone is not a permission to execute (REQ-003, AC-2).
+#
+# The table is declared here, and read by `shell_execution_plan.py` and
+# `shell_server.py`, because the decision it feeds is the plan builder's, and the
+# builder cannot import `shell_service.py`, which is its consumer.
+
+
+@dataclasses.dataclass(frozen=True)
+class _ArgShapeContract:
+    """Immutable contract for one allowlisted command.
+
+    Attributes:
+        positional_min: Minimum positional arguments required.
+        positional_max: Maximum positional arguments allowed (``None`` =
+            unbounded).
+        positional_exact: Exact positional count when known (``None`` = range
+            only).
+        allowed_flags: Flag tokens accepted anywhere in argv. Anything else
+            fails closed.
+        allowed_subcommands: Permitted leading positional token (subcommand).
+            Empty means the command takes plain operands only (no subcommand
+            gate); used to fail closed on unknown ``git`` subcommands.
+        required_flags: Leading subcommand -> flags that MUST be present for
+            that subcommand to be permitted (e.g. ``push`` requires
+            ``--dry-run``).
+        forbidden_flags: Leading subcommand -> flags that must NEVER appear for
+            that subcommand (e.g. ``branch`` may not use ``-D``/``-F``).
+        deny_all: When true the command rejects every invocation (shipped
+            default for inherently code-executing tools such as ``pytest``).
+    """
+
+    positional_min: int
+    positional_max: int | None
+    positional_exact: int | None
+    allowed_flags: frozenset[str]
+    allowed_subcommands: frozenset[str]
+    required_flags: Mapping[str, frozenset[str]]
+    forbidden_flags: Mapping[str, frozenset[str]]
+    deny_all: bool
+
+
+_COMMAND_ARG_CONTRACT: Final[Mapping[str, _ArgShapeContract]] = {
+    "git": _ArgShapeContract(
+        positional_min=1,
+        positional_max=None,
+        positional_exact=None,
+        allowed_flags=frozenset({"--no-pager", "--help", "--dry-run"}),
+        allowed_subcommands=frozenset(
+            {
+                "log",
+                "show",
+                "status",
+                "diff",
+                "blame",
+                "ls-files",
+                "for-each-ref",
+                "rev-parse",
+                "cat-file",
+                "tag",
+                "branch",
+                "push",
+            }
+        ),
+        required_flags={"push": frozenset({"--dry-run"})},
+        forbidden_flags={"branch": frozenset({"-D", "-F"})},
+        deny_all=False,
+    ),
+    "ruff": _ArgShapeContract(
+        positional_min=1,
+        positional_max=None,
+        positional_exact=None,
+        allowed_flags=frozenset({"--help", "--fix", "-h"}),
+        allowed_subcommands=frozenset(),
+        required_flags={},
+        forbidden_flags={},
+        deny_all=False,
+    ),
+    "mypy": _ArgShapeContract(
+        positional_min=1,
+        positional_max=None,
+        positional_exact=None,
+        allowed_flags=frozenset({"--help", "--version", "-h"}),
+        allowed_subcommands=frozenset(),
+        required_flags={},
+        forbidden_flags={},
+        deny_all=False,
+    ),
+    "python": _ArgShapeContract(
+        positional_min=0,
+        positional_max=0,
+        positional_exact=None,
+        # Shipped default permits only non-executing forms (--version/--help).
+        # -c/-m run free-form code / a module and are rejected (see Plan Design).
+        allowed_flags=frozenset({"--version", "--help", "-h"}),
+        allowed_subcommands=frozenset(),
+        required_flags={},
+        forbidden_flags={},
+        deny_all=False,
+    ),
+    "python3": _ArgShapeContract(
+        positional_min=0,
+        positional_max=0,
+        positional_exact=None,
+        allowed_flags=frozenset({"--version", "--help", "-h"}),
+        allowed_subcommands=frozenset(),
+        required_flags={},
+        forbidden_flags={},
+        deny_all=False,
+    ),
+    "pytest": _ArgShapeContract(
+        positional_min=1,
+        positional_max=None,
+        positional_exact=None,
+        allowed_flags=frozenset(),
+        allowed_subcommands=frozenset(),
+        required_flags={},
+        forbidden_flags={},
+        # pytest imports and runs repository code; shipped default fails closed.
+        deny_all=True,
+    ),
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Pydantic schema definitions (shell execution)
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -323,14 +454,50 @@ class ShellRunRequest(BaseModel):
         ...,
         description="Normalized argv vector; the only input form (argv[0] is the executable)",
     )
-    timeout_sec: int = Field(default=30, ge=1, le=3600)
-    cwd: str | None = Field(default=None)
-    env: dict[str, str] = Field(default_factory=dict)
-    max_output_kb: int = Field(default=512, ge=1, le=65536)
+    timeout_sec: int = Field(
+        default=30,
+        ge=1,
+        le=3600,
+        description="Timeout in seconds (default: 30, max: server-configured)",
+    )
+    cwd: str | None = Field(
+        default=None,
+        description="Working directory (must be under allowed dirs)",
+    )
+    env: dict[str, str] = Field(
+        default_factory=dict,
+        description="Additional environment variables to merge",
+    )
+    max_output_kb: int = Field(
+        default=512,
+        ge=1,
+        le=65536,
+        description="Output size limit in KB (default: 512)",
+    )
     dry_run: bool = Field(
         default=False,
         description="Preview only; command is not executed",
     )
+
+
+@dataclasses.dataclass(frozen=True)
+class EffectiveLimits:
+    """The resource values one request resolves to, computed without applying them (REQ-003).
+
+    `timeout_sec` and `max_output_kb` are the clamped effective values, not the request values;
+    the other five are the ceilings `set_resource_limits()` applies in the child. Declared here
+    because `shell_service_static_helpers.py` computes them and already imports this module, so
+    no other row can own the record (plan row 3 amendment, approved 2026-12-09). Enforceability
+    is not asserted: the parent observes only the exit result (plan UNK-01).
+    """
+
+    timeout_sec: int
+    max_output_kb: int
+    cpu_sec: int
+    memory_bytes: int
+    nofile: int
+    nproc: int
+    fsize_bytes: int
 
 
 @dataclasses.dataclass(frozen=True)
@@ -340,6 +507,11 @@ class NormalizedExecutionPlan:
     Produced once by the parse and validation path: preview text, approval, command
     authorization, environment policy, CWD policy, process identity, audit identity, and
     execution all consume this object, so no stage re-derives from request fields.
+
+    The three fields after the identity are the display fields the preview reports: environment
+    key names only, never values (REQ-009), the effective clamped limits, and the resolved sandbox
+    backend. `env` keeps the mapping the applied path passes to the child; the reported view is
+    `env_key_names`. These fields are not request fields, so they do not enter the published schema.
     """
 
     argv: tuple[str, ...]
@@ -349,6 +521,9 @@ class NormalizedExecutionPlan:
     uid: int | None
     gid: int | None
     groups: tuple[int, ...]
+    env_key_names: tuple[str, ...]
+    effective_limits: EffectiveLimits
+    sandbox_backend: str
 
 
 class ShellRunResponse(BaseModel):
