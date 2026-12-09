@@ -267,11 +267,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Capacity model | Pending | — | — | rows 1, 2; release unit capacity-vocabulary |
-| 2 | Configuration | Pending | — | — | rows 3 to 5; release unit capacity-vocabulary |
-| 3 | Writer server and socket client | Pending | — | — | rows 6 to 12; merge row 10 individually with the open Shell Plans (UNK-01); release unit capacity-vocabulary |
-| 4 | Health mapping and end-to-end tests | Pending | — | — | rows 13 to 16; merge rows 13, 14, 15 individually with the open Shell Plans (UNK-01); release unit capacity-vocabulary |
-| 5 | Documentation | Pending | — | — | rows 17 to 19; merge row 19 individually with the open Shell Plan (UNK-01); row 17 re-checked after shellmcp003 landed |
+| 1 | Capacity model | In Progress | — | — | rows 1, 2; release unit capacity-vocabulary |
+| 2 | Configuration | In Progress | — | — | rows 3 to 5; release unit capacity-vocabulary |
+| 3 | Writer server and socket client | In Progress | — | — | rows 6 to 12; merge row 10 individually with the open Shell Plans (UNK-01); release unit capacity-vocabulary |
+| 4 | Health mapping and end-to-end tests | In Progress | — | — | rows 13 to 16; merge rows 13, 14, 15 individually with the open Shell Plans (UNK-01); release unit capacity-vocabulary |
+| 5 | Documentation | In Progress | — | — | rows 17 to 19; merge row 19 individually with the open Shell Plan (UNK-01); row 17 re-checked after shellmcp003 landed |
 | 6 | Deployment and verification (hand-off) | Pending | — | — | no file row; UNK-02; deploy is the user's decision |
 
 ### Blocker Log
@@ -282,7 +282,20 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261209-144659_01_scripts_audit_store_capacity.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261209-144659_03_scripts_audit_store_writer_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-144659_04_config_audit_writer.toml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-144659_05_tests_audit_store_test_writer_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-144659_06_scripts_audit_store_writer_server.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-144659_07_scripts_audit_store_socket_writer.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-144659_10_tests_conftest.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-144659_12_tests_audit_store_test_writer_main.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-144659_13_scripts_mcp_servers_health_response.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-144659_15_tests_mcp_servers_test_mcp_dispatch.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-144659_16_tests_integration_test_audit_capacity_roundtrip.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-144659_17_docs_41_db_db_10_audit_store.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-144659_18_docs_41_db_db_08_active_databases.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-144659_19_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -332,3 +345,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-007 | Documentation Impact; corrected in Step 3 (the Active Databases document is a target, the monitoring document is not) | `docs/41_db/db_10_audit_store.md` | 5 | AC-7 | `uv run python tools/check_docs_consistency.py --domain db` | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact; corrected in Step 3 (the Active Databases document is a target, the monitoring document is not) | `docs/41_db/db_08_active_databases.md` | 5 | AC-7 | `uv run python tools/check_docs_consistency.py --domain db` | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact; corrected in Step 3 (the Active Databases document is a target, the monitoring document is not) | `docs/22_mcp/mcp_06_10_health-reasons-and-error-kinds.md` | 5 | AC-7 | `uv run python tools/check_docs_consistency.py --domain mcp` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261209-144659 -->
