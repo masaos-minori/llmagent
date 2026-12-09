@@ -86,10 +86,10 @@ categories.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 3, table row 7 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document's target is the test file itself |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: test-only row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 3, table row 7. The audit-trail pins now assert named categories and per-category counts; the empty-trail pin stays as the shape baseline. Files: tests/rag/test_rag_pipeline.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-110211 | 20261209-110211 | This document's target is the test file itself; tests/rag/test_rag_pipeline.py passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | Mutation check caught (category name replaced with `pattern.pattern` fails the pins). Gates clean; end-of-batch full suite recorded on the plan row 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: test-only row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

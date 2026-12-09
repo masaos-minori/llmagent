@@ -335,10 +335,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Validation and detection shapes | In Progress | — | — | rows 1-4 |
-| 2 | Phase 2: Refiner output boundary | In Progress | — | — | row 5 |
-| 3 | Phase 3: Tests | In Progress | — | — | rows 6-10 |
-| 4 | Phase 4: Documentation, deployment verification, and gates | In Progress | — | — | rows 11-16 |
+| 1 | Phase 1: Validation and detection shapes | Completed | — | 20261209-110246 | Verification correction: the parallel `categories` field was dropped as duplicate state; `patterns_detected` carries the category names and only `counts` was added. |
+| 2 | Phase 2: Refiner output boundary | Completed | — | 20261209-110246 | row 5 |
+| 3 | Phase 3: Tests | Completed | — | 20261209-110246 | Rows 8 and 9 have no standalone procedure documents; their test work was executed as the companion sections of procedures 04 (tests/rag/test_rag_utils.py) and 05 (tests/rag/test_augment_refiner.py). |
+| 4 | Phase 4: Documentation, deployment verification, and gates | Completed | — | 20261209-110246 | Gates pass on this plan scope; diff coverage 100 percent on the changed scripts/ files. The full-suite run reported 11 failures outside this plan scope, all from another plan half-applied work (tests/mcp_servers/shell) plus one pre-existing tests/mcp_servers/cicd health test. The deployment check is not executed: shared infrastructure needs user confirmation. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -348,19 +348,19 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-093624_01_scripts_rag_models_result.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-093624_02_scripts_rag_llm_prompts.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-093624_03_scripts_rag_llm_client.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-093624_04_scripts_rag_utils.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-093624_05_scripts_rag_pipeline_refiner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-093624_06_tests_rag_test_rerank_validation.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-093624_07_tests_rag_test_rag_pipeline.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-093624_10_tests_rag_test_pipeline_refiner_fallback.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-093624_11_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-093624_12_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-093624_13_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-093624_14_docs_21_rag_rag_04_dto-models-types.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-093624_15_docs_00_index.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261209-093624_01_scripts_rag_models_result.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-093624_02_scripts_rag_llm_prompts.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-093624_03_scripts_rag_llm_client.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-093624_04_scripts_rag_utils.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-093624_05_scripts_rag_pipeline_refiner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-093624_06_tests_rag_test_rerank_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-093624_07_tests_rag_test_rag_pipeline.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-093624_10_tests_rag_test_pipeline_refiner_fallback.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-093624_11_docs_21_rag_rag_03_05_query_pipeline-augment-stages.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-093624_12_docs_21_rag_rag_03_06_query_pipeline-helpers-and-cache.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-093624_13_docs_21_rag_rag_02_09_ingestion_pipeline-shared-utilities.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-093624_14_docs_21_rag_rag_04_dto-models-types.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-093624_15_docs_00_index.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

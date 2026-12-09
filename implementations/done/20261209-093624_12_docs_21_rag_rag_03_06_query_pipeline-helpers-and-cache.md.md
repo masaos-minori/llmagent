@@ -84,10 +84,10 @@ Documentation-only change; keep the existing sentence structure and the cross-re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 4, table row 12 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | N/A: documentation row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docs consistency gates |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 4, table row 12. Added the all-or-nothing parse contract sentence and the risk-reduction qualification to the sanitization invariant paragraph. Files: docs/21_rag/rag_03_06_query_pipeline-helpers-and-cache.md. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: documentation row. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | docs consistency gates pass; citation checker clean. `get_embedding` wording left unchanged as recorded in Out of scope. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261209-110211 | 20261209-110211 | This document is the target; the sanitization paragraph is stated as risk reduction at the formatting site. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -11,12 +11,13 @@ and log the detection category and count at that point without document text (RE
 - Wrapping stays above the LLM layer, in this orchestrator-facing wrapper, so `RagLLM.refine_context`
   keeps returning the raw model string and the direct pin at `tests/rag/test_augment_refiner.py:155`
   stays green (Plan Assumptions).
-- The marker constants are read from `scripts/rag/utils.py:46-47` (`RAG_BLOCK_START`, `RAG_BLOCK_END`)
+- The marker constants are read from `scripts/rag/utils.py:58-59` (post-execution position; `:46-47`
+  pre-execution) (`RAG_BLOCK_START`, `RAG_BLOCK_END`)
   rather than redeclared, so the refined path produces the same outer structure as the raw-chunk path.
 - `_format_chunks` is not called on the refined text: it adds source-label blocks and would change the
   refined-path output shape (D3).
-- Refiner input is already sanitized in `RagLLM.refine_context` (`scripts/rag/llm_client.py:254-256`);
-  the gap this row closes is the output.
+- Refiner input is already sanitized by `refine_context` (`scripts/rag/llm_client.py:241`, sanitization
+  call at `:254`); the gap this row closes is the output.
 
 ## Design decisions
 
@@ -28,8 +29,8 @@ and log the detection category and count at that point without document text (RE
 
 ## Alternatives considered
 
-- Wrap in `RagLLM.refine_context`: rejected, it would move the pin at `tests/rag/test_augment_refiner.py:155`
-  and mix transport-layer behavior with the trust boundary.
+- Wrap inside `refine_context` (`scripts/rag/llm_client.py:241`): rejected, it would move the pin at
+  `tests/rag/test_augment_refiner.py:155` and mix transport-layer behavior with the trust boundary.
 - Reuse `scripts/rag/stages/augment.py` `_format_chunks`: rejected (D3), the raw-chunk path must not change.
 
 ## Implementation
@@ -39,9 +40,10 @@ and log the detection category and count at that point without document text (RE
 
 ### Procedure
 
-In the success branch (`scripts/rag/pipeline_refiner.py:105-108`), run the returned text through
-`sanitize_document_full`, log `categories` and `counts`, and return the text wrapped in
-`RAG_BLOCK_START` and `RAG_BLOCK_END`.
+In the success branch (`scripts/rag/pipeline_refiner.py:105-106`; `:107-108` is the
+refiner-returned-empty branch, corrected this cycle), run the returned text through
+`sanitize_document_full`, log the audit trail's category names (`patterns_detected`) and `counts`,
+and return the text wrapped in `RAG_BLOCK_START` and `RAG_BLOCK_END`.
 
 ### Method
 
@@ -107,10 +109,10 @@ output cannot close the boundary that this function opens (AC-2).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 2, table row 5 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Companion test file, plan row 9; shape test is plan row 10 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is plan row 11 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 2, table row 5. The success branch sanitizes the model output with `sanitize_document_full`, wraps the sanitized text in the canonical markers, and logs the categories and counts without document text. Files: scripts/rag/pipeline_refiner.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-110211 | 20261209-110211 | Companion test file, plan row 9, executed as this document's companion section (wrapping, embedded-marker, and log tests in tests/rag/test_augment_refiner.py); the shape test is plan row 10. Mutation checks caught: removing the sanitize step and removing the wrap both fail the new cases. The raw-string pin at tests/rag/test_augment_refiner.py:155 stayed green. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | gates clean on this path. End-of-batch full suite recorded on the plan row 4; diff coverage on scripts/rag/pipeline_refiner.py is 100 percent. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is plan row 11, applied by procedure 11. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

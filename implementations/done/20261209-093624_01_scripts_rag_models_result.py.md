@@ -12,17 +12,21 @@ strings.
 - `patterns_detected` keeps its name and stays a `list[str]`; only what its elements hold changes
   (category names instead of regex source strings). No consumer reads it outside
   `scripts/rag/utils.py` and `tests/rag/test_rag_pipeline.py` (verified this cycle by grep).
-- `counts` is inserted before `patterns_detected` so the existing positional construction in
-  `scripts/rag/utils.py:106-108` keeps working.
+- Only `counts` is added: plan D4 puts the category names in `patterns_detected`, so a separate
+  `categories` field would duplicate state (corrected this cycle; this document previously added both).
+- `scripts/rag/utils.py:131-135` (post-execution position; `:106-108` pre-execution) constructs
+  `SanitizeResult` with keyword arguments, not positionally
+  (verified this cycle), so field order does not affect that call site; `counts` is added after
+  `patterns_detected` as a defaulted field.
 - This row is shared with `plans/done/20261206-201136_ragrem004_rag-pipeline-outcomes.md`; that plan
   is archived and its `SearchDiagnostics` fields are present in current source
   (`scripts/rag/models_result.py:80-92`), so this row adds on top without conflict.
 
 ## Design decisions
 
-- `SanitizeResult` adds `categories (new)`: `tuple[str, ...]` and `counts (new)`: `dict[str, int]`,
-  both defaulted, so existing call sites that pass only `text`, `was_sanitized`, `patterns_detected`
-  keep working.
+- `SanitizeResult` adds `counts (new)`: `dict[str, int]`, defaulted, so existing call sites that pass
+  only `text`, `was_sanitized`, `patterns_detected` keep working. `patterns_detected` carries the
+  category names (plan D4), so no parallel `categories` field is added.
 - The shape stays read-only (`@dataclass(frozen=True)` unchanged).
 
 ## Alternatives considered
@@ -39,7 +43,8 @@ strings.
 
 ### Procedure
 
-Add the two fields to `SanitizeResult` (`scripts/rag/models_result.py:70-76`); change nothing else.
+Add the `counts (new)` field to `SanitizeResult` (`scripts/rag/models_result.py:70-76`, dataclass at `:71`,
+`patterns_detected` at `:76`); change nothing else.
 
 ### Method
 
@@ -47,10 +52,8 @@ Plain dataclass field addition: no logic, no validation, no new dependency.
 
 ### Details
 
-- Insert `categories: tuple[str, ...] = field(default_factory=tuple)` and
-  `counts: dict[str, int] = field(default_factory=dict)` after `was_sanitized` and before
-  `patterns_detected`.
-- Update the dataclass docstring to name the two fields; `field` is already imported.
+- Insert `counts: dict[str, int] = field(default_factory=dict)` after `patterns_detected`.
+- Update the dataclass docstring to name the field; `field` is already imported.
 
 ## Compatibility considerations
 
@@ -78,8 +81,9 @@ Plain dataclass field addition: no logic, no validation, no new dependency.
 
 ## Completion criteria
 
-- `SanitizeResult` exposes `categories` and `counts` with defaults, and the pinned tests observe them.
-- Mutation check: removing either field must fail `tests/rag/test_rag_pipeline.py` (AC-3).
+- `SanitizeResult` exposes `counts` with a default, `patterns_detected` holds category names, and the
+  pinned tests observe both.
+- Mutation check: removing `counts` must fail `tests/rag/test_rag_pipeline.py` (AC-3).
 
 ## Out of Scope
 
@@ -91,10 +95,10 @@ Plain dataclass field addition: no logic, no validation, no new dependency.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 1, table row 1 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are plan row 7; this document does not modify a test file |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is plan row 14 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 1, table row 1. Applied as corrected during verification: only `counts` was added (`dict[str, int]`, default_factory, after `patterns_detected`), the parallel `categories` field was dropped as duplicate state. Files: scripts/rag/models_result.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-110211 | 20261209-110211 | Tests are plan row 7; this document does not modify a test file. Verified by the shape pins in tests/rag/test_rag_pipeline.py, which passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | ruff format/check, mypy, import-linter, bandit clean on this path. End-of-batch full suite recorded on the plan row 4; diff coverage on this plan's changed scripts/ files is 100 percent. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is plan row 14, applied by procedure 14. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

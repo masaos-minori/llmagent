@@ -9,7 +9,7 @@ AC-3, AC-5).
 ## Assumptions
 
 - `:88` currently describes `SanitizeResult` as sanitized text, whether it was modified, and the detected
-  patterns; the added fields are `categories` and `counts` from plan row 1.
+  patterns; the added field is `counts` from plan row 1 and `patterns_detected` now holds category names.
 - The `SearchDiagnostics` paragraph at `:90` is another plan's scope (`plans/done/20261206-201136_ragrem004_rag-pipeline-outcomes.md`) and is not touched here.
 
 ## Design decisions
@@ -30,8 +30,8 @@ AC-3, AC-5).
 
 ### Procedure
 
-Rewrite the `SanitizeResult` clause at `:88` to list the fields: sanitized text, whether it was modified,
-the named categories, per-category counts, and the detected-category list.
+Rewrite the `SanitizeResult` clause to list the fields: sanitized text, whether it was modified, the
+detected category names, and the per-category counts.
 
 ### Method
 
@@ -47,8 +47,8 @@ Documentation-only change inside the existing sentence; no new heading and no re
 
 - `docs/00_index.md` maps this file through the "RAG types / repository / LLM utils" task row
   (`docs/00_index.md:182`), so no index row is needed for this change.
-- Other plans target this file at `:43` (plan 006) and `:64-:81` (plan 010); this change touches only `:88`,
-  so the overlap is disjoint.
+- Other plans target this file at `docs/21_rag/rag_04_dto-models-types.md:43` (plan 006) and `:64`, `:67`,
+  `:81` (plan 010); this change touches only `:88`, so the overlap is disjoint.
 
 ## Security considerations
 
@@ -78,10 +78,10 @@ Documentation-only change inside the existing sentence; no new heading and no re
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 4, table row 14 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | N/A: documentation row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docs consistency gates |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 4, table row 14. `:88` now lists the field set as sanitized text, modified flag, category names, and per-category counts, with the no-document-text statement. Files: docs/21_rag/rag_04_dto-models-types.md. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: documentation row. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | docs consistency gates pass; citation checker clean. The task row in `docs/00_index.md` already maps this document, so the row was not edited. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261209-110211 | 20261209-110211 | This document is the target. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

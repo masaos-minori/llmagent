@@ -89,10 +89,10 @@ call `_apply_rerank_scores`, and assert the exception or the order.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the test module and the per-rejection-class tests | Pending | — | — | Plan step 3, table row 6 |
-| 2 | Add the ordering-regression test and the message-content assertion | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: test-only row |
+| 1 | Create the test module and the per-rejection-class tests | Completed | 20261209-110211 | 20261209-110211 | Plan step 3, table row 6. File created with the per-rejection-class cases (duplicate, missing, unknown, out-of-range ids; boolean, string, null; scores outside 0 to 10; malformed and partial responses). NaN and Infinity are covered by the malformed-response case because orjson rejects them at parse time, as recorded in the verification findings. |
+| 2 | Add the ordering-regression test and the message-content assertion | Completed | 20261209-110211 | 20261209-110211 | Ordering-regression cases and the message-content assertion added; the message carries the rejection class and candidate id and never candidate content. 17 cases pass. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | Mutation checks caught: removing the validation loop and restoring the default score each fail at least one case. Gates clean; end-of-batch full suite recorded on the plan row 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: test-only row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

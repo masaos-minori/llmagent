@@ -46,8 +46,9 @@ propagate; the `httpx` and JSON-decode paths already raise `RagRerankError`.
 - Keep the module's public signature unchanged (`cross_encoder_rerank` remains async and returns
   `list[RagHit]`); the return-type comment/docstring must no longer describe `None`.
 - Do not add a `try/except` here; the boundary conversion to the canonical stage result is handled by
-  the `RerankStage` catch (`scripts/rag/stages/rerank.py:67-69`) and the service-boundary error
-  conversion established by `plans/done/20261206-201136_ragrem004_rag-pipeline-outcomes.md`.
+  the rerank stage's catch (`scripts/rag/stages/rerank.py:64-69`, `RagRerankError` at `:66`) and the
+  service-boundary error conversion established by
+  `plans/done/20261206-201136_ragrem004_rag-pipeline-outcomes.md`.
 
 ## Compatibility considerations
 
@@ -81,18 +82,20 @@ propagate; the `httpx` and JSON-decode paths already raise `RagRerankError`.
 
 ## Out of Scope
 
-- The `get_embedding` response contract in the same file (`scripts/rag/llm_client.py:298-309`) is plan
-  row 6's territory in `plans/20261207-065349_ragrem009_rag-embedding-validation.md` and is not touched here.
+- The `get_embedding` response contract in the same file (def at `scripts/rag/llm_client.py:277`
+  post-execution, `:279` pre-execution; the
+  paragraph at `:298-309`) is plan row 6's territory in
+  `plans/20261207-065349_ragrem009_rag-embedding-validation.md` and is not touched here.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 1, table row 3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are plan row 6 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation is plan row 12 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 1, table row 3. The unreachable `result is None` branch was deleted; the `RagRerankError` conversion for the LLM call itself is unchanged. Files: scripts/rag/llm_client.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-110211 | 20261209-110211 | Tests are plan row 6; propagation asserted in tests/rag/test_rerank_validation.py. The fallback pins at tests/rag/test_rag_stages.py:1144-1155 and tests/rag/test_rag_pipeline_stage.py stayed green. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | gates clean on this path. End-of-batch full suite recorded on the plan row 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is plan row 12, applied by procedure 12; `get_embedding` wording left to the open embedding plan as recorded in Out of scope. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

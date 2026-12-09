@@ -79,10 +79,10 @@ Documentation-only change; keep `:43` and `:45` unchanged.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 4, table row 13 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | N/A: documentation row |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | docs consistency gates |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | This document is the target |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 4, table row 13. The `sanitize_document_full()` bullet now describes named categories plus per-category counts and states that the recorded values are never the matched text; `:43` and `:45` are unchanged. Files: docs/21_rag/rag_02_09_ingestion_pipeline-shared-utilities.md. |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: documentation row. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | docs consistency gates pass; citation checker clean on this document. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261209-110211 | 20261209-110211 | This document is the target; the boundary-marker match is still recorded as sanitization under its own category name. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

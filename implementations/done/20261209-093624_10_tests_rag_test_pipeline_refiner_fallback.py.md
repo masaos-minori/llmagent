@@ -10,6 +10,9 @@ pins unchanged (REQ-002, REQ-006, AC-2, AC-4).
 
 - The existing fallback pins at `tests/rag/test_pipeline_refiner_fallback.py:32-69` cover reasons only and
   stay unchanged; this row adds one success-shape test.
+- Corrected this cycle: the success pin at `tests/rag/test_pipeline_refiner_fallback.py:74-78`
+  (`test_non_empty_result_returns_text`) asserts the unwrapped model string, so it contradicts the wrapped
+  output that plan row 5 produces and must be updated in this row; the file's pins at `:32-69` stay as is.
 - The test calls `run_refiner` with a mocked LLM that returns a string containing a boundary marker, so it
   observes the wrapped output from `scripts/rag/pipeline_refiner.py` (plan row 5).
 
@@ -82,10 +85,10 @@ second start marker, and the single trailing end marker.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Plan step 3, table row 10 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This document's target is the test file itself |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: test-only row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-110211 | 20261209-110211 | Plan step 3, table row 10. The existing success pin was updated to the wrapped output (the verification finding recorded the contradiction with the new shape) and the new success-shape and log-shape tests were added; the fallback-reason pins are unchanged. Files: tests/rag/test_pipeline_refiner_fallback.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261209-110211 | 20261209-110211 | This document's target is the test file itself; 7 cases pass, the fallback pins stayed green. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261209-110211 | 20261209-110211 | Mutation check caught (removing the wrap in scripts/rag/pipeline_refiner.py fails the new shape test while the fallback pins stay green). Gates clean; end-of-batch full suite recorded on the plan row 4. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: test-only row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
