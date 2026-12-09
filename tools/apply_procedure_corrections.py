@@ -56,7 +56,9 @@ def apply_table(table_path: Path, plan: str, apply: bool) -> tuple[int, list[str
         for entry in sorted(entries, key=lambda item: item["line"]):
             line_no = entry["line"]
             if line_no > len(lines):
-                problems.append(f"{seq} line {line_no}: document has {len(lines)} lines")
+                problems.append(
+                    f"{seq} line {line_no}: document has {len(lines)} lines"
+                )
                 continue
             old = lines[line_no - 1]
             new = entry["new"]
@@ -77,12 +79,18 @@ def apply_table(table_path: Path, plan: str, apply: bool) -> tuple[int, list[str
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Apply a correction table to procedure documents.")
+    parser = argparse.ArgumentParser(
+        description="Apply a correction table to procedure documents."
+    )
     parser.add_argument("table", help="JSON correction table")
     parser.add_argument(
-        "--plan", required=True, help="Procedure-set filename prefix, for example 20261207-161213"
+        "--plan",
+        required=True,
+        help="Procedure-set filename prefix, for example 20261207-161213",
     )
-    parser.add_argument("--apply", action="store_true", help="Write the corrections to the documents")
+    parser.add_argument(
+        "--apply", action="store_true", help="Write the corrections to the documents"
+    )
     args = parser.parse_args(argv)
 
     table_path = Path(args.table)

@@ -32,7 +32,9 @@ CITED_RE = re.compile(
 IDENT_RE = re.compile(r"`([^`\s]+)`")
 
 
-def fix_document(doc_path: Path, apply: bool, window: int) -> tuple[list[str], list[str]]:
+def fix_document(
+    doc_path: Path, apply: bool, window: int
+) -> tuple[list[str], list[str]]:
     changes: list[str] = []
     reported: list[str] = []
     lines = doc_path.read_text(encoding="utf-8").splitlines()
@@ -59,7 +61,11 @@ def fix_document(doc_path: Path, apply: bool, window: int) -> tuple[list[str], l
                 new_citation = old_citation
             else:
                 # A symbol citation is written `name()`; the source defines it as `def name(`.
-                needle = attributed[0][:-2] if attributed[0].endswith("()") else attributed[0]
+                needle = (
+                    attributed[0][:-2]
+                    if attributed[0].endswith("()")
+                    else attributed[0]
+                )
                 positions = [
                     index
                     for index, source_line in enumerate(source_lines, start=1)
@@ -72,7 +78,9 @@ def fix_document(doc_path: Path, apply: bool, window: int) -> tuple[list[str], l
                 else:
                     new_start, new_end = min(positions), max(positions)
                     new_citation = (
-                        f"`{path}:{new_start}`" if new_start == new_end else f"`{path}:{new_start}-{new_end}`"
+                        f"`{path}:{new_start}`"
+                        if new_start == new_end
+                        else f"`{path}:{new_start}-{new_end}`"
                     )
             if new_citation == old_citation:
                 continue
@@ -87,10 +95,16 @@ def fix_document(doc_path: Path, apply: bool, window: int) -> tuple[list[str], l
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Re-cite drifted procedure line citations.")
+    parser = argparse.ArgumentParser(
+        description="Re-cite drifted procedure line citations."
+    )
     parser.add_argument("procedure", help="Procedure document path")
-    parser.add_argument("--apply", action="store_true", help="Write the corrections to the document")
-    parser.add_argument("--window", type=int, default=12, help="Maximum spread for a re-cited range")
+    parser.add_argument(
+        "--apply", action="store_true", help="Write the corrections to the document"
+    )
+    parser.add_argument(
+        "--window", type=int, default=12, help="Maximum spread for a re-cited range"
+    )
     args = parser.parse_args(argv)
 
     doc_path = Path(args.procedure)
