@@ -15,8 +15,10 @@ from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
 from rag.ingestion.ingester import (
+    IngestionRunSummary,
     IngestUrlResult,
     RagIngester,
+    VerificationState,
 )
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
@@ -576,7 +578,11 @@ class TestCapacityAdmissionAtTheRagWritePath:
         finally:
             ingester_module.logger.removeHandler(captured)
 
-        assert report is None
+        # Step 3a finding: the refusal returns the run summary for a run that did nothing.
+        assert isinstance(report, IngestionRunSummary)
+        assert report.groups_processed == 0
+        assert report.routing_failures == 0
+        assert report.verification_state is VerificationState.UNAVAILABLE
         # The write-mode connection is never opened, so no statement can run.
         assert not mock_helper.called
         assert any("critical" in record.getMessage() for record in captured.records)

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -26,8 +26,8 @@ from rag.exceptions import IngestionFailureReason
 from rag.ingestion.chunk_preparation import ChunkFactory
 from rag.ingestion.document_manager import DocumentManager
 from rag.ingestion.document_persistence import DocumentStore
-from rag.ingestion.file_routing import FileRouter
-from rag.ingestion.ingester import RagIngester
+from rag.ingestion.file_routing import FileRouter, RoutingResult, RoutingStatus
+from rag.ingestion.ingester import RagIngester, VerificationState
 from rag.ingestion.transaction_commit import TransactionManager
 from rag.models_data import PreparedChunk
 
@@ -197,6 +197,41 @@ def _error_reasons(failed_dir: Path, stems: list[str]) -> list[str]:
         )
         for stem in stems
     ]
+
+
+def _journal_reasons(root: Path, stems: list[str]) -> list[str]:
+    """Read the failure_reason the routing journal recorded for each stem, in the order given."""
+    entries = [
+        orjson.loads(line)
+        for line in (root / "journal.jsonl").read_bytes().splitlines()
+        if line
+    ]
+    return [
+        str(entry["failure_reason"])
+        for stem in stems
+        for entry in entries
+        if Path(str(entry["source"])).stem == stem
+    ]
+
+
+def _route_capture(
+    router: FileRouter, captured: list[RoutingResult]
+) -> Callable[[list[Path], list[tuple[Path, str]]], list[RoutingResult]]:
+    """Return a route wrapper that records the RoutingResult list the pins read.
+
+    The real `route()` is captured before patching so routing still runs; the journal pins read the
+    same entries through `journal.jsonl`.
+    """
+    real_route = router.route
+
+    def _record(
+        successful_paths: list[Path], failed_paths: list[tuple[Path, str]]
+    ) -> list[RoutingResult]:
+        results = real_route(successful_paths, failed_paths)
+        captured.extend(results)
+        return results
+
+    return _record
 
 
 def _make_ingester(tmp_path: Path) -> RagIngester:
@@ -788,6 +823,10 @@ class TestIngestUrlGroup:
             "validation_failed",
             "validation_failed",
         ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
+            "validation_failed",
+            "validation_failed",
+        ]
         assert not any(chunk_dir.iterdir())  # nothing left in chunk/
         assert conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0
 
@@ -835,9 +874,15 @@ class TestPartialFailureHandling:
 
         ingester = _make_ingester(tmp_path)
 
+        routed: list[RoutingResult] = []
         with (
             patch.object(ingester._client, "post", return_value=bad_resp),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
+            patch.object(
+                ingester._file_router,
+                "route",
+                _route_capture(ingester._file_router, routed),
+            ),
         ):
             result = ingester.ingest_url_group(
                 DocumentManager(fake_db),
@@ -849,9 +894,17 @@ class TestPartialFailureHandling:
             )
 
         assert result.n_embed_failed == 1
+        # The status reports the move outcome; the failure reason is the sidecar's cause.
+        assert [entry.status for entry in routed] == [RoutingStatus.MOVED]
+        failed_dir = chunk_dir.parent / "failed"
         assert not path.exists(), "Failed chunk should be moved from chunk/"
-        assert (chunk_dir.parent / "failed" / "c.json").exists()
-        assert (chunk_dir.parent / "failed" / "c.error.json").exists()
+        assert (failed_dir / "c.json").exists()
+        assert (failed_dir / "c.error.json").exists()
+        assert _error_reasons(failed_dir, ["c"]) == [str(routed[0].failure_reason)]
+        assert _journal_reasons(failed_dir.parent, ["c"]) == [
+            str(routed[0].failure_reason)
+        ]
+        assert routed[0].destination == failed_dir / "c.json"
         assert not (chunk_dir.parent / "retry").exists()
         assert not (tmp_path / "registered" / "c.json").exists()
 
@@ -886,10 +939,16 @@ class TestPartialFailureHandling:
                 resp.content = orjson.dumps({"embedding": []})
             return resp
 
+        routed: list[RoutingResult] = []
         with (
             patch.object(ingester._client, "post", side_effect=_side_effect),
             patch("rag.ingestion.ingester.SQLiteHelper", return_value=fake_db),
             patch("rag.ingestion.file_routing.logger") as mocked_logger,
+            patch.object(
+                ingester._file_router,
+                "route",
+                _route_capture(ingester._file_router, routed),
+            ),
         ):
             result = ingester.ingest_url_group(
                 DocumentManager(fake_db),
@@ -902,6 +961,19 @@ class TestPartialFailureHandling:
 
         assert result.n_success == 0
         assert result.n_embed_failed == 1
+        # Both entries move to failed/, so each is `moved` with its failure reason.
+        assert [entry.status for entry in routed] == [
+            RoutingStatus.MOVED,
+            RoutingStatus.MOVED,
+        ]
+        # Route order follows thread completion, so compare by source stem.
+        # c_ok is rejected for embedding size (validation_failed), c_fail for embedding failure.
+        by_stem = {entry.source.stem: entry for entry in routed}
+        assert by_stem["c_ok"].failure_reason == "validation_failed"
+        assert by_stem["c_fail"].failure_reason == "embedding_failed"
+        failed_root = chunk_dir.parent / "failed"
+        assert by_stem["c_ok"].destination == failed_root / "c_ok.json"
+        assert by_stem["c_fail"].destination == failed_root / "c_fail.json"
         assert not path_ok.exists()
         assert not path_fail.exists()
         assert not (tmp_path / "registered" / "c_ok.json").exists()
@@ -1006,7 +1078,7 @@ class TestPartialFailureHandling:
         reason = "some httpx error text"
 
         with patch("rag.ingestion.file_routing.logger") as mocked_logger:
-            router.route([], [(path, reason)])
+            results = router.route([], [(path, reason)])
             assert mocked_logger.warning.called
             matched = False
             for call in mocked_logger.warning.call_args_list:
@@ -1017,6 +1089,11 @@ class TestPartialFailureHandling:
                 ):
                     matched = True
             assert matched
+            # The returned result carries the unknown reason as failure_reason. `status` reports the
+            # move outcome, and this move succeeded.
+            assert len(results) == 1
+            assert results[0].status is RoutingStatus.MOVED
+            assert results[0].failure_reason == reason
 
         assert not path.exists()
         assert (chunk_dir.parent / "failed" / "c.json").exists()
@@ -1084,6 +1161,10 @@ class TestGroupValidation:
             "group_validation_failed",
             "group_validation_failed",
         ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
+            "group_validation_failed",
+            "group_validation_failed",
+        ]
         mock_post.assert_not_called()
 
     def test_duplicate_chunk_index_rejects_group(self, tmp_path: Path) -> None:
@@ -1114,6 +1195,10 @@ class TestGroupValidation:
         failed_dir = tmp_path / "failed"
         assert (failed_dir / "c0.json").exists() and (failed_dir / "c1.json").exists()
         assert _error_reasons(failed_dir, ["c0", "c1"]) == [
+            "group_validation_failed",
+            "group_validation_failed",
+        ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
             "group_validation_failed",
             "group_validation_failed",
         ]
@@ -1150,6 +1235,10 @@ class TestGroupValidation:
             "group_validation_failed",
             "group_validation_failed",
         ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
+            "group_validation_failed",
+            "group_validation_failed",
+        ]
         mock_post.assert_not_called()
 
     def test_malformed_first_file_routes_group_as_parse_failed(
@@ -1182,6 +1271,10 @@ class TestGroupValidation:
             "parse_failed",
             "parse_failed",
         ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
+            "parse_failed",
+            "parse_failed",
+        ]
 
     def test_malformed_later_file_routes_group_as_parse_failed(
         self, tmp_path: Path
@@ -1207,6 +1300,10 @@ class TestGroupValidation:
         assert not path0.exists() and not path1.exists()
         failed_dir = tmp_path / "failed"
         assert _error_reasons(failed_dir, ["c0", "c1"]) == [
+            "parse_failed",
+            "parse_failed",
+        ]
+        assert _journal_reasons(failed_dir.parent, ["c0", "c1"]) == [
             "parse_failed",
             "parse_failed",
         ]
@@ -1316,6 +1413,7 @@ class TestGenerationDrain:
         failed_dir = tmp_path / "failed"
         assert (failed_dir / "bad-0.json").exists()
         assert _error_reasons(failed_dir, ["bad-0"]) == ["validation_failed"]
+        assert _journal_reasons(failed_dir.parent, ["bad-0"]) == ["validation_failed"]
         assert not (chunk_dir / "bad-0.json").exists()
         assert (tmp_path / "registered" / "good-0.json").exists()
 
@@ -1325,7 +1423,10 @@ class TestGenerationDrain:
         ):
             result = ingester.ingest_all(force=False)
 
-        assert result is None
+        # Step 3a finding: the second run returns the run summary, not None. A drained group
+        # leaves nothing in chunk/, so every counter is zero and no verification ran.
+        assert result.groups_processed == 0
+        assert result.verification_state is VerificationState.UNAVAILABLE
         assert sorted(p.name for p in failed_dir.iterdir()) == [
             "bad-0.error.json",
             "bad-0.json",
@@ -1405,6 +1506,7 @@ class TestIntegrityErrorPropagation:
         failed_dir = tmp_path / "failed"
         assert (failed_dir / "c.json").exists()
         assert _error_reasons(failed_dir, ["c"]) == ["storage_failed"]
+        assert _journal_reasons(failed_dir.parent, ["c"]) == ["storage_failed"]
         # After rollback via begin_immediate fix, no partial rows remain
         assert conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0
 

@@ -45,9 +45,11 @@ class TestFullIngestionPipeline:
 
         ingester = RagIngester(mock_cfg)
 
-        # ingest_all() is synchronous — returns None when no chunk files
+        # ingest_all() is synchronous — returns the run summary for a run that processed nothing.
         result = ingester.ingest_all()
-        assert result is None  # No chunk files found
+        assert result.groups_processed == 0  # No chunk files found
+        assert not result.rejected_files
+        assert result.routing_failures == 0
         ingester.close()
 
     @pytest.mark.asyncio

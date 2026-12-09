@@ -255,12 +255,18 @@ class TestInvariantPerOwningPath:
         handler = _RecordingHandler()
         ingester_module.logger.addHandler(handler)
         try:
-            assert ingester.ingest_all(capacity=collector.tracker) is None
+            summary = ingester.ingest_all(capacity=collector.tracker)
             messages = [record.getMessage() for record in handler.records]
             assert any("refused" in message for message in messages)
             assert any(str(level) in message for message in messages)
-            # The path reports nothing it already has for a run that did nothing: no report is
-            # returned, so a caller cannot count a normal run for a critical store.
+            # The path reports the refusal through the run summary: zero counters and no
+            # verification, so a caller cannot count a normal run for a critical store.
+            assert summary.groups_processed == 0
+            assert summary.routing_failures == 0
+            assert (
+                summary.verification_state
+                is ingester_module.VerificationState.UNAVAILABLE
+            )
             assert (tmp_path / "registered").exists() is False
         finally:
             ingester_module.logger.removeHandler(handler)
