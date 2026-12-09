@@ -565,7 +565,7 @@ class TestAuditFailureIsReported:
         audit.writer.set_append_error(AuditUnavailableError("writer unavailable"))
         before = audit_module.audit_failure_count()
 
-        write_server._audit_log_safe(
+        write_server._emit_audit_event(
             session_id="row-35-session",
             request_id="row-35-request",
             action="write_file",

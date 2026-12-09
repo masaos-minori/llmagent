@@ -164,8 +164,7 @@ class WriteFileService(FileSecurityMixin):
         missing record from being read as success, and the post-condition check order is unchanged.
         The caller carries the returned outcome on the response DTO's `write_outcome` field, so the
         caller sees `applied_audit_failed` rather than a plain success (UNK-02, owner decision of
-        2026-12-05). There is no second destination (INV-06): the dedicated `write_audit.log` file
-        is retired (Plan row 58).
+        2026-12-05). There is no second destination (INV-06).
         """
         event = build_event(
             session_id="",

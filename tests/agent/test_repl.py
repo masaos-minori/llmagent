@@ -83,7 +83,6 @@ def _make_bare_repl(budget_seconds: float = 45.0) -> AgentREPL:
     ctx.services.memory.on_session_stop = AsyncMock()
     ctx.services.lifecycle.shutdown_all = AsyncMock()
     ctx.services.http.aclose = AsyncMock()
-    ctx.cfg.obs.audit_log_file = "/tmp/audit.log"
     ctx.session.start = MagicMock()
     ctx.session.start.return_value = None
     repl._ctx = ctx

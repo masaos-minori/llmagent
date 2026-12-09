@@ -114,8 +114,7 @@ class DeleteFileService(FileSecurityMixin):
         `applied_audit_failed` outcome. An intent-phase refusal raises FileAuthorizationError before
         the destructive call runs, because a destructive operation must not run with no record of the
         intent (REQ-005, INV-04); a completion-phase refusal is reported through the shared counter,
-        because the delete already landed. There is no second destination (INV-06): the dedicated
-        `delete_audit.log` file is retired (Plan row 58).
+        because the delete already landed. There is no second destination (INV-06).
         """
         event = build_event(
             session_id="",

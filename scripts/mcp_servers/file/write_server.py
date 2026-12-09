@@ -175,7 +175,7 @@ async def list_tools(
     )
 
 
-def _audit_log_safe(
+def _emit_audit_event(
     *,
     session_id: str,
     request_id: str,
@@ -234,7 +234,7 @@ def _emit_call_tool_audit(
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
     target = _requested_target(req)[:80]
-    _audit_log_safe(
+    _emit_audit_event(
         session_id=session_id,
         request_id=request_id,
         idempotency_key=idempotency_key,

@@ -99,7 +99,7 @@ search_timeout_sec = 30
 # MdqService.grep_docs() -- see docs/04_mcp_05_05_mdq-enforcement-and-lockdown.md.
 enable_grep = true
 
-# Historical notes on config keys removed from this file (audit_log_path,
+# Historical notes on config keys removed from this file (
 # concurrency_limit, max_search_results, use_embedding/
 # vector_table/embedding_model, summary_cache_enabled/summary_threshold/
 # summary_model, enable_refresh, status) have moved to

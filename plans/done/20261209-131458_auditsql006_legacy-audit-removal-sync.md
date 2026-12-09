@@ -379,7 +379,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 2 | Shell cutover | Completed | — | 20261210-001734 | rows 3 to 12; revalidate rows 4, 7, 9, 10, 11 against the open Shell Plans (UNK-01) |
 | 3 | Git cutover | Completed | — | 20261210-002322 | rows 13 to 17 |
 | 4 | GitHub cutover and health-check removal | Completed | — | 20261210-003849 | rows 18 to 34; regenerate row 22 |
-| 5 | File servers, MDQ, and Agent test residue | In Progress | — | — | rows 35 to 42 |
+| 5 | File servers, MDQ, and Agent test residue | Completed | — | 20261210-004303 | rows 35 to 42 |
 | 6 | Guard tests | In Progress | — | — | rows 43, 44; UNK-03 |
 | 7 | Documentation | In Progress | — | — | rows 45 to 51 |
 | 8 | Deployment and verification (hand-off) | Pending | — | — | no file row; UNK-02; deploy is the user's decision |
@@ -421,14 +421,14 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-164632_30_tests_mcp_servers_github_test_service_security.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261209-164632_32_tests_mcp_servers_github_test_service_issues.py.md | 4 | Procedure | Completed | — | — |
 | implementations/20261209-164632_33_tests_mcp_servers_github_test_github_write_outcomes.py.md | 4 | Procedure | Completed | — | — |
-| implementations/20261209-164632_35_scripts_mcp_servers_file_write_server.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_36_scripts_mcp_servers_file_write_service.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_37_scripts_mcp_servers_file_delete_server.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_38_scripts_mcp_servers_file_delete_service.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_39_config_file_delete_mcp_server.toml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_40_tests_mcp_servers_file_test_call_tool_validation.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_41_config_mdq_mcp_server.toml.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-164632_42_tests_agent_test_repl.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-164632_35_scripts_mcp_servers_file_write_server.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_36_scripts_mcp_servers_file_write_service.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_37_scripts_mcp_servers_file_delete_server.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_38_scripts_mcp_servers_file_delete_service.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_39_config_file_delete_mcp_server.toml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_40_tests_mcp_servers_file_test_call_tool_validation.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_41_config_mdq_mcp_server.toml.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-164632_42_tests_agent_test_repl.py.md | 5 | Procedure | Completed | — | — |
 | implementations/20261209-164632_43_tests_audit_store_test_removed_audit_names.py.md | 6 | Procedure | Pending | — | — |
 | implementations/20261209-164632_44_tests_mcp_servers_test_no_legacy_audit_files.py.md | 6 | Procedure | Pending | — | — |
 | implementations/20261209-164632_45_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Pending | — | — |
