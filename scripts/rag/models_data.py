@@ -7,7 +7,10 @@ Data DTOs for the RAG and ingestion layers.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from shared.types import RagHit
 
 
 @dataclass(frozen=True)
@@ -101,6 +104,6 @@ class ChunkSettings:
 class TwoStageFetchResult:
     """Typed result capturing reranked hits with applied filter/dedup parameters."""
 
-    hits: list[Any]  # list[RagHit] in-process; list[dict] HTTP mode
+    hits: list[RagHit]
     min_score_applied: float  # rag_min_score used (0.0 = no score filter)
     max_chunks_per_doc: int  # per-doc dedup limit applied

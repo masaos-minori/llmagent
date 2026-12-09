@@ -90,9 +90,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete `HitDict` with its comment blocks and retype `DocumentItem.title` | Pending | — | — | |
-| 2 | Confirm the row 5 guard pins pass after the deletion | Pending | — | — | row 5 owns the test file |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | mypy, ruff, vulture |
+| 1 | Delete `HitDict` with its comment blocks and retype `DocumentItem.title` | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 2 | Confirm the row 5 guard pins pass after the deletion | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

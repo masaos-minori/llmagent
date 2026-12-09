@@ -4,6 +4,7 @@ Unit tests for RagPipelineMCPService (the single frozen configuration object, bo
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -48,10 +49,10 @@ class TestHitToDict:
         assert result["chunk_id"] == 3
         assert result["rerank_score"] == 9.0
 
-    def test_dict_hit_returns_same_dict(self) -> None:
-        hit = {"chunk_id": 4, "content": "d"}
-        result = _hit_to_dict(hit)
-        assert result is hit
+    def test_dict_hit_raises_type_error(self) -> None:
+        """The removed dict passthrough branch stays removed: a dict input raises."""
+        with pytest.raises(TypeError, match="Unsupported hit type"):
+            _hit_to_dict({"chunk_id": 4, "content": "d"})
 
     def test_unsupported_type_raises(self) -> None:
         class NotADataclass:
@@ -78,13 +79,12 @@ def _make_service_with_pipeline(pipeline_mock: Any) -> RagPipelineMCPService:
 class TestRunPipeline:
     @pytest.mark.asyncio
     async def test_query_with_hits_returns_augmented_response(self) -> None:
-        hit = {
-            "chunk_id": "c1",
-            "score": 8.0,
-            "content": "hello",
-            "title": "T",
-            "url": "U",
-        }
+        hit = RawHit(
+            chunk_id=1,
+            content="hello",
+            title="T",
+            url="U",
+        )
         pipeline = MagicMock()
         pipeline.augment = AsyncMock(return_value="[Source: T | U]\nhello")
         pipeline.last_fetch_result = TwoStageFetchResult(
@@ -98,7 +98,7 @@ class TestRunPipeline:
         assert isinstance(result, RagRunResponse)
         assert result.query == "test query"
         assert result.augmented_text == "[Source: T | U]\nhello"
-        assert result.selected_hits == [dict(hit)]
+        assert result.selected_hits == [dataclasses.asdict(hit)]
         pipeline.augment.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -148,13 +148,20 @@ class TestRunPipeline:
             query: str, *, debug_fn: Any = None, history_context: str = ""
         ) -> str:
             if debug_fn:
-                debug_fn(["q1"], [], [{"chunk_id": 1}], [{"chunk_id": 2}])
+                debug_fn(
+                    ["q1"],
+                    [],
+                    [MergedHit(chunk_id=1, content="")],
+                    [RankedHit(chunk_id=2, content="")],
+                )
             return "txt"
 
         pipeline = MagicMock()
         pipeline.augment = fake_augment_calls_debug
         pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[{"chunk_id": 2}], min_score_applied=0.0, max_chunks_per_doc=0
+            hits=[RankedHit(chunk_id=2, content="")],
+            min_score_applied=0.0,
+            max_chunks_per_doc=0,
         )
 
         svc = _make_service_with_pipeline(pipeline)
@@ -200,20 +207,20 @@ class TestRunPipeline:
 class TestRunDebugPipeline:
     @pytest.mark.asyncio
     async def test_captures_intermediate_results(self) -> None:
-        hit_merged = {
-            "chunk_id": "m1",
-            "score": 5.0,
-            "content": "m",
-            "title": "T",
-            "url": "U",
-        }
-        hit_reranked = {
-            "chunk_id": "r1",
-            "score": 9.0,
-            "content": "r",
-            "title": "T",
-            "url": "U",
-        }
+        hit_merged = MergedHit(
+            chunk_id=1,
+            content="m",
+            title="T",
+            url="U",
+            rrf_score=5.0,
+        )
+        hit_reranked = RankedHit(
+            chunk_id=2,
+            content="r",
+            title="T",
+            url="U",
+            rerank_score=9.0,
+        )
 
         async def fake_augment(
             query: str,
@@ -238,8 +245,8 @@ class TestRunDebugPipeline:
 
         assert isinstance(result, RagDebugResponse)
         assert result.queries == ["q1", "q2"]
-        assert result.merged_hits == [dict(hit_merged)]
-        assert result.reranked_hits == [dict(hit_reranked)]
+        assert result.merged_hits == [dataclasses.asdict(hit_merged)]
+        assert result.reranked_hits == [dataclasses.asdict(hit_reranked)]
         assert result.elapsed == {"mqe": 0.1, "search": 0.2}
         assert result.augmented_text == "result"
 
@@ -305,7 +312,9 @@ class TestFmtRunPipeline:
     async def test_returns_augmented_text(self) -> None:
         pipeline = self._pipeline(PipelineOutcome.SUCCESS, "RAG context block")
         pipeline.last_fetch_result = TwoStageFetchResult(
-            hits=[{"chunk_id": "c1"}], min_score_applied=0.0, max_chunks_per_doc=0
+            hits=[RawHit(chunk_id=1, content="")],
+            min_score_applied=0.0,
+            max_chunks_per_doc=0,
         )
 
         svc = _make_service_with_pipeline(pipeline)

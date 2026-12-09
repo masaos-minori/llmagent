@@ -98,10 +98,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Narrow the protocol attribute, hit converters, and `_build_selected_hits` | Pending | — | — | |
-| 2 | Remove the redundant `_hits_to_dicts()` calls in `run_debug_pipeline()` and fix the two docstrings | Pending | — | — | |
-| 3 | Confirm the flipped service pins pass | Pending | — | — | row 4 owns the test file |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | mypy, ruff, lint-imports |
+| 1 | Narrow the protocol attribute, hit converters, and `_build_selected_hits` | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 2 | Remove the redundant `_hits_to_dicts()` calls in `run_debug_pipeline()` and fix the two docstrings | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 3 | Confirm the flipped service pins pass | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

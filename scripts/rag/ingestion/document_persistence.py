@@ -47,7 +47,12 @@ class DocumentStore:
         fetched_at: str,
     ) -> tuple[int | None, bool, bool]:
         """Register a URL in documents and return its doc_id and whether replacement is needed.
-        Returns (None, True) if already registered and skip=True.
+
+        Returns a ``(doc_id, skip, replace)`` tuple: ``(None, False, False)`` when the URL
+        is not registered yet (the caller inserts it), ``(None, True, False)`` when it is
+        registered and no re-ingestion is needed, ``(doc_id, False, True)`` when the
+        existing document must be replaced, and ``(doc_id, False, False)`` when the
+        existing document is reused as-is.
         """
         if not self.validate_lang(lang):
             raise ValueError(

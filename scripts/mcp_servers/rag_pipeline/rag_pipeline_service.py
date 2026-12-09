@@ -17,6 +17,7 @@ import httpx
 import orjson
 from rag.enums import PipelineOutcome
 from rag.exceptions import RagLayerError
+from rag.models_data import TwoStageFetchResult
 from shared.types import RagConfig, RagHit
 
 from mcp_servers.rag_pipeline.document_manager import DocumentManager
@@ -45,24 +46,22 @@ class RagPipelineLike(Protocol):
         """Augment the query with relevant context from the document store."""
         ...
 
-    last_fetch_result: Any  # TwoStageFetchResult
+    last_fetch_result: TwoStageFetchResult | None
     last_timings: dict[str, float]
     last_outcome: PipelineOutcome
 
 
-def _hit_to_dict(hit: RagHit | dict[str, Any]) -> dict[str, Any]:
-    """Safely convert a hit to a dict; supports dataclass and dict inputs."""
-    if isinstance(hit, dict):
-        return hit
+def _hit_to_dict(hit: RagHit) -> dict[str, Any]:
+    """Convert a pipeline hit dataclass to the dict shape the response models carry."""
     if dataclasses.is_dataclass(hit) and not isinstance(hit, type):
         return dataclasses.asdict(hit)
     raise TypeError(f"Unsupported hit type: {type(hit)}")
 
 
 def _hits_to_dicts(
-    hits: Sequence[RagHit | dict[str, Any]],
+    hits: Sequence[RagHit],
 ) -> list[dict[str, Any]]:
-    """Convert a list of hits (dataclass or dict) to a list of dicts."""
+    """Convert a list of hit dataclasses to a list of dicts."""
     return [_hit_to_dict(h) for h in hits]
 
 
@@ -163,7 +162,7 @@ class RagPipelineMCPService:
         return _fn, cast(PipelineCapture, captured)
 
     def _build_selected_hits(
-        self, last_fetch_result: Any | None
+        self, last_fetch_result: TwoStageFetchResult | None
     ) -> list[dict[str, Any]]:
         """Build selected_hits list from pipeline fetch result."""
         if last_fetch_result is None:
@@ -218,8 +217,8 @@ class RagPipelineMCPService:
             augmented_text=augmented_text,
             selected_hits=selected_hits,
             queries=captured.get("queries", []),
-            merged_hits=_hits_to_dicts(captured.get("merged", [])),
-            reranked_hits=_hits_to_dicts(captured.get("reranked", [])),
+            merged_hits=captured.get("merged", []),
+            reranked_hits=captured.get("reranked", []),
             elapsed=dict(pipeline.last_timings),
         )
 

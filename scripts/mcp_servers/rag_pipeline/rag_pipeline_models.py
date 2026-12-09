@@ -168,30 +168,6 @@ class RagPipelineConfig:
         }
 
 
-# ── Hit dict type for response models ─────────────────────────────────────────
-
-
-# TypedDict for hit data returned in response models.
-# Fields correspond to RagHit dataclass fields (RawHit / MergedHit / RankedHit)
-# plus optional rrf_score and rerank_score from derived classes.
-# All fields are optional because HTTP mode returns dicts with varied schemas.
-class HitDict(TypedDict, total=False):
-    """TypedDict for hit data returned in RAG pipeline response models."""
-
-    chunk_id: int | str | None
-    content: str | None
-    url: str | None
-    title: str | None
-    distance: float | None
-    bm25_score: float | None
-    rrf_score: float | None
-    rerank_score: float | None
-
-
-# Note: Response models use dict[str, Any] for hit lists because TypedDict
-# field types conflict with Pydantic validation when data sources vary.
-
-
 # ── Document list item type ───────────────────────────────────────────────────
 
 
@@ -199,7 +175,7 @@ class DocumentItem(TypedDict):
     """Typed return value for list_documents."""
 
     url: str
-    title: str
+    title: str | None
     lang: str
     fetched_at: str
     chunking_strategy: str

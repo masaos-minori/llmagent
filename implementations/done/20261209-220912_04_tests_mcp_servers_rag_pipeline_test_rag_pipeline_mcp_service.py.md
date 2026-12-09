@@ -88,10 +88,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Flip dict hit fixtures to `RagHit` dataclasses | Pending | — | — | after rows 2-3 |
-| 2 | Invert the dict-passthrough test into a `TypeError` pin | Pending | — | — | |
-| 3 | Verify the existing `limit` bound pin still passes | Pending | — | — | verification only, no edit |
-| 4 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, mypy, ruff |
+| 1 | Flip dict hit fixtures to `RagHit` dataclasses | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 2 | Invert the dict-passthrough test into a `TypeError` pin | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 3 | Verify the existing `limit` bound pin still passes | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
+| 4 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-011050 | 20261210-011050 | Closed 2026-12-10 in memo3 batch: Phase 1 landed; 230 rag_pipeline + 1027 rag tests passed; ruff/mypy(59 src)/importlinter clean; protocol attr set to nullable TwoStageFetchResult to match RagPipeline init state |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

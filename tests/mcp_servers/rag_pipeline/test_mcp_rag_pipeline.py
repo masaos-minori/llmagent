@@ -24,6 +24,29 @@ def test_rag_search_models_removed() -> None:
     )
 
 
+def test_hit_dict_removed() -> None:
+    """HitDict must not exist in the models module (Plan ragrem010, AC-002)."""
+    import importlib
+
+    mod = importlib.import_module("mcp_servers.rag_pipeline.rag_pipeline_models")
+    assert not hasattr(mod, "HitDict"), (
+        "HitDict was re-introduced in mcp_servers.rag_pipeline.rag_pipeline_models"
+    )
+
+
+def test_document_item_title_is_nullable() -> None:
+    """DocumentItem.title must accept None, matching the nullable documents.title column."""
+    from types import NoneType
+    from typing import get_args, get_type_hints
+
+    from mcp_servers.rag_pipeline.rag_pipeline_models import DocumentItem
+
+    title_type = get_type_hints(DocumentItem)["title"]
+    assert NoneType in get_args(title_type), (
+        "DocumentItem.title must stay str | None so a DB null title can be carried"
+    )
+
+
 # ── Route removal guard ───────────────────────────────────────────────────────
 
 

@@ -51,8 +51,9 @@ def _validate_target_url(url: str) -> bool:
 def parse_targets_file(path: Path) -> list[tuple[str, str]]:
     """Read a TOML targets file and return validated (url, lang) pairs.
 
-    The file must contain a ``target_urls`` key with a list of [url, lang]
-    2-element lists, matching the format used in config/rag_pipeline.toml.
+    The file must contain a ``target_urls`` key with a list of [url, lang] 2-element
+    lists, the same shape as ``target_urls = [[url, lang], ...]`` in
+    ``config/crawler.toml``.
 
     Raises:
         FileNotFoundError: when the file does not exist.
@@ -124,8 +125,8 @@ def redirect_allowed(origin: str, target: str) -> bool:
     same-host redirect is allowed; a single http-to-https scheme upgrade is
     permitted while a downgrade (https to http) is refused. Default ports are
     normalized away via ``urlparse.hostname``, so ``http://example.com`` and
-    ``https://example.com`` compare equal. A different host is refused here and
-    falls through to the non-public-address check in ``host_is_public``.
+    ``https://example.com`` compare equal. A different host is refused here; the
+    caller then judges the hop's own destination with :func:`resolve_and_classify`.
     """
     p_origin = urlparse(origin)
     p_target = urlparse(target)
@@ -227,6 +228,10 @@ async def host_is_public(host: str) -> bool:
     result fails closed and returns False. Name resolution here is before the
     request and is not pinned to the connection, so a DNS-rebinding attacker is
     not fully excluded.
+
+    This is a pre-request classification helper: the crawl fetch path judges hosts
+    with :func:`resolve_and_classify` and connects to :func:`pinned_url`, so it
+    does not call this function.
     """
     try:
         addr_infos = await asyncio.get_event_loop().getaddrinfo(host, None)
