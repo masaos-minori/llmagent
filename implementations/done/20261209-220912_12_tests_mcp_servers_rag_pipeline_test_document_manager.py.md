@@ -87,9 +87,9 @@ N/A: revert the commit together with row 8's guard.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the parametrized invalid-`limit` pins | Pending | — | — | after row 8 |
-| 2 | Add the null-title round-trip pin | Pending | — | — | after row 1 |
-| 3 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Pending | — | — | pytest, ruff |
+| 1 | Add the parametrized invalid-`limit` pins | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
+| 2 | Add the null-title round-trip pin | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
+| 3 | Run the mutation check and the validation sequence (`rules/toolchain.md`) | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

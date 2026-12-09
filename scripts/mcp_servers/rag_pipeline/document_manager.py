@@ -58,7 +58,14 @@ class DocumentManager:
     def list_documents(
         self, lang: str | None = None, limit: int = 20
     ) -> list[DocumentItem]:
-        """Return a paginated list of indexed documents, optionally filtered by language."""
+        """Return a paginated list of indexed documents, optionally filtered by language.
+
+        Raises ValueError if ``limit`` is not an integer >= 1.
+        """
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError(
+                f"Invalid limit: {limit}. Must be an integer greater than zero."
+            )
         sql = (
             "SELECT d.url, d.title, d.lang, d.fetched_at, d.chunking_strategy,"
             " COUNT(c.chunk_id) AS n"
@@ -77,7 +84,11 @@ class DocumentManager:
 
     @staticmethod
     def _to_document_item(row: sqlite3.Row) -> DocumentItem:
-        """Convert one documents+chunks aggregate row into a DocumentItem."""
+        """Convert one documents+chunks aggregate row into a DocumentItem.
+
+        ``title`` is passed through unvalidated and may be ``None``, because the
+        ``documents.title`` column is nullable.
+        """
         return {
             "url": row["url"],
             "title": row["title"],

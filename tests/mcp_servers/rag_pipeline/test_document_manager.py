@@ -246,6 +246,22 @@ class TestListDocuments:
 
         assert len(result) == 20
 
+    @pytest.mark.parametrize("bad_limit", [0, -1, True, "5"])
+    def test_invalid_limit_raises_value_error(
+        self, rag_db: str, bad_limit: object
+    ) -> None:
+        """The guard runs before the SQL is built, so an empty store is enough."""
+        mgr = DocumentManager(rag_db_path=rag_db)
+        with pytest.raises(ValueError, match="limit"):
+            mgr.list_documents(limit=bad_limit)
+
+    def test_null_title_round_trips(self, rag_db: str) -> None:
+        """documents.title is nullable: a NULL title reaches DocumentItem as None."""
+        mgr = DocumentManager(rag_db_path=rag_db)
+        _insert_document(rag_db, url="https://example.com/no-title", title=None)
+
+        assert mgr.list_documents()[0]["title"] is None
+
 
 # ── delete_document ──────────────────────────────────────────────────────────
 

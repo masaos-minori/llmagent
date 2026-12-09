@@ -80,9 +80,9 @@ N/A: revert the commit. Row 11's pins must be reverted in the same commit range 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the `k < 1` empty-return branch with a named-key `ValueError` | Pending | — | — | |
-| 2 | Confirm the flipped pins in row 11 pass | Pending | — | — | row 11 owns the test file |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | ruff, mypy, bandit |
+| 1 | Replace the `k < 1` empty-return branch with a named-key `ValueError` | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
+| 2 | Confirm the flipped pins in row 11 pass | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-011817 | 20261210-011817 | Closed 2026-12-10 in memo3 batch: Phase 2 landed; rows 9 and 10 verified with no edit (schema bounds and dispatch mapping already present); 1785 db+rag tests and 430 targeted tests passed; ruff/mypy(80 src)/importlinter/taxonomy clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -141,11 +141,12 @@ def _normalize_paraphrases(
     Keeps the first spelling of each candidate that is a non-empty string after
     stripping, skipping any whose casefolded text was already seen — including the
     original query itself. ``max_paraphrases`` caps how many candidates are kept;
-    ``None`` means unbounded and a limit of zero or below keeps none.
+    ``None`` means unbounded and zero keeps none. The value is already validated by
+    :func:`_parse_mqe_response`.
     """
     seen: set[str] = {original_query.strip().casefold()}
     kept: list[str] = []
-    limit = None if max_paraphrases is None else max(0, max_paraphrases)
+    limit = max_paraphrases
     for candidate in candidates:
         if limit is not None and len(kept) >= limit:
             break
@@ -174,10 +175,21 @@ def _parse_mqe_response(
 
     Paraphrases are stripped, deduplicated case-insensitively against each other
     and the original query, and capped at ``max_paraphrases`` when a limit is
-    given; the original query is always first in the result.
+    given; the original query is always first in the result. ``max_paraphrases``
+    accepts ``None`` (unbounded) or an integer >= 0.
 
     Raises MqeParseError when the response cannot be parsed as a string list.
+    Raises ValueError when ``max_paraphrases`` is not ``None`` or an integer >= 0.
     """
+    if max_paraphrases is not None and (
+        isinstance(max_paraphrases, bool)
+        or not isinstance(max_paraphrases, int)
+        or max_paraphrases < 0
+    ):
+        raise ValueError(
+            f"Invalid max_paraphrases: {max_paraphrases}. "
+            "Must be None or an integer greater than or equal to zero."
+        )
     m = re.search(r"\[[^\]]*\]", raw)
     if not m:
         raise MqeParseError(f"MQE response contains no JSON array: {raw!r}")
@@ -223,7 +235,13 @@ def _apply_rerank_scores(
     All-or-nothing: the score map must contain exactly one finite numeric score in
     the 0-10 range for every candidate id 1..N. Any malformed, partial, or invalid
     response raises RagRerankError so no unevaluated candidate is promoted.
+
+    Raises ValueError when ``top_k`` is not an integer >= 1.
     """
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError(
+            f"Invalid top_k: {top_k}. Must be an integer greater than zero."
+        )
     m = re.search(r"\{[^{}]*\}", raw)
     if not m:
         raise RagRerankError("Rerank score output has no JSON object")

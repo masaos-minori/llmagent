@@ -50,10 +50,13 @@ class SQLiteVectorStore:
         )
 
     def vec_search(self, embedding: bytes, k: int) -> list[tuple[int, float]]:
-        """Search for k nearest neighbors by L2 (Euclidean) distance."""
+        """Search for k nearest neighbors by L2 (Euclidean) distance.
+
+        Raises ValueError if k is not an integer >= 1.
+        """
         validate_embedding_blob(embedding)
-        if k < 1:
-            return []
+        if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+            raise ValueError(f"Invalid k: {k}. Must be an integer greater than zero.")
         rows = self._db.fetchall(
             "SELECT chunk_id, distance FROM chunks_vec WHERE embedding MATCH ? ORDER BY distance LIMIT ?",
             (embedding, k),

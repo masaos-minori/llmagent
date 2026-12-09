@@ -635,6 +635,29 @@ class TestCallToolEndpoint:
         assert records[0]["outcome"] == "error"
         assert records[0]["error_code"] == "validation_error"
 
+    def test_invalid_limit_returns_structured_error(
+        self,
+        client: TestClient,
+        fake_service: _FakeService,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A handler ValueError on the limit path maps to the structured error result (REQ-005)."""
+        audit_logger = _capture_audit(monkeypatch)
+        fake_service._dispatch_table["rag_list_documents"] = AsyncMock(
+            side_effect=ValueError("rag_list_documents: limit must be >= 1")
+        )
+        resp = client.post(
+            "/v1/call_tool",
+            json={"name": "rag_list_documents", "args": {"limit": 0}},
+            headers={"x-idempotency-key": str(uuid.uuid4())},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["is_error"] is True
+        records = _audit_records(audit_logger)
+        assert len(records) == 1
+        assert records[0]["outcome"] == "error"
+        assert records[0]["error_code"] == "validation_error"
+
     def test_audit_record_carries_no_document_content(
         self,
         client: TestClient,

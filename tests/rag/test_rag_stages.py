@@ -800,6 +800,15 @@ class TestParseMqeResponseNormalization:
         result = _parse_mqe_response(raw, "original", max_paraphrases=0)
         assert result.queries == ["original"]
 
+    @pytest.mark.parametrize("bad_value", [-1, True])
+    def test_negative_or_bool_max_paraphrases_raises(self, bad_value):
+        """A negative or bool max_paraphrases raises a named-key ValueError."""
+        from rag.llm_prompts import _parse_mqe_response
+
+        raw = json.dumps({"paraphrases": ["a", "b"]})
+        with pytest.raises(ValueError, match="max_paraphrases"):
+            _parse_mqe_response(raw, "original", max_paraphrases=bad_value)
+
     def test_legacy_call_unlimited(self):
         """Calling without max_paraphrases keeps the previous uncapped behaviour."""
         from rag.llm_prompts import _parse_mqe_response

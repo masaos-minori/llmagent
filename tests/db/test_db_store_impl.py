@@ -412,22 +412,32 @@ class TestSQLiteVectorStore:
         with pytest.raises(TypeError):
             store.vec_search("not bytes", k=5)  # type: ignore[arg-type]
 
-    def test_vec_search_k_zero_returns_empty(self) -> None:
+    def test_vec_search_k_zero_raises_value_error(self) -> None:
         mock_db = MagicMock()
         store = SQLiteVectorStore(mock_db)
         blob = b"\x00" * (384 * 4)
         with patch("db.store_impl.validate_embedding_blob"):
-            results = store.vec_search(blob, k=0)
-        assert results == []
+            with pytest.raises(ValueError, match="k"):
+                store.vec_search(blob, k=0)
         mock_db.fetchall.assert_not_called()
 
-    def test_vec_search_k_negative_returns_empty(self) -> None:
+    def test_vec_search_k_negative_raises_value_error(self) -> None:
         mock_db = MagicMock()
         store = SQLiteVectorStore(mock_db)
         blob = b"\x00" * (384 * 4)
         with patch("db.store_impl.validate_embedding_blob"):
-            results = store.vec_search(blob, k=-1)
-        assert results == []
+            with pytest.raises(ValueError, match="k"):
+                store.vec_search(blob, k=-1)
+        mock_db.fetchall.assert_not_called()
+
+    def test_vec_search_bool_k_raises_value_error(self) -> None:
+        mock_db = MagicMock()
+        store = SQLiteVectorStore(mock_db)
+        blob = b"\x00" * (384 * 4)
+        k_value: bool = True
+        with patch("db.store_impl.validate_embedding_blob"):
+            with pytest.raises(ValueError, match="k"):
+                store.vec_search(blob, k=k_value)
         mock_db.fetchall.assert_not_called()
 
     def test_vec_search_valid_k_delegates_to_db(self) -> None:
