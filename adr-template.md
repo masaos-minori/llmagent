@@ -150,7 +150,7 @@ Accepted後に判断内容を変更する場合は本文を直接変更せず、
 
 ## Alternatives Considered
 
-検討した代替案と不採用理由を記載する。
+この節は任意である。現行の決定を正当化するために必要な代替案と不採用理由だけを記載する。省略する場合は、主要な代替案を Rationale に1文で記載する。
 
 ### Alternative A: 代替案の名称
 
@@ -440,9 +440,9 @@ ADR本文を現行実装へ無条件に合わせず、差異はKnown Issueで管
 
 ### Approval Record
 
-- **Approved By**: reviewer-name
+- **Approved By**: approver-role (承認者の役割。個人名は書かない)
 - **Approval Date**: YYYY-MM-DD
-- **Approval Reference**: Pull Request、Issue、Review記録
+- **Approval Reference**: 承認を与えた指示またはレビュー記録と、その結果。Git履歴、コミット、マージ、Pull Request は承認の証拠にならない
 
 ## Related Documents
 

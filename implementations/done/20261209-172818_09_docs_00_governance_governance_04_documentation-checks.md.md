@@ -54,8 +54,8 @@ The tool table (another Plan); section 11 and later.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Completed | 20261209-174319 | 20261209-174332 | Step 2: structure ok; stale check clean; freshness unchanged; baseline: governance_04 not modified (overlap with another Plan judged compatible; re-read before editing) ; Files: docs/00_governance/governance_04_documentation-checks.md (section 10: optional heading, approval record format bullet) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Completed | 20261209-174332 | 20261209-175102 | release unit adr-retention-cutover docs checkers and consistency pass; Step 5/6 N/A (target is the document itself); unit validation after seq 12 ; end-of-unit run passed: docs checkers, five ADR checkers, generate_adr_authority.py --check, run_validation_gates.py; no ADR file changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

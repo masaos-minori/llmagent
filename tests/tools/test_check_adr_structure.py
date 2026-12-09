@@ -18,9 +18,11 @@ from tools.check_adr_structure import (
     _ALLOWED_STATUSES,
     _HEADING_ORDER,
     _LEDGER_DOC,
+    _OPTIONAL_HEADINGS,
     _REQUIRED_HEADINGS,
     _ledger_ids_from_lines,
     _load_ledger_ids,
+    check_approval_record_format,
     check_decision_identifiers,
     check_known_deviations_heading,
     check_notes_references_drift,
@@ -166,6 +168,113 @@ class TestCheckSectionHeadings:
         lines = [f"## {t}" for t in _REQUIRED_HEADINGS]
         lines += ["```", "## Not A Heading", "```"]
         assert check_section_headings([_doc(*lines)]) == []
+
+
+class TestOptionalHeading:
+    def test_adr_without_the_optional_heading_passes(self) -> None:
+        assert "Alternatives Considered" not in _REQUIRED_HEADINGS
+        assert check_section_headings([_full_adr()]) == []
+
+    def test_optional_heading_after_rationale_passes(self) -> None:
+        titles = list(_REQUIRED_HEADINGS)
+        at = titles.index("Rationale") + 1
+        titles[at:at] = list(_OPTIONAL_HEADINGS)
+        assert check_section_headings([_doc(*[f"## {t}" for t in titles])]) == []
+
+    def test_optional_heading_after_consequences_is_out_of_order(self) -> None:
+        titles = list(_REQUIRED_HEADINGS)
+        at = titles.index("Consequences") + 1
+        titles[at:at] = list(_OPTIONAL_HEADINGS)
+        issues = check_section_headings([_doc(*[f"## {t}" for t in titles])])
+        assert any("out of order" in i.message for i in issues)
+
+    def test_heading_order_places_it_between_rationale_and_consequences(self) -> None:
+        order = list(_HEADING_ORDER)
+        optional = order.index(_OPTIONAL_HEADINGS[0])
+        assert order.index("Rationale") + 1 == optional
+        assert optional == order.index("Consequences") - 1
+
+
+_DATED_RECORD = (
+    "- **Approved By**: repository owner",
+    "- **Approval Date**: 2026-12-03",
+    "- **Approval Reference**: Maintainer statement, session of 2026-12-03",
+)
+
+
+def _accepted(*record: str, status: str = "Accepted", heading: bool = True) -> DocFile:
+    lines = ["## Status", "", status, "", "## Approval", ""]
+    if heading:
+        lines += ["### Approval Record", "", *record]
+    return _doc(*lines)
+
+
+def _messages(doc: DocFile) -> list[str]:
+    return [i.message for i in check_approval_record_format([doc])]
+
+
+class TestCheckApprovalRecordFormat:
+    def test_dated_record_passes(self) -> None:
+        assert _messages(_accepted(*_DATED_RECORD)) == []
+
+    def test_legacy_not_recorded_date_passes(self) -> None:
+        record = (
+            "- **Approved By**: Task-level approval decision (repository owner)",
+            "- **Approval Date**: Not recorded (individual dates are not recorded)",
+            "- **Approval Reference**: governance_01 ADR Acceptance Evidence Standard",
+        )
+        assert _messages(_accepted(*record)) == []
+
+    def test_two_bullet_sets_pass(self) -> None:
+        assert _messages(_accepted(*_DATED_RECORD, "", *_DATED_RECORD)) == []
+
+    def test_missing_record_heading_is_reported(self) -> None:
+        issues = check_approval_record_format([_accepted(heading=False)])
+        assert [i.message for i in issues] == [
+            "Accepted ADR has no '### Approval Record' section"
+        ]
+        assert issues[0].severity == "ERROR"
+        assert issues[0].line_no == 0
+
+    def test_each_missing_key_is_reported(self) -> None:
+        keys = ("Approved By", "Approval Date", "Approval Reference")
+        for index, key in enumerate(keys):
+            record = [b for i, b in enumerate(_DATED_RECORD) if i != index]
+            assert _messages(_accepted(*record)) == [
+                f"Approval Record has no '{key}' bullet"
+            ]
+
+    def test_placeholder_values_are_reported(self) -> None:
+        for value in ("pending", "TBD", "", "N/A", "-", "—"):
+            record = (
+                f"- **Approved By**: {value}".rstrip(),
+                _DATED_RECORD[1],
+                _DATED_RECORD[2],
+            )
+            assert _messages(_accepted(*record)) == [
+                "Approval Record 'Approved By' is a placeholder"
+            ], value
+
+    def test_malformed_date_is_reported(self) -> None:
+        for value in ("2026/12/01", "yesterday", "pending"):
+            record = (
+                _DATED_RECORD[0],
+                f"- **Approval Date**: {value}",
+                _DATED_RECORD[2],
+            )
+            assert len(_messages(_accepted(*record))) == 1, value
+
+    def test_proposed_and_withdrawn_adrs_are_not_checked(self) -> None:
+        assert _messages(_accepted(heading=False, status="Proposed")) == []
+        assert _messages(_accepted(heading=False, status="Withdrawn")) == []
+
+    def test_non_adr_files_are_ignored(self) -> None:
+        doc = DocFile(
+            path=Path("adr_01_index.md"),
+            rel_path="adr_01_index.md",
+            lines=["## Status", "", "Accepted"],
+        )
+        assert check_approval_record_format([doc]) == []
 
 
 class TestCheckTemplateResidue:

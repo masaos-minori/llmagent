@@ -22,7 +22,11 @@ import pytest
 
 import tools.generate_adr_authority as gen
 from tools._adr_authority_core import AuthorityModelError, load_model
-from tools.check_adr_structure import _CONDITIONAL_HEADINGS, _REQUIRED_HEADINGS
+from tools.check_adr_structure import (
+    _CONDITIONAL_HEADINGS,
+    _OPTIONAL_HEADINGS,
+    _REQUIRED_HEADINGS,
+)
 from tools.generate_adr_authority import (
     GUARD_END,
     GUARD_START_AUTHORITY,
@@ -293,6 +297,13 @@ def test_generated_header_list_mirrors_the_checker_constant(
         assert f"`{heading}`" in block
     for heading in _CONDITIONAL_HEADINGS:
         assert f"`{heading}`" in block
+    for heading in _OPTIONAL_HEADINGS:
+        assert f"`{heading}`" in block
+    # The optional line sits between the numbered Rationale and Consequences items.
+    rationale = block.index("`Rationale`")
+    optional = block.index("Optional heading, allowed only between")
+    consequences = block.index("`Consequences`")
+    assert rationale < optional < consequences
 
 
 def test_hand_edited_header_list_block_is_drift(sandbox: tuple[Path, Path]) -> None:

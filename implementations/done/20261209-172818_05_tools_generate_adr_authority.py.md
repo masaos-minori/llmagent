@@ -61,9 +61,9 @@ Regenerating `governance_01` (row 7); `adr_01_index.md` sections (unchanged outp
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Update the companion test file as described in Companion test files | Pending | — | — |  |
-| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-174107 | 20261209-174139 | Step 2: stale check clean (_OPTIONAL_HEADINGS resolved from seq 01); freshness unchanged; baseline: seq 01 and 03 files modified ; Files: tools/generate_adr_authority.py, tests/tools/test_generate_adr_authority.py |
+| 2 | Update the companion test file as described in Companion test files | Completed | 20261209-174139 | 20261209-174139 | mirror test extended (56 passed with test_adr_authority.py) |
+| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Completed | 20261209-174139 | 20261209-175102 | release unit adr-retention-cutover static checks passed (ruff, mypy, bandit, radon unchanged main C(16)/render_intentional_cycles C(13), module size, gates); allowed red state: test_live_docs_and_model_have_no_drift until seq 07 regenerates the governance_01 mirror; Step 5: N/A no docs/00_index.md task-scope row ; end-of-unit run (release unit adr-retention-cutover): full suite 18672 passed, 1 unrelated pre-existing failure (tests/audit_store/test_maintenance_cli.py restore case; no audit_store file touched); five ADR checkers, generate_adr_authority.py --check, mypy (733 files), lint-imports, run_validation_gates.py pass; diff-cover N/A (changed Python files are under tools/ and tests/tools/, which --cov=scripts does not measure) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

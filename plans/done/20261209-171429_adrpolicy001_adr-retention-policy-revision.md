@@ -258,11 +258,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Structure checker | In Progress | — | — | rows 1, 2 |
-| 2 | Preservation checker | In Progress | — | — | rows 3, 4; UNK-01 |
-| 3 | Generator | In Progress | — | — | rows 5, 6 |
-| 4 | Policy documents | In Progress | — | — | rows 7 to 9; row 7 regenerates the mirror |
-| 5 | Dependent statements | In Progress | — | — | rows 10 to 12; row 10 must not grow ; adr-template.md is mapped by hand (UNK-04) |
+| 1 | Structure checker | Completed | — | 20261209-175119 | rows 1, 2 |
+| 2 | Preservation checker | Completed | — | 20261209-175119 | rows 3, 4; UNK-01 |
+| 3 | Generator | Completed | — | 20261209-175119 | rows 5, 6 |
+| 4 | Policy documents | Completed | — | 20261209-175119 | rows 7 to 9; row 7 regenerates the mirror |
+| 5 | Dependent statements | Completed | — | 20261209-175119 | rows 10 to 12; row 10 must not grow ; adr-template.md is mapped by hand (UNK-04) |
 | 6 | Final validation | Pending | — | — | no file row |
 
 ### Blocker Log
@@ -273,15 +273,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-172818_01_tools_check_adr_structure.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-172818_03_tools_check_adr_preservation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-172818_05_tools_generate_adr_authority.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-172818_07_docs_00_governance_governance_01_documentation-policy.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-172818_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-172818_09_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-172818_10_rules_tool-gates.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-172818_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261209-172818_12_adr-template.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261209-172818_01_tools_check_adr_structure.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-172818_03_tools_check_adr_preservation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-172818_05_tools_generate_adr_authority.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-172818_07_docs_00_governance_governance_01_documentation-policy.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-172818_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-172818_09_docs_00_governance_governance_04_documentation-checks.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-172818_10_rules_tool-gates.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-172818_11_tools_TOOL_DESCRIPTIONS.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261209-172818_12_adr-template.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

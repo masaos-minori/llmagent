@@ -44,7 +44,7 @@ to the current system must be transferred into the appropriate current canonical
 document. Removal of the historical content itself is a separate, later change and is
 not performed by adding or updating this policy.
 
-This policy applies to an ADR only through [Classifying ADR Content Under the Current-Specification-Only Policy](#classifying-adr-content-under-the-current-specification-only-policy). An ADR keeps its `Alternatives Considered` section, its `Approval Record`, and the record of a `Withdrawn` ADR.
+This policy applies to an ADR only through [Classifying ADR Content Under the Current-Specification-Only Policy](#classifying-adr-content-under-the-current-specification-only-policy). An ADR keeps what states its current decision and its current approval state; `Alternatives Considered` and approval history beyond the minimal approval record are optional, and a cleanup never removes `## Approval`.
 
 ## Document Classification
 
@@ -285,28 +285,44 @@ Whether a change also requires RACI approval, by change type, is defined in `gov
   architectural specification for its decision.
 - `Withdrawn`: The decision no longer applies and the ADR is kept only as a record. The first line of
   its `## Status` MUST be exactly `Withdrawn`, it MUST carry a `### Withdrawal Approval Record`, and
-  present-tense decision wording that survives in it is tracked as a Canonical Source Conflict.
+  present-tense decision wording that survives in it is tracked as a Canonical Source Conflict. A
+  Withdrawn ADR keeps its file and its minimal reference in the ADR Index and holds no authority.
 
 No other Status value is allowed; `tools/check_adr_structure.py` rejects one.
 
 ### ADR Acceptance Evidence Standard
 
 An ADR's `## Approval` > `### Approval Record` section satisfies the "RACI approval required
-for the change but not obtained from the accountable party" Blocking Condition (see Merge Conditions) when either of
-the following holds:
+for the change but not obtained from the accountable party" Blocking Condition (see Merge Conditions) when it holds a
+minimal record of the approval in one of the following two forms:
 
-1. **Named Approval Record**: the section records a specific reviewer, approval date, and
-   reference (e.g., a review ticket or PR) for that ADR.
+1. **Named Approval Record**: the section records a specific reviewer role, approval date, and
+   reference (the instruction or review record) for that ADR.
 2. **Task-level approval decision**: the accountable party (repository owner, `@lead` in the RACI Model of `governance_05`) issued an
    explicit instruction, given as part of a specific documented task, to set the ADR's
    Status to `Accepted`. That instruction is itself sufficient acceptance evidence; no
    separate named Approval Record is required.
+
+A minimal record states the decision approved, the approver role, the approval date, and the
+result, in the `Approved By`, `Approval Date`, and `Approval Reference` bullets that
+`tools/check_adr_structure.py` checks. The record is cross-referenced with the approval ledger in
+[Issue and Uncertainty Management](governance_03_issue-and-uncertainty-management.md) Part 5: a
+pending change cites its `AAL-NNN` entry (ADR Pending Amendment Form), and the entry is removed
+once the approval is recorded here.
+
+Approval evidence is a record inside the ADR and nothing else. A commit, a merge, Git history, and
+a pull request are never approval evidence, and approval is never inferred from them or from the
+state of the repository.
 
 Where an ADR relies on a task-level approval decision, its Approval Record section must
 say so explicitly. It must not use `pending` for `Approved By` / `Approval Date` /
 `Approval Reference` (`pending` asserts that acceptance evidence is still outstanding,
 which is false once a task-level decision has been made), and must not fabricate a
 reviewer name, date, or reference that was never given. Approval records identify people by role (for example `repository owner`), never by personal name.
+
+Approvals recorded before this rule stay valid (grandfathering). One whose instruction cannot be
+traced to a recorded task is registered as a Needs confirmation entry in `governance_03` and is never
+replaced by invented evidence. The minimal record above applies to approvals recorded after this rule.
 
 ### ADR Pending Amendment Form
 
@@ -345,7 +361,7 @@ changed decision affects.
 
 ### ADR Responsibilities and Historical Content
 
-An ADR records decisions, their rationale, the alternatives considered, and the core invariants with their verification. It does not replace a document class: no specification class exists, and the authority rules stay in ADR-015 and ADR-016, which an ADR references without restating.
+An ADR records decisions, their rationale, the alternatives that justify the current decision (in Rationale or in the optional `Alternatives Considered`), and the core invariants with their verification. It does not replace a document class: no specification class exists, and the authority rules stay in ADR-015 and ADR-016, which an ADR references without restating.
 
 Every current-contract section of an ADR (Decision, Invariants, Failure Policy, Verification) must be complete on its own; an ADR holds no Amendment section, and history stays in version control.
 
@@ -353,17 +369,17 @@ Content moves out of an ADR only when a maintenance benefit is demonstrated and 
 
 ### Classifying ADR Content Under the Current-Specification-Only Policy
 
-The Current-Specification-Only Policy applies to an ADR through this classification. It does not remove the `Alternatives Considered` section, the `Approval Record`, or the record of a `Withdrawn` ADR, which an ADR keeps under the section above. Classify each statement into one class:
+The Current-Specification-Only Policy applies to an ADR through this classification. A cleanup never removes `## Approval`, and `Alternatives Considered` is optional rather than required. Classify each statement into one class:
 
 | Class | Statements | Action |
 |---|---|---|
-| Retain | the current decision and its rationale; alternatives needed to understand the current decision; Approval Record; Invariants; Failure Policy; Verification; constraints the current design needs; the record of a Withdrawn ADR | keep |
+| Retain | the current decision and its rationale; alternatives that justify the current decision (in Rationale or in the optional `Alternatives Considered`); the minimal Approval Record; Invariants; Failure Policy; Verification; constraints the current design needs; the file and Index reference of a Withdrawn ADR | keep |
 | Rewrite | a past-tense account of an implemented change; an update note that carries a date; a rejected alternative worded as present-tense Decision text | state the current contract in present tense; keep the reason in `Rationale` or `Alternatives Considered` |
-| Remove | a description of an earlier implementation; names of past Issues; the order of implementation work; migration steps; a resolved-defect narrative; migration tables of removed configuration keys; a comparison with an earlier design that the current decision does not need | delete from Decision, Invariants, Failure Policy, and Verification |
+| Remove | a description of an earlier implementation; names of past Issues; the order of implementation work; migration steps; a resolved-defect narrative; migration tables of removed configuration keys; a comparison with an earlier design that the current decision does not need; an `Alternatives Considered` section that no longer justifies the current decision | delete from Decision, Invariants, Failure Policy, and Verification; remove the optional section only under the history-cleanup marker |
 | Move to canonical source | detail verifiable from code, configuration, or schema; content with one authoritative owner elsewhere | move only under the demonstrated-benefit rule above, leaving a reference |
-| Needs confirmation | a statement whose current applicability cannot be determined | keep it, mark it, and register it in `governance_03` Part 2 |
+| Needs confirmation | a statement whose current applicability cannot be determined; an approval whose instruction cannot be traced | keep it, mark it, and register it in `governance_03` Part 2 |
 
-Before a Remove or Move, confirm that no requirement, constraint, Invariant, rationale, or verification rule is lost (Current-Specification-Only Policy). `tools/check_adr_preservation.py` reports changes to invariants, references, test citations, Known Deviations, and Approval text. A conflict between this classification and another rule is not resolved by editing either rule; it is reported for maintainer approval.
+Before a Remove or Move, confirm that no requirement, constraint, Invariant, rationale, or verification rule is lost (Current-Specification-Only Policy). `tools/check_adr_preservation.py` reports changes to invariants, references, test citations, Known Deviations, and Approval text; it accepts removing `## Alternatives Considered` only when the new ADR text carries the history-cleanup marker `<!-- adr-history-cleanup: Alternatives Considered -->`, and it never exempts `## Approval`. A conflict between this classification and another rule is not resolved by editing either rule; it is reported for maintainer approval.
 
 ### ADR Decision and Invariant Identifiers
 
@@ -400,21 +416,24 @@ Required top-level (`## `) headings, in order:
 5. `Assumptions`
 6. `Decision`
 7. `Rationale`
-8. `Alternatives Considered`
-9. `Consequences`
-10. `Invariants`
+
+Optional heading, allowed only between `Rationale` and `Consequences`:
+`Alternatives Considered`
+
+8. `Consequences`
+9. `Invariants`
 
 Conditional headings, allowed only between `Invariants` and `Verification`:
 `Exceptions`, `Failure Policy`, `Data Ownership and Persistence`
 
-11. `Verification`
-12. `Implementation Notes`
-13. `Known Deviations`
-14. `Review Triggers`
-15. `Approval`
-16. `Related ADRs`
-17. `Implementation References`
-18. `Completion Checklist`
+10. `Verification`
+11. `Implementation Notes`
+12. `Known Deviations`
+13. `Review Triggers`
+14. `Approval`
+15. `Related ADRs`
+16. `Implementation References`
+17. `Completion Checklist`
 <!-- END AUTO-GENERATED -->
 
 Duplicate notes shared across all ADRs:
@@ -431,6 +450,7 @@ The ADR list, dependency graph, and invariant verification matrix are maintained
 - RACI approval required for the change but not obtained from the accountable party
   (which changes require it: see "Reading the Approval Required Column" in `governance_05`;
   for ADRs, see ADR Acceptance Evidence Standard for what counts as approval)
+- An Accepted ADR whose `### Approval Record` is missing or malformed (as `check_adr_structure.py` defines), or whose approval is inferred from Git or pull-request history
 - Canonical source conflict unresolved
 - Test suite failing
 - Removed-name reintroduction detected by `check_compat_shims.py --check-removed-names` (`GV-017`; `backward-compat-check.yml` fails on any finding), without an approved temporary exception (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`)

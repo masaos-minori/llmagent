@@ -68,9 +68,9 @@ Rewriting any ADR (no ADR carries the marker after this change); the structure c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Update the companion test file as described in Companion test files | Pending | — | — |  |
-| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-174011 | 20261209-174107 | Step 2: stale check clean; freshness unchanged; baseline: only seq 01 files modified ; Files: tools/check_adr_preservation.py, tests/tools/test_check_adr_preservation.py |
+| 2 | Update the companion test file as described in Companion test files | Completed | 20261209-174107 | 20261209-174107 | TestHistoryCleanupMarker added (31 passed) |
+| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Completed | 20261209-174107 | 20261209-175102 | release unit adr-retention-cutover static checks passed (ruff, mypy, bandit, radon: compare A(1), _compare_text D(22) unchanged, new helpers A; module 18573 B; gates); Step 5: N/A no docs/00_index.md task-scope row; awaiting the end-of-unit full run ; end-of-unit run (release unit adr-retention-cutover): full suite 18672 passed, 1 unrelated pre-existing failure (tests/audit_store/test_maintenance_cli.py restore case; no audit_store file touched); five ADR checkers, generate_adr_authority.py --check, mypy (733 files), lint-imports, run_validation_gates.py pass; diff-cover N/A (changed Python files are under tools/ and tests/tools/, which --cov=scripts does not measure) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

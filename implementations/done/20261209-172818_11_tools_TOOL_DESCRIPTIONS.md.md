@@ -55,8 +55,8 @@ Rows of other tools, including the row that another Plan adds or updates.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Completed | 20261209-174413 | 20261209-174438 | Step 2: structure ok; stale check clean; freshness unchanged; baseline: TOOL_DESCRIPTIONS.md not modified (3-Plan overlap judged compatible; re-read before editing) ; Files: tools/TOOL_DESCRIPTIONS.md (six rows of check_adr_structure, check_adr_preservation, generate_adr_authority; stale governance_01:341 citation removed) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Completed | 20261209-174438 | 20261209-175102 | release unit adr-retention-cutover check_tool_descriptions_sync, docs quality and content policy pass; unit validation after seq 12 ; end-of-unit run passed: docs checkers, five ADR checkers, generate_adr_authority.py --check, run_validation_gates.py; no ADR file changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

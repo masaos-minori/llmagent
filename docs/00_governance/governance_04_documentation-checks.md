@@ -170,9 +170,10 @@ Validates `docs/10_adr/*.md` structure:
 - Notes vs References path drift (a `scripts/`/`tests/` path in
   Implementation Notes absent from Implementation References → Warning;
   skipped if Notes cites zero such paths)
-- Section headings: only the headings of the ADR Section Header Standardization, in that order (Error)
+- Section headings: only the headings of the ADR Section Header Standardization, in that order; `Alternatives Considered` is optional and allowed only between `Rationale` and `Consequences` (Error)
 - Template instruction text and global `INV-NNN` invariant ids in an ADR body (Error)
 - `## Status` value must be one the ADR Status Definitions of the policy document allow (Error)
+- An Accepted ADR must carry a `### Approval Record` with non-empty `Approved By`, `Approval Date` (a `YYYY-MM-DD` date or the legacy `Not recorded` form), and `Approval Reference` bullets, none of them a placeholder (Error)
 - A `Current Decision Approval (pending)` bullet under `### Approval Record` must cite an ADR approval ledger ID that has an entry in the ledger (Error)
 - Decision-item identifier `DD-NN` written after an item's number must equal that number (Error)
 - One `DD-NN` identifies exactly one decision item in an ADR's decision list (Error)

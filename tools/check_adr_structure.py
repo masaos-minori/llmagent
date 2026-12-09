@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_adr_structure.py — Structural checks for docs/10_adr/*.md.
 
-Eight checks, all operating over docs/10_adr/*.md:
+Nine checks, all operating over docs/10_adr/*.md:
 
 (a) `## Known Deviations` heading presence (ERROR). Every ADR must carry this
     heading per docs/00_governance/governance_04_documentation-checks.md's "ADR Section
@@ -16,11 +16,12 @@ Eight checks, all operating over docs/10_adr/*.md:
     pointer sentence, not a violation.
 
 (c) Section headings of each `adr_02_GG_NNN_*.md` (ERROR): only the headings of the
-    `_REQUIRED_HEADINGS` constant in this module are allowed, in that order; every
-    non-conditional heading is required. This constant is the single normative
-    source; governance_01's visible "ADR Section Header Standardization" block is
-    a generated mirror of it (tools/generate_adr_authority.py, plan adrchk015
-    REQ-013).
+    `_REQUIRED_HEADINGS`, `_OPTIONAL_HEADINGS`, and `_CONDITIONAL_HEADINGS`
+    constants in this module are allowed, in that order; every required heading
+    must be present and an optional heading (`Alternatives Considered`) may be
+    absent. These constants are the single normative source; governance_01's
+    visible "ADR Section Header Standardization" block is a generated mirror of
+    them (tools/generate_adr_authority.py, plan adrchk015 REQ-013).
 (d) Template instruction text and global invariant IDs (ERROR): an ADR body must
     not contain template instructions (for example "Briefly describe") or a
     global `INV-NNN` invariant ID (invariant IDs are ADR-local, `INV-NN`).
@@ -44,6 +45,11 @@ Eight checks, all operating over docs/10_adr/*.md:
 (h) Reverse ledger references (ERROR): every Active Items entry of the ADR approval
     ledger must be cited by a `Current Decision Approval (pending)` bullet in the
     ADR its `ADR` field names — the reverse direction of check (f).
+(i) Approval record format (ERROR): an `Accepted` ADR must carry a
+    `### Approval Record` with `Approved By`, `Approval Date`, and
+    `Approval Reference` bullets; a value must not be empty or a placeholder
+    (`pending`, `TBD`, `N/A`, a dash), and a date must be `YYYY-MM-DD` or start
+    with the legacy form `Not recorded`.
 
 Usage:
     python tools/check_adr_structure.py
@@ -170,7 +176,6 @@ _REQUIRED_HEADINGS = (
     "Assumptions",
     "Decision",
     "Rationale",
-    "Alternatives Considered",
     "Consequences",
     "Invariants",
     "Verification",
@@ -182,13 +187,21 @@ _REQUIRED_HEADINGS = (
     "Implementation References",
     "Completion Checklist",
 )
+# Allowed only between `Rationale` and `Consequences`, and never required.
+_OPTIONAL_HEADINGS = ("Alternatives Considered",)
 _CONDITIONAL_HEADINGS = (
     "Exceptions",
     "Failure Policy",
     "Data Ownership and Persistence",
 )
 _HEADING_ORDER = (
-    *_REQUIRED_HEADINGS[: _REQUIRED_HEADINGS.index("Verification")],
+    *_REQUIRED_HEADINGS[: _REQUIRED_HEADINGS.index("Consequences")],
+    *_OPTIONAL_HEADINGS,
+    *_REQUIRED_HEADINGS[
+        _REQUIRED_HEADINGS.index("Consequences") : _REQUIRED_HEADINGS.index(
+            "Verification"
+        )
+    ],
     *_CONDITIONAL_HEADINGS,
     *_REQUIRED_HEADINGS[_REQUIRED_HEADINGS.index("Verification") :],
 )
@@ -204,6 +217,12 @@ _ADR_FILE_RE = re.compile(r"^adr_02_\d{2}_(\d{3})_.*\.md$")
 _ALLOWED_STATUSES = ("Proposed", "Accepted", "Withdrawn")
 _APPROVAL_RECORD_RE = re.compile(r"^### Approval Record\s*$")
 _PENDING_BULLET_RE = re.compile(r"^- \*\*Current Decision Approval \(pending\)\*\*:")
+_APPROVAL_KEYS = ("Approved By", "Approval Date", "Approval Reference")
+_APPROVAL_BULLET_RE = re.compile(
+    r"^- \*\*(Approved By|Approval Date|Approval Reference)\*\*:\s*(.*)$"
+)
+_PLACEHOLDER_RE = re.compile(r"^(pending|tbd|todo|n/?a|-|—)?$", re.IGNORECASE)
+_APPROVAL_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}|Not recorded)\b")
 _LEDGER_ID_RE = re.compile(r"\bAAL-\d{3}\b")
 _LEDGER_HEADING_RE = re.compile(r"^#### (AAL-\d{3})\s*$")
 # Part 5 Active Items scope for the reverse check (REQ-005): only entries under
@@ -407,6 +426,82 @@ def check_pending_approval_form(
     return issues
 
 
+def _approval_bullets(doc: DocFile) -> dict[str, list[tuple[int, str]]]:
+    """The key bullets of `### Approval Record` as `(line number, value)` lists by key."""
+    found: dict[str, list[tuple[int, str]]] = {}
+    for line_no, line in _approval_record_lines(doc):
+        match = _APPROVAL_BULLET_RE.match(line)
+        if match:
+            found.setdefault(match.group(1), []).append(
+                (line_no, match.group(2).strip())
+            )
+    return found
+
+
+def _approval_value_problem(key: str, value: str) -> str | None:
+    """The finding text for a placeholder or malformed approval value, else None."""
+    if _PLACEHOLDER_RE.match(value):
+        return f"Approval Record '{key}' is a placeholder"
+    if key == "Approval Date" and not _APPROVAL_DATE_RE.match(value):
+        return (
+            "Approval Record 'Approval Date' is neither YYYY-MM-DD nor 'Not recorded'"
+        )
+    return None
+
+
+def check_approval_record_format(docs: list[DocFile]) -> list[Issue]:
+    """Flag (ERROR) an Accepted ADR whose `### Approval Record` is missing, lacks a key
+    bullet, or carries a placeholder or malformed value (Plan REQ-005, D2)."""
+    issues: list[Issue] = []
+    for doc in docs:
+        if not _ADR_FILE_RE.match(Path(doc.rel_path).name):
+            continue
+        status = _status_value(doc.lines)
+        if status is None or status[1] != "Accepted":
+            continue
+        record_line = next(
+            (
+                n
+                for n, line in enumerate(doc.lines, start=1)
+                if _APPROVAL_RECORD_RE.match(line)
+            ),
+            0,
+        )
+        if not record_line:
+            issues.append(
+                Issue(
+                    file=doc.rel_path,
+                    line_no=0,
+                    severity="ERROR",
+                    message="Accepted ADR has no '### Approval Record' section",
+                )
+            )
+            continue
+        bullets = _approval_bullets(doc)
+        for key in _APPROVAL_KEYS:
+            if not bullets.get(key):
+                issues.append(
+                    Issue(
+                        file=doc.rel_path,
+                        line_no=record_line,
+                        severity="ERROR",
+                        message=f"Approval Record has no '{key}' bullet",
+                    )
+                )
+            for line_no, value in bullets.get(key, []):
+                problem = _approval_value_problem(key, value)
+                if problem:
+                    issues.append(
+                        Issue(
+                            file=doc.rel_path,
+                            line_no=line_no,
+                            severity="ERROR",
+                            message=problem,
+                        )
+                    )
+    return issues
+
+
 def _pending_citations_by_adr(docs: list[DocFile]) -> dict[str, set[str]]:
     """`ADR-NNN` -> the ledger ids its `### Approval Record` pending bullets cite."""
     citations: dict[str, set[str]] = {}
@@ -516,6 +611,7 @@ def collect_issues() -> list[Issue]:
         + check_section_headings(docs)
         + check_template_residue(docs)
         + check_status_values(docs)
+        + check_approval_record_format(docs)
         + check_pending_approval_form(docs, _load_ledger_ids())
         + check_reverse_references(docs, load_ledger_entry_adrs())
         + check_decision_identifiers(docs)
@@ -540,7 +636,8 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Check docs/10_adr/*.md for a missing '## Known Deviations' heading "
             "(ERROR), Implementation Notes vs Implementation References "
-            "file/symbol drift (WARNING), an unknown Status value (ERROR), a "
+            "file/symbol drift (WARNING), an unknown Status value (ERROR), an "
+            "Accepted ADR whose approval record is missing or malformed (ERROR), a "
             "pending approval bullet without a resolving ledger ID (ERROR), and "
             "a decision-item identifier that does not equal its list number, is "
             "duplicated, is missing from a partly identified list, is cited "

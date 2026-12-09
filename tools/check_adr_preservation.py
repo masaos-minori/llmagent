@@ -22,6 +22,14 @@ WARNING (exit 0, requires a sentence-level mapping in the change report):
     decreased
   - a decision-item citation gained an attribution it did not have
 
+History cleanup is opt-in. When the NEW ADR text carries the marker line
+`<!-- adr-history-cleanup: Alternatives Considered -->` (placed under the `## Status`
+value), the named section is removed from both versions before they are compared, so
+dropping or shortening `## Alternatives Considered` is not reported. Only the sections of
+`_CLEANUP_PERMITTED` may be named; a marker that names any other section is an ERROR and
+exempts nothing, so `## Approval`, Known Deviations, the Decision, and the invariants stay
+protected in every case.
+
 Decision-item citations are compared in canonical form, so `Decision Detail #5`,
 `Decision Details #05`, `Decision 5`, `to #5`, and `DD-05` are the same citation;
 only the attribution and the number are compared, not the written form. An item's
@@ -83,6 +91,10 @@ _NORMATIVE_RES = {
     "SHOULD": re.compile(r"\bSHOULD\b"),
     "MAY": re.compile(r"\bMAY\b"),
 }
+_CLEANUP_PERMITTED = ("Alternatives Considered",)
+_CLEANUP_MARKER_RE = re.compile(
+    r"^<!-- adr-history-cleanup: (.+?) -->[ \t]*$", re.MULTILINE
+)
 _ERROR_SECTIONS = ("Known Deviations", "Approval")
 _WARNING_SECTIONS = (
     "Decision",
@@ -208,8 +220,55 @@ def _list_items(section_text: str) -> set[str]:
     return {_norm(i) for i in re.split(r"\s-\s", " " + section_text) if i.strip()}
 
 
+def _drop_section(body: str, title: str) -> str:
+    """The body without the H2 section `title` (up to the next H2 or the end)."""
+    matches = list(_H2_RE.finditer(body))
+    for i, match in enumerate(matches):
+        if match.group(1) == title:
+            end = matches[i + 1].start() if i + 1 < len(matches) else len(body)
+            return body[: match.start()] + body[end:]
+    return body
+
+
+def strip_cleanup_sections(
+    name: str, old: str, new: str
+) -> tuple[str, str, list[Issue]]:
+    """Remove the sections the NEW text's cleanup marker names from both versions.
+
+    A marker that names a section outside `_CLEANUP_PERMITTED` is an ERROR and exempts
+    nothing; the permitted names on the same marker are still removed.
+    """
+    old_fm, old_body = split_front_matter(old)
+    new_fm, new_body = split_front_matter(new)
+    issues: list[Issue] = []
+    for marker in _CLEANUP_MARKER_RE.findall(new_body):
+        for title in (part.strip() for part in marker.split(",")):
+            if title not in _CLEANUP_PERMITTED:
+                issues.append(
+                    Issue(
+                        file=name,
+                        line_no=0,
+                        severity="ERROR",
+                        message=(
+                            "history-cleanup marker names a section that cleanup "
+                            f"may not touch: {title}"
+                        ),
+                    )
+                )
+                continue
+            old_body = _drop_section(old_body, title)
+            new_body = _drop_section(new_body, title)
+    return old_fm + old_body, new_fm + new_body, issues
+
+
 def compare(name: str, old: str, new: str) -> list[Issue]:
     """Return the preservation issues between two versions of one ADR."""
+    old, new, marker_issues = strip_cleanup_sections(name, old, new)
+    return marker_issues + _compare_text(name, old, new)
+
+
+def _compare_text(name: str, old: str, new: str) -> list[Issue]:
+    """Compare two versions of one ADR whose cleanup sections were already removed."""
     issues: list[Issue] = []
 
     def add(sev: str, msg: str) -> None:

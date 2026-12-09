@@ -69,9 +69,9 @@ The generator and the mirror (rows 5 and 7); the preservation checker (row 3); a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Update the companion test file as described in Companion test files | Pending | — | — |  |
-| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261209-173847 | 20261209-173948 | Step 2: stale check clean (not stale; sibling resolution ok); freshness unchanged; working tree clean at baseline ; Files: tools/check_adr_structure.py, tests/tools/test_check_adr_structure.py |
+| 2 | Update the companion test file as described in Companion test files | Completed | 20261209-173948 | 20261209-173948 | TestOptionalHeading and TestCheckApprovalRecordFormat added (70 passed) |
+| 3 | Run the static checks and the companion tests (`rules/toolchain.md`); the unit validation runs after seq 12 | Completed | 20261209-173948 | 20261209-175102 | release unit adr-retention-cutover static checks passed (ruff, mypy, bandit, radon C(12) new function, module size 26026 B, gates); awaiting the end-of-unit full run ; allowed red state (release unit): tests/tools/test_generate_adr_authority.py::test_live_docs_and_model_have_no_drift fails (governance_01 mirror drift) until seq 05 and 07 regenerate it; Step 5: N/A no docs/00_index.md task-scope row for the changed files ; end-of-unit run (release unit adr-retention-cutover): full suite 18672 passed, 1 unrelated pre-existing failure (tests/audit_store/test_maintenance_cli.py restore case; no audit_store file touched); five ADR checkers, generate_adr_authority.py --check, mypy (733 files), lint-imports, run_validation_gates.py pass; diff-cover N/A (changed Python files are under tools/ and tests/tools/, which --cov=scripts does not measure) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

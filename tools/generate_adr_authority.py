@@ -14,11 +14,12 @@ are never hand-maintained:
 
 and one guarded block in `docs/00_governance/governance_01_documentation-policy.md`:
 
-  adr-section-header-list   the required/conditional heading list under
+  adr-section-header-list   the required/optional/conditional heading list under
                             `## ADR Section Header Standardization`, mirrored
                             verbatim from `tools/check_adr_structure.py`'s
-                            `_REQUIRED_HEADINGS`/`_CONDITIONAL_HEADINGS`
-                            constants (plan adrchk015 REQ-013/REQ-014)
+                            `_REQUIRED_HEADINGS`/`_OPTIONAL_HEADINGS`/
+                            `_CONDITIONAL_HEADINGS` constants (plan adrchk015
+                            REQ-013/REQ-014)
 
 All prose outside the guard comments (Purpose, ADR List, edge-meaning
 sentences, the cycle-closing paragraph, the invariant matrix) is hand-written
@@ -58,6 +59,7 @@ from tools._adr_authority_core import (
 )
 from tools.check_adr_structure import (
     _CONDITIONAL_HEADINGS,
+    _OPTIONAL_HEADINGS,
     _REQUIRED_HEADINGS,
 )
 
@@ -166,18 +168,34 @@ def render_intentional_cycles(model: AuthorityModel) -> str:
 
 
 def render_header_list(model: AuthorityModel) -> str:
-    """Numbered required-heading list mirrored verbatim from
-    tools/check_adr_structure.py's constants (plan adrchk015 REQ-013/REQ-014).
+    """Numbered required-heading list, with the optional and conditional headings in
+    their positions, mirrored verbatim from tools/check_adr_structure.py's constants
+    (plan adrchk015 REQ-013/REQ-014).
 
     `model` is unused: this block derives from the checker constants, not from
     the authority model; the signature matches the guard registry so every
     block has one renderer shape."""
     del model
+    optional_at = _REQUIRED_HEADINGS.index("Consequences")
     split = _REQUIRED_HEADINGS.index("Verification")
     lines = ["Required top-level (`## `) headings, in order:", ""]
     lines.extend(
         f"{number}. `{heading}`"
-        for number, heading in enumerate(_REQUIRED_HEADINGS[:split], start=1)
+        for number, heading in enumerate(_REQUIRED_HEADINGS[:optional_at], start=1)
+    )
+    lines.extend(
+        [
+            "",
+            "Optional heading, allowed only between `Rationale` and `Consequences`:",
+            ", ".join(f"`{heading}`" for heading in _OPTIONAL_HEADINGS),
+            "",
+        ]
+    )
+    lines.extend(
+        f"{number}. `{heading}`"
+        for number, heading in enumerate(
+            _REQUIRED_HEADINGS[optional_at:split], start=optional_at + 1
+        )
     )
     lines.extend(
         [

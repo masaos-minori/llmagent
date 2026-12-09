@@ -59,8 +59,8 @@ Any change to an ADR; entries for the five dated approvals; resolving the entry.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Pending | — | — |  |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Pending | — | — | release unit adr-retention-cutover |
+| 1 | Edit the document as described in Implementation > Procedure/Method/Details | Completed | 20261209-174249 | 20261209-174311 | Step 2: structure ok; stale check clean; freshness unchanged; baseline: governance_03 not modified ; Files: docs/00_governance/governance_03_issue-and-uncertainty-management.md (NC-015 added, Part 5 rule clause) |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (Validation plan); the unit validation runs after seq 12 | Completed | 20261209-174311 | 20261209-175102 | release unit adr-retention-cutover check_needs_confirmation_inventory, docs checkers, known-deviation sync, adr structure pass; no ADR file changed; Step 5/6 N/A (the target is the document itself); unit validation after seq 12 ; end-of-unit run passed: docs checkers, five ADR checkers, generate_adr_authority.py --check, run_validation_gates.py; no ADR file changed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

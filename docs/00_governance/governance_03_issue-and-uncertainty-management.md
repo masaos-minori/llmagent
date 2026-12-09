@@ -454,6 +454,24 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** the cadence requirement is decided and recorded
 - **Blocking:** None
 
+#### NC-015
+
+- **ID:** NC-015
+- **Source File:** `governance_01_documentation-policy.md`
+- **Section:** ADR Acceptance Evidence Standard
+- **Line Number:** 293
+- **Question:** Which original instruction approved each of ADR-001, ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-013, and ADR-014?
+- **Evidence:** The base `### Approval Record` of each of these ADRs states a task-level approval decision with the approval date `Not recorded` and cites only the ADR Acceptance Evidence Standard, which is the rule and not an instruction. ADR-003, ADR-015, ADR-016, ADR-017, and ADR-018 carry a dated record; whether those trace to an original instruction beyond their record text cannot be verified from the repository.
+- **Impact:** All of these approvals stay valid by grandfathering (ADR Acceptance Evidence Standard), but their instruction and date cannot be audited.
+- **Required Action:** The maintainer states or confirms the instruction and date for each ADR; the implementer writes no approval text and creates no evidence. This entry is removed once each ADR records the confirmed approval through an approved change.
+- **Status:** open
+- **Assigned To:** maintainer
+- **Last Reviewed:** 2026-12-09
+- **Priority:** Low
+- **Related NC:** None
+- **Resolution Target:** a dated record or an explicit confirmation in each listed ADR, recorded through an approved change
+- **Blocking:** None
+
 ## Part 3: Canonical Source Conflict
 
 ### Purpose
@@ -510,7 +528,7 @@ Each entry MUST contain these six fields: ID, ADR, Decision, Approver, Date, Sco
 
 - An entry ID is `AAL-NNN` (three digits, ascending). An ADR's `Current Decision Approval (pending)` bullet MUST cite its entry ID, and every cited ID MUST have an entry here (`tools/check_adr_structure.py`).
 - Approver and Date stay `Not recorded` until the maintainer states them. An implementer MUST NOT write approval text or an entry for a past approval.
-- An entry is removed once its approval is recorded in the ADR's `### Approval Record` or the pending change is reverted.
+- An entry is removed once its approval is recorded in the ADR's `### Approval Record`, in the minimal form of the ADR Acceptance Evidence Standard of `governance_01`, or the pending change is reverted.
 
 ### Active Items
 

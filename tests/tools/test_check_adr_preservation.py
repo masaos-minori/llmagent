@@ -211,3 +211,96 @@ def test_tokens_collects_endpoints_status_and_paths() -> None:
         "status 422",
         "scripts/eventbus/app.py",
     }
+
+
+# --- opt-in history cleanup marker -------------------------------------------------
+
+_MARKER = "<!-- adr-history-cleanup: Alternatives Considered -->"
+_CLEAN_BASE = (
+    _BASE.replace("## Decision", "## Status\n\nAccepted\n\n## Decision", 1).replace(
+        "## Known Deviations",
+        "## Alternatives Considered\n\nOption A was rejected.\n\n## Known Deviations",
+        1,
+    )
+    + "\n## Approval\n\n### Approval Record\n\n- **Approved By**: repository owner\n"
+)
+
+
+def _marked(text: str, marker: str = _MARKER) -> str:
+    return text.replace("Accepted\n", f"Accepted\n\n{marker}\n", 1)
+
+
+def _without_alternatives(text: str) -> str:
+    return text.replace("## Alternatives Considered\n\nOption A was rejected.\n\n", "")
+
+
+def _clean_messages(new: str) -> list[tuple[str, str]]:
+    return [(i.severity, i.message) for i in compare("adr.md", _CLEAN_BASE, new)]
+
+
+class TestHistoryCleanupMarker:
+    def test_removal_without_the_marker_is_still_an_error(self) -> None:
+        new = _without_alternatives(_CLEAN_BASE)
+        assert ("ERROR", "H2 heading sequence changed") in _clean_messages(new)
+
+    def test_removal_with_the_marker_has_no_issue(self) -> None:
+        new = _marked(_without_alternatives(_CLEAN_BASE))
+        assert _clean_messages(new) == []
+
+    def test_shortening_with_the_marker_has_no_issue(self) -> None:
+        new = _marked(_CLEAN_BASE.replace("Option A was rejected.", "Rejected."))
+        assert _clean_messages(new) == []
+
+    def test_invariant_change_is_still_an_error_with_the_marker(self) -> None:
+        new = _marked(_without_alternatives(_CLEAN_BASE)).replace(
+            "State is persisted.", "State is kept."
+        )
+        assert ("ERROR", "INV-02 text changed") in _clean_messages(new)
+
+    def test_approval_change_is_still_an_error_with_the_marker(self) -> None:
+        new = _marked(_without_alternatives(_CLEAN_BASE)).replace(
+            "repository owner", "someone else"
+        )
+        assert ("ERROR", "section 'Approval' text changed") in _clean_messages(new)
+
+    def test_known_deviations_change_is_still_an_error_with_the_marker(self) -> None:
+        new = _marked(_without_alternatives(_CLEAN_BASE)).replace(
+            "Not applicable", "One open deviation"
+        )
+        assert ("ERROR", "section 'Known Deviations' text changed") in _clean_messages(
+            new
+        )
+
+    def test_decision_change_is_still_a_warning_with_the_marker(self) -> None:
+        new = _marked(_without_alternatives(_CLEAN_BASE)).replace(
+            "bypass the engine. See", "skip the engine. See"
+        )
+        severities = {sev for sev, msg in _clean_messages(new) if "'Decision'" in msg}
+        assert severities == {"WARNING"}
+
+    def test_marker_naming_a_protected_section_is_an_error_and_exempts_nothing(
+        self,
+    ) -> None:
+        new = _marked(_CLEAN_BASE, "<!-- adr-history-cleanup: Approval -->").replace(
+            "repository owner", "someone else"
+        )
+        messages = _clean_messages(new)
+        assert (
+            "ERROR",
+            "history-cleanup marker names a section that cleanup may not touch: Approval",
+        ) in messages
+        assert ("ERROR", "section 'Approval' text changed") in messages
+
+    def test_marker_naming_an_unknown_section_is_an_error(self) -> None:
+        new = _marked(_CLEAN_BASE, "<!-- adr-history-cleanup: Nonsense -->")
+        assert any(
+            sev == "ERROR" and msg.endswith(": Nonsense")
+            for sev, msg in _clean_messages(new)
+        )
+
+    def test_mixed_marker_strips_only_the_permitted_section(self) -> None:
+        marker = "<!-- adr-history-cleanup: Alternatives Considered, Approval -->"
+        new = _marked(_without_alternatives(_CLEAN_BASE), marker)
+        messages = _clean_messages(new)
+        assert ("ERROR", "H2 heading sequence changed") not in messages
+        assert any(msg.endswith(": Approval") for _sev, msg in messages)
