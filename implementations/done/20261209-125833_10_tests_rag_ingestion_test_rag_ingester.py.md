@@ -66,8 +66,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the capacity-refusal return-shape pin to read the summary | Pending | — | — | plan step 3 (amendment 2026-12-09) |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | plan step 4 |
+| 1 | Update the capacity-refusal return-shape pin to read the summary | Completed | 20261209-144014 | 20261209-144014 | plan step 3 (amendment 2026-12-09); the shape pin reads the summary (zero counters, routing failures zero, verification not run); :249 and :566-574 pins unchanged |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261209-144014 | 20261209-144014 | plan step 4; 16 passed; the 2 mypy findings are the baseline of this file; end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

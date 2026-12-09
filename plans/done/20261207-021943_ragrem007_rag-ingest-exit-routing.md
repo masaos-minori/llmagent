@@ -312,16 +312,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-125833_01_scripts_rag_ingestion_ingester.py.md | 1,2,4 | Procedure | Pending | — | — |
-| implementations/20261209-125833_02_scripts_rag_ingestion_file_routing.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261209-125833_03_tests_rag_ingestion_test_ingestion_summary.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-125833_04_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-125833_05_tests_integration_test_ingestion_e2e.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-125833_06_tests_integration_test_capacity_policy_invariant.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-125833_07_docs_21_rag_rag_05_02-execution-guide.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-125833_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-125833_09_docs_00_index.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261209-125833_10_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-125833_01_scripts_rag_ingestion_ingester.py.md | 1,2,4 | Procedure | Completed | — | — |
+| implementations/20261209-125833_02_scripts_rag_ingestion_file_routing.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261209-125833_03_tests_rag_ingestion_test_ingestion_summary.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-125833_04_tests_rag_ingestion_test_ingester.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-125833_05_tests_integration_test_ingestion_e2e.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-125833_06_tests_integration_test_capacity_policy_invariant.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-125833_07_docs_21_rag_rag_05_02-execution-guide.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-125833_08_docs_21_rag_rag_02_04_ingestion_pipeline-ingester.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-125833_09_docs_00_index.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261209-125833_10_tests_rag_ingestion_test_rag_ingester.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

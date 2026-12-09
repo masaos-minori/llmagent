@@ -33,6 +33,10 @@ N/A: pin update confined to assertions, no design decision of its own.
 - The sidecar read helper `_error_reasons` (`tests/rag/ingestion/test_ingester.py:190-193`) is not changed;
   the tests that call it gain one assertion that the journal entry for the same stem records the same
   `failure_reason`.
+- Step 3a verification finding (20261209): the second-run pin at `tests/rag/ingestion/test_ingester.py:1328`
+  asserts `ingest_all()` returns `None`, which the new summary return breaks. It is part of this row and must
+  read the summary instead: zero counters with the verification state unavailable, keeping the drained-file
+  assertions.
 ### Method
 - No fixture changes: `tmp_path`, the in-memory schema, and `FileRouter(tmp_path / "registered", chunk_dir)`
   construction stay as they are.
@@ -67,8 +71,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the routing pins to read the structured route result | Pending | — | — | plan step 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | plan step 4 |
+| 1 | Update the routing pins to read the structured route result | Completed | 20261209-144014 | 20261209-144014 | plan step 3; 8 journal mirror pins plus the read of the structured route result (statuses, destination, failure_reason) and the summary read for the drained second run; pins read route() through the _route_capture helper rather than a MagicMock spy, mixed-group pins compare by source stem |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261209-144014 | 20261209-144014 | plan step 4; 49 passed; the 107 mypy findings are the baseline of this file (checked against HEAD); the repeated pin insertion is now tools/append_journal_assertions.py registered in tools/TOOL_DESCRIPTIONS.md; end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

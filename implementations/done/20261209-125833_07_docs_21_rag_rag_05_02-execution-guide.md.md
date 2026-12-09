@@ -65,8 +65,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the ingestion exit-status and routing-recovery claims at `:46` | Pending | — | — | plan step 4 |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs quality, structure, content policy, rag consistency) | Pending | — | — | plan step 4 |
+| 1 | Add the ingestion exit-status and routing-recovery claims at `:46` | Completed | 20261209-144014 | 20261209-144014 | plan step 4; stage-independence sentence kept, the ingestion exit-status conditions and the routing-recovery pointer added |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs quality, structure, content policy, rag consistency) | Completed | 20261209-144014 | 20261209-144014 | plan step 4; docs quality, structure, content policy, and rag consistency all pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

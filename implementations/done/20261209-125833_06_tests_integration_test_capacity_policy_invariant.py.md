@@ -36,6 +36,9 @@ N/A: pin update confined to one assertion, no design decision of its own.
 - No fixture or tracker change; the capacity tracker is still passed as an argument.
 ### Details
 - This pin is the only assertion in the file that reads `ingest_all()`'s return value.
+- Step 3a verification finding (20261209): the comment at `:262-263` states that no report is returned,
+  which contradicts the summary this row introduces, so the comment is rewritten to describe the refusal
+  through the summary's zero counters; the invariant claim the comment carries is unchanged.
 
 ## Compatibility considerations
 N/A: test-only change; the ADR cites the file, not the shape.
@@ -62,8 +65,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the capacity-refusal pin to read the summary | Pending | — | — | plan step 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | plan step 4 |
+| 1 | Update the capacity-refusal pin to read the summary | Completed | 20261209-144014 | 20261209-144014 | plan step 3; the refusal is read through the summary (zero counters, verification not run); the comment that claimed no report is returned was rewritten as a Step 3a finding |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261209-144014 | 20261209-144014 | plan step 4; 7 passed; gates pass (ruff, mypy, validation gates); end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

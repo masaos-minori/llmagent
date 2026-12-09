@@ -73,8 +73,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the logging-only claim and add the journal, retry, and conflict rules | Pending | — | — | plan step 4 |
-| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs quality, structure, content policy, rag consistency) | Pending | — | — | plan step 4 |
+| 1 | Replace the logging-only claim and add the journal, retry, and conflict rules | Completed | 20261209-144014 | 20261209-144014 | plan step 4; the logging-only claim replaced by the structured result, the journal and the retry and conflict rules added, exit status cross-referenced to row 7 |
+| 2 | Run the documentation checkers named in `rules/tool-gates.md` (docs quality, structure, content policy, rag consistency) | Completed | 20261209-144014 | 20261209-144014 | plan step 4; docs quality, structure, content policy, and rag consistency all pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

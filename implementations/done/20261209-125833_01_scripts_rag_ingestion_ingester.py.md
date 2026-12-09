@@ -17,12 +17,19 @@ routing outcome, and make the CLI entry point derive the process exit code from 
   per-URL result (Plan D1).
 - Routing counters come from the structured result returned by `FileRouter.route()` in row 2's
   document; this document consumes it, it does not define its shape.
-- A run that processes nothing (capacity refusal at `scripts/rag/ingestion/ingester.py:188-189`,
-  empty `chunk/` at `:191-193`) returns a zero-counter summary instead of `None`. Its exit code is not
+- A run that processes nothing (capacity refusal at `scripts/rag/ingestion/ingester.py:247-248`,
+  empty `chunk/` at `:249-252`) returns a zero-counter summary instead of `None`. Its exit code is not
   pinned by the Plan: `D2` reads the verification state, and a nothing-run performs no verification, so
-  `main()` would return `1`. Needs confirmation (non-blocking, recorded here): confirm whether a
-  nothing-run exits `0` or `1` before the exit-code tests in row 3 are written. The return-shape pins in
-  rows 5, 6 and 10 read the summary counters, not the exit code, so they are unaffected either way.
+  `main()` returns `1`. Resolved by the owner decision on 20261209 (was Needs confirmation): a
+  nothing-run exits `1`, and row 3 pins it. The return-shape pins in rows 5, 6 and 10 read the summary
+  counters, not the exit code, so they are unaffected either way.
+- Step 3a verification finding (20261209): `test_ingester.py:1328` pins `ingest_all()` as `None` for the
+  second run after a group is drained, so it must read the summary; row 4's pin list did not name this
+  pin and has been corrected.
+- Step 4 complexity finding (20261209): `RagIngester.ingest_all()` dropped from `C(14)` to `B(7)` because
+  the counting moved into the helper, while `RagIngester._build_summary` landed at `C(19)` — a new symbol at
+  the top of grade C, so the row's criterion (at or below grade C) holds. `RagIngester.ingest_url_group`
+  remains `D(21)`, unchanged from the baseline, as the plan intended.
 - Compatible with the generation-lifecycle plan's row for the same file: generation-scoped naming
   and pointer activation there, summary and exit code here (Plan Assumptions, additive).
 
@@ -58,7 +65,13 @@ routing outcome, and make the CLI entry point derive the process exit code from 
   `sys.exit(main())` (`:522-524`).
 ### Method
 - Counting stays inside `ingest_all()` through a small helper so the function remains at radon grade
-  C; `RagIngester.ingest_url_group` is not modified (Plan risk mitigation).
+  C; `RagIngester.ingest_url_group` is not modified (Plan risk mitigation). The route() call sites
+  forward their result lists to one `_record_routing` helper that accumulates them for the summary.
+- Rolled-back chunks are counted at the commit boundary's failure branch (`commit_url_group`'s
+  `sqlite3.IntegrityError` handler): the run counter is incremented by the group's prepared-chunk count.
+  Owner decision on 20261209 (Step 3a finding): `IngestUrlResult` has no rollback field, so the count
+  cannot be derived from the per-URL results; `STORAGE_FAILED` failures would conflate capacity refusals
+  with rollbacks. Row 3 gains a test for this counter.
 - Exit-code derivation reads the verification state only through `DocumentManager.check_consistency`
   (`scripts/rag/ingestion/document_manager.py:130-139`): `None` means unavailable and exits `1`.
 ### Details
@@ -103,10 +116,10 @@ Revert the commit; the summary is additive and no persisted state is written by 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `IngestionRunSummary` (new), the counters, and the summary return in `ingest_all()` | Pending | — | — | plan step 1 |
-| 2 | Change `main()` to return `int` and use `sys.exit(main())` | Pending | — | — | plan step 2 |
-| 3 | Tests: covered by the row 3 document (`tests/rag/ingestion/test_ingestion_summary.py`) | Pending | — | — | plan step 3 |
-| 4 | Run the validation sequence (`rules/toolchain.md`) for this file and its tests, including `radon cc` | Pending | — | — | plan step 4 |
+| 1 | Add `IngestionRunSummary` (new), the counters, and the summary return in `ingest_all()` | Completed | 20261209-144014 | 20261209-144014 | plan step 1; added VerificationState, RejectedFileEntry, IngestionRunSummary with exit_code(), the two counters, _record_routing and _build_summary, extended the === done: log, ingest_all returns the summary |
+| 2 | Change `main()` to return `int` and use `sys.exit(main())` | Completed | 20261209-144014 | 20261209-144014 | plan step 2; main() returns int from the summary and main is applied through sys.exit(main()); nothing-run exits 1 per the owner decision |
+| 3 | Tests: covered by the row 3 document (`tests/rag/ingestion/test_ingestion_summary.py`) | Completed | 20261209-144014 | 20261209-144014 | plan step 3; pinned by tests/rag/ingestion/test_ingestion_summary.py (13 passed); all route() call sites in ingest_url_group now pass through _record_routing |
+| 4 | Run the validation sequence (`rules/toolchain.md`) for this file and its tests, including `radon cc` | Completed | 20261209-144014 | 20261209-144014 | plan step 4; targeted run tests/rag/ingestion/ 473 passed; gates pass (ruff, mypy, lint-imports 10 kept, bandit, validation gates, test taxonomy); radon: ingest_all B(7) from C(14), _build_summary C(19), IngestionRunSummary B(6), ingest_url_group D(21) unchanged from baseline; end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% (file_routing.py 93.8%) above the 90 gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

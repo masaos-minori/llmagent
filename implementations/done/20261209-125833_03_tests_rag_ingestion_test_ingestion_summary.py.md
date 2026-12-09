@@ -39,11 +39,18 @@ routing journal.
   (`check_consistency()` returns `None`) → `1`; findings-based inconsistency → `1`. No timeout state
   (Plan D5).
 - `test_retry_of_journalled_move_is_idempotent` (new): a move already recorded as `moved` is not
-  re-attempted and no DB row is re-inserted.
+  re-attempted and no DB row is re-inserted; the skipped file is reported with the existing `moved`
+  status and the journal gains no new line (owner decision, see row 2).
 - `test_destination_conflict_keeps_existing_name` (new): the existing file is kept and the attempt is
   recorded as `skipped_conflict` (new).
 - `test_exit_code_from_full_success` (new): every group succeeded, verification verified, no move
   failed → `main()` returns `0`; any recorded failure → `1` (AC-2).
+- `test_exit_code_for_nothing_run` (new): a nothing-run — capacity refusal or an empty `chunk/` — reports
+  zero counters with the verification state unavailable, so `main()` returns `1` (owner decision that
+  resolved row 1's Needs confirmation).
+- `test_rolled_back_chunks_counter` (new): a commit that raises `sqlite3.IntegrityError` counts the group's
+  prepared chunks as rolled back, read from the commit failure branch per row 1's Method (Step 3a finding:
+  this counter had no test here before).
 ### Method
 - Use `main()` through its return value (`int`) rather than invoking the process, so the exit-code rule
   is asserted without spawning a subprocess.
@@ -82,8 +89,8 @@ N/A: revert the commit (the file is created by this procedure).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module and the failure-injection, exit-code, and retry-idempotency tests | Pending | — | — | plan step 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | plan step 4 |
+| 1 | Create the module and the failure-injection, exit-code, and retry-idempotency tests | Completed | 20261209-144014 | 20261209-144014 | plan step 3; 13 cases covering move failure and journal, conflict rule, retry idempotency, journal and sidecar reason parity, rejected-group counting, rolled-back counter, three verification states, exit codes, nothing-run, full success |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261209-144014 | 20261209-144014 | plan step 4; 13 passed; gates pass (ruff, mypy, test taxonomy, validation gates); end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -24,12 +24,17 @@ an append-only JSONL journal, and apply the documented destination-conflict rule
   Plan D3).
 - The conflict rule is the documented one the tests pin: an existing destination name is kept, the
   attempt is recorded as `skipped_conflict` (new), and the incoming file stays where it is (D4).
+- Step 3a verification finding (20261209): the status vocabulary has no member for a retry skip, so the
+  owner decision reuses the existing `moved` — a file already recorded as `moved` is reported as `moved`
+  with no new journal line. Row 3 pins it as no move, no new journal line, and no re-inserted DB row.
 
 ## Design decisions
 - The journal and the conflict rule live in `file_routing.py` because it is the only module that
   performs moves (Plan Architecture).
 - Journal writes go through one helper, `append_journal_entry` (new), so `FileRouter.route` stays at or
   below radon grade C (`B(10)` today, Plan risk mitigation).
+- Step 4 complexity finding (20261209): `FileRouter.route` rose from `B(10)` to `C(14)` with the conflict
+  rule and the journal helper, which is still at or below grade C, so the Plan complexity gate holds.
 - `orjson` is used for the journal entry, matching the existing sidecar write (`:83`).
 
 ## Alternatives considered
@@ -99,9 +104,9 @@ no persisted schema depends on it.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `RoutingResult` (new), `append_journal_entry` (new), the conflict rule, and the structured return in `route()` | Pending | — | — | plan step 1 |
-| 2 | Tests: covered by the row 3 document (`tests/rag/ingestion/test_ingestion_summary.py`) | Pending | — | — | plan step 3 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) for this file and its tests, including `radon cc` | Pending | — | — | plan step 4 |
+| 1 | Add `RoutingResult` (new), `append_journal_entry` (new), the conflict rule, and the structured return in `route()` | Completed | 20261209-144014 | 20261209-144014 | plan step 1; RoutingStatus and RoutingResult, append_journal_entry, _journal_path from chunk_dir.parent, conflict rule, retry skip reporting the recorded moved status with no new journal line, journal failures logged not raised |
+| 2 | Tests: covered by the row 3 document (`tests/rag/ingestion/test_ingestion_summary.py`) | Completed | 20261209-144014 | 20261209-144014 | plan step 3; pinned by tests/rag/ingestion/test_ingestion_summary.py (13 passed) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) for this file and its tests, including `radon cc` | Completed | 20261209-144014 | 20261209-144014 | plan step 4; targeted run tests/rag/ingestion/ 473 passed; gates pass; radon: FileRouter.route rose B(10) to C(14), at or below grade C; end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% with lines 90-91 (journal write failure logged) and 250-251 (malformed journal line skipped) uncovered, above the 90 gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

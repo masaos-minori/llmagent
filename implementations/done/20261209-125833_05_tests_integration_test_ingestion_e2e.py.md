@@ -62,8 +62,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `ingest_all()` return-shape pin to read the summary | Pending | — | — | plan step 3 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | plan step 4 |
+| 1 | Update the `ingest_all()` return-shape pin to read the summary | Completed | 20261209-144014 | 20261209-144014 | plan step 3; the return-shape pin now reads the summary (no groups, no rejected files, no routing failure) and the comment was updated; the shutil.move shape pin at 135-143 unchanged |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261209-144014 | 20261209-144014 | plan step 4; 6 passed; gates pass (ruff, mypy, validation gates); end-of-batch full suite 18623 passed 4 skipped, diff-cover 93% |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
