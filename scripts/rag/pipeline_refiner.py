@@ -16,6 +16,7 @@ import httpx
 from shared.types import MergedHit, RankedHit, RawHit
 
 from rag.llm_client import RagLLM
+from rag.utils import RAG_BLOCK_END, RAG_BLOCK_START, sanitize_document_full
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,9 @@ async def refine_context(
         ``"refiner_returned_empty"`` fires only when ``_extract_chat_content()`` returns
         ``""`` or whitespace-only after ``.strip()``.  Common causes: content-policy refusal,
         empty LLM generation, or a prompt format that extracts no key points.
+        On success the text is sanitized (boundary markers neutralized) and wrapped in the
+        canonical ``RAG_BLOCK_START`` / ``RAG_BLOCK_END`` block, so the refined path produces
+        the same outer structure as the raw-chunk path.
         ``ValueError`` from malformed responses always reaches the
         ``"refiner_exception: ..."`` path instead.
 
@@ -103,7 +107,17 @@ async def refine_context(
             timeout=effective_timeout,
         )
         if refined:
-            return RefineResult(text=refined, reason=None)
+            audit = sanitize_document_full(refined)
+            if audit.was_sanitized:
+                logger.info(
+                    "Refiner output sanitized: categories=%s counts=%s",
+                    audit.patterns_detected,
+                    audit.counts,
+                )
+            return RefineResult(
+                text=f"{RAG_BLOCK_START}\n{audit.text}\n{RAG_BLOCK_END}",
+                reason=None,
+            )
         logger.warning("Refiner returned empty output; falling back to chunks")
         return RefineResult(text=None, reason="refiner_returned_empty")
     except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:

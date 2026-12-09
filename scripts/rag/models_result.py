@@ -69,11 +69,16 @@ class SearchDocsResult:
 
 @dataclass(frozen=True)
 class SanitizeResult:
-    """Result of sanitizing text content."""
+    """Result of sanitizing text content.
+
+    `patterns_detected` holds the named detection categories; `counts` records how many
+    times each category matched, so a repeated match is visible without repeating an entry.
+    """
 
     text: str
     was_sanitized: bool
     patterns_detected: list[str] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

@@ -198,8 +198,6 @@ class RagLLM:
         except (httpx.HTTPStatusError, httpx.RequestError, ValueError) as e:
             raise RagRerankError(f"Cross-encoder rerank LLM call failed: {e}") from e
         result = _apply_rerank_scores(raw, candidates, top_k)
-        if result is None:
-            raise RagRerankError("Cross-encoder rerank: score parse returned no result")
         if rag_min_score > 0.0:
             result = [
                 c

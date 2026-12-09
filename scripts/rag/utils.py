@@ -28,15 +28,27 @@ LOG_KEY_STAGE_NAME = "stage_name"
 # Library module — no FileHandler; caller controls log routing
 logger = logging.getLogger(__name__)
 
-# Patterns known to be used in prompt injection attacks
-_INJECTION_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"(?i)(ignore\s+(?:(?:all|previous)\s+)*instructions?)", re.MULTILINE),
-    re.compile(r"(?i)(system\s*:\s*)", re.MULTILINE),
-    re.compile(r"(?i)\[SYSTEM\s*OVERRIDE\]", re.MULTILINE),
-    re.compile(
-        r"(?i)(disregard\s+(?:(?:all|prior|previous)\s+)*instructions?)", re.MULTILINE
+# Patterns known to be used in prompt injection attacks. Each entry pairs the
+# category name reported in the sanitize_document_full audit trail with the
+# pattern; the names match the categories listed in
+# docs/21_rag/rag_03_05_query_pipeline-augment-stages.md.
+_INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "ignore instructions",
+        re.compile(
+            r"(?i)(ignore\s+(?:(?:all|previous)\s+)*instructions?)", re.MULTILINE
+        ),
     ),
-    re.compile(r"(?i)(new\s+instructions?:)", re.MULTILINE),
+    ("system prefix", re.compile(r"(?i)(system\s*:\s*)", re.MULTILINE)),
+    ("system override", re.compile(r"(?i)\[SYSTEM\s*OVERRIDE\]", re.MULTILINE)),
+    (
+        "disregard instructions",
+        re.compile(
+            r"(?i)(disregard\s+(?:(?:all|prior|previous)\s+)*instructions?)",
+            re.MULTILINE,
+        ),
+    ),
+    ("new instructions", re.compile(r"(?i)(new\s+instructions?:)", re.MULTILINE)),
 ]
 
 # Boundary markers for the RAG context block. Defined once in the lowest layer
@@ -57,6 +69,10 @@ _MARKER_PATTERN = re.compile(
     re.MULTILINE,
 )
 
+# Audit-trail category name for the boundary marker, reported by
+# sanitize_document_full alongside the phrase categories above.
+_MARKER_CATEGORY = "boundary marker"
+
 
 def cosine_sim(a: list[float], b: list[float]) -> float:
     """Compute cosine similarity between two float vectors; returns 0.0 when either has zero magnitude."""
@@ -71,7 +87,7 @@ def cosine_sim(a: list[float], b: list[float]) -> float:
 def sanitize_document(text: str) -> str:
     """Remove known prompt injection patterns and boundary markers; return sanitized text."""
     # Contract: returns clean text unchanged — no error on clean text.
-    for pattern in _INJECTION_PATTERNS:
+    for _, pattern in _INJECTION_PATTERNS:
         text = pattern.sub("[REMOVED]", text)
     # Neutralize any boundary marker left in untrusted content so it cannot
     # close or reopen the RAG context block. Runs after phrase substitution.
@@ -92,17 +108,29 @@ def sanitize_field(value: str) -> str:
 
 
 def sanitize_document_full(text: str) -> SanitizeResult:
-    """Remove injection patterns and boundary markers; return SanitizeResult with audit trail."""
+    """Remove injection patterns and boundary markers; return SanitizeResult with audit trail.
+
+    The trail records the named detection category for each match and the number of
+    occurrences; it never records the matched text.
+    """
     detected: list[str] = []
-    for pattern in _INJECTION_PATTERNS:
-        if pattern.search(text):
-            detected.append(pattern.pattern)
+    counts: dict[str, int] = {}
+    for category, pattern in _INJECTION_PATTERNS:
+        occurrences = len(pattern.findall(text))
+        if occurrences:
+            detected.append(category)
+            counts[category] = occurrences
             text = pattern.sub("[REMOVED]", text)
-    if _MARKER_PATTERN.search(text):
-        detected.append(_MARKER_PATTERN.pattern)
+    marker_occurrences = len(_MARKER_PATTERN.findall(text))
+    if marker_occurrences:
+        detected.append(_MARKER_CATEGORY)
+        counts[_MARKER_CATEGORY] = marker_occurrences
         text = _MARKER_PATTERN.sub("[REMOVED]", text)
     return SanitizeResult(
-        text=text, was_sanitized=bool(detected), patterns_detected=detected
+        text=text,
+        was_sanitized=bool(detected),
+        patterns_detected=detected,
+        counts=counts,
     )
 
 
