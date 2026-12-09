@@ -3,8 +3,9 @@
 # サービスをデプロイし、起動する。
 # deploy.sh 実行後に実行すること。
 #
-# MCP サーバ (ports 8004-8014) はエージェント管理 subprocess として起動。
-# LLM サーバ (ports 8080-8081) はリモートサービスです。本スクリプトは起動せず、スクリプト内でヘルス検証します。
+# MCP サーバ (ports 8004-8014) は Agent 起動時 (deploy/start_agent.sh) に Agent 管理 subprocess として起動。
+# Audit Writer も deploy/start_agent.sh が起動する (ADR-018 Decision 3)。本スクリプトは起動しない。
+# LLM サーバ (agent-llm / embed-llm) は起動済みであることを前提とし、本スクリプトは起動せずヘルス検証のみ行う。
 #
 # 使用例:
 #   bash deploy/setup_services.sh
@@ -22,10 +23,6 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPLOY_SCRIPTS="${DEPLOY_SCRIPTS:-/opt/llm/scripts}"
 DEPLOY_DB="${DEPLOY_DB:-/opt/llm/db}"
 DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
-DEPLOY_RUN="${DEPLOY_RUN:-/opt/llm/run}"
-# The Audit Writer starts before the Event Bus (ADR-018). Only the exact value 0 skips it,
-# and only sandbox tests set it; production never does.
-AUDIT_WRITER_START="${AUDIT_WRITER_START:-1}"
 
 # .env パースと必須環境変数ゲートの共有ライブラリ（sourcing 専用。set オプションは本スクリプトの責任）
 # The library is shellchecked as its own file; the job does not pass -x, so it is not followed here.
@@ -170,61 +167,6 @@ else
     echo "OK: remote LLM services healthy (embed-llm=${HEALTH_URL_EMBED}, agent-llm=${HEALTH_URL_LLM})"
 fi
 
-# --- audit-writer:begin ---
-# ── Audit Writer ─────────────────────────────────────────────
-# The only writer of audit.sqlite (ADR-018). It starts first and is gated on its own
-# readiness check; the Event Bus and the Agent start only after it is ready.
-if [ "${AUDIT_WRITER_START}" = "0" ]; then
-    echo "--- Audit Writer: skipped (AUDIT_WRITER_START=0) ---"
-else
-    echo "--- Audit Writer 起動 ---"
-    mkdir -p "${DEPLOY_RUN}"
-    chmod 700 "${DEPLOY_RUN}"
-    AW_SOCKET="${DEPLOY_RUN}/audit_writer.sock"
-    AW_CONFIG_PATH="${AUDIT_WRITER_CONFIG_PATH:-}"
-    if [[ -z "${AW_CONFIG_PATH}" ]]; then
-        if [[ -f "/opt/llm/config/audit_writer.toml" ]]; then
-            AW_CONFIG_PATH="/opt/llm/config/audit_writer.toml"
-        else
-            AW_CONFIG_PATH="${REPO_ROOT}/config/audit_writer.toml"
-        fi
-    fi
-
-    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-        uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
-        --config "${AW_CONFIG_PATH}" --socket "${AW_SOCKET}" \
-        >> "${DEPLOY_LOGS}/audit_writer.log" 2>&1 &
-    AW_PID=$!
-    echo "  Audit Writer PID: ${AW_PID}"
-
-    aw_gate_fail() {
-        echo "[FATAL] Audit Writer did not become ready: $1 (see ${DEPLOY_LOGS}/audit_writer.log)." >&2
-        kill "${AW_PID}" 2>/dev/null || true
-        wait "${AW_PID}" 2>/dev/null || true
-        exit 1
-    }
-
-    AW_READY=0
-    for (( aw_attempt=1; aw_attempt<=LLM_HEALTH_RETRIES; aw_attempt++ )); do
-        if ! kill -0 "${AW_PID}" 2>/dev/null; then
-            aw_gate_fail "the process exited during startup"
-        fi
-        if PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
-            uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
-            --socket "${AW_SOCKET}" --check >/dev/null 2>&1; then
-            AW_READY=1
-            break
-        fi
-        echo "  ...起動中 (${aw_attempt}/${LLM_HEALTH_RETRIES}): audit writer not ready"
-        sleep "${LLM_HEALTH_INTERVAL}"
-    done
-    if [ "${AW_READY}" -ne 1 ]; then
-        aw_gate_fail "no ready answer within ${LLM_HEALTH_RETRIES} attempts"
-    fi
-    echo "  Audit Writer: READY (${AW_SOCKET})"
-fi
-# --- audit-writer:end ---
-
 # ── Event Bus (port 8015) ──────────────────────────────────────────────────────
 echo "--- Event Bus 起動 ---"
 
@@ -321,8 +263,8 @@ echo "  embed-llm      : ${HEALTH_URL_EMBED} (${EMBED_STATE})"
 echo "  agent-llm      : ${HEALTH_URL_LLM} (${LLM_STATE})"
 echo "  eventbus       (:8015): $(curl -s -H "${EB_AUTH_HEADER}" "${EVENTBUS_HEALTH_URL}" 2>/dev/null || echo 'まだ起動中')"
 echo ""
-echo "  ※ MCP サーバ (ports 8004-8014) はエージェント起動時に自動起動します"
-echo "     llama-agent 起動後に /mcp status で確認してください"
+echo "  ※ MCP サーバ (ports 8004-8014) と Audit Writer は deploy/start_agent.sh の実行時に起動します"
+echo "     Agent 起動後に /mcp status で確認してください"
 
 echo ""
 echo "--- サービス状況サマリ ---"
@@ -335,7 +277,7 @@ echo "=== setup_services.sh: 完了 ==="
 echo ""
 echo "次のステップ:"
 echo "  # LLM サービスのヘルスは本スクリプトで自動確認済み (config/agent.toml の memory_embed_url / llm_url)"
-echo "  # llama-agent の起動はモデルロード完了後に行う"
+echo "  # Agent の起動は bash deploy/start_agent.sh (Audit Writer と MCP サーバも同時に起動する)"
 echo ""
 echo "  # ドキュメント収集・投入 (uv run を使用)"
 echo "  cd /opt/llm"

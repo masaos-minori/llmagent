@@ -1,7 +1,0 @@
-#!/bin/bash
-# Agent REPL (CLI) — subprocess managed by agent
-
-cd /opt/llm/scripts || exit 1
-
-exec /opt/llm/venv/bin/python -m agent \
-    >> /opt/llm/logs/agent.log 2>&1

@@ -151,14 +151,14 @@ Restart **only** the services whose code or config changed. Sub-steps: identify 
 
 ### Step 3a: Identify affected services (decision criteria)
 
-Restart `llama-agent` ONLY if:
+Restart the Agent (`bash deploy/start_agent.sh`, which also starts the Audit Writer) ONLY if:
 - the `agent` binary was rebuilt in Phase 1b (it embeds `scripts/agent/`, `scripts/db/`, `scripts/shared/`, `scripts/rag/`, and the top-level `scripts/mcp_servers/*.py` modules, not the server packages)
 - `config/agent.toml` with a new `mcp_servers` entry (requires full restart)
 - `config/agent.toml` with an existing `[mcp_servers.*]` entry's `cmd`/`url`/`transport`/
   `startup_mode`/`env` value changed (e.g. package rename affecting launch paths) —
   `/reload` does not apply these fields; see the MCP configuration doc's Reload vs. restart section
 
-Do NOT restart `llama-agent` if:
+Do NOT restart the Agent if:
 - Only MCP server binaries were rebuilt → restart that MCP server instead (Step 3b)
 - Only hot-reloadable `agent.toml` fields changed → use `/reload` in the REPL instead
 

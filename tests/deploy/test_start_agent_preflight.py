@@ -1,7 +1,8 @@
 """tests/deploy/test_start_agent_preflight.py
 
 Behavior tests for the compiled-agent pre-flight in deploy/start_agent.sh:
-the presence/executable check that fails fast before launch.
+the presence/executable check that fails fast before launch, and the order of the Audit
+Writer section (its behavior is in test_setup_services_audit_writer.py).
 """
 
 import os
@@ -69,45 +70,11 @@ def test_present_binary_proceeds(tmp_path: pathlib.Path) -> None:
     assert result.stdout.strip().endswith("PRESENT_OK")
 
 
-def _write_writer_driver(tmp_path: pathlib.Path, *command: str) -> pathlib.Path:
-    """A driver that sources the real script and runs the Writer pre-flight."""
-    driver_path = tmp_path / "writer_driver.sh"
-    driver_path.write_text(
-        "\n".join(
-            [
-                "set -euo pipefail",
-                f'source "{_SCRIPT}"',
-                f"check_audit_writer {' '.join(command)}",
-                "echo WRITER_OK",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-    return driver_path
-
-
-def test_unreachable_audit_writer_aborts_and_names_recovery(
-    tmp_path: pathlib.Path,
-) -> None:
-    result = _run(_write_writer_driver(tmp_path, "false"))
-    assert result.returncode == 1
-    assert "[FATAL]" in result.stderr
-    assert "Audit Writer is not reachable" in result.stderr
-    assert "deploy/setup_services.sh" in result.stderr
-    assert "WRITER_OK" not in result.stdout
-
-
-def test_reachable_audit_writer_proceeds(tmp_path: pathlib.Path) -> None:
-    result = _run(_write_writer_driver(tmp_path, "true"))
-    assert result.returncode == 0
-    assert result.stdout.strip().endswith("WRITER_OK")
-
-
-def test_main_body_checks_the_writer_before_launching_the_agent() -> None:
+def test_main_body_starts_the_writer_after_the_binary_check_and_before_the_agent() -> (
+    None
+):
     text = _SCRIPT.read_text(encoding="utf-8")
-    assert "check_audit_writer env" in text
-    assert "audit_store.writer_main --check" in text
-    assert text.index('check_agent_binary "/opt/llm/bin/agent"') < text.index(
-        "check_audit_writer env"
-    )
+    begin = text.index("# --- audit-writer:begin ---")
+    assert text.index('check_agent_binary "/opt/llm/bin/agent"') < begin
+    assert begin < text.index("UV_SYSTEM_CERTS=true /opt/llm/bin/agent")
+    assert "check_audit_writer" not in text

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Embedding LLM server (multilingual-E5-small) on :8003 — subprocess managed by agent
+# Embedding LLM server (multilingual-E5-small) on :8003 — external service: assumed already running (not started by the agent or deploy scripts)
 
 exec /opt/llm/llama.cpp/build/bin/llama-server \
     --model /opt/llm/models/multilingual-E5-small.gguf \

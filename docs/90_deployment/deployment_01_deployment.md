@@ -156,22 +156,22 @@ Create `agent-llm` the same way. Verify both with the `curl` commands in section
 
 ### 2.3 Starting Services
 
-`deploy/setup_services.sh` runs the workflow pre-flight checks, verifies the Event Bus credential, starts the Audit Writer, and then starts the Event Bus. It does not start LLM services — it validates their remote `/health` endpoints (read from `config/agent.toml`), waiting for them rather than spawning them — or MCP servers. An unhealthy `agent-llm` aborts the script; an unreachable `embed-llm` only warns and the Event Bus still starts, unless `LLM_GATE_STRICT=1` requires both. Start the LLM services first (section 2.2a).
+`deploy/setup_services.sh` runs the workflow pre-flight checks, verifies the Event Bus credential, and starts the Event Bus. It does not start the Audit Writer (section below), LLM services — it validates their remote `/health` endpoints (read from `config/agent.toml`), waiting for them rather than spawning them — or MCP servers. An unhealthy `agent-llm` aborts the script; an unreachable `embed-llm` only warns and the Event Bus still starts, unless `LLM_GATE_STRICT=1` requires both. The LLM services are assumed to be running already: nothing in the repository starts them, so start them first (section 2.2a).
 
-MCP servers (ports defined per server in `config/agent.toml`) auto-start as agent-managed subprocesses on agent startup.
+MCP servers (ports defined per server in `config/agent.toml`) auto-start as agent-managed subprocesses on agent startup; this includes `mdq` and `rag_pipeline`, so no separate init script is kept for any MCP server.
 
 **Workflow pre-flight responsibilities (setup_services.sh):**
 - Re-checks that the deployed workflow definition (`config/workflows/default.json` under the production install root) exists and re-validates it
 - Re-checks that `workflow.sqlite` exists with all required tables (`tasks`, `attempts`, `processed_events`, `artifacts`, `tool_call_state`); it performs no schema-version comparison
 - The Event Bus is started **only if** all workflow checks pass — a failure here aborts before any service is spawned
-- The Audit Writer is the first service the script starts: it creates the owner-only run directory (`/opt/llm/run`), starts the Writer, and waits for its readiness check; the Event Bus starts only after the Writer is ready, and a Writer that does not become ready aborts the script with a `[FATAL]` message
+- The script starts no Audit Writer; the Writer is started by Agent startup (`deploy/start_agent.sh`, below)
 - The Event Bus credential is checked against the variables its configuration references; a missing or empty one aborts with a `[FATAL]` list before the process is spawned
 
 ```bash
 bash deploy/setup_services.sh
 ```
 
-`deploy/start_agent.sh` refuses to start the Agent when the Audit Writer is not reachable. The Writer starts before the Event Bus, the Agent and the MCP servers and stops after them; no script stops it, so the operator stops the Agent and the MCP servers first and the Writer last. The Writer drains queued appends on SIGTERM. Its own settings are in `config/audit_writer.toml`, which `deploy/deploy.sh` copies with the other configuration files.
+`deploy/start_agent.sh` starts the Audit Writer before the Agent (ADR-018 Decision 3): it creates the owner-only run directory (`/opt/llm/run`), starts the Writer, and waits for its readiness check, and a Writer that does not become ready aborts the script with a `[FATAL]` message before the Agent starts. A Writer that already answers its readiness check is reused and never started twice. The Agent then runs as a child of the script and starts the MCP servers itself. When the Agent exits, the script stops a Writer it started, last; a Writer it did not start is left running. The Writer drains queued appends on SIGTERM. Its own settings are in `config/audit_writer.toml`, which `deploy/deploy.sh` copies with the other configuration files.
 
 Once the LLM services are running, `setup_services.sh` validates their health automatically at deploy time; you can also verify connectivity manually for both `embed-llm` and `agent-llm`:
 
@@ -271,7 +271,7 @@ above, and setting it in production disables that control. (Explicit in code —
 | Agent | `/opt/llm/bin/agent` | Rebuild the binary, then restart the agent |
 | MCP servers | `/opt/llm/bin/mcp_<server>` | Rebuild the binary, then restart that server |
 | Event Bus | Deployed `scripts/` source | Deploy, then restart the process |
-| Audit Writer | Deployed `scripts/` source and `config/audit_writer.toml` | Deploy, stop the Agent and the MCP servers, restart the Writer, then restart the Agent (a Writer restart interrupts audit appends, so side-effecting calls are refused meanwhile) |
+| Audit Writer | Deployed `scripts/` source and `config/audit_writer.toml` | Deploy, then restart the Agent with `deploy/start_agent.sh`, which restarts a Writer it started (a Writer restart interrupts audit appends, so side-effecting calls are refused meanwhile; a Writer started outside the script must be stopped by the operator after the Agent) |
 | Ingestion pipeline, `init_db.sh`, and the workflow validation in `deploy/start_agent.sh` | Deployed `scripts/` source | Deploy |
 
 ---

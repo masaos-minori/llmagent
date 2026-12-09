@@ -1,7 +1,0 @@
-#!/bin/bash
-# Markdown Context Compression Engine MCP Server — subprocess managed by agent
-
-cd /opt/llm/scripts || exit 1
-
-exec /opt/llm/venv/bin/python3 mdq_mcp_server.py --http \
-    >> /opt/llm/logs/mdq-mcp.log 2>&1

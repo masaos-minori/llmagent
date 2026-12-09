@@ -1,5 +1,5 @@
 #!/bin/bash
-# Agent LLM server (Qwen3.6) on :8001 — subprocess managed by agent
+# Agent LLM server (Qwen3.6) on :8001 — external service: assumed already running (not started by the agent or deploy scripts)
 
 exec /opt/llm/llama.cpp/build/bin/llama-server \
     --model /opt/llm/models/Qwen3.6-Instruct-Q4_K_M.gguf \

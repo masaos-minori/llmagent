@@ -27,19 +27,6 @@ check_agent_binary() {
     fi
 }
 
-# Pre-flight: the Agent must not start without a reachable Audit Writer (ADR-018). The
-# check command is passed as arguments so tests can supply a stand-in; this function never
-# starts the Writer, which deploy/setup_services.sh owns.
-check_audit_writer() {
-    if ! "$@" >/dev/null 2>&1; then
-        echo "" >&2
-        echo "[FATAL] The Audit Writer is not reachable; the Agent will not start without it." >&2
-        echo "Start it first:" >&2
-        echo "  bash deploy/setup_services.sh" >&2
-        exit 1
-    fi
-}
-
 # Allow the script to be sourced by tests without running the main body.
 # When launched directly ${BASH_SOURCE[0]} == ${0}, so behavior is unchanged.
 if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
@@ -220,9 +207,82 @@ fi
 # compiled agent binary is missing or not executable, instead of a bare bash ENOENT.
 check_agent_binary "/opt/llm/bin/agent"
 
-# The Audit Writer starts before the Agent (deploy/setup_services.sh); refuse to launch without it.
-check_audit_writer env PYTHONPATH="${PYTHONPATH}" UV_SYSTEM_CERTS=true \
-    uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main --check
+# --- audit-writer:begin ---
+# ── Audit Writer ─────────────────────────────────────────────
+# The only writer of audit.sqlite (ADR-018 Decision 3). Agent startup starts it first and waits
+# for its readiness check, and the Agent (which starts its MCP servers itself) launches only
+# after it is ready. A Writer that already answers is reused, never started twice. A Writer
+# started here is stopped last, after the Agent and its MCP servers have exited. Without a
+# ready Writer the Agent does not start (fail-closed).
+DEPLOY_LOGS="${DEPLOY_LOGS:-/opt/llm/logs}"
+DEPLOY_RUN="${DEPLOY_RUN:-/opt/llm/run}"
+AW_READY_RETRIES="${AUDIT_WRITER_READY_RETRIES:-30}"
+AW_READY_INTERVAL="${AUDIT_WRITER_READY_INTERVAL:-5}"
+AW_SOCKET="${DEPLOY_RUN}/audit_writer.sock"
+AW_PID=""
+
+aw_check() {
+    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+        uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+        --socket "${AW_SOCKET}" --check >/dev/null 2>&1
+}
+
+aw_stop() {
+    if [[ -n "${AW_PID}" ]]; then
+        kill -TERM "${AW_PID}" 2>/dev/null || true
+        wait "${AW_PID}" 2>/dev/null || true
+        echo "  Audit Writer: stopped (PID ${AW_PID})"
+        AW_PID=""
+    fi
+}
+
+aw_gate_fail() {
+    echo "[FATAL] Audit Writer did not become ready: $1 (see ${DEPLOY_LOGS}/audit_writer.log)." >&2
+    aw_stop
+    exit 1
+}
+
+if aw_check; then
+    echo "--- Audit Writer: already running, reusing (${AW_SOCKET}) ---"
+else
+    echo "--- Audit Writer 起動 ---"
+    mkdir -p "${DEPLOY_RUN}" "${DEPLOY_LOGS}"
+    chmod 700 "${DEPLOY_RUN}"
+    AW_CONFIG_PATH="${AUDIT_WRITER_CONFIG_PATH:-}"
+    if [[ -z "${AW_CONFIG_PATH}" ]]; then
+        if [[ -f "/opt/llm/config/audit_writer.toml" ]]; then
+            AW_CONFIG_PATH="/opt/llm/config/audit_writer.toml"
+        else
+            AW_CONFIG_PATH="${REPO_ROOT}/config/audit_writer.toml"
+        fi
+    fi
+
+    PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+        uv run "${UV_PROD_FLAGS[@]}" python -m audit_store.writer_main \
+        --config "${AW_CONFIG_PATH}" --socket "${AW_SOCKET}" \
+        >> "${DEPLOY_LOGS}/audit_writer.log" 2>&1 &
+    AW_PID=$!
+    trap aw_stop EXIT
+    echo "  Audit Writer PID: ${AW_PID}"
+
+    AW_READY=0
+    for (( aw_attempt=1; aw_attempt<=AW_READY_RETRIES; aw_attempt++ )); do
+        if ! kill -0 "${AW_PID}" 2>/dev/null; then
+            aw_gate_fail "the process exited during startup"
+        fi
+        if aw_check; then
+            AW_READY=1
+            break
+        fi
+        echo "  ...起動中 (${aw_attempt}/${AW_READY_RETRIES}): audit writer not ready"
+        sleep "${AW_READY_INTERVAL}"
+    done
+    if [ "${AW_READY}" -ne 1 ]; then
+        aw_gate_fail "no ready answer within ${AW_READY_RETRIES} attempts"
+    fi
+    echo "  Audit Writer: READY (${AW_SOCKET})"
+fi
+# --- audit-writer:end ---
 
 # REQ-002: best-effort stale-binary warning. Never hard-fails without the
 # strictness flag; degrades to a warning when run outside the repo.
@@ -253,7 +313,8 @@ export LLMAGENT_REGISTRY_DIR="/opt/llm/registry"
 # ── AgentREPL 起動 ────────────────────────────────────────────────────────────
 echo ""
 echo "=== AgentREPL 起動中 ==="
-echo "Ctrl+C で停止"
+echo "Ctrl+C で停止 (MCP サーバは Agent が起動・停止し、Audit Writer は最後に停止する)"
 echo ""
 
+# Not exec: this shell must outlive the Agent to stop a Writer it started (EXIT trap).
 UV_SYSTEM_CERTS=true /opt/llm/bin/agent

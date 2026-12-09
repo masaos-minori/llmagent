@@ -37,7 +37,8 @@ Accepted
 
 ADR-018 is the canonical record of the Audit Writer process boundary for `audit.sqlite`: one Writer
 process is the only write owner, every other process reaches the store only as an IPC client with no
-SQL access, startup and shutdown ordering puts the Writer first and last, caller identity comes from
+SQL access, Agent startup launches the Writer and the startup and shutdown ordering puts the Writer first
+and last, caller identity comes from
 kernel-supplied socket peer credentials checked against a configured allow-list, file permissions are
 a recorded convention while the no-SQL API is the enforced boundary, availability follows the
 fail-closed rule, and application logging carries no audit evidence. Store-level facts (DDL
@@ -45,7 +46,8 @@ authority, store identity, lifecycle, operator runbook) are owned by
 [db_10](../41_db/db_10_audit_store.md); store separation and the recovery policy are owned by
 ADR-008. The maintainer approved these decisions on 2026-12-03; the Audit Writer process, its IPC
 surface, and the client call sites are implemented in `scripts/audit_store/` (see db_10), so the process
-boundary described here is current behavior; the audit query interface is not implemented.
+boundary described here is current behavior, including the launch by Agent startup (Decision 3,
+approved 2026-12-09); the audit query interface is not implemented.
 
 ## Context
 
@@ -88,8 +90,15 @@ invent them.
    store for write, and no other component is given a write path to it.
 2. The Agent and every MCP process are IPC clients only: they have no SQL access to the store, no
    store path key, and no direct connection. A client reaches the store only through the Writer's API.
-3. Startup and shutdown ordering is fixed: the Writer starts before the Agent and before every MCP
-   server, and it stops after them, so no client can send an audit event to a stopped Writer.
+3. Agent startup launches the Writer, and the startup and shutdown ordering is fixed. The Agent
+   launcher starts the Writer first and waits for its readiness check; only then does the Agent
+   process start, and the Agent starts the MCP servers whose startup mode is subprocess
+   (`startup_mode = "subprocess"`) as it already does. A Writer that does not become ready aborts
+   Agent startup. When a Writer already answers its readiness check, the launcher starts no second
+   Writer and uses the running one, so one write owner holds whoever started it (INV-01). At
+   shutdown the Agent stops the MCP servers it launched and exits, and the launcher then stops a
+   Writer it started itself, last, so no client can send an audit event to a stopped Writer. A
+   Writer that already answered at startup is left running.
 4. The transport is a Unix domain stream socket with length-prefixed frames and a hard maximum frame
    size. One request and one commit acknowledgment form one event; each request carries a per-request
    timeout, and the server queue is bounded, answering an overflow with a typed `queue_full` reply
@@ -119,8 +128,8 @@ invent them.
 
 ### Scope
 
-- **Components**: the Audit Writer process, its IPC server, and the client call sites in the Agent and
-  MCP processes.
+- **Components**: the Audit Writer process, its IPC server, the client call sites in the Agent and
+  MCP processes, and the Agent launcher's start and stop of the Writer.
 - **Store**: `audit.sqlite` only. Store separation, backup, and recovery classification belong to
   ADR-008.
 
@@ -159,6 +168,15 @@ The existing audit path already treats a missing audit destination as a denial f
 calls rather than skipping the record. Extending that to the process boundary keeps the behavior
 consistent: an audit-required operation is denied when its evidence cannot be written.
 
+### 5. Agent startup launches the Writer, as the Agent launches its subprocess MCP servers
+
+The Agent already launches the MCP servers whose startup mode is subprocess and aborts startup when one
+fails to start (ADR-004). Launching the Writer on the same startup path gives one startup sequence in
+which the Writer is ready before any client starts, and a Writer that fails to start stops Agent startup
+instead of leaving the Agent to refuse audit-required operations. Reusing a Writer that already answers
+keeps the single write owner of Rationale 1 intact. The launcher, not the Agent process, owns the Writer
+so that the Writer stays up until the Agent and its MCP servers have exited.
+
 ## Alternatives Considered
 
 ### Alternative A: Local HTTP transport
@@ -193,6 +211,13 @@ consistent: an audit-required operation is denied when its evidence cannot be wr
   no other ADR body until the model row is added. Superseded: the model row was added by the maintainer
   approval of 2026-12-04 (see Approval Record).
 
+### Alternative E: An external launcher starts the Writer
+
+- **Advantages:** The Writer's lifetime is independent of the Agent process.
+- **Disadvantages:** The Agent depends on a process it does not start, and its startup is refused when
+  that process was not started first.
+- **Reason for Rejection:** The owner decided on 2026-12-09 that Agent startup launches the Writer.
+
 ## Consequences
 
 ### Positive Consequences
@@ -213,8 +238,11 @@ consistent: an audit-required operation is denied when its evidence cannot be wr
 
 ### Operational Consequences
 
-- The Writer needs startup ordering in the service startup path and a health entry that reports the
+- The Writer needs startup ordering in the Agent startup path and a health entry that reports the
   capability state.
+- The Agent launcher owns the lifecycle of a Writer it started, so an Agent restart restarts that Writer
+  and interrupts audit appends meanwhile; a Writer that already answered at Agent startup is left running
+  at Agent shutdown.
 - Refused stores are resolved by the operator runbook, not by an automatic action.
 
 ### Security Consequences
@@ -288,6 +316,12 @@ matrix citation is claimed here. The tests are:
 - INV-02 and INV-06 have no automated check: that no client path opens the store or carries a store
   path key, and that no audit evidence enters application logs, are verified by review. A static check
   that no client module opens the store is the remaining expected evidence.
+- The launch order of Decision 3 is covered by `tests/deploy/test_setup_services_audit_writer.py` (start
+  and wait for readiness, reuse of an answering Writer, abort on a Writer that never becomes ready, stop
+  of a Writer the launcher started) and `tests/deploy/test_start_agent_preflight.py` (the Writer section
+  sits after the binary check and before the Agent launch). No automated check covers the Agent stopping
+  its MCP servers before the Writer stops; that ordering follows from the launcher stopping the Writer
+  only after the Agent process exits, and is verified by review.
 - INV-01, INV-03, INV-04 and INV-05 are covered by the tests above; review confirms that no other
   process is given a write path to the store.
 
@@ -297,11 +331,14 @@ See Implementation References for the current file/symbol list.
 
 ## Known Deviations
 
-None open for the Writer process and its IPC contract, including the read path it serves.
+None open for the Writer process and its IPC contract, including the read path it serves and its
+launch by Agent startup.
 
 ## Review Triggers
 
 - A client other than the Agent or an MCP process is added, or a client is placed on another host.
+- A launcher other than Agent startup is proposed for the Writer, or a Writer the launcher started is to
+  outlive the Agent.
 - A caller-supplied identity, a shared socket group, or a network transport is proposed.
 - The permission convention is presented as an enforcement mechanism, or an automatic migration,
   recreation, or JSON Lines fallback is proposed.
@@ -323,6 +360,7 @@ None open for the Writer process and its IPC contract, including the read path i
 - **Current Decision Approval (2026-12-03)**: The decision set recorded above (single write owner, IPC contract, kernel-supplied caller identity, permission convention plus the enforced no-SQL API, fail-closed availability, and logging separation). Same approver and reference. Was AAL-043.
 - **Current Decision Approval (amendment, 2026-12-04)**: Registering this ADR in the ADR authority model (primary authority for the decision target `audit.writer-process-boundary`, with ADR-004 and ADR-008 as limited supplemental authorities and Reference edges to ADR-004, ADR-008 and ADR-016), together with the matching front matter `related` entries and the Related ADRs update, is a decision-metadata change approved by the maintainer. Approval Reference: Maintainer statement, session of 2026-12-04. The decisions recorded above do not change.
 - **Current Decision Approval (amendment, 2026-12-04, option C)**: Defining an audit-required operation as a side-effecting operation, so a read-only operation is not audit-required and its record is best-effort, counted, and reported rather than a denial, is approved by the owner. Approval Reference: Maintainer statement, session of 2026-12-04 (Plan `auditsql003`). Decision 7 carries the definition.
+- **Current Decision Approval (amendment, 2026-12-09)**: Decision 3 is changed so that Agent startup launches the Writer (the Writer starts first and is waited for before any MCP server starts, an already-answering Writer is reused and not started twice, and the launcher stops a Writer it started last, after the Agent and its MCP servers have exited), as the maintainer instructed. Approval Reference: Maintainer statement, session of 2026-12-09. The reuse rule and the stop order were chosen by the maintainer in the same session; the launch is implemented in the Agent launcher script and covered by the tests named in Verification.
 
 ## Related ADRs
 

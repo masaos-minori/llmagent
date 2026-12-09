@@ -1,7 +1,0 @@
-#!/bin/bash
-# RAG Pipeline MCP Server — subprocess managed by agent
-
-cd /opt/llm/scripts || exit 1
-
-exec /opt/llm/venv/bin/python3 rag_pipeline_mcp_server.py --http \
-    >> /opt/llm/logs/rag-pipeline-mcp.log 2>&1
