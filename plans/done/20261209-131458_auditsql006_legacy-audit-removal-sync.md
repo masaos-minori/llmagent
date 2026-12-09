@@ -377,7 +377,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Shared removed-key helper | Completed | — | 20261210-001734 | rows 1, 2 |
 | 2 | Shell cutover | Completed | — | 20261210-001734 | rows 3 to 12; revalidate rows 4, 7, 9, 10, 11 against the open Shell Plans (UNK-01) |
-| 3 | Git cutover | In Progress | — | — | rows 13 to 17 |
+| 3 | Git cutover | Completed | — | 20261210-002322 | rows 13 to 17 |
 | 4 | GitHub cutover and health-check removal | In Progress | — | — | rows 18 to 34; regenerate row 22 |
 | 5 | File servers, MDQ, and Agent test residue | In Progress | — | — | rows 35 to 42 |
 | 6 | Guard tests | In Progress | — | — | rows 43, 44; UNK-03 |
@@ -402,11 +402,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-164632_10_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261209-164632_11_tests_mcp_servers_shell_test_shell_security_validation.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261209-164632_12_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 2 | Procedure | Completed | — | — |
-| implementations/20261209-164632_13_scripts_mcp_servers_git_git_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-164632_14_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-164632_15_config_git_mcp_server.toml.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-164632_16_tests_mcp_servers_git_test_git_models.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261209-164632_17_tests_mcp_servers_git_test_git_health_posture.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261209-164632_13_scripts_mcp_servers_git_git_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-164632_14_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-164632_15_config_git_mcp_server.toml.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-164632_16_tests_mcp_servers_git_test_git_models.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261209-164632_17_tests_mcp_servers_git_test_git_health_posture.py.md | 3 | Procedure | Completed | — | — |
 | implementations/20261209-164632_18_scripts_mcp_servers_github_github_models_config.py.md | 4 | Procedure | Pending | — | — |
 | implementations/20261209-164632_19_scripts_mcp_servers_github_github_service_security.py.md | 4 | Procedure | Pending | — | — |
 | implementations/20261209-164632_20_scripts_mcp_servers_github_github_server.py.md | 4 | Procedure | Pending | — | — |

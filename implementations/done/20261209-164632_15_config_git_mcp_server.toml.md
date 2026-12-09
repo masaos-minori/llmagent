@@ -51,8 +51,8 @@ The deployed copy (Plan Phase 8).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the note block | Pending | — | — |  |
-| 2 | Run `tools/check_config_comment_length.py` and the Git model test | Pending | — | — |  |
+| 1 | Delete the note block | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
+| 2 | Run `tools/check_config_comment_length.py` and the Git model test | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

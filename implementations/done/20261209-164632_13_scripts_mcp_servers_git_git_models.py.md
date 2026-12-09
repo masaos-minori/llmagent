@@ -55,8 +55,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the dataclass, `from_dict`, and the import | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | static checks per row; phase test run after row 17 |
+| 1 | Edit the dataclass, `from_dict`, and the import | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

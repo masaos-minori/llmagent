@@ -56,8 +56,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rename the definition and seven call sites; edit the docstring | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | `uv run pytest tests/mcp_servers/git -v` may run before row 17 only after rows 13 and 16 landed |
+| 1 | Rename the definition and seven call sites; edit the docstring | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261210-002322 | 20261210-002322 | Closed 2026-12-10 in memo3 batch: Phase 3 landed; pytest tests/mcp_servers/git 488 passed; ruff/mypy/lint-imports/module-size/config-comment gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -88,7 +88,7 @@ class TestPosturePublication:
     def test_block_carries_no_repo_path_or_token(self, client: TestClient) -> None:
         text = json.dumps(_security_block(client), ensure_ascii=False)
         cfg = git_server._cfg
-        forbidden = [cfg.auth_token, cfg.audit_log_path, *cfg.allowed_repo_paths]
+        forbidden = [cfg.auth_token, *cfg.allowed_repo_paths]
 
         assert all(value not in text for value in forbidden if value)
 

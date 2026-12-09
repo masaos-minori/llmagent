@@ -88,7 +88,7 @@ GIT_OWN_CONFIG_FILE = "git_mcp_server.toml"
 def _git_security_view(cfg: GitConfig) -> dict[str, object]:
     """Build the non-secret view the posture fingerprint is computed from.
 
-    Only scalars and counts are carried: `auth_token`, `audit_log_path`, and every
+    Only scalars and counts are carried: `auth_token` and every
     `allowed_repo_paths` / `allowed_remote_urls` value are never hashed by value.
     """
     return {
@@ -192,7 +192,7 @@ def _sanitize_for_audit(value: str) -> str:
     return "/".join(["***"] + parts[-2:])
 
 
-def _audit_log_safe(
+def _emit_audit_event(
     *,
     session_id: str,
     request_id: str,
@@ -309,7 +309,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     if not enabled:
         # The boundary refuses a side-effecting call before the handler runs, so a disabled tool is
         # recorded as `rejected` with its own code (REQ-002).
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -322,7 +322,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     try:
         req.validate_args()
     except ValueError as e:
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -336,7 +336,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     try:
         exec_ctx = extract_execution_context(request, req.name, req.args)
     except ExecutionContextError as exc:
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -353,7 +353,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -370,7 +370,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -386,7 +386,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
         )
-        _audit_log_safe(
+        _emit_audit_event(
             session_id=session_id,
             request_id=request_id,
             idempotency_key=idempotency_key,
@@ -437,7 +437,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             logger.info(fmt_kvlog("call_tool", tool=req.name, ms=f"{ms:.0f}"))
             # The record is appended before an exception is re-raised, so a write whose outcome
             # cannot be confirmed still produces a record (AC-4).
-            _audit_log_safe(
+            _emit_audit_event(
                 session_id=session_id,
                 request_id=request_id,
                 idempotency_key=idempotency_key,

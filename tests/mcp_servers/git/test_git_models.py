@@ -15,6 +15,7 @@ import pytest
 from mcp_servers.git.errors import GitServiceError
 from mcp_servers.git.git_models import GitConfig, GitPullRequest, GitPushRequest
 from pydantic import ValidationError
+from shared.config_field_types import ConfigFieldTypeError
 
 
 class TestAllowedRepoPathsHomeExpansion:
@@ -52,21 +53,18 @@ class TestGitConfigFromDict:
                 "read_only": False,
                 "auth_token": "secret",
                 "max_log_entries": 100,
-                "audit_log_path": "/var/log/git.log",
             }
         )
         assert cfg.allowed_repo_paths == ["/opt/repos"]
         assert cfg.read_only is False
         assert cfg.auth_token == "secret"
         assert cfg.max_log_entries == 100
-        assert cfg.audit_log_path == "/var/log/git.log"
 
     def test_missing_optional_fields_use_defaults(self) -> None:
         cfg = GitConfig.from_dict(
             {"allowed_repo_paths": [], "read_only": True, "max_log_entries": 50}
         )
         assert cfg.auth_token == ""
-        assert cfg.audit_log_path == ""
 
     def test_allowed_repo_paths_not_a_list_raises(self) -> None:
         with pytest.raises(ValueError, match="'allowed_repo_paths' must be a list"):
@@ -111,6 +109,21 @@ class TestGitConfigFromDict:
         )
         assert cfg.allowed_remote_urls == []
 
+    def test_removed_audit_log_path_is_rejected_by_name(self) -> None:
+        """The removed key is rejected by name; the message never carries its value."""
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict(
+                {
+                    "allowed_repo_paths": ["/opt/repos"],
+                    "audit_log_path": "/should/not/appear/in/the/message",
+                }
+            )
+        message = str(excinfo.value)
+        assert "audit_log_path" in message
+        assert "was removed" in message
+        assert excinfo.value.rule == "unknown_key"
+        assert "/should/not/appear" not in message
+
 
 class TestGitConfigDefaults:
     def test_default_construction(self) -> None:
@@ -119,7 +132,6 @@ class TestGitConfigDefaults:
         assert cfg.read_only is True
         assert cfg.auth_token == ""
         assert cfg.max_log_entries == 50
-        assert cfg.audit_log_path == ""
 
 
 class TestGitConfigLoad:

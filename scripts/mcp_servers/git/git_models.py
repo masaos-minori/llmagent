@@ -12,6 +12,7 @@ import os
 from typing import Any
 
 from pydantic import BaseModel, Field
+from shared.config_field_types import reject_removed_keys
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_typed
 
@@ -51,7 +52,6 @@ class GitConfig:
     auth_token: str = ""
     max_log_entries: int = 50
     protected_branches: list[str] = dataclasses.field(default_factory=list)
-    audit_log_path: str = ""
     allow_detached_head: bool = False
     allowed_remote_urls: list[str] = dataclasses.field(default_factory=list)
     # Per-operation network timeouts (seconds) for the blocking pull/push
@@ -68,11 +68,11 @@ class GitConfig:
         A leading ``~`` in an ``allowed_repo_paths`` entry is expanded to the
         home directory of the user running the server.
         """
+        reject_removed_keys(d, ("audit_log_path",), section="git_mcp_server.toml")
         allowed = get_typed(d, "allowed_repo_paths", list, "a list", default=[])
         read_only = get_typed(d, "read_only", bool, "a boolean", default=True)
         max_log = get_typed(d, "max_log_entries", int, "an integer", default=50)
         auth_token = get_str(d, "auth_token")
-        audit_log_path = get_str(d, "audit_log_path")
         protected_branches = get_typed(
             d, "protected_branches", list, "a list", default=[]
         )
@@ -89,7 +89,6 @@ class GitConfig:
             read_only=read_only,
             auth_token=auth_token,
             max_log_entries=max_log,
-            audit_log_path=audit_log_path,
             protected_branches=list(protected_branches),
             allow_detached_head=allow_detached_head,
             allowed_remote_urls=list(allowed_remote_urls),
