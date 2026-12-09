@@ -225,11 +225,19 @@ Validate `config/adr_authority.toml` (ADR-016): exactly one primary ADR per gove
 
 **Enforcement:** `.github/workflows/ci.yml` (`lint` job).
 
+### 16. Contract Drift Check (`check_contract_drift.py`)
+
+Compare the three mirrored contract source pairs: each `config/tool_catalog.toml` `[server.<key>]` `owned_tools` list versus the live `TOOL_LIST` entries of the mapped registry file; the documented top-level keys of each mapped `config/*.toml` versus the mapped DTO class's dataclass fields; and the payload dict keys each mapped artifact writer emits versus the key set its strict reader requires.
+
+A finding names the mismatched key and both source files, findings are sorted so output is byte-stable, and the run exits 1 on any finding. A domain absent from the pairing mapping fails closed instead of being skipped.
+
+**Enforcement:** `.github/workflows/ci.yml` (`lint` job) and `tools/run_validation_gates.py`. The domain pairing mapping lives in `tools/_contract_manifests.py`.
+
 ## Manual Checks
 
-Numbering continues from `## Automated Checks` above (items 1-15); the manual checks are items 16-21.
+Numbering continues from `## Automated Checks` above (items 1-16); the manual checks are items 17-22.
 
-### 16. Canonical Source Verification
+### 17. Canonical Source Verification
 
 When conflicts arise between documentation and code/config, apply the precedence hierarchy defined in `governance_01_documentation-policy.md`:
 
@@ -237,7 +245,7 @@ When conflicts arise between documentation and code/config, apply the precedence
 2. Recency (review/modification/commit date) never determines canonical authority — see `governance_01_documentation-policy.md`'s Recency Is Not Authority subsection
 3. The area's document-guide identifies the canonical source within that area
 
-### 17. Evidence Label Validation
+### 18. Evidence Label Validation
 
 Verify evidence labels on statements match their actual grounding level:
 
@@ -250,11 +258,11 @@ Notation: write the label in parentheses, optionally followed by an em dash and 
 5. **Verified by test** — Confirmed through automated tests
 6. **Operationally observed** — Based on runtime behavior observations
 
-### 18. ADR Section Header Compliance
+### 19. ADR Section Header Compliance
 
 The heading list, heading order, template-instruction residue, global `INV-NNN` ids, and the decision-item `DD-NN` identifier rules are verified automatically by `check_adr_structure.py` (section ADR Structure Check above). The single normative source of the headings is the `check_adr_structure.py` constants; the readable list in [Policy's ADR Section Header Standardization](governance_01_documentation-policy.md#adr-section-header-standardization) is a generated mirror of those constants written only by `generate_adr_authority.py` inside a guard block, with drift gated by `generate_adr_authority.py --check`. That Policy section also lists the duplicate notes shared across all ADRs. The `DD-NN` notation those rules read is stated in Policy's "ADR Decision and Invariant Identifiers" subsection; the rules read that notation form only, so a decision list that carries no identifier produces no finding, and a positional `Decision Details #N` citation stays review-only until a citation migration names the ADR it refers to. The review below covers what the tool cannot check.
 
-### 19. Area Dependency Graph Validation
+### 20. Area Dependency Graph Validation
 
 Canonical source: the dependency-graph taxonomy (Software Runtime Dependency Graph,
 Deployment Management Graph, Documentation Reference Graph, Governance Applicability
@@ -273,7 +281,7 @@ tool — see each section's own cycle-tolerance statement in
 `docs/00_governance/governance_05_change-impact-and-dependency-graphs.md` — and remain subject to human review
 only.
 
-### 20. Merge Condition Validation
+### 21. Merge Condition Validation
 
 Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy.md#merge-conditions)
 (Blocking/Non-Blocking conditions and the Merge Workflow) — see that
@@ -284,7 +292,7 @@ A `GV-017` finding blocks the merge because `backward-compat-check.yml` fails on
 Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
-### 21. Cross-Area Reference Validation
+### 22. Cross-Area Reference Validation
 
 Verify cross-document links against the Link Rules in [governance_02_documentation-metadata.md](governance_02_documentation-metadata.md#link-rules).
 
@@ -327,6 +335,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-023 | Agent command docs match `_COMMANDS` by name, subcommand, and argument | Chk | Auto | `check_docs_consistency.py --domain agent` | PR | Blocking | Existing | None |
 | GV-024 | ADR authority model: one primary ADR per governed decision target, resolvable ADR IDs, acyclic authority graph, intentional reference pairs flagged with ownership-split notes, `config-check` assumptions match live configuration | Adr | Auto | `check_adr_authority.py`, `check_adr_reference.py` | PR | Blocking | Existing | None |
 | GV-025 | ADR index graph sections match the generated output of `config/adr_authority.toml`; hand edits inside the guard comments are detected as drift | Adr | Auto | `generate_adr_authority.py --check` | PR | Blocking | Existing | None |
+| GV-026 | Tool-catalog `owned_tools`, documented configuration keys, and artifact writer and reader key sets stay in sync with the definitions they mirror; each drift reports the mismatched key and both source files | Chk | Auto | `check_contract_drift.py` | PR | Blocking | Existing | None |
 
 ### Follow-up Work Needed
 
@@ -354,6 +363,7 @@ factually with its owner and rationale.
   a name search lacks. Re-evaluate when: manual review finds such a stale name.
 - **Repeated body links (`--check-duplicates`)**: a document that repeats a link to the same target is reported by an informational CI step and does not block a merge. Owner: Repository owner (reviewed quarterly). Rationale: navigation documents repeat a link on purpose, and removing the repeats would lower their usefulness. Re-evaluate when: a repeated link hides a broken reference.
 - **Semantic contradictions in prose**: no checker compares unregistered prose across documents; detection is limited to the lexical signatures (section 1) and the registered claims (section 13). Owner: Repository owner (reviewed quarterly). Rationale: a prose comparison needs context a text search lacks and would report many false positives. Manual review reads the owning ADR of the decision target (`config/adr_authority.toml`) and the ADRs the changed statement cites. Re-evaluate when: review finds a contradiction that the lexical signatures missed.
+- **Markdown-linter coverage (markdownlint)**: no Markdown linter is configured in this repository (no `.markdownlint*` file, and none in `.pre-commit-config.yaml` or `.github/workflows/ci.yml`); the document-structure and document-quality checks are the document gate. Owner: Repository owner (reviewed quarterly). Rationale: the existing checks already gate the structural rules the repository enforces, and a linter would add a second, overlapping rule set. Re-evaluate when: a formatting class of defect appears that `check_docs_quality.py` and `check_docs_structure.py` do not detect.
 
 ## Verification Scope and Limits
 

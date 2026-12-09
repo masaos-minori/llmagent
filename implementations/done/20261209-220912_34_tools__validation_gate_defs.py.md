@@ -141,9 +141,9 @@ Remove this entry in the same commit as row 26's gate row and row 23's checker. 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Gate entry to ROUTING_GATES | Pending | — | — | land with row 26 |
-| 2 | Cross-check the patterns against row 22's mapping paths | Pending | — | — | after row 22 |
-| 3 | Run the drift, selection, size, lint, and type checks | Pending | — | — | |
+| 1 | Add the Gate entry to ROUTING_GATES | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
+| 2 | Cross-check the patterns against row 22's mapping paths | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
+| 3 | Run the drift, selection, size, lint, and type checks | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

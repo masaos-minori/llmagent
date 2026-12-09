@@ -37,6 +37,8 @@ jobs:
         run: uv run python tools/generate_reference_table.py --manifests
       - name: Contract manifest drift check
         run: git diff --exit-code registry/manifests/
+      - name: Contract drift check
+        run: uv run python tools/check_contract_drift.py
       - name: ADR authority model check
         run: uv run python tools/check_adr_authority.py
       - name: ADR index generated sections drift check

@@ -78,6 +78,12 @@ files (`AGENTS.md` Global Rule 9 requires this for `docs/` and `tools/` changes)
 untracked file, so run `git add -N <path>` for each new file first. Load the table only for a row
 the tool reports `Not available` or omits (a runtime argument), or when the tool is unavailable.
 
+### Cross-source contract checks
+
+| Checker | Compares |
+|---|---|
+| `tools/check_contract_drift.py` | `config/tool_catalog.toml` `owned_tools` versus each server's `TOOL_LIST`, `config/*.toml` keys versus the DTO fields they configure, and artifact writer payload keys versus the reader key sets; names the mismatched key and both source files and exits 1. Run it when a tool registry entry, a config key or its DTO field, or an artifact writer or reader key set changes (`rules/tool-gates.md`). |
+
 ## Workflow files
 
 Invoke directly by filename. Not triggered by routing.

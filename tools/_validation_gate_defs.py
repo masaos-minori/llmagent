@@ -113,6 +113,22 @@ ROUTING_GATES: tuple[Gate, ...] = (
         patterns=("scripts/db/schema_sql.py", "scripts/eventbus/schema.sql"),
     ),
     Gate(
+        # patterns cover every path tools/_contract_manifests.py maps (all ten
+        # catalog servers' TOOL_LIST files and directories, the three config
+        # files, the DTO files, and the artifact writer and reader files).
+        name="check_contract_drift",
+        command=(("uv", "run", "python", "tools/check_contract_drift.py"),),
+        source=SOURCE_ROUTING,
+        mode=MODE_FAST,
+        patterns=(
+            "config/*.toml",
+            "scripts/rag/*.py",
+            "scripts/rag/**/*.py",
+            "scripts/mcp_servers/*.py",
+            "scripts/mcp_servers/**/*.py",
+        ),
+    ),
+    Gate(
         name="check_module_size",
         command=(("uv", "run", "python", "tools/check_module_size.py"),),
         source=SOURCE_ROUTING,

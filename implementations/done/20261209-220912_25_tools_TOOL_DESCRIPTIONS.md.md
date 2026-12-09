@@ -104,9 +104,9 @@ advertises a tool that is absent.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Index row | Pending | — | — | after row 23 |
-| 2 | Add the Invocation forms row | Pending | — | — | |
-| 3 | Run the sync and inventory gates | Pending | — | — | `check_tool_descriptions_sync.py`, `check_auto_check_inventory.py` |
+| 1 | Add the Index row | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
+| 2 | Add the Invocation forms row | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
+| 3 | Run the sync and inventory gates | Completed | 20261210-015418 | 20261210-015418 | Closed 2026-12-10 in memo3 batch: Phase 5 landed; all six registration edits green (sync, inventory, gate drift 54 mapped, docs gates); Invocation forms row placed in the Domain Documentation Consistency Checkers table per the procedure citation; ROUTING_GATES patterns widened to scripts/mcp_servers/** because the Phase 4 mapping covers all ten catalog servers; tool-gates trimmed by comparable size to stay under the 20480 B ceiling |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
