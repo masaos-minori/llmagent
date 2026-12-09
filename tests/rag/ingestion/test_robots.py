@@ -3,20 +3,69 @@
 Covers the four runtime surfaces: the new ``RobotsCache`` module, the
 ``LinkDiscovery`` filter integration, the orchestrator eager per-host fetch, and
 the ``crawler.py`` config wiring.
+
+ragrem008: the robots request goes through the shared policy point, so the pins
+that make a request stub name resolution and observe the pinned connection. The
+malformed-body pin is fail-closed and the hop pins show that redirects are not
+followed automatically.
 """
 
+import asyncio
+import asyncio.base_events
+import ipaddress
 import logging
+import socket
 from unittest.mock import AsyncMock, MagicMock
 from urllib.robotparser import RobotFileParser
 
 import httpx
 import pytest
+import respx
 from bs4 import BeautifulSoup
+from httpx import Response
 from rag.ingestion.crawler import WebCrawler
 from rag.ingestion.http_fetcher import Fetched
 from rag.ingestion.link_discovery import LinkDiscovery
 from rag.ingestion.orchestrator import CrawlOrchestrator
-from rag.ingestion.robots import RobotsCache
+from rag.ingestion.robots import _MAX_ROBOTS_HOPS, RobotsCache
+
+# Public test address for the stub resolver; the request is pinned to the judged
+# address, so the pins observe this address, not the host name (ragrem008).
+PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
+LOOPBACK = str(ipaddress.ip_address("127.0.0.1"))
+# A second public address for the cross-host hop pin.
+SECOND_PUBLIC_IP = str(ipaddress.ip_address("8.8.8.8"))
+
+
+@pytest.fixture
+def stub_dns(monkeypatch):
+    """Resolve hosts through a controllable map; literal IPs pass through.
+
+    Same BaseEventLoop pattern as tests/rag/ingestion/test_crawler_redirects.py:
+    the policy point resolves through the loop's asynchronous ``getaddrinfo``, so
+    patching it keeps named hosts off the real network.
+    """
+
+    dns: dict[str, list[str]] = {}
+
+    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
+        if host in dns:
+            addresses = dns[host]
+        else:
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                # Unknown non-literal host resolves to nothing -> fail closed.
+                return []
+            addresses = [host]
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
+        ]
+
+    monkeypatch.setattr(
+        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
+    )
+    return dns
 
 
 def _parser_with_disallow() -> RobotFileParser:
@@ -46,8 +95,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/public") is True
 
     @pytest.mark.asyncio
-    async def test_fetch_host_idempotent_once_per_host(self):
+    async def test_fetch_host_idempotent_once_per_host(self, stub_dns):
         """A second fetch for an already-fetched host issues no further request."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         resp = MagicMock()
         resp.status_code = 200
         resp.text = "User-agent: *\nDisallow: /private/"
@@ -59,8 +109,9 @@ class TestRobotsCache:
         assert client.get.call_count == 1
 
     @pytest.mark.asyncio
-    async def test_fetch_host_404_falls_back_allow_all(self):
+    async def test_fetch_host_404_falls_back_allow_all(self, stub_dns):
         """Non-2xx stores an allow-all parser and raises nothing."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         resp = MagicMock()
         resp.status_code = 404
         resp.text = ""
@@ -71,8 +122,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/private/x") is True
 
     @pytest.mark.asyncio
-    async def test_fetch_host_401_falls_back_disallow_all(self):
+    async def test_fetch_host_401_falls_back_disallow_all(self, stub_dns):
         """401 is fail-closed: every URL on the host is disallowed."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(401))
         cache = RobotsCache("test-agent")
@@ -80,8 +132,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/anything") is False
 
     @pytest.mark.asyncio
-    async def test_fetch_host_403_falls_back_disallow_all(self):
+    async def test_fetch_host_403_falls_back_disallow_all(self, stub_dns):
         """403 is fail-closed: every URL on the host is disallowed."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(403))
         cache = RobotsCache("test-agent")
@@ -89,8 +142,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/anything") is False
 
     @pytest.mark.asyncio
-    async def test_fetch_host_500_falls_back_disallow_all(self):
+    async def test_fetch_host_500_falls_back_disallow_all(self, stub_dns):
         """5xx is fail-closed: every URL on the host is disallowed."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(500))
         cache = RobotsCache("test-agent")
@@ -98,8 +152,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/anything") is False
 
     @pytest.mark.asyncio
-    async def test_fetch_host_410_falls_back_allow_all(self):
+    async def test_fetch_host_410_falls_back_allow_all(self, stub_dns):
         """4xx other than 401/403 stays allow-all (404 test covers 404)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(410))
         cache = RobotsCache("test-agent")
@@ -107,8 +162,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/private/x") is True
 
     @pytest.mark.asyncio
-    async def test_fetch_host_parse_error_falls_back_allow_all(self):
-        """A malformed robots.txt body (ValueError) keeps the allow-all fallback."""
+    async def test_fetch_host_parse_error_falls_back_disallow_all(self, stub_dns):
+        """ragrem008: a malformed robots.txt body (ValueError) is fail-closed."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         resp = _status_response(200)
         resp.text = MagicMock()
         resp.text.splitlines.side_effect = ValueError("malformed body")
@@ -116,11 +172,12 @@ class TestRobotsCache:
         client.get = AsyncMock(return_value=resp)
         cache = RobotsCache("test-agent")
         await cache.fetch_host("http://example.com/", client)
-        assert cache.is_allowed("http://example.com/anything") is True
+        assert cache.is_allowed("http://example.com/anything") is False
 
     @pytest.mark.asyncio
-    async def test_ensure_host_200_disallows_only_matching_path(self):
+    async def test_ensure_host_200_disallows_only_matching_path(self, stub_dns):
         """A 200 body is parsed normally: only Disallowed paths are denied."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(
             return_value=_status_response(200, "User-agent: *\nDisallow: /private")
@@ -131,8 +188,9 @@ class TestRobotsCache:
         assert cache.is_allowed("http://example.com/public") is True
 
     @pytest.mark.asyncio
-    async def test_ensure_host_idempotent_once_per_host(self):
+    async def test_ensure_host_idempotent_once_per_host(self, stub_dns):
         """A second ensure_host for the same host issues no further request."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(200, "User-agent: *"))
         cache = RobotsCache("test-agent")
@@ -141,17 +199,144 @@ class TestRobotsCache:
         assert client.get.call_count == 1
 
     @pytest.mark.asyncio
-    async def test_robots_request_sets_follow_redirects(self):
-        """The robots request carries follow_redirects=True per request (REQ-004)."""
+    async def test_robots_request_uses_the_guarded_pinned_connection(self, stub_dns):
+        """ragrem008: the robots request goes to the judged address with no automatic redirect.
+
+        Replaces the ``follow_redirects=True`` kwarg pin: the request carries no
+        per-request redirect flag, so the client's ``follow_redirects=False``
+        governs and each hop is re-checked by the policy point before it is
+        followed. The connection is pinned to the judged address while the
+        original host is preserved as ``Host`` and as the TLS server name.
+        """
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(return_value=_status_response(200, "User-agent: *"))
         cache = RobotsCache("test-agent")
         await cache.ensure_host("http://example.com", client)
-        assert client.get.call_args.kwargs["follow_redirects"] is True
+
+        kwargs = client.get.call_args.kwargs
+        assert "follow_redirects" not in kwargs
+        assert client.get.call_args.args[0] == f"http://{PUBLIC_IP}/robots.txt"
+        assert kwargs["headers"]["Host"] == "example.com"
+        assert kwargs["extensions"]["sni_hostname"] == "example.com"
 
     @pytest.mark.asyncio
-    async def test_fetch_host_transport_error_falls_back_disallow_all(self):
+    async def test_privately_resolved_host_is_never_requested(self, stub_dns):
+        """AC-1: a host the policy refuses is refused before any robots request."""
+        stub_dns["example.com"] = [LOOPBACK]
+        client = MagicMock()
+        client.get = AsyncMock(return_value=_status_response(200, "User-agent: *"))
+        cache = RobotsCache("test-agent")
+        await cache.ensure_host("http://example.com", client)
+        assert client.get.call_count == 0
+        assert cache.is_allowed("http://example.com/anything") is False
+
+    @pytest.mark.asyncio
+    async def test_allowlisted_private_host_is_requested(self, stub_dns):
+        """AC-4: the configured allowlist is honored by the robots path."""
+        private = str(ipaddress.ip_address("10.0.0.5"))
+        stub_dns["internal.test"] = [private]
+        client = MagicMock()
+        client.get = AsyncMock(
+            return_value=_status_response(200, "User-agent: *\nDisallow: /private/")
+        )
+        cache = RobotsCache("test-agent", allowlist={"internal.test"})
+        await cache.ensure_host("http://internal.test", client)
+        assert client.get.call_count == 1
+        assert client.get.call_args.args[0] == f"http://{private}/robots.txt"
+        assert cache.is_allowed("http://internal.test/private/x") is False
+
+    @pytest.mark.asyncio
+    async def test_cross_host_robots_hop_refused_when_target_resolves_private(
+        self, stub_dns
+    ):
+        """AC-2: a robots hop is judged by the policy point before it is followed."""
+        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns["evil.test"] = [LOOPBACK]
+        cache = RobotsCache("test-agent")
+
+        with respx.mock:
+            respx.route(method="GET", path="/robots.txt").mock(
+                side_effect=lambda request: Response(
+                    302, headers={"Location": "http://evil.test/secret"}
+                )
+            )
+            hop = respx.route(method="GET", path="/secret").mock(
+                return_value=Response(200, text="User-agent: *\nDisallow: /")
+            )
+            async with httpx.AsyncClient(follow_redirects=False) as client:
+                await cache.ensure_host("http://example.com", client)
+
+            assert not hop.called
+            # The refused hop stores the fail-closed outcome for the start host.
+            assert cache.is_allowed("http://example.com/anything") is False
+
+    @pytest.mark.asyncio
+    async def test_cross_host_robots_hop_followed_when_target_is_public(self, stub_dns):
+        """AC-2: an allowed robots hop is followed and its body is the parsed result."""
+        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns["other.test"] = [SECOND_PUBLIC_IP]
+        cache = RobotsCache("test-agent")
+
+        with respx.mock:
+            respx.route(method="GET", path="/robots.txt").mock(
+                side_effect=lambda request: Response(
+                    302, headers={"Location": "http://other.test/body"}
+                )
+            )
+            respx.route(method="GET", path="/body").mock(
+                return_value=Response(200, text="User-agent: *\nDisallow: /private/")
+            )
+            async with httpx.AsyncClient() as client:
+                await cache.ensure_host("http://example.com", client)
+
+            # Pins observe the pinned connection, not the host name (ragrem008).
+            urls = [str(call.request.url) for call in respx.calls]
+            assert urls == [
+                f"http://{PUBLIC_IP}/robots.txt",
+                f"http://{SECOND_PUBLIC_IP}/body",
+            ]
+
+        # The parser is keyed by the start host, so can_fetch answers for it.
+        assert cache.is_allowed("http://example.com/private/x") is False
+
+    @pytest.mark.asyncio
+    async def test_robots_redirect_without_location_disallows_all(self, stub_dns):
+        """A redirect with no Location header cannot be followed: fail closed for the host."""
+        stub_dns["example.com"] = [PUBLIC_IP]
+        cache = RobotsCache("test-agent")
+
+        with respx.mock:
+            respx.route(method="GET", path="/robots.txt").mock(
+                return_value=Response(302, headers={"Location": ""})
+            )
+            async with httpx.AsyncClient(follow_redirects=False) as client:
+                await cache.ensure_host("http://example.com", client)
+
+        assert cache.is_allowed("http://example.com/anything") is False
+
+    @pytest.mark.asyncio
+    async def test_robots_redirect_chain_over_the_hop_cap_disallows_all(self, stub_dns):
+        """The hop cap is enforced: a chain longer than the cap stores the fail-closed outcome."""
+        stub_dns["example.com"] = [PUBLIC_IP]
+        cache = RobotsCache("test-agent")
+
+        with respx.mock:
+            route = respx.route(method="GET", path="/robots.txt").mock(
+                side_effect=lambda request: Response(
+                    302, headers={"Location": "http://example.com/robots.txt"}
+                )
+            )
+            async with httpx.AsyncClient(follow_redirects=False) as client:
+                await cache.ensure_host("http://example.com", client)
+
+            assert route.call_count == _MAX_ROBOTS_HOPS
+            assert cache.is_allowed("http://example.com/anything") is False
+
+    @pytest.mark.asyncio
+    async def test_fetch_host_transport_error_falls_back_disallow_all(self, stub_dns):
         """Transport error is fail-closed (renamed and inverted from allow-all)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         client = MagicMock()
         client.get = AsyncMock(side_effect=httpx.ConnectError("boom"))
         cache = RobotsCache("test-agent")
@@ -378,6 +563,8 @@ class TestCrawlerWiring:
             "rag_db_path": ":memory:",
             "sqlite_timeout": 30,
             "sqlite_busy_timeout_ms": 30000,
+            "allowed_private_hosts": [],
+            "max_body_bytes": 2097152,
         }
         if respect_robots is not None:
             cfg["respect_robots"] = respect_robots

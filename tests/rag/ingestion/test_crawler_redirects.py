@@ -18,6 +18,7 @@ import ipaddress
 import logging
 import socket
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 import respx
@@ -29,6 +30,11 @@ from rag.ingestion.http_fetcher import HttpFetcher
 START = "http://example.com/start"
 UPGRADE_TARGET = "https://example.com/landing"
 DOWNGRADE_TARGET = "http://example.com/landing"
+
+# Public test address for the stub resolver; the fetch path pins the connection
+# to the judged address, so the pins observe this address, not the host name
+# (ragrem008).
+PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
 
 
 def _page(text: str, links: tuple[str, ...] = ()) -> str:
@@ -69,6 +75,8 @@ def crawl_config():
         "rag_db_path": "",
         "sqlite_timeout": 30,
         "sqlite_busy_timeout_ms": 30000,
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
 
 
@@ -204,6 +212,11 @@ class TestCrawlRedirects:
         return config
 
     @staticmethod
+    def _path(url: str) -> str:
+        """Route by path: the connection is pinned to the judged address, so a host-bound route would not match (ragrem008)."""
+        return urlparse(url).path
+
+    @staticmethod
     def _redirect(target: str):
         """Return a respx handler that answers any request with a 307 to target."""
 
@@ -241,46 +254,114 @@ class TestCrawlRedirects:
         """
         if "localhost" in target:
             stub_dns["localhost"] = ["127.0.0.1"]
+        # The start host resolves publicly so the refusal is pinned at the hop,
+        # not at the initial URL.
+        stub_dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
-            respx.get(start).mock(side_effect=self._redirect(target))
-            respx.get(target).mock(return_value=Response(200, text=_page("Reached")))
+            respx.route(method="GET", path=self._path(start)).mock(
+                side_effect=self._redirect(target)
+            )
+            reached = respx.route(method="GET", path=self._path(target)).mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=_page("Reached")
+                )
+            )
             await WebCrawler(config=config).crawl_site(start, "en")
 
         assert _saved_urls(config["rag_src_dir"]) == []
+        # The refused hop is refused before any request, so its route stays uncalled.
+        assert not reached.called
 
     async def test_same_host_upgrade_followed_and_persisted_under_final_url(
         self,
         crawl_config,
         tmp_path,
-    ):
-        """AC-4: an http->https upgrade on the same host is followed and persisted under the final URL."""
+        stub_dns,
+    ) -> None:
+        """AC-4: an http->https upgrade on the same host is followed and persisted under the final URL.
+
+        The same-host hop now runs the address check (ragrem008): the pin supplies
+        a stubbed public resolution, and the accepted-page pins observe the pinned
+        connection: the request targets the judged address while the ``Host``
+        header keeps the original host.
+        """
+        stub_dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
-            respx.get(START).mock(side_effect=self._redirect(UPGRADE_TARGET))
-            respx.get(UPGRADE_TARGET).mock(
-                return_value=Response(200, text=_page("Landing"))
+            respx.route(method="GET", path="/start").mock(
+                side_effect=self._redirect(UPGRADE_TARGET)
+            )
+            respx.route(method="GET", path="/landing").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=_page("Landing")
+                )
             )
             await WebCrawler(config=config).crawl_site(START, "en")
 
+            # Pins observe the pinned connection, not the host name (ragrem008).
+            urls = [str(call.request.url) for call in respx.calls]
+            assert urls == [
+                f"http://{PUBLIC_IP}/start",
+                f"https://{PUBLIC_IP}/landing",
+            ]
+            for call in respx.calls:
+                assert call.request.headers["Host"] == "example.com"
+
         assert _saved_urls(config["rag_src_dir"]) == [UPGRADE_TARGET]
+
+    async def test_same_host_private_resolution_refused(
+        self,
+        crawl_config,
+        tmp_path,
+        stub_dns,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """ragrem008: a same-host hop is refused when the host resolves to a private address.
+
+        The same-host bypass closed by this Plan is pinned here: the scheme rule
+        alone no longer allows the hop; the address check runs for same-host hops
+        too, and no request is made to a privately resolved host.
+        """
+        # Private address generated from the classification range convention.
+        stub_dns["example.com"] = [str(ipaddress.ip_address("192.168.1.10"))]
+        config = self._config(crawl_config, tmp_path)
+
+        with respx.mock:
+            landing = respx.route(method="GET", path="/landing").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=_page("Landing")
+                )
+            )
+            with caplog.at_level(logging.ERROR, logger="rag.ingestion.http_fetcher"):
+                await WebCrawler(config=config).crawl_site(START, "en")
+
+        assert _saved_urls(config["rag_src_dir"]) == []
+        assert not landing.called
+        assert any("refused destination" in r.getMessage() for r in caplog.records)
 
     async def test_redirect_loop_refused_with_distinct_log(
         self,
         crawl_config,
         tmp_path,
+        stub_dns,
         caplog,
-    ):
+    ) -> None:
         """AC-1: a redirect loop ends as failed with a distinct log and persists nothing."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         a = "http://example.com/a"
         b = "http://example.com/b"
 
         with respx.mock:
-            respx.get(a).mock(side_effect=self._redirect(b))
-            respx.get(b).mock(side_effect=self._redirect(a))
+            respx.route(method="GET", path=self._path(a)).mock(
+                side_effect=self._redirect(b)
+            )
+            respx.route(method="GET", path=self._path(b)).mock(
+                side_effect=self._redirect(a)
+            )
             with caplog.at_level(logging.WARNING, logger="rag.ingestion.http_fetcher"):
                 await WebCrawler(config=config).crawl_site(a, "en")
 
@@ -291,12 +372,14 @@ class TestCrawlRedirects:
         self,
         crawl_config,
         tmp_path,
-    ):
+        stub_dns,
+    ) -> None:
         """AC-1: a redirect chain longer than the hop limit is refused and persists nothing.
 
         On HEAD the client follows the whole chain and persists the final page, so
         this assertion fails before the hop policy lands.
         """
+        stub_dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         hops = 12
         chain = [f"http://example.com/p{i}" for i in range(hops)]
@@ -304,7 +387,9 @@ class TestCrawlRedirects:
         with respx.mock:
             for i, url in enumerate(chain):
                 next_url = chain[i + 1] if i + 1 < hops else url
-                respx.get(url).mock(side_effect=self._redirect(next_url))
+                respx.route(method="GET", path=self._path(url)).mock(
+                    side_effect=self._redirect(next_url)
+                )
             await WebCrawler(config=config).crawl_site(chain[0], "en")
 
         assert _saved_urls(config["rag_src_dir"]) == []
@@ -313,23 +398,34 @@ class TestCrawlRedirects:
         self,
         crawl_config,
         tmp_path,
-    ):
+        stub_dns,
+    ) -> None:
         """AC-3: a robots-disallowed hop is refused and nothing is persisted.
 
         With ``respect_robots`` on, the start host's robots.txt disallows the
         redirected path; the hop policy refuses the hop before requesting it.
         """
+        stub_dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         config["respect_robots"] = True
         start = "http://example.com/start"
         denied = "http://example.com/private/x"
 
         with respx.mock:
-            respx.get("http://example.com/robots.txt").mock(
+            respx.route(method="GET", path="/robots.txt").mock(
                 return_value=Response(200, text="User-agent: *\nDisallow: /private/")
             )
-            respx.get(start).mock(side_effect=self._redirect(denied))
-            respx.get(denied).mock(return_value=Response(200, text=_page("Reached")))
+            respx.route(method="GET", path=self._path(start)).mock(
+                side_effect=self._redirect(denied)
+            )
+            denied_route = respx.route(method="GET", path=self._path(denied)).mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=_page("Reached")
+                )
+            )
             await WebCrawler(config=config).crawl_site(start, "en")
+
+        assert _saved_urls(config["rag_src_dir"]) == []
+        assert not denied_route.called
 
         assert _saved_urls(config["rag_src_dir"]) == []

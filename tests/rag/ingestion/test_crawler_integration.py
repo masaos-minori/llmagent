@@ -1,7 +1,17 @@
-"""Integration tests for WebCrawler with respx-based HTTP mocking."""
+"""Integration tests for WebCrawler with respx-based HTTP mocking.
+
+The fetch path runs the network policy point before every request (ragrem008),
+so these pins stub name resolution (the same BaseEventLoop pattern as
+`tests/rag/ingestion/test_crawler_redirects.py`), give the accepted responses an
+HTML content type, and route by path because the connection is pinned to the
+judged address, not to the host name.
+"""
 
 import asyncio
+import asyncio.base_events
+import ipaddress
 import logging
+import socket
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,6 +19,35 @@ import pytest
 import respx
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
+
+# Public test address for the stub resolver; kept as an ipaddress object so the
+# classification range, not a pasted literal, is what the pins document.
+PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
+
+
+@pytest.fixture
+def stub_dns(monkeypatch):
+    """Resolve hosts through a controllable map; literal IPs pass through."""
+
+    dns: dict[str, list[str]] = {}
+
+    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
+        if host in dns:
+            addresses = dns[host]
+        else:
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                return []
+            addresses = [host]
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
+        ]
+
+    monkeypatch.setattr(
+        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
+    )
+    return dns
 
 
 @pytest.fixture
@@ -29,6 +68,8 @@ def mock_config():
         "rag_db_path": "",
         "sqlite_timeout": 30,
         "sqlite_busy_timeout_ms": 30000,
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
 
 
@@ -36,8 +77,9 @@ class TestHttpRetryOnTransientFailure:
     """Verify HTTP retry on transient failures."""
 
     @pytest.mark.asyncio
-    async def test_fetch_retry_on_http_error(self, mock_config):
+    async def test_fetch_retry_on_http_error(self, mock_config, stub_dns):
         """HTTP errors trigger retries up to fetch_retry count."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         import httpx
         from rag.ingestion.http_fetcher import FetchFailed, HttpFetcher
 
@@ -60,8 +102,9 @@ class TestHttpRetryOnTransientFailure:
         assert client.get.call_count == 3
 
     @pytest.mark.asyncio
-    async def test_success_after_retry(self, mock_config):
+    async def test_success_after_retry(self, mock_config, stub_dns):
         """Successful response after initial failure returns content."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         import httpx
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
@@ -70,7 +113,7 @@ class TestHttpRetryOnTransientFailure:
         resp_mock.status_code = 200
         resp_mock.is_success = True
         resp_mock.text = "<html><body>Hello</body></html>"
-        resp_mock.headers = {}
+        resp_mock.headers = {"Content-Type": "text/html"}
 
         # First call fails, second succeeds
         first_call = True
@@ -103,8 +146,9 @@ class TestResponseSkippingContentFetch:
     """Verify 304 response skipping content fetch."""
 
     @pytest.mark.asyncio
-    async def test_304_skips_content_fetch(self, mock_config):
+    async def test_304_skips_content_fetch(self, mock_config, stub_dns):
         """304 Not Modified returns NotModified, no content extraction."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import HttpFetcher, NotModified
 
         client = MagicMock()
@@ -123,8 +167,9 @@ class TestResponseSkippingContentFetch:
         assert client.get.call_count == 1
 
     @pytest.mark.asyncio
-    async def test_conditional_headers_sent_with_request(self, mock_config):
+    async def test_conditional_headers_sent_with_request(self, mock_config, stub_dns):
         """Conditional headers are sent when available from DB lookup."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
         client = MagicMock()
@@ -132,7 +177,7 @@ class TestResponseSkippingContentFetch:
         resp_mock.status_code = 200
         resp_mock.is_success = True
         resp_mock.text = "<html><body>Updated content</body></html>"
-        resp_mock.headers = {"ETag": "abc123"}
+        resp_mock.headers = {"ETag": "abc123", "Content-Type": "text/html"}
         client.get = AsyncMock(return_value=resp_mock)
 
         config = dict(mock_config)
@@ -196,18 +241,28 @@ class TestMaxPagesBoundaryCondition:
         mock_config: dict,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """AC-1: the crawl stops when max_pages pages are persisted, not when URLs are scheduled."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 2
         mock_config["max_depth"] = 3
         mock_config["rag_src_dir"] = str(tmp_path)
 
         with respx.mock:
-            respx.get("http://example.com/start").mock(
-                return_value=Response(200, text=self._page("Alpha", ("/b",)))
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Alpha", ("/b",)),
+                )
             )
-            respx.get("http://example.com/b").mock(
-                return_value=Response(200, text=self._page("Bravo", ("/c", "/d")))
+            respx.route(method="GET", path="/b").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Bravo", ("/c", "/d")),
+                )
             )
             crawler = WebCrawler(config=mock_config)
             with caplog.at_level(logging.WARNING, logger="rag.ingestion.orchestrator"):
@@ -224,18 +279,28 @@ class TestMaxPagesBoundaryCondition:
         mock_config: dict,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """AC-5: a save_http result of None is not counted against the persisted budget and enqueues no links."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 1
         mock_config["max_depth"] = 3
         mock_config["rag_src_dir"] = str(tmp_path)
 
         with respx.mock:
-            respx.get("http://example.com/start").mock(
-                return_value=Response(200, text=self._page("Alpha", ("/b",)))
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Alpha", ("/b",)),
+                )
             )
-            respx.get("http://example.com/b").mock(
-                return_value=Response(200, text=self._page("Bravo", ("/c", "/d")))
+            respx.route(method="GET", path="/b").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Bravo", ("/c", "/d")),
+                )
             )
             crawler = WebCrawler(config=mock_config)
             with caplog.at_level(logging.WARNING, logger="rag.ingestion.orchestrator"):
@@ -254,21 +319,24 @@ class TestMaxPagesBoundaryCondition:
         mock_config: dict,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """AC-2: non-persisted fetches are capped at 2 * max_pages and the stop is logged."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 2
         mock_config["max_depth"] = 1
         mock_config["rag_src_dir"] = str(tmp_path)
 
         with respx.mock:
-            respx.get("http://example.com/start").mock(
+            respx.route(method="GET", path="/start").mock(
                 return_value=Response(
                     200,
+                    headers={"content-type": "text/html"},
                     text=self._page("Alpha", tuple(f"/n{i}" for i in range(1, 7))),
                 )
             )
             for i in range(1, 7):
-                respx.get(f"http://example.com/n{i}").mock(
+                respx.route(method="GET", path=f"/n{i}").mock(
                     return_value=Response(status_code=304)
                 )
             crawler = WebCrawler(config=mock_config)
@@ -285,8 +353,10 @@ class TestMaxPagesBoundaryCondition:
         mock_config: dict,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """AC-1/AC-4: a budget stop with a slow request in flight leaves no live task, no never-retrieved warning, and writes no file after return."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         mock_config["max_pages"] = 2
@@ -296,16 +366,24 @@ class TestMaxPagesBoundaryCondition:
 
         async def slow_handler(request: httpx.Request) -> Response:
             await release.wait()
-            return Response(200, text=self._page("Slow"))
+            return Response(
+                200, headers={"content-type": "text/html"}, text=self._page("Slow")
+            )
 
         with respx.mock:
-            respx.get("http://example.com/start").mock(
-                return_value=Response(200, text=self._page("Alpha", ("/fast", "/slow")))
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Alpha", ("/fast", "/slow")),
+                )
             )
-            respx.get("http://example.com/fast").mock(
-                return_value=Response(200, text=self._page("Fast"))
+            respx.route(method="GET", path="/fast").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Fast")
+                )
             )
-            respx.get("http://example.com/slow").mock(side_effect=slow_handler)
+            respx.route(method="GET", path="/slow").mock(side_effect=slow_handler)
             crawler = WebCrawler(config=mock_config)
             before = asyncio.all_tasks()
             files_after_return: list[Path] = []
@@ -331,8 +409,10 @@ class TestMaxPagesBoundaryCondition:
         mock_config: dict,
         tmp_path: Path,
         caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """AC-2: a non-cancellation exception during cleanup is logged once and does not make crawl_site raise; cancelled tasks are silent."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         mock_config["max_pages"] = 2
@@ -345,16 +425,24 @@ class TestMaxPagesBoundaryCondition:
                 await release.wait()
             except asyncio.CancelledError:
                 raise RuntimeError("cleanup boom") from None
-            return Response(200, text=self._page("Boom"))
+            return Response(
+                200, headers={"content-type": "text/html"}, text=self._page("Boom")
+            )
 
         with respx.mock:
-            respx.get("http://example.com/start").mock(
-                return_value=Response(200, text=self._page("Alpha", ("/fast", "/boom")))
+            respx.route(method="GET", path="/start").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Alpha", ("/fast", "/boom")),
+                )
             )
-            respx.get("http://example.com/fast").mock(
-                return_value=Response(200, text=self._page("Fast"))
+            respx.route(method="GET", path="/fast").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Fast")
+                )
             )
-            respx.get("http://example.com/boom").mock(side_effect=boom_handler)
+            respx.route(method="GET", path="/boom").mock(side_effect=boom_handler)
             crawler = WebCrawler(config=mock_config)
             before = asyncio.all_tasks()
             try:
@@ -549,11 +637,9 @@ class TestConditionalHeadersMisconfiguration:
         assert len(warnings) == 1
 
     @pytest.mark.asyncio
-    async def test_crawl_raises_on_empty_rag_db_for_http(
-        self,
-        mock_config,
-    ):
+    async def test_crawl_raises_on_empty_rag_db_for_http(self, mock_config, stub_dns):
         """crawl() raises when an HTTP target exists but rag_db_path is empty (REQ-001)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         mock_config["target_urls"] = [("http://example.com/start", "en")]
 
         crawler = WebCrawler(config=mock_config)
@@ -563,11 +649,10 @@ class TestConditionalHeadersMisconfiguration:
 
     @pytest.mark.asyncio
     async def test_crawl_empty_path_ok_for_file_targets_only(
-        self,
-        mock_config,
-        tmp_path,
+        self, mock_config, tmp_path, stub_dns
     ):
         """crawl() with only file:// targets passes the rag_db_path preflight (REQ-004)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         mock_config["target_urls"] = []
         crawler = WebCrawler(config=mock_config)
         target = tmp_path / "doc.txt"
@@ -712,9 +797,10 @@ class TestSessionConnectionLifecycle:
 
     @pytest.mark.asyncio
     async def test_one_open_one_close_per_session(
-        self, mock_config, tmp_path, monkeypatch
+        self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """A crawl_site session opens and closes exactly one shared connection (REQ-001)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         opens, closes = self._spy_connections(monkeypatch)
         crawler = WebCrawler(config=self._rag_config(mock_config, tmp_path))
         crawler.orchestrator._drain_queue_to_tasks = MagicMock(return_value=set())
@@ -727,9 +813,10 @@ class TestSessionConnectionLifecycle:
 
     @pytest.mark.asyncio
     async def test_session_db_closed_on_exception(
-        self, mock_config, tmp_path, monkeypatch
+        self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """The session connection is closed when the BFS loop raises (REQ-002)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         opens, closes = self._spy_connections(monkeypatch)
         crawler = WebCrawler(config=self._rag_config(mock_config, tmp_path))
         crawler.orchestrator._drain_queue_to_tasks = MagicMock(
@@ -743,9 +830,10 @@ class TestSessionConnectionLifecycle:
 
     @pytest.mark.asyncio
     async def test_headers_lookup_uses_session_connection(
-        self, mock_config, tmp_path, monkeypatch
+        self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """Conditional headers come from the session connection, with no per-call open (REQ-003)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import FetchFailed
 
         self._seed_documents(str(tmp_path / "rag.db"))
@@ -808,6 +896,11 @@ class TestNotModifiedLinkDiscovery:
             for path in Path(rag_src_dir).glob("*.json")
         ]
 
+    @staticmethod
+    def _pinned(url: str) -> str:
+        """Return the request URL as the fetch path builds it: host replaced by the judged address."""
+        return url.replace("example.com", PUBLIC_IP)
+
     def _start_route(self, links: tuple[str, ...]):
         """Return a respx side effect: 304 for a conditional request, a linked page otherwise."""
         import httpx
@@ -815,65 +908,94 @@ class TestNotModifiedLinkDiscovery:
         def handler(request: httpx.Request) -> Response:
             if request.headers.get("if-none-match"):
                 return Response(status_code=304)
-            return Response(200, text=self._page("Index", links))
+            return Response(
+                200,
+                headers={"content-type": "text/html"},
+                text=self._page("Index", links),
+            )
 
         return handler
 
     @pytest.mark.asyncio
     async def test_304_start_page_discovers_changed_child(
-        self, mock_config: dict, tmp_path: Path
+        self, mock_config: dict, tmp_path: Path, stub_dns
     ) -> None:
         """A 304 start page is re-fetched without validators and its changed child is persisted (REQ-002, REQ-003, REQ-005)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         TestSessionConnectionLifecycle._seed_documents(str(tmp_path / "rag.db"))
         config = self._config(mock_config, tmp_path, max_depth=1)
 
         with respx.mock:
-            respx.get(self.START).mock(
+            respx.route(method="GET", path="/page").mock(
                 side_effect=self._start_route(("/child", self.FOREIGN))
             )
-            respx.get(self.CHILD).mock(
-                return_value=Response(200, text=self._page("Child"))
+            respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Child")
+                )
             )
-            respx.get(self.FOREIGN).mock(
-                return_value=Response(200, text=self._page("Foreign"))
+            foreign_route = respx.route(method="GET", path="/out").mock(
+                return_value=Response(
+                    200,
+                    headers={"content-type": "text/html"},
+                    text=self._page("Foreign"),
+                )
             )
             crawler = WebCrawler(config=config)
             await crawler.crawl_site(self.START, "en")
 
+            # The connection is pinned to the judged address, so the pins observe
+            # the pinned request URL, not the host name (ragrem008).
             requested = [str(call.request.url) for call in respx.calls]
-            assert requested == [self.START, self.START, self.CHILD]
+            assert requested == [
+                self._pinned(self.START),
+                self._pinned(self.START),
+                self._pinned(self.CHILD),
+            ]
             assert respx.calls[0].request.headers.get("if-none-match") == "etag-1"
             assert "if-none-match" not in respx.calls[1].request.headers
-            assert not respx.get(self.FOREIGN).called
+            assert not foreign_route.called
 
         assert self._saved_urls(config["rag_src_dir"]) == [self.CHILD]
 
     @pytest.mark.asyncio
     async def test_304_at_depth_limit_makes_no_extra_request(
-        self, mock_config: dict, tmp_path: Path
+        self, mock_config: dict, tmp_path: Path, stub_dns
     ) -> None:
         """A not-modified page at the depth limit makes no discovery fetch (REQ-002)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         TestSessionConnectionLifecycle._seed_documents(str(tmp_path / "rag.db"))
         config = self._config(mock_config, tmp_path, max_depth=0)
 
         with respx.mock:
-            respx.get(self.START).mock(side_effect=self._start_route(("/child",)))
-            respx.get(self.CHILD).mock(
-                return_value=Response(200, text=self._page("Child"))
+            respx.route(method="GET", path="/page").mock(
+                side_effect=self._start_route(("/child",))
+            )
+            child_route = respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Child")
+                )
             )
             crawler = WebCrawler(config=config)
             await crawler.crawl_site(self.START, "en")
 
+            # Pins observe the pinned connection: path routes match the judged
+            # address, and the persisted URL stays the original name URL.
             assert len(respx.calls) == 1
-            assert not respx.get(self.CHILD).called
+            assert not child_route.called
 
         assert self._saved_urls(config["rag_src_dir"]) == []
 
     @pytest.mark.asyncio
     async def test_failed_fetch_and_304_log_distinctly(
-        self, mock_config: dict, tmp_path: Path, caplog: pytest.LogCaptureFixture
+        self,
+        mock_config: dict,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        stub_dns,
     ) -> None:
         """A failed fetch logs a warning and a 304 logs info, and neither enqueues links without a body (REQ-004)."""
+        stub_dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         config = self._config(mock_config, tmp_path, max_depth=1)
@@ -883,25 +1005,31 @@ class TestNotModifiedLinkDiscovery:
             raise httpx.ConnectError("boom")
 
         with respx.mock:
-            respx.get(self.START).mock(side_effect=fail)
-            respx.get(self.CHILD).mock(
-                return_value=Response(200, text=self._page("Child"))
+            respx.route(method="GET", path="/page").mock(side_effect=fail)
+            child_route = respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Child")
+                )
             )
             with caplog.at_level(logging.INFO, logger="rag.ingestion.orchestrator"):
                 await WebCrawler(config=config).crawl_site(self.START, "en")
             failed_log = [r.getMessage() for r in caplog.records]
-            assert not respx.get(self.CHILD).called
+            assert not child_route.called
 
         caplog.clear()
         with respx.mock:
-            respx.get(self.START).mock(return_value=Response(status_code=304))
-            respx.get(self.CHILD).mock(
-                return_value=Response(200, text=self._page("Child"))
+            respx.route(method="GET", path="/page").mock(
+                return_value=Response(status_code=304)
+            )
+            child_route = respx.route(method="GET", path="/child").mock(
+                return_value=Response(
+                    200, headers={"content-type": "text/html"}, text=self._page("Child")
+                )
             )
             with caplog.at_level(logging.INFO, logger="rag.ingestion.orchestrator"):
                 await WebCrawler(config=config).crawl_site(self.START, "en")
             not_modified_log = [r.getMessage() for r in caplog.records]
-            assert not respx.get(self.CHILD).called
+            assert not child_route.called
 
         assert any("fetch failed, subtree not discovered" in m for m in failed_log)
         assert not any("not modified" in m for m in failed_log)
@@ -909,3 +1037,4 @@ class TestNotModifiedLinkDiscovery:
         assert not any(
             "fetch failed, subtree not discovered" in m for m in not_modified_log
         )
+        stub_dns["example.com"] = [PUBLIC_IP]

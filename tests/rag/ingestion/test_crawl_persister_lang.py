@@ -49,6 +49,8 @@ def _config(tmp_path: Path) -> dict:
         "max_depth": 1,
         "min_chunk": 10,
         "fetch_retry": 1,
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
 
 

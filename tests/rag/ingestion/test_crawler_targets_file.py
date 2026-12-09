@@ -119,6 +119,8 @@ def test_crawl_dispatches_file_url_to_crawl_file(tmp_path: Path) -> None:
         "target_urls": [],
         "skip_nofollow": False,
         "skip_external": True,
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
     crawler = WebCrawler(config=config)
 

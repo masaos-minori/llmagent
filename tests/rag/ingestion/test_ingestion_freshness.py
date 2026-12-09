@@ -76,6 +76,8 @@ class TestCrawlFilePayload:
             "max_depth": 1,
             "min_chunk": 10,
             "fetch_retry": 1,
+            "allowed_private_hosts": [],
+            "max_body_bytes": 2097152,
         }
         crawler = WebCrawler(cfg)
         crawler.crawl_file(target, "en")
@@ -107,6 +109,8 @@ class TestCrawlFilePayload:
             "max_depth": 1,
             "min_chunk": 10,
             "fetch_retry": 1,
+            "allowed_private_hosts": [],
+            "max_body_bytes": 2097152,
         }
         crawler = WebCrawler(cfg)
         crawler.crawl_file(target, "en")

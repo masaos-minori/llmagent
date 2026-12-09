@@ -21,6 +21,8 @@ def _complete_config(tmp_path: Path) -> dict:
         "min_chunk": 0,
         "fetch_retry": 1,
         "target_urls": [],
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
 
 

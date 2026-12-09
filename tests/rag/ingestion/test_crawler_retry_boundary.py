@@ -1,21 +1,69 @@
 """tests/test_crawler_retry_boundary.py
 
 Boundary tests for WebCrawler HTTP retry, 304 skip, max_pages limit, and external link filtering.
+
+ragrem008: the fetch path resolves name through the loop resolver and pins the
+connection to the judged address, so these pins stub name resolution, route by
+path, and give every accepted response an HTML content type.
 """
 
 from __future__ import annotations
 
 import asyncio
+import asyncio.base_events
+import ipaddress
 import logging
+import socket
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
+from urllib.parse import urlparse
 
 import pytest
 import respx
 from httpx import Response
 from rag.ingestion.crawler import WebCrawler
 from rag.ingestion.link_discovery import LinkDiscovery
+
+# Public test address for the stub resolver; the connection is pinned to the
+# judged address, so routes match by path, not by host (ragrem008).
+PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
+
+
+def _path(url: str) -> str:
+    """Return the route path for a URL, since the connection is pinned."""
+    return urlparse(url).path
+
+
+@pytest.fixture
+def stub_dns(monkeypatch):
+    """Resolve hosts through a controllable map; literal IPs pass through.
+
+    Same BaseEventLoop pattern as tests/rag/ingestion/test_crawler_redirects.py:
+    the policy point resolves through the loop's asynchronous ``getaddrinfo``, so
+    patching it keeps named hosts off the real network.
+    """
+
+    dns: dict[str, list[str]] = {}
+
+    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
+        if host in dns:
+            addresses = dns[host]
+        else:
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                # Unknown non-literal host resolves to nothing -> fail closed.
+                return []
+            addresses = [host]
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
+        ]
+
+    monkeypatch.setattr(
+        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
+    )
+    return dns
 
 
 def _get_base_cfg(tmp_path: Path) -> dict[str, Any]:
@@ -29,12 +77,24 @@ def _get_base_cfg(tmp_path: Path) -> dict[str, Any]:
         "min_chunk": 10,
         "fetch_retry": 2,
         "target_urls": [],
+        "allowed_private_hosts": [],
+        "max_body_bytes": 2097152,
     }
 
 
+def _html(text: str) -> Response:
+    """Return an accepted 200 response: the content-type gate requires HTML."""
+    return Response(
+        200,
+        headers={"content-type": "text/html; charset=utf-8"},
+        content=text.encode(),
+    )
+
+
 @pytest.mark.asyncio
-async def test_retry_on_503_then_succeeds(tmp_path: Path) -> None:
+async def test_retry_on_503_then_succeeds(tmp_path: Path, stub_dns) -> None:
     """Verify crawler retries on 503 then succeeds on second attempt."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     call_count = 0
 
     def side_effect(request):
@@ -42,10 +102,12 @@ async def test_retry_on_503_then_succeeds(tmp_path: Path) -> None:
         call_count += 1
         if call_count == 1:
             return Response(status_code=503)
-        return Response(status_code=200, text="<html><body>OK</body></html>")
+        return _html("<html><body>OK</body></html>")
 
     with respx.mock:
-        route = respx.get("http://example.com").mock(side_effect=side_effect)
+        route = respx.route(method="GET", path=_path("http://example.com")).mock(
+            side_effect=side_effect
+        )
         crawler = WebCrawler(config=_get_base_cfg(tmp_path))
         await crawler.crawl_site("http://example.com", "en")
         assert route.calls.called
@@ -53,24 +115,27 @@ async def test_retry_on_503_then_succeeds(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_skip_304_response(tmp_path: Path) -> None:
+async def test_skip_304_response(tmp_path: Path, stub_dns) -> None:
     """Verify 304 response is handled without fetching content."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com").mock(return_value=Response(status_code=304))
+        route = respx.route(method="GET", path=_path("http://example.com")).mock(
+            return_value=Response(status_code=304)
+        )
         crawler = WebCrawler(config=_get_base_cfg(tmp_path))
         await crawler.crawl_site("http://example.com", "en")
-        assert respx.get("http://example.com").called
+        assert route.called
 
 
 @pytest.mark.asyncio
-async def test_max_pages_boundary(tmp_path: Path) -> None:
+async def test_max_pages_boundary(tmp_path: Path, stub_dns) -> None:
     """Verify crawler stops exactly at max_pages limit."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         for i in range(5):
-            respx.get(f"http://example.com/page{i}").mock(
-                return_value=Response(
-                    status_code=200, text=f"<html><body>Page {i}</body></html>"
-                )
+            url = f"http://example.com/page{i}"
+            respx.route(method="GET", path=_path(url)).mock(
+                return_value=_html(f"<html><body>Page {i}</body></html>")
             )
         cfg = _get_base_cfg(tmp_path)
         cfg["max_pages"] = 1
@@ -80,20 +145,21 @@ async def test_max_pages_boundary(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_external_link_filter(tmp_path: Path) -> None:
+async def test_external_link_filter(tmp_path: Path, stub_dns) -> None:
     """Verify external links are filtered from BFS queue."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com").mock(
-            return_value=Response(
-                status_code=200,
-                text='<html><body><a href="http://external.com/link">External</a></body></html>',
+        respx.route(method="GET", path=_path("http://example.com")).mock(
+            return_value=_html(
+                '<html><body><a href="http://external.com/link">External</a></body></html>'
             )
         )
+        external = respx.route(method="GET", path=_path("http://external.com/link"))
         cfg = _get_base_cfg(tmp_path)
         cfg["skip_external"] = True
         crawler = WebCrawler(config=cfg)
         await crawler.crawl_site("http://example.com", "en")
-        assert not respx.get("http://external.com/link").called
+        assert not external.called
 
 
 # ── Persisted vs scheduled page budget (raging009) ────────────────────────────
@@ -115,18 +181,21 @@ def _persisted_files(tmp_path: Path) -> list[Path]:
 
 
 @pytest.mark.asyncio
-async def test_persisted_budget_survives_304_pages(tmp_path: Path) -> None:
+async def test_persisted_budget_survives_304_pages(tmp_path: Path, stub_dns) -> None:
     """REQ-002/REQ-003: a 304 page must not consume the persisted-page budget."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com/").mock(
-            return_value=Response(200, text=_page("Alpha", ("/a", "/b")))
+        respx.route(method="GET", path=_path("http://example.com/")).mock(
+            return_value=_html(_page("Alpha", ("/a", "/b")))
         )
-        respx.get("http://example.com/a").mock(return_value=Response(status_code=304))
-        respx.get("http://example.com/b").mock(
-            return_value=Response(200, text=_page("Bravo", ("/c",)))
+        route_a = respx.route(method="GET", path=_path("http://example.com/a")).mock(
+            return_value=Response(status_code=304)
         )
-        respx.get("http://example.com/c").mock(
-            return_value=Response(200, text=_page("Charlie"))
+        respx.route(method="GET", path=_path("http://example.com/b")).mock(
+            return_value=_html(_page("Bravo", ("/c",)))
+        )
+        respx.route(method="GET", path=_path("http://example.com/c")).mock(
+            return_value=_html(_page("Charlie"))
         )
         cfg = _get_base_cfg(tmp_path)
         cfg["max_pages"] = 3
@@ -138,23 +207,24 @@ async def test_persisted_budget_survives_304_pages(tmp_path: Path) -> None:
         # ragrev011: the 304 page is fetched once more without conditional headers for link
         # discovery, so the run makes 5 requests for 4 URLs and still persists only 3 pages.
         assert len(respx.calls) == 5
-        assert respx.get("http://example.com/a").call_count == 2
+        assert route_a.call_count == 2
 
 
 @pytest.mark.asyncio
 async def test_failure_only_run_is_scheduling_bounded(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    stub_dns,
 ) -> None:
     """REQ-002/REQ-004: a run where every follow-up fetch fails stays within 2 * max_pages scheduled URLs."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com/").mock(
-            return_value=Response(
-                200,
-                text=_page("Alpha", tuple(f"/p{i}" for i in range(1, 5))),
-            )
+        respx.route(method="GET", path=_path("http://example.com/")).mock(
+            return_value=_html(_page("Alpha", tuple(f"/p{i}" for i in range(1, 5))))
         )
         for i in range(1, 5):
-            respx.get(f"http://example.com/p{i}").mock(
+            url = f"http://example.com/p{i}"
+            respx.route(method="GET", path=_path(url)).mock(
                 return_value=Response(status_code=500)
             )
         cfg = _get_base_cfg(tmp_path)
@@ -173,23 +243,25 @@ async def test_failure_only_run_is_scheduling_bounded(
 @pytest.mark.asyncio
 async def test_non_persisted_pages_consume_only_scheduling_budget(
     tmp_path: Path,
+    stub_dns,
 ) -> None:
     """REQ-002/REQ-003: empty-content and unsupported-lang pages do not consume the persisted budget."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com/").mock(
-            return_value=Response(200, text=_page("Alpha", ("/empty", "/other", "/f")))
+        respx.route(method="GET", path=_path("http://example.com/")).mock(
+            return_value=_html(_page("Alpha", ("/empty", "/other", "/f")))
         )
-        respx.get("http://example.com/empty").mock(
-            return_value=Response(200, text="<html><body></body></html>")
+        respx.route(method="GET", path=_path("http://example.com/empty")).mock(
+            return_value=_html("<html><body></body></html>")
         )
-        respx.get("http://example.com/other").mock(
-            return_value=Response(200, text=_page("Other"))
+        respx.route(method="GET", path=_path("http://example.com/other")).mock(
+            return_value=_html(_page("Other"))
         )
-        respx.get("http://example.com/f").mock(
-            return_value=Response(200, text=_page("Foxtrot", ("/v1",)))
+        respx.route(method="GET", path=_path("http://example.com/f")).mock(
+            return_value=_html(_page("Foxtrot", ("/v1",)))
         )
-        respx.get("http://example.com/v1").mock(
-            return_value=Response(200, text=_page("Victor"))
+        respx.route(method="GET", path=_path("http://example.com/v1")).mock(
+            return_value=_html(_page("Victor"))
         )
         cfg = _get_base_cfg(tmp_path)
         cfg["max_pages"] = 3
@@ -213,20 +285,21 @@ async def test_non_persisted_pages_consume_only_scheduling_budget(
 
 
 @pytest.mark.asyncio
-async def test_shared_link_is_fetched_once(tmp_path: Path) -> None:
+async def test_shared_link_is_fetched_once(tmp_path: Path, stub_dns) -> None:
     """AC-3: visited-set dedup is unchanged — a URL linked from two pages is fetched once."""
+    stub_dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
-        respx.get("http://example.com/").mock(
-            return_value=Response(200, text=_page("Alpha", ("/b", "/c")))
+        respx.route(method="GET", path=_path("http://example.com/")).mock(
+            return_value=_html(_page("Alpha", ("/b", "/c")))
         )
-        respx.get("http://example.com/b").mock(
-            return_value=Response(200, text=_page("Bravo", ("/d",)))
+        respx.route(method="GET", path=_path("http://example.com/b")).mock(
+            return_value=_html(_page("Bravo", ("/d",)))
         )
-        respx.get("http://example.com/c").mock(
-            return_value=Response(200, text=_page("Charlie", ("/d",)))
+        respx.route(method="GET", path=_path("http://example.com/c")).mock(
+            return_value=_html(_page("Charlie", ("/d",)))
         )
-        respx.get("http://example.com/d").mock(
-            return_value=Response(200, text=_page("Delta"))
+        route_d = respx.route(method="GET", path=_path("http://example.com/d")).mock(
+            return_value=_html(_page("Delta"))
         )
         cfg = _get_base_cfg(tmp_path)
         cfg["max_pages"] = 10
@@ -234,7 +307,7 @@ async def test_shared_link_is_fetched_once(tmp_path: Path) -> None:
         crawler = WebCrawler(config=cfg)
         await crawler.crawl_site("http://example.com", "en")
 
-        assert respx.get("http://example.com/d").call_count == 1
+        assert route_d.call_count == 1
 
 
 # ── LinkDiscovery.enqueue_links runtime-import regression ─────────────────────
