@@ -77,7 +77,7 @@ Security-relevant settings:
 - `env_allowlist` / `env_denylist` filter `req.env`; `shell_path` is the `PATH` the server sets for commands.
 - `max_timeout_sec`, `max_output_kb`, `max_memory_mb` (`RLIMIT_AS`) bound resource use; `kill_policy` / `kill_grace_sec` choose SIGTERM-then-SIGKILL or SIGKILL only for timed-out processes.
 - `execution_user` runs commands as another OS user via setuid and requires `CAP_SETUID`.
-- `audit_log_path` is parsed and unused: the service keeps no dedicated audit file and appends its records through the client. `shell_sandbox_backend` selects isolation (below).
+- `shell_sandbox_backend` selects isolation (below).
 
 **Execution contract** (`ShellService.run_command()`, `scripts/mcp_servers/shell/shell_service.py`). This is the single definition of when a `shell_run` call executes and when it is refused; other documents refer to it.
 

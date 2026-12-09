@@ -106,7 +106,7 @@ tail -3 /opt/llm/logs/agent.log
 `session_id`, `turn_id`, ... when set) only when the agent's `structured_log` setting is on.
 `structlog` is not used for these logs. Pick the matching block below. Besides `agent.log`,
 `/opt/llm/logs/` holds other logs the failure may have left traces in (list them with
-`ls /opt/llm/logs/`): `audit.log` (turn-level events, JSON-lines), the per-service MCP logs
+`ls /opt/llm/logs/`): the per-service MCP logs
 (`<server>-mcp.log`), and the ingestion logs (`ingest.log`, `chunk.log`, `crawl.log`). Pick the
 log of the component that failed, not only `agent.log`.
 

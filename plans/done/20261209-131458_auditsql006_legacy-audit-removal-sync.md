@@ -381,7 +381,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | 4 | GitHub cutover and health-check removal | Completed | — | 20261210-003849 | rows 18 to 34; regenerate row 22 |
 | 5 | File servers, MDQ, and Agent test residue | Completed | — | 20261210-004303 | rows 35 to 42 |
 | 6 | Guard tests | Completed | — | 20261210-010142 | rows 43, 44; UNK-03 |
-| 7 | Documentation | In Progress | — | — | rows 45 to 51 |
+| 7 | Documentation | Completed | — | 20261210-010216 | rows 45 to 51 |
 | 8 | Deployment and verification (hand-off) | Pending | — | — | no file row; UNK-02; deploy is the user's decision |
 
 ### Blocker Log
@@ -431,13 +431,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 | implementations/20261209-164632_42_tests_agent_test_repl.py.md | 5 | Procedure | Completed | — | — |
 | implementations/20261209-164632_43_tests_audit_store_test_removed_audit_names.py.md | 6 | Procedure | Completed | — | — |
 | implementations/20261209-164632_44_tests_mcp_servers_test_no_legacy_audit_files.py.md | 6 | Procedure | Completed | — | — |
-| implementations/20261209-164632_45_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_46_docs_22_mcp_mcp_04_04_mdq.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_47_docs_22_mcp_mcp_04_05_git.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_48_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_49_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_50_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261209-164632_51_skills_python-debug-root-cause_workflow.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261209-164632_45_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_46_docs_22_mcp_mcp_04_04_mdq.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_47_docs_22_mcp_mcp_04_05_git.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_48_docs_22_mcp_mcp_05_03_fail-open-fail-closed-and-risk-tiers.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_49_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_50_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261209-164632_51_skills_python-debug-root-cause_workflow.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

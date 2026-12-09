@@ -52,8 +52,8 @@ Other skill text.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the sentence | Pending | — | — |  |
-| 2 | Run `check_skill_size.py`, `check_skills_references.py`, and `check_compat_shims.py` | Pending | — | — |  |
+| 1 | Edit the sentence | Completed | 20261210-010216 | 20261210-010216 | Closed 2026-12-10 in memo3 batch: Phase 7 landed; docs rg criteria clean; reference-table/docs-consistency/skill-size gates clean |
+| 2 | Run `check_skill_size.py`, `check_skills_references.py`, and `check_compat_shims.py` | Completed | 20261210-010216 | 20261210-010216 | Closed 2026-12-10 in memo3 batch: Phase 7 landed; docs rg criteria clean; reference-table/docs-consistency/skill-size gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -133,7 +133,7 @@ only to an absent key, so a key present with a value that violates its contract 
 contract violation at config load: an explicit `0`, a negative value, or `None` on the positive-number
 contract (`max_timeout_sec`, `max_output_kb`, `max_memory_mb`, `kill_grace_sec`), and an empty value on
 a field that requires one (`command_allowlist`, `shell_cwd_allowed_dirs`, `shell_path`). An empty value
-is allowed only for `default_cwd`, `execution_user`, `audit_log_path`, `env_allowlist`, `env_denylist`,
+is allowed only for `default_cwd`, `execution_user`, `env_allowlist`, `env_denylist`,
 and `auth_token`; `auth_token` is resolved from the environment and an empty result still fails startup
 through the common `server.auth_token` check. A silent default is a policy bypass, which is what the
 absent-key-only rule closes.
