@@ -98,7 +98,6 @@ class TestPosturePublication:
         cfg = shell_server._cfg
         forbidden = [
             cfg.auth_token,
-            cfg.audit_log_path,
             cfg.default_cwd,
             *cfg.command_allowlist,
         ]

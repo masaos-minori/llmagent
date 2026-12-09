@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from shared.config_field_types import (
     ConfigFieldTypeError,
     FieldRule,
+    reject_removed_keys,
     reject_unknown_keys,
     strict_float,
     strict_int,
@@ -146,7 +147,6 @@ _SHELL_CONFIG_KEYS: tuple[str, ...] = (
     "kill_grace_sec",
     "execution_user",
     "shell_path",
-    "audit_log_path",
     "shell_sandbox_backend",
     "env_allowlist",
     "env_denylist",
@@ -155,13 +155,12 @@ _SHELL_CONFIG_KEYS: tuple[str, ...] = (
     "control",
 )
 # Fields whose contract allows an empty value: no default cwd, no identity switch, no
-# environment filter, and the optional audit path and token. Every other field's contract
+# environment filter, and the optional auth token. Every other field's contract
 # requires a value, and a numeric contract requires a positive one.
 _EMPTY_ALLOWED_KEYS: frozenset[str] = frozenset(
     {
         "default_cwd",
         "execution_user",
-        "audit_log_path",
         "env_allowlist",
         "env_denylist",
         "auth_token",
@@ -239,7 +238,6 @@ class ShellConfig:
     kill_grace_sec: float = 2.0
     execution_user: str = ""
     shell_path: str = "/usr/bin:/bin"
-    audit_log_path: str = ""
     shell_sandbox_backend: str = "firejail"
     env_allowlist: list[str] = dataclasses.field(default_factory=list)
     env_denylist: list[str] = dataclasses.field(default_factory=list)
@@ -254,6 +252,7 @@ class ShellConfig:
         value is never silently defaulted. The declared key set rejects an unknown key by name.
         """
         section = "shell_mcp_server.toml"
+        reject_removed_keys(d, ("audit_log_path",), section=section)
         reject_unknown_keys(d, _SHELL_CONFIG_KEYS, section=section)
         return cls(
             command_allowlist=_read_str_list(d, "command_allowlist", section),
@@ -266,7 +265,6 @@ class ShellConfig:
             kill_grace_sec=_read_positive_float(d, "kill_grace_sec", section, 2.0),
             execution_user=_read_str(d, "execution_user", section, ""),
             shell_path=_read_str(d, "shell_path", section, "/usr/bin:/bin"),
-            audit_log_path=_read_str(d, "audit_log_path", section, ""),
             shell_sandbox_backend=_read_str(
                 d, "shell_sandbox_backend", section, "firejail"
             ),
@@ -300,7 +298,6 @@ def load_shell_policy() -> ShellPolicy:
         kill_grace_sec=cfg.kill_grace_sec,
         execution_user=cfg.execution_user,
         shell_path=cfg.shell_path,
-        audit_log_path=cfg.audit_log_path,
         sandbox_backend=cfg.shell_sandbox_backend,
         env_allowlist=tuple(cfg.env_allowlist),
         env_denylist=tuple(cfg.env_denylist),

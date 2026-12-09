@@ -85,7 +85,6 @@ class TestDeclaredKeySet:
             kill_grace_sec=1.5,
             execution_user="www-data",
             shell_path="/usr/bin:/bin",
-            audit_log_path="/opt/llm/logs/shell_audit.log",
             shell_sandbox_backend="firejail",
             env_allowlist=["LANG"],
             env_denylist=["LD_PRELOAD"],
@@ -93,6 +92,33 @@ class TestDeclaredKeySet:
         )
         assert cfg.command_allowlist == ["ls"]
         assert cfg.kill_policy == "sigkill_only"
+
+    def test_removed_audit_log_path_is_rejected_by_name(self) -> None:
+        """The removed key is rejected by name and the message never carries its value."""
+        d: dict[str, object] = {
+            "command_allowlist": ["ls"],
+            "shell_cwd_allowed_dirs": ["/opt/llm/storage"],
+            "default_cwd": "/opt/llm/storage",
+            "max_timeout_sec": 120,
+            "max_output_kb": 1024,
+            "max_memory_mb": 256,
+            "kill_policy": "sigkill_only",
+            "kill_grace_sec": 1.5,
+            "execution_user": "www-data",
+            "shell_path": "/usr/bin:/bin",
+            "shell_sandbox_backend": "firejail",
+            "env_allowlist": ["LANG"],
+            "env_denylist": ["LD_PRELOAD"],
+            "auth_token": "token",
+            "audit_log_path": "/should/not/appear/in/the/message",
+        }
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            ShellConfig.from_dict(d)
+        message = str(excinfo.value)
+        assert "audit_log_path" in message
+        assert "was removed" in message
+        assert excinfo.value.rule == RULE_UNKNOWN_KEY.name
+        assert "/should/not/appear" not in message
 
     def test_keys_whose_contract_allows_emptiness_stay_accepted(self) -> None:
         """No default cwd, no identity switch, and no environment filter are valid states."""

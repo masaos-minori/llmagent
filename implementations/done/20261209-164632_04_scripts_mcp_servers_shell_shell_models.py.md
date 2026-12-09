@@ -5,7 +5,7 @@ Remove `audit_log_path` from the Shell config layer and reject it by name (`REQ-
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- Phase 2. Depends on row 1 (`reject_removed_keys`) and row 3 (field removed from `ShellPolicy`). This file is also a target of the open Shell procedure batches (shellmcp004, shellmcp005, shellmcp006; UNK-01 of the Plan). Execute this procedure after those batches, re-read the file first, and locate each edit by symbol or text, not by the line numbers cited here.
+- Phase 2. Depends on row 1 (`reject_removed_keys`) and row 3 (field removed from `ShellPolicy`). This file is also a target of the open Shell procedure batches (shellmcp005, shellmcp006; UNK-01 of the Plan; shellmcp004 landed earlier). Order update (2026-12-10, owner instruction `memo3.md`): this Plan runs before those batches. Re-read the file first and locate each edit by symbol or text, not by the line numbers cited here. The shared rows of shellmcp005/006 must be revalidated against this file when those batches run.
 - `ConfigFieldTypeError` and `reject_unknown_keys` are already imported from `shared.config_field_types` in this module (checked in Step 3a). Rows of this Plan phase land together: a row that removes a field or a key leaves the other rows of the phase failing until they land. Run the static checks per row and the targeted test run named in the last row of the phase.
 
 ## Design decisions
@@ -59,8 +59,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the key sets, the dataclass, `from_dict`, and `load_shell_policy` | Pending | — | — |  |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Pending | — | — | static checks per row; phase test run in row 12 |
+| 1 | Edit the key sets, the dataclass, `from_dict`, and `load_shell_policy` | Completed | 20261210-001734 | 20261210-001734 | Closed 2026-12-10 in memo3 batch: Phase 1-2 landed; targeted pytest 371+128 passed; ruff/mypy/module-size/lint-imports/config-comment gates clean |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this file | Completed | 20261210-001734 | 20261210-001734 | Closed 2026-12-10 in memo3 batch: Phase 1-2 landed; targeted pytest 371+128 passed; ruff/mypy/module-size/lint-imports/config-comment gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -25,6 +25,7 @@ from shared.config_field_types import (
     ConfigFieldTypeError,
     FieldRule,
     apply_field_rule,
+    reject_removed_keys,
     reject_unknown_keys,
     strict_bool,
     strict_float,
@@ -346,6 +347,36 @@ class TestRejectUnknownKeys:
 
     def test_error_is_a_value_error(self) -> None:
         assert issubclass(ConfigFieldTypeError, ValueError)
+
+
+class TestRejectRemovedKeys:
+    def test_absent_removed_key_passes(self) -> None:
+        reject_removed_keys({"cmd": ["x"], "env": {}}, ["audit_log_path"])
+
+    def test_present_removed_key_is_rejected_by_name(self) -> None:
+        with pytest.raises(
+            ConfigFieldTypeError, match="config key 'audit_log_path' was removed"
+        ) as excinfo:
+            reject_removed_keys({"audit_log_path": "/tmp/a.log"}, ["audit_log_path"])
+        assert excinfo.value.rule == "unknown_key"
+        assert excinfo.value.field_path == "audit_log_path"
+
+    def test_section_qualifies_the_message(self) -> None:
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            reject_removed_keys(
+                {"audit_log_path": "/tmp/a.log"},
+                ["audit_log_path"],
+                section="mcp.shell",
+            )
+        assert "in mcp.shell" in _message(excinfo.value)
+        assert excinfo.value.field_path == "mcp.shell.audit_log_path"
+
+    def test_message_names_removal_and_excludes_the_value(self) -> None:
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            reject_removed_keys({"auth_token": SECRET}, ["auth_token"])
+        message = _message(excinfo.value)
+        assert "was removed" in message
+        assert SECRET not in message
 
 
 # --- message shape shared with the delegating callers ---

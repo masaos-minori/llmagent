@@ -375,8 +375,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Shared removed-key helper | In Progress | — | — | rows 1, 2 |
-| 2 | Shell cutover | In Progress | — | — | rows 3 to 12; revalidate rows 4, 7, 9, 10, 11 against the open Shell Plans (UNK-01) |
+| 1 | Shared removed-key helper | Completed | — | 20261210-001734 | rows 1, 2 |
+| 2 | Shell cutover | Completed | — | 20261210-001734 | rows 3 to 12; revalidate rows 4, 7, 9, 10, 11 against the open Shell Plans (UNK-01) |
 | 3 | Git cutover | In Progress | — | — | rows 13 to 17 |
 | 4 | GitHub cutover and health-check removal | In Progress | — | — | rows 18 to 34; regenerate row 22 |
 | 5 | File servers, MDQ, and Agent test residue | In Progress | — | — | rows 35 to 42 |
@@ -392,16 +392,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261209-164632_01_scripts_shared_config_field_types.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261209-164632_03_scripts_shared_protocols_shell.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_04_scripts_mcp_servers_shell_shell_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_05_config_shell_mcp_server.toml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_07_tests_mcp_servers_shell_test_shell_command_env.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_08_tests_mcp_servers_shell_test_shell_config_baseline.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_09_tests_mcp_servers_shell_test_shell_health_posture.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_10_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_11_tests_mcp_servers_shell_test_shell_security_validation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261209-164632_12_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261209-164632_01_scripts_shared_config_field_types.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261209-164632_03_scripts_shared_protocols_shell.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_04_scripts_mcp_servers_shell_shell_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_05_config_shell_mcp_server.toml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_07_tests_mcp_servers_shell_test_shell_command_env.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_08_tests_mcp_servers_shell_test_shell_config_baseline.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_09_tests_mcp_servers_shell_test_shell_health_posture.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_10_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_11_tests_mcp_servers_shell_test_shell_security_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261209-164632_12_tests_mcp_servers_cicd_test_tool_server_layer_consistency.py.md | 2 | Procedure | Completed | — | — |
 | implementations/20261209-164632_13_scripts_mcp_servers_git_git_models.py.md | 3 | Procedure | Pending | — | — |
 | implementations/20261209-164632_14_scripts_mcp_servers_git_git_server.py.md | 3 | Procedure | Pending | — | — |
 | implementations/20261209-164632_15_config_git_mcp_server.toml.md | 3 | Procedure | Pending | — | — |

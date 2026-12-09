@@ -28,7 +28,6 @@ def _valid_kwargs(tmp_path: Path) -> dict[str, Any]:
         "kill_grace_sec": 2.0,
         "execution_user": "",
         "shell_path": "/usr/bin:/bin",
-        "audit_log_path": str(tmp_path / "audit.log"),
         "sandbox_backend": "firejail",
         "env_allowlist": (),
         "env_denylist": (),

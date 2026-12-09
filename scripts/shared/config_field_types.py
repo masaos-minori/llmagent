@@ -277,3 +277,25 @@ def reject_unknown_keys(
             RULE_UNKNOWN_KEY.name,
             f"unknown config key {key!r}" + (f" in {section}" if section else ""),
         )
+
+
+def reject_removed_keys(
+    payload: Mapping[str, object], removed_keys: Iterable[str], *, section: str = ""
+) -> None:
+    """Raise ``ConfigFieldTypeError`` for every key that was removed from the contract.
+
+    The error names the key, says it was removed, and never names its value.
+    ``section`` qualifies the key path when the payload belongs to a named config section.
+    """
+    removed = set(removed_keys)
+    for key in payload:
+        if key not in removed:
+            continue
+        field_path = f"{section}.{key}" if section else str(key)
+        raise ConfigFieldTypeError(
+            field_path,
+            RULE_UNKNOWN_KEY.name,
+            f"config key {key!r} was removed"
+            + (f" in {section}" if section else "")
+            + "; delete it from the configuration file",
+        )

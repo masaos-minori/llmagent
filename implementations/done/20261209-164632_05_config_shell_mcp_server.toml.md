@@ -51,8 +51,8 @@ The deployed `/opt/llm/config` copy (the deploy hand-off, Plan Phase 8).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the comment and the key | Pending | — | — |  |
-| 2 | Run `tools/check_config_comment_length.py` and the baseline test | Pending | — | — | baseline test after row 8 |
+| 1 | Delete the comment and the key | Completed | 20261210-001734 | 20261210-001734 | Closed 2026-12-10 in memo3 batch: Phase 1-2 landed; targeted pytest 371+128 passed; ruff/mypy/module-size/lint-imports/config-comment gates clean |
+| 2 | Run `tools/check_config_comment_length.py` and the baseline test | Completed | 20261210-001734 | 20261210-001734 | Closed 2026-12-10 in memo3 batch: Phase 1-2 landed; targeted pytest 371+128 passed; ruff/mypy/module-size/lint-imports/config-comment gates clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

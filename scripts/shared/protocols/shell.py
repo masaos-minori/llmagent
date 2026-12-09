@@ -47,7 +47,6 @@ class ShellPolicy:
         str  # "" = no switch; non-empty requires root (CAP_SETUID); "root" is refused
     )
     shell_path: str
-    audit_log_path: str
     sandbox_backend: str  # "firejail" only; "none" is refused by __post_init__
     env_allowlist: tuple[str, ...]
     env_denylist: tuple[str, ...]

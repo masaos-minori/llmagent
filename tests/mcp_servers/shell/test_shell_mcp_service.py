@@ -63,8 +63,8 @@ pytestmark = pytest.mark.contract
 def audit() -> Iterator[AuditClientFixture]:
     """The shared audit-client fixture bound to the boundary this service writes through.
 
-    The retired `audit.log` file is the recorded event list, so an assertion here reads the
-    contract event through the fixture (Plan row 24, REQ-001).
+    The recorded event list is the audit-client fixture's events, so an assertion here reads
+    the contract event through the fixture (Plan row 24, REQ-001).
     """
     fixture = build_audit_fixture(service="shell")
     previous = dispatch.audit_client()
@@ -107,7 +107,6 @@ def _make_policy(
         execution_user="",
         # The search path is the test directory, so executable resolution does not depend on the host.
         shell_path=str(tmp_path),
-        audit_log_path=str(tmp_path / "audit.log"),
         sandbox_backend="firejail",
         env_allowlist=tuple(env_allowlist) if env_allowlist is not None else (),
         env_denylist=tuple(env_denylist) if env_denylist is not None else (),
@@ -520,7 +519,6 @@ class TestLoadShellPolicy:
             kill_grace_sec=1.0,
             execution_user="",
             shell_path="/opt/venv/bin:/usr/bin",
-            audit_log_path="/tmp/audit.log",
             shell_sandbox_backend="firejail",
             env_allowlist=[],
             env_denylist=["LD_PRELOAD"],

@@ -105,7 +105,6 @@ def _shell_dispatch(tmp_path: Path) -> set[str]:
         kill_grace_sec=2.0,
         execution_user="",
         shell_path="/usr/bin:/bin",
-        audit_log_path=str(tmp_path / "audit.log"),
         sandbox_backend="firejail",
         env_allowlist=(),
         env_denylist=(),

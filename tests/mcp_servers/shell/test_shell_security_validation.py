@@ -425,7 +425,6 @@ class TestBackendSetAlignment:
             "kill_grace_sec": 2.0,
             "execution_user": "",
             "shell_path": "/usr/bin:/bin",
-            "audit_log_path": "",
             "sandbox_backend": backend,
             "env_allowlist": (),
             "env_denylist": (),
