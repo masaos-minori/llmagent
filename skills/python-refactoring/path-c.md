@@ -112,7 +112,7 @@ for Path B when the change records an important trade-off — a judgment call ma
 the AI executing this workflow when choosing to write one; no further gating criteria
 are defined here.
 
-ADR content follows the existing convention: `adr-template.md`'s section structure
+ADR content follows the existing convention: `templates/adr.md`'s section structure
 (`docs/00_governance/governance_01_documentation-policy.md` "ADR Section Header
 Standardization" holds the canonical header order) and the `Status` values of that document's
 "ADR Status Definitions" (`Proposed`/`Accepted`/`Rejected`/`Deprecated`/`Superseded`). MUST
