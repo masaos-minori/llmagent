@@ -150,8 +150,8 @@ Quality baseline (Step 5): `N/A: no Python target`.
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
 | 1 | Reorder the governance workflow install step | In Progress | — | — |  |
-| 2 | Add the install step to the nine single-chain workflows | In Progress | — | — |  |
-| 3 | Add the documentation statement to `governance_04_documentation-checks.md` | In Progress | — | — |  |
+| 2 | Add the install step to the nine single-chain workflows | Completed | — | 20261210-223501 |  |
+| 3 | Add the documentation statement to `governance_04_documentation-checks.md` | Completed | — | 20261210-223501 |  |
 | 4 | Verification and CI confirmation | In Progress | — | — |  |
 
 ### Blocker Log
@@ -163,16 +163,16 @@ Quality baseline (Step 5): `N/A: no Python target`.
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261210-192823_01_.github_workflows_governance-docs-consistency.yml.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261210-192823_02_.github_workflows_agent-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_03_.github_workflows_db-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_04_.github_workflows_deployment-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_05_.github_workflows_eventbus-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_06_.github_workflows_mcp-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_07_.github_workflows_overview-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_08_.github_workflows_rag-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_09_.github_workflows_rag-docs-quality.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_10_.github_workflows_shared-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-192823_11_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261210-192823_02_.github_workflows_agent-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_03_.github_workflows_db-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_04_.github_workflows_deployment-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_05_.github_workflows_eventbus-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_06_.github_workflows_mcp-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_07_.github_workflows_overview-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_08_.github_workflows_rag-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_09_.github_workflows_rag-docs-quality.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_10_.github_workflows_shared-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-192823_11_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

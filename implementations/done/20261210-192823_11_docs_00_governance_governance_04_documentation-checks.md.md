@@ -12,6 +12,7 @@
 
 - Re-verified in this cycle (Step 3a): the sentence "CI runs the check once per domain." is at `docs/00_governance/governance_04_documentation-checks.md:60`, in the paragraph that lists the domains and their checks, so the statement belongs in that paragraph rather than in the per-domain list.
 - Re-verified in this cycle: `uv run python tools/check_auto_check_inventory.py` exits 0 before the edit, so the added sentence must not break it — it describes where a check is enforced, which is what that tool reads.
+- Re-verified in this cycle: the freshness check reports `tools/check_docs_structure.py` and `tools/TOOL_DESCRIPTIONS.md` changed since the Plan's `Evidence revision`. The size-limit check `check_docs_structure.py` performs still applies: `governance_04_documentation-checks.md` is 34838 bytes against the 66597 byte limit, so the added sentence stays under the headroom. `TOOL_DESCRIPTIONS.md` is out of scope here and no tool is added, so its drift is not this procedure's.
 - The statement names the rule, not the ten file names: the document is the place that records where each check is enforced, and each workflow stays self-contained, so a future chain dependency is fixed in the failing workflow (Plan Risk).
 
 ## Design decisions
@@ -72,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the install statement after the per-domain CI sentence at `:60` | Pending | — | — | |
-| 2 | Run `uv run python tools/check_auto_check_inventory.py` and `uv run python tools/run_validation_gates.py --full` | Pending | — | — | no test step: docs-only row |
+| 1 | Add the install statement after the per-domain CI sentence at `:60` | Completed | 20261210-223415 | 20261210-223415 | Files: docs/00_governance/governance_04_documentation-checks.md |
+| 2 | Run `uv run python tools/check_auto_check_inventory.py` and `uv run python tools/run_validation_gates.py --full` | Completed | 20261210-223426 | 20261210-223426 | documentation-only case: run_validation_gates.py passes; check_auto_check_inventory.py exits 0 after the edit; end-of-batch full suite: 19019 passed / 5 failed / 2 skipped in 355.97s; 4 failures are the out-of-scope untracked leftover tests/tools/test_legacy_memory_surface_inventory.py (its module was deleted by 2870790e4, user decision: report only), 1 is flaky (tests/audit_store/test_writer_server.py::TestCapacityState, passes serially); diff-cover N/A (no source file changed); targeted tests: testmon selected 59, 55 passed, 4 out-of-scope failures |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
