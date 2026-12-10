@@ -6,14 +6,15 @@ High
 
 ## Scope
 - **In-Scope**: reword the `MCP-003` `Related` value in `docs/00_governance/governance_03_issue-and-uncertainty-management.md`; record an owner-approved corrected size ceiling for ADR-008 in `tools/_docs_size_exceptions.py`; local and CI verification of every blocking command of the Governance Docs Consistency workflow.
-- **Out-of-Scope**: the missing dependency install in the docs workflows (Plan ci003, sequencing-only dependency, see Assumptions); the informational duplicate-link step of the governance workflow; the decision recorded in `MCP-003` itself (the registry `failure_category`); raising `MAX_SIZE` or any other file's ceiling; the executed memc006 procedures' own edits; the executed ci003 procedures in flight.
-- **Dependencies**: sequencing-only with Plan ci003 (`docs-workflows-missing-pyyaml`): its install change is what lets the workflow reach the two checker steps, so the first green run needs both; neither blocks the other's own edits. The two memc006 procedures (`implementations/done/20261210-085517_02_tools_check_docs_structure.py.md`, `implementations/done/20261210-085517_06_docs_10_adr_adr_01_index.md.md`) are archived and touched neither target; re-check current content before editing.
+- **Out-of-Scope**: the dependency-install change in the docs workflows (Plan ci003, already landed while this Plan was written — see Assumptions); the informational duplicate-link step of the governance workflow; the decision recorded in `MCP-003` itself (the registry `failure_category`); raising `MAX_SIZE` or any other file's ceiling; the executed memc006 procedures' own edits; the archived ci003 procedures.
+- **Dependencies**: N/A: none. Plan ci003 (`docs-workflows-missing-pyyaml`) landed before this Plan was frozen (commits `a92e98b4e`, `1efb57b4e`; its eleven procedures are archived in `implementations/done/`), so the ordering earlier drafted as sequencing-only is already satisfied: the workflow now installs its dependencies and reaches the two checker steps that this Plan repairs. The two memc006 procedures (`implementations/done/20261210-085517_02_tools_check_docs_structure.py.md`, `implementations/done/20261210-085517_06_docs_10_adr_adr_01_index.md.md`) are archived and touched neither target; re-check current content before editing.
 
 ## Background
 - Two blocking steps of `.github/workflows/governance-docs-consistency.yml` exit 1 on the current content (reproduced in Step 2 in the project venv):
   - `uv run python tools/check_issue_inventory_conformance.py` exits 1: `governance_03_issue-and-uncertainty-management.md:114: MCP-003: Related → ADR-004 unresolved (neither heading nor placeholder exists)`.
   - `uv run python tools/check_docs_structure.py "docs/**/*.md"` exits 1: `adr_02_05_008_db-seven-sqlite-store-separation.md: size 68132 bytes exceeds 66597 byte limit`; the `--schema schemas/doc_front_matter.json` invocation exits 1 on the same finding.
 - The workflow's checker steps all run under `set -euo pipefail` with no `continue-on-error` (only the duplicate-link step is `continue-on-error: true`), so both findings are merge-blocking in CI, not just locally (checked in Step 2).
+- The finding is confirmed in the Actions environment: run 48558541527 (2026-12-10, on the tree that already carries the ci003 install steps) concludes `failure` with `Install Python dependencies` and `Run Needs Confirmation inventory checks` both `success`, `Check issue inventory conformance` `failure`, and every later step `skipped` (`gh run view --json jobs`, re-checked in this cycle). The structural check therefore never gets to report the ADR-008 finding in CI yet; locally both are reproduced.
 - The Issue cites the violation at `governance_03` line 94 and the `Related` value at line 106; the current file reports it at line 114 with the value at line 126 — line drift since the Issue was written, same finding (checked in Step 2).
 - MCP-003 cause: the `Related` value is `ADR-004 Approval Record (RAG derived-index classification, approved 2026-12-04), registry/component_mandatoriness.yaml` (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:126`). The checker splits `Related` on commas and whitespace and treats every token matching `^[A-Z]+-\d+$` as an inventory ID (the loop over `Related`, `Related NC`, and `Target` at `tools/check_issue_inventory_conformance.py:544-581`), so the document identifier `ADR-004` is looked up as an inventory entry and not found. No other `Related` or `Related NC` value in the file names an `ADR-NNN` token (checked in Step 3). The value was written by `23ac5048d` (2026-12-04) (git history, checked in Step 3).
 - ADR-008 cause: `tools/_docs_size_exceptions.py:24` records the ceiling `66597`, added by `e31ce577a` (2026-12-08); the file was already 68132 bytes at that same commit and is 68132 at HEAD, so the recorded ceiling was 1535 bytes below the real size when it was written and matches no historical size of the file (`50fb4d5f4` 63881, `c837fd789` 64888, `7cce1aec3` 65369, `b6761166f` 65168, `c1c915979` 66703, `e31ce577a` 68132, measured with `git show | wc -c`, checked in Step 2). The file crossed `MAX_SIZE = 65536` (`tools/check_docs_structure.py:41`) at `c1c915979` without a ceiling being recorded (checked in Step 3).
@@ -22,7 +23,7 @@ High
 The workflow that verifies the governance and ADR documents cannot conclude `success`: a reader cannot tell a real regression from this standing noise, and a genuine new violation in the same two checkers would be indistinguishable from it.
 
 ## Reason for Change
-The dependency fix planned in Plan ci003 will let the workflow run past its first step; it will then fail on these two findings. Clearing them together with that change gives a first green run. Severity is High because a documented CI gate stays permanently red.
+Plan ci003's dependency fix has landed, so the workflow now runs past its install step and fails on exactly these two findings. Clearing them gives the first green run of this workflow. Severity is High because a documented CI gate stays permanently red.
 
 ## Implementation Intent
 Resolve each finding at its cause with the smaller, spec-conformant change:
@@ -89,7 +90,7 @@ glob patterns, components, file groups, or vague phrases.
 - `AC-2`: `uv run python tools/check_docs_structure.py "docs/**/*.md"` and the same command with `--schema schemas/doc_front_matter.json` exit 0 (`REQ-002`).
 - `AC-3`: every blocking-step command of `.github/workflows/governance-docs-consistency.yml` (all checker steps except the `continue-on-error` duplicate-link step) exits 0 locally, each exit code recorded (`REQ-004`).
 - `AC-4`: `uv run python tools/check_adr_preservation.py` reports no ERROR for the ADR-008 file, neither checker file's content is byte-identical-unchanged in the diff, and no approval text was written by the implementer; the ceiling edit exists only after a recorded owner approval (`REQ-003`).
-- `AC-5`: after the ci003 install lands and this change is pushed, a run of Governance Docs Consistency concludes `success`, or each remaining failing step is classified separately (`REQ-004`).
+- `AC-5`: after this change is pushed, a run of Governance Docs Consistency concludes `success` (the ci003 install steps are already in the workflows), or each remaining failing step is classified separately (`REQ-004`).
 
 ## Tests
 - Regression command pair for `REQ-001`: run `uv run python tools/check_issue_inventory_conformance.py` before (exit 1, the `MCP-003` error) and after (exit 0); mutation check — reverting the rewording restores the identical error (T-01).
@@ -102,7 +103,7 @@ glob patterns, components, file groups, or vague phrases.
 `docs/00_governance/governance_03_issue-and-uncertainty-management.md` changes only in the `MCP-003` `Related` field (row 1, `REQ-001`); it is itself the doc target, named here because this Plan's doc change is an inventory entry, not a technical doc needing `docs/00_index.md` routing. No other `docs/*.md` change; `tools/TOOL_DESCRIPTIONS.md` is untouched because no checker's documented behavior changes.
 
 ## Assumptions
-- Plan ci003 (`docs-workflows-missing-pyyaml`) lands first or in the same push window; its install step is what lets the workflow reach these two checker steps. The plan is sequencing-only: neither Plan's edits block the other (compatible overlap: no shared file — ci003 never touches `governance_03`, `_docs_size_exceptions.py`, or ADR-008; verified by its frozen table, checked in Step 6).
+- Plan ci003 (`docs-workflows-missing-pyyaml`) has landed: `a92e98b4e` added an `Install Python dependencies` step before the first checker step of every docs checker workflow (`.github/workflows/governance-docs-consistency.yml:56-59` names both `pyyaml>=6.0` and `orjson>=3.10`; each single-chain workflow installs `pyyaml>=6.0` at its own first position, e.g. `.github/workflows/agent-docs-consistency.yml:32-35`), `1efb57b4e` recorded the rule in `docs/00_governance/governance_04_documentation-checks.md:60`, and its eleven procedures are archived in `implementations/done/` (re-verified in this cycle). Its targets share no file with this Plan (`governance_03`, `_docs_size_exceptions.py`, and ADR-008 are untouched by it; verified by its frozen table, checked in Step 6), so no ordering remains.
 - The repo pattern "a new or corrected ceiling is recorded with a dated comment naming the accepting procedure, per owner instruction" (commits `4cda37ed9`, `8488752c6`) is the established repair for a size breach of legitimately grown ADR content.
 - The `Related` field spec (`governance_03:80`) and the `SHARED-003` precedent (`:179`) make the annotated document-path form compliant; the reworded value therefore needs no checker change.
 - The owner decision items are carried with the recommended option per `rules/skill-runtime.md`; the ceiling edit itself still requires the owner's explicit approval at execution time and is never inferred.
@@ -112,7 +113,7 @@ glob patterns, components, file groups, or vague phrases.
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
 | UNK-01 | Whether the repository owner approves the corrected ceiling 68132 for `adr_02_05_008_db-seven-sqlite-store-separation.md` (recommended) or requires compression of optional ADR-008 content to the recorded 66597 instead | No recorded owner decision for 68132; the exceptions file records the 2026-12-08 approval for 66597 only, and 66597 matches no historical size of the file | Recommended option applied to the frozen table (row 2); Step 2 of Implementation steps gates the edit on the owner's explicit approval recorded in the procedure; a rejection routes to a Plan amendment for the compression alternative (Design, rejected-alternative analysis) | False |
-| UNK-02 | Whether the governance workflow's remaining blocking steps pass in the Actions environment (carried `Needs confirmation` from the Issue) | No Actions-environment run of these steps exists yet (the workflow crashed on the missing install before reaching them) | Local reproduction of every blocking command in Step 3 of Implementation steps plus `gh run list --workflow governance-docs-consistency.yml` after the confirming push (AC-5) | False |
+| UNK-02 | Whether the governance workflow's blocking steps after `Check issue inventory conformance` pass in the Actions environment | They have never executed there: run 48558541527 fails at `Check issue inventory conformance` and skips every later step, so the ADR-008 finding is confirmed only locally so far | Local reproduction of every blocking command in Step 3 of Implementation steps plus `gh run list --workflow governance-docs-consistency.yml` after the confirming push (AC-5) | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -159,7 +160,7 @@ Path B analyses (Step 5):
 3. **Phase 3: Full local verification, push, and CI confirmation**
    - [ ] Run every blocking-step command of `.github/workflows/governance-docs-consistency.yml` in order (`tools/check_needs_confirmation_inventory.py`; `tools/check_issue_inventory_conformance.py`; `-m tools.check_known_deviation_sync`; `tools/check_dependency_graph_cycles.py`; `tools/check_canonical_source_conflicts.py`; `tools/check_canonical_document_prose.py`; `tools/check_docs_structure.py "docs/**/*.md"`; the `--schema` variant; `tools/check_auto_check_inventory.py`; `tools/check_docs_content_policy.py --strict`) with `pyyaml` and `orjson` installed, and record each exit code (AC-3; `REQ-004`)
    - [ ] Run `uv run python tools/run_validation_gates.py --full` and the `rules/toolchain.md` section 7 coverage/diff-cover sequence with `--fail-under=90`; record the numbers (`REQ-004`)
-   - [ ] Commit and push (the ci003 install change landing in the same window is expected but not required for these steps to pass locally); confirm the conclusion with `gh run list --workflow governance-docs-consistency.yml` and classify any remaining failing step separately (AC-5; `REQ-004`)
+   - [ ] Commit and push; confirm the conclusion with `gh run list --workflow governance-docs-consistency.yml` and classify any remaining failing step separately (AC-5; `REQ-004`)
    - [ ] Deployment: `N/A: no scripts/ or config/ change` — docs reach `/opt/llm/docs` through `deploy/deploy.sh`'s docs rsync only when the owner next deploys; no deploy step is planned here.
 
 ### Release units
@@ -175,7 +176,7 @@ N/A: no release unit (each phase passes its own validation alone; Phase 1 clears
 | both rows | ADR protection gate | `uv run python tools/check_adr_preservation.py`, `tools/check_adr_structure.py`, `tools/check_adr_reference.py`, `tools/check_adr_invariant_matrix.py` | All exit 0; no ERROR for the ADR-008 file |
 | whole workflow | Command-list reproduction | the ten blocking commands listed in Phase 3 | All exit 0 (AC-3) |
 | whole repo | Gates and coverage | `uv run python tools/run_validation_gates.py --full`; `rules/toolchain.md` section 7 with `--fail-under=90` | Gates pass; diff-cover ≥ 90 (no new Python statement is added, so coverage is not lowered) |
-| CI | Operational confirmation | `gh run list --workflow governance-docs-consistency.yml` | `success` after the ci003 install lands, or each remaining failing step classified |
+| CI | Operational confirmation | `gh run list --workflow governance-docs-consistency.yml` | `success` on the run triggered by this change, or each remaining failing step classified |
 
 ## Risks
 - **Risk**: the ceiling edit is made without a recorded owner approval, violating the exceptions rule → **Mitigation**: Phase 2 Step 1 is a hard gate — no edit exists before the owner's approval is recorded in the procedure; `REQ-003` forbids inferred approval.
@@ -214,7 +215,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261210-222918
-- **Evidence revision**: bd6888a3edeb2969410f3b63da857d382ea18fb5
+- **Evidence revision**: 4e0f8c807a9f03dae35a39536389d6cc4ad1f066
 - **Related target files**: `docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `tools/_docs_size_exceptions.py` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
