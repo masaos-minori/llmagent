@@ -231,7 +231,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261210-205909
-- **Evidence revision**: 05a39e5497a7a7f7d501d1302682d0cdbb7d9337 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 05a39e5497a7a7f7d501d1302682d0cdbb7d9337
 - **Related target files**: `tests/conftest.py`, `tests/rag/ingestion/test_crawler_redirects.py`, `tests/rag/ingestion/test_crawler_network_policy.py`, `tests/rag/ingestion/test_crawler_integration.py`, `tests/rag/ingestion/test_crawler_retry_boundary.py`, `tests/rag/ingestion/test_robots.py`, `tests/rag/ingestion/test_stub_dns_fixture.py`
 
 ### Requirement Traceability

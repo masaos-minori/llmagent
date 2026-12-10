@@ -232,7 +232,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261210-204922
-- **Evidence revision**: 05a39e5497a7a7f7d501d1302682d0cdbb7d9337 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 05a39e5497a7a7f7d501d1302682d0cdbb7d9337
 - **Related target files**: `tools/check_test_taxonomy.py`, `tests/tools/test_check_test_taxonomy.py`, `tests/agent/test_context.py`, `docs/00_governance/governance_01_documentation-policy.md`, `docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
