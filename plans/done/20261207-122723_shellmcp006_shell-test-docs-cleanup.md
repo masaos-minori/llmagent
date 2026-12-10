@@ -479,10 +479,10 @@ table's row order.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: re-verification before any removal | Completed | — | 20261210-134931 | rows 1-3; the stop condition covers rows 4-11 |
-| 2 | Phase 2: source wording and the proven-unused parameter | Completed | — | 20261210-134931 | rows 1-3 |
-| 3 | Phase 3: test wording | Completed | — | 20261210-134931 | rows 4-11 |
-| 4 | Phase 4: baseline sync and the gate pass | Completed | — | 20261210-134931 | rows 1-12 |
+| 1 | Phase 1: re-verification before any removal | Completed | — | 20261210-134931 | rows 1-3; the stop condition covers rows 4-11 Re-verification ran at execution HEAD (9639ff0d6) against the recorded evidence revision (f2606be795e4): every identifier inventory this plan recorded is stale, because the five landed plans added markers to the target files; the execution-HEAD inventory is recorded in each procedure's Assumptions. The two shared issues recorded as UNK-01 were not found in issues/ or issues/done/, so nothing was implemented for them (REQ-014). |
+| 2 | Phase 2: source wording and the proven-unused parameter | Completed | — | 20261210-134931 | rows 1-3 Rows 1-3 executed. Row 3 executed under the conservative reading, its module docstring header unchanged. The second construction site in tests/mcp_servers/shell/test_shell_outcome_mapping.py was found at execution HEAD and updated with the first two, which this plan did not record (REQ-006, REQ-007). |
+| 3 | Phase 3: test wording | Completed | — | 20261210-134931 | rows 4-11 Rows 4-11 executed. Per-module gate results are recorded in each procedure's Execution Status. Row 6 retained one citation, the requirement-number line the gate requires for its contract marker; row 10 needed no added citation because the gate accepts the Canonical Source Registry path its docstring names (REQ-003, REQ-004). |
+| 4 | Phase 4: baseline sync and the gate pass | Completed | — | 20261210-134931 | rows 1-12 Gate pass at execution HEAD: per-file gates clean for the 12 targets, shell directory 362 passed, full suite 18964 passed with 4 failures in the untracked tests/tools/test_legacy_memory_surface_inventory.py, which is pre-existing unrelated work excluded from this commit, and diff-cover --fail-under=90 exit 0. The docs checks pass for the mcp domain; check_docs_structure reports one size finding in an unrelated ADR file, pre-existing and outside this plan's scope (REQ-009, REQ-010, REQ-013). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
