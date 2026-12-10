@@ -305,14 +305,6 @@ def validate_memory_recency_days(cfg: MemoryConfig) -> None:
     )
 
 
-def validate_memory_max_inject_semantic(cfg: MemoryConfig) -> None:
-    """Validate that memory_max_inject_semantic is a non-negative int."""
-    _require_non_negative(
-        "memory_max_inject_semantic",
-        strict_int(cfg.memory_max_inject_semantic, "memory_max_inject_semantic"),
-    )
-
-
 def validate_memory_max_inject_episodic(cfg: MemoryConfig) -> None:
     """Validate that memory_max_inject_episodic is a non-negative int."""
     _require_non_negative(

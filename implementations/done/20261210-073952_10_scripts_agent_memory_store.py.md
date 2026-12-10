@@ -92,10 +92,10 @@ One new generator method on `MemoryStore` and the class docstring's responsibili
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion row 19 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | manifest and generated reference are Plan rows 23, 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-100619 | 20261210-100619 |  |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-100619 | 20261210-100619 | companion test_memory_store.py TestIterEvents added: batch-boundary, scope-isolation, duplicate-cursor cases; 9 tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-100619 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-100619 | 20261210-100619 | N/A: manifest and generated reference are Plan rows 23, 24 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

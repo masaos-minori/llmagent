@@ -74,6 +74,20 @@ def _build_query_params(
     return params, repo_filter, branch_filter, exclusion
 
 
+def _missing_vector_capability(exc: sqlite3.OperationalError) -> bool:
+    """True when the error says the Vector capability itself is absent.
+
+    The two shapes that mean the extension or its table is not installed are
+    "no such table: episodic_events_vec" and "no such module: vec0". Every other
+    `OperationalError` is a query-integrity failure and must reach the caller.
+    """
+    message = str(exc)
+    return (
+        "no such table: episodic_events_vec" in message
+        or "no such module: vec0" in message
+    )
+
+
 class FtsRetriever:
     """FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring."""
 
@@ -171,25 +185,27 @@ class VectorRetriever:
     def knn_search(
         self,
         embedding: list[float],
-        memory_type: str | None,
         limit: int,
         branch: str = "",
         repo: str = "",
         session_id: int | None = None,
     ) -> list[EpisodicHit]:
-        """KNN search on episodic_events_vec; raises OperationalError when the table is missing.
+        """KNN search on episodic_events_vec.
 
-        `memory_type` is accepted for the caller shape this row keeps; the canonical event table
-        has no such column, so the type is not applied as a filter here.
+        Degraded-mode contract: raises `sqlite3.OperationalError` when the vec table or
+        the vec0 module is missing; the retrieval row classifies that cause and degrades
+        to FTS-only, while any other `OperationalError` reaches the caller.
+
+        vec0 requires the KNN bound (k = ?) on the vec0 scan itself, so the KNN runs in a
+        subquery and `episodic_events` is joined afterward; the filters therefore apply
+        after the bound and can return fewer than `limit` rows. The bound starts at
+        `max(limit, _FTS_CANDIDATE_LIMIT)` and doubles until the scan has covered the
+        vector rows or the bound is enough, so in-scope hits are not silently dropped.
         """
+        blob = _floats_to_blob(embedding)
         params, repo_filter, branch_filter, exclusion = _build_query_params(
-            _floats_to_blob(embedding), limit, repo, branch, session_id
+            blob, limit, repo, branch, session_id
         )
-        # vec0 requires the KNN bound (k = ?) on the vec0 scan itself, so the KNN runs
-        # in a subquery and episodic_events is joined afterward; the filters therefore apply
-        # after the bound and can return fewer than `limit` rows.
-        params.insert(1, limit)
-
         sql = f"""
             SELECT m.*, mv.distance
             FROM (
@@ -206,10 +222,21 @@ class VectorRetriever:
             LIMIT ?
         """  # nosec B608 — the clauses are literal strings; all values use ? placeholders
 
+        bound = max(limit, _FTS_CANDIDATE_LIMIT)
         with SQLiteHelper("session", db_config=self._db_config).open(
             row_factory=True
         ) as db:
-            rows = db.fetchall(sql, tuple(params))
+            # Read once per call: the doubling loop stops when the bound covers the rows.
+            row_count = int(
+                db.fetchall("SELECT COUNT(*) FROM episodic_events_vec")[0][0]
+            )
+            while True:
+                query_params = list(params)
+                query_params.insert(1, bound)
+                rows = db.fetchall(sql, tuple(query_params))
+                if len(rows) >= limit or bound >= row_count:
+                    break
+                bound *= 2
 
         hits: list[EpisodicHit] = []
         for row in rows:
@@ -272,18 +299,23 @@ class HybridRetriever:
             self.fts_fallback_count += 1
             return fts_hits
 
+        if not getattr(self._db_config, "session_vector_enabled", True):
+            logger.info("retrieval: fts_only (reason=vector_mode_disabled)")
+            self.last_retrieval_mode = "fts_only"
+            self.fts_fallback_count += 1
+            return fts_hits
+
         try:
-            # The retired search DTO carried the memory type; the canonical event table has no such
-            # column, so the parameter stays a value the caller cannot resolve to a canonical field.
             vec_hits = self._vec.knn_search(
                 embedding,
-                None,
                 self._fts.candidate_limit,
                 branch,
                 repo,
                 session_id,
             )
         except sqlite3.OperationalError as e:
+            if not _missing_vector_capability(e):
+                raise
             logger.warning("Vector KNN failed, falling back to FTS-only: %s", e)
             self.last_retrieval_mode = "fts_only"
             self.fts_fallback_count += 1
@@ -303,10 +335,9 @@ class HybridRetriever:
     def knn_search(
         self,
         embedding: list[float],
-        memory_type: str | None,
         limit: int,
         branch: str = "",
         repo: str = "",
     ) -> list[EpisodicHit]:
         """Delegate KNN search to VectorRetriever (used by the canonical ingestion path)."""
-        return self._vec.knn_search(embedding, memory_type, limit, branch, repo)
+        return self._vec.knn_search(embedding, limit, branch, repo)

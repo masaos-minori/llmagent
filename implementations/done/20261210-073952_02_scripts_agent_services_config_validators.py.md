@@ -66,10 +66,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | the pinned negative-value test is removed by Plan row 13 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | generated reference rows are Plan rows 25, 27 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-094734 | 20261210-094956 | Files: scripts/agent/services/config_validators.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-094956 | 20261210-094956 | N/A: no test change in this row; pinned test removed by Plan row 13 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-094956 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-094956 | 20261210-094956 | N/A: generated reference and manifest rows are owned by Plan rows 25 and 27 in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

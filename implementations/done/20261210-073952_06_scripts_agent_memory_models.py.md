@@ -28,14 +28,14 @@ Two dataclass deletions and one docstring/comment edit on `EpisodicHit`.
 
 ### Procedure
 - Delete the `@dataclass(frozen=True)` decorator and `class ConsistencyReport` block, lines 100-106.
-- Delete the `@dataclass(frozen=True)` decorator and `class MemoryMaintenanceResult` block, lines 109-125.
-- Expand the `EpisodicHit` docstring (class at line 85, `score` field comment at line 91) into an explicit statement of `REQ-006`: the score is comparable only within one retrieval mode; an FTS-only score from the scoring row and an RRF score from the merged mode are not comparable to each other or to a KNN distance-derived score, and ordering is meaningful only when `HybridRetriever.last_retrieval_mode` is the same.
+- Delete the `@dataclass(frozen=True)` decorator and `class MemoryMaintenanceResult` block, the block that followed the `ConsistencyReport` class (3b correction: both cited ranges belong to the pre-edit file, which no longer exists after the deletion; the post-edit file is 112 lines).
+- Expand the `EpisodicHit` docstring (class at line 85, `score` field comment at line 89) into an explicit statement of `REQ-006`: the score is comparable only within one retrieval mode; an FTS-only score from the scoring row and an RRF score from the merged mode are not comparable to each other or to a KNN distance-derived score, and ordering is meaningful only when `HybridRetriever.last_retrieval_mode` is the same.
 
 ### Method
 - Keep the field order, the `# higher is better` convention and the frozen dataclass decorators of the retained classes unchanged.
 
 ### Details
-- `MemorySnippet.score` (line 134) is a different DTO and is not part of this edit; its comparability wording belongs to the design-reconcile Plan (memc005).
+- `MemorySnippet.score` (line 112 after the deletions; 3b correction) is a different DTO and is not part of this edit; its comparability wording belongs to the design-reconcile Plan (memc005).
 
 ## Compatibility considerations
 
@@ -69,10 +69,10 @@ N/A: two frozen DTOs with no I/O.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | the mode-comparability test is Plan row 20 (`tests/agent/memory/test_memory_retriever.py`) |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | generated references are Plan rows 23-25, 27 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-095316 | 20261210-095358 | Files: scripts/agent/memory/models.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-095358 | 20261210-095358 | N/A: no test change in this row; mode-comparability pin is Plan row 20 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-095358 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-095358 | 20261210-095358 | N/A: agent_11_04 and manifest regeneration owned by Plan rows 23-25,27 in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

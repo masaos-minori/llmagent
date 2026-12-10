@@ -15,6 +15,7 @@ import re
 import sqlite3
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import patch
 
@@ -32,21 +33,25 @@ from agent.memory.rrf import rrf_merge
 from agent.memory.scoring import recency_boost as _recency_boost
 from agent.memory.scoring import score as _score
 from db.schema_sql import build_session_schema_sql
+from db.store_protocols import get_embedding_dims
 
 from tests.agent._config_test_defaults import MIN_DB_CONFIG
 
 # Alias kept for test readability
 MemoryRetriever = HybridRetriever
 
-# Fixture dimension for the DDL text the fixture is built from. The plain stand-in carries no vec0
-# dimension, so this value never reaches a compared shape.
-_EMBED_DIM = 384
+# Fixture dimension for fake embeddings: the configured production dimension, because
+# mapper._floats_to_blob validates against it by default (row 8 contract).
+_EMBED_DIM = get_embedding_dims()
 
 _VEC0_PLAIN_SUBSTITUTES: dict[str, str] = {
     # Canonical Vector stand-in. The shape is not compared here, so the DDL's name with a plain
-    # BLOB column is enough to keep the fixture buildable without the extension.
+    # BLOB column is enough to keep the fixture buildable without the extension. The k and
+    # distance columns let the KNN statement prepare against the stand-in; the table stays empty,
+    # so the hybrid cases degrade through the empty-Vector path instead of an extension error.
     "episodic_events_vec": (
-        "CREATE TABLE IF NOT EXISTS episodic_events_vec (event_id TEXT PRIMARY KEY, embedding BLOB)"
+        "CREATE TABLE IF NOT EXISTS episodic_events_vec ("
+        "event_id TEXT PRIMARY KEY, embedding BLOB, k INTEGER, distance REAL)"
     ),
 }
 
@@ -590,7 +595,7 @@ class TestMissingVectorTable:
     ) -> None:
         # The fixture omits the vec0 statements, so the DDL's Vector name does not exist.
         with pytest.raises(sqlite3.OperationalError, match="no such table"):
-            retriever_without_vec.knn_search([0.1] * _EMBED_DIM, None, limit=5)
+            retriever_without_vec.knn_search([0.1] * _EMBED_DIM, limit=5)
 
     def test_hybrid_search_falls_back_to_fts_only(
         self,
@@ -625,7 +630,9 @@ class TestHybridSearch:
         """When knn_search returns [], RRF is skipped and FTS results are used."""
         _insert(db_conn, event_id="fts-fallback", content="fallback keyword xyz")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            hits = retriever.search("fallback keyword", limit=5, embedding=[0.1] * 3)
+            hits = retriever.search(
+                "fallback keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
         assert [h.event.event_id for h in hits] == ["fts-fallback"]
 
     def test_search_with_both_fts_and_vec_results_uses_rrf_merge(
@@ -635,7 +642,9 @@ class TestHybridSearch:
         _insert(db_conn, event_id="fts-entry", content="hybrid search term")
         vec_hit = _make_hit("vec-entry", score=0.9)
         with patch.object(retriever._vec, "knn_search", return_value=[vec_hit]):
-            hits = retriever.search("hybrid search", limit=5, embedding=[0.1] * 3)
+            hits = retriever.search(
+                "hybrid search", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
         assert len(hits) > 0
         # All hits carry the RRF score assigned by rrf_merge.
         assert all(isinstance(h.score, float) for h in hits)
@@ -681,7 +690,9 @@ class TestHybridRetrieverFallbackCount:
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            hits = retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
+            hits = retriever.search(
+                "test keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
         assert len(hits) >= 1
         assert retriever.fts_fallback_count == 1
 
@@ -690,11 +701,11 @@ class TestHybridRetrieverFallbackCount:
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
+            retriever.search("test keyword", limit=5, embedding=[0.1] * _EMBED_DIM)
         assert retriever.fts_fallback_count == 1
 
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
+            retriever.search("test keyword", limit=5, embedding=[0.1] * _EMBED_DIM)
         assert retriever.fts_fallback_count == 2
 
     def test_counter_not_incremented_when_hybrid_works(
@@ -704,7 +715,9 @@ class TestHybridRetrieverFallbackCount:
         vec_hit = _make_hit("vec-entry", score=0.9)
 
         with patch.object(retriever._vec, "knn_search", return_value=[vec_hit]):
-            hits = retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
+            hits = retriever.search(
+                "test keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
 
         assert len(hits) > 0
         assert retriever.fts_fallback_count == 0
@@ -721,7 +734,7 @@ class TestHybridRetrieverFallbackCount:
     ) -> None:
         _insert(db_conn, event_id="id-1", content="test keyword")
         with patch.object(retriever._vec, "knn_search", return_value=[]):
-            retriever.search("test keyword", limit=5, embedding=[0.1] * 3)
+            retriever.search("test keyword", limit=5, embedding=[0.1] * _EMBED_DIM)
         assert retriever.last_retrieval_mode == "fts_only"
 
     def test_vector_operational_error_falls_back_to_fts(
@@ -734,7 +747,9 @@ class TestHybridRetrieverFallbackCount:
             "knn_search",
             side_effect=sqlite3.OperationalError("no such table: episodic_events_vec"),
         ):
-            hits = retriever.search("fallback keyword", limit=5, embedding=[0.1] * 3)
+            hits = retriever.search(
+                "fallback keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
 
         assert "fts-fallback" in [h.event.event_id for h in hits]
         assert retriever.last_retrieval_mode == "fts_only"
@@ -877,3 +892,105 @@ class TestFixtureShape:
             "turn-1",
             "call-1",
         )
+
+
+# ── Vector fallback classification and mode labeling ──────────────────────────
+
+
+@pytest.fixture()
+def db_conn_broken_vec() -> Generator[sqlite3.Connection]:
+    """A Vector table without the columns the KNN statement reads: a broken query, not a
+    missing capability, so the error must reach the caller."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(_no_vec_ddl(build_session_schema_sql(_EMBED_DIM)))
+    conn.execute(
+        "CREATE TABLE episodic_events_vec (event_id TEXT PRIMARY KEY, embedding BLOB)"
+    )
+    conn.commit()
+    yield conn
+    conn.close()
+
+
+@pytest.fixture()
+def retriever_broken_vec(
+    db_conn_broken_vec: sqlite3.Connection,
+) -> Generator[MemoryRetriever]:
+    fake = _FakeSQLiteHelper(db_conn_broken_vec)
+    with patch("agent.memory.retriever.SQLiteHelper", return_value=fake):
+        yield MemoryRetriever(db_config=MIN_DB_CONFIG)
+
+
+@pytest.fixture()
+def db_conn_vector_mode_disabled() -> Generator[sqlite3.Connection]:
+    """The schema built with vector_enabled=False: no Vector table exists to read."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(
+        _plain_ddl(build_session_schema_sql(_EMBED_DIM, vector_enabled=False))
+    )
+    conn.commit()
+    yield conn
+    conn.close()
+
+
+@pytest.fixture()
+def retriever_vector_mode_disabled(
+    db_conn_vector_mode_disabled: sqlite3.Connection,
+) -> Generator[MemoryRetriever]:
+    fake = _FakeSQLiteHelper(db_conn_vector_mode_disabled)
+    cfg = replace(MIN_DB_CONFIG, session_vector_enabled=False)
+    with patch("agent.memory.retriever.SQLiteHelper", return_value=fake):
+        yield MemoryRetriever(db_config=cfg)
+
+
+class TestVectorFallbackClassification:
+    """Only a missing capability degrades to FTS-only; a broken query propagates."""
+
+    def test_non_capability_vector_error_propagates(
+        self,
+        retriever_broken_vec: MemoryRetriever,
+        db_conn_broken_vec: sqlite3.Connection,
+    ) -> None:
+        _insert(
+            db_conn_broken_vec, event_id="broken-vec", content="fallback keyword abc"
+        )
+        with pytest.raises(sqlite3.OperationalError, match="no such column"):
+            retriever_broken_vec.search(
+                "fallback keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
+        assert retriever_broken_vec.fts_fallback_count == 0
+
+    def test_vector_mode_disabled_skips_the_vector_read(
+        self,
+        retriever_vector_mode_disabled: MemoryRetriever,
+        db_conn_vector_mode_disabled: sqlite3.Connection,
+    ) -> None:
+        _insert(
+            db_conn_vector_mode_disabled,
+            event_id="mode-off",
+            content="fallback keyword ghi",
+        )
+        hits = retriever_vector_mode_disabled.search(
+            "fallback keyword", limit=5, embedding=[0.1] * _EMBED_DIM
+        )
+        assert [h.event.event_id for h in hits] == ["mode-off"]
+        assert retriever_vector_mode_disabled.last_retrieval_mode == "fts_only"
+        assert retriever_vector_mode_disabled.fts_fallback_count == 1
+
+
+class TestScoreModeLabeling:
+    """last_retrieval_mode tells which score shape the returned hits carry."""
+
+    def test_same_query_distinguishes_fts_only_and_hybrid(
+        self, retriever: MemoryRetriever, db_conn: sqlite3.Connection
+    ) -> None:
+        _insert(db_conn, event_id="score-case", content="score comparability keyword")
+        vec_hit = EpisodicHit(event=_make_event(event_id="vec-hit"), score=0.9)
+        with patch.object(retriever._vec, "knn_search", return_value=[vec_hit]):
+            hybrid_hits = retriever.search(
+                "score comparability", limit=5, embedding=[0.1] * _EMBED_DIM
+            )
+        assert retriever.last_retrieval_mode == "hybrid"
+        assert any(h.event.event_id == "vec-hit" for h in hybrid_hits)
+        fts_hits = retriever.search("score comparability", limit=5, embedding=None)
+        assert retriever.last_retrieval_mode == "fts_only"
+        assert [h.event.event_id for h in fts_hits] == ["score-case"]

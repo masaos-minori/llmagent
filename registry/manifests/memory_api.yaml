@@ -143,16 +143,6 @@ entries:
   summary: Memory-local representation of one conversation message.
 - file: scripts/agent/memory/models.py
   kind: class
-  name: ConsistencyReport
-  signature: class ConsistencyReport
-  summary: Row counts across memories / memories_fts / memories_vec tables.
-- file: scripts/agent/memory/models.py
-  kind: class
-  name: MemoryMaintenanceResult
-  signature: class MemoryMaintenanceResult
-  summary: Outcome of one Memory maintenance run through a `MemoryStore` accessor.
-- file: scripts/agent/memory/models.py
-  kind: class
   name: MemorySnippet
   signature: class MemorySnippet
   summary: One memory snippet ready for LLM context injection.

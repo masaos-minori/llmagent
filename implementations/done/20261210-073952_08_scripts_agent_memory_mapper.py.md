@@ -52,7 +52,7 @@ One helper call inside `_floats_to_blob` and its two new imports.
 
 ## Compatibility considerations
 
-- Behavior change, not a signature change: a `None` dimension call that packs any length today now requires `get_embedding_dims()` floats. `scripts/agent/memory/retriever.py:186` is the only such call in `scripts/`; the memory tests build `_EMBED_DIM`-length vectors, which is 1024 in `tests/agent/memory/test_memory_retriever.py` fixtures, so no retained caller is broken.
+- Behavior change, not a signature change: a `None` dimension call that packs any length today now requires `get_embedding_dims()` floats. `scripts/agent/memory/retriever.py:186` is the only such call in `scripts/`. 3b correction (20261210): the original assumption that the retriever fixtures use full-length vectors was wrong — `tests/agent/memory/test_memory_retriever.py` used `_EMBED_DIM = 384` and `[0.1] * 3` fake embeddings, which the new default validation rejects. That fixture was updated to `_EMBED_DIM = get_embedding_dims()` and `[0.1] * _EMBED_DIM`; `tests/agent/memory/test_memory_vec_session.py` 4-length fake vectors are red until Plan row 21 pins them, and `tests/agent/memory/test_memory_layer.py` needs no change because its retriever is mocked.
 - `write_ops._insert_event` (`scripts/agent/memory/write_ops.py:129`) keeps its own `embed_dim` argument; a caller that passes a dimension different from `get_embedding_dims()` keeps its own check, as today.
 
 ## Security considerations
@@ -76,17 +76,20 @@ One helper call inside `_floats_to_blob` and its two new imports.
 ## Out of Scope
 
 - The provider-response validation (`scripts/agent/memory/embedding_client.py`, Plan row 9) and the KNN bound change (`scripts/agent/memory/retriever.py`, Plan row 11).
-- Adding a Memory-side dimension setting: `memory_embed_dim` in `config/agent.toml:138` is not read by any `scripts/` module today, and this Plan does not add a reader for it.
+- Adding a Memory-side dimension setting: `memory_embed_dim` does not exist in
+  `config/agent.toml` today (3b correction: the key is added later by the frozen
+  `plans/20261209-201423_test002_embedding-dimension-pins.md`), and this Plan does not
+  add a reader for it.
 
 ## Execution Status
 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion row 17 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes `uv run lint-imports` |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation row cites this file |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-095626 | 20261210-100249 | Files: scripts/agent/memory/mapper.py, tests/agent/memory/test_mapper.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-100249 | 20261210-100249 | test_mapper.py TestFloatsToBlob added, 4 tests pass; test_memory_retriever.py fake-embedding fixtures realigned to get_embedding_dims, 3b correction: original fixture assumption was wrong; 331 memory tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-100249 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-100249 | 20261210-100249 | N/A: agent_11_04 regeneration owned by Plan rows 23-25,27 in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -253,9 +253,6 @@ def _build_tool_config(cfg: dict[str, Any]) -> ToolConfig:
 def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     """Build MemoryConfig from a raw config dict."""
     use_memory_layer = _get_or_default(cfg, "use_memory_layer", _get_bool, True)
-    memory_max_inject_semantic = _get_or_default(
-        cfg, "memory_max_inject_semantic", _get_int, 5
-    )
     memory_max_inject_episodic = _get_or_default(
         cfg, "memory_max_inject_episodic", _get_int, 3
     )
@@ -311,7 +308,6 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     return _build_model(
         MemoryConfig,
         use_memory_layer=use_memory_layer,
-        memory_max_inject_semantic=memory_max_inject_semantic,
         memory_max_inject_episodic=memory_max_inject_episodic,
         memory_min_importance=memory_min_importance,
         memory_max_content_chars=memory_max_content_chars,

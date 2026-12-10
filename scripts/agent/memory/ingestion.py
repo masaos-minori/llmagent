@@ -157,13 +157,12 @@ class MemoryIngestionService:
     def _find_exact_hash_duplicate(self, event: EpisodicEvent) -> EpisodicEvent | None:
         """Return the in-scope canonical event whose normalized content hashes identically.
 
-        The candidate rows come from the store read path, so this method owns only the hash comparison;
-        the candidate window is that accessor's default limit.
+        The candidate rows come from the store's batched full-scope accessor, so this method owns
+        only the hash comparison; the candidate window is the whole repository and branch scope,
+        not an accessor's default limit.
         """
         key = _normalized_hash(event.content)
-        for candidate in self._store.search_events(
-            repository=event.repository, branch=event.branch
-        ):
+        for candidate in self._store.iter_events(event.repository, event.branch):
             if (
                 candidate.event_id != event.event_id
                 and _normalized_hash(candidate.content) == key
@@ -190,7 +189,6 @@ class MemoryIngestionService:
         threshold = self._canonical_dedup_threshold()
         hits = self._retriever.knn_search(
             embedding,
-            memory_type=None,
             limit=5,
             branch=self._branch,
             repo=self._repo,

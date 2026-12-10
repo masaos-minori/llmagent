@@ -79,10 +79,10 @@ One validated branch inside `_fetch_embedding` and two new imports.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion row 18, including the 3-element fixture change |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes `uv run lint-imports` |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation row cites this file |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-100249 | 20261210-100425 | Files: scripts/agent/memory/embedding_client.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-100425 | 20261210-100425 | companion test_embedding_client.py: 11 success fixtures realigned to get_embedding_dims, TestMalformedResponse added with 5 parametrized cases; 45 tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-100425 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-100425 | 20261210-100425 | N/A: no documentation row cites this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

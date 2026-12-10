@@ -65,8 +65,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the unknown-key case described in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Pending | — | — | |
+| 1 | Add the unknown-key case described in Implementation > Procedure | Completed | 20261210-101809 | 20261210-101809 | test_removed_memory_inject_semantic_key_is_rejected_as_unknown added after the prompt-keys case |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Completed | 20261210-101809 | 20261210-101809 | passes with the field removed (59 tests in this module); ruff clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

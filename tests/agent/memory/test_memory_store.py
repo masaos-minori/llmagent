@@ -186,3 +186,81 @@ class TestCanonicalRead:
             repository="repo-a", branch="main", exclude_session_id=7
         )
         assert {h.event_id for h in hits} == {"ev-other-session"}
+
+
+# ── iter_events() ─────────────────────────────────────────────────────────────
+
+
+def _insert_timed_event(
+    db_conn: sqlite3.Connection,
+    event_id: str,
+    *,
+    event_time: str,
+    repository: str = "repo-a",
+    branch: str = "main",
+) -> None:
+    """Insert one row with an explicit event_time, so batch boundaries are testable."""
+    db_conn.execute(
+        "INSERT INTO episodic_events (event_id, event_type, content, repository,"
+        " branch, event_time) VALUES (?,?,?,?,?,?)",
+        (event_id, "failure", f"content {event_id}", repository, branch, event_time),
+    )
+    db_conn.commit()
+
+
+class TestIterEvents:
+    """iter_events walks the whole scope in ordered batches, independent of a limit."""
+
+    def test_batch_boundary_covers_every_row(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        for i in range(25):
+            _insert_timed_event(
+                db_conn, f"ev-{i:02d}", event_time=f"2026-01-01T00:{i:02d}:00"
+            )
+        events = list(store.iter_events("repo-a", "main", batch_size=10))
+        assert [e.event_id for e in events] == [
+            f"ev-{i:02d}" for i in range(24, -1, -1)
+        ]
+        # The 10 newest rows are all search_events would return; the walk is not bounded.
+        assert len(store.search_events(repository="repo-a", branch="main")) == 10
+
+    def test_empty_scope_yields_nothing(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        """A scope with no rows ends the walk on the first batch instead of looping."""
+        assert list(store.iter_events("repo-a", "main", batch_size=10)) == []
+
+    def test_scope_isolation(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        for i in range(5):
+            _insert_timed_event(
+                db_conn, f"ev-{i}", event_time=f"2026-01-01T00:{i:02d}:00"
+            )
+        _insert_timed_event(
+            db_conn,
+            "ev-other-repo",
+            event_time="2026-01-01T00:30:00",
+            repository="repo-b",
+        )
+        _insert_timed_event(
+            db_conn,
+            "ev-other-branch",
+            event_time="2026-01-01T00:31:00",
+            branch="release",
+        )
+        ids = {e.event_id for e in store.iter_events("repo-a", "main", batch_size=2)}
+        assert ids == {f"ev-{i}" for i in range(5)}
+
+    def test_duplicate_event_time_cursor_never_skips_or_repeats(
+        self, store: MemoryStore, db_conn: sqlite3.Connection
+    ) -> None:
+        for i in range(12):
+            _insert_timed_event(
+                db_conn, f"ev-{i:02d}", event_time="2026-01-01T12:00:00"
+            )
+        events = list(store.iter_events("repo-a", "main", batch_size=5))
+        assert [e.event_id for e in events] == [
+            f"ev-{i:02d}" for i in range(11, -1, -1)
+        ]

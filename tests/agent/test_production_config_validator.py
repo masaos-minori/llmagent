@@ -209,6 +209,14 @@ class TestProductionConfigValidatorUnknownTopLevelKeys:
                 "Unknown config keys" in err and name in err for err in result.errors
             )
 
+    def test_removed_memory_inject_semantic_key_is_rejected_as_unknown(self) -> None:
+        """The removed Memory key fails closed at startup instead of being ignored (REQ-001)."""
+        result = ProductionConfigValidator().validate({"memory_max_inject_semantic": 5})
+        assert any(
+            "Unknown config keys" in err and "memory_max_inject_semantic" in err
+            for err in result.errors
+        )
+
     def test_workflow_db_path_key_is_accepted(self) -> None:
         """workflow_db_path is a registered subsystem DB path key (scripts/db/):
         agent.toml carries it and startup validation must accept it."""

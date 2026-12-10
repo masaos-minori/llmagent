@@ -65,8 +65,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the pinned test case described in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Pending | — | — | |
+| 1 | Remove the pinned test case described in Implementation > Procedure | Completed | 20261210-101809 | 20261210-101809 | pinned case deleted; 3b correction: the rg -l blast-radius criterion cannot reach zero because Plan row 16 deliberately names the key in its unknown-key pin; after this row the only tests/ hit is that pin |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Completed | 20261210-101809 | 20261210-101809 | 102 tests pass in test_config_dataclasses.py, 161 across both config-test files; ruff clean; rg memory_max_inject_semantic empty in this module |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

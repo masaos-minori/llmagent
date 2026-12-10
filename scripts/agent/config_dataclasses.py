@@ -89,9 +89,6 @@ from agent.services.config_validators import (
     validate_memory_max_inject_episodic as _v_mem_mie,
 )
 from agent.services.config_validators import (
-    validate_memory_max_inject_semantic as _v_mem_mis,
-)
-from agent.services.config_validators import (
     validate_memory_recency_days as _v_mem_rec,
 )
 from agent.services.config_validators import (
@@ -226,7 +223,6 @@ class MemoryConfig:
     """Persistent semantic memory layer settings."""
 
     use_memory_layer: bool = True
-    memory_max_inject_semantic: int = 5
     memory_max_inject_episodic: int = 3
     memory_min_importance: float = 0.3
     # Enable embedding generation and KNN search
@@ -278,7 +274,6 @@ class MemoryConfig:
         _v_mem_fts(self)
         _v_mem_rrf(self)
         _v_mem_rec(self)
-        _v_mem_mis(self)
         _v_mem_mie(self)
         _v_mem_met(self)
         if self.memory_embed_enabled and not self.memory_embed_url:

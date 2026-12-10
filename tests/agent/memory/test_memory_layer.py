@@ -527,7 +527,7 @@ class TestCanonicalPipeline:
     async def test_exact_hash_match_increments_recurrence(self) -> None:
         """An identical normalized content updates the existing event instead of creating one."""
         svc, mock_store, _ = _make_ingestion_svc()
-        mock_store.search_events.return_value = [
+        mock_store.iter_events.return_value = [
             _make_event(event_id="existing-event", content="The run failed, again!")
         ]
         with (
@@ -543,10 +543,48 @@ class TestCanonicalPipeline:
         mock_save.assert_not_called()
 
     @pytest.mark.asyncio
+    async def test_exact_hash_match_beyond_a_ten_row_window(self) -> None:
+        """The full-scope walk finds a duplicate that the old 10-row window would have missed."""
+        svc, mock_store, _ = _make_ingestion_svc()
+        candidates = [
+            _make_event(event_id=f"cand-{i}", content=f"distinct content number {i}")
+            for i in range(15)
+        ]
+        candidates[11] = _make_event(
+            event_id="deep-duplicate", content="The run failed, AGAIN."
+        )
+        mock_store.iter_events.return_value = candidates
+        with (
+            patch("agent.memory.ingestion.save_event") as mock_save,
+            patch("agent.memory.ingestion.increment_recurrence") as mock_increment,
+        ):
+            await svc._persist_event_with_dedup(
+                _make_event(content="the run failed again")
+            )
+        mock_store.iter_events.assert_called_once_with("repo", "main")
+        mock_increment.assert_called_once_with(
+            "deep-duplicate", db_config=MIN_DB_CONFIG
+        )
+        mock_save.assert_not_called()
+
+    def test_first_matching_candidate_wins_and_self_never_matches(self) -> None:
+        """Only the first matching candidate is returned, and the event's own id is skipped."""
+        svc, mock_store, _ = _make_ingestion_svc()
+        event = _make_event(content="the run failed again")
+        mock_store.iter_events.return_value = [
+            _make_event(event_id="other", content="unrelated content here"),
+            _make_event(event_id=event.event_id, content="the run failed again"),
+            _make_event(event_id="match-two", content="THE RUN FAILED AGAIN!"),
+        ]
+        found = svc._find_exact_hash_duplicate(event)
+        assert found is not None
+        assert found.event_id == "match-two"
+
+    @pytest.mark.asyncio
     async def test_exact_hash_dedup_runs_before_the_similarity_check(self) -> None:
         """The hash decision is made first, so the embedding lookup is not reached."""
         svc, mock_store, mock_retriever = _make_ingestion_svc()
-        mock_store.search_events.return_value = [
+        mock_store.iter_events.return_value = [
             _make_event(event_id="existing-event", content="The run failed, again!")
         ]
         with (
@@ -562,7 +600,7 @@ class TestCanonicalPipeline:
     async def test_near_duplicate_links_through_write_relation(self) -> None:
         """A near-duplicate event is persisted and linked by the relation write."""
         svc, mock_store, mock_retriever = _make_ingestion_svc()
-        mock_store.search_events.return_value = []
+        mock_store.iter_events.return_value = []
         neighbor = dataclasses.replace(_make_event(), event_id="existing-event")
         mock_retriever.knn_search.return_value = [
             EpisodicHit(event=neighbor, score=-0.1)
@@ -588,7 +626,7 @@ class TestCanonicalPipeline:
         (0.85) is the one the canonical path uses.
         """
         svc, mock_store, mock_retriever = _make_ingestion_svc(dedup_threshold=0.05)
-        mock_store.search_events.return_value = []
+        mock_store.iter_events.return_value = []
         neighbor = dataclasses.replace(_make_event(), event_id="existing-event")
         mock_retriever.knn_search.return_value = [
             EpisodicHit(event=neighbor, score=-0.1)

@@ -12,6 +12,8 @@ import struct
 from collections.abc import Mapping
 
 import orjson
+from db.store_protocols import get_embedding_dims
+from shared.vector_validation import VectorViolation, first_element_violation
 
 from agent.memory.enums import EventType, ResolutionState
 from agent.memory.exceptions import MemorySchemaError
@@ -21,13 +23,25 @@ from agent.memory.models import EpisodicEvent
 def _floats_to_blob(values: list[float], expected_dim: int | None = None) -> bytes:
     """Pack float list to little-endian IEEE-754 BLOB for vec0 MATCH queries.
 
-    When expected_dim is set, raises ValueError if len(values) != expected_dim.
+    The shared vector contract (`shared.vector_validation.first_element_violation`) is
+    applied with `expected_dim`, defaulting to the configured dimension from
+    `db.store_protocols.get_embedding_dims()`. Non-numeric, non-finite and out-of-range
+    elements raise `ValueError`, as does a list whose count differs from the expected
+    dimension.
     """
-    if expected_dim is not None and len(values) != expected_dim:
+    expected = expected_dim if expected_dim is not None else get_embedding_dims()
+    violation: VectorViolation | None = first_element_violation(
+        values, expected_dims=expected
+    )
+    if violation is not None:
+        if violation.fault == "length":
+            raise ValueError(
+                f"Embedding dimension mismatch: expected {expected}, got {len(values)}",
+            )
         raise ValueError(
-            f"Embedding dimension mismatch: expected {expected_dim}, got {len(values)}",
+            f"Embedding {violation.fault} at index {violation.index} ({violation.value_repr})",
         )
-    return struct.pack(f"{len(values)}f", *values)
+    return struct.pack(f"{expected}f", *values)
 
 
 def _opt_str_default(

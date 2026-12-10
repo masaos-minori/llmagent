@@ -66,8 +66,6 @@ Generated from `registry/manifests/memory_api.yaml` (`scripts/agent/memory/*.py`
 | `scripts/agent/memory/models.py` | `EpisodicEvent` | `class EpisodicEvent` | One canonical Episodic event row as a frozen DTO. |
 |  | `EpisodicHit` | `class EpisodicHit` | One ranked canonical retrieval result: the event DTO and its score. |
 |  | `HistoryMessage` | `class HistoryMessage` | Memory-local representation of one conversation message. |
-|  | `ConsistencyReport` | `class ConsistencyReport` | Row counts across memories / memories_fts / memories_vec tables. |
-|  | `MemoryMaintenanceResult` | `class MemoryMaintenanceResult` | Outcome of one Memory maintenance run through a `MemoryStore` accessor. |
 |  | `MemorySnippet` | `class MemorySnippet` | One memory snippet ready for LLM context injection. |
 | `scripts/agent/memory/retriever.py` | `FtsRetriever` | `class FtsRetriever` | FTS5 BM25 search with relevance / recency / resolution / recurrence rescoring. |
 |  | `VectorRetriever` | `class VectorRetriever` | KNN search on episodic_events_vec using the sqlite-vec extension. |

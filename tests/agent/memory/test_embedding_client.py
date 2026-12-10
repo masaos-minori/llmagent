@@ -16,6 +16,9 @@ from agent.memory.embedding_client import (
     EmbeddingClientConfig,
 )
 from agent.memory.types import EmbeddingResult
+from db.store_protocols import get_embedding_dims
+
+_VALID_EMBEDDING = [0.1] * get_embedding_dims()
 
 # The timeout tests stub a POST that sleeps 10 s, so any short timeout fires.
 _SHORT_TIMEOUT = 0.2
@@ -138,7 +141,7 @@ class TestSuccessfulEmbedding:
     ) -> None:
         client = EmbeddingClient(config)
         mock_resp = MagicMock()
-        mock_resp.content = orjson.dumps({"embedding": [0.1, 0.2, 0.3]})
+        mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
         mock_resp.raise_for_status.return_value = None
 
         mock_http = AsyncMock(spec=httpx.AsyncClient)
@@ -148,7 +151,7 @@ class TestSuccessfulEmbedding:
 
         result = await client.fetch("hello")
         assert result.success is True
-        assert result.embedding == [0.1, 0.2, 0.3]
+        assert result.embedding == _VALID_EMBEDDING
 
     @pytest.mark.asyncio
     async def test_response_with_non_list_embedding_returns_error(
@@ -183,6 +186,46 @@ class TestSuccessfulEmbedding:
         mock_http = AsyncMock(spec=httpx.AsyncClient)
         mock_http.post = AsyncMock(return_value=mock_resp)
         client._http = mock_http
+        client._enabled = True
+
+        result = await client.fetch("hello")
+        assert result.success is False
+        assert result.error_kind == "invalid_response"
+
+
+# ── malformed responses ───────────────────────────────────────────────────────
+
+
+class TestMalformedResponse:
+    """Provider replies rejected by the shared vector contract (`REQ-002`, `AC-002`)."""
+
+    @staticmethod
+    def _result_fixture(embedding: object) -> MagicMock:
+        mock_resp = MagicMock()
+        mock_resp.content = orjson.dumps({"embedding": embedding})
+        mock_resp.raise_for_status.return_value = None
+        mock_http = AsyncMock(spec=httpx.AsyncClient)
+        mock_http.post = AsyncMock(return_value=mock_resp)
+        return mock_http
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "bad_embedding",
+        [
+            [float("nan")] + [0.1] * (get_embedding_dims() - 1),
+            [float("inf")] + [0.1] * (get_embedding_dims() - 1),
+            [True] + [0.1] * (get_embedding_dims() - 1),
+            ["0.1"] + [0.1] * (get_embedding_dims() - 1),
+            [0.1, 0.2, 0.3],
+        ],
+        ids=["nan", "inf", "bool", "string", "wrong_length"],
+    )
+    async def test_malformed_response_returns_invalid_response(
+        self, config: EmbeddingClientConfig, bad_embedding: list[object]
+    ) -> None:
+        config.max_retries = 0
+        client = EmbeddingClient(config)
+        client._http = self._result_fixture(bad_embedding)
         client._enabled = True
 
         result = await client.fetch("hello")
@@ -250,7 +293,7 @@ class TestRetry:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
                 )
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -320,7 +363,7 @@ class TestRetry:
             nonlocal call_count
             call_count += 1
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -372,7 +415,7 @@ class TestRetry:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
                 )
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -401,7 +444,7 @@ class TestRetry:
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
                 )
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -450,7 +493,7 @@ class TestRetry:
             nonlocal call_count
             call_count += 1
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.2, 0.3]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -558,7 +601,7 @@ class TestRecordFailureCount:
                 raise httpx.HTTPStatusError(
                     "fail", request=MagicMock(), response=MagicMock(status_code=500)
                 )
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -618,7 +661,7 @@ class TestTimeoutRetry:
                 await asyncio.sleep(10)
                 return MagicMock()
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -709,7 +752,7 @@ class TestMixedFailure:
                 await asyncio.sleep(10)
                 return MagicMock()
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -796,7 +839,7 @@ class TestCircuitDuringRetry:
                 await asyncio.sleep(10)
                 return MagicMock()
             mock_resp = MagicMock()
-            mock_resp.content = orjson.dumps({"embedding": [0.1]})
+            mock_resp.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
             mock_resp.raise_for_status.return_value = None
             return mock_resp
 
@@ -853,7 +896,7 @@ class TestSuccessResetsFailCount:
         config.max_retries = 0
         client = EmbeddingClient(config)
         mock_resp_ok = MagicMock()
-        mock_resp_ok.content = orjson.dumps({"embedding": [0.1]})
+        mock_resp_ok.content = orjson.dumps({"embedding": _VALID_EMBEDDING})
         mock_resp_ok.raise_for_status = MagicMock()
 
         call_count = 0

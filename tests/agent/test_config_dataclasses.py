@@ -514,12 +514,6 @@ class TestMemoryConfigValidation:
         ):
             MemoryConfig(memory_recency_days=-1.0)
 
-    def test_memory_max_inject_semantic_negative_raises(self) -> None:
-        with pytest.raises(
-            match=re.escape("memory_max_inject_semantic must be >= 0, got -1"),
-        ):
-            MemoryConfig(memory_max_inject_semantic=-1)
-
     def test_memory_max_inject_episodic_negative_raises(self) -> None:
         with pytest.raises(
             match=re.escape("memory_max_inject_episodic must be >= 0, got -1"),

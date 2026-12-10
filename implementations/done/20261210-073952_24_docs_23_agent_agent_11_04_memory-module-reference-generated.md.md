@@ -9,7 +9,7 @@ One regenerated generated document: the guarded block of `docs/23_agent/agent_11
 
 ## Assumptions
 
-- Verified 20261210: the generated block is delimited by `<!-- AUTO-GENERATED: generate_reference_table.py memory-class-function-reference -->` (line 36) and `<!-- END AUTO-GENERATED -->` (line 93); lines 69-70 list `ConsistencyReport` and `MemoryMaintenanceResult` with the summaries the Memory models carried.
+- Verified 20261210: the generated block is delimited by `<!-- AUTO-GENERATED: generate_reference_table.py memory-class-function-reference -->` (line 36) and `<!-- END AUTO-GENERATED -->` (line 91 after the regeneration); lines 69-70 listed `ConsistencyReport` and `MemoryMaintenanceResult` with the summaries the Memory models carried.
 - `tools/generate_reference_table.py --manifests` "re-render the guarded doc blocks from the committed manifests", so this document follows `registry/manifests/memory_api.yaml` (Plan row 23) rather than reading the sources directly.
 - The document has hand-written front matter and prose outside the guarded block; those lines are not part of the generated range and are not edited by this row.
 
@@ -67,8 +67,8 @@ One regenerated generated document: the guarded block of `docs/23_agent/agent_11
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the owner regeneration command after the Memory manifest row lands | Pending | — | — | requires Plan row 23 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and the reference check | Pending | — | — | `generate_reference_table.py --check` |
+| 1 | Run the owner regeneration command after the Memory manifest row lands | Completed | 20261210-101902 | 20261210-101902 | guarded block re-rendered by the same owner command (2 retired rows removed); 3b correction as recorded in Plan row 23: class methods are not part of the rendered shape |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and the reference check | Completed | 20261210-101902 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

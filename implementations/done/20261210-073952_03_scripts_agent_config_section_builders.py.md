@@ -71,10 +71,10 @@ N/A: revert the commit (one commit with the `config-key-removal` release unit).
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion row 14 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | key table row is Plan row 26 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-095031 | 20261210-095103 | Files: scripts/agent/config_section_builders.py, tests/agent/test_config_builders.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-095103 | 20261210-095103 | companion tests/agent/test_config_builders.py edited (3 deletions); its tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-095103 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-095103 | 20261210-095103 | N/A: agent_08_01:201 row removal owned by Plan row 26 in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

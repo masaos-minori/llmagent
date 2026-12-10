@@ -11,7 +11,9 @@ import time
 from dataclasses import dataclass
 
 import httpx
+from db.store_protocols import get_embedding_dims
 from shared.json_utils import parse_http_json
+from shared.vector_validation import first_element_violation
 
 from agent.memory.types import EmbeddingErrorKind, EmbeddingResult
 
@@ -61,9 +63,23 @@ async def _fetch_embedding(
         resp.raise_for_status()
         data = parse_http_json(resp)
         embedding = data.get("embedding")
-        if isinstance(embedding, list) and embedding:
+        if isinstance(embedding, list):
+            violation = first_element_violation(
+                embedding, expected_dims=get_embedding_dims()
+            )
+            if violation is None:
+                return EmbeddingResult(
+                    success=True, embedding=[float(v) for v in embedding]
+                )
+            logger.warning(
+                "EmbeddingClient._fetch_embedding rejected response: %s "
+                "(expected %d, observed %d)",
+                violation.fault,
+                get_embedding_dims(),
+                len(embedding),
+            )
             return EmbeddingResult(
-                success=True, embedding=[float(v) for v in embedding]
+                success=False, error_kind=EmbeddingErrorKind.INVALID_RESPONSE
             )
         logger.warning("embed response missing 'embedding' field")
         return EmbeddingResult(

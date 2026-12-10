@@ -28,7 +28,7 @@ from agent.memory.extract import ExtractionPolicy, extract_memories
 from agent.memory.ingestion import MemoryIngestionService
 from agent.memory.injection import InjectionPolicy, MemoryInjectionService
 from agent.memory.mapper import _floats_to_blob
-from agent.memory.models import ConsistencyReport, HistoryMessage, MemorySnippet
+from agent.memory.models import HistoryMessage, MemorySnippet
 from agent.memory.retriever import FtsRetriever, HybridRetriever, VectorRetriever
 from agent.memory.services import MemoryServices
 from agent.memory.store import MemoryStore
@@ -53,7 +53,6 @@ __all__ = [
     "InjectionValidationError",
     "MemorySchemaError",
     # models
-    "ConsistencyReport",
     "HistoryMessage",
     "MemorySnippet",
     # services

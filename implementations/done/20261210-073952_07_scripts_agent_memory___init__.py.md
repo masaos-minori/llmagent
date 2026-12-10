@@ -65,9 +65,9 @@ N/A: revert the commit together with Plan row 6.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | no test module edit is required for this row |
-| 3 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | generated references are Plan rows 23, 24 |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-095406 | 20261210-095430 | Files: scripts/agent/memory/__init__.py |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-095430 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 3 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-095430 | 20261210-095430 | N/A: manifest and generated-reference regeneration owned by Plan rows 23,24 in the same batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

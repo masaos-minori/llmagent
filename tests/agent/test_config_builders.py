@@ -233,7 +233,6 @@ class TestBuildToolConfig:
 
 _MEMORY_DEFAULTS = {
     "use_memory_layer": True,
-    "memory_max_inject_semantic": 5,
     "memory_max_inject_episodic": 3,
     "memory_min_importance": 0.3,
     "memory_embed_enabled": True,
@@ -293,7 +292,6 @@ class TestBuildMemoryConfig:
     def test_every_field_override_is_independently_reflected(self) -> None:
         overrides = {
             "use_memory_layer": False,
-            "memory_max_inject_semantic": 9,
             "memory_max_inject_episodic": 9,
             "memory_min_importance": 0.9,
             "memory_embed_enabled": False,
@@ -758,13 +756,6 @@ class TestBusinessRuleValidations:
         cfg = {**_MIN_CFG, "memory_embed_timeout_sec": 0}
         with pytest.raises(
             ConfigReloadValidationError, match="memory_embed_timeout_sec"
-        ):
-            _build_memory_config(cfg)
-
-    def test_memory_max_inject_semantic_negative_rejected(self) -> None:
-        cfg = {**_MIN_CFG, "memory_max_inject_semantic": -1}
-        with pytest.raises(
-            ConfigReloadValidationError, match="memory_max_inject_semantic"
         ):
             _build_memory_config(cfg)
 

@@ -219,12 +219,12 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Remove the legacy setting | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
-| 2 | Remove the legacy classes | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
-| 3 | Embedding validation | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
-| 4 | Dedup and retrieval | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
-| 5 | Tests | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
-| 6 | Generated references and documentation | In Progress | 20261210-082041 | — | procedures generated 20261210-073952; execution by code-implementation |
+| 1 | Remove the legacy setting | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
+| 2 | Remove the legacy classes | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
+| 3 | Embedding validation | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
+| 4 | Dedup and retrieval | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
+| 5 | Tests | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
+| 6 | Generated references and documentation | Completed | 20261210-082041 | 20261210-105834 | procedures generated 20261210-073952; execution by code-implementation |
 | 7 | Deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -235,26 +235,26 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-073952_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-073952_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-073952_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-073952_04_scripts_agent_commands_cmd_config_display.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-073952_05_config_agent.toml.md | 1,7 | Procedure | Pending | — | — |
-| implementations/20261210-073952_06_scripts_agent_memory_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-073952_07_scripts_agent_memory___init__.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-073952_08_scripts_agent_memory_mapper.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-073952_09_scripts_agent_memory_embedding_client.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-073952_10_scripts_agent_memory_store.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-073952_11_scripts_agent_memory_retriever.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-073952_12_scripts_agent_memory_ingestion.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-073952_13_tests_agent_test_config_dataclasses.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261210-073952_16_tests_agent_test_production_config_validator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261210-073952_21_tests_agent_memory_test_memory_vec_session.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261210-073952_23_registry_manifests_memory_api.yaml.md | 6 | Procedure | Pending | — | — |
-| implementations/20261210-073952_24_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261210-073952_25_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261210-073952_26_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261210-073952_27_registry_manifests_agent_api.yaml.md | 6 | Procedure | Pending | — | — |
+| implementations/20261210-073952_01_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-073952_02_scripts_agent_services_config_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-073952_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-073952_04_scripts_agent_commands_cmd_config_display.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-073952_05_config_agent.toml.md | 1,7 | Procedure | Completed | — | — |
+| implementations/20261210-073952_06_scripts_agent_memory_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-073952_07_scripts_agent_memory___init__.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-073952_08_scripts_agent_memory_mapper.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-073952_09_scripts_agent_memory_embedding_client.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-073952_10_scripts_agent_memory_store.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-073952_11_scripts_agent_memory_retriever.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-073952_12_scripts_agent_memory_ingestion.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-073952_13_tests_agent_test_config_dataclasses.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261210-073952_16_tests_agent_test_production_config_validator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261210-073952_21_tests_agent_memory_test_memory_vec_session.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261210-073952_23_registry_manifests_memory_api.yaml.md | 6 | Procedure | Completed | — | — |
+| implementations/20261210-073952_24_docs_23_agent_agent_11_04_memory-module-reference-generated.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261210-073952_25_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261210-073952_26_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261210-073952_27_registry_manifests_agent_api.yaml.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

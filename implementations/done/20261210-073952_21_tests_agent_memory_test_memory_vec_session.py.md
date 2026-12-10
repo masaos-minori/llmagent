@@ -70,8 +70,8 @@ N/A: revert the commit together with Plan rows 8 and 11.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the KNN calls and the dimension fixture described in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Pending | — | — | requires the sqlite-vec extension host |
+| 1 | Update the KNN calls and the dimension fixture described in Implementation > Procedure | Completed | 20261210-101726 | 20261210-101726 | _DIMS=1024, _vec helper, 4 knn calls without the type argument, by_type case deleted; test_knn_widens_the_bound_to_fill_in_scope_hits added for the Plan row 11 scoping requirement (3b correction: the plain stand-in cannot run a vec0 scan) |
+| 2 | Run the validation sequence (`rules/toolchain.md`) for this test file | Completed | 20261210-101726 | 20261210-101726 | 8 vec-session tests pass on this host (vec0.so present); ruff clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

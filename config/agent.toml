@@ -131,7 +131,6 @@ llm_stream_retry_on_malformed_chunk = false
 # (memory_embed_url), which is not an infrastructure key.
 
 use_memory_layer = true
-memory_max_inject_semantic = 5
 memory_max_inject_episodic = 3
 memory_min_importance = 0.5
 memory_embed_url = "http://192.168.11.228:8081"

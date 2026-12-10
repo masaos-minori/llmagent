@@ -1050,11 +1050,6 @@ entries:
   summary: Validate that memory_recency_days is positive.
 - file: scripts/agent/services/config_validators.py
   kind: function
-  name: validate_memory_max_inject_semantic
-  signature: def validate_memory_max_inject_semantic(cfg) -> None
-  summary: Validate that memory_max_inject_semantic is a non-negative int.
-- file: scripts/agent/services/config_validators.py
-  kind: function
   name: validate_memory_max_inject_episodic
   signature: def validate_memory_max_inject_episodic(cfg) -> None
   summary: Validate that memory_max_inject_episodic is a non-negative int.

@@ -69,10 +69,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | companion row 15 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A: no documentation row cites this file |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-095114 | 20261210-095139 | Files: scripts/agent/commands/cmd_config_display.py, tests/agent/commands/test_agent_cmd_config.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-095139 | 20261210-095139 | companion tests/agent/commands/test_agent_cmd_config.py fixture line removed; 50 tests pass |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-095139 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-095158 | 20261210-095158 | N/A: no documentation row cites this file |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

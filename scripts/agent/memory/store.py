@@ -8,9 +8,12 @@ so this class is no longer the single owner of a Memory maintenance run.
 Responsibilities:
   - get_event()        : Return one canonical event as the canonical DTO
   - search_events()    : Select canonical events for the hard repository and branch filters
+  - iter_events()      : Walk every canonical event in the scope in ordered batches
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterator
 
 from db.config import DbConfig
 from db.helper import SQLiteHelper
@@ -100,3 +103,54 @@ class MemoryStore:
         ) as db:
             rows = db.fetchall(sql, tuple(params))
         return [row_to_event(dict(r)) for r in rows]
+
+    def iter_events(
+        self,
+        repository: str | None = None,
+        branch: str | None = None,
+        *,
+        batch_size: int = 200,
+    ) -> Iterator[EpisodicEvent]:
+        """Yield every canonical event in the scope, one batch at a time.
+
+        The accessor covers the whole scope and is independent of a ranking limit: unlike
+        `search_events` it has no `limit`, so a walk reaches rows older than the ranked
+        window. The hard `repository` and `branch` filters are the same ones `search_events`
+        applies. Rows are ordered `event_time DESC, event_id DESC`, a total order that keeps
+        the keyset cursor stable under concurrent inserts; the next batch is fetched only
+        after the current one is consumed.
+        """
+        where_clauses: list[str] = []
+        base_params: list[object] = []
+        if repository is not None:
+            where_clauses.append("repository = ?")
+            base_params.append(repository)
+        if branch is not None:
+            where_clauses.append("branch = ?")
+            base_params.append(branch)
+        cursor: tuple[str, str] | None = None
+        while True:
+            clauses = list(where_clauses)
+            params = list(base_params)
+            if cursor is not None:
+                clauses.append("(event_time < ? OR (event_time = ? AND event_id < ?))")
+                params.extend([cursor[0], cursor[0], cursor[1]])
+            where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+            sql = f"""SELECT {_EVENT_COLUMNS}
+                      FROM episodic_events
+                      {where}
+                      ORDER BY event_time DESC, event_id DESC
+                      LIMIT ?"""  # nosec B608 — where clause uses only literal strings; params via ?
+            params.append(batch_size)
+            with SQLiteHelper("session", db_config=self._db_config).open(
+                row_factory=True
+            ) as db:
+                rows = db.fetchall(sql, tuple(params))
+            if not rows:
+                return
+            for r in rows:
+                yield row_to_event(dict(r))
+            if len(rows) < batch_size:
+                return
+            last = dict(rows[-1])
+            cursor = (last["event_time"], last["event_id"])

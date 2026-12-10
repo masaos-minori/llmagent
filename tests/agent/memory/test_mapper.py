@@ -6,10 +6,13 @@ Unit tests for memory/mapper.py: row_to_event conversion.
 from __future__ import annotations
 
 import sqlite3
+from typing import cast
 
+import pytest
 from agent.memory.enums import EventType, ResolutionState
-from agent.memory.mapper import row_to_event
+from agent.memory.mapper import _floats_to_blob, row_to_event
 from agent.memory.models import EpisodicEvent
+from db.store_protocols import get_embedding_dims
 
 
 class TestRowToEvent:
@@ -133,3 +136,41 @@ class TestRowToEvent:
         assert event.entities == ["db"]
         assert event.recurrence == 3
         assert event.importance == 0.9
+
+
+class TestFloatsToBlob:
+    """`_floats_to_blob` applies the shared vector contract (`REQ-002`, `AC-002`)."""
+
+    @staticmethod
+    def _pack(values: list[object]) -> bytes:
+        # The case deliberately injects non-float elements; the signature is list[float].
+        return _floats_to_blob(cast(list[float], values))
+
+    def _valid_floats(self) -> list[float]:
+        return [0.1] * get_embedding_dims()
+
+    def test_wrong_length_raises_dimension_mismatch(self) -> None:
+        with pytest.raises(ValueError, match="Embedding dimension mismatch"):
+            self._pack([0.1, 0.2, 0.3])
+
+    def test_non_finite_elements_raise(self) -> None:
+        nan_vector: list[object] = [*self._valid_floats()]
+        nan_vector[0] = float("nan")
+        with pytest.raises(ValueError):
+            self._pack(nan_vector)
+        inf_vector: list[object] = [*self._valid_floats()]
+        inf_vector[1] = float("inf")
+        with pytest.raises(ValueError):
+            self._pack(inf_vector)
+
+    def test_boolean_element_raises(self) -> None:
+        vector: list[object] = [*self._valid_floats()]
+        vector[2] = True
+        with pytest.raises(ValueError):
+            self._pack(vector)
+
+    def test_string_element_raises(self) -> None:
+        vector: list[object] = [*self._valid_floats()]
+        vector[3] = "oops"
+        with pytest.raises(ValueError):
+            self._pack(vector)

@@ -68,8 +68,8 @@ Two hand-written lines in one documentation page: the Memory key list entry and 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the key list and key table as described in Implementation > Procedure | Pending | — | — | hand-written page, direct edit |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and the validation gates | Pending | — | — | `tools/run_validation_gates.py` |
+| 1 | Edit the key list and key table as described in Implementation > Procedure | Completed | 20261210-102022 | 20261210-102022 | Memory bullet key list and the key-table row deleted; rg memory_max_inject_semantic returns nothing in docs/ |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and the validation gates | Completed | 20261210-102022 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -68,8 +68,8 @@ One regenerated generated artifact: `registry/manifests/memory_api.yaml`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the owner regeneration command after the Memory source rows land | Pending | — | — | requires Plan rows 6, 7, 10, 11 |
-| 2 | Run the validation sequence (`rules/toolchain.md`) and the reference check | Pending | — | — | `generate_reference_table.py --check` |
+| 1 | Run the owner regeneration command after the Memory source rows land | Completed | 20261210-101902 | 20261210-101902 | regenerated with --manifests --type memory (10 manifest lines, 2 rendered lines removed); 3b correction: the tool records classes and module-level functions only, so no iter_events entry or knn_search signature can appear; confirmation criterion is the absence of the two class entries |
+| 2 | Run the validation sequence (`rules/toolchain.md`) and the reference check | Completed | 20261210-101902 | — | end-of-batch validation Pass (20261210): full suite 18819 passed / 4 skipped, diff-cover 100% on changed lines (fail-under=90), ruff format+check, mypy --no-namespace-packages 736 files, bandit -r scripts/ -ll no issues, lint-imports 10 kept, no bare except in scripts/, generate_reference_table.py --check no drift, 130 cited ADR tests passed, pre-commit run --all-files Pass, run_validation_gates.py fast mode all applicable gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

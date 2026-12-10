@@ -21,14 +21,20 @@ from agent.memory.retriever import HybridRetriever, VectorRetriever
 from db.config import DbConfig
 from db.helper import SQLiteHelper
 from db.schema_sql import build_session_schema_sql
+from db.store_protocols import get_embedding_dims
 
 _VEC_SO = "/opt/llm/sqlite-vec/vec0.so"
-_DIMS = 4
+_DIMS = get_embedding_dims()
 
 pytestmark = pytest.mark.skipif(
     not Path(_VEC_SO).exists(),
     reason="sqlite-vec extension not installed at /opt/llm/sqlite-vec/vec0.so",
 )
+
+
+def _vec(seed: float) -> list[float]:
+    """One uniform vector of the configured dimension, the length the KNN blob must carry."""
+    return [seed] * _DIMS
 
 
 def _config(tmp_path: Path, vec_so: str) -> DbConfig:
@@ -53,15 +59,9 @@ def _event(event_id: str, branch: str) -> EpisodicEvent:
 
 def _seed_canonical(cfg: DbConfig) -> None:
     """Seed the canonical event table and its Vector entry."""
-    write_ops.save_event(
-        _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
-    )
-    write_ops.save_event(
-        _event("m2", "dev"), [0.9, 0.8, 0.7, 0.6], _DIMS, db_config=cfg
-    )
-    write_ops.save_event(
-        _event("m3", "main"), [0.2, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
-    )
+    write_ops.save_event(_event("m1", "main"), _vec(0.1), _DIMS, db_config=cfg)
+    write_ops.save_event(_event("m2", "dev"), _vec(0.9), _DIMS, db_config=cfg)
+    write_ops.save_event(_event("m3", "main"), _vec(0.2), _DIMS, db_config=cfg)
 
 
 def _count_canonical_vec(cfg: DbConfig) -> int:
@@ -88,18 +88,18 @@ def test_session_default_connection_loads_vec(vec_session_db: DbConfig) -> None:
 
 def test_save_event_and_count_vec(vec_session_db: DbConfig) -> None:
     write_ops.save_event(
-        _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=vec_session_db
+        _event("m1", "main"), _vec(0.1), _DIMS, db_config=vec_session_db
     )
     assert _count_canonical_vec(vec_session_db) == 1
 
 
 def test_upsert_replaces_vec_row(vec_session_db: DbConfig) -> None:
     event = _event("m1", "main")
-    write_ops.save_event(event, [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=vec_session_db)
-    write_ops.save_event(event, [0.9, 0.9, 0.9, 0.9], _DIMS, db_config=vec_session_db)
+    write_ops.save_event(event, _vec(0.1), _DIMS, db_config=vec_session_db)
+    write_ops.save_event(event, _vec(0.9), _DIMS, db_config=vec_session_db)
     assert _count_canonical_vec(vec_session_db) == 1
     hits = VectorRetriever(db_config=vec_session_db).knn_search(
-        [0.9, 0.9, 0.9, 0.9], None, 5, branch="main"
+        _vec(0.9), 5, branch="main"
     )
     assert [h.event.event_id for h in hits] == ["m1"]
     assert hits[0].score == pytest.approx(0.0, abs=1e-5)
@@ -108,21 +108,18 @@ def test_upsert_replaces_vec_row(vec_session_db: DbConfig) -> None:
 def test_knn_search_returns_nearest_with_filters(vec_session_db: DbConfig) -> None:
     _seed_canonical(vec_session_db)
     retriever = VectorRetriever(db_config=vec_session_db)
-    query = [0.1, 0.2, 0.3, 0.4]
-    nearest = retriever.knn_search(query, None, 5, branch="main")
+    query = _vec(0.1)
+    nearest = retriever.knn_search(query, 5, branch="main")
     assert [h.event.event_id for h in nearest] == ["m1", "m3"]
-    # The canonical path does not apply a type filter: the argument is accepted and not used.
-    by_type = retriever.knn_search(query, "semantic", 5, branch="main")
-    assert [h.event.event_id for h in by_type] == ["m1", "m3"]
     # A hard branch filter returns only the row carrying the caller's branch.
-    by_branch = retriever.knn_search(query, None, 5, branch="dev")
+    by_branch = retriever.knn_search(query, 5, branch="dev")
     assert [h.event.event_id for h in by_branch] == ["m2"]
 
 
 def test_hybrid_search_reports_hybrid_mode(vec_session_db: DbConfig) -> None:
     _seed_canonical(vec_session_db)
     retriever = HybridRetriever(db_config=vec_session_db)
-    hits = retriever.search("alpha", embedding=[0.1, 0.2, 0.3, 0.4], branch="main")
+    hits = retriever.search("alpha", embedding=_vec(0.1), branch="main")
     assert retriever.last_retrieval_mode == "hybrid"
     assert hits
 
@@ -131,9 +128,7 @@ def test_missing_extension_config_fails_visibly(vec_session_db: DbConfig) -> Non
     """With no sqlite_vec_so the vec write raises and the whole write rolls back."""
     no_vec = replace(vec_session_db, sqlite_vec_so="")
     with pytest.raises(sqlite3.OperationalError):
-        write_ops.save_event(
-            _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=no_vec
-        )
+        write_ops.save_event(_event("m1", "main"), _vec(0.1), _DIMS, db_config=no_vec)
     with SQLiteHelper("session", db_config=no_vec).open() as db:
         rows = db.fetchall("SELECT COUNT(*) FROM episodic_events")
     assert rows[0][0] == 0
@@ -145,9 +140,7 @@ def test_vector_disabled_save_ignores_the_embedding(tmp_path: Path) -> None:
 
     cfg = replace(_config(tmp_path, _VEC_SO), session_vector_enabled=False)
     create_session_schema(cfg)
-    write_ops.save_event(
-        _event("m1", "main"), [0.1, 0.2, 0.3, 0.4], _DIMS, db_config=cfg
-    )
+    write_ops.save_event(_event("m1", "main"), _vec(0.1), _DIMS, db_config=cfg)
     with SQLiteHelper("session", db_config=cfg).open() as db:
         assert db.fetchall("SELECT event_id FROM episodic_events") == [("m1",)]
         assert db.fetchall("SELECT event_id FROM episodic_events_fts") == [("m1",)]
@@ -156,3 +149,30 @@ def test_vector_disabled_save_ignores_the_embedding(tmp_path: Path) -> None:
             for row in db.fetchall("SELECT name FROM sqlite_master WHERE type='table'")
         }
     assert "episodic_events_vec" not in names
+
+
+def test_knn_widens_the_bound_to_fill_in_scope_hits(vec_session_db: DbConfig) -> None:
+    """Rows that satisfy the hard filters are not silently dropped by the vec0 scan bound.
+
+    The 55 nearest rows here all live in another branch, so neither `k = limit` nor the
+    starting `k = 50` scan reaches the in-scope rows: the bound has to double past the row
+    count before the two `main` rows appear.
+    """
+    for i in range(55):
+        write_ops.save_event(
+            _event(f"w{i}", "dev"),
+            _vec(0.1 + 0.01 * i),
+            _DIMS,
+            db_config=vec_session_db,
+        )
+    for i in range(2):
+        write_ops.save_event(
+            _event(f"w{i + 55}", "main"),
+            _vec(0.9 + 0.01 * i),
+            _DIMS,
+            db_config=vec_session_db,
+        )
+    hits = VectorRetriever(db_config=vec_session_db).knn_search(
+        _vec(0.1), 2, branch="main"
+    )
+    assert [h.event.event_id for h in hits] == ["w55", "w56"]
