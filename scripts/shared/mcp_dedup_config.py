@@ -1,12 +1,14 @@
 """scripts/shared/mcp_dedup_config.py — Dedup store config contract and validation.
 
-Pure validator over an already-loaded `[dedup]` mapping (REQ-003): no file
+Pure validator over an already-loaded `[dedup]` mapping: no file
 discovery, no module cache, no `[retry_class]` mirror validation. Callers own
 where the table came from (per-server `config/{server}_mcp_server.toml` via
 `ConfigLoader.restrict_to()`), and the immutable typed `DedupStoreConfig` is
 injected once at process bootstrap. Split from shared/mcp_dedup.py by the
-scripts/ module size gate (24576 B); the public names are re-exported by the
-shared.mcp_dedup facade.
+scripts/ module size gate at the current default limit of
+`tools/check_module_size.py`. This module owns the defaults its own validation
+uses; the shared.mcp_dedup facade re-exports a name from here only where a
+consumer imports it.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ DEFAULT_PENDING_TIMEOUT_MINUTES = 10
 DEFAULT_LEASE_SECONDS = 30
 DEFAULT_MAX_ATTEMPTS = 3
 
-# Dedup database directory contract (REQ-006): db_path must live inside this
+# Dedup database directory contract: db_path must live inside this
 # directory; LLMAGENT_DB_DIR overrides it for test and development runs.
 DB_DIR_ENV_VAR = "LLMAGENT_DB_DIR"
 
@@ -47,7 +49,7 @@ _MAX_DEDUP_ROWS_RANGE = (1, 10000000)
 _MAX_DEDUP_GROWTH_PER_HOUR_RANGE = (1, 1000000)
 _MAX_DEDUP_WAL_MB_RANGE = (1, 4096)
 
-# Optional capacity keys (REQ-007). These are validation ranges, not threshold values:
+# Optional capacity keys. These are validation ranges, not threshold values:
 # the values themselves are operator-supplied (U-1), so no default is invented here and an
 # absent key stays unset. None of these names is part of `_config_fingerprint`, so store
 # identity is unchanged (owner decision D-5).
@@ -58,7 +60,7 @@ DEDUP_OPTIONAL_INT_KEYS: dict[str, tuple[int, int]] = {
     "max_dedup_wal_mb": _MAX_DEDUP_WAL_MB_RANGE,
 }
 
-# States the legal-hold list may name (REQ-003), the four row states of the `status` CHECK in
+# States the legal-hold list may name, the four row states of the `status` CHECK in
 # shared/mcp_dedup_schema.py. Kept as a module-level frozenset so the shared leaf gains no new
 # import.
 LEGAL_HOLD_STATES = frozenset({"pending", "completed", "failed", "interrupted"})
@@ -96,7 +98,7 @@ def _config_fingerprint(config: DedupStoreConfig) -> str:
 
 
 def dedup_db_dir() -> Path:
-    """Return the dedup database directory contract root (REQ-006).
+    """Return the dedup database directory contract root.
 
     ``LLMAGENT_DB_DIR`` overrides the ``DEFAULT_DB_PATH`` parent so tests and
     development runs can point the store at a scratch directory; production
@@ -134,7 +136,7 @@ def _validated_optional_int(
     low: int,
     high: int,
 ) -> int | None:
-    """Validate one optional capacity key (REQ-007), fail-closed like the committed keys.
+    """Validate one optional capacity key, fail-closed like the committed keys.
 
     An absent key returns `None` — no default value is invented for it (U-1). The checks and the
     `dedup.<name>` message shapes are the same as `_validated_int()`: reject a bool or a non-int,
@@ -154,7 +156,7 @@ def _validated_optional_int(
 
 
 def _validated_hold_states(filename: str, dedup: Mapping[str, Any]) -> tuple[str, ...]:
-    """Validate the optional `legal_hold_states` list (REQ-003).
+    """Validate the optional `legal_hold_states` list.
 
     Absent or empty means no hold. A list is fail-closed: every name must be a string and a
     stored row state (`LEGAL_HOLD_STATES`), so the list cannot name anything the store does not
@@ -185,14 +187,14 @@ def load_dedup_section(
 ) -> DedupStoreConfig:
     """Validate an already-loaded `[dedup]` mapping into a typed config.
 
-    Pure function (REQ-003): no path resolution, no filesystem access, no
+    Pure function: no path resolution, no filesystem access, no
     cache. `section` is the `["dedup"]` table of an already-parsed config file
     and `filename` names that file in every typed error message. A missing
     table raises `ConfigMissingError`; invalid types, booleans-as-integers,
     unknown keys, out-of-range integers, and a `db_path` that is not the
     canonical store path (`dedup_db_dir() / mcp_dedup.sqlite`) raise
-    `ConfigParseError` with `dedup.<key>`-prefixed messages (REQ-006). The optional capacity
-    keys and `legal_hold_states` (REQ-003, REQ-007) are validated by the same contract: absent
+    `ConfigParseError` with `dedup.<key>`-prefixed messages. The optional capacity
+    keys and `legal_hold_states` are validated by the same contract: absent
     means unset, and nothing here invents a threshold value (U-1).
     """
     if section is None:

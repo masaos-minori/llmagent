@@ -248,10 +248,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: facade surface | In Progress | — | — |  |
-| 2 | Phase 2: family docstrings | In Progress | — | — |  |
-| 3 | Phase 3: pins | In Progress | — | — |  |
-| 4 | Phase 4: documentation | In Progress | — | — |  |
+| 1 | Phase 1: facade surface | Completed | — | 20261211-035528 |  |
+| 2 | Phase 2: family docstrings | Completed | — | 20261211-035528 |  |
+| 3 | Phase 3: pins | Completed | — | 20261211-035528 |  |
+| 4 | Phase 4: documentation | Completed | — | 20261211-035528 |  |
 | 5 | Phase 5: verification | In Progress | — | — |  |
 
 ### Blocker Log
@@ -262,13 +262,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-012253_01_scripts_shared_mcp_dedup.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-012253_02_scripts_shared_mcp_dedup_schema.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-012253_03_scripts_shared_mcp_dedup_config.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-012253_04_scripts_shared_mcp_dedup_ledger.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-012253_05_tests_shared_test_mcp_dedup.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-012253_06_tests_shared_test_mcp_dedup_identity.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-012253_07_docs_40_shared_shared_03_04_runtime_and_execution-caching-and-reference.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-012253_01_scripts_shared_mcp_dedup.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-012253_02_scripts_shared_mcp_dedup_schema.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-012253_03_scripts_shared_mcp_dedup_config.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-012253_04_scripts_shared_mcp_dedup_ledger.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-012253_05_tests_shared_test_mcp_dedup.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-012253_06_tests_shared_test_mcp_dedup_identity.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-012253_07_docs_40_shared_shared_03_04_runtime_and_execution-caching-and-reference.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 import shared.mcp_dedup as mcp_dedup
 from shared.mcp_dedup import DedupStore
+from shared.mcp_dedup_schema import START_STATES
 
 _MARKER_NAME = ".mcp_dedup_installed"
 _STORE_TABLES = {"dedup_call_state", "store_meta", "call_attempt_history"}
@@ -304,3 +305,86 @@ class TestOperatorResolution:
             for p in sorted(Path(mcp_dedup.__file__).parent.glob("mcp_dedup*.py"))
         )
         assert ".touch()" not in store_src
+
+
+class TestStartStateMembership:
+    """AC-05: every start state these fixtures produce is a member of the vocabulary
+    imported from the module that defines it."""
+
+    def test_first_initialization_is_a_member_of_start_states(self, tmp_path):
+        path = str(tmp_path / "dedup.sqlite")
+        store = DedupStore(path)
+        try:
+            assert store.start_state == "first_initialization"
+            assert store.start_state in START_STATES
+        finally:
+            store.close()
+
+    def test_healthy_reopen_is_a_member_of_start_states(self, tmp_path):
+        path, store = _make_healthy(tmp_path)
+        store.try_acquire_execution("k1", "write_file", "h1", {"a": 1}, "owner-a")
+        store.record_completed("k1", {"a": 1}, {"ok": True}, "owner-a")
+        store.close()
+        store2 = DedupStore(path)
+        try:
+            assert store2.start_state == "healthy"
+            assert store2.start_state in START_STATES
+        finally:
+            store2.close()
+
+    def test_refusal_states_are_members_of_start_states(self, tmp_path):
+        collected: set[str] = set()
+
+        # Database deleted while the marker stays: lost.
+        path, store = _make_healthy(tmp_path)
+        store.close()
+        Path(path).unlink()
+        with pytest.raises(_store_error()) as exc:
+            DedupStore(path)
+        collected.add(exc.value.state)
+
+        # Marker deleted while the database stays: legacy_or_unverified.
+        sub = tmp_path / "marker-gone"
+        sub.mkdir()
+        path, store = _make_healthy(sub)
+        store.close()
+        _marker(path).unlink()
+        with pytest.raises(_store_error()) as exc:
+            DedupStore(path)
+        collected.add(exc.value.state)
+
+        # Foreign store uuid: replaced.
+        sub = tmp_path / "foreign-uuid"
+        sub.mkdir()
+        path, store = _make_healthy(sub)
+        store.close()
+        conn = sqlite3.connect(path)
+        conn.execute("UPDATE store_meta SET store_uuid = 'foreign-uuid-999'")
+        conn.commit()
+        conn.close()
+        with pytest.raises(_store_error()) as exc:
+            DedupStore(path)
+        collected.add(exc.value.state)
+
+        # Pre-change legacy database: legacy_or_unverified.
+        legacy_path = str(tmp_path / "legacy.sqlite")
+        _build_legacy_db(legacy_path)
+        with pytest.raises(_store_error()) as exc:
+            DedupStore(legacy_path)
+        collected.add(exc.value.state)
+
+        for state in collected:
+            assert state in START_STATES, state
+        assert {"lost", "legacy_or_unverified", "replaced"} <= collected, collected
+
+    def test_schema_drift_state_is_a_member_of_start_states(self, tmp_path):
+        path, store = _make_healthy(tmp_path)
+        store.close()
+        conn = sqlite3.connect(path)
+        conn.execute("ALTER TABLE dedup_call_state ADD COLUMN drifted TEXT")
+        conn.commit()
+        conn.close()
+        with pytest.raises(_store_error()) as exc:
+            DedupStore(path)
+        assert exc.value.state == "schema_mismatch"
+        assert exc.value.state in START_STATES

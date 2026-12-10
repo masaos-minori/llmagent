@@ -2,7 +2,8 @@
 
 The ledger operations of DedupStore: finalization, reconciliation, reads, and
 the retention purge. Split from shared/mcp_dedup.py by the scripts/ module size
-gate (24576 B); the typed-acquisition and lease-renewal half is the
+gate at the current default limit of `tools/check_module_size.py`; the
+typed-acquisition and lease-renewal half is the
 shared.mcp_dedup_claim.DedupClaim base this class inherits, split from here by
 the same gate. These methods run on the `_conn` / `_lock` / `_lease_seconds` /
 `_max_attempts` attributes that the shared.mcp_dedup.DedupStore subclass
@@ -45,7 +46,7 @@ class DedupLedger(DedupClaim):
     declared on the shared.mcp_dedup_claim.DedupClaim base this class inherits.
     """
 
-    # Read bounds for the metrics view (mcpdl005 REQ-004): reporting limits, not thresholds (D-6).
+    # Read bounds for the metrics view (mcpdl005): reporting limits, not thresholds (D-6).
     DEDUP_READ_TIMEOUT_SECONDS = 10
     MAX_METRICS_ROW_STATES = 32
 
@@ -62,13 +63,13 @@ class DedupLedger(DedupClaim):
         now_epoch: float | None = None,
         external_ref: str | None = None,
     ) -> None:
-        """Owner-conditional finalization; exactly one updated row (REQ-004).
+        """Owner-conditional finalization; exactly one updated row.
 
-        Result metadata is classified once at store time (REQ-003):
+        Result metadata is classified once at store time:
         `secure_reference` is stored only when `external_ref` is supplied.
 
         `outcome` is the terminal write outcome the caller classified, persisted in the existing
-        `result_code` column (REQ-012). The empty value means no outcome was classified, so the
+        `result_code` column. The empty value means no outcome was classified, so the
         column keeps `NULL` and the failed path remains the only other writer of that column.
         """
         now = time.time() if now_epoch is None else now_epoch
@@ -113,8 +114,8 @@ class DedupLedger(DedupClaim):
         now_epoch: float | None = None,
     ) -> None:
         """Owner-conditional terminal failure; 'failed' is only produced here
-        by an owner-finalized handler error (REQ-003). The result class is
-        `replay_unavailable` with `result_code` = the error class (REQ-003)."""
+        by an owner-finalized handler error. The result class is
+        `replay_unavailable` with `result_code` = the error class."""
         now = time.time() if now_epoch is None else now_epoch
         self._finalize(
             key,
@@ -279,13 +280,13 @@ class DedupLedger(DedupClaim):
             return self._fetch_locked(key)
 
     def get_dedup_metrics_view(self) -> DedupMetricsView:
-        """Read-only view bound to this ledger, for the health metrics read (REQ-004)."""
+        """Read-only view bound to this ledger, for the health metrics read."""
         return DedupMetricsView(self)
 
     def call_state_view(
         self, key: str, *, now_epoch: float | None = None
     ) -> CallStateView | None:
-        """Read-only control-API projection of one row (REQ-001); None for an
+        """Read-only control-API projection of one row; None for an
         unknown key. `lease_live` is a pending row with an unexpired lease;
         `attempts_exhausted` is `attempt_number >= max_attempts`;
         `agent_state` comes from the shared mapping; `error_code` is
@@ -325,7 +326,7 @@ class DedupLedger(DedupClaim):
         *,
         now_epoch: float | None = None,
     ) -> None:
-        """Append one reconcile decision to the attempt history (REQ-004):
+        """Append one reconcile decision to the attempt history:
         outcome `reconcile_decision`, detail `<outcome>:<digest>`. It never
         touches `dedup_call_state`; the decision and a non-sensitive digest are
         recorded without sensitive payloads."""
@@ -353,7 +354,7 @@ class DedupLedger(DedupClaim):
         self._write_txn([("DELETE FROM dedup_call_state WHERE key = ?", (key,))])
 
     def _legal_hold_states(self) -> tuple[str, ...]:
-        """States the sweep must skip (REQ-003), read from the store's own config so
+        """States the sweep must skip, read from the store's own config so
         purge_expired() and its only caller keep their signatures. No config means no hold."""
         config = getattr(self, "_config", None)
         return tuple(getattr(config, "legal_hold_states", ())) if config else ()
@@ -365,7 +366,7 @@ class DedupLedger(DedupClaim):
         retention, and attempt history older than retention.
 
         Pending rows are never purged here; their expiry path is classification.
-        Rows in a configured legal-hold state are excluded (REQ-003); with no hold the
+        Rows in a configured legal-hold state are excluded; with no hold the
         emitted SQL is byte-identical to before, and a held row is not counted as purged —
         that is what makes it visible as held rather than as retained at large.
         """

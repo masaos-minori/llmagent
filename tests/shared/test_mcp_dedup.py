@@ -30,8 +30,10 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
+import shared.mcp_dedup as _facade
 from shared.config_errors import ConfigMissingError, ConfigParseError
 from shared.error_codes import ERROR_CODES
+from shared.mcp_call_state_contract import RESULT_CLASSES
 from shared.mcp_dedup import (
     _USER_VERSION,
     DEFAULT_DB_PATH,
@@ -44,7 +46,15 @@ from shared.mcp_dedup import (
     open_dedup_store,
     read_store_identity,
 )
-from shared.mcp_dedup_config import dedup_db_dir
+from shared.mcp_dedup_config import DEFAULT_PENDING_TIMEOUT_MINUTES, dedup_db_dir
+from shared.mcp_dedup_rows import AcquisitionResult, StoredResult, classify_result
+from shared.mcp_dedup_schema import (
+    ACQUISITION_STATES,
+    RESULT_MAX_CHARS,
+    RESULT_PREVIEW_CHARS,
+    START_STATES,
+    TERMINAL_STATES,
+)
 from shared.write_outcome import PARTIALLY_APPLIED, WriteOutcome
 
 _OUTCOME_VALUES: frozenset[str] = frozenset(get_args(WriteOutcome))
@@ -1095,3 +1105,103 @@ class TestCallStateView:
         assert after == before
         with pytest.raises(ValueError, match="not in RECONCILE_OUTCOMES"):
             store.append_reconcile_evidence("k1", "found", "deadbeef")
+
+
+_REMOVED_FACADE_NAMES = (
+    "ACQUISITION_STATES",
+    "AcquisitionResult",
+    "DEFAULT_PENDING_TIMEOUT_MINUTES",
+    "RESULT_PREVIEW_CHARS",
+    "START_STATES",
+    "StoredResult",
+    "TERMINAL_STATES",
+    "classify_result",
+)
+
+
+class TestFacadeSurfaceContract:
+    """AC-02: the facade lists no name without a consumer, and a definition was not removed."""
+
+    def test_removed_names_are_absent_from_the_facade(self):
+        for name in _REMOVED_FACADE_NAMES:
+            assert name not in _facade.__all__, name
+            assert not hasattr(_facade, name), name
+
+    def test_every_facade_entry_resolves_as_an_attribute(self):
+        for name in _facade.__all__:
+            assert hasattr(_facade, name), (
+                f"__all__ entry {name} has no import behind it"
+            )
+
+    def test_the_removed_names_stay_importable_from_their_owning_modules(self):
+        assert ACQUISITION_STATES and START_STATES and TERMINAL_STATES
+        assert RESULT_PREVIEW_CHARS > 0
+        assert DEFAULT_PENDING_TIMEOUT_MINUTES > 0
+        assert AcquisitionResult is not None and StoredResult is not None
+        assert callable(classify_result)
+
+
+class TestVocabularyMembership:
+    """AC-05: values the store produces are members of the vocabularies at their owning modules."""
+
+    def test_result_class_values_are_members_of_result_classes(self, store):
+        store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-a")
+        store.record_completed("k1", _SNAP, {"ok": True}, "owner-a")
+        row = store.get_execution("k1")
+        assert row is not None and row.result_class == "complete"
+        store.try_acquire_execution("k2", "web_search", "h2", _SNAP, "owner-a")
+        store.record_completed("k2", _SNAP, "x" * (RESULT_MAX_CHARS + 1000), "owner-a")
+        row2 = store.get_execution("k2")
+        assert row2 is not None and row2.result_class == "redacted_preview"
+        assert row.result_class in RESULT_CLASSES
+        assert row2.result_class in RESULT_CLASSES
+
+    def test_acquisition_statuses_are_members_of_acquisition_states(self, store):
+        first = store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-a")
+        second = store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-b")
+        store.record_completed("k1", _SNAP, {"ok": True}, "owner-a")
+        replay = store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-b")
+        store.try_acquire_execution("k2", "web_search", "h2", _SNAP, "owner-a")
+        store.mark_interrupted("k2", "owner-a")
+        refused = store.try_acquire_execution(
+            "k2",
+            "web_search",
+            "h2",
+            _SNAP,
+            "owner-b",
+            allow_interrupted_recovery=False,
+        )
+        statuses = [first.status, second.status, replay.status, refused.status]
+        assert statuses == [
+            "acquired",
+            "in_progress",
+            "replay_completed",
+            "reconciliation_required",
+        ]
+        for status in statuses:
+            assert status in ACQUISITION_STATES, status
+
+    def test_terminal_statuses_are_members_of_terminal_states(self, store):
+        store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-a")
+        store.record_completed("k1", _SNAP, {"ok": True}, "owner-a")
+        store.try_acquire_execution("k2", "web_search", "h2", _SNAP, "owner-a")
+        store.record_failed("k2", "timeout", "owner-a")
+        store.try_acquire_execution("k3", "web_search", "h3", _SNAP, "owner-a")
+        store.mark_interrupted("k3", "owner-a")
+        statuses = [store.get_execution(key).status for key in ("k1", "k2", "k3")]
+        assert statuses == ["completed", "failed", "interrupted"]
+        for status in statuses:
+            assert status in TERMINAL_STATES, status
+
+    def test_pending_classification_is_outside_the_three_vocabularies(self, store):
+        """UNK-04 handoff: a live-lease row classifies as `pending`, a value none of
+        the three vocabularies carries."""
+        store.try_acquire_execution("k1", "web_search", "h1", _SNAP, "owner-a")
+        row = store.get_execution("k1")
+        assert row is not None
+        state = classify_interrupted(row, 30)
+        gap = "pending classification is a member of none of the three vocabularies"
+        assert state == "pending"
+        assert state not in ACQUISITION_STATES, gap
+        assert state not in TERMINAL_STATES, gap
+        assert state not in RESULT_CLASSES, gap

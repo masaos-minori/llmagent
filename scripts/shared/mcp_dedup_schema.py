@@ -2,8 +2,11 @@
 
 The DDL shape of the disposable dedup store, its schema fingerprint, and the
 start/acquisition state vocabularies. Split from shared/mcp_dedup.py by the
-scripts/ module size gate (24576 B); re-exported through the shared.mcp_dedup
-facade where consumers need them.
+scripts/ module size gate at the current default limit of
+`tools/check_module_size.py`. This module owns the canonical DDL, the schema
+fingerprint and the start, acquisition and terminal state vocabularies, and the
+store's contract test reads them from here; the shared.mcp_dedup facade
+re-exports a name from here only where a consumer imports it.
 """
 
 from __future__ import annotations

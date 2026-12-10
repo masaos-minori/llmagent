@@ -15,22 +15,21 @@ a store classifies its start state: `first_initialization` and `healthy` open;
 `DedupStoreError` taxonomy with the state attached, blocking side-effecting use
 until `resolve_store` performs an operator resolution (archive, new generation,
 logged decision). The store remains a disposable cache (ADR-008: no backup, no
-migration). The config file is located through resolve_config_dir and parsed
-once per process. The store owns its own SQLite file (default
+migration). The store owns its own SQLite file (default
 /opt/llm/db/mcp_dedup.sqlite) and never touches mdq.sqlite or rag.sqlite.
 
-Module family (split by the scripts/ module size gate, 24576 B): this module
-owns the store lifecycle (open/identity classification, the installation
-marker, and operator resolution) and re-exports the public surface; every
-`sqlite3.connect()` stays here. shared/mcp_dedup_config.py owns config loading
-(REQ-010), shared/mcp_dedup_schema.py the canonical DDL and state vocabularies,
+Module family (split by the scripts/ module size gate at the current default
+limit of `tools/check_module_size.py`): this module owns the store lifecycle
+(open/identity classification, the installation marker, and operator resolution)
+and re-exports the names consumers import; the state vocabularies are defined by
+shared/mcp_dedup_schema.py, which is where the store's contract test reads them.
+Every `sqlite3.connect()` stays here. shared/mcp_dedup_config.py owns config
+loading, shared/mcp_dedup_schema.py the canonical DDL and state vocabularies,
 shared/mcp_dedup_rows.py the row/result records and typed errors, and
 shared/mcp_dedup_ledger.py the call-ledger state machine (the DedupLedger base
 of DedupStore), and shared/mcp_dedup_metrics.py the read-only capacity metrics
-payload assembled from the ledger's metrics view (mcpdl005 REQ-004). The store opens only through an injected `DedupStoreConfig`
-(REQ-001): this module performs no config discovery and keeps no cache
-(REQ-003). The fingerprint written at first init is compared on every reopen
-(`identity_mismatch` refusal, REQ-007).
+payload assembled from the ledger's metrics view (mcpdl005). The store opens only through an injected `DedupStoreConfig`: this module performs no config discovery and keeps no cache. The fingerprint written at first init is compared on every reopen
+(`identity_mismatch` refusal).
 """
 
 from __future__ import annotations
@@ -55,7 +54,6 @@ from shared.mcp_dedup_config import (
     DEFAULT_DB_PATH,
     DEFAULT_LEASE_SECONDS,
     DEFAULT_MAX_ATTEMPTS,
-    DEFAULT_PENDING_TIMEOUT_MINUTES,
     DEFAULT_RETENTION_DAYS,
     DedupStoreConfig,
     _config_fingerprint,
@@ -67,14 +65,11 @@ from shared.mcp_dedup_metrics import (
     collect_dedup_metrics,
 )
 from shared.mcp_dedup_rows import (
-    AcquisitionResult,
     CallStateView,
     DedupLeaseConflict,
     DedupRow,
     DedupStoreError,
-    StoredResult,
     classify_interrupted,
-    classify_result,
 )
 from shared.mcp_dedup_schema import (
     _ATTEMPT_HISTORY_SCHEMA,
@@ -85,25 +80,18 @@ from shared.mcp_dedup_schema import (
     _SCHEMA_FINGERPRINT,
     _STORE_META_SCHEMA,
     _USER_VERSION,
-    ACQUISITION_STATES,
     RESULT_MAX_CHARS,
-    RESULT_PREVIEW_CHARS,
-    START_STATES,
-    TERMINAL_STATES,
 )
 from shared.schema_fingerprint import REFUSAL_MESSAGE, assert_matches
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "ACQUISITION_STATES",
-    "AcquisitionResult",
     "CONTROL_ERROR_CODES",
     "CallStateView",
     "DEFAULT_DB_PATH",
     "DEFAULT_LEASE_SECONDS",
     "DEFAULT_MAX_ATTEMPTS",
-    "DEFAULT_PENDING_TIMEOUT_MINUTES",
     "DEFAULT_RETENTION_DAYS",
     "DedupLeaseConflict",
     "DedupRow",
@@ -114,12 +102,7 @@ __all__ = [
     "RECONCILE_OUTCOMES",
     "RESULT_CLASSES",
     "RESULT_MAX_CHARS",
-    "RESULT_PREVIEW_CHARS",
-    "START_STATES",
-    "StoredResult",
-    "TERMINAL_STATES",
     "classify_interrupted",
-    "classify_result",
     "collect_dedup_metrics",
     "load_dedup_section",
     "open_dedup_store",
@@ -197,7 +180,7 @@ class DedupStore(DedupLedger):
     def _classify_or_create(self) -> str:
         if not self._db_existed:
             # Absent or empty (touched) file with a surviving installation
-            # marker is `lost`: an empty file alone never resolves (REQ-007).
+            # marker is `lost`: an empty file alone never resolves.
             if self._marker_path.exists():
                 marker_meta = _read_marker(self._marker_path)
                 raise DedupStoreError(
@@ -258,7 +241,7 @@ class DedupStore(DedupLedger):
         )
         if not has_meta:
             # Pre-change or empty file: no identity row exists anywhere in it;
-            # never first_initialization and never healthy (REQ-006).
+            # never first_initialization and never healthy.
             raise DedupStoreError(
                 "legacy_or_unverified",
                 f"{db_path} carries no store_meta identity row (pre-change or "
@@ -300,7 +283,7 @@ class DedupStore(DedupLedger):
                 "replaced this path",
             )
         if self._config is not None:
-            # REQ-007 reopen gate: the fingerprint written at first init must
+            # reopen gate: the fingerprint written at first init must
             # match the injected validated set. A process whose [dedup]
             # semantics drifted from the store's must not start. The
             # config-less DedupStore seam (operator resolution, test
@@ -435,8 +418,8 @@ def open_dedup_store(
     """Open (and initialize) a store handle for an injected store config.
 
     The injected `DedupStoreConfig` is the only way to open a store through
-    this entry point (REQ-001): no path string, no discovery fallback, no
-    cache (REQ-003).
+    this entry point: no path string, no discovery fallback, no
+    cache.
     """
     return DedupStore(
         config.db_path,
@@ -454,7 +437,7 @@ def resolve_store(db_path: str | Path) -> None:
     archives the old file as `<path>.corrupt-<ts>` (ADR-008 Decision 22),
     creates a new store generation, refreshes the installation marker, and logs
     the decision durably. An empty file alone never resolves anything: only this
-    operation does (REQ-007).
+    operation does.
     """
     resolved = Path(db_path)
     marker_path = resolved.parent / _INSTALL_MARKER_NAME

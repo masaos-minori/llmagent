@@ -18,13 +18,13 @@ related:
 
 ## 17. `McpServerHealthState` / `McpServerHealthRegistry` (`shared/mcp_health.py`)
 
-An enum for MCP server health states: `HEALTHY` (normal operation), `DEGRADED` (failing but not yet unavailable), `UNAVAILABLE` (circuit breaker open), `HALF_OPEN` (experimental probe after cooldown), and `UNKNOWN` (unregistered keys return `HEALTHY` default; `UNKNOWN` is never observed in practice).
+An enum for MCP server health states: `HEALTHY` (normal operation; admits dispatch), `DEGRADED` (an observation below the failure threshold; admits dispatch), `UNAVAILABLE` (circuit breaker open; blocks dispatch until the cooldown window opens), `HALF_OPEN` (experimental probe after cooldown; admits at most one trial).
 
 Per-server health tracking for `ToolExecutor` dispatch gating, configured by a consecutive-failure threshold (`failure_threshold`) and a cooldown (`half_open_cooldown_sec`). A success resets the state to `HEALTHY` and clears the failure count and unavailable timestamp, which prevents an immediate re-`UNAVAILABLE` from stale counts.
 
 **State Transitions:** `HEALTHY` → `DEGRADED` on first failure; `DEGRADED` → `UNAVAILABLE` on `failure_threshold` consecutive failures;  `UNAVAILABLE` → `HALF_OPEN` after `half_open_cooldown_sec` (experimental probe); `HALF_OPEN` → `UNAVAILABLE` on probe failure (cooldown resets); `HALF_OPEN` → `HEALTHY` on probe success; any state → `HEALTHY` on successful response.
 
-Unregistered keys report `HEALTHY` (`UNKNOWN` is never observed). The registry stores no degraded reason.
+Unregistered keys report `HEALTHY` through the `get_state()` default and are never blocked by health. The registry gates admission only: it never routes, authorizes or retries. The registry stores no degraded reason.
 
 ---
 
@@ -47,6 +47,7 @@ Manages hot-reloadable config fields for `LLMClient`; `apply_config()` is a part
 - `git_helper.get_repo_info()` returns `RepoInfoResult`; callers must check `.success` and `.failure_reason`.
 - Exact token counts come from the tokenizer endpoint with a category-based estimate fallback (see `token_counter` in `shared_03_02`).
 - Health gate state transitions are described in the `McpServerHealthState` section above.
+- The durable dedup store's lifecycle, state vocabularies and module family are described by [db_09_mcp_dedup_and_execution_snapshot.md](../41_db/db_09_mcp_dedup_and_execution_snapshot.md), the page that owns the dedup store contract; this page describes no dedup detail.
 
 ## Keywords
 
