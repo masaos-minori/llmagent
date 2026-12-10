@@ -85,6 +85,16 @@ def test_generate_reference_table_requires_type(
     assert "--type is required" in capsys.readouterr().err
 
 
+def test_check_with_an_unmanifested_domain_exits_two(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        generate_reference_table.main(["--check", "--type", "rag"])
+
+    assert excinfo.value.code == 2
+    assert "rag" in capsys.readouterr().err
+
+
 def test_generate_reference_table_parser_keeps_its_options() -> None:
     options = {
         option

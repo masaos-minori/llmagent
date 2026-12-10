@@ -527,6 +527,9 @@ class TestCheckDrift:
         monkeypatch.setattr(grt, "DOMAIN_DOCS", {"deployment": doc})
         assert grt.check_drift(["deployment"]) == ["doc.md (guarded block missing)"]
 
+    def test_unmanifested_domain_returns_an_empty_list(self) -> None:
+        assert grt.check_drift(["rag"]) == []
+
 
 # ---------------------------------------------------------------------------
 # New derivations: gate/check_type mapping, schema rejection, route derivation,
