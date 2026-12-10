@@ -119,8 +119,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Restore the quarantine on a staging failure in `scripts/db/recovery_restore.py` | Pending | — | — | |
-| 2 | Add the failure-injection tests in `tests/db/test_db_recovery.py` | Pending | — | — | |
+| 1 | Restore the quarantine on a staging failure in `scripts/db/recovery_restore.py` | Completed | — | 20261210-105255 |  |
+| 2 | Add the failure-injection tests in `tests/db/test_db_recovery.py` | Completed | — | 20261210-105255 |  |
 | 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -131,7 +131,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-103701_01_scripts_db_recovery_restore.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261210-103701_02_tests_db_test_db_recovery.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -152,3 +153,5 @@ N/A: no release unit
 | REQ-002 | Issue Required Changes | `tests/db/test_db_recovery.py` | 2 | AC-2 | failing-restoration test | Explicit in issue |
 | REQ-003 | Issue Constraints; `recovery.py:451-471` | `scripts/db/recovery_restore.py` | 1 | AC-3 | existing tests, caller-level test | Derived from confirmed evidence |
 | REQ-004 | Issue Acceptance Criteria and Testing Expectations | `tests/db/test_db_recovery.py` | 2, 3 | AC-3, AC-4 | mutation check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-103701 -->

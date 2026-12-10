@@ -180,27 +180,44 @@ def _stage_restore(
     staged sidecar paths keyed by suffix and the quarantine records (live name ->
     quarantine path) for the caller's failure-path reassembly.
     Filesystem failures are raised for the caller's cleanup handler, which owns
-    the half-written temp file.
+    the half-written temp file. A failure after the quarantine moves the original
+    sidecars back before it is raised, because the caller never receives the records
+    of a call that raises.
     """
     # 2. Quarantine pre-existing -wal/-shm sidecar files on the target path
     # (the helper creates the directory only when something quarantines).
     quarantine_records = _quarantine_sidecar_files(db_path, quarantine_dir)
 
-    # 3. Archive current corrupt DB (if it exists)
-    if db_path.exists():
-        shutil.copy2(db_path, corrupt_archive)
-        logger.info("Corrupt DB archived: %s", corrupt_archive)
-
-    # 4. Stage the candidate unit: copy the backup and move its sidecars under
-    # the temp_restore names so verification sees the complete unit.
-    # Fail-closed: a move failure raises; the caller's OSError
-    # handler reports the failed recovery.
-    shutil.copy2(backup, temp_restore)
     staged: dict[str, Path] = {}
-    for suffix, staged_path in _stage_backup_sidecars(
-        backup, temp_restore.parent
-    ).items():
-        dest = Path(str(temp_restore) + suffix)
-        shutil.move(staged_path, dest)
-        staged[suffix] = dest
+    try:
+        # 3. Archive current corrupt DB (if it exists)
+        if db_path.exists():
+            shutil.copy2(db_path, corrupt_archive)
+            logger.info("Corrupt DB archived: %s", corrupt_archive)
+
+        # 4. Stage the candidate unit: copy the backup and move its sidecars under
+        # the temp_restore names so verification sees the complete unit.
+        # Fail-closed: a move failure raises; the caller's OSError
+        # handler reports the failed recovery.
+        shutil.copy2(backup, temp_restore)
+        for suffix, staged_path in _stage_backup_sidecars(
+            backup, temp_restore.parent
+        ).items():
+            dest = Path(str(temp_restore) + suffix)
+            shutil.move(staged_path, dest)
+            staged[suffix] = dest
+    except OSError as exc:
+        # The caller's records stay empty when this call raises, so its handler cannot
+        # move the quarantined sidecars back: reassemble the original unit here.
+        try:
+            _restore_quarantine_sidecars(quarantine_records, quarantine_dir)
+        except OSError as restore_exc:
+            logger.error(
+                "Failed to restore quarantined sidecars after a staging failure: %s",
+                restore_exc,
+            )
+            raise OSError(
+                f"{exc}; original sidecars retained in {quarantine_dir}: {restore_exc}"
+            ) from exc
+        raise
     return staged, quarantine_records

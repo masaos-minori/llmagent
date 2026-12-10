@@ -735,6 +735,7 @@ import time
 from db.recovery_restore import (
     _quarantine_sidecar_files,
     _stage_backup_sidecars,
+    _stage_restore,
 )
 
 
@@ -1445,6 +1446,131 @@ def test_preactivation_logical_failure_restores_whole_unit(
         assert (db_dir / "test.sqlite-wal").read_text() == "STALE_WAL_CONTENT"
         assert (db_dir / "test.sqlite-shm").read_text() == "STALE_SHM_CONTENT"
         assert not list(db_dir.glob("*_sidecar_quarantine_*"))
+
+
+def _stage_restore_case(root: Path) -> tuple[Path, Path, Path, Path, Path]:
+    """Scratch inputs of `_stage_restore`: the live unit, a backup with a -wal sidecar,
+    and the archive, temp-restore, and quarantine paths."""
+    db_dir = root / "db_dir"
+    db_dir.mkdir()
+    db_path = db_dir / "test.sqlite"
+    db_path.write_bytes(b"CORRUPT ORIGINAL CONTENT")
+    _write_stale_sidecars(db_dir, "test.sqlite")
+    backup = root / "backup.sqlite"
+    backup.write_bytes(b"BACKUP CONTENT")
+    (root / "backup.sqlite-wal").write_text("BACKUP_WAL_CONTENT")
+    return (
+        db_path,
+        backup,
+        db_dir / "test_corrupt_archive.sqlite",
+        db_dir / "test.tmp_restore.sqlite",
+        db_dir / "test_sidecar_quarantine_x",
+    )
+
+
+@pytest.mark.parametrize("failing", ["archive", "backup", "backup_sidecar"])
+def test_stage_restore_failure_after_quarantine_restores_sidecars(
+    tmp_path: Path, failing: str
+) -> None:
+    """REQ-001: a staging failure after the quarantine moves the sidecars back."""
+    db_path, backup, archive, temp_restore, quarantine_dir = _stage_restore_case(
+        tmp_path
+    )
+    failing_names = {
+        "archive": archive.name,
+        "backup": temp_restore.name,
+        "backup_sidecar": "backup.sqlite-wal",
+    }
+    real_copy2 = shutil.copy2
+
+    def _fail_on_target(src, dst, *args, **kwargs):
+        if Path(dst).name == failing_names[failing]:
+            raise OSError("injected failure")
+        return real_copy2(src, dst, *args, **kwargs)
+
+    with patch("db.recovery_restore.shutil.copy2", side_effect=_fail_on_target):
+        with pytest.raises(OSError, match="injected failure"):
+            _stage_restore(db_path, backup, archive, temp_restore, quarantine_dir)
+
+    db_dir = db_path.parent
+    assert db_path.read_bytes() == b"CORRUPT ORIGINAL CONTENT"
+    assert (db_dir / "test.sqlite-wal").read_text() == "STALE_WAL_CONTENT"
+    assert (db_dir / "test.sqlite-shm").read_text() == "STALE_SHM_CONTENT"
+    assert not quarantine_dir.exists()
+
+
+def test_stage_restore_failed_restoration_names_quarantine_dir(
+    tmp_path: Path,
+) -> None:
+    """REQ-002: when moving the sidecars back also fails, the error names where they are."""
+    db_path, backup, archive, temp_restore, quarantine_dir = _stage_restore_case(
+        tmp_path
+    )
+    real_copy2 = shutil.copy2
+
+    def _fail_archive(src, dst, *args, **kwargs):
+        if Path(dst).name == archive.name:
+            raise OSError("archive copy failed")
+        return real_copy2(src, dst, *args, **kwargs)
+
+    with (
+        patch("db.recovery_restore.shutil.copy2", side_effect=_fail_archive),
+        patch("db.recovery_restore.shutil.move", side_effect=OSError("move failed")),
+    ):
+        with pytest.raises(OSError) as excinfo:
+            _stage_restore(db_path, backup, archive, temp_restore, quarantine_dir)
+
+    assert str(quarantine_dir) in str(excinfo.value)
+    assert "move failed" in str(excinfo.value)
+    assert "archive copy failed" in str(excinfo.value.__cause__)
+    # The quarantined originals stay where the error says they are.
+    assert len(list(quarantine_dir.glob("test.sqlite-*_corrupt_*"))) == 2
+    assert not (db_path.parent / "test.sqlite-wal").exists()
+    assert not (db_path.parent / "test.sqlite-shm").exists()
+
+
+def test_staging_failure_through_restore_returns_whole_unit(
+    mock_db_cfg, mock_sqlite_helper
+) -> None:
+    """REQ-003/REQ-004: an injected staging failure leaves the live unit whole and reports an error."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_dir = Path(tmpdir) / "db_dir"
+        db_dir.mkdir()
+        db_path = db_dir / "test.sqlite"
+        original_bytes = b"CORRUPT ORIGINAL CONTENT"
+        db_path.write_bytes(original_bytes)
+        _write_stale_sidecars(db_dir, "test.sqlite")
+
+        backup_path = Path(tmpdir) / "backup.sqlite"
+        backup_path.write_bytes(b"SQLite format 3\x00" + b"\x00" * 99)
+
+        real_copy2 = shutil.copy2
+
+        def _fail_archive(src, dst, *args, **kwargs):
+            if Path(dst).name.startswith("test_corrupt_"):
+                raise OSError("injected archive failure")
+            return real_copy2(src, dst, *args, **kwargs)
+
+        with (
+            patch(
+                "db.recovery._run_integrity_check",
+                return_value=(DbCondition.HEALTHY, None),
+            ),
+            patch("db.recovery._run_logical_verification", return_value=(True, None)),
+            patch("db.recovery_restore.shutil.copy2", side_effect=_fail_archive),
+        ):
+            result = _restore_from_backup(
+                mock_db_cfg, db_path, str(backup_path), target="rag"
+            )
+
+        assert result.success is False
+        assert result.action == "error"
+        assert "injected archive failure" in (result.detail or "")
+        assert db_path.read_bytes() == original_bytes
+        assert (db_dir / "test.sqlite-wal").read_text() == "STALE_WAL_CONTENT"
+        assert (db_dir / "test.sqlite-shm").read_text() == "STALE_SHM_CONTENT"
+        assert not list(db_dir.glob("*_sidecar_quarantine_*"))
+        assert not list(db_dir.glob("*.tmp_*"))
 
 
 def test_postactivation_rollback_reassembles_whole_unit(
