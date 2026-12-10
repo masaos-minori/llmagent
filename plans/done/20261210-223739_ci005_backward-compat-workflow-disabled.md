@@ -100,6 +100,7 @@ glob patterns, components, file groups, or vague phrases.
 ## Assumptions
 - Plan ci003 (`docs-workflows-missing-pyyaml`) has landed and is archived: its eleven procedures are in `implementations/done/`, its install steps are in all ten docs checker workflows, and its governance_04 row changed only the per-domain CI sentence at `docs/00_governance/governance_04_documentation-checks.md:60`. This Plan edits the `GV-017` statements at `:291` and `:329`, a different section of the same file, with the content re-read immediately before editing; no concurrent edit remains, so the overlap is sequential rather than shared (its frozen table and procedure list read in Step 6). Its install wording (`python -m pip install --quiet "pyyaml>=6.0"` in the single-chain workflows) is reused so all eleven docs-checking workflows stay consistent.
 - The repair path is preferred because the enforcement is documented as Blocking in three places (`governance_04:291`, `governance_04:329`, `governance_01:456`), the checker passes cleanly today, and the identical defect class was just repaired for ten workflows; the removal path would additionally require editing `governance_01:456`, outside this Issue's stated target files.
+- Verified again in the `plan-to-implementation-procedure` cycle of 2026-12-10 (Step 3a, revision `4e0f8c807`): the reproduction holds on this host — a `pyyaml`-free venv created by `uv venv` (no pip; install with `uv pip install --python <venv>/bin/python "pyyaml>=6.0"`) fails at `tools/_docs_markdown.py:21` and exits 0 with `All checks passed` after the install; `gh workflow list --all` reports the workflow (`Backward Compatibility Check`, id `304719278`) as disabled_manually with its last two runs concluding success on 2026-07-01; `docs/00_governance/governance_04_documentation-checks.md` is 417 lines and 35144 bytes, well below `MAX_SIZE = 65536`, so no size exception is involved; and the pending procedure `implementations/20261210-213047_05_docs_00_governance_governance_04_documentation-checks.md.md` inserts a `### 23. Test Taxonomy Check` subsection in the same file, so the `:291` and `:329` citations drift and both targets are located by the `### 21. Merge Condition Validation` heading and the `| GV-017 |` row prefix.
 - The isolated reproduction on host Python 3.14 transfers to the Actions 3.13 runner: the crash is an import of a third-party module, not a version-specific behavior.
 - Re-enabling and disabling GitHub workflows is shared-infrastructure state: the implementer never performs it without the owner's explicit confirmation, recorded in the procedure.
 
@@ -188,9 +189,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `Install Python dependencies` step to `.github/workflows/backward-compat-check.yml` | Pending | — | — |  |
-| 2 | Owner-confirmed re-enable of the GitHub workflow | Pending | — | — |  |
-| 3 | Rewrite the `GV-017` statements in `docs/00_governance/governance_04_documentation-checks.md`, push, and confirm the run | Pending | — | — |  |
+| 1 | Add the `Install Python dependencies` step to `.github/workflows/backward-compat-check.yml` | In Progress | — | — |  |
+| 2 | Owner-confirmed re-enable of the GitHub workflow | In Progress | — | — |  |
+| 3 | Rewrite the `GV-017` statements in `docs/00_governance/governance_04_documentation-checks.md`, push, and confirm the run | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -200,7 +201,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-231056_01_.github_workflows_backward-compat-check.yml.md | 1,2,3 | Procedure | Pending | — | — |
+| implementations/20261210-231056_02_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -209,7 +211,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261210-223739
-- **Evidence revision**: 4e0f8c807a9f03dae35a39536389d6cc4ad1f066
+- **Evidence revision**: 5d1f0753c3317b442014439bbf44c3bd9260e91d
 - **Related target files**: `.github/workflows/backward-compat-check.yml`, `docs/00_governance/governance_04_documentation-checks.md` — the full list of `File Path` values from
   `Implementation Target Files` above, once `Frozen`
 
@@ -221,3 +223,5 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-003 | Issue Background (documentation reliance) and Required Changes | `docs/00_governance/governance_04_documentation-checks.md` | 3 | AC-2, AC-5 | T-04 docs gates | Explicit in issue |
 | REQ-004 | Issue Constraints | `.github/workflows/backward-compat-check.yml` | 1, 3 | AC-1, AC-4 | T-02 diff review; checker exit-0 rerun | Explicit in issue |
 | REQ-004 | Issue Constraints | `docs/00_governance/governance_04_documentation-checks.md` | 3 | AC-2, AC-4 | T-04 docs gates | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-231056 -->
