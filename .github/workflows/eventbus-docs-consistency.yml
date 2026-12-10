@@ -27,6 +27,11 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install Python dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "pyyaml>=6.0"
+
       - name: Run EventBus docs consistency checks
         run: |
           set -euo pipefail
