@@ -40,6 +40,15 @@ def _run(root: Path, baseline: Path, *extra: str) -> int:
     return ctt.main(["--root", str(root), "--baseline", str(baseline), *extra])
 
 
+def _skip_fixture(root: Path, name: str, source: str) -> Path:
+    """Write one fixture module carrying a taxonomy marker plus the skip code under test.
+
+    Returns an empty baseline, so the only reported condition is the skip rule.
+    """
+    _write(root / "tests" / "agent" / name, source)
+    return _baseline(root, [])
+
+
 class TestUnclassifiedModule:
     def test_module_in_a_classified_area_without_a_marker_is_reported(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -361,3 +370,201 @@ class TestReportMode:
 
         assert _run(root, _baseline(root, []), "--junit-xml", str(report)) == 2
         assert "no testcase found" in capsys.readouterr().err
+
+
+class TestUnconditionalSkipRule:
+    def _skip_lines(self, text: str) -> list[str]:
+        """The reported unconditional-skip lines, so two runs can be compared."""
+        return [
+            line for line in text.splitlines() if "unconditional skip marker" in line
+        ]
+
+    def test_unconditional_skip_on_test_function_is_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        source = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            "@pytest.mark.skip\n"
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_skip_function.py", source)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        line = source.splitlines().index("@pytest.mark.skip") + 1
+        assert "Unconditional-skip" in out
+        assert "tests/agent/test_skip_function.py" in out
+        assert f"(mark.skip at line {line})" in out
+
+    def test_unconditional_skip_on_class_is_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        source = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            "@pytest.mark.skip\n"
+            "class TestX:\n    def test_a(self):\n        assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_skip_class.py", source)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        line = source.splitlines().index("@pytest.mark.skip") + 1
+        assert "Unconditional-skip" in out
+        assert "tests/agent/test_skip_class.py" in out
+        assert f"(mark.skip at line {line})" in out
+
+    def test_unconditional_skipif_true_on_class_is_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        on_class = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            '@pytest.mark.skipif(True, reason="dead pin")\n'
+            "class TestX:\n    def test_a(self):\n        assert True\n"
+        )
+        on_function = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            '@pytest.mark.skipif(1 == 1, reason="dead pin")\n'
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_skipif_class.py", on_class)
+        _skip_fixture(root, "test_skipif_function.py", on_function)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        class_line = (
+            on_class.splitlines().index('@pytest.mark.skipif(True, reason="dead pin")')
+            + 1
+        )
+        function_line = (
+            on_function.splitlines().index(
+                '@pytest.mark.skipif(1 == 1, reason="dead pin")'
+            )
+            + 1
+        )
+        assert "Unconditional-skip" in out
+        assert "tests/agent/test_skipif_class.py" in out
+        assert f"(mark.skipif(True) at line {class_line})" in out
+        assert "tests/agent/test_skipif_function.py" in out
+        assert f"(mark.skipif(True) at line {function_line})" in out
+
+    def test_unconditional_skip_in_module_pytestmark_is_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        list_form = (
+            '"""REQ-003."""\nimport pytest\n\n'
+            "pytestmark = [pytest.mark.contract, pytest.mark.skip]\n\n"
+            "def test_a():\n    assert True\n"
+        )
+        single_value = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.skip\n\n'
+            "@pytest.mark.contract\n"
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_skipmark_list.py", list_form)
+        _skip_fixture(root, "test_skipmark_single_value.py", single_value)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        list_line = (
+            list_form.splitlines().index(
+                "pytestmark = [pytest.mark.contract, pytest.mark.skip]"
+            )
+            + 1
+        )
+        single_line = (
+            single_value.splitlines().index("pytestmark = pytest.mark.skip") + 1
+        )
+        assert "Unconditional-skip" in out
+        assert "no findings" in out
+        assert "tests/agent/test_skipmark_list.py" in out
+        assert f"(mark.skip at line {list_line})" in out
+        assert "tests/agent/test_skipmark_single_value.py" in out
+        assert f"(mark.skip at line {single_line})" in out
+
+    def test_conditional_skipif_is_not_reported(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        comparison_form = (
+            '"""REQ-003."""\nimport pathlib\nimport pytest\n\n'
+            "pytestmark = [pytest.mark.contract, pytest.mark.skipif("
+            'not pathlib.Path("/absent/vec0.so").exists(), reason="gate")]\n\n'
+            "def test_a():\n    assert True\n"
+        )
+        computed_constant = (
+            '"""REQ-003."""\nimport os\nimport pytest\n\n'
+            'pytestmark = pytest.mark.contract\n_FLAG = os.environ.get("X") is None\n\n'
+            '@pytest.mark.skipif(_FLAG, reason="computed gate")\n'
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_gate_comparison.py", comparison_form)
+        _skip_fixture(root, "test_gate_computed.py", computed_constant)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        assert "no findings" in out
+        assert "Unconditional-skip" not in out
+
+    def test_module_without_skip_marker_reports_nothing(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        source = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_clean.py", source)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        assert "no findings" in out
+        assert "Unconditional-skip" not in out
+
+    def test_unconditional_skip_never_enters_findings(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        source = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            "@pytest.mark.skip\n"
+            "class TestX:\n    def test_a(self):\n        assert True\n\n"
+            '@pytest.mark.skipif(True, reason="dead pin")\n'
+            "def test_b():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_several_markers.py", source)
+
+        assert _run(root, baseline) == 0
+        out = capsys.readouterr().out
+        assert "no findings" in out
+        assert len(self._skip_lines(out)) == 2
+
+    def test_unconditional_skip_keeps_exit_code_zero(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        root = _fixture_root(tmp_path)
+        source = (
+            '"""REQ-003."""\nimport pytest\n\npytestmark = pytest.mark.contract\n\n'
+            "@pytest.mark.skip\n"
+            "def test_a():\n    assert True\n"
+        )
+        baseline = _skip_fixture(root, "test_exit_code.py", source)
+
+        assert _run(root, baseline) == 0
+        plain_out = capsys.readouterr().out
+        assert "no findings" in plain_out
+
+        report = root / "report.xml"
+        _write(
+            report,
+            '<testsuites><testsuite name="pytest" tests="1">'
+            '<testcase classname="tests.agent.test_exit_code" name="test_a">'
+            "</testcase></testsuite></testsuites>",
+        )
+
+        assert _run(root, baseline, "--junit-xml", str(report)) == 0
+        junit_out = capsys.readouterr().out
+        assert self._skip_lines(plain_out) == self._skip_lines(junit_out)

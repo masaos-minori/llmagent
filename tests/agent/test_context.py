@@ -1,6 +1,9 @@
 import pytest
 from agent.context import AgentContext, AppServices, ConversationState
+from shared.runtime_paths import resolve_config_dir
 from shared.types import LLMMessage
+
+_AGENT_TOML = resolve_config_dir() / "agent.toml"
 
 
 class TestServicesRequired:
@@ -20,7 +23,11 @@ class TestServicesRequired:
 
 
 @pytest.mark.skipif(
-    True, reason="Requires real config/agent.toml with valid MCP auth tokens"
+    not _AGENT_TOML.is_file(),
+    reason=(
+        "Requires a config directory containing agent.toml "
+        "(MCP auth tokens are provided by the test harness)"
+    ),
 )
 class TestRestrictToUnconditional:
     """REQ-001: AgentContext.__init__ calls restrict_to() unconditionally."""
