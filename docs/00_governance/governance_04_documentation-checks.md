@@ -288,7 +288,13 @@ Merge is gated on [Policy's Merge Conditions](governance_01_documentation-policy
 section for the full list, including the `GV-017`-specific
 removed-name-reintroduction condition this checker enforces.
 
-A `GV-017` finding blocks the merge because `backward-compat-check.yml` fails on any finding.
+A `GV-017` finding blocks the merge because `check_compat_shims.py` is wired at three enforcement points: the
+`Backward Compatibility Check` workflow (`backward-compat-check.yml`, which installs `PyYAML>=6.0` before its
+checker step and fails on any finding), the `check-compat-shims` pre-commit hook (`.pre-commit-config.yaml`,
+which passes both opt-in flags), and the validation-gates row of `rules/tool-gates.md` for the no-leftovers claim
+(which runs the checker without the opt-in flags). The workflow is the only point that a local
+`git commit --no-verify` cannot bypass, and its state is `disabled_manually` until the owner re-enables it
+(plan ci005), so until a run confirms it the pre-commit hook and the validation gate carry the blocking claim.
 Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
@@ -337,7 +343,7 @@ Canonical document codes: **Pol** = `governance_01_documentation-policy.md`, **M
 | GV-014 | No unimplemented auto-checks documented as implemented | Chk | Manual | Human review; `check_auto_check_inventory.py` (existence and name drift only; runs in CI) | Periodic | Warning | Existing | None |
 | GV-015 | Glossary limited to project-specific terms | Meta | Manual | Human review | Periodic | Warning | Existing | None |
 | GV-016 | No unnecessary Metadata or Status fields added | Meta | Auto | `check_metadata_field_policy.py` | Pre-commit | Warning | Existing | Run by pre-commit and CI (warning, non-blocking) |
-| GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Blocking | Existing | Opt-in flag, which CI passes; an approved temporary exception can cover a finding; context-aware case: Accepted Limit |
+| GV-017 | Removed-name reintroduction in current specifications | Chk | Auto | `check_compat_shims.py --check-removed-names` | PR | Blocking | Existing | Opt-in flag, which the `Backward Compatibility Check` workflow and the `check-compat-shims` pre-commit hook pass; an approved temporary exception can cover a finding; context-aware case: Accepted Limit |
 | GV-018 | Docs content policy violation (implementation detail in docs/*.md; index-table detection includes `File`/`Module`-first inventory headers) | Chk | Auto | `check_docs_content_policy.py --strict` | PR | Blocking | Existing | None |
 | GV-019 | Canonical source conflict routing and deduplication | Pol | Auto | `check_canonical_source_conflicts.py` | PR | Blocking | Existing | None |
 | GV-020 | Canonical Source Registry schema/path/ADR-status conformance | Pol | Auto | `check_canonical_source_registry.py` | PR | Blocking | Existing | None |
