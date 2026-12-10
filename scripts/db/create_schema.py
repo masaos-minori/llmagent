@@ -39,29 +39,21 @@ from db.store_protocols import get_embedding_dims
 
 logger = logging.getLogger(__name__)
 
-# Primary table per domain: its presence marks the file as an existing database
-# (same signal eventbus/schema.py keys off "events").
-_PRIMARY_TABLES: dict[str, str] = {
-    "rag": "documents",
-    "session": "sessions",
-    "workflow": "tasks",
-}
 
-
-def _refuse_existing_drift(
-    db: SQLiteHelper, domain: str, canonical_ddl: str, label: str
-) -> None:
+def _refuse_existing_drift(db: SQLiteHelper, canonical_ddl: str, label: str) -> None:
     """Validate-first gate: fingerprint an existing database before
     executing any DDL.
 
-    If the domain's primary table already exists the file is an existing
-    database: its shape must equal the canonical DDL or this raises RuntimeError
-    before any write, leaving the file untouched (archive-and-recreate path).
-    A fresh file (no primary table) returns without a check.
+    A file holding any schema object other than SQLite's internal ones is an
+    existing database: its shape must equal the canonical DDL or this raises
+    RuntimeError before any DDL runs, adding no schema object to the file
+    (archive-and-recreate path). A file with none (empty or new) is fresh and
+    returns without a check.
     """
+    # The escape keeps "_" literal: an unescaped LIKE treats it as a wildcard and
+    # would skip a real object such as "sqlitex_data".
     row = db.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
-        (_PRIMARY_TABLES[domain],),
+        "SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' LIMIT 1"
     ).fetchone()
     if row is None:
         return
@@ -95,7 +87,7 @@ def create_rag_schema(db_config: DbConfig) -> None:
     dims = get_embedding_dims()
     ddl = build_rag_schema_sql(dims)
     with SQLiteHelper("rag", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, "rag", ddl, "rag.sqlite")
+        _refuse_existing_drift(db, ddl, "rag.sqlite")
         _execute_schema_ddl(db, ddl, "RAG")
     logger.info("RAG schema created successfully.")
 
@@ -113,7 +105,7 @@ def create_session_schema(db_config: DbConfig) -> None:
         dims, vector_enabled=db_config.session_vector_enabled
     )
     with SQLiteHelper("session", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, "session", ddl, "session.sqlite")
+        _refuse_existing_drift(db, ddl, "session.sqlite")
         _execute_schema_ddl(db, ddl, "session")
     logger.info(
         "Session schema created successfully (vector_enabled=%s).",
@@ -133,7 +125,7 @@ def create_workflow_schema(db_config: DbConfig) -> None:
     """
     ddl = build_workflow_schema_sql()
     with SQLiteHelper("workflow", db_config=db_config).open(write_mode=True) as db:
-        _refuse_existing_drift(db, "workflow", ddl, "workflow.sqlite")
+        _refuse_existing_drift(db, ddl, "workflow.sqlite")
         _execute_schema_ddl(db, ddl, "workflow")
         db.commit()
     logger.info("Workflow schema created successfully.")

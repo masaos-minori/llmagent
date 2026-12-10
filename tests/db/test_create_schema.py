@@ -164,6 +164,18 @@ def _table_names(conn: sqlite3.Connection) -> set[str]:
     return {row[0] for row in rows}
 
 
+def _schema_objects(db_file: Path) -> list[tuple[str, str]]:
+    """Return the sorted (type, name) rows of a database file's sqlite_master."""
+    conn = sqlite3.connect(str(db_file))
+    try:
+        return sorted(
+            (str(row[0]), str(row[1]))
+            for row in conn.execute("SELECT type, name FROM sqlite_master")
+        )
+    finally:
+        conn.close()
+
+
 def _make_db_config(db_file: Path, target: str) -> DbConfig:
     if target == "rag":
         return DbConfig(
@@ -1493,6 +1505,80 @@ class TestValidateFirstGate:
         cfg = _make_db_config(db_file, "workflow")
         cs.create_workflow_schema(cfg)
         cs.create_workflow_schema(cfg)
+
+    @staticmethod
+    def _create_for_domain(domain: str, cfg: DbConfig) -> None:
+        """Call the create function of `domain`, with the vec0-free DDL for rag/session."""
+        if domain == "workflow":
+            cs.create_workflow_schema(cfg)
+            return
+        builder, ddl, create = {
+            "rag": ("build_rag_schema_sql", _RAG_SCHEMA_NO_VEC0, cs.create_rag_schema),
+            "session": (
+                "build_session_schema_sql",
+                _SESSION_SCHEMA_NO_VEC0,
+                cs.create_session_schema,
+            ),
+        }[domain]
+        with (
+            patch(f"db.create_schema.{builder}", return_value=ddl),
+            patch.object(SQLiteHelper, "_load_vec_extension", return_value=None),
+        ):
+            create(cfg)
+
+    @pytest.mark.parametrize("domain", ["rag", "session", "workflow"])
+    @pytest.mark.parametrize(
+        "foreign_ddl",
+        [
+            "CREATE TABLE unrelated_table (x TEXT)",
+            "CREATE VIEW unrelated_view AS SELECT 1 AS a",
+        ],
+        ids=["table", "view"],
+    )
+    def test_foreign_only_database_is_refused_without_adding_objects(
+        self, tmp_path: Path, domain: str, foreign_ddl: str
+    ) -> None:
+        """REQ-001: a non-empty file without the primary table is existing, so the
+        fingerprint refuses it before any DDL and no schema object is added."""
+        db_file = tmp_path / f"{domain}_foreign.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.execute(foreign_ddl)
+        conn.commit()
+        conn.close()
+        before = _schema_objects(db_file)
+        with pytest.raises(RuntimeError, match="(missing|unexpected) table"):
+            self._create_for_domain(domain, _make_db_config(db_file, domain))
+        assert _schema_objects(db_file) == before
+
+    @pytest.mark.parametrize(
+        ("domain", "primary"),
+        [("rag", "documents"), ("session", "sessions"), ("workflow", "tasks")],
+    )
+    @pytest.mark.parametrize("state", ["empty", "missing"])
+    def test_empty_and_missing_database_are_initialized(
+        self, tmp_path: Path, domain: str, primary: str, state: str
+    ) -> None:
+        """REQ-002: a file with no schema object stays fresh and receives the schema."""
+        db_file = tmp_path / f"{domain}_{state}.sqlite"
+        if state == "empty":
+            db_file.touch()
+        self._create_for_domain(domain, _make_db_config(db_file, domain))
+        assert primary in {name for _, name in _schema_objects(db_file)}
+
+    def test_name_like_internal_prefix_without_underscore_counts_as_existing(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-001: a name that only looks internal (no underscore after "sqlite")
+        is a user object, so the file is existing and is refused."""
+        db_file = tmp_path / "workflow_prefix.sqlite"
+        conn = sqlite3.connect(str(db_file))
+        conn.execute("CREATE TABLE sqlitex_data (x TEXT)")
+        conn.commit()
+        conn.close()
+        before = _schema_objects(db_file)
+        with pytest.raises(RuntimeError, match="(missing|unexpected) table"):
+            cs.create_workflow_schema(_make_db_config(db_file, "workflow"))
+        assert _schema_objects(db_file) == before
 
 
 # ── Vector schema mode (ADR-008 DD-09, DD-24) ─────────────────────────────────

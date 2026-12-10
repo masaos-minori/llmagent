@@ -95,9 +95,9 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the primary-table lookup, remove the map and the `domain` argument, update the call sites and the docstring (Implementation > Procedure/Method/Details) | Pending | — | — | |
-| 2 | Run the existing and the new tests of the companion test procedure against this change | Pending | — | — | New tests are written by the procedure for the test module |
-| 3 | Run the validation sequence (`rules/toolchain.md`) and the mutation check | Pending | — | — | |
+| 1 | Replace the primary-table lookup, remove the map and the `domain` argument, update the call sites and the docstring (Implementation > Procedure/Method/Details) | Completed | 20261210-112931 | 20261210-113006 | Step 2 stale check clean; freshness unchanged Files: scripts/db/create_schema.py; Step 5: N/A: matched DB spec doc (db_03) already states the contract |
+| 2 | Run the existing and the new tests of the companion test procedure against this change | Completed | 20261210-113607 | 20261210-113607 | New tests are written by the procedure for the test module |
+| 3 | Run the validation sequence (`rules/toolchain.md`) and the mutation check | Completed | 20261210-113607 | 20261210-113607 | 3e passed (ruff, mypy, bandit, vulture, lint-imports); existing tests 80 passed; awaiting end-of-batch run End-of-batch: full suite 18970 passed, 1 failed that is not caused by this change (the audit_store maintenance_cli test, which does not import any changed file); diff-cover: no lines with coverage information, because scripts/db/create_schema.py is omitted from coverage by pyproject.toml (covered by 13 new and 80 existing direct tests and a mutation check) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

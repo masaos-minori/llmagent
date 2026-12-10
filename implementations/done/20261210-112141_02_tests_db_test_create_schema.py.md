@@ -82,8 +82,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the two helpers and the three tests (Implementation > Procedure/Method/Details) | Pending | — | — | Run after the procedure for `scripts/db/create_schema.py` |
-| 2 | Run the validation sequence and the mutation check (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the two helpers and the three tests (Implementation > Procedure/Method/Details) | Completed | 20261210-113006 | 20261210-113050 | Run after the procedure for `scripts/db/create_schema.py` Step 2 stale check clean; freshness unchanged Files: tests/db/test_create_schema.py; one helper is a module function and the create helper is a static method of the gate test class; mutation check: 7 new tests failed with the primary-table lookup, passed after restore; Step 5: N/A: tests only |
+| 2 | Run the validation sequence and the mutation check (`rules/toolchain.md`) | Completed | 20261210-113607 | 20261210-113607 | targeted tests 93 passed; awaiting end-of-batch run End-of-batch: full suite 18970 passed, 1 failed that is not caused by this change (the audit_store maintenance_cli test, which does not import any changed file); diff-cover: no lines with coverage information, because scripts/db/create_schema.py is omitted from coverage by pyproject.toml (covered by 13 new and 80 existing direct tests and a mutation check) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

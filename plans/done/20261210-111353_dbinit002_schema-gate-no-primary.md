@@ -123,8 +123,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Classify existing files by content in `scripts/db/create_schema.py` | In Progress | — | — |  |
-| 2 | Add the per-domain tests in `tests/db/test_create_schema.py` | In Progress | — | — |  |
+| 1 | Classify existing files by content in `scripts/db/create_schema.py` | Completed | — | 20261210-113613 |  |
+| 2 | Add the per-domain tests in `tests/db/test_create_schema.py` | Completed | — | 20261210-113613 |  |
 | 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -135,8 +135,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-112141_01_scripts_db_create_schema.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261210-112141_02_tests_db_test_create_schema.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-112141_01_scripts_db_create_schema.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261210-112141_02_tests_db_test_create_schema.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
