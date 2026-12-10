@@ -1176,15 +1176,14 @@ def check_manifest_drift(names: list[str]) -> list[str]:
 def check_drift(domains: list[str]) -> list[str]:
     """Return the repository-relative path of every manifest or doc block that drifted.
 
-    Two directions per domain: the committed manifest against the manifest
-    rebuilt from live sources (manifest vs source), and the guarded block
-    against the block rendered from the committed manifest (block vs manifest).
-    A doc drifts when its guard-comment block is missing or differs; a missing
-    committed manifest is itself drift.
+    Two directions per domain: the committed manifest against the live rebuild,
+    and the guarded block against the block rendered from the manifest. A doc
+    drifts when its guard block is missing or differs; a missing manifest is
+    itself drift. An unmanifested domain adds nothing.
     """
     drifted: list[str] = []
     for domain in domains:
-        drifted += check_manifest_drift(list(MANIFESTS_BY_DOMAIN[domain]))
+        drifted += check_manifest_drift(list(MANIFESTS_BY_DOMAIN.get(domain, ())))
         doc_path = DOMAIN_DOCS.get(domain)
         if doc_path is None:
             continue
@@ -1223,9 +1222,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Write nothing; exit 1 when a committed manifest drifted from its live "
-        "sources or a generated doc block drifted from its committed manifest "
-        "(all doc-backed domains unless --type is given)",
+        help="Write nothing; exit 1 on manifest or doc-block drift; --type must name a "
+        "domain with committed manifests",
     )
     return parser
 
@@ -1303,6 +1301,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.check:
+        if args.type and args.type not in MANIFESTS_BY_DOMAIN:
+            parser.error(f"--type {args.type} has no contract manifests")
         return _run_check(args)
     if args.manifests:
         return _run_manifests(args, parser)
