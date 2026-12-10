@@ -84,9 +84,9 @@ State the four config-path resolution modes of `scripts/shared/runtime_paths.py`
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the paired test procedure `implementations/20261211-001217_09_tests_shared_test_runtime_paths.py.md` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-030520 | 20261211-120000 |  |
+| 2 | Run the paired test procedure `implementations/20261211-001217_09_tests_shared_test_runtime_paths.py.md` | Completed | 20261211-030520 | 20261211-120000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-030520 | 20261211-120000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

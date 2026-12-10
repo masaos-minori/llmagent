@@ -240,3 +240,5 @@ tests/shared/test_tool_transport_invoker.py	issues/done/20261119-145310_cliplc01
 tests/shared/test_tool_transport_invoker_merge.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_transport_dto.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
 tests/shared/test_write_outcome.py	issues/done/20261119-145310_cliplc012_characterization-test-split.md
+tests/shared/test_config_undo.py	issues/20261204-102136_shared001_config-isolation-secret-safety.md
+tests/shared/test_tool_catalog.py	issues/20261204-102136_shared001_config-isolation-secret-safety.md

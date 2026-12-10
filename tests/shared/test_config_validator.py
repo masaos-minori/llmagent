@@ -360,3 +360,31 @@ class TestNumericRanges:
 
     def test_absent_keys_pass(self) -> None:
         assert self.validator.validate({}).ok is True
+
+    def test_removed_key_message_has_no_archived_reference(self) -> None:
+        result = self.validator.validate({"use_semantic_cache": True})
+        assert len(result.errors) == 1
+        error = result.errors[0]
+        assert "use_semantic_cache" in error
+        assert "are no longer supported" in error
+        assert "issues/done/" not in error
+        assert "was removed" not in error
+
+
+class TestRemovedDelegationMessageShape:
+    """Tests for removed-delegation key message shape (REQ-011)."""
+
+    validator = RagConfigValidator()
+
+    def test_removed_delegation_message_names_mcp_routing_without_history(self) -> None:
+        result = self.validator.validate({"rag_auth_token": "secret"})
+        assert len(result.errors) >= 1
+        error = next(e for e in result.errors if "rag_auth_token" in e)
+        assert "rag-pipeline-mcp" in error
+        assert "issues/done/" not in error
+
+    def test_removed_keys_produce_one_error_each(self) -> None:
+        result = self.validator.validate(
+            {"use_semantic_cache": True, "rag_auth_token": "x"}
+        )
+        assert len(result.errors) == 2

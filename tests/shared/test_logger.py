@@ -329,3 +329,62 @@ class TestLogDirOverride:
 
         monkeypatch.delenv("LLMAGENT_LOG_DIR", raising=False)
         assert _apply_log_dir_override("/opt/llm/logs/x.log") == "/opt/llm/logs/x.log"
+
+
+class TestExceptionRedaction:
+    """Exception text passes through _redact in both structured and plain mode."""
+
+    def test_registered_secret_in_exception_text_is_redacted_structured(
+        self, tmp_path
+    ) -> None:
+        import os
+
+        from shared.logger import Logger, register_secret
+
+        secret = "tok_exception_structured_secret"
+        register_secret(secret)
+        log_file = str(tmp_path / "exc_structured.log")
+        lg = Logger("test.exc_structured", log_file, structured_log=True)
+        try:
+            raise RuntimeError(f"failed with {secret}")
+        except RuntimeError:
+            lg.exception("caught error")
+        content = Path(log_file).read_text()
+        assert secret not in content
+        assert "***REDACTED***" in content
+
+    def test_registered_secret_in_exception_text_is_redacted_plain(
+        self, tmp_path
+    ) -> None:
+        from shared.logger import Logger, register_secret
+
+        secret = "tok_exception_plain_secret"
+        register_secret(secret)
+        log_file = str(tmp_path / "exc_plain.log")
+        lg = Logger("test.exc_plain", log_file, structured_log=False)
+        try:
+            raise RuntimeError(f"failed with {secret}")
+        except RuntimeError:
+            lg.exception("caught error")
+        content = Path(log_file).read_text()
+        assert secret not in content
+        assert "***REDACTED***" in content
+
+    def test_unregistered_value_in_exception_text_is_preserved(self, tmp_path) -> None:
+        from shared.logger import Logger
+
+        log_file = str(tmp_path / "exc_unregistered.log")
+        lg = Logger("test.exc_unreg", log_file, structured_log=True)
+        try:
+            raise RuntimeError("failed with public_value_12345")
+        except RuntimeError:
+            lg.exception("caught error")
+        content = Path(log_file).read_text()
+        assert "public_value_12345" in content
+
+    def test_require_str_does_not_echo_value(self) -> None:
+        from shared.logger import _require_str
+
+        with pytest.raises(ValueError, match="must be a non-empty str") as exc_info:
+            _require_str(12345, "param_name")
+        assert "12345" not in str(exc_info.value)

@@ -6,6 +6,10 @@ and the reload path so both reject the same wrong-typed value (REQ-001, AC-1). T
 module lives in the leaf layer because `.importlinter` contract `shared-is-leaf`
 forbids `shared` importing `agent`, and `shared/mcp_config.py` needs the same rules.
 
+This module is the shared-layer message-shape contract that the other shared
+validators align to: errors carry the field path, expected type, received type
+name, and rule, never the configured value.
+
 Raised errors name the field path and the violated rule and never include the
 configured value, which can carry tokens or paths (REQ-011).
 

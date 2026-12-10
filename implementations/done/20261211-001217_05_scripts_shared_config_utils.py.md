@@ -80,9 +80,9 @@ Remove the supplied configuration value from every value-bearing validation mess
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the paired test procedure `implementations/20261211-001217_12_tests_shared_test_config_utils.py.md` | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-030520 | 20261211-030532 |  |
+| 2 | Run the paired test procedure `implementations/20261211-001217_12_tests_shared_test_config_utils.py.md` | Completed | 20261211-030520 | 20261211-030532 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-030520 | 20261211-030532 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -4,7 +4,7 @@
 Standard-library-only resolvers for the shared package that locate (a) the agent
 config directory, (b) the Sudachi dictionary path, (c) the registry directory, and
 (d) the repository root so all four resolve correctly inside a Nuitka ``--onefile``
-binary while remaining backward compatible with ``uv run``.
+binary while also supporting ``uv run`` development mode.
 
 Implements (config-dir resolver), (Sudachi-dict resolver), (registry-dir resolver),
 and (repository-root resolver).
@@ -31,19 +31,19 @@ from typing import Literal
 _COMPILED_CONFIG_ROOT = Path(sys.argv[0]).resolve().parent.parent / "config"
 # Installed Sudachi dictionary used by a compiled binary.
 _COMPILED_SUDACHI_DICT = "/opt/llm/dict/system.dic"
-# Legacy repository-root ``config/`` used outside a compiled binary.
+# Repository-root development mode: ``config/`` beside the source tree (``uv run``).
 _REPO_ROOT_CONFIG = Path(__file__).resolve().parent.parent.parent / "config"
 # Registry directory deployed beside the install root (a compiled binary's
 # ``__file__`` lives under a randomized /tmp onefile payload, so it cannot
 # locate the repository-relative ``registry/`` on its own).
 _COMPILED_REGISTRY_ROOT = Path(sys.argv[0]).resolve().parent.parent / "registry"
-# Legacy repository-root ``registry/`` used outside a compiled binary.
+# Repository-root development mode: ``registry/`` beside the source tree (``uv run``).
 _REPO_ROOT_REGISTRY = Path(__file__).resolve().parent.parent.parent / "registry"
 # Repository root the Repository Context loader confines configured source paths to
 # (same reason as the registry root: a compiled binary cannot locate it from
 # ``__file__``).
 _COMPILED_REPO_ROOT = Path(sys.argv[0]).resolve().parent.parent
-# Legacy repository root used outside a compiled binary.
+# Repository-root development mode: repository root for path confinement (``uv run``).
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
@@ -70,7 +70,7 @@ def resolve_config_dir(config_dir: str | Path | None = None) -> Path:
 
     Precedence: explicit ``config_dir`` argument > ``LLMAGENT_CONFIG_DIR`` (must
     exist) > compiled-adjacent ``config/`` (only when ``__compiled__`` is
-    present) > legacy repository-root ``config/``.
+    present) > repository-root development mode ``config/``.
 
     Raises:
         FileNotFoundError: If ``LLMAGENT_CONFIG_DIR`` is set to a missing path.
@@ -89,7 +89,7 @@ def resolve_registry_dir(registry_dir: str | Path | None = None) -> Path:
 
     Precedence: explicit ``registry_dir`` argument > ``LLMAGENT_REGISTRY_DIR``
     (must exist) > compiled-adjacent ``registry/`` (only when ``__compiled__``
-    is present) > legacy repository-root ``registry/``.
+    is present) > repository-root development mode ``registry/``.
 
     Raises:
         FileNotFoundError: If ``LLMAGENT_REGISTRY_DIR`` is set to a missing path.
@@ -108,7 +108,7 @@ def resolve_repo_root(repo_root: str | Path | None = None) -> Path:
 
     Precedence: explicit ``repo_root`` argument > ``LLMAGENT_REPO_ROOT`` (must
     exist) > compiled-adjacent install root (only when ``__compiled__`` is
-    present) > legacy repository root.
+    present) > repository-root development mode.
 
     Raises:
         FileNotFoundError: If ``LLMAGENT_REPO_ROOT`` is set to a missing path.
@@ -127,14 +127,16 @@ def resolve_sudachi_dict_path(
 ) -> Path | Literal["core"]:
     """Resolve the Sudachi dictionary argument for ``Dictionary(...)``.
 
-    Precedence: ``LLMAGENT_SUDACHI_DICT`` (must exist) > compiled default
-    ``/opt/llm/dict/system.dic`` (only when ``__compiled__`` is present) > the
-    literal ``"core"`` for ``uv run`` development.
+    Precedence: ``dict_path`` argument > ``LLMAGENT_SUDACHI_DICT`` (must exist)
+    > compiled default ``/opt/llm/dict/system.dic`` (only when ``__compiled__``
+    is present) > the literal ``"core"`` for ``uv run`` development.
 
     Raises:
         FileNotFoundError: If ``LLMAGENT_SUDACHI_DICT`` or the compiled default
             points at a missing file.
     """
+    if dict_path is not None:
+        return Path(dict_path)
     if env := os.environ.get("LLMAGENT_SUDACHI_DICT"):
         return _assert_env_path(env, must_be_dir=False)
     if "__compiled__" in globals():

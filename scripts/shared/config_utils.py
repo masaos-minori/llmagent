@@ -74,11 +74,9 @@ def get_typed(
     if value is None:
         return default
     if expected_type in (int, float) and isinstance(value, bool):
-        raise ValueError(f"'{key}' must be {type_label}, got bool: {value!r}")
+        raise ValueError(f"'{key}' must be {type_label}, got bool")
     if not isinstance(value, expected_type):
-        raise ValueError(
-            f"'{key}' must be {type_label}, got {type(value).__name__}: {value!r}"
-        )
+        raise ValueError(f"'{key}' must be {type_label}, got {type(value).__name__}")
     return value
 
 
@@ -93,9 +91,7 @@ def get_strict_bool(d: Mapping[str, Any], key: str, default: bool) -> bool:
         return default
     value = d[key]
     if not isinstance(value, bool):
-        raise ValueError(
-            f"'{key}' must be a boolean, got {type(value).__name__}: {value!r}"
-        )
+        raise ValueError(f"'{key}' must be a boolean, got {type(value).__name__}")
     return value
 
 
@@ -141,15 +137,11 @@ def get_non_negative_number[T: int | float](
     if value is None:
         return default
     if expected_type in (int, float) and isinstance(value, bool):
-        raise ValueError(f"'{key}' must be {type_label}, got bool: {value!r}")
+        raise ValueError(f"'{key}' must be {type_label}, got bool")
     if not isinstance(value, expected_type):
-        raise ValueError(
-            f"'{key}' must be {type_label}, got {type(value).__name__}: {value!r}"
-        )
+        raise ValueError(f"'{key}' must be {type_label}, got {type(value).__name__}")
     if not math.isfinite(value):
-        raise ValueError(
-            f"'{key}' must be {type_label}, got non-finite value: {value!r}"
-        )
+        raise ValueError(f"'{key}' must be {type_label}, got non-finite value")
     if value < 0:
-        raise ValueError(f"'{key}' must be {type_label}, got negative value: {value!r}")
+        raise ValueError(f"'{key}' must be {type_label}, got negative value")
     return value

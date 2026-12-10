@@ -3,6 +3,12 @@
 
 Shared configuration loader for agent pipeline modules.
 Supports both TOML (.toml) and JSON (.json) config files.
+
+File authorization boundary: a process may load only the files it was restricted
+to via ``restrict_to()``. One normalization rule is shared between the permission
+check and path resolution, so the two cannot diverge. The EventBus configuration
+loader is the recorded exception: it loads through ``ConfigLoader`` with an
+explicit path without calling ``restrict_to()``.
 """
 
 from __future__ import annotations
@@ -31,6 +37,17 @@ _BASE_CONFIG_FILES: tuple[str, ...] = ("agent.toml",)
 _REQUIRED_CONFIG_FILES: frozenset[str] = frozenset(("agent.toml",))
 
 
+def _normalized_name(name: str) -> str:
+    """Return the single normalized config name used by both permission checks and path resolution.
+
+    Appends ``.toml`` when the name lacks a recognized config extension.
+    """
+    basename = Path(name).name
+    if basename.endswith((".toml", ".json")):
+        return basename
+    return f"{basename}.toml"
+
+
 class ConfigLoader:
     """Load and merge TOML or JSON config files from the config/ directory."""
 
@@ -51,7 +68,7 @@ class ConfigLoader:
         """
         if not filenames:
             raise ValueError("restrict_to() requires at least one filename.")
-        new_set = frozenset(filenames)
+        new_set = frozenset(_normalized_name(f) for f in filenames)
         if cls._allowed_files is not None and cls._allowed_files != new_set:
             msg = (
                 f"Cannot change allowed-file set from {cls._allowed_files} to {new_set}. "
@@ -117,7 +134,7 @@ class ConfigLoader:
         if self._allowed_files is None:
             return
         for name in names:
-            basename = Path(name).name
+            basename = _normalized_name(name)
             if basename not in self._allowed_files:
                 msg = f"This process is not permitted to load '{basename}'."
                 if context:
@@ -159,9 +176,8 @@ class ConfigLoader:
             raise ConfigReadError(f"Cannot read config file {path}: {exc}") from exc
 
     def _resolve_path(self, name: str) -> Path:
-        """Resolve a config name to its full filesystem path, appending .toml extension if needed."""
-        p = Path(name) if name.endswith((".toml", ".json")) else Path(f"{name}.toml")
-        return self._config_dir / p.name
+        """Resolve a config name to its full filesystem path through the single normalization rule."""
+        return self._config_dir / _normalized_name(name)
 
     @staticmethod
     def _filter_meta_keys(data: Mapping[str, Any]) -> dict[str, Any]:

@@ -6,6 +6,10 @@ than imported as a module. Both the Agent lifecycle (which needs the server's
 through this one reader, so the file path and the shape of the `[server.<key>]`
 entry are defined once.
 
+File-authorization boundary: the tool catalog is the approved exception to
+`ConfigLoader` file-authorization; it is data read outside `ConfigLoader`, so
+no `ConfigPermissionError` check applies to that read.
+
 `shared` is a leaf layer, so this module performs no logging and imports nothing from
 `agent`, `mcp_servers`, `rag`, or `db`.
 """

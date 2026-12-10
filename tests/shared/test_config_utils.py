@@ -47,26 +47,26 @@ class TestGetTyped:
         assert get_typed({"k": 1.5}, "k", float, "a float") == 1.5
 
     def test_get_typed_rejects_bool_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got bool: True"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got bool"):
             get_typed({"k": True}, "k", int, "an integer")
 
     def test_get_typed_rejects_bool_for_float(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be a float, got bool: False"):
+        with pytest.raises(ValueError, match=r"'k' must be a float, got bool"):
             get_typed({"k": False}, "k", float, "a float")
 
     def test_get_typed_accepts_bool_for_bool(self) -> None:
         assert get_typed({"k": True}, "k", bool, "a bool") is True
 
     def test_get_typed_rejects_int_for_bool(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be a bool, got int: 1"):
+        with pytest.raises(ValueError, match=r"'k' must be a bool, got int"):
             get_typed({"k": 1}, "k", bool, "a bool")
 
     def test_get_typed_rejects_float_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got float: 1.5"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got float"):
             get_typed({"k": 1.5}, "k", int, "an integer")
 
     def test_get_typed_rejects_str_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got str: 'x'"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got str"):
             get_typed({"k": "x"}, "k", int, "an integer")
 
     def test_get_typed_returns_default_on_missing_key(self) -> None:
@@ -74,6 +74,11 @@ class TestGetTyped:
 
     def test_get_typed_returns_default_on_none_value(self) -> None:
         assert get_typed({"k": None}, "k", int, "an integer", default=7) == 7
+
+    def test_get_typed_message_does_not_contain_value(self) -> None:
+        with pytest.raises(ValueError) as exc_info:
+            get_typed({"k": "secret_token_123"}, "k", int, "an integer")
+        assert "secret_token_123" not in str(exc_info.value)
 
 
 class TestGetNonNegativeNumber:
@@ -86,44 +91,44 @@ class TestGetNonNegativeNumber:
 
     def test_rejects_negative_value(self) -> None:
         with pytest.raises(
-            ValueError, match=r"'k' must be an integer, got negative value: -1"
+            ValueError, match=r"'k' must be an integer, got negative value"
         ):
             get_non_negative_number({"k": -1}, "k", int, "an integer")
 
     def test_rejects_negative_float(self) -> None:
         with pytest.raises(
-            ValueError, match=r"'k' must be a float, got negative value: -0.5"
+            ValueError, match=r"'k' must be a float, got negative value"
         ):
             get_non_negative_number({"k": -0.5}, "k", float, "a float")
 
     def test_rejects_nan(self) -> None:
         with pytest.raises(
-            ValueError, match=r"'k' must be a float, got non-finite value: nan"
+            ValueError, match=r"'k' must be a float, got non-finite value"
         ):
             get_non_negative_number({"k": math.nan}, "k", float, "a float")
 
     def test_rejects_positive_infinity(self) -> None:
-        with pytest.raises(ValueError, match=r"non-finite value: inf"):
+        with pytest.raises(ValueError, match=r"non-finite value"):
             get_non_negative_number({"k": math.inf}, "k", float, "a float")
 
     def test_rejects_negative_infinity(self) -> None:
-        with pytest.raises(ValueError, match=r"non-finite value: -inf"):
+        with pytest.raises(ValueError, match=r"non-finite value"):
             get_non_negative_number({"k": -math.inf}, "k", float, "a float")
 
     def test_rejects_bool_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got bool: True"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got bool"):
             get_non_negative_number({"k": True}, "k", int, "an integer")
 
     def test_rejects_bool_for_float(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be a float, got bool: False"):
+        with pytest.raises(ValueError, match=r"'k' must be a float, got bool"):
             get_non_negative_number({"k": False}, "k", float, "a float")
 
     def test_rejects_str_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got str: 'x'"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got str"):
             get_non_negative_number({"k": "x"}, "k", int, "an integer")
 
     def test_rejects_float_for_int(self) -> None:
-        with pytest.raises(ValueError, match=r"'k' must be an integer, got float: 1.5"):
+        with pytest.raises(ValueError, match=r"'k' must be an integer, got float"):
             get_non_negative_number({"k": 1.5}, "k", int, "an integer")
 
     def test_returns_default_on_missing_key(self) -> None:
@@ -139,6 +144,11 @@ class TestGetNonNegativeNumber:
 
     def test_get_typed_behavior_is_unchanged(self) -> None:
         assert get_typed({"k": -1}, "k", int, "an integer") == -1
+
+    def test_message_does_not_contain_configured_value(self) -> None:
+        with pytest.raises(ValueError) as exc_info:
+            get_non_negative_number({"k": -999}, "k", int, "an integer")
+        assert "999" not in str(exc_info.value)
 
 
 class TestGetStrictBool:

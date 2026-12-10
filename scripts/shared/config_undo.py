@@ -6,6 +6,12 @@ before the mutation.  `ServiceSnapshot` is what a live service returns from its
 `snapshot*()` call; `UndoToken` is what a mutation returns so the reload
 transaction can replay it in reverse order.
 
+Rollback scope per participant: a snapshot restores only the attributes it
+captured.  State that no participant captures (for example a compiled-in path
+constant or a value read once at startup) is not restored and requires a process
+restart.  When a restore callable fails, the coordinator transitions to the
+`degraded` stage and reports the services left inconsistent; it does not retry.
+
 The module lives in the leaf layer because `.importlinter` contract
 `shared-is-leaf` forbids `shared` importing `agent`, and both
 `shared/llm_hot_config.py` and `shared/runtime_tool_registry.py` return these
@@ -26,6 +32,9 @@ from typing import Any
 class ServiceSnapshot:
     """Config-derived state captured from one live service before a mutation.
 
+    A restore covers only the attributes this snapshot captured; attributes not
+    present in `values` remain at their mutated state.
+
     Attributes:
         service: Service identifier the snapshot belongs to, used by the rollback
             report when a restore fails.
@@ -41,6 +50,8 @@ class ServiceSnapshot:
 @dataclass(frozen=True)
 class UndoToken:
     """One reversible step, captured at the point of mutation.
+
+    A failed `restore` callable is reported by the coordinator, not retried.
 
     Attributes:
         service: Live service or section the token reverses.

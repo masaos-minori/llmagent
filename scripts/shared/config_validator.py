@@ -106,7 +106,7 @@ class RagConfigValidator:
 
     @staticmethod
     def _check_removed_semantic_cache_keys(rag: Mapping[str, Any]) -> str | None:
-        """Return a migration error message when any removed semantic cache key is present."""
+        """Return a rejection error message when any removed semantic cache key is present."""
         REMOVED_KEYS = frozenset(
             (
                 "semantic_cache_max_size",
@@ -118,16 +118,14 @@ class RagConfigValidator:
         if found:
             keys_str = ", ".join(sorted(found))
             return (
-                f"Configuration key(s) {keys_str} are no longer supported -- "
-                "the semantic cache feature was removed (see issues/done/20260902-150339_semcacherm_remove_semanticcache_implementation_and_invalidation_paths.md"
-                " and issues/done/20260902-150341_semcachedocs_replace_semanticcache_tests_and_docs_with_no_cache_design.md); "
-                f"remove {keys_str} from your configuration."
+                f"Configuration key(s) {keys_str} are no longer supported "
+                f"-- remove {keys_str} from your configuration."
             )
         return None
 
     @staticmethod
     def _check_removed_rag_delegation_keys(rag: Mapping[str, Any]) -> str | None:
-        """Return a migration error message when a removed RAG delegation key is present."""
+        """Return a rejection error message when a removed RAG delegation key is present."""
         removed_keys = frozenset(
             (
                 "rag_query_service_url",
@@ -140,9 +138,8 @@ class RagConfigValidator:
         if found:
             keys_str = ", ".join(sorted(found))
             return (
-                f"Configuration key(s) {keys_str} are no longer supported -- "
-                "the remote RAG delegation path and its fallback identity gate were "
-                "removed (RAG is reached only through rag-pipeline-mcp); "
+                f"Configuration key(s) {keys_str} are no longer supported "
+                "-- RAG is reached only through rag-pipeline-mcp; "
                 f"remove {keys_str} from your configuration."
             )
         return None

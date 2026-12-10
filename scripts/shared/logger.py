@@ -33,6 +33,15 @@ if not _fallback_logger.handlers:
 _BEARER_RE = re.compile(r"Bearer\s+\S+")
 _SECRET_VALUES: set[str] = set()
 
+
+def _redact(text: str) -> str:
+    """Redact Bearer headers and registered secret values from *text*."""
+    text = _BEARER_RE.sub("Bearer ***REDACTED***", text)
+    for secret in _SECRET_VALUES:
+        text = text.replace(secret, "***REDACTED***")
+    return text
+
+
 # Test-only override: when set, log files requested under the production log
 # directory are written under this directory instead. Production processes never
 # set it, so their behavior is unchanged.
@@ -71,11 +80,7 @@ class _RedactionFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         """Rewrite record.msg with Bearer-header and known-secret values redacted."""
-        text = record.getMessage()
-        text = _BEARER_RE.sub("Bearer ***REDACTED***", text)
-        for secret in _SECRET_VALUES:
-            text = text.replace(secret, "***REDACTED***")
-        record.msg = text
+        record.msg = _redact(record.getMessage())
         record.args = ()
         return True
 
@@ -83,7 +88,7 @@ class _RedactionFilter(logging.Filter):
 def _require_str(value: object, name: str) -> None:
     """Validate that value is a non-empty string; raises ValueError otherwise."""
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"{name} must be a non-empty str, got: {value!r}")
+        raise ValueError(f"{name} must be a non-empty str")
 
 
 class _ContextFilter(logging.Filter):
@@ -133,7 +138,14 @@ class _JsonFormatter(logging.Formatter):
         if record.exc_info:
             entry["exc"] = self.formatException(record.exc_info)
         formatted: str = _json_dumps(entry)
-        return formatted
+        return _redact(formatted)
+
+
+class _RedactingFormatter(logging.Formatter):
+    """Formatter that applies _redact() to the formatted output by construction."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return _redact(super().format(record))
 
 
 class Logger:
@@ -175,7 +187,7 @@ class Logger:
         if self._logger.handlers:
             return
         formatter: logging.Formatter = (
-            _JsonFormatter() if structured_log else logging.Formatter(self._FORMAT)
+            _JsonFormatter() if structured_log else _RedactingFormatter(self._FORMAT)
         )
         try:
             fh = logging.FileHandler(log_file)

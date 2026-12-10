@@ -95,6 +95,14 @@ class TestResolveRegistryDir:
         result = resolve_registry_dir()
         assert result == rp._REPO_ROOT_REGISTRY
 
+    def test_registry_argument_beats_environment(self, monkeypatch, tmp_path) -> None:
+        arg_dir = tmp_path / "arg-registry"
+        env_dir = tmp_path / "env-registry"
+        env_dir.mkdir()
+        monkeypatch.setenv("LLMAGENT_REGISTRY_DIR", str(env_dir))
+        result = resolve_registry_dir(arg_dir)
+        assert result == arg_dir
+
     def test_compiled_uses_adjacent_registry_root(self, monkeypatch, tmp_path) -> None:
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
@@ -145,3 +153,19 @@ class TestResolveSudachiDictPath:
         rp.__dict__["__compiled__"] = True
         with pytest.raises(FileNotFoundError):
             resolve_sudachi_dict_path()
+
+    def test_dict_path_argument_wins(self, tmp_path) -> None:
+        dic = tmp_path / "custom.dic"
+        dic.write_text("x")
+        result = resolve_sudachi_dict_path(dict_path=str(dic))
+        assert result == dic
+        assert isinstance(result, Path)
+
+    def test_dict_path_argument_beats_environment(self, monkeypatch, tmp_path) -> None:
+        arg_file = tmp_path / "arg.dic"
+        arg_file.write_text("x")
+        env_file = tmp_path / "env.dic"
+        env_file.write_text("y")
+        monkeypatch.setenv("LLMAGENT_SUDACHI_DICT", str(env_file))
+        result = resolve_sudachi_dict_path(dict_path=str(arg_file))
+        assert result == arg_file

@@ -266,22 +266,22 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-001217_01_scripts_shared_runtime_paths.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-001217_02_scripts_shared_config_loader.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-001217_03_scripts_shared_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-001217_04_scripts_shared_config_field_types.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-001217_05_scripts_shared_config_utils.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-001217_06_scripts_shared_logger.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-001217_07_scripts_shared_config_undo.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-001217_08_scripts_shared_config_validator.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-001217_09_tests_shared_test_runtime_paths.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_10_tests_shared_test_config_loader.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_11_tests_shared_test_tool_catalog.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_12_tests_shared_test_config_utils.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_13_tests_shared_test_logger.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_14_tests_shared_test_config_undo.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_15_tests_shared_test_config_validator.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-001217_16_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-001217_01_scripts_shared_runtime_paths.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-001217_02_scripts_shared_config_loader.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-001217_03_scripts_shared_tool_catalog.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-001217_04_scripts_shared_config_field_types.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-001217_05_scripts_shared_config_utils.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-001217_06_scripts_shared_logger.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-001217_07_scripts_shared_config_undo.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-001217_08_scripts_shared_config_validator.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-001217_09_tests_shared_test_runtime_paths.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_10_tests_shared_test_config_loader.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_11_tests_shared_test_tool_catalog.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_12_tests_shared_test_config_utils.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_13_tests_shared_test_logger.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_14_tests_shared_test_config_undo.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_15_tests_shared_test_config_validator.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-001217_16_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

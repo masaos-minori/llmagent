@@ -75,8 +75,8 @@ Test-only change in `tests/shared/test_config_validator.py`. Covers `implementat
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the new cases described in Implementation > Procedure | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the new cases described in Implementation > Procedure | Completed | 20261211-030521 | 20261211-030532 |  |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-030521 | 20261211-030532 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -83,9 +83,9 @@ Documentation-only change in `docs/40_shared/shared_03_01_runtime_and_execution-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Read the referenced security page and ADR-002 exception lines | Pending | — | — | |
-| 2 | Apply the documentation updates described in Implementation > Procedure | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Read the referenced security page and ADR-002 exception lines | Completed | 20261211-030521 | 20261211-030532 |  |
+| 2 | Apply the documentation updates described in Implementation > Procedure | Completed | 20261211-030521 | 20261211-030532 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-030521 | 20261211-030532 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
