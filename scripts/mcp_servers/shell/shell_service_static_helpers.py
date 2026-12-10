@@ -419,10 +419,10 @@ def _option_support_error(observed_options: Collection[str]) -> str | None:
 def _version_policy_error(observed_version: str | None) -> str | None:
     """Return the code when the observed version is below the declared policy.
 
-    `UNK-01`: the policy carries no value yet, so no observed version can be below it and
-    this comparison cannot decide the state until the owner confirms the policy. When both
-    values exist, the comparison is on dotted numeric segments, so a version string is never
-    compared as text.
+    `UNK-01` (confirmed outcome, NC-016): the maintainer confirmed no version policy applies,
+    so the contract's declared value stays `None` for that confirmed reason, and no observed
+    version can satisfy or violate a policy with no value. When both values exist, the
+    comparison is on dotted numeric segments, so a version string is never compared as text.
     """
     if MIN_SUPPORTED_VERSION is None or observed_version is None:
         return None

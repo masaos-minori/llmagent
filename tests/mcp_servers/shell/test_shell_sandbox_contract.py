@@ -84,6 +84,46 @@ def test_argument_set_is_the_contract_for_the_authorized_cwd() -> None:
     assert rest[len(contract.CONTRACT_ARGS) + 1 :] == COMMAND
 
 
+def test_blacklist_group_carries_one_entry_per_supplied_path() -> None:
+    """REQ-009, AC-10: the builder emits one prefix entry per supplied relative name, in place.
+
+    The supplied names are case-owned relative names, never a deployed path (AC-10). The same
+    case pins that a caller passing no isolation paths gets today's vector unchanged (REQ-010).
+    """
+    supplied = ["probe-store", "probe-dir/nested"]
+    args = contract.build_child_args(AUTHORIZED_CWD, COMMAND, isolation_paths=supplied)
+
+    cwd_group_end = 1 + len(contract.CWD_ARGS)
+    contract_group_end = cwd_group_end + len(contract.CONTRACT_ARGS)
+    assert args[0] == contract.SANDBOX_BINARY
+    assert tuple(args[1:cwd_group_end]) == contract.CWD_ARGS
+    assert args[cwd_group_end:contract_group_end] == list(contract.CONTRACT_ARGS)
+    isolation_group = args[contract_group_end : -1 - len(COMMAND)]
+    assert isolation_group == [
+        contract.ISOLATION_ARG_PREFIX + name for name in supplied
+    ]
+    assert args[-1 - len(COMMAND)] == contract.ARG_SEPARATOR
+    assert args[-len(COMMAND) :] == COMMAND
+
+    # The shape rule is asserted on the argument form itself: the prefix carries no `/` and
+    # starts with `--`, and no entry names an absolute path (AC-10).
+    assert contract.ISOLATION_ARG_PREFIX.startswith("--")
+    assert "/" not in contract.ISOLATION_ARG_PREFIX
+    for entry in isolation_group:
+        assert entry.startswith(contract.ISOLATION_ARG_PREFIX)
+        assert not entry[len(contract.ISOLATION_ARG_PREFIX) :].startswith("/")
+
+    # A caller passing nothing (explicit default or omitted) keeps the two-argument vector,
+    # element-for-element, with the separator directly after the contract arguments (REQ-010).
+    no_paths = contract.build_child_args(AUTHORIZED_CWD, COMMAND)
+    assert (
+        contract.build_child_args(AUTHORIZED_CWD, COMMAND, isolation_paths=())
+        == no_paths
+    )
+    assert no_paths[contract_group_end] == contract.ARG_SEPARATOR
+    assert no_paths[-1 - len(COMMAND)] == contract.ARG_SEPARATOR
+
+
 def test_option_support_case_reports_the_state_for_a_missing_option() -> None:
     """REQ-002, AC-3: a backend seen to lack a required option is a posture failure at startup.
 
@@ -113,8 +153,8 @@ def test_version_policy_case_asserts_no_declared_value_and_the_state_below_it(
 ) -> None:
     """REQ-002, AC-10: the policy declares no value, and the comparison reports the state code.
 
-    `UNK-01` is Needs-Confirmation, so the case asserts only that the policy carries no value,
-    which is why an unobserved policy cannot be satisfied by any host version. The comparison is
+    `UNK-01` is confirmed: no version policy applies, which is why the policy carries no value,
+    so an unobserved policy cannot be satisfied by any host version. The comparison is
     asserted with the numeric segments the case supplies for it, not a host version, so the
     assertion names the state and never a version value.
     """

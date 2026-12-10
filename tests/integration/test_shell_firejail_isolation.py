@@ -7,16 +7,20 @@ argument can be dropped to make a case pass (REQ-010); a failing isolation case 
 Skip shape (AC-9): the skip decision comes from the real host binary, read through
 `real_firejail_binary`, not from the collection-time shim in `tests/conftest.py`. A case skips only
 for what the host cannot provide, and the reason names the requirement and the missing
-precondition. An element the contract names without declaring a mechanism asserts only that the
-contract names it, so no case can be made to pass by choosing a mechanism (`UNK-06`, `UNK-04`).
-Reasons carry no path or version value copied from the host (AC-10).
+precondition. The host-path isolation mechanism is confirmed (NC-018) and enforced by this
+module's placeholder case; an element the contract names without declaring a mechanism asserts
+only that the contract names it, so no case can be made to pass by choosing a mechanism
+(UNK-06). Reasons carry no path or version value copied from the host (AC-10).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import tempfile
+from collections.abc import Sequence
 
 import pytest
 from mcp_servers.shell import shell_sandbox_contract as contract
@@ -36,14 +40,24 @@ AUTHORIZED_CWD = "authorized-cwd"
 # records no interpreter path value (AC-10).
 CHILD_INTERPRETER = "python3"
 
+# The sentinel the probe case writes to its probe file, so the host-side control assertion can
+# compare exactly (the enforcement replaces the file inside the sandbox, not the host file).
+SENTINEL_TOKEN = "shellnc001-sentinel-token"
+
 # The skip vocabulary: the element, then the precondition the host cannot provide.
 MISSING_BINARY = "the host has no real Firejail binary, so the run is operator-run"
-LANDLOCK_RUNTIME = "runtime Landlock support is not confirmed on the kernel (UNK-04)"
+LANDLOCK_RUNTIME = (
+    "runtime Landlock support is confirmed absent on the production kernel (NC-020)"
+)
 MECHANISM_UNCONFIRMED = (
-    "the contract names the element without declaring a mechanism, which is unconfirmed "
-    "(UNK-06, which depends on UNK-04)"
+    "the contract declares its confirmed mechanism (NC-018) only for host_path_isolation; "
+    "no mechanism is declared for this element (UNK-06)"
 )
 PRIVILEGES = "the privilege settings identity switching needs are not defined in the repository (UNK-02)"
+PROBE_ROOT = (
+    "the host provides no runtime directory that stays visible inside the sandbox, so the case "
+    "cannot own a probe path whose placeholder enforcement it would observe"
+)
 
 
 def _reason(element: str, precondition: str) -> str:
@@ -51,27 +65,33 @@ def _reason(element: str, precondition: str) -> str:
     return f"REQ-010 element {element}: {precondition}"
 
 
-def _executed_vector(probe: str) -> list[str]:
+def _executed_vector(probe: str, isolation_paths: Sequence[str] = ()) -> list[str]:
     """The vector a case runs, taken from the contract so no element can be weakened (REQ-010).
 
     The child is the interpreter name the sandbox resolves through PATH, not a host path value, so
-    no location is recorded in the case (AC-10).
+    no location is recorded in the case (AC-10). The isolation paths arrive through the contract's
+    own parameter: an empty default keeps every other case's vector the one the contract builds.
     """
     child = [CHILD_INTERPRETER, "-c", probe]
-    vector = contract.build_child_args(AUTHORIZED_CWD, child)
+    vector = contract.build_child_args(AUTHORIZED_CWD, child, isolation_paths)
     prefix = (
         list(contract.CWD_ARGS)
         + list(contract.CONTRACT_ARGS)
+        + [contract.ISOLATION_ARG_PREFIX + path for path in isolation_paths]
         + [contract.ARG_SEPARATOR]
     )
     assert vector == [contract.SANDBOX_BINARY] + prefix + child
     return vector
 
 
-def _state(probe: str, pass_fd: int | None = None) -> str:
+def _state(
+    probe: str,
+    pass_fd: int | None = None,
+    isolation_paths: Sequence[str] = (),
+) -> str:
     """The state the run reports for one element, as the child observed it."""
     completed = subprocess.run(
-        _executed_vector(probe),
+        _executed_vector(probe, isolation_paths),
         capture_output=True,
         text=True,
         timeout=PROBE_TIMEOUT_SEC,
@@ -191,9 +211,71 @@ def test_execution_identity_case_states_the_contract_rule_without_privileges() -
     pytest.skip(_reason("execution_identity", PRIVILEGES))
 
 
-def test_isolated_host_paths_are_named_without_a_location_value() -> None:
-    """REQ-001, REQ-004, AC-1, AC-10: the contract names what must stay invisible, as names only."""
+def test_isolated_host_paths_are_blacklisted_as_unreadable_placeholders(
+    real_firejail_binary: str | None,
+) -> None:
+    """REQ-001, REQ-003, REQ-009: the confirmed mechanism hides content through the contract's vector.
+
+    The naming evidence the flipped case kept: the contract's names carry no location value. The
+    enforcement evidence: a case-owned probe file and probe directory, passed as isolation paths
+    through `contract.build_child_args`, are present inside the sandbox as `nobody`-owned zero-byte
+    placeholders whose content cannot be read or written and whose directory listing raises — the
+    confirmed enforcement level (NC-018), reported as one JSON state line. The probe lives in the
+    host runtime directory the case owns and removes, because the contract's `--private` argument
+    replaces the temporary-directory mount, and a probe there would show path removal, a different
+    enforcement level than the one the contract records. After the run, the host-side probe file
+    still holds its sentinel: enforcement is sandbox-internal, so the audit-writer store stays a
+    production verification (UNK-06), not an implied guarantee.
+    """
     assert contract.ISOLATED_HOST_PATHS
     for name in contract.ISOLATED_HOST_PATHS:
         assert name and "/" not in name
-    pytest.skip(_reason("host_path_isolation", MECHANISM_UNCONFIRMED))
+    if real_firejail_binary is None:
+        pytest.skip(_reason("host_path_isolation", MISSING_BINARY))
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or ""
+    if not (os.path.isdir(runtime_dir) and os.access(runtime_dir, os.W_OK)):
+        pytest.skip(_reason("host_path_isolation", PROBE_ROOT))
+    root = tempfile.mkdtemp(prefix="shellnc001-probe-", dir=runtime_dir)
+    try:
+        probe_file = os.path.join(root, "probe-store")
+        probe_dir = os.path.join(root, "probe-dir")
+        os.mkdir(probe_dir)
+        with open(probe_file, "w", encoding="utf-8") as handle:
+            handle.write(SENTINEL_TOKEN)
+        payload = (
+            "import os\n"
+            f"file_path = {probe_file!r}\n"
+            f"dir_path = {probe_dir!r}\n"
+            "def unreadable(path):\n"
+            "    try:\n"
+            "        open(path).read()\n"
+            "    except OSError:\n"
+            "        return True\n"
+            "    return False\n"
+            "assert os.path.exists(file_path) and os.path.getsize(file_path) == 0\n"
+            "assert unreadable(file_path)\n"
+            "try:\n"
+            "    open(file_path, 'w').write('x')\n"
+            "    raise AssertionError('placeholder content is writable')\n"
+            "except OSError:\n"
+            "    pass\n"
+            "assert os.path.exists(dir_path)\n"
+            "listing = None\n"
+            "try:\n"
+            "    listing = os.listdir(dir_path)\n"
+            "except OSError:\n"
+            "    pass\n"
+            "assert listing is None\n"
+        )
+        probe = _probe(
+            f"exec({payload!r})", "placeholder_unreadable", "not_placeholder_unreadable"
+        )
+        assert (
+            _state(probe, isolation_paths=[probe_file, probe_dir])
+            == "placeholder_unreadable"
+        )
+        # Host-side control assertion: the run replaced the file inside the sandbox only.
+        with open(probe_file, encoding="utf-8") as handle:
+            assert handle.read() == SENTINEL_TOKEN
+    finally:
+        shutil.rmtree(root)

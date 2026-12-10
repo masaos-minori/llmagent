@@ -492,94 +492,22 @@ Search `docs/` for "Needs confirmation", populate fields from context, add seque
 - **Resolution Target:** a dated record or an explicit confirmation in each listed ADR, recorded through an approved change
 - **Blocking:** None
 
-#### NC-016
+#### NC-021
 
-- **ID:** NC-016
-- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
-- **Section:** Sandbox Argument Contract (shell-mcp)
-- **Line Number:** 80
-- **Question:** Which Firejail version is the policy for the production host, i.e. what value should the contract's declared minimum supported version carry?
-- **Evidence:** `scripts/mcp_servers/shell/shell_sandbox_contract.py` declares the version policy with no value, and no version is recorded anywhere in the repository. The probe host's observed version is a host fact, not a policy, and `AC-10` forbids copying a deployed version into the design documents.
-- **Impact:** the startup path can compare an observed version only when a value exists, so the version requirement stays reported as unobserved; the option and support sets are the parts of the contract that are currently decidable.
-- **Required Action:** the maintainer states the version value or records that no version policy applies; the implementer writes no value and creates no evidence, and both the document and the contract module change together once the value is confirmed.
+- **ID:** NC-021
+- **Source File:** `shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md`
+- **Section:** Concurrency admission
+- **Line Number:** 34
+- **Question:** Is the unlimited mode for a zero or negative `tool_concurrency_limits` value approved by the owner?
+- **Evidence:** no ADR states an unlimited mode; the shared-layer code and the canonical agent configuration statement both document the opt-out and tests pin it, but no artifact records the approval of the meaning.
+- **Impact:** the operator reads an intentional opt-out of the per-server concurrency protection whose approval is unconfirmed, so the safety rationale of the admission table stays unverified.
+- **Required Action:** the owner confirms the unlimited meaning and records it as an ADR statement; until then the documented behavior stays unchanged and no alternative validation rule is introduced.
 - **Status:** open
 - **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-10
+- **Last Reviewed:** 2026-12-11
 - **Priority:** Medium
 - **Related NC:** None
-- **Resolution Target:** the confirmed version recorded in `scripts/mcp_servers/shell/shell_sandbox_contract.py` and in `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md` through an approved change
-- **Blocking:** None
-
-#### NC-017
-
-- **ID:** NC-017
-- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
-- **Section:** Sandbox Argument Contract (shell-mcp)
-- **Line Number:** 82
-- **Question:** Are the Linux capability settings that allow the no-root and identity-switching behavior defined anywhere for the deployed service?
-- **Evidence:** no `setcap` call, `CAP_*` setting, or unit-file capability directive exists in the repository; the contract states the behavior as required and the integration module skips with a stated reason when the privilege cannot be observed.
-- **Impact:** the privilege requirement is an operator precondition that no repository artifact can prove, so the isolation element it enables cannot be validated as enforced on a host where the operator has not granted it.
-- **Required Action:** the maintainer confirms where the capability settings are defined, or records that they are an operator-provided precondition with no repository source; no setting is invented here.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-10
-- **Priority:** Medium
-- **Related NC:** None
-- **Resolution Target:** the confirmed setting recorded in the deployment document, or an explicit record that the privilege is operator-provided
-- **Blocking:** None
-
-#### NC-018
-
-- **ID:** NC-018
-- **Source File:** `mcp_05_02_auth-profiles-and-sandboxing.md`
-- **Section:** Sandbox Argument Contract (shell-mcp)
-- **Line Number:** 76
-- **Question:** Which mechanism implements host-path isolation inside the sandbox?
-- **Evidence:** the contract names the isolated host paths as requirements and carries no mechanism argument, because the candidate mechanisms are profile-based blacklist, `--bind`, and Landlock, and the choice depends on the unconfirmed runtime support for the read-only root; the profile-style exclusion argument is rejected on the probe host.
-- **Impact:** the requirement is stated without an executable mechanism, so no test can assert that a host path is hidden until the mechanism is chosen; the choice must not be made by which mechanism makes a test pass.
-- **Required Action:** the maintainer confirms the mechanism on the production kernel; the contract then carries the argument group for the confirmed mechanism, and the document states it. No mechanism is assumed here.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-10
-- **Priority:** Medium
-- **Related NC:** None
-- **Resolution Target:** the confirmed mechanism recorded in `scripts/mcp_servers/shell/shell_sandbox_contract.py` and in `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md` through an approved change
-- **Blocking:** None
-
-#### NC-019
-
-- **ID:** NC-019
-- **Source File:** `mcp_06_13_pre-production-fail-open-checklist.md`
-- **Section:** Shell Readiness Recovery
-- **Line Number:** 51
-- **Question:** Which service unit manages the shell service on the production host?
-- **Evidence:** no unit file exists in the repository; the checklist states the requirement and the watchdog note names external process monitoring as the liveness mechanism, but no artifact records the unit that manages the service.
-- **Impact:** the recovery item for a crashed service cannot name the unit it restarts, so the operator dependency stays unverified and no repository path can be stated for it.
-- **Required Action:** the maintainer confirms the service unit or records that the service is managed by an operator-owned mechanism outside the repository; no unit file is invented here.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-10
-- **Priority:** Medium
-- **Related NC:** None
-- **Resolution Target:** the confirmed unit recorded in `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md` or the deployment document through an approved change
-- **Blocking:** None
-
-#### NC-020
-
-- **ID:** NC-020
-- **Source File:** `mcp_06_13_pre-production-fail-open-checklist.md`
-- **Section:** Shell Readiness Recovery
-- **Line Number:** 52
-- **Question:** Does the production kernel provide the Landlock runtime support that the host-path isolation mechanism depends on?
-- **Evidence:** the contract declares no value for Landlock support, no host is recorded in the repository, and the choice of the isolation mechanism (NC-018) depends on whether the kernel provides it.
-- **Impact:** while support is unconfirmed the host-path requirement stays stated without an executable mechanism, so no recovery item can name a mechanism as enforced.
-- **Required Action:** the maintainer confirms the kernel support on the production host; the mechanism decision (NC-018) then applies, and no host value is copied into the document.
-- **Status:** open
-- **Assigned To:** maintainer
-- **Last Reviewed:** 2026-12-10
-- **Priority:** Medium
-- **Related NC:** NC-018
-- **Resolution Target:** the confirmed support recorded in `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md` through an approved change
+- **Resolution Target:** the confirmed meaning recorded through an approved ADR change referenced from the admission section of this page
 - **Blocking:** None
 
 ## Part 3: Canonical Source Conflict

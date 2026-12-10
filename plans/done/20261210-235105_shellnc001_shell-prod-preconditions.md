@@ -169,12 +169,12 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: checklist records (row 1) | In Progress | — | — |  |
-| 2 | Phase 2: contract + sandbox doc + helper wording (rows 2-4) | In Progress | — | — | release unit contract-doc-pair |
-| 3 | Phase 3: deployment document record (row 5) | In Progress | — | — |  |
-| 4 | Phase 4: contract unit tests (row 6) | In Progress | — | — |  |
-| 5 | Phase 5: integration enforcement case (row 7) | In Progress | — | — |  |
-| 6 | Phase 6: ledger removal (row 8) | In Progress | — | — | gated on rows 1-7 |
+| 1 | Phase 1: checklist records (row 1) | Completed | — | 20261211-042923 |  |
+| 2 | Phase 2: contract + sandbox doc + helper wording (rows 2-4) | Completed | — | 20261211-042923 | release unit contract-doc-pair |
+| 3 | Phase 3: deployment document record (row 5) | Completed | — | 20261211-042923 |  |
+| 4 | Phase 4: contract unit tests (row 6) | Completed | — | 20261211-042923 |  |
+| 5 | Phase 5: integration enforcement case (row 7) | Completed | — | 20261211-042923 |  |
+| 6 | Phase 6: ledger removal (row 8) | Completed | — | 20261211-042923 | gated on rows 1-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -184,14 +184,14 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-015204_01_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-015204_02_scripts_mcp_servers_shell_shell_sandbox_contract.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-015204_03_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-015204_04_scripts_mcp_servers_shell_shell_service_static_helpers.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-015204_05_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-015204_06_tests_mcp_servers_shell_test_shell_sandbox_contract.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-015204_07_tests_integration_test_shell_firejail_isolation.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-015204_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-015204_01_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-015204_02_scripts_mcp_servers_shell_shell_sandbox_contract.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-015204_03_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-015204_04_scripts_mcp_servers_shell_shell_service_static_helpers.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-015204_05_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-015204_06_tests_mcp_servers_shell_test_shell_sandbox_contract.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-015204_07_tests_integration_test_shell_firejail_isolation.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-015204_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

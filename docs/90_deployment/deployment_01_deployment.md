@@ -160,6 +160,8 @@ Create `agent-llm` the same way. Verify both with the `curl` commands in section
 
 MCP servers (ports defined per server in `config/agent.toml`) auto-start as agent-managed subprocesses on agent startup; this includes `mdq` and `rag_pipeline`, so no separate init script is kept for any MCP server.
 
+The shell-mcp sandbox's no-root and identity-switching behavior depends on host privileges the operator provides. The repository defines no capability setting, records none, and applies none; that is not a defect this deployment fixes but the confirmed shape of the operator-provided precondition. An operator who moves the service to another host re-establishes the precondition there.
+
 **Workflow pre-flight responsibilities (setup_services.sh):**
 - Re-checks that the deployed workflow definition (`config/workflows/default.json` under the production install root) exists and re-validates it
 - Re-checks that `workflow.sqlite` exists with all required tables (`tasks`, `attempts`, `processed_events`, `artifacts`, `tool_call_state`); it performs no schema-version comparison
