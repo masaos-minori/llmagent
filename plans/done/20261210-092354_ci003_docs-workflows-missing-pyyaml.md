@@ -149,10 +149,10 @@ Quality baseline (Step 5): `N/A: no Python target`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reorder the governance workflow install step | In Progress | — | — |  |
+| 1 | Reorder the governance workflow install step | Completed | — | 20261210-224110 |  |
 | 2 | Add the install step to the nine single-chain workflows | Completed | — | 20261210-223501 |  |
 | 3 | Add the documentation statement to `governance_04_documentation-checks.md` | Completed | — | 20261210-223501 |  |
-| 4 | Verification and CI confirmation | In Progress | — | — |  |
+| 4 | Verification and CI confirmation | Completed | — | 20261210-224110 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -162,7 +162,7 @@ Quality baseline (Step 5): `N/A: no Python target`.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-192823_01_.github_workflows_governance-docs-consistency.yml.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261210-192823_01_.github_workflows_governance-docs-consistency.yml.md | 1,4 | Procedure | Completed | — | — |
 | implementations/20261210-192823_02_.github_workflows_agent-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
 | implementations/20261210-192823_03_.github_workflows_db-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
 | implementations/20261210-192823_04_.github_workflows_deployment-docs-consistency.yml.md | 2 | Procedure | Completed | — | — |
