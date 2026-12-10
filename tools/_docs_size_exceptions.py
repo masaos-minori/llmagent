@@ -20,6 +20,11 @@ fails; a new ceiling is recorded with a dated comment naming the procedure that 
 # four `audit.sqlite` cells of ADR-008's Recovery Policy Matrix takes the file to 66597 bytes,
 # which no wording compression can bring under MAX_SIZE. Approved by the repository owner on
 # 2026-12-08, per the owner-approved per-file exceptions rule of governance_04.
+# Corrected 2026-12-11 by procedure 20261210-230250_02 (plan ci004): the recorded 66597 was
+# already 1535 bytes below the file's size when it was written (the file measured 68132 at
+# e31ce577a and still measures 68132), so the ceiling matched no historical size. Approved by
+# the repository owner on 2026-12-11, per the owner-approved per-file exceptions rule of
+# governance_04.
 SIZE_EXCEPTIONS: dict[str, int] = {
-    "adr_02_05_008_db-seven-sqlite-store-separation.md": 66597,
+    "adr_02_05_008_db-seven-sqlite-store-separation.md": 68132,
 }
