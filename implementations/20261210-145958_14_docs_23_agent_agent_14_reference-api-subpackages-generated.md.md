@@ -63,7 +63,7 @@ Rendered row (generated, shown as the expected result):
 
 - Requires Procedures 4 and 23: the manifest entry must exist before the block can carry the row, and Procedure 23 is
   the same regeneration run recorded as its own target row.
-- `tools/TOOL_DESCRIPTIONS.md:178` already documents the `--manifests` and `--check` behavior, so no tool-description
+- `tools/TOOL_DESCRIPTIONS.md:179` already documents the `--manifests` and `--check` behavior, so no tool-description
   change is needed.
 
 ## Security considerations

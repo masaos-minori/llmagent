@@ -193,7 +193,7 @@ Step 5 -- the parser description states both directions:
   added loop and comment stay inside the limit.
 - Consumer scan for the changed constant: the only reader outside the tool is
   `tests/tools/test_check_conftest_integrity.py` (Procedure 2).
-- `tools/TOOL_DESCRIPTIONS.md:321` is stale until Procedure 3 lands; commit both documents in the same
+- `tools/TOOL_DESCRIPTIONS.md:322` is stale until Procedure 3 lands; commit both documents in the same
   change. `tools/check_tool_descriptions_sync.py` verifies that every `tools/*.py` file has a row and
   that CI and hook references resolve (`tools/check_tool_descriptions_sync.py:1-20`), not the wording of
   a row, so the row's accuracy is checked by hand against `--help` output and the Procedure 2 pins.
@@ -274,7 +274,7 @@ listing it here would cover the same path twice (`tools/check_workitem_traceabil
 | 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Five edits: manifest + comment, reverse loop, new function docstring, module docstring, parser description |
 | 2 | Add or update tests per Validation plan | Pending | — | — | Procedure 2 |
 | 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No `repo_scan` selection needed for this change |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Procedure 3 (`tools/TOOL_DESCRIPTIONS.md:321`) |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Procedure 3 (`tools/TOOL_DESCRIPTIONS.md:322`) |
 
 ### Blocker Log
 

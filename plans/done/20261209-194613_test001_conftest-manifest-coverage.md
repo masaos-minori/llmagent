@@ -200,8 +200,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261209-194613
-- **Evidence revision**: `1f43c5ad6bf282d0ea12d8b8044b4fa4f025f15d`
-- **Evidence revision note**: re-verified in full at this HEAD during `plan-to-implementation-procedure` Step 3a at `20261210-140344`; the stale `tests/conftest.py` and `tools/TOOL_DESCRIPTIONS.md` line citations and the archived-procedure references were corrected. The previous value, `7b09b5caf838ea6662fb4d5c819b449eead34f7b`, was HEAD recorded directly because the source Issue was uncommitted (`tools/check_evidence_freshness.py record` refused; fallback per `rules/ai-execution.md` Repository Tool Usage item 9).
+- **Evidence revision**: `f331a5731d950bf2eec8c2b54c6488ba1a9397f2`
+- **Evidence revision note**: re-verified in full at this HEAD during `plan-to-implementation-procedure` Step 3a at `20261210-140344`; the stale `tests/conftest.py` and `tools/TOOL_DESCRIPTIONS.md` line citations and the archived-procedure references were corrected. The previous value, `7b09b5caf838ea6662fb4d5c819b449eead34f7b`, was HEAD recorded directly because the source Issue was uncommitted (`tools/check_evidence_freshness.py record` refused; fallback per `rules/ai-execution.md` Repository Tool Usage item 9). Re-verified again at `f331a5731d950bf2eec8c2b54c6488ba1a9397f2` after `git rebase` onto `origin/master` brought an upstream row into `tools/TOOL_DESCRIPTIONS.md` (`scan_reexport_usage.py`, inserted at `:163`), which shifts every later row by one line: the tool's Index row is now `:175`, its detail row `:322`, and the guarded-block sentence `:290`. Citations updated to those lines; the Plan's scope is unchanged.
 - **Related target files**: `tools/check_conftest_integrity.py`, `tests/tools/test_check_conftest_integrity.py`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability

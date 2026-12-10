@@ -9,8 +9,8 @@ lands: four categories, a manifest that must be complete in both directions, and
 
 **Release unit**: N/A: not part of a release unit
 
-In scope: the two rows that describe this tool -- the detail row `tools/TOOL_DESCRIPTIONS.md:321` (section
-`## Test-Related Checkers`) and the Index row `tools/TOOL_DESCRIPTIONS.md:174` (section `## Index`).
+In scope: the two rows that describe this tool -- the detail row `tools/TOOL_DESCRIPTIONS.md:322` (section
+`## Test-Related Checkers`) and the Index row `tools/TOOL_DESCRIPTIONS.md:175` (section `## Index`).
 
 Out of scope: `tools/check_conftest_integrity.py` (Procedure 1),
 `tests/tools/test_check_conftest_integrity.py` (Procedure 2), `docs/*.md`, `rules/tool-gates.md`,
@@ -18,15 +18,15 @@ Out of scope: `tools/check_conftest_integrity.py` (Procedure 1),
 
 ## Assumptions
 
-- The tool has two rows: the Index row (`tools/TOOL_DESCRIPTIONS.md:174`) and the detail row (`:321`). Only
+- The tool has two rows: the Index row (`tools/TOOL_DESCRIPTIONS.md:175`) and the detail row (`:321`). Only
   the detail row enumerates categories today.
 - The detail row reads "Verifies three things. (1) `tests/conftest.py` exists. (2) No suspicious renamed
   backup file of the form `conftest.py.*` exists as a sibling (conftest-suspicious-backup-file). (3) Every
   known required autouse fixture listed in `REQUIRED_AUTOUSE_FIXTURES` (a hardcoded manifest; e.g.
   `_reset_tool_registry`) is still defined as `@pytest.fixture(autouse=True)`", and closes with "All three
-  categories are definite defects (not heuristics), so the exit code is gated" (`tools/TOOL_DESCRIPTIONS.md:321`).
+  categories are definite defects (not heuristics), so the exit code is gated" (`tools/TOOL_DESCRIPTIONS.md:322`).
 - Neither table is generated: the file has no `AUTO-GENERATED` guard region (the guarded blocks are in `docs/`,
-  `tools/TOOL_DESCRIPTIONS.md:289`), `tools/generate_reference_table.py` writes only `docs/` blocks, and
+  `tools/TOOL_DESCRIPTIONS.md:290`), `tools/generate_reference_table.py` writes only `docs/` blocks, and
   `tools/find_tool.py:40` reads this file. So a hand edit is the correct mechanism.
 - `tools/check_tool_descriptions_sync.py:1-20` verifies that every `tools/*.py` file has a row and that CI and
   hook references resolve; it does not check the wording of a row.
@@ -53,10 +53,10 @@ the second is excluded by the Plan's Documentation Impact record and `skills/DES
 
 ### Procedure
 
-1. Rewrite the detail row (`tools/TOOL_DESCRIPTIONS.md:321`): "Verifies four things", add item (4), extend the
+1. Rewrite the detail row (`tools/TOOL_DESCRIPTIONS.md:322`): "Verifies four things", add item (4), extend the
    gated-exit-code sentence to four categories, and keep the Motivation, Read-only, and `--format json|csv`
    sentences unchanged.
-2. Rewrite the Index Purpose cell (`tools/TOOL_DESCRIPTIONS.md:174`) to name both directions.
+2. Rewrite the Index Purpose cell (`tools/TOOL_DESCRIPTIONS.md:175`) to name both directions.
 3. Compare both rows against the tool as run: `uv run python tools/check_conftest_integrity.py --help` (the row
    MUST NOT name a flag the parser lacks; `tools/check_conftest_integrity.py:193-207` defines only `--format`)
    and the `--format json` output of Procedure 1's negative case (the emitted `category` string MUST equal the
