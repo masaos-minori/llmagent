@@ -189,9 +189,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `Install Python dependencies` step to `.github/workflows/backward-compat-check.yml` | In Progress | — | — |  |
-| 2 | Owner-confirmed re-enable of the GitHub workflow | In Progress | — | — |  |
-| 3 | Rewrite the `GV-017` statements in `docs/00_governance/governance_04_documentation-checks.md`, push, and confirm the run | In Progress | — | — |  |
+| 1 | Add the `Install Python dependencies` step to `.github/workflows/backward-compat-check.yml` | Completed | — | — | Procedure not archived yet because its confirming-run step is open. The install step is added between Set up Python and the checker step with the single-chain wording of the landed docs-consistency chains. Pre-flight re-run in a fresh pyyaml-free venv exits one at tools/_docs_markdown.py line twenty-one and exits zero with the pinned range installed; the file parses, the diff is only the added step, and no exit-code masking exists. The mutation check restores the crash. |
+| 2 | Owner-confirmed re-enable of the GitHub workflow | Blocked | — | — | The recommended option, repair and re-enable, is recorded as the owner decision in this cycle. The enable itself cannot be executed: this session credentials are refused by the GitHub API, so the owner must enable the workflow from the GitHub UI, after which the next push touching docs/**/*.md is the confirming run. |
+| 3 | Rewrite the `GV-017` statements in `docs/00_governance/governance_04_documentation-checks.md`, push, and confirm the run | Blocked | — | — | The wording names the three enforcement points, with the CI clause written as pending because no confirming run exists, so no claim outlives the run. The docs battery is exit zero and the full-gate run is Pass apart from the out-of-scope untracked inventory test. Both row files are committed and pushed together in this cycle; the confirming run stays open until the owner enables the workflow, which this session cannot do. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -202,7 +202,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
 | implementations/20261210-231056_01_.github_workflows_backward-compat-check.yml.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261210-231056_02_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261210-231056_02_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
