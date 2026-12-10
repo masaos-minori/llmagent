@@ -115,7 +115,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Suppress the four false positives in `scripts/db/episodic_retention.py` | In Progress | — | — |  |
+| 1 | Suppress the four false positives in `scripts/db/episodic_retention.py` | Completed | — | 20261210-211558 |  |
 | 2 | Deployment and verification (commit, push, CI check, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -126,7 +126,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-191332_01_scripts_db_episodic_retention.py.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261210-191332_01_scripts_db_episodic_retention.py.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

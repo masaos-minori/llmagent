@@ -139,9 +139,9 @@ Quality baseline (Step 5, recorded before the change): `radon cc` for the tool: 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard and safe lookup in `tools/generate_reference_table.py` | In Progress | — | — |  |
-| 2 | Pin the behavior in the two test modules | In Progress | — | — |  |
-| 3 | Update the `tools/TOOL_DESCRIPTIONS.md` row | In Progress | — | — |  |
+| 1 | Guard and safe lookup in `tools/generate_reference_table.py` | Completed | — | 20261210-213147 |  |
+| 2 | Pin the behavior in the two test modules | Completed | — | 20261210-213147 |  |
+| 3 | Update the `tools/TOOL_DESCRIPTIONS.md` row | Completed | — | 20261210-213147 |  |
 | 4 | Verification (targeted tests, mutation, size gate, full gates) | Pending | — | — | |
 
 ### Blocker Log
@@ -152,10 +152,10 @@ Quality baseline (Step 5, recorded before the change): `radon cc` for the tool: 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-191817_01_tools_generate_reference_table.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261210-191817_02_tests_tools_test_generate_reference_table.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-191817_03_tests_tools_test_tool_cli_convention.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-191817_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261210-191817_01_tools_generate_reference_table.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261210-191817_02_tests_tools_test_generate_reference_table.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-191817_03_tests_tools_test_tool_cli_convention.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-191817_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

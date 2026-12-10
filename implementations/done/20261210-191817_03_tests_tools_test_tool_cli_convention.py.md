@@ -55,7 +55,7 @@
 | Check | Command | Expected |
 |---|---|---|
 | Targeted module | `uv run pytest tests/tools/test_tool_cli_convention.py -q` | all pass, the new test included |
-| Mutation | remove the guard in `main`, run the new test | fails with `KeyError: 'rag'` and exit 1, then restore |
+| Mutation | remove the guard in `main`, run the new test | measured in this cycle: with the `.get(domain, ())` lookup still applied the test fails as `DID NOT RAISE SystemExit` (the CLI path returns 0, "No drift found"); `KeyError: 'rag'` appears only when the guard and the lookup are both removed, which is the pre-change state |
 | Gates | `uv run python tools/run_validation_gates.py --full` | pass |
 
 ## Completion criteria
@@ -71,8 +71,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the CLI exit-2 pin for `--check --type rag` | Pending | — | — | |
-| 2 | Run the module tests, the mutation check, and the gates | Pending | — | — | |
+| 1 | Add the CLI exit-2 pin for `--check --type rag` | Completed | 20261210-212449 | 20261210-212449 | Files: tests/tools/test_tool_cli_convention.py; added test_check_with_an_unmanifested_domain_exits_two next to test_generate_reference_table_requires_type, no new import |
+| 2 | Run the module tests, the mutation check, and the gates | Completed | 20261210-212449 | 20261210-212449 | module 21 passed (new test included); mutation: guard removed -> test fails (DID NOT RAISE SystemExit, exit 0); guard and lookup both removed -> KeyError: 'rag', the pre-change state; restored and re-passed; fast gates pass; single full-suite run is the end-of-batch run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

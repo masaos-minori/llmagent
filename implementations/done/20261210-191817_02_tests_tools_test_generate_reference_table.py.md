@@ -11,7 +11,7 @@
 ## Assumptions
 
 - The pin documents library behavior, not the CLI path: the user-facing rejection is the parser guard, so this test asserts the list return, not an exit code.
-- Re-verified in this cycle (Step 3a): `TestCheckDrift` is at `:491` and every existing `check_drift` call in it uses `deployment` only (`:445-528`); the module already imports `tools.generate_reference_table as grt`, so no new import is needed.
+- Re-verified in this cycle (Step 3a): `TestCheckDrift` is at `:491`; its existing `check_drift` calls use `deployment`, except `test_live_docs_have_no_drift` (`:499-502`), which calls `check_drift(list(DOMAIN_DOCS))` — unaffected because `rag` stays absent from `DOMAIN_DOCS` (AC-3); the module already imports `tools.generate_reference_table as grt`, so no new import is needed.
 - `check_drift(["rag"])` returns `[]` because `check_manifest_drift([])` contributes nothing and `DOMAIN_DOCS.get("rag")` is `None`, so the loop continues before the `DOMAIN_GUARDS` subscript.
 
 ## Design decisions
@@ -72,8 +72,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `check_drift(["rag"])` pin in `TestCheckDrift` | Pending | — | — | |
-| 2 | Run the module tests, the mutation check, and the gates | Pending | — | — | |
+| 1 | Add the `check_drift(["rag"])` pin in `TestCheckDrift` | Completed | 20261210-212449 | 20261210-212449 | Files: tests/tools/test_generate_reference_table.py; added TestCheckDrift::test_unmanifested_domain_returns_an_empty_list at the end of the class, no new import |
+| 2 | Run the module tests, the mutation check, and the gates | Completed | 20261210-212449 | 20261210-212449 | module 34 passed (new test included); mutation: reverted .get(domain, ()) to [domain] -> the new test fails with KeyError: 'rag' (AC-5), restored and re-passed; fast gates pass; single full-suite run is the end-of-batch run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

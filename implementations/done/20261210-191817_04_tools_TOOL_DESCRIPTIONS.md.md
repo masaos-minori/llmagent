@@ -73,8 +73,8 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the `generate_reference_table.py` row at `tools/TOOL_DESCRIPTIONS.md:295` | Pending | — | — | |
-| 2 | Run `uv run python tools/check_tool_descriptions_sync.py` and `uv run python tools/run_validation_gates.py` | Pending | — | — | |
+| 1 | Update the `generate_reference_table.py` row at `tools/TOOL_DESCRIPTIONS.md:295` | Completed | 20261210-212551 | 20261210-212551 | one clause added to the existing --check cell; the other rows untouched |
+| 2 | Run `uv run python tools/check_tool_descriptions_sync.py` and `uv run python tools/run_validation_gates.py` | Completed | 20261210-212551 | 20261210-212551 | check_tool_descriptions_sync.py pass; fast gates pass for the changed tools/ file; the checker's own tests are repo_scan-marked (8 passed when run without the local deselect filter); coverage gate N/A: no scripts/ file changed in this batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

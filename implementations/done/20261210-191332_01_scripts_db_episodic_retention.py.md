@@ -39,6 +39,7 @@
 ### Method
 
 - Comment-only change. Each comment is appended to the line bandit reports, so the diff is comment additions only.
+  - Corrected in this cycle (Step 3b): `ruff format` splits a reported line when its justification comment exceeds the 88-column limit, so `count_blocked_events` `:147` also shows an argument split. A `# nosec` comment placed on another line of a multi-line statement is not honored by bandit (measured), so the comment must stay on the reported line; the SQL text, the parameter values, and the return values are unchanged. The other three sites are comment additions only.
 - Reason text per site, naming the value source:
   - `:120` and `:147`: the interpolated fragment is the predicate returned by `_protection_predicate()`, which is `_PROTECTION_SQL` filled with generated `?` placeholders; every value (event types, states, threshold, periods, step) travels in the bound params tuple.
   - `:151` and `:207`: the interpolated fragment is a `?` placeholder list generated from the length of a collection (`policy.periods`, `candidates`); the values are bound parameters.
@@ -76,7 +77,7 @@
 ## Completion criteria
 
 - Each of the four statements carries `# nosec B608 — {reason}` naming its value source (AC-1).
-- The diff is comment-only; SQL text, parameter tuples, and return values are byte-identical; no suppression exists outside the four sites (AC-2).
+- The diff is comment-only, except the `ruff format` argument split at `:147` recorded under Method; SQL text, parameter values, and return values are byte-identical; no suppression exists outside the four sites (AC-2).
 - The gate exits 0, skipped count 48, and the mutation check shows a new interpolation is still reported (AC-3).
 - The CI `lint` job Security scan step passes on the landed commit (AC-4).
 
@@ -91,10 +92,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four `# nosec B608 — {reason}` comments at `:120,:147,:151,:207` | Pending | — | — | |
-| 2 | Run the before/after gate counts, the mutation check, and `tests/db/test_episodic_retention.py` | Pending | — | — | no tests are added or changed |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation | Pending | — | — | N/A: no `docs/*.md` change; the decision is recorded in the commit body |
+| 1 | Add the four `# nosec B608 — {reason}` comments at `:120,:147,:151,:207` | Completed | 20261210-203746 | 20261210-203904 | Files: scripts/db/episodic_retention.py deviation: ruff format split the count_blocked_events call arguments at :147 because the justification comment cannot fit the 88-column limit on the bandit-reported line; measured that bandit honors # nosec only on the reported line, so the comment cannot move |
+| 2 | Run the before/after gate counts, the mutation check, and `tests/db/test_episodic_retention.py` | Completed | 20261210-210826 | 20261210-210826 | no tests are added or changed no test change; targeted run tests/db/test_episodic_retention.py 26 passed; testmon run reported 4 failures in tests/tools/test_legacy_memory_surface_inventory.py (untracked, out of this cycle, not baselined, unrelated to a comment-only change) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-211422 | 20261210-211422 | fast gates all Pass (module size, workitem structure, stale refs, mock targets, docstrings, metadata policy, ADR gates, ruff format+check); bandit exit 0 with 48 skipped; mypy Pass; lint-imports 10 kept. Full suite once: 19016 passed, 6 failed. 4 failures are the untracked leftover module deleted by 2870790e4 (not this cycle's); 2 failed only in the parallel run and pass serially (tests/audit_store/test_writer_server.py::TestCapacityState::test_the_counters_and_the_commit_time_reach_the_published_reading, tests/integration/test_session_sqlite.py::test_b04_concurrent_writes_no_corruption) -> flaky, not caused by a comment-only change. diff-cover: N/A, no measurable statement in the comment-only diff. Not run: pyright, radon/semgrep extras (not required by the Validation plan). mutation check: a temporary B608 interpolation was added, the gate reported it (exit 1, Medium 1, skipped 48), then reverted; Not run: CI lint Security scan step - runs after commit and push (REQ-004) run_validation_gates.py --full not re-run: it would repeat the suite; the fast gates passed and the single full run per Step 4 (coverage + diff-cover) covered its complete run |
+| 4 | Update documentation | Completed | 20261210-211428 | 20261210-211428 | N/A: no `docs/*.md` change; the decision is recorded in the commit body N/A: no docs/00_index.md task-scope row for scripts/db/episodic_retention.py; no docs edited |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

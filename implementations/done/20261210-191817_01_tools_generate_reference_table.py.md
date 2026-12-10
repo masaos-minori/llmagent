@@ -39,7 +39,7 @@
 2. In `main` (`:1302-1309`), before `return _run_check(args)`, reject `args.check` with `args.type` set and `args.type not in MANIFESTS_BY_DOMAIN` via `parser.error(f"--type {args.type} has no contract manifests")`.
 3. In `check_drift` (`:1187`), replace `MANIFESTS_BY_DOMAIN[domain]` with `MANIFESTS_BY_DOMAIN.get(domain, ())`.
 4. Tighten only the text of the two touched definitions (`check_drift` docstring at `:1177-1184`, the `--check` help at `:1224-1228`) so the net size stays at or below 53657 B.
-5. Add the two pinning tests (`seq` 02 and `seq` 03), then run the validation plan.
+5. The two pinning tests are added by the `seq` 02 and `seq` 03 procedures (batch mode, one file per document); this cycle edits only this file. Run the validation plan, with the pins' targeted tests executed in their own cycles.
 
 ### Method
 
@@ -104,10 +104,10 @@ Quality baseline recorded before the change: `check_drift` cc B (7), `_run_check
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Record the AC-3 baseline exit codes and the tool byte size | Pending | — | — | |
-| 2 | Add the `--check` guard in `main` and the non-raising lookup in `check_drift`; tighten the touched docstring/help text to stay size-neutral | Pending | — | — | Needs confirmation: net bytes unmeasured (UNK-01); stop for a Plan amendment if the file exceeds 53657 B |
-| 3 | Add the two companion test pins | Pending | — | — | |
-| 4 | Run the targeted tests, mutation check, five commands, size gate, sync check, and full gates | Pending | — | — | |
+| 1 | Record the AC-3 baseline exit codes and the tool byte size | Completed | 20261210-212235 | 20261210-212235 | Files: tools/generate_reference_table.py baseline before the change: --check 0, --check --type deployment 0, --check --type agent_subpackages 0, --type rag --dry-run 0, --manifests --type rag 2, --check --type rag 1 with KeyError: 'rag'; wc -c = 53657 B |
+| 2 | Add the `--check` guard in `main` and the non-raising lookup in `check_drift`; tighten the touched docstring/help text to stay size-neutral | Completed | 20261210-212249 | 20261210-212249 | Needs confirmation: net bytes unmeasured (UNK-01); stop for a Plan amendment if the file exceeds 53657 B guard in main, .get(domain, ()) in check_drift, docstring and --check help tightened; wc -c after ruff format = 53651 B (net -6, at or below the 53657 B ceiling; the size gate reports it as an improved entry). UNK-01 resolved without a Plan amendment. Help text no longer states the all-doc-backed-domains default; it states the --type restriction (byte-ceiling trade-off). |
+| 3 | Add the two companion test pins | Completed | 20261210-212249 | 20261210-213130 | N/A for this cycle: the pins are the seq 02 and seq 03 documents' own cycles in this batch |
+| 4 | Run the targeted tests, mutation check, five commands, size gate, sync check, and full gates | Completed | 20261210-212249 | 20261210-213130 | run so far: targeted tests 53 passed (pins not yet added); the five AC-3 commands unchanged (0,0,0,0,2) and --check --type rag now exits 2 with rag named in stderr, no traceback; check_drift(['rag']) returns [] without raising; size gate pass; tool-descriptions sync pass; ruff/mypy/bandit on the file pass; fast gates pass. Pending: mutation check (needs the pins) and the single end-of-batch full-suite run end-of-batch full run: 19020 passed, 4 failed, all four in tests/tools/test_legacy_memory_surface_inventory.py, an untracked leftover of a module deleted by commit 2870790e4 (not baselined, not this batch's). diff-cover N/A: the coverage run measures scripts/ only and no scripts/ file changed in this batch. The two pins are in place and pass, so AC-5 is satisfied through their mutation checks. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
