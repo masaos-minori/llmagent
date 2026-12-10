@@ -1,12 +1,12 @@
 """tests/deploy/test_init_db_eventbus_schema.py
 
-Delegation contract tests for eventbus.sqlite (REQ-003 cutover). After the
-cutover, init_db.sh validates only workflow/rag/session with the shared
-fingerprint gate and no longer creates, resolves, or validates eventbus.sqlite:
-eventbus.sqlite is owned by eventbus.db_tools, whose ensure/verify enforce the
-canonical shape, and deploy.sh delegates to them. These tests pin both sides:
-init_db.sh completes even when a malformed eventbus database sits in the sandbox,
-and eventbus.db_tools verify accepts canonical / refuses malformed databases.
+Contract tests for eventbus.sqlite in init_db.sh. init_db.sh validates
+workflow/rag/session with the shared fingerprint gate and creates and verifies
+eventbus.sqlite through eventbus.db_tools (ensure, then verify), the EventBus-owned
+tool that enforces the canonical shape. These tests pin both sides: init_db.sh creates
+a missing eventbus database, accepts a canonical one, and aborts on a malformed one,
+the script runs the tool in order after create_schema.py, and eventbus.db_tools
+verify accepts canonical / refuses malformed databases.
 
 Sandboxing: init_db.sh honors DEPLOY_SCRIPTS/DEPLOY_DB environment overrides, and the
 driver points LLMAGENT_CONFIG_DIR at a rewritten copy of config/ whose db paths target a
@@ -39,7 +39,9 @@ _INIT_DB = _REPO_ROOT / "deploy" / "init_db.sh"
 _UV_PROJECT = pathlib.Path("/opt/llm/pyproject.toml")
 _VEC_SO = "/opt/llm/sqlite-vec/vec0"
 
-pytestmark = pytest.mark.skipif(
+# Applied to the tests that run the real script only: the call-order test and the
+# db_tools tests need no uv project and run on every host.
+_REQUIRES_UV_PROJECT = pytest.mark.skipif(
     not _UV_PROJECT.is_file(),
     reason="init_db.sh runs create_schema.py through uv from /opt/llm; hosts "
     "without a deployed uv project cannot run the script",
@@ -52,26 +54,29 @@ _MALFORMED_EXTRA = "ALTER TABLE events ADD COLUMN malformed_extra TEXT"
 _BANNER = "=== init_db.sh: 完了 ==="
 
 
-def _provision_databases(db_dir: pathlib.Path, *, malformed: bool) -> None:
+def _provision_databases(
+    db_dir: pathlib.Path, *, malformed: bool, with_eventbus: bool = True
+) -> None:
     """Create canonical eventbus, workflow, rag, and session databases in the sandbox.
 
     The fingerprint gate checks every deployed domain init_db.sh owns, so the
-    fixture provides rag/session/workflow as well; eventbus is provisioned too to
-    prove the gate and the create_schema.py step ignore it entirely.
-    rag/session are built from the canonical builders with the sqlite-vec extension
-    loaded, exactly as production create_schema.py does. eventbus is built from the
-    raw canonical DDL (no normalization) so the file matches the shared validator's
-    expected fingerprint exactly.
+    fixture provides rag/session/workflow as well; the eventbus database is the one
+    the script's EventBus step creates or verifies, and `with_eventbus=False` leaves
+    it absent. rag/session are built from the canonical builders with the sqlite-vec
+    extension loaded, exactly as production create_schema.py does. eventbus is built
+    from the raw canonical DDL (no normalization) so the file matches the shared
+    validator's expected fingerprint exactly.
     """
     db_dir.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_dir / "eventbus.sqlite")
-    try:
-        conn.executescript(eventbus_schema_sql())
-        if malformed:
-            conn.execute(_MALFORMED_EXTRA)
-        conn.commit()
-    finally:
-        conn.close()
+    if with_eventbus:
+        conn = sqlite3.connect(db_dir / "eventbus.sqlite")
+        try:
+            conn.executescript(eventbus_schema_sql())
+            if malformed:
+                conn.execute(_MALFORMED_EXTRA)
+            conn.commit()
+        finally:
+            conn.close()
     conn = sqlite3.connect(db_dir / "workflow.sqlite")
     try:
         conn.executescript(build_workflow_schema_sql())
@@ -152,22 +157,86 @@ def _run(
     )
 
 
-def test_init_db_ignores_eventbus_database(
-    tmp_path: pathlib.Path, isolated_subprocess_env: Callable[..., dict[str, str]]
-) -> None:
-    # Delegation contract (REQ-003 cutover): a structurally malformed eventbus
-    # database does not involve init_db.sh — it validates only workflow/rag/session
-    # and must complete without creating, validating, or touching eventbus.sqlite.
-    db_dir = tmp_path / "db"
-    _provision_databases(db_dir, malformed=True)
-    result = _run(
+def _schema_objects(path: pathlib.Path) -> list[tuple[str, str]]:
+    """Return the sorted (type, name) rows of a database file's sqlite_master."""
+    conn = sqlite3.connect(path)
+    try:
+        return sorted(
+            (str(row[0]), str(row[1]))
+            for row in conn.execute("SELECT type, name FROM sqlite_master")
+        )
+    finally:
+        conn.close()
+
+
+def _run_init_db(
+    tmp_path: pathlib.Path,
+    db_dir: pathlib.Path,
+    isolated_subprocess_env: Callable[..., dict[str, str]],
+) -> subprocess.CompletedProcess[str]:
+    return _run(
         _write_init_db_driver(
             tmp_path, db_dir=db_dir, scripts_dir=_REPO_ROOT / "scripts"
         ),
         isolated_subprocess_env(),
     )
+
+
+@_REQUIRES_UV_PROJECT
+def test_init_db_accepts_canonical_eventbus_database(
+    tmp_path: pathlib.Path, isolated_subprocess_env: Callable[..., dict[str, str]]
+) -> None:
+    db_dir = tmp_path / "db"
+    _provision_databases(db_dir, malformed=False)
+    result = _run_init_db(tmp_path, db_dir, isolated_subprocess_env)
     assert result.returncode == 0
     assert _BANNER in result.stdout
+
+
+@_REQUIRES_UV_PROJECT
+def test_init_db_creates_missing_eventbus_database(
+    tmp_path: pathlib.Path, isolated_subprocess_env: Callable[..., dict[str, str]]
+) -> None:
+    db_dir = tmp_path / "db"
+    _provision_databases(db_dir, malformed=False, with_eventbus=False)
+    assert not (db_dir / "eventbus.sqlite").exists()
+    result = _run_init_db(tmp_path, db_dir, isolated_subprocess_env)
+    assert result.returncode == 0
+    assert _BANNER in result.stdout
+    assert db_tools.verify(db_dir / "eventbus.sqlite") == db_dir / "eventbus.sqlite"
+
+
+@_REQUIRES_UV_PROJECT
+def test_init_db_refuses_malformed_eventbus_database(
+    tmp_path: pathlib.Path, isolated_subprocess_env: Callable[..., dict[str, str]]
+) -> None:
+    db_dir = tmp_path / "db"
+    _provision_databases(db_dir, malformed=True)
+    before = _schema_objects(db_dir / "eventbus.sqlite")
+    result = _run_init_db(tmp_path, db_dir, isolated_subprocess_env)
+    assert result.returncode == 1
+    assert "eventbus.sqlite" in result.stdout + result.stderr
+    assert _BANNER not in result.stdout
+    assert _schema_objects(db_dir / "eventbus.sqlite") == before
+
+
+def test_init_db_runs_eventbus_ensure_then_verify_after_create_schema() -> None:
+    """The script text orders create_schema.py, ensure, verify, and the dedup step."""
+    lines = [
+        line
+        for line in _INIT_DB.read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
+    ]
+    code = "\n".join(lines)
+    markers = [
+        "db/create_schema.py",
+        "-m eventbus.db_tools ensure",
+        "-m eventbus.db_tools verify",
+        "dedup store",
+    ]
+    positions = [code.find(marker) for marker in markers]
+    assert all(position >= 0 for position in positions), dict(zip(markers, positions))
+    assert positions == sorted(positions), dict(zip(markers, positions))
 
 
 def test_db_tools_verify_accepts_canonical(tmp_path: pathlib.Path) -> None:

@@ -6,9 +6,10 @@ from the canonical DDL shape (shared.schema_fingerprint) — including databases
 carrying the legacy migration marker tables schema_migrations /
 workflow_schema_version, which the exact-match comparison now subsumes as
 unexpected tables — and exits 0 only when every deployed database matches.
-eventbus.sqlite is outside init_db.sh's scope (delegated to eventbus.db_tools,
-tested in test_init_db_eventbus_schema.py), so a marker-carrying eventbus
-database must not affect the run. The opt-in recovery-drill hook (REQ-007) runs
+eventbus.sqlite is created and verified by the script's EventBus step through
+eventbus.db_tools (tested in test_init_db_eventbus_schema.py), which runs after this
+gate and refuses a deviating database, including a marker-carrying one. The
+opt-in recovery-drill hook (REQ-007) runs
 only under RUN_RECOVERY_DRILL=1 and stays read-only.
 
 Sandboxes: init_db.sh honors DEPLOY_SCRIPTS/DEPLOY_DB/LLMAGENT_CONFIG_DIR
@@ -70,8 +71,8 @@ _WORKFLOW_VERSION_DDL = """CREATE TABLE workflow_schema_version (
 )"""
 
 # Live databases the whole run must leave byte-identical (refusals and the
-# drill are read-only). eventbus.sqlite proves the delegation: init_db.sh
-# neither touches nor validates it.
+# drill are read-only). A canonical eventbus.sqlite stays byte-identical because the
+# EventBus step only validates it.
 _LIVE_FILES = (
     "rag.sqlite",
     "session.sqlite",
@@ -110,6 +111,18 @@ def _seed_eventbus_marker(path: pathlib.Path) -> None:
     try:
         conn.executescript(_SCHEMA_MIGRATIONS_DDL)
         conn.commit()
+    finally:
+        conn.close()
+
+
+def _schema_objects(path: pathlib.Path) -> list[tuple[str, str]]:
+    """Return the sorted (type, name) rows of a database file's sqlite_master."""
+    conn = sqlite3.connect(str(path))
+    try:
+        return sorted(
+            (str(row[0]), str(row[1]))
+            for row in conn.execute("SELECT type, name FROM sqlite_master")
+        )
     finally:
         conn.close()
 
@@ -405,21 +418,26 @@ def test_fingerprint_gate_aborts_when_database_is_missing_or_empty(
     assert _BANNER not in result.stdout
 
 
-def test_eventbus_marker_does_not_affect_init_db(tmp_path: pathlib.Path) -> None:
-    # Delegation contract: eventbus.sqlite is validated by eventbus.db_tools,
-    # not init_db.sh. A marker-carrying eventbus database must not abort the run,
-    # and init_db.sh must leave the file untouched.
+def test_eventbus_marker_is_refused_by_the_eventbus_step(
+    tmp_path: pathlib.Path,
+) -> None:
+    # The EventBus step verifies eventbus.sqlite through eventbus.db_tools after the
+    # three-domain gate: a marker-carrying database is refused, and the file keeps
+    # its schema objects (it is left for archive-and-recreate).
     db_dir = tmp_path / "db"
     db_dir.mkdir(parents=True, exist_ok=True)
     scripts_dir = _write_stub_scripts(tmp_path)
     _provision_all_canonical(db_dir)
     _seed_eventbus_marker(db_dir / "eventbus.sqlite")
-    before = _hash(db_dir / "eventbus.sqlite")
+    before = _schema_objects(db_dir / "eventbus.sqlite")
     result = _run(_write_driver(tmp_path, db_dir=db_dir, scripts_dir=scripts_dir))
-    assert result.returncode == 0, result.stderr
-    assert _BANNER in result.stdout
+    output = result.stdout + result.stderr
+    assert result.returncode == 1, output
     assert _FINGERPRINT_OK in result.stdout
-    assert _hash(db_dir / "eventbus.sqlite") == before
+    assert "eventbus.sqlite" in output
+    assert "schema_migrations" in output
+    assert _BANNER not in result.stdout
+    assert _schema_objects(db_dir / "eventbus.sqlite") == before
 
 
 def test_recovery_drill_runs_under_flag_and_leaves_fixtures_untouched(
@@ -443,7 +461,7 @@ def test_recovery_drill_runs_under_flag_and_leaves_fixtures_untouched(
     assert result.returncode == 0, result.stderr
     assert "recovery drill passed for all domains" in result.stdout
     # recovery_drill.py drills the three Agent-side domains only; eventbus.sqlite
-    # is no longer verified by init_db.sh at all (delegation contract).
+    # is verified by the EventBus step of init_db.sh and is not drilled.
     artifacts = list((db_dir / "archive" / "drills").glob("*.json"))
     assert len(artifacts) == 3, [p.name for p in artifacts]
     after = {name: _hash(db_dir / name) for name in _LIVE_FILES}

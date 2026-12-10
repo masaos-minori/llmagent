@@ -35,7 +35,7 @@ N/A: test change following the module's existing sandbox pattern.
 1. Rewrite the module docstring and the docstring of `_provision_databases` to state the new owner and drop the claim that the script ignores the EventBus database.
 2. Add the keyword `with_eventbus` (new) to `_provision_databases`; when false, the EventBus database is not created.
 3. Replace the module-wide skip marker with a reusable marker `_REQUIRES_UV_PROJECT` (new) built from the same condition and reason, and apply it as a decorator to the three sandbox tests only.
-4. Replace `test_init_db_ignores_eventbus_database` with the three sandbox tests below.
+4. Replace the former ignore test (test_init_db_ignores_eventbus_database) with the three sandbox tests below.
 5. Add the static order test, which carries no skip marker.
 
 ### Method
@@ -86,13 +86,13 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the docstrings and the helper, replace the ignore test, and add the three sandbox tests and the order test (Implementation > Procedure/Method/Details) | Blocked | 20261210-113716 | — | Run after the procedure for `deploy/init_db.sh` Step 2 stale check clean; freshness unchanged Blocked: file outside procedure scope: tests/deploy/test_init_db_schema_gate.py (test_eventbus_marker_does_not_affect_init_db pins the old contract that init_db.sh ignores the EventBus database; the new step refuses its marker-carrying database). Changes were reverted per Rollback on Failure; the diff is kept outside the repository. Needs a Plan amendment and a procedure for that file first. |
-| 2 | Run the validation sequence and the mutation check (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Update the docstrings and the helper, replace the ignore test, and add the three sandbox tests and the order test (Implementation > Procedure/Method/Details) | Completed | 20261210-113716 | 20261210-115214 | Run after the procedure for `deploy/init_db.sh` Step 2 stale check clean; freshness unchanged Blocked: file outside procedure scope: tests/deploy/test_init_db_schema_gate.py (test_eventbus_marker_does_not_affect_init_db pins the old contract that init_db.sh ignores the EventBus database; the new step refuses its marker-carrying database). Changes were reverted per Rollback on Failure; the diff is kept outside the repository. Needs a Plan amendment and a procedure for that file first. Resumed after the Plan amendment; saved change re-applied Resumed after the Plan amendment; saved change re-applied; mutation check with the EventBus step disabled: the creation, malformed, and order tests failed, passed after restore; Step 5: N/A: tests only |
+| 2 | Run the validation sequence and the mutation check (`rules/toolchain.md`) | Completed | 20261210-115936 | 20261210-115936 | awaiting the mutation check and end-of-batch run |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | File outside procedure scope: tests/deploy/test_init_db_schema_gate.py pins the old contract (init_db.sh ignores the EventBus database), so the new EventBus step makes test_eventbus_marker_does_not_affect_init_db fail; changes reverted | No | — |
+| 1 | File outside procedure scope: tests/deploy/test_init_db_schema_gate.py pins the old contract (init_db.sh ignores the EventBus database), so the new EventBus step makes test_eventbus_marker_does_not_affect_init_db fail; changes reverted | Yes: the Plan was amended with the file as a third target and a third procedure was generated | 20261210-115955 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

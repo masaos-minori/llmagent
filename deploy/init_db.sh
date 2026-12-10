@@ -29,15 +29,14 @@ fi
 # ── ディレクトリ作成 ──────────────────────────────────────────────────────────
 mkdir -p "${DEPLOY_DB}"
 
-# ── スキーマ初期化（rag + session + workflow + eventbus）──────────────────────
-echo "--- スキーマ初期化（rag + session + workflow + eventbus）---"
+# ── スキーマ初期化（rag + session + workflow）──────────────────────
+echo "--- スキーマ初期化（rag + session + workflow）---"
 (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true uv run "${UV_PROD_FLAGS[@]}" python "${DEPLOY_SCRIPTS}/db/create_schema.py")
 
-# eventbus.sqlite is owned by the EventBus service: its path comes from
-# EVENTBUS_CONFIG_PATH (default /opt/llm/config/eventbus.toml) and creation, shape
-# validation, and verification live in eventbus.db_tools. init_db.sh no longer
-# resolves, validates, or touches eventbus.sqlite; deploy.sh delegates entirely
-# to `eventbus.db_tools ensure` and `eventbus.db_tools verify`.
+# eventbus.sqlite is owned by the EventBus: this script creates and verifies it
+# through eventbus.db_tools (see the EventBus step below the fingerprint gate); its
+# path comes from the EventBus configuration file named by EVENTBUS_CONFIG_PATH
+# (default /opt/llm/config/eventbus.toml). create_schema.py does not touch it.
 
 # ── テーブル確認 ──────────────────────────────────────────────────────────────
 echo "--- テーブル確認 ---"
@@ -111,6 +110,24 @@ PY
     exit 1
 fi
 echo "OK: workflow.sqlite, rag.sqlite, session.sqlite match the canonical schema fingerprint"
+
+# ── eventbus.sqlite 作成・検証 (eventbus.db_tools) ──────────────────────────
+# ensure creates the database when it is absent or fingerprint-validates a current
+# one, and verify adds the integrity check and a read-only fingerprint of the final
+# file. Neither migrates or repairs: a failing file is left for the operator.
+echo "--- eventbus.sqlite 作成・検証 (eventbus.db_tools) ---"
+if ! (cd /opt/llm && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+    uv run "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools ensure \
+    && PYTHONPATH="${DEPLOY_SCRIPTS}" UV_SYSTEM_CERTS=true \
+    uv run "${UV_PROD_FLAGS[@]}" python -m eventbus.db_tools verify); then
+    echo "[FATAL] eventbus.sqlite could not be created or does not match the canonical schema (see the eventbus.db_tools message above)." >&2
+    echo "Automatic migration and version stamping are not supported." >&2
+    echo "  1. Archive it with: python -m eventbus.db_tools rotate" >&2
+    echo "  2. Remove or rename the reported database at the configured db_path" >&2
+    echo "  3. Re-run deploy/init_db.sh" >&2
+    exit 1
+fi
+echo "OK: eventbus.sqlite exists and matches the canonical schema fingerprint"
 
 # ── dedup store 初期化 (REQ-005/REQ-011) ─────────────────────────────────────
 # The dedup store is created through the shared loader path (shared.mcp_dedup),
