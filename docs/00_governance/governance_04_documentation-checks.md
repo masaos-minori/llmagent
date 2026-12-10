@@ -293,8 +293,9 @@ A `GV-017` finding blocks the merge because `check_compat_shims.py` is wired at 
 checker step and fails on any finding), the `check-compat-shims` pre-commit hook (`.pre-commit-config.yaml`,
 which passes both opt-in flags), and the validation-gates row of `rules/tool-gates.md` for the no-leftovers claim
 (which runs the checker without the opt-in flags). The workflow is the only point that a local
-`git commit --no-verify` cannot bypass; the owner re-enabled it on 2026-12-11 (plan ci005), so until its
-confirming run concludes `success` the pre-commit hook and the validation gate carry the blocking claim.
+`git commit --no-verify` cannot bypass; the owner re-enabled it on 2026-12-11 (plan ci005) and its
+confirming run concluded `success` with no import failure, so the CI point carries the blocking claim
+alongside the pre-commit hook and the validation gate.
 Every finding must be resolved or covered by an approved temporary exception before merge — an unexplained finding
 left neither fixed nor excepted is treated as incomplete review, not a passing PR.
 
