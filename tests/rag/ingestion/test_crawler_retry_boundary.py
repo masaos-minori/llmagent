@@ -13,7 +13,6 @@ import asyncio
 import asyncio.base_events
 import ipaddress
 import logging
-import socket
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -33,37 +32,6 @@ PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
 def _path(url: str) -> str:
     """Return the route path for a URL, since the connection is pinned."""
     return urlparse(url).path
-
-
-@pytest.fixture
-def stub_dns(monkeypatch):
-    """Resolve hosts through a controllable map; literal IPs pass through.
-
-    Same BaseEventLoop pattern as tests/rag/ingestion/test_crawler_redirects.py:
-    the policy point resolves through the loop's asynchronous ``getaddrinfo``, so
-    patching it keeps named hosts off the real network.
-    """
-
-    dns: dict[str, list[str]] = {}
-
-    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
-        if host in dns:
-            addresses = dns[host]
-        else:
-            try:
-                ipaddress.ip_address(host)
-            except ValueError:
-                # Unknown non-literal host resolves to nothing -> fail closed.
-                return []
-            addresses = [host]
-        return [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
-        ]
-
-    monkeypatch.setattr(
-        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
-    )
-    return dns
 
 
 def _get_base_cfg(tmp_path: Path) -> dict[str, Any]:
@@ -94,7 +62,7 @@ def _html(text: str) -> Response:
 @pytest.mark.asyncio
 async def test_retry_on_503_then_succeeds(tmp_path: Path, stub_dns) -> None:
     """Verify crawler retries on 503 then succeeds on second attempt."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     call_count = 0
 
     def side_effect(request):
@@ -117,7 +85,7 @@ async def test_retry_on_503_then_succeeds(tmp_path: Path, stub_dns) -> None:
 @pytest.mark.asyncio
 async def test_skip_304_response(tmp_path: Path, stub_dns) -> None:
     """Verify 304 response is handled without fetching content."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         route = respx.route(method="GET", path=_path("http://example.com")).mock(
             return_value=Response(status_code=304)
@@ -130,7 +98,7 @@ async def test_skip_304_response(tmp_path: Path, stub_dns) -> None:
 @pytest.mark.asyncio
 async def test_max_pages_boundary(tmp_path: Path, stub_dns) -> None:
     """Verify crawler stops exactly at max_pages limit."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         for i in range(5):
             url = f"http://example.com/page{i}"
@@ -147,7 +115,7 @@ async def test_max_pages_boundary(tmp_path: Path, stub_dns) -> None:
 @pytest.mark.asyncio
 async def test_external_link_filter(tmp_path: Path, stub_dns) -> None:
     """Verify external links are filtered from BFS queue."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         respx.route(method="GET", path=_path("http://example.com")).mock(
             return_value=_html(
@@ -183,7 +151,7 @@ def _persisted_files(tmp_path: Path) -> list[Path]:
 @pytest.mark.asyncio
 async def test_persisted_budget_survives_304_pages(tmp_path: Path, stub_dns) -> None:
     """REQ-002/REQ-003: a 304 page must not consume the persisted-page budget."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         respx.route(method="GET", path=_path("http://example.com/")).mock(
             return_value=_html(_page("Alpha", ("/a", "/b")))
@@ -217,7 +185,7 @@ async def test_failure_only_run_is_scheduling_bounded(
     stub_dns,
 ) -> None:
     """REQ-002/REQ-004: a run where every follow-up fetch fails stays within 2 * max_pages scheduled URLs."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         respx.route(method="GET", path=_path("http://example.com/")).mock(
             return_value=_html(_page("Alpha", tuple(f"/p{i}" for i in range(1, 5))))
@@ -246,7 +214,7 @@ async def test_non_persisted_pages_consume_only_scheduling_budget(
     stub_dns,
 ) -> None:
     """REQ-002/REQ-003: empty-content and unsupported-lang pages do not consume the persisted budget."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         respx.route(method="GET", path=_path("http://example.com/")).mock(
             return_value=_html(_page("Alpha", ("/empty", "/other", "/f")))
@@ -287,7 +255,7 @@ async def test_non_persisted_pages_consume_only_scheduling_budget(
 @pytest.mark.asyncio
 async def test_shared_link_is_fetched_once(tmp_path: Path, stub_dns) -> None:
     """AC-3: visited-set dedup is unchanged — a URL linked from two pages is fetched once."""
-    stub_dns["example.com"] = [PUBLIC_IP]
+    stub_dns.dns["example.com"] = [PUBLIC_IP]
     with respx.mock:
         respx.route(method="GET", path=_path("http://example.com/")).mock(
             return_value=_html(_page("Alpha", ("/b", "/c")))

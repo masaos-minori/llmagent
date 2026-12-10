@@ -11,7 +11,6 @@ import asyncio
 import asyncio.base_events
 import ipaddress
 import logging
-import socket
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -23,31 +22,6 @@ from rag.ingestion.crawler import WebCrawler
 # Public test address for the stub resolver; kept as an ipaddress object so the
 # classification range, not a pasted literal, is what the pins document.
 PUBLIC_IP = str(ipaddress.ip_address("93.184.216.34"))
-
-
-@pytest.fixture
-def stub_dns(monkeypatch):
-    """Resolve hosts through a controllable map; literal IPs pass through."""
-
-    dns: dict[str, list[str]] = {}
-
-    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
-        if host in dns:
-            addresses = dns[host]
-        else:
-            try:
-                ipaddress.ip_address(host)
-            except ValueError:
-                return []
-            addresses = [host]
-        return [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
-        ]
-
-    monkeypatch.setattr(
-        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
-    )
-    return dns
 
 
 @pytest.fixture
@@ -79,7 +53,7 @@ class TestHttpRetryOnTransientFailure:
     @pytest.mark.asyncio
     async def test_fetch_retry_on_http_error(self, mock_config, stub_dns):
         """HTTP errors trigger retries up to fetch_retry count."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
         from rag.ingestion.http_fetcher import FetchFailed, HttpFetcher
 
@@ -104,7 +78,7 @@ class TestHttpRetryOnTransientFailure:
     @pytest.mark.asyncio
     async def test_success_after_retry(self, mock_config, stub_dns):
         """Successful response after initial failure returns content."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
@@ -148,7 +122,7 @@ class TestResponseSkippingContentFetch:
     @pytest.mark.asyncio
     async def test_304_skips_content_fetch(self, mock_config, stub_dns):
         """304 Not Modified returns NotModified, no content extraction."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import HttpFetcher, NotModified
 
         client = MagicMock()
@@ -169,7 +143,7 @@ class TestResponseSkippingContentFetch:
     @pytest.mark.asyncio
     async def test_conditional_headers_sent_with_request(self, mock_config, stub_dns):
         """Conditional headers are sent when available from DB lookup."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import Fetched, HttpFetcher
 
         client = MagicMock()
@@ -244,7 +218,7 @@ class TestMaxPagesBoundaryCondition:
         stub_dns,
     ) -> None:
         """AC-1: the crawl stops when max_pages pages are persisted, not when URLs are scheduled."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 2
         mock_config["max_depth"] = 3
         mock_config["rag_src_dir"] = str(tmp_path)
@@ -282,7 +256,7 @@ class TestMaxPagesBoundaryCondition:
         stub_dns,
     ) -> None:
         """AC-5: a save_http result of None is not counted against the persisted budget and enqueues no links."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 1
         mock_config["max_depth"] = 3
         mock_config["rag_src_dir"] = str(tmp_path)
@@ -322,7 +296,7 @@ class TestMaxPagesBoundaryCondition:
         stub_dns,
     ) -> None:
         """AC-2: non-persisted fetches are capped at 2 * max_pages and the stop is logged."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         mock_config["max_pages"] = 2
         mock_config["max_depth"] = 1
         mock_config["rag_src_dir"] = str(tmp_path)
@@ -356,7 +330,7 @@ class TestMaxPagesBoundaryCondition:
         stub_dns,
     ) -> None:
         """AC-1/AC-4: a budget stop with a slow request in flight leaves no live task, no never-retrieved warning, and writes no file after return."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         mock_config["max_pages"] = 2
@@ -412,7 +386,7 @@ class TestMaxPagesBoundaryCondition:
         stub_dns,
     ) -> None:
         """AC-2: a non-cancellation exception during cleanup is logged once and does not make crawl_site raise; cancelled tasks are silent."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         mock_config["max_pages"] = 2
@@ -639,7 +613,7 @@ class TestConditionalHeadersMisconfiguration:
     @pytest.mark.asyncio
     async def test_crawl_raises_on_empty_rag_db_for_http(self, mock_config, stub_dns):
         """crawl() raises when an HTTP target exists but rag_db_path is empty (REQ-001)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         mock_config["target_urls"] = [("http://example.com/start", "en")]
 
         crawler = WebCrawler(config=mock_config)
@@ -652,7 +626,7 @@ class TestConditionalHeadersMisconfiguration:
         self, mock_config, tmp_path, stub_dns
     ):
         """crawl() with only file:// targets passes the rag_db_path preflight (REQ-004)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         mock_config["target_urls"] = []
         crawler = WebCrawler(config=mock_config)
         target = tmp_path / "doc.txt"
@@ -800,7 +774,7 @@ class TestSessionConnectionLifecycle:
         self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """A crawl_site session opens and closes exactly one shared connection (REQ-001)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         opens, closes = self._spy_connections(monkeypatch)
         crawler = WebCrawler(config=self._rag_config(mock_config, tmp_path))
         crawler.orchestrator._drain_queue_to_tasks = MagicMock(return_value=set())
@@ -816,7 +790,7 @@ class TestSessionConnectionLifecycle:
         self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """The session connection is closed when the BFS loop raises (REQ-002)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         opens, closes = self._spy_connections(monkeypatch)
         crawler = WebCrawler(config=self._rag_config(mock_config, tmp_path))
         crawler.orchestrator._drain_queue_to_tasks = MagicMock(
@@ -833,7 +807,7 @@ class TestSessionConnectionLifecycle:
         self, mock_config, tmp_path, monkeypatch, stub_dns
     ):
         """Conditional headers come from the session connection, with no per-call open (REQ-003)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         from rag.ingestion.http_fetcher import FetchFailed
 
         self._seed_documents(str(tmp_path / "rag.db"))
@@ -921,7 +895,7 @@ class TestNotModifiedLinkDiscovery:
         self, mock_config: dict, tmp_path: Path, stub_dns
     ) -> None:
         """A 304 start page is re-fetched without validators and its changed child is persisted (REQ-002, REQ-003, REQ-005)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         TestSessionConnectionLifecycle._seed_documents(str(tmp_path / "rag.db"))
         config = self._config(mock_config, tmp_path, max_depth=1)
 
@@ -963,7 +937,7 @@ class TestNotModifiedLinkDiscovery:
         self, mock_config: dict, tmp_path: Path, stub_dns
     ) -> None:
         """A not-modified page at the depth limit makes no discovery fetch (REQ-002)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         TestSessionConnectionLifecycle._seed_documents(str(tmp_path / "rag.db"))
         config = self._config(mock_config, tmp_path, max_depth=0)
 
@@ -995,7 +969,7 @@ class TestNotModifiedLinkDiscovery:
         stub_dns,
     ) -> None:
         """A failed fetch logs a warning and a 304 logs info, and neither enqueues links without a body (REQ-004)."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         import httpx
 
         config = self._config(mock_config, tmp_path, max_depth=1)
@@ -1037,4 +1011,4 @@ class TestNotModifiedLinkDiscovery:
         assert not any(
             "fetch failed, subtree not discovered" in m for m in not_modified_log
         )
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]

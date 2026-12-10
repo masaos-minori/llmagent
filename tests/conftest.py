@@ -15,12 +15,15 @@ file, when any of them changed, which covers writes made by a subprocess that th
 in-process guard cannot see.
 """
 
+import asyncio
 import atexit
 import hashlib
+import ipaddress
 import logging
 import os
 import re
 import shutil
+import socket
 import sqlite3
 import sys
 import tempfile
@@ -701,3 +704,46 @@ def audit_client_fixture() -> Callable[..., AuditClientFixture]:
         return build_audit_fixture(caller_identity)
 
     return build
+
+
+# ── Shared resolver stub (plan test004, REQ-001) ────────────────────────────
+
+
+class StubDns(NamedTuple):
+    """The shared resolver stub's per-test view: the host map and the call record."""
+
+    dns: dict[str, list[str]]
+    calls: list[str]
+
+
+@pytest.fixture
+def stub_dns(monkeypatch: pytest.MonkeyPatch) -> StubDns:
+    """Resolve hosts through a controllable map; literal IPs pass through.
+
+    Records every host the stub was asked about, per test. The patch lands on
+    BaseEventLoop.getaddrinfo, the method host_is_public and resolve_and_classify
+    actually resolve through; unknown non-literal hosts resolve to nothing (fail
+    closed). Opt in by naming the fixture; it is not autouse.
+    """
+
+    dns: dict[str, list[str]] = {}
+    calls: list[str] = []
+
+    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
+        calls.append(host)
+        if host in dns:
+            addresses = dns[host]
+        else:
+            try:
+                ipaddress.ip_address(host)
+            except ValueError:
+                return []
+            addresses = [host]
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
+        ]
+
+    monkeypatch.setattr(
+        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
+    )
+    return StubDns(dns, calls)

@@ -40,37 +40,6 @@ METADATA = _from_range("169.254.169.0/24", 4)
 
 
 @pytest.fixture
-def stub_dns(monkeypatch):
-    """Resolve hosts through a controllable map; literal IPs pass through.
-
-    Same BaseEventLoop pattern as tests/rag/ingestion/test_crawler_redirects.py;
-    patching the method where it is defined keeps named hosts off the real
-    network for every loop subclass.
-    """
-
-    dns: dict[str, list[str]] = {}
-
-    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
-        if host in dns:
-            addresses = dns[host]
-        else:
-            try:
-                ipaddress.ip_address(host)
-            except ValueError:
-                # Unknown non-literal host resolves to nothing -> fail closed.
-                return []
-            addresses = [host]
-        return [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
-        ]
-
-    monkeypatch.setattr(
-        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
-    )
-    return dns
-
-
-@pytest.fixture
 def fetch_config():
     """Return a minimal config dict for HttpFetcher initialization."""
     return {
@@ -93,45 +62,45 @@ class TestClassificationPolicy:
     @pytest.mark.asyncio
     async def test_public_ipv4_returns_the_judged_address(self, stub_dns):
         """A name resolving only to a public IPv4 address returns that address."""
-        stub_dns["pub.test"] = [PUBLIC_V4]
+        stub_dns.dns["pub.test"] = [PUBLIC_V4]
         assert await resolve_and_classify("pub.test", ()) == PUBLIC_V4
 
     @pytest.mark.asyncio
     async def test_public_ipv6_returns_the_judged_address(self, stub_dns):
         """A name resolving to a public IPv6 address returns that address."""
-        stub_dns["pub6.test"] = [PUBLIC_V6]
+        stub_dns.dns["pub6.test"] = [PUBLIC_V6]
         assert await resolve_and_classify("pub6.test", ()) == PUBLIC_V6
 
     @pytest.mark.asyncio
     async def test_ipv6_ula_refused(self, stub_dns):
         """IPv6 ULA (generated from fc00::/7) is refused."""
-        stub_dns["ula.test"] = [ULA]
+        stub_dns.dns["ula.test"] = [ULA]
         assert await resolve_and_classify("ula.test", ()) is None
 
     @pytest.mark.asyncio
     async def test_loopback_refused(self, stub_dns):
         """Loopback is refused (generated from 127.0.0.0/8)."""
-        stub_dns["loop.test"] = [LOOPBACK]
+        stub_dns.dns["loop.test"] = [LOOPBACK]
         assert await resolve_and_classify("loop.test", ()) is None
 
     @pytest.mark.asyncio
     async def test_rfc1918_refused(self, stub_dns):
         """RFC1918 is refused (generated from 10.0.0.0/8)."""
-        stub_dns["rfc1918.test"] = [RFC1918]
+        stub_dns.dns["rfc1918.test"] = [RFC1918]
         assert await resolve_and_classify("rfc1918.test", ()) is None
 
     @pytest.mark.asyncio
     async def test_link_local_and_metadata_refused(self, stub_dns):
         """Link-local and the metadata address inside it are refused."""
-        stub_dns["ll.test"] = [LINK_LOCAL]
+        stub_dns.dns["ll.test"] = [LINK_LOCAL]
         assert await resolve_and_classify("ll.test", ()) is None
-        stub_dns["meta.test"] = [METADATA]
+        stub_dns.dns["meta.test"] = [METADATA]
         assert await resolve_and_classify("meta.test", ()) is None
 
     @pytest.mark.asyncio
     async def test_allowlisted_private_host_accepted(self, stub_dns):
         """An exactly configured allowlisted host passes through the policy point."""
-        stub_dns["internal.test"] = [RFC1918]
+        stub_dns.dns["internal.test"] = [RFC1918]
         assert await resolve_and_classify("internal.test", {"internal.test"}) == RFC1918
 
     @pytest.mark.asyncio
@@ -144,7 +113,7 @@ class TestClassificationPolicy:
     @pytest.mark.asyncio
     async def test_allowlisted_host_with_pin_mismatch_refused(self, stub_dns):
         """A pin mismatch on an allowlisted host is refused (rebinding guard)."""
-        stub_dns["internal.test"] = [LOOPBACK]
+        stub_dns.dns["internal.test"] = [LOOPBACK]
         assert (
             await resolve_and_classify("internal.test", {"internal.test"}, pin=RFC1918)
             is None
@@ -165,7 +134,7 @@ class TestClassificationPolicy:
     @pytest.mark.asyncio
     async def test_empty_answer_set_refused(self, stub_dns):
         """An empty answer set returns None (fail closed)."""
-        stub_dns["empty.test"] = []
+        stub_dns.dns["empty.test"] = []
         assert await resolve_and_classify("empty.test", ()) is None
 
 
@@ -185,7 +154,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """The initial URL is refused when its host resolves privately, before any request."""
-        stub_dns["example.com"] = [LOOPBACK]
+        stub_dns.dns["example.com"] = [LOOPBACK]
         fetcher = HttpFetcher(fetch_config)
 
         with respx.mock:
@@ -201,7 +170,7 @@ class TestFetchPathPolicy:
     @pytest.mark.asyncio
     async def test_same_host_hop_runs_the_address_check(self, fetch_config, stub_dns):
         """AC-1: the same-host bypass is closed; the address check runs for same-host hops too."""
-        stub_dns["example.com"] = [RFC1918]
+        stub_dns.dns["example.com"] = [RFC1918]
         fetcher = HttpFetcher(fetch_config)
 
         allowed, reason = await fetcher._hop_policy(
@@ -209,7 +178,7 @@ class TestFetchPathPolicy:
         )
         assert (allowed, reason) == (False, "non-public destination")
 
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         allowed, reason = await fetcher._hop_policy(
             "http://example.com", "http://example.com/landing"
         )
@@ -220,7 +189,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """A same-host hop is requested on the judged address with Host and TLS server name preserved."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         fetcher = HttpFetcher(fetch_config)
 
         def redirect(request: httpx.Request) -> Response:
@@ -253,8 +222,8 @@ class TestFetchPathPolicy:
     @pytest.mark.asyncio
     async def test_cross_host_hop_refused_when_private(self, fetch_config, stub_dns):
         """A hop to a host that resolves privately is refused before the hop is requested."""
-        stub_dns["example.com"] = [PUBLIC_V4]
-        stub_dns["evil.test"] = [LOOPBACK]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["evil.test"] = [LOOPBACK]
         fetcher = HttpFetcher(fetch_config)
 
         def redirect(request: httpx.Request) -> Response:
@@ -314,7 +283,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """AC-3: a non-HTML response is refused before any parse call."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         fetcher = HttpFetcher(fetch_config)
 
         with respx.mock:
@@ -333,7 +302,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """AC-3: a Content-Length above max_body_bytes is refused before parse."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
         fetcher = HttpFetcher(config)
@@ -356,7 +325,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """A body read past max_body_bytes is refused even when Content-Length lies below it."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
         fetcher = HttpFetcher(config)
@@ -377,7 +346,7 @@ class TestFetchPathPolicy:
     @pytest.mark.asyncio
     async def test_documented_defaults_stay_fail_closed(self, fetch_config, stub_dns):
         """AC-4: the default empty allowlist keeps a private host refused through the fetch path."""
-        stub_dns["internal.test"] = [RFC1918]
+        stub_dns.dns["internal.test"] = [RFC1918]
         # fetch_config carries neither new key: the documented defaults apply.
         fetcher = HttpFetcher(fetch_config)
 
@@ -396,7 +365,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """The documented default body bound (2097152) accepts a small HTML page through the fetch path."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         fetcher = HttpFetcher(fetch_config)
 
         with respx.mock:
@@ -435,7 +404,7 @@ class TestFetchPathPolicy:
         the recorded entry must still be the one the pin observes on the request,
         which is what the single-resolution-per-hop guard means (ragrem008).
         """
-        stub_dns["other.test"] = [SECOND_PUBLIC_V4]
+        stub_dns.dns["other.test"] = [SECOND_PUBLIC_V4]
         fetcher = HttpFetcher(fetch_config)
         judged: dict[str, str] = {}
 
@@ -445,7 +414,7 @@ class TestFetchPathPolicy:
         assert (allowed, reason) == (True, "")
         assert judged == {"other.test": SECOND_PUBLIC_V4}
 
-        stub_dns["other.test"] = [str(ipaddress.ip_address("1.1.1.1"))]
+        stub_dns.dns["other.test"] = [str(ipaddress.ip_address("1.1.1.1"))]
         allowed, _ = await fetcher._hop_policy(
             "http://example.com", "http://other.test/landing", judged=judged
         )
@@ -457,7 +426,7 @@ class TestFetchPathPolicy:
         self, fetch_config, stub_dns
     ):
         """A Content-Length that is not a number cannot be trusted; the read length decides."""
-        stub_dns["example.com"] = [PUBLIC_V4]
+        stub_dns.dns["example.com"] = [PUBLIC_V4]
         config = dict(fetch_config)
         config["max_body_bytes"] = 100
         fetcher = HttpFetcher(config)

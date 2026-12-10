@@ -16,7 +16,6 @@ import asyncio
 import asyncio.base_events
 import ipaddress
 import logging
-import socket
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -80,40 +79,6 @@ def crawl_config():
     }
 
 
-@pytest.fixture
-def stub_dns(monkeypatch):
-    """Resolve hosts through a controllable map; literal IPs pass through.
-
-    ``host_is_public`` resolves via the loop's asynchronous ``getaddrinfo``;
-    patching it keeps named targets (e.g. ``localhost``) off the real network
-    and makes the public/private matrix deterministic.
-    """
-
-    dns: dict[str, list[str]] = {}
-
-    async def fake_getaddrinfo(self, host: str, *args, **kwargs):
-        if host in dns:
-            addresses = dns[host]
-        else:
-            try:
-                ipaddress.ip_address(host)
-            except ValueError:
-                # Unknown non-literal host resolves to nothing -> fail closed.
-                return []
-            addresses = [host]
-        return [
-            (socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in addresses
-        ]
-
-    # host_is_public resolves via the running loop's getaddrinfo; patch the
-    # method where it is actually defined (BaseEventLoop) so every loop subclass
-    # picks up the stub without touching the real network.
-    monkeypatch.setattr(
-        asyncio.base_events.BaseEventLoop, "getaddrinfo", fake_getaddrinfo
-    )
-    return dns
-
-
 # ── Policy unit tests (select under -k policy) ────────────────────────────────
 
 
@@ -170,13 +135,13 @@ class TestHostIsPublicPolicy:
     @pytest.mark.asyncio
     async def test_named_host_public_when_stubbed_public(self, stub_dns):
         """A name resolving only to public addresses is public."""
-        stub_dns["example.org"] = ["93.184.216.34"]
+        stub_dns.dns["example.org"] = ["93.184.216.34"]
         assert await host_is_public("example.org") is True
 
     @pytest.mark.asyncio
     async def test_named_host_refused_when_stubbed_loopback(self, stub_dns):
         """A name resolving to loopback is refused."""
-        stub_dns["internal.test"] = ["127.0.0.1"]
+        stub_dns.dns["internal.test"] = ["127.0.0.1"]
         assert await host_is_public("internal.test") is False
 
     @pytest.mark.asyncio
@@ -253,10 +218,10 @@ class TestCrawlRedirects:
         this assertion fails before the hop policy lands.
         """
         if "localhost" in target:
-            stub_dns["localhost"] = ["127.0.0.1"]
+            stub_dns.dns["localhost"] = ["127.0.0.1"]
         # The start host resolves publicly so the refusal is pinned at the hop,
         # not at the initial URL.
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
@@ -287,7 +252,7 @@ class TestCrawlRedirects:
         connection: the request targets the judged address while the ``Host``
         header keeps the original host.
         """
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
@@ -326,7 +291,7 @@ class TestCrawlRedirects:
         too, and no request is made to a privately resolved host.
         """
         # Private address generated from the classification range convention.
-        stub_dns["example.com"] = [str(ipaddress.ip_address("192.168.1.10"))]
+        stub_dns.dns["example.com"] = [str(ipaddress.ip_address("192.168.1.10"))]
         config = self._config(crawl_config, tmp_path)
 
         with respx.mock:
@@ -350,7 +315,7 @@ class TestCrawlRedirects:
         caplog,
     ) -> None:
         """AC-1: a redirect loop ends as failed with a distinct log and persists nothing."""
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         a = "http://example.com/a"
         b = "http://example.com/b"
@@ -379,7 +344,7 @@ class TestCrawlRedirects:
         On HEAD the client follows the whole chain and persists the final page, so
         this assertion fails before the hop policy lands.
         """
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         hops = 12
         chain = [f"http://example.com/p{i}" for i in range(hops)]
@@ -405,7 +370,7 @@ class TestCrawlRedirects:
         With ``respect_robots`` on, the start host's robots.txt disallows the
         redirected path; the hop policy refuses the hop before requesting it.
         """
-        stub_dns["example.com"] = [PUBLIC_IP]
+        stub_dns.dns["example.com"] = [PUBLIC_IP]
         config = self._config(crawl_config, tmp_path)
         config["respect_robots"] = True
         start = "http://example.com/start"
