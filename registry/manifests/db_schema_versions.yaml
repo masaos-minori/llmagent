@@ -21,7 +21,7 @@ entries:
   name: eventbus
   source: scripts/eventbus/schema.sql
   version: unversioned
-- content_hash: f431e277dac6f8050bc434784d59c7588c00f28a855d0476178fbe944945d8a2
+- content_hash: ba93ec513fac92458cdffef0b7b65cf80c9291daa994954bb6cb8702be2ebe32
   kind: schema
   name: mcp_dedup
   source: scripts/shared/mcp_dedup_schema.py

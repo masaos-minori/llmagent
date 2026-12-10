@@ -113,14 +113,19 @@ class LLMClient:
         history: list[LLMMessage],
         tool_defs: list[dict[str, Any]],
     ) -> LLMResponse:
-        """Stream a chat completion via SSE; returns LLMResponse; raises LLMTransportError with partial_text on failure."""
+        """Stream a chat completion via SSE; returns LLMResponse; raises LLMTransportError with partial_text on failure.
+
+        The completed answer is the returned LLMResponse only. Partial output
+        reaches the caller only as LLMTransportError.partial_text and is
+        diagnostic. stat_reconnects, stat_heartbeat_timeouts and
+        stat_parse_errors are instance statistics, not part of the answer.
+        """
         try:
             (
                 llm_response,
                 reconnect_count,
                 heartbeat_timeouts,
                 parse_errors,
-                partial_completions,
             ) = await LlmReconnectHandler.stream(
                 self._http,
                 url,

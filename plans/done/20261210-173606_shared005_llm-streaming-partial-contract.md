@@ -225,10 +225,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Return-shape change | In Progress | — | — | Part of the declared release unit; cannot be validated alone |
-| 2 | Phase 2: Pins that settle the reduction | In Progress | — | — |  |
-| 3 | Phase 3: Exit-by-exit contract tests | In Progress | — | — |  |
-| 4 | Phase 4: Verification | In Progress | — | — | Includes the deployment and scripts check |
+| 1 | Phase 1: Return-shape change | Completed | — | 20261211-040422 | Part of the declared release unit; cannot be validated alone |
+| 2 | Phase 2: Pins that settle the reduction | Completed | — | 20261211-040422 |  |
+| 3 | Phase 3: Exit-by-exit contract tests | Completed | — | 20261211-040422 |  |
+| 4 | Phase 4: Verification | Completed | — | 20261211-040422 | Includes the deployment and scripts check |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -238,10 +238,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-013616_01_scripts_shared_llm_reconnect.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261211-013616_02_scripts_shared_llm_client.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-013616_03_tests_shared_test_llm_reconnect.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-013616_04_tests_shared_test_llm_stream_exit_contract.py.md | 3,4 | Procedure | Pending | — | — |
+| implementations/20261211-013616_01_scripts_shared_llm_reconnect.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261211-013616_02_scripts_shared_llm_client.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-013616_03_tests_shared_test_llm_reconnect.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-013616_04_tests_shared_test_llm_stream_exit_contract.py.md | 3,4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

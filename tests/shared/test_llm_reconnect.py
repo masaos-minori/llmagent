@@ -188,14 +188,12 @@ class TestStreamSuccess:
             reconnect_count,
             hb_timeout_count,
             parse_errors,
-            partial_completions,
         ) = result
         assert isinstance(response, LLMResponse)
         assert response.message.get("content") == "hello"
         assert reconnect_count == 0
         assert hb_timeout_count == 0
         assert parse_errors == 0
-        assert partial_completions == 0
 
     @pytest.mark.asyncio
     async def test_tool_call_delta_processed(self) -> None:
@@ -223,7 +221,7 @@ class TestStreamSuccess:
                 llm_stream_retry_on_heartbeat_timeout=True,
                 llm_stream_retry_on_malformed_chunk=True,
             )
-        response, reconnect_count, _, parse_errors, _ = result
+        response, reconnect_count, _, parse_errors = result
         assert isinstance(response, LLMResponse)
         tc_list = response.message.get("tool_calls") or []
         assert len(tc_list) == 1
@@ -322,7 +320,7 @@ class TestStreamSuccess:
                 llm_stream_retry_on_heartbeat_timeout=True,
                 llm_stream_retry_on_malformed_chunk=True,
             )
-        response, _, _, _, _ = result
+        response, _, _, _ = result
         assert response.finish_reason is None
 
     @pytest.mark.asyncio
@@ -349,7 +347,7 @@ class TestStreamSuccess:
                 llm_stream_retry_on_heartbeat_timeout=True,
                 llm_stream_retry_on_malformed_chunk=True,
             )
-        response, _, _, _, _ = result
+        response, _, _, _ = result
         assert response.message.get("content") == ""
 
     @pytest.mark.asyncio
@@ -379,7 +377,7 @@ class TestStreamSuccess:
                 llm_stream_retry_on_heartbeat_timeout=True,
                 llm_stream_retry_on_malformed_chunk=True,
             )
-        response, _, _, _, _ = result
+        response, _, _, _ = result
         assert response.message.get("content") == "foo"
 
 
@@ -421,14 +419,12 @@ class TestStreamReconnect:
             reconnect_count,
             hb_timeout_count,
             parse_errors,
-            partial_completions,
         ) = result
         assert isinstance(response, LLMResponse)
         assert response.message.get("content") == "reconnected"
         assert reconnect_count == 1
         assert hb_timeout_count == 0
         assert parse_errors == 0
-        assert partial_completions == 1
 
     @pytest.mark.asyncio
     async def test_reconnect_exhausted_raises(self) -> None:
@@ -565,6 +561,47 @@ class TestStreamReconnect:
         assert call_count[0] == 1
 
     @pytest.mark.asyncio
+    async def test_failure_after_partial_content_raises_without_reconnect(self) -> None:
+        """Loop-path guard: an attempt that produced content is never reconnected even
+        with malformed-chunk retry enabled; the guard fires through partial_text."""
+        delta = (
+            b'data: {"choices":[{"delta":{"content":"part"},"finish_reason":null}]}\n\n'
+        )
+
+        async def _byte_gen():
+            yield delta
+            raise httpx.RemoteProtocolError("protocol error")
+
+        aiter_obj = _byte_gen().__aiter__()  # type: ignore[attr-defined]
+
+        call_count = [0]
+
+        def _side_effect(request: httpx.Request) -> httpx.Response:
+            call_count[0] += 1
+            return httpx.Response(200, stream=_MockStream(aiter_obj))
+
+        with respx.mock:
+            respx.post("http://llm/v1/chat").mock(side_effect=_side_effect)
+            with patch("asyncio.sleep", new_callable=AsyncMock):
+                with pytest.raises(LLMTransportError) as exc_info:
+                    await LlmReconnectHandler.stream(
+                        httpx.AsyncClient(),
+                        "http://llm/v1/chat",
+                        [{"role": "user", "content": "hi"}],
+                        [],
+                        0.5,
+                        100,
+                        malformed_retry=2,
+                        heartbeat_timeout=0.0,
+                        reconnect_max=3,
+                        retry_base_delay=0.001,
+                        llm_stream_retry_on_heartbeat_timeout=True,
+                        llm_stream_retry_on_malformed_chunk=True,
+                    )
+        assert call_count[0] == 1
+        assert exc_info.value.partial_text == "part"
+
+    @pytest.mark.asyncio
     async def test_heartbeat_timeout_counts_incremented(self) -> None:
         """HB_TIMEOUT_COUNT only increments for HEARTBEAT_TIMEOUT kind errors."""
         call_count = [0]
@@ -596,7 +633,7 @@ class TestStreamReconnect:
                     llm_stream_retry_on_heartbeat_timeout=True,
                     llm_stream_retry_on_malformed_chunk=False,
                 )
-        response, reconnect_count, hb_timeout_count, _, _ = result
+        response, reconnect_count, hb_timeout_count, _ = result
         assert isinstance(response, LLMResponse)
         assert reconnect_count == 1
         assert hb_timeout_count == 0
@@ -640,11 +677,10 @@ class TestStreamReconnect:
                     llm_stream_retry_on_heartbeat_timeout=True,
                     llm_stream_retry_on_malformed_chunk=False,
                 )
-        response, reconnect_count, hb_timeout_count, _, partial_completions = result
+        response, reconnect_count, hb_timeout_count, _ = result
         assert isinstance(response, LLMResponse)
         assert reconnect_count == 2
         assert hb_timeout_count == 0
-        assert partial_completions == 0
 
     @pytest.mark.asyncio
     async def test_exponential_backoff_delay_calculation(self) -> None:
@@ -711,7 +747,7 @@ class TestStreamReconnect:
                     llm_stream_retry_on_heartbeat_timeout=True,
                     llm_stream_retry_on_malformed_chunk=True,
                 )
-        response, reconnect_count, _, parse_errors, _ = result
+        response, reconnect_count, _, parse_errors = result
         assert isinstance(response, LLMResponse)
         assert reconnect_count == 0
         assert parse_errors >= 1

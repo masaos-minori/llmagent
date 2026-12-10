@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""scripts/shared/llm_reconnect.py — LLM SSE reconnect-aware streaming."""
+"""scripts/shared/llm_reconnect.py — LLM SSE reconnect-aware streaming.
+
+Caller-visible guarantees, one per streaming exit: normal completion returns the
+`LLMResponse` only; completion after a reconnect carries only the final
+attempt's content; retry exhaustion exits through `LLMTransportError` with
+`partial_text` set from content that arrived before the failure, never as a
+return; a stream that produced partial output is not reconnected; cancellation
+propagates `asyncio.CancelledError` untranslated and produces no `partial_text`
+(no survival guarantee, stated as current behavior). Ownership: a completed
+answer is the `LLMResponse`; partial output exists only on
+`LLMTransportError.partial_text` and is diagnostic.
+"""
 
 import asyncio
 import logging
@@ -79,9 +90,8 @@ class LlmReconnectHandler:
         llm_stream_retry_on_malformed_chunk: bool,
         on_token: Callable[[str], None] | None = None,
         on_usage: Callable[[int, int], None] | None = None,
-        stat_parse_errors_ref: list[int] | None = None,
-    ) -> tuple[LLMResponse, int, int, int, int]:
-        """Stream a chat completion via SSE; returns (LLMResponse, reconnect_count, heartbeat_timeout_count, parse_errors, partial_completions); raises LLMTransportError with partial_text on failure."""
+    ) -> tuple[LLMResponse, int, int, int]:
+        """Stream a chat completion via SSE; returns (LLMResponse, reconnect_count, heartbeat_timeout_count, parse_errors); raises LLMTransportError with partial_text on failure."""
         content_parts: list[str] = []
         tool_calls_map: dict[int, AccumulatedToolCall] = {}
         finish_reason: str | None = None
@@ -144,12 +154,9 @@ class LlmReconnectHandler:
             content_parts, tool_calls_map, finish_reason
         )
         llm_response = LlmPayloadHandler.parse_response(raw, on_usage)
-        # Track partial completions when we had output but had to reconnect
-        partial_completions = reconnect_count if content_parts else 0
         return (
             llm_response,
             reconnect_count,
             heartbeat_timeout_count,
             parse_errors,
-            partial_completions,
         )
