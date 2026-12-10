@@ -11,9 +11,10 @@ Medium
 
 ## Background
 - The guard exists because of a recorded incident: `tests/conftest.py` was renamed aside and pytest collected nothing for about a month, producing about 130 order-dependent failures with no import error or collection failure (`tools/check_conftest_integrity.py:5-27`).
-- `REQUIRED_AUTOUSE_FIXTURES` names four fixtures (`tools/check_conftest_integrity.py:66-71`). The root conftest defines six autouse fixtures (`tests/conftest.py:381, 399, 416, 445, 480, 518`); the two not in the manifest are `_reset_db_write_gate` (`tests/conftest.py:399`) and `_reset_config_loader_state` (`tests/conftest.py:518`). Confirmed by running `extract_autouse_fixture_names` against the current conftest, which returns six names against a manifest of four (checked in Step 3).
-- Both unregistered fixtures are state resets, so their loss is a cross-test pollution risk. The pins that depend on them are the ones that do not reset the state themselves: `tests/agent/test_context.py:58` and `tests/shared/test_config_loader.py:235`. The modules that call `restrict_to` directly do their own reset (`tests/shared/test_config_loader.py:33`, `tests/agent/test_config_permission_cross_server.py:15`).
-- The checker is read-only, AST-based, and never imports a test module (`tools/check_conftest_integrity.py:104-133`); its exit code is gated because all documented categories are definite defects (`tools/TOOL_DESCRIPTIONS.md` row, line 318), and `.pre-commit-config.yaml:110` runs it.
+- `REQUIRED_AUTOUSE_FIXTURES` names four fixtures (`tools/check_conftest_integrity.py:66-71`). The root conftest defines six autouse fixtures (`tests/conftest.py:405, 423, 440, 469, 504, 542`); the two not in the manifest are `_reset_db_write_gate` (`tests/conftest.py:423`) and `_reset_config_loader_state` (`tests/conftest.py:542`). Confirmed by running `extract_autouse_fixture_names` (`tools/check_conftest_integrity.py:104-133`) against the current conftest: it returns six names against a manifest of four, and `uv run python tools/check_conftest_integrity.py` prints `No findings.` with exit 0.
+- Re-verified at `20261210-140344` (`plan-to-implementation-procedure` Step 3a): the fixture names, the six-versus-four count, and the clean tool run are unchanged; the `tests/conftest.py` line numbers this Plan cited (`381, 399, 416, 445, 480, 518`) are all exactly 24 lines low, because `tests/conftest.py` gained fixtures after the Plan was generated, and are corrected here and in the tables below.
+- Both unregistered fixtures are state resets: `_reset_db_write_gate` calls `db.write_gate.get_write_gate().reset()` (`tests/conftest.py:423-437`) and `_reset_config_loader_state` clears `ConfigLoader` class state (`tests/conftest.py:542`). The pin that depends on the root-conftest config-loader reset is `tests/agent/test_context.py:58`, which asserts `ConfigLoader._allowed_files` without resetting it. `tests/shared/test_config_loader.py:235` is not such a pin: that module defines its own module-local autouse reset fixture `reset_class_state` (`tests/shared/test_config_loader.py:30-35`), and `tests/agent/test_config_permission_cross_server.py:13-19` defines its own `reset_config_loader` fixture the same way. The failure the new rule prevents is therefore cross-module leakage, not leakage inside a self-resetting module.
+- The checker is read-only, AST-based, and never imports a test module (`tools/check_conftest_integrity.py:104-133`); its exit code is gated because all documented categories are definite defects (`tools/TOOL_DESCRIPTIONS.md:321`), and `.pre-commit-config.yaml:110` runs it.
 - The docstring records a deliberate trade-off, that the manifest is hardcoded because an auto-derived design would need its own state file (`tools/check_conftest_integrity.py:28-34`). The maintainer's decision of 2026-12-09 replaces that record: the guard owns completeness, so it compares the conftest against the manifest.
 
 ## Problem
@@ -48,9 +49,9 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `tools/check_conftest_integrity.py` | Modify | Register the two missing fixtures in `REQUIRED_AUTOUSE_FIXTURES`, add the reverse comparison in `find_conftest_findings`, and rewrite the documented findings list and the trade-off paragraph. | `REQ-001`, `REQ-002`, `REQ-004`, `REQ-006` | `tools/check_conftest_integrity.py:66-71` (four names), `:104-133` (`extract_autouse_fixture_names`), `:136-165` (`find_conftest_findings`), `:28-34` (trade-off paragraph); running the tool on the current repository prints `No findings` (checked in Step 3) | `tests/tools/test_check_conftest_integrity.py` | Verified |
-| `tests/tools/test_check_conftest_integrity.py` | Modify | Add pins for the new category: a conftest autouse fixture absent from the manifest produces one finding naming it; a fixture present in the manifest produces none; the real conftest reports no finding after registration. | `REQ-003` | `tests/tools/test_check_conftest_integrity.py:176` (`test_real_conftest_has_no_findings`); nine existing pins, none covering the reverse comparison (checked in Step 3) | `tests/tools/test_check_conftest_integrity.py` | Verified |
-| `tools/TOOL_DESCRIPTIONS.md` | Modify | The tool's row lists three categories; it must state the fourth. | `REQ-005` | `tools/TOOL_DESCRIPTIONS.md:318` (row states "Verifies three things") | N/A: the sync gate `tools/check_tool_descriptions_sync.py`, not a test module | Verified |
+| `tools/check_conftest_integrity.py` | Modify | Register the two missing fixtures in `REQUIRED_AUTOUSE_FIXTURES`, add the reverse comparison in `find_conftest_findings`, and rewrite the documented findings list and the trade-off paragraph. | `REQ-001`, `REQ-002`, `REQ-004`, `REQ-006` | `tools/check_conftest_integrity.py:66-71` (four names), `:104-133` (`extract_autouse_fixture_names`), `:136-166` (`find_conftest_findings`), `:28-34` (trade-off paragraph); running the tool on the current repository prints `No findings.` with exit 0 (re-verified at 20261210-140344) | `tests/tools/test_check_conftest_integrity.py` | Verified |
+| `tests/tools/test_check_conftest_integrity.py` | Modify | Add pins for the new category: a conftest autouse fixture absent from the manifest produces one finding naming it; a fixture present in the manifest produces none; the real conftest reports no finding after registration. | `REQ-003` | `tests/tools/test_check_conftest_integrity.py:176-181` (`test_real_conftest_has_no_findings`); nine existing pins, none covering the reverse comparison. Re-verified at `20261210-140758`: two of the nine (`test_removed_session_guard_is_reported` `:140-153`, `test_guard_present_but_not_autouse_is_reported` `:155-174`) assert `len(findings) == 1` against the hand-written three-fixture `_OLDER_FIXTURES` block (`:122-133`) while passing the full manifest, so their conftest text MUST be derived from `cci.REQUIRED_AUTOUSE_FIXTURES` for those counts to survive the two added names | `tests/tools/test_check_conftest_integrity.py` | Verified |
+| `tools/TOOL_DESCRIPTIONS.md` | Modify | The tool's row lists three categories; it must state the fourth. | `REQ-005` | `tools/TOOL_DESCRIPTIONS.md:321` (row states "Verifies three things") | N/A: the sync gate `tools/check_tool_descriptions_sync.py`, not a test module | Verified |
 
 Rules (see `rules/workflow-lifecycle.md` Implementation Target Files Validation (Plan
 Freeze) for the full validation procedure):
@@ -79,7 +80,7 @@ glob patterns, components, file groups, or vague phrases.
 
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
-| `tests/conftest.py` | The comparison reads it; the Plan MUST NOT change it. Six autouse fixtures are the input the manifest must cover (`tests/conftest.py:381, 399, 416, 445, 480, 518`). | `REQ-001`, `REQ-002` |
+| `tests/conftest.py` | The comparison reads it; the Plan MUST NOT change it. Six autouse fixtures are the input the manifest must cover (`tests/conftest.py:405, 423, 440, 469, 504, 542`). | `REQ-001`, `REQ-002` |
 | `.pre-commit-config.yaml` | Confirms the hook runs the tool, so the new category changes the hook's findings, not its invocation (`.pre-commit-config.yaml:110`). | `REQ-006` |
 | `tests/tools/test_run_validation_gates.py` | Confirms the gate mapping for `tests/conftest.py` and `tests/agent/conftest.py` already names the tool, so no gate row changes (`tests/tools/test_run_validation_gates.py:185, 208-209`). | `REQ-006` |
 
@@ -105,14 +106,14 @@ glob patterns, components, file groups, or vague phrases.
 - The new category is a definite defect, so it follows the existing gated exit code (`tools/TOOL_DESCRIPTIONS.md` row for the tool states that all categories are definite defects).
 - The guard stays scoped to the root conftest path the tool already defines; nested `conftest.py` files are not compared.
 - The tool remains read-only: no state file, cache, or self-modifying baseline.
-- The open procedures that edit `tests/conftest.py` (seq rows of other Plans, `implementations/20261207-191709_14_tests_conftest.py.md` and `implementations/20261209-144659_10_tests_conftest.py.md`) add no autouse fixture, so they cannot conflict with this rule; this Plan adds no `tests/conftest.py` row.
-- Overlap judgment: compatible with the test-audit Plan for issue `test004`, which adds a non-autouse fixture and therefore needs no registration; recorded here, not as an ordering dependency.
-- Step 8b overlap judgment (`tools/TOOL_DESCRIPTIONS.md`, judged at 20261209-194613): three Frozen Plans target the file at once. Each edits a different row — `plans/20261207-085855_ragrem010_rag-contract-drift-ci.md` adds the row for a new checker, `plans/20261208-110540_memc006_memory-docs-gate-regen.md` updates the `check_docs_consistency.py` row, and this Plan updates the `check_conftest_integrity.py` row. The edits are additive and the designs do not contradict each other, so no sequencing is needed.
+- No open procedure edits `tests/conftest.py`. The two procedures that referenced it are archived and executed under `implementations/done/` (`implementations/done/20261207-191709_14_tests_conftest.py.md`, `implementations/done/20261209-144659_10_tests_conftest.py.md`), and neither names an autouse fixture, so they cannot conflict with this rule; this Plan adds no `tests/conftest.py` row (re-verified at 20261210-140344).
+- Overlap judgment: compatible with the test-audit Plan for issue `test004`, which adds a non-autouse fixture and therefore needs no registration; recorded here, not as an ordering dependency. Confirmed against `issues/20261209-180646_test004_shared-stub-fixture.md`, which states the fixture is non-autouse and needs no manifest change.
+- Overlap judgment (`tools/TOOL_DESCRIPTIONS.md`, re-run at 20261210-140344 with `tools/check_plan_target_overlaps.py`): two open Frozen Plans target the file. This Plan updates the `check_conftest_integrity.py` row (`tools/TOOL_DESCRIPTIONS.md:321`); `plans/20261210-092043_ci002_reference-table-check-type-rag-keyerror.md` updates the `generate_reference_table.py` row (`tools/TOOL_DESCRIPTIONS.md:294`). The two Plans named by the 20261209-194613 judgment, `plans/20261207-085855_ragrem010_rag-contract-drift-ci.md` and `plans/20261208-110540_memc006_memory-docs-gate-regen.md`, are now archived in `plans/done/`. The rows are disjoint and the designs do not contradict each other: compatible, no sequencing needed.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
 |---|---|---|---|---|
-| UNK-01 | Whether "load-bearing" in the manifest comment needs a definition, since under the completeness rule membership no longer depends on it. | No recorded definition of the term in `rules/` or `docs/`; the docstring uses it as the update rule. | The owner defines the wording when the docstring paragraph is rewritten; the membership rule itself does not depend on the answer, so the implementation is not affected. | False |
+| UNK-01 | Whether "load-bearing" in the manifest comment needs a definition, since under the completeness rule membership no longer depends on it. | No recorded definition of the term in `rules/` or `docs/`; the docstring uses it as the update rule. | Resolved with the recommended wording at `20261210-140344`: the term is dropped rather than defined. `REQ-004` rewrites the paragraph so the manifest is complete by construction — every autouse fixture defined in `tests/conftest.py` MUST be named by `REQUIRED_AUTOUSE_FIXTURES`, and the checker reports one finding for each autouse fixture the manifest does not name — and the inline comment at `tools/check_conftest_integrity.py:63-65` states the same rule in one sentence. Non-blocking either way; the membership rule does not depend on the answer. | False |
 
 ## Affected areas
 `rules/skill-runtime.md` Change-impact table, extended with `Churn (30d)` and `Bus Factor`
@@ -132,6 +133,8 @@ separate scope-of-record.
 - Category naming follows the existing vocabulary (`conftest-missing`, `conftest-suspicious-backup-file`, `conftest-missing-fixture`); the new one is `conftest-fixture-not-registered`, so the machine-readable `--format json` rows keep the same three keys and consumers need no change.
 - Predictable fallout check (checked in Step 3): module size 8191 B against the 32768 B gate — passes, no split row; no covered instruction file gains text; pinned counts — `tests/tools/test_check_conftest_integrity.py` pins `len(findings)` per scenario and one membership pin, and no pin asserts the manifest length, so registering two names breaks nothing; tool inventory — no tool added or removed, only the existing row's text changes; generated blocks — the tool is not in the generated-reference domain.
 - Consumer scan for the changed constant: the only reader outside the tool is `tests/tools/test_check_conftest_integrity.py`, which passes the manifest as an argument; the pre-commit hook and the gate mapping read the tool's exit code, not the constant. No additional row.
+- Deterministic emission (recorded at `20261210-140344`): `extract_autouse_fixture_names` returns a `set` (`tools/check_conftest_integrity.py:104-133`), so the new loop MUST iterate `sorted()` over the unregistered names. The existing forward loop iterates the manifest tuple and is already ordered; without sorting, the new findings would appear in an arbitrary order and the pins that assert `findings[0]` would be unstable.
+- Docstring wording the `REQ-004` rewrite must fix in the same step: the paragraph at `tools/check_conftest_integrity.py:16-18` says "only two concrete signals" while the list beneath it already has three entries, and `:43` says "all three categories are hard failures". After this Plan both counts are four.
 - Validation quality baseline (Path A scope, measured at `20261209-194613`): `radon cc tools/check_conftest_integrity.py -s` — `extract_autouse_fixture_names` C (14), `find_conftest_findings` A (4), others A; `vulture tools/check_conftest_integrity.py --min-confidence 80` — no findings; `bandit tools/check_conftest_integrity.py -c pyproject.toml` — no findings. diff-cover baseline: 100% over the current diff (108 lines) with the `rules/toolchain.md` section 7 sequence run without `--fail-under`; the Plan MUST raise it to the `rules/toolchain.md` section 7 threshold of 90%, which the new pins satisfy from the first run because the new branch is exercised by the pins above.
 
 ## Implementation steps
@@ -174,9 +177,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Checker: manifest registration, reverse comparison, docstring record (`tools/check_conftest_integrity.py`) | Pending | — | — | |
-| 2 | Pins for the new category and the real-conftest completeness pin (`tests/tools/test_check_conftest_integrity.py`) | Pending | — | — | |
-| 3 | Tool row update and gate run (`tools/TOOL_DESCRIPTIONS.md`, `tools/check_conftest_integrity.py`) | Pending | — | — | |
+| 1 | Checker: manifest registration, reverse comparison, docstring record (`tools/check_conftest_integrity.py`) | In Progress | — | — |  |
+| 2 | Pins for the new category and the real-conftest completeness pin (`tests/tools/test_check_conftest_integrity.py`) | In Progress | — | — |  |
+| 3 | Tool row update and gate run (`tools/TOOL_DESCRIPTIONS.md`, `tools/check_conftest_integrity.py`) | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -186,7 +189,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-140758_01_tools_check_conftest_integrity.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261210-140758_02_tests_tools_test_check_conftest_integrity.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-140758_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -195,10 +200,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261209-194613
-- **Evidence revision**: `7b09b5caf838ea6662fb4d5c819b449eead34f7b` — HEAD at which the evidence was
-  verified. `tools/check_evidence_freshness.py record` refused because the source Issue is uncommitted,
-  so the value is HEAD recorded directly (fallback per `rules/ai-execution.md` Repository Tool Usage
-  item 9).
+- **Evidence revision**: `1f43c5ad6bf282d0ea12d8b8044b4fa4f025f15d`
+- **Evidence revision note**: re-verified in full at this HEAD during `plan-to-implementation-procedure` Step 3a at `20261210-140344`; the stale `tests/conftest.py` and `tools/TOOL_DESCRIPTIONS.md` line citations and the archived-procedure references were corrected. The previous value, `7b09b5caf838ea6662fb4d5c819b449eead34f7b`, was HEAD recorded directly because the source Issue was uncommitted (`tools/check_evidence_freshness.py record` refused; fallback per `rules/ai-execution.md` Repository Tool Usage item 9).
 - **Related target files**: `tools/check_conftest_integrity.py`, `tests/tools/test_check_conftest_integrity.py`, `tools/TOOL_DESCRIPTIONS.md`
 
 ### Requirement Traceability
@@ -209,4 +212,6 @@ with the Plan's actual steps once Implementation steps are broken down):
 | REQ-004 | Documentation Impact and Background (docstring lines 28-34) | `tools/check_conftest_integrity.py` | 1, 3 | AC-004 | `tests/tools/test_check_conftest_integrity.py` | Explicit in issue |
 | REQ-006 | Constraints and Acceptance Criteria, `.pre-commit-config.yaml:110` | `tools/check_conftest_integrity.py` | 1, 3 | AC-006 | `tests/tools/test_check_conftest_integrity.py` | Derived from confirmed evidence |
 | REQ-003 | Testing Expectations | `tests/tools/test_check_conftest_integrity.py` | 2 | AC-003 | `tests/tools/test_check_conftest_integrity.py` | Explicit in issue |
-| REQ-005 | Documentation Impact and Background (`tools/TOOL_DESCRIPTIONS.md:318`) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-005 | N/A | Explicit in issue |
+| REQ-005 | Documentation Impact and Background (`tools/TOOL_DESCRIPTIONS.md:321`, Index row `:174`) | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-005 | N/A | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-140758 -->
