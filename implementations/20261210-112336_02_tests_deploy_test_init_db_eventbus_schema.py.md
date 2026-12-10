@@ -86,13 +86,13 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the docstrings and the helper, replace the ignore test, and add the three sandbox tests and the order test (Implementation > Procedure/Method/Details) | Pending | — | — | Run after the procedure for `deploy/init_db.sh` |
+| 1 | Update the docstrings and the helper, replace the ignore test, and add the three sandbox tests and the order test (Implementation > Procedure/Method/Details) | Blocked | 20261210-113716 | — | Run after the procedure for `deploy/init_db.sh` Step 2 stale check clean; freshness unchanged Blocked: file outside procedure scope: tests/deploy/test_init_db_schema_gate.py (test_eventbus_marker_does_not_affect_init_db pins the old contract that init_db.sh ignores the EventBus database; the new step refuses its marker-carrying database). Changes were reverted per Rollback on Failure; the diff is kept outside the repository. Needs a Plan amendment and a procedure for that file first. |
 | 2 | Run the validation sequence and the mutation check (`rules/toolchain.md`) | Pending | — | — | |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | File outside procedure scope: tests/deploy/test_init_db_schema_gate.py pins the old contract (init_db.sh ignores the EventBus database), so the new EventBus step makes test_eventbus_marker_does_not_affect_init_db fail; changes reverted | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
