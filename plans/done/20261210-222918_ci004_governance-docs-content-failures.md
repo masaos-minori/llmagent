@@ -196,8 +196,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reword the `MCP-003` `Related` field in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | In Progress | — | — |  |
-| 2 | Record the owner-approved corrected ADR-008 ceiling in `tools/_docs_size_exceptions.py` | In Progress | — | — |  |
+| 1 | Reword the `MCP-003` `Related` field in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Completed | — | 20261211-025323 |  |
+| 2 | Record the owner-approved corrected ADR-008 ceiling in `tools/_docs_size_exceptions.py` | Completed | — | 20261211-025323 |  |
 | 3 | Full local verification, push, and CI confirmation | Pending | — | — |  |
 
 ### Blocker Log
@@ -208,8 +208,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-230250_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-230250_02_tools__docs_size_exceptions.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-230250_01_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-230250_02_tools__docs_size_exceptions.py.md | 2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

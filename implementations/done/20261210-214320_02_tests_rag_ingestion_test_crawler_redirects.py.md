@@ -95,10 +95,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-003437 | 20261211-003437 | Files: tests/rag/ingestion/test_crawler_redirects.py. Deleted the module fixture block (lines 83-114 of the pre-change file), rewrote 9 map accesses to stub_dns.dns, removed import socket (no remaining AST reference). Invariants hold: 19 def test_ before and after, 9 requesting pins before and after. Protected pin test_hop_without_host_refused_without_dns is byte-identical: AST confirms no map access and its own monkeypatch.setattr on BaseEventLoop is retained. Transformation applied through tools/replace_stub_dns_pins.py (extracted after the same operation ran on three or more modules per AGENTS.md rule 7). |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-003437 | 20261211-003437 | N/A: no test change beyond the conversion, the pins are unchanged. Targeted run: 23 passed, 0 skipped, equal to the pre-change baseline for this module. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-004245 | 20261211-004245 | Gates pass: ruff, check_test_taxonomy, check_mock_patch_targets, check_conftest_integrity, check_tool_descriptions_sync. Drift proof, shared fixture patch line disabled: 2 pins in this module fail and 21 pass, so the pins are not vacuous. End-of-batch full suite awaiting end-of-batch full suite. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no docs/00_index.md task-scope mapping for a tests/ file; Plan Documentation Impact is N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

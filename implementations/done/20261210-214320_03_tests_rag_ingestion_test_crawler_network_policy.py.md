@@ -89,10 +89,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-003437 | 20261211-003437 | Files: tests/rag/ingestion/test_crawler_network_policy.py. Deleted the module fixture block (lines 42-70 of the pre-change file), rewrote 24 map accesses to stub_dns.dns. Imports kept, each still referenced by the module's own pins. Invariants hold: 24 def test_ before and after, 22 requesting pins before and after (the deleted definition was the 23rd textual occurrence). Protected pin test_connection_targets_the_judged_address_not_a_rebinding is byte-identical: AST confirms no map access in its body, the stub_dns parameter is kept, and its own monkeypatch.setattr override on BaseEventLoop plus its calls counter are retained. Applied through tools/replace_stub_dns_pins.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-003437 | 20261211-003437 | N/A: no test change beyond the conversion, the pins are unchanged. Targeted run: 24 passed, 0 skipped, equal to the pre-change baseline for this module. git diff shows no hunk inside the rebinding pin's body (byte-identity evidence). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-004245 | 20261211-004245 | Gates pass: ruff, check_test_taxonomy, check_mock_patch_targets, check_conftest_integrity, check_tool_descriptions_sync. Drift proof, shared fixture patch line disabled: 7 pins in this module fail and 17 pass. End-of-batch full suite awaiting end-of-batch full suite. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no docs/00_index.md task-scope mapping for a tests/ file; Plan Documentation Impact is N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

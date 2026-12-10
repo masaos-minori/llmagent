@@ -209,10 +209,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Shared fixture (`tests/conftest.py`) | In Progress | — | — | procedures generated 20261210-214320 |
-| 2 | Phase 2: Module conversion (rows 2-6) | In Progress | — | — | procedures generated 20261210-214320 |
-| 3 | Phase 3: Fixture pins (`tests/rag/ingestion/test_stub_dns_fixture.py`) | In Progress | — | — | procedures generated 20261210-214320 |
-| 4 | Phase 4: Verification | Pending | — | — | |
+| 1 | Phase 1: Shared fixture (`tests/conftest.py`) | Completed | — | — | Procedure for tests/conftest.py archived under implementations/done/. The shared fixture landed as the StubDns NamedTuple plus the non-autouse stub_dns fixture, appended as a new region after audit_client_fixture; imports asyncio, ipaddress, socket added for the patch point; no existing line was edited. check_conftest_integrity reports no finding and the autouse-fixture manifest is untouched. |
+| 2 | Phase 2: Module conversion (rows 2-6) | Completed | — | — | Procedures for the five crawler modules archived. Each module fixture definition was deleted and its requesting pins converted to the shared fixture through tools/replace_stub_dns_pins.py; the two semantically different stub bodies stay inline and byte-identical. Per-module definition and requesting-pin counts match the pre-change baselines. |
+| 3 | Phase 3: Fixture pins (`tests/rag/ingestion/test_stub_dns_fixture.py`) | Completed | — | — | Characterization module archived under implementations/done/ with a module-level characterization marker and four pins: the record fills on a resolver call, stays empty without one, is fresh per test, and the shared definition is the only one in tests/. Mutation check: making the record module-level shared fails the absence and freshness pins, then reverted. |
+| 4 | Phase 4: Verification | Completed | — | — | Verification complete. The five modules match their pre-change pass baseline and tests/rag/ingestion stays at its baseline plus the new module. Drift proof: disabling the shared patch line fails the resolver-dependent pins while the rest pass, so no pin is vacuous; the retry-boundary pins use the stub only for network isolation and are evidenced by byte identity. grep for a stub_dns definition under tests/ reports only tests/conftest.py. Gates pass: check_conftest_integrity, check_mock_patch_targets, check_test_taxonomy, run_validation_gates. Deploy check: no new copy line is needed because deploy.sh already rsyncs tests/, and deploy.sh is untouched. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -222,13 +222,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-214320_01_tests_conftest.py.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261210-214320_02_tests_rag_ingestion_test_crawler_redirects.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-214320_03_tests_rag_ingestion_test_crawler_network_policy.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-214320_04_tests_rag_ingestion_test_crawler_integration.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-214320_05_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-214320_06_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-214320_07_tests_rag_ingestion_test_stub_dns_fixture.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261210-214320_01_tests_conftest.py.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261210-214320_02_tests_rag_ingestion_test_crawler_redirects.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-214320_03_tests_rag_ingestion_test_crawler_network_policy.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-214320_04_tests_rag_ingestion_test_crawler_integration.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-214320_05_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-214320_06_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-214320_07_tests_rag_ingestion_test_stub_dns_fixture.py.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

@@ -76,10 +76,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-003438 | 20261211-003438 | Files: tests/rag/ingestion/test_robots.py. Deleted the module fixture block (lines 40-68 of the pre-change file), rewrote 19 map accesses to stub_dns.dns, removed imports asyncio and socket (no remaining AST reference to either name). Invariants hold: 30 def test_ before and after, 17 requesting pins before and after. No assertion, pin name, marker, or class name touched. Applied through tools/replace_stub_dns_pins.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-003438 | 20261211-003438 | N/A: no test change beyond the conversion, the pins are unchanged. Targeted run: 30 passed, 0 skipped, equal to the pre-change baseline for this module. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-004245 | 20261211-004245 | Gates pass: ruff, check_test_taxonomy, check_mock_patch_targets, check_conftest_integrity, check_tool_descriptions_sync. Drift proof, shared fixture patch line disabled: 4 pins in this module fail and 26 pass, so the robots pins do resolve through the shared loop-level patch point. End-of-batch full suite awaiting end-of-batch full suite. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no docs/00_index.md task-scope mapping for a tests/ file; Plan Documentation Impact is N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

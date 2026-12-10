@@ -76,10 +76,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-003437 | 20261211-003437 | Files: tests/rag/ingestion/test_crawler_integration.py. Deleted the module fixture block (lines 28-50 of the pre-change file), rewrote 18 map accesses to stub_dns.dns, removed import socket (no remaining AST reference). Invariants hold: 30 def test_ before and after, 17 requesting pins before and after. No assertion, pin name, marker, or class name touched; every changed line in the diff is a map-access rewrite. Applied through tools/replace_stub_dns_pins.py. |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-003437 | 20261211-003437 | N/A: no test change beyond the conversion, the pins are unchanged. Targeted run: 30 passed, 0 skipped, equal to the pre-change baseline for this module. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-004245 | 20261211-004245 | Gates pass: ruff, check_test_taxonomy, check_mock_patch_targets, check_conftest_integrity, check_tool_descriptions_sync. Drift proof, shared fixture patch line disabled: 1 pin in this module fails and 29 pass. End-of-batch full suite awaiting end-of-batch full suite. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: no docs/00_index.md task-scope mapping for a tests/ file; Plan Documentation Impact is N/A. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
