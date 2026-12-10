@@ -38,7 +38,7 @@ The message repository is (re)bound lazily to the `AgentSession` facade's curren
 
 ### Session Retention Policy
 
-`db/maintenance.py`'s `purge_old_sessions()` deletes old sessions based on `RetentionConfig`, following an age-based then count-based order. Deleting a session propagates to `messages` via `ON DELETE CASCADE`, but never to Episodic Memory; Episodic Memory retention is independent and managed internally (configurable per event type and state-aware; the period values are undecided, SHARED-005). The purge runs only on demand (`/session purge`); no scheduler invokes it automatically. (Explicit in code — `scripts/agent/commands/cmd_session.py`, `scripts/agent/services/db_maintenance_service.py`)
+`db/maintenance.py`'s `purge_old_sessions()` deletes old sessions based on `RetentionConfig`, following an age-based then count-based order. Deleting a session propagates to `messages` via `ON DELETE CASCADE`, but never to Episodic Memory; Episodic Memory retention is independent and managed internally (configurable per event type and state-aware; the period per event type is approved configuration in `config/agent.toml`, SHARED-005; the recurrence step value and the execution cadence are undecided, `NC-013` and `NC-014`). The purge runs only on demand (`/session purge`); no scheduler invokes it automatically. (Explicit in code — `scripts/agent/commands/cmd_session.py`, `scripts/agent/services/db_maintenance_service.py`)
 
 ### Episodic Memory Ownership
 
@@ -48,13 +48,15 @@ Episodic Memory is the Agent's only persistent long-term memory (ADR-008 Decisio
 - The approved model keeps no JSONL file for Agent memory; the JSONL store and the `/memory` command are historical record and are not implemented in current code, which is the retired surface SHARED-003 tracks. Repository Context is not stored in the Session DB.
 - Episodic Memory is recovered only from a verified SQLite backup.
 
-The canonical tables are `episodic_events` and `episodic_relations`, with the derived `episodic_events_fts` and `episodic_events_vec` indexes (Explicit in code — `scripts/db/schema_sql.py`). The legacy `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired model and are tracked under SHARED-003. Each event records its provenance session and turn without a foreign key to `sessions`.
+The canonical tables are `episodic_events` and `episodic_relations`; `episodic_events_fts` is a derived index present in both schema modes, and `episodic_events_vec` is a derived index present only in the vector-enabled mode (Explicit in code — `scripts/db/schema_sql.py`). The `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired dual model: historical record tracked under SHARED-003, declared in no current schema template. Each event records its provenance session and turn without a foreign key to `sessions`.
+
+**Vector schema mode.** `session_vector_enabled` in the `[db]` section of `config/agent.toml` (`DbConfig.session_vector_enabled`, `scripts/db/config.py`) selects the schema mode of `session.sqlite`, independently of `memory_embed_enabled`. With the mode on, the Episodic Vector table exists and `sqlite-vec` is loaded into the session DB. With the mode off — a supported configuration state, not a degraded one — the store opens `session.sqlite` without the extension, and every retrieval is FTS-only; the retrieval-side guarantee is stated on [agent_11_02](agent_11_02_memory-gate-data-model-search.md).
 
 ### Backup and Recovery Scope
 
 Episodic Memory is part of the Session DB backup and of full Session DB recovery: `/session recover` restores the whole database, and Episodic Memory returns with it. Repository Context is not restored from a backup; it is reloaded from the configured repository files.
 
-A `session.sqlite` file that does not match the current schema is archived and recreated (ADR-008 Decision Detail #22): export conversations with `/session export` first; session history and Episodic Memory are not carried over. This destructive recreation is the final policy for Episodic Memory.
+A `session.sqlite` file that does not match the current schema is archived and recreated (ADR-008 Decision Detail #22): export conversations with `/session export` first; session history and Episodic Memory are not carried over. This destructive recreation is the final policy for Episodic Memory. Changing `session_vector_enabled` is itself a schema change: an existing database built in the other mode is refused at startup by the schema fingerprint gate owned by `scripts/db/create_schema.py`, so a database is never silently used with a mismatched schema, and the operator resolves it with the same Archive/Recreate policy, exporting conversation history first.
 
 `/clear`, `/undo`, session deletion, and session purge give no user-level Episodic deletion semantics.
 

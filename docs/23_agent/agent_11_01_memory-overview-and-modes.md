@@ -78,6 +78,8 @@ The Episodic Memory layer operates in four different retrieval modes. The diagno
 | `Degraded mode (circuit open, FTS fallback)` | Circuit breaker for embeddings has tripped due to repeated failures | FTS-only search. Same as above, but indicates ongoing issues with the embedding service |
 | `Memory layer disabled` | The memory subsystem is completely disabled (`use_memory_layer = false`) | No memory search performed |
 
+The four modes describe retrieval behaviour. Independently of them, `session_vector_enabled` in the `[db]` section of `config/agent.toml` decides whether the Vector index exists at all: with the mode off, `episodic_events_vec` is absent from `session.sqlite`, and every mode that uses vectors degrades to the FTS-only path. The schema-mode contract is stated in `agent_09_01_data-layer-session-db.md` and the fallback contract in `agent_11_02_memory-gate-data-model-search.md`; neither is restated here.
+
 **Conditions for each mode:**
 
 - **Hybrid mode**: Default when memory is enabled, the embedding endpoint is reachable, and returns valid embeddings.
@@ -117,8 +119,8 @@ Automatic extraction (`on_session_stop`) first compares normalized content hashe
 
 ## Known Limitations / Unresolved Issues
 
-- The legacy Semantic Memory model and memory JSONL are historical record and are not implemented in current code; what is open under SHARED-003 is the `session` `vec0` enablement condition, which `scripts/db/helper.py` does not gate (ADR-008 DD-09).
-- Only the retention recurrence step value is undecided (`NC-005` under SHARED-005); the period per Episodic event type is approved configuration in `config/agent.toml` and is applied by `scripts/db/episodic_retention.py`. The context-overflow behavior is the fail-closed reason `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. The Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
+- The legacy Semantic Memory model and memory JSONL are historical record and are not implemented in current code. The `session` `vec0` enablement condition is implemented as the `session_vector_enabled` mode, which `scripts/db/helper.py` applies when opening `session.sqlite` (ADR-008 DD-09); SHARED-003 stays open for the memory-model scope it tracks.
+- Retention is three items: the period per Episodic event type is approved configuration in `config/agent.toml` and is applied by `scripts/db/episodic_retention.py`; the recurrence step value is undecided (`NC-013` under SHARED-005); and the retention execution cadence is undecided (`NC-014` under SHARED-005). The context-overflow behavior is the fail-closed reason `REASON_IRREDUCIBLE_OVERFLOW` in `scripts/agent/context_budget.py`. The Session DB schema-mismatch handling is final (archive and recreate, Episodic Memory not carried over; ADR-008 Decision Detail #22).
 
 ## Keywords
 

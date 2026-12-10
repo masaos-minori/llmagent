@@ -28,7 +28,7 @@ related:
 
 ## Purpose
 
-Defines the responsibility boundaries of the Episodic Memory Layer's modules: core types and the SQLite store; search (FTS5 + KNN + hybrid) and lifecycle injection; rule-based extraction, the HTTP embedding client and the facade; scoring, RRF merging and the FTS5 query builder. The JSONL, import, rebuild, pin, and manual-write modules are retired by ADR-008 (see Retired by ADR-008).
+Defines the responsibility boundaries of the Episodic Memory Layer's modules: core types and the SQLite store; search (FTS5 + KNN + hybrid) and lifecycle injection; rule-based extraction, the HTTP embedding client and the facade; scoring, RRF merging and the FTS5 query builder. The JSONL, import, rebuild and pin operations are historical record under SHARED-003 (see Retired by ADR-008). The module and signature inventory is the generated reference [agent_11_04](agent_11_04_memory-module-reference-generated.md); this page states responsibilities and contracts only.
 
 ## Design Intent
 
@@ -43,17 +43,17 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Common
 
-- Gate behavior (`use_memory_layer = false` bypass, `VectorRetriever.knn_search()` raising `OperationalError` when `memories_vec` is missing) is defined in [agent_11_02](agent_11_02_memory-gate-data-model-search.md).
+- Gate behavior (`use_memory_layer = false` bypass) and the cause-aware vector fallback contract (`HybridRetriever.search` degradation, `VectorRetriever.knn_search` propagation, missing `episodic_events_vec`) are defined in [agent_11_02](agent_11_02_memory-gate-data-model-search.md).
 
 ### Core and Store
 
-- `MemoryStore.search_events()` selects canonical events by exact `repository` and `branch` match (a filter value that is not `None` must match the row exactly), optionally excludes one session, and orders by `event_time` descending; ranking belongs to retrieval.
-- `embed_dim` is not in `MemoryStore` itself; it is passed by the caller `agent/factory.py` (`MemoryStore(embed_dim=get_embedding_dims())`), sourced from `scripts/db/store_protocols.py::get_embedding_dims()` (a fixed code-level constant), not a config field.
+- `MemoryStore` read accessors (`get_event`, `search_events`, `iter_events` in `scripts/agent/memory/store.py`) return canonical events under exact `repository` and `branch` filters (a filter value that is not `None` must match the row exactly), optionally exclude one session, and order by `event_time` descending; `iter_events` walks the whole scope in ordered batches and carries no cap. Ranking belongs to retrieval.
+- `embed_dim` is owned by `MemoryStore`: a constructor argument exposed as a read-only accessor (`scripts/agent/memory/store.py`). The dimension is a fixed code-level constant from `scripts/db/store_protocols.py::get_embedding_dims()`, not a config field; the caller supplies it at construction, and the write path falls back to the same constant when it is unset. No production construction site exists in `scripts/` and this page states no wiring.
 
 ### Retrieval and Injection
 
-- `HybridRetriever.search()` performs FTS only if embeddings are unavailable; otherwise, it performs RRF merging.
-- Default `InjectionPolicy`: `max_episodic` (episodic memories per turn) and `max_snippet_length` (characters per snippet); values: see `InjectionPolicy` in `scripts/agent/memory/injection.py`. The semantic count and the importance threshold belong to the retired dual model (SHARED-003).
+- `HybridRetriever.search()` runs the FTS-only path or the RRF merge per the cause-aware contract on [agent_11_02](agent_11_02_memory-gate-data-model-search.md); the mode used by a retrieval is observable on the retriever instance.
+- Default `InjectionPolicy`: `max_episodic` (episodic memories per turn) and `max_snippet_length` (characters per snippet); values: see `InjectionPolicy` in `scripts/agent/memory/injection.py`. The semantic injection count key was removed with the retired dual model (SHARED-003); `memory_min_importance` remains a defined, displayed configuration key with no retrieval-side consumer (see [agent_08_03](agent_08_03_configuration-tools-memory.md)).
 - `knn_search` uses L2/Euclidean distance metric (explicit `distance_metric=L2` in vec0 DDL).
 
 ### Extraction and Facade
@@ -69,7 +69,7 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ### Core and Store
 
-- There is no session-scoped memory deletion: Episodic Memory is independent of the source session and is retained internally (state-aware per event type; period values undecided, SHARED-005).
+- There is no session-scoped memory deletion: Episodic Memory is independent of the source session and is retained internally (state-aware per event type; the period per event type is approved configuration in `config/agent.toml`, SHARED-005; the recurrence step value and the execution cadence are undecided, `NC-013` and `NC-014`).
 - Retrieval for injection excludes memories whose provenance `session_id` equals the current session, because that session's restored history is already in context.
 - Chunk splitting occurs for content exceeding `memory_max_content_chars`. This is a limit per chunk, not on total content volume.
 
@@ -86,13 +86,11 @@ Since the Episodic Memory Layer is optional, all public APIs are designed to be 
 
 ## Retired by ADR-008
 
-These modules belong to the retired dual memory model and the JSONL archive. They exist in code only until SHARED-003 is resolved and are not supported API:
-
-- the JSONL store (`jsonl_store.py`)
-- the JSONL import (`import_ops.py`)
-- the rebuild operations (`rebuild_ops.py`)
-- the pin operations (`pin_ops.py`)
-- the manual-write operations (`write_ops.py`)
+The JSONL store, JSONL import, rebuild operations, and pin operations belong to the retired dual
+memory model and the JSONL archive. They are historical record tracked under SHARED-003, are not
+present in `scripts/agent/memory/`, and are not supported API. The manual-write operations
+(`save_event` in `write_ops.py`) are not retired: they are the live write path, called by
+session-end extraction from `scripts/agent/memory/ingestion.py`.
 
 ## Known Limitations
 

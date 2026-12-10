@@ -11,6 +11,7 @@ One curated page: `docs/23_agent/agent_08_03_configuration-tools-memory.md`. Doc
 
 - Verified 20261210: line 70 states that the keys of the retired dual memory model (`memory_retention_days`, `memory_max_pinned`, and the semantic injection count and minimum importance below) "remain defined until SHARED-003 is resolved". Against current code `memory_retention_days` and `memory_max_pinned` are defined nowhere, and `memory_max_inject_semantic` is defined (`scripts/agent/config_dataclasses.py` line 229, `config/agent.toml` line 134), so the sentence is wrong in both directions.
 - Verified 20261210 (Plan UNK-03, resolved): `memory_min_importance` is defined at `scripts/agent/config_dataclasses.py` line 229 with default `0.3`, built at `scripts/agent/config_section_builders.py` lines 262-263, displayed at `scripts/agent/commands/cmd_config_display.py` line 150, and read by no retrieval or injection code. Recommended option adopted: the page describes it as defined and displayed with no retrieval-side consumer, not as a live retrieval setting and not as a removed key.
+- 3b corrections 20261210 (execution-time re-verification): the unknown-key rejection owner is `ProductionConfigValidator` in `scripts/agent/production_config_validator.py` (unknown-key branch and the comment at line 64; asserted by `tests/agent/test_production_config_validator.py` line 214 and `tests/agent/test_removed_config_keys_rejected.py`), not `agent/services/config_validators.py` as the Procedure cites; the bullet names the correct owner. Line drifts: `memory_min_importance` is at `scripts/agent/config_dataclasses.py` line 227 (not 229), built at `scripts/agent/config_section_builders.py` lines 259-260 (not 262-263), displayed at `scripts/agent/commands/cmd_config_display.py` line 149 (not 150). The re-read of the whole `#### Embedding, Retention and Limits` subsection found no other statement that no longer matches code (`memory_embed_url`, `memory_local_only`, `memory_embed_enabled`, `memory_max_content_chars`, line 72 all match), so no blocked finding is reported.
 - Execution precondition (Plan Blocker Log, Step 2): do not execute before the embedding/dedup Plan's steps 1-6 are `Completed`. After they land `memory_max_inject_semantic` is gone from `MemoryConfig`, from `config/agent.toml` and from the accepted production key set, so the correct statement is that it is no longer a valid key and is rejected as unknown, which is the behavior the dependency Plan's companion test asserts.
 - Cross-plan overlap (`tools/check_plan_target_overlaps.py`): `plans/20261209-201423_test002_embedding-dimension-pins.md` targets the same page at line 72, where it makes the embedding dimension a Memory configuration key. Record: compatible, not a conflict. This document does not edit line 72 and does not restate the dimension sentence; it re-reads the whole page at execution so its wording stays correct whether or not that Plan has landed.
 - The Activation Modes table (lines 58-63) is the canonical mode definition that `agent_11_01` links to and is not changed by this document.
@@ -81,15 +82,15 @@ One curated page: `docs/23_agent/agent_08_03_configuration-tools-memory.md`. Doc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the key statements at lines 66-75 against current code (precondition: dependency Plan steps 1-6 `Completed`) | Pending | — | — | see Plan Blocker Log Step 2 |
-| 2 | Apply the Procedure edits to the page | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | `check_docs_consistency.py --domain agent`, `run_validation_gates.py` |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify the key statements at lines 66-75 against current code (precondition: dependency Plan steps 1-6 `Completed`) | Completed | — | 20261210-112633 | re-verify: Pass; memory_retention_days/memory_max_pinned/memory_max_inject_semantic absent from scripts/config/registry (tests assert rejection); memory_min_importance defined+displayed, no retrieval-side consumer; memory_max_inject_episodic/memory_max_content_chars/memory_local_only/memory_embed_enabled defined; ProductionConfigValidator is the unknown-key owner; 3b corrections recorded |
+| 2 | Apply the Procedure edits to the page | Completed | 20261210-112633 | 20261210-112758 | edits: Files: docs/23_agent/agent_08_03_configuration-tools-memory.md; retired-keys bullet rewrite only |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | — | 20261210-112758 | checks: check_docs_consistency.py --domain agent Pass exit 0; run_validation_gates.py Pass exit 0; rg memory_max_inject_semantic on page: only the historical-removal statement (line 70) |
+| 4 | Read the per-file diff and report it | Completed | — | 20261210-112758 | diff: 1 file, +1/-1 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Dependency Plan memc002 procedures are not executed yet; the removed-key statement is only true after they land | No | — |
+| 1 | Dependency Plan memc002 procedures are not executed yet; the removed-key statement is only true after they land | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

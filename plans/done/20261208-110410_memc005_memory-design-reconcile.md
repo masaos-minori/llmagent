@@ -157,23 +157,23 @@ Table structure, status/type vocabulary, and general guidance: see
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Settle the facts | In Progress | 20261210-083506 | — | 20261210 pass: facts re-verified against current code; procedures generated 20261210-082637; final re-verify at execution after memc002 lands |
-| 2 | Edit the pages | Pending | — | — | execution gated by Plan Blocker Log Step 2 (memc002 steps 1-6 must be Completed); execution by code-implementation |
-| 3 | Validate | Pending | — | — | execution gated by Plan Blocker Log Step 2 (memc002 steps 1-6 must be Completed); execution by code-implementation |
+| 1 | Settle the facts | Completed | 20261210-083506 | 20261210-120535 | 20261210 pass: facts re-verified against current code; procedures generated 20261210-082637; final re-verify at execution after memc002 lands |
+| 2 | Edit the pages | Completed | — | 20261210-120535 | execution gated by Plan Blocker Log Step 2 (memc002 steps 1-6 must be Completed); execution by code-implementation |
+| 3 | Validate | Completed | — | 20261210-120535 | execution gated by Plan Blocker Log Step 2 (memc002 steps 1-6 must be Completed); execution by code-implementation |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | memc002 (the contract this Plan's pages must state) has generated procedures that `code-implementation` has not executed yet, so the removed-key, fallback, dedup and score statements are not live in code yet. Countermeasure: procedure documents carry an explicit execution precondition (do not execute before memc002 steps 1-6 are `Completed`), and each one re-verifies its statements against code at execution time | No | — |
+| 2 | memc002 (the contract this Plan's pages must state) has generated procedures that `code-implementation` has not executed yet, so the removed-key, fallback, dedup and score statements are not live in code yet. Countermeasure: procedure documents carry an explicit execution precondition (do not execute before memc002 steps 1-6 are `Completed`), and each one re-verifies its statements against code at execution time | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-082637_1_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 1,2,3 | Procedure | Pending | — | — |
-| implementations/20261210-082637_2_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261210-082637_3_docs_23_agent_agent_11_03_memory-module-reference.md.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261210-082637_4_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261210-082637_5_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 1,2 | Procedure | Pending | — | — |
+| implementations/20261210-082637_1_docs_23_agent_agent_11_01_memory-overview-and-modes.md.md | 1,2,3 | Procedure | Completed | — | — |
+| implementations/20261210-082637_2_docs_23_agent_agent_11_02_memory-gate-data-model-search.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261210-082637_3_docs_23_agent_agent_11_03_memory-module-reference.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261210-082637_4_docs_23_agent_agent_09_01_data-layer-session-db.md.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261210-082637_5_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 1,2 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

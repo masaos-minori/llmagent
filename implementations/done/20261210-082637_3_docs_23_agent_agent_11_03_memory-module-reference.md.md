@@ -14,6 +14,8 @@ One curated page: `docs/23_agent/agent_11_03_memory-module-reference.md`. Docume
 - Verified 20261210: `scripts/agent/memory/` holds 20 `.py` files. `write_ops.py` is present and live: `scripts/agent/memory/ingestion.py` line 142 calls `save_event`. None of `jsonl_store.py`, `import_ops.py`, `rebuild_ops.py`, `pin_ops.py` exists.
 - Verified 20261210: the "Retired by ADR-008" section of the target document (lines 87-95) is wrong on both counts.
 - Verified 20261210: line 56 says the semantic count and the importance threshold belong to the retired dual model. After the dependency Plan removes `memory_max_inject_semantic` from `MemoryConfig`, only the importance threshold remains defined, and Plan UNK-03 resolved it as defined-and-displayed with no retrieval-side consumer (`scripts/agent/config_section_builders.py` lines 262-263, `scripts/agent/commands/cmd_config_display.py` line 150).
+- 3b corrections 20261210 (execution-time re-verification): the cited line numbers drifted after the dependency Plan landed — `MemoryStore.__init__` is `scripts/agent/memory/store.py` line 32 and the `embed_dim` property line 45 (not 29/29-44); `memory_min_importance` is at `scripts/agent/config_section_builders.py` lines 259-260 (not 262-263) and displayed at `scripts/agent/commands/cmd_config_display.py` line 149 (not 150); the dedup statement the Method names "at line 68" is page line 80 (line 68 is the `## Operational Notes` heading). `scripts/agent/memory/` holds 19 `.py` files, not 20; the edits do not depend on the count.
+- 3b addition 20261210 (REQ-003 scope): page line 72 states "period values undecided, SHARED-005", the same ledger contradiction Procedure 1 corrected on `agent_11_01`; `REQ-003` applies to this row-3 page as well, so line 72 is corrected to the three-item retention split (`NC-013`, `NC-014`) in Step 2.
 - Execution precondition (Plan Blocker Log, Step 2): do not execute before the embedding/dedup Plan's steps 1-6 are `Completed`; the retired-class list and the accessor names this page must match are what that Plan implements.
 - The page is curated; the generated page `docs/23_agent/agent_11_04_memory-module-reference-generated.md` is regenerated from the manifests by the dependency Plan and is read-only here.
 
@@ -86,15 +88,15 @@ One curated page: `docs/23_agent/agent_11_03_memory-module-reference.md`. Docume
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify lines 46, 51, 56 and 87-95 against current code (precondition: dependency Plan steps 1-6 `Completed`) | Pending | — | — | see Plan Blocker Log Step 2 |
-| 2 | Apply the Procedure edits to the page | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | `check_docs_consistency.py --domain agent`, `generate_reference_table.py --check`, `run_validation_gates.py` |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify lines 46, 51, 56 and 87-95 against current code (precondition: dependency Plan steps 1-6 `Completed`) | Completed | — | 20261210-112038 | re-verify: Pass; store.py:32/45 embed_dim, no MemoryStore( construction site in scripts/, factory.py has no memory reference; write_ops live via save_event called at ingestion.py:142; jsonl_store/import_ops/rebuild_ops/pin_ops absent; memory_max_inject_semantic removed, memory_min_importance at config_section_builders.py:259-260 + cmd_config_display.py:149 with no retrieval-side consumer; iter_events/get_event/search_events present; 3b: line drifts + REQ-003 line-72 addition recorded |
+| 2 | Apply the Procedure edits to the page | Completed | 20261210-112038 | 20261210-112155 | edits: Files: docs/23_agent/agent_11_03_memory-module-reference.md; Purpose + gate link + read accessors + embed_dim + fallback link + importance key + retention 3-item + Retired section rewrite |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | — | 20261210-112155 | checks: check_docs_consistency.py --domain agent Pass exit 0; generate_reference_table.py --check Pass exit 0 (No drift found); run_validation_gates.py Pass exit 0 |
+| 4 | Read the per-file diff and report it | Completed | — | 20261210-112155 | diff: 1 file, +12/-14 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Dependency Plan memc002 procedures are not executed yet; the retired-class and accessor statements must be re-verified after they land | No | — |
+| 1 | Dependency Plan memc002 procedures are not executed yet; the retired-class and accessor statements must be re-verified after they land | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -13,6 +13,8 @@ One curated page: `docs/23_agent/agent_09_01_data-layer-session-db.md`. Document
 - Verified 20261210: `scripts/db/schema_sql.py` builds the session DDL from a template that always includes `sessions`, `messages`, `session_diagnostics`, `episodic_events`, `episodic_relations` and `episodic_events_fts`, and appends the `episodic_events_vec` table only when `vector_enabled` is true (`build_session_schema_sql`); `DbConfig.session_vector_enabled` (`scripts/db/config.py` line 48) is read from the `[db]` section and is `true` at `config/agent.toml` line 18.
 - Verified 20261210: `scripts/db/helper.py` line 151 skips loading `sqlite-vec` for the `session` store when the mode is off, and `scripts/db/create_schema.py` line 54 documents the validate-first gate that fingerprints an existing database before use. `config/agent.toml` states the operator consequence in its own comment: a mode change on an existing database is refused by the fingerprint gate and needs operator Archive/Recreate.
 - The archive-and-recreate policy already on the page (line 59, ADR-008 Decision Detail #22) is correct and stays; what is missing is the link between that policy and the schema mode, because a mode change is itself a schema change.
+- 3b corrections 20261210 (execution-time re-verification): the cited line numbers drifted — the archive-and-recreate paragraph is page line 57 (not 59) and the SQLite-backup-recovery claim is page line 49 (not 53). `helper.py` skips the `sqlite-vec` load for the vector-disabled session mode at lines 151-154; `_refuse_existing_drift` is the validate-first fingerprint gate in `scripts/db/create_schema.py` (docstring at line 54); `config/agent.toml` carries the mode comment at lines 13-17 and `session_vector_enabled = true` at line 18; `memory_embed_enabled` exists separately at `scripts/agent/config_dataclasses.py` line 229, so the independence claim holds.
+- 3b addition 20261210 (REQ-003 scope): page line 41 states "the period values are undecided, SHARED-005", the same ledger contradiction corrected on `agent_11_01` and `agent_11_03`; `REQ-003` applies to this row-4 page, so the parenthetical at line 41 is corrected to the three-item retention split (`NC-013`, `NC-014`) in Step 2. The Procedure's "keep the retention ownership statement unchanged" bullet referred to the ownership half of the sentence, not to the wrong period-value claim.
 - Execution precondition (Plan Blocker Log, Step 2): do not execute before the embedding/dedup Plan's steps 1-6 are `Completed`; the vector-mode statements this page must carry are settled by the vector-schema-mode Plan (already landed) and the contract statements of the dependency Plan.
 
 ## Design decisions
@@ -81,15 +83,15 @@ One curated page: `docs/23_agent/agent_09_01_data-layer-session-db.md`. Document
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify lines 46-59 and the schema-mode statements against current code (precondition: dependency Plan steps 1-6 `Completed`) | Pending | — | — | see Plan Blocker Log Step 2 |
-| 2 | Apply the Procedure edits to the page | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | `check_docs_consistency.py --domain agent`, `run_validation_gates.py` |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify lines 46-59 and the schema-mode statements against current code (precondition: dependency Plan steps 1-6 `Completed`) | Completed | — | 20261210-112352 | re-verify: Pass; schema template modes verified (schema_sql.py:178-188), helper.py:151-154 vec-load skip, create_schema.py _refuse_existing_drift fingerprint gate, agent.toml:13-18, config.py:48, memory_embed_enabled independence (config_dataclasses.py:229); 3b: line drifts + REQ-003 line-41 addition recorded |
+| 2 | Apply the Procedure edits to the page | Completed | 20261210-112352 | 20261210-112505 | edits: Files: docs/23_agent/agent_09_01_data-layer-session-db.md; tables sentence + Vector schema mode paragraph + mode-change mismatch consequence + line-41 retention fix (REQ-003) |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | — | 20261210-112505 | checks: check_docs_consistency.py --domain agent Pass exit 0; run_validation_gates.py Pass exit 0 |
+| 4 | Read the per-file diff and report it | Completed | — | 20261210-112505 | diff: 1 file, +5/-3 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Dependency Plan memc002 procedures are not executed yet; the statements that reference its contract must be re-verified after they land | No | — |
+| 1 | Dependency Plan memc002 procedures are not executed yet; the statements that reference its contract must be re-verified after they land | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -10,7 +10,7 @@ One curated page: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`. Docu
 ## Assumptions
 
 - Verified 20261210: line 121 cites `NC-005` for the recurrence step and line 120 states that `scripts/db/helper.py` does not gate the `session` `vec0` enablement condition; both are wrong against current code and current ledger.
-- Verified 20261210: `NC-013` (the undecided recurrence step value) and `NC-014` (the undecided retention execution cadence) exist in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` lines 413 and 435, and `SHARED-005` carries the approved-periods entry that names them (lines 186-191). `NC-005` is a different ledger item and stays in the ledger untouched.
+- Verified 20261210: `NC-013` (the undecided recurrence step value) and `NC-014` (the undecided retention execution cadence) exist in `docs/00_governance/governance_03_issue-and-uncertainty-management.md` lines 413 and 435, and `SHARED-005` carries the approved-periods entry that names them (lines 186-191). 3b correction 20261210: `NC-005` is no longer a ledger item at all — the retention ledger Plan removed it from `governance_03`, so the page's citation is dangling, not a wrong pointer to another item; removing the citation is the fix. The dangling `NC-005` citation left in `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` line 213 is outside this Plan (handed to the documentation-gate Plan per the Plan Scope) and is reported as a follow-up finding, not fixed here.
 - Verified 20261210: `scripts/db/helper.py` line 151 gates the `vec0` load for the `session` store on `DbConfig.session_vector_enabled`, and `session_vector_enabled = true` sits at `config/agent.toml` line 18. The ledger entry SHARED-003 still records the enablement condition as unimplemented; the ledger is not a target of this Plan, so this page states the code fact and does not copy the stale ledger wording.
 - Execution precondition (Plan Blocker Log, Step 2): do not execute before the embedding/dedup Plan's steps 1-6 are `Completed`, because the removed-setting and fallback statements this page must match are what that Plan implements. Re-read every statement against current code at execution time.
 - `memory_max_inject_semantic` is at `config/agent.toml` line 134 today and this page does not name it, so its removal does not create an edit here; if the page names any memory setting at execution time, re-verify it exists.
@@ -81,15 +81,15 @@ One curated page: `docs/23_agent/agent_11_01_memory-overview-and-modes.md`. Docu
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the page's statements against current code and the ledger (precondition: dependency Plan steps 1-6 `Completed`) | Pending | — | — | see Plan Blocker Log Step 2 |
-| 2 | Apply the Procedure edits to the page | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | `check_docs_consistency.py --domain agent`, `run_validation_gates.py` |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify the page's statements against current code and the ledger (precondition: dependency Plan steps 1-6 `Completed`) | Completed | — | 20261210-111153 | re-verify: Pass; 3b correction: NC-005 removed from ledger by memc003, citation is dangling; helper.py:151 gates session vec0 (verified); config/agent.toml:18, config.py:48/234 verified; NC-013/NC-014 at governance_03:413/435 verified |
+| 2 | Apply the Procedure edits to the page | Completed | 20261210-111201 | 20261210-111249 | edits: Files: docs/23_agent/agent_11_01_memory-overview-and-modes.md; mode-table paragraph + 3-item retention sentence + DD-09 fact |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | — | 20261210-111249 | checks: N/A: documentation-only change; replaced by run_validation_gates.py (Pass) + check_docs_consistency.py --domain agent (Pass, exit 0) |
+| 4 | Read the per-file diff and report it | Completed | — | 20261210-111249 | `git diff --stat` |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Dependency Plan memc002 procedures are not executed yet; the contract statements must be re-verified after they land | No | — |
+| 1 | Dependency Plan memc002 procedures are not executed yet; the contract statements must be re-verified after they land | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

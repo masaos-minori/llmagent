@@ -67,7 +67,7 @@ Determined by the combination of `use_memory_layer`, `memory_embed_enabled`, and
 - `memory_embed_url` is the embedding endpoint, owned by the Memory section, and must be non-empty when `memory_embed_enabled=True` (`MemoryConfig` validation).
 - `memory_local_only` rejects a non-loopback `memory_embed_url` at startup; the rejection itself is enforced by the runtime check in `scripts/agent/memory/embedding_client.py`.
 - `memory_embed_enabled` enables embedding and KNN for memory search (startup-only).
-- The keys of the retired dual memory model (`memory_retention_days`, `memory_max_pinned`, and the semantic injection count and minimum importance below) remain defined until SHARED-003 is resolved. They are not supported configuration (ADR-008).
+- The keys of the retired dual memory model are not supported configuration (ADR-008). `memory_retention_days` and `memory_max_pinned` are defined nowhere in the current configuration and are historical record tracked under SHARED-003. `memory_max_inject_semantic` was removed from `MemoryConfig` and from `config/agent.toml`: a deployed file still carrying it is rejected as an unknown key by `ProductionConfigValidator` in `agent/production_config_validator.py`, which names the key with the generic unknown-key message. `memory_min_importance` is still defined and displayed but read by no retrieval or injection code, so it is not supported configuration.
 - `memory_max_content_chars` is a per-entry storage limit.
 - The embedding dimension is not a config key: it is a fixed code-level constant (`scripts/db/store_protocols.py::get_embedding_dims()`) used identically by `MemoryStore` and the RAG pipeline.
 

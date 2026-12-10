@@ -33,8 +33,9 @@ The memory layer is controlled by three independent gates: complete bypass via a
 ## Key Constraints
 
 - If `use_memory_layer = false` is set, the memory service is not constructed and all memory operations are completely bypassed.
-- If the embedding endpoint is unavailable, `HybridRetriever.search()` falls back to FTS5 only.
-- `VectorRetriever.knn_search()` raises an `OperationalError` if the `episodic_events_vec` table does not exist (exceptions propagate if embeddings are enabled while tables are uninitialized).
+- `HybridRetriever.search()` degrades to the FTS-only path for that retrieval when no embedding is supplied, when the vector schema mode is off (`session_vector_enabled`), or when the Vector lookup fails because the capability itself is absent (the `episodic_events_vec` table or the `vec0` extension).
+- An `OperationalError` that does not name a missing vector capability is a query-integrity failure: it propagates out of `HybridRetriever.search()` and out of a direct `VectorRetriever.knn_search()` call instead of silently returning fewer hits.
+- A retrieval score is an ordering value for one retrieval: the hybrid score is the RRF merge rank, the FTS-only score is the FTS5 BM25 rank rescored by the retrieval factors. Scores are comparable only within results of the same mode, and neither is a semantic distance nor a probability.
 
 ## Operational Notes
 
@@ -49,41 +50,39 @@ None currently known.
 
 ### EpisodicEvent (Stored in `session.sqlite`)
 
-An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolution state, the `repository` and `branch` context, the provenance session, turn, and tool-call identifiers, `content` and `summary`, the extracted `entities`, a recurrence count, an importance value, and UTC timestamps. The event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history` (agent_11_01). The authoritative tables are `episodic_events` and `episodic_relations`; `episodic_events_fts` and `episodic_events_vec` are derived indexes (Explicit in code — `scripts/db/schema_sql.py`). The legacy `MemoryEntry` DTO and the `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired dual model, remain until SHARED-003 is resolved, and are not part of the current data model.
+An `EpisodicEvent` (`agent/memory/models.py`) carries the event type, the resolution state, the `repository` and `branch` context, the provenance session, turn, and tool-call identifiers, `content` and `summary`, the extracted `entities`, a recurrence count, an importance value, and UTC timestamps. The event types are `failure`, `resolution`, `review_finding`, `investigation_result`, `work_result`, and `decision_history` (agent_11_01). The authoritative tables are `episodic_events` and `episodic_relations`; `episodic_events_fts` is a derived index present in both schema modes, and `episodic_events_vec` is a derived index only in the vector-enabled mode (Explicit in code — `scripts/db/schema_sql.py`; table inventory: [agent_09_01](agent_09_01_data-layer-session-db.md)). The `MemoryEntry` DTO and the `memories`, `memories_fts`, `memories_vec`, and `memory_links` tables belong to the retired dual model: historical record tracked under SHARED-003, not declared in the current schema.
 
 > **Repository and branch filtering:** Retrieval applies two hard filters by exact comparison, `repository` and `branch`. An empty value matches only events that also carry an empty value, so an event of another repository or branch is excluded, not deprioritized. The current session's own events are excluded as well; an event with no session is kept.
+
+On write, exact dedup compares the normalized content hash of the new event against every stored event inside the same repository and branch pair, read through the store's ordered full-scope accessor (`iter_events` in `scripts/agent/memory/store.py`) rather than a capped event list, so a capped page cannot hide a duplicate. The near-duplicate `duplicate_of` relation is described on [agent_11_01](agent_11_01_memory-overview-and-modes.md).
 
 Storage ownership (SQLite as source of truth, FTS/vector as derived indexes, no JSONL) is defined in [agent_09_01](agent_09_01_data-layer-session-db.md).
 
 ### MemorySnippet (Injected into LLM Context)
 
-A `MemorySnippet` is the formatted text and the relevance score (RRF merge rank or FTS5 rank).
+A `MemorySnippet` is the formatted text and its score. The score follows the mode that produced the hit (Key Constraints): the RRF merge rank in hybrid mode, the rescored FTS5 BM25 rank in FTS-only mode.
 
 ## Search Strategies
 
 ### FTS5 (Full-Text Search)
 
 - **Engine:** SQLite FTS5 with BM25 ranking
-- **Index:** `episodic_events_fts` over `content`, `summary`, and `entities`; the BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
-- **Fallback:** Used when `EmbeddingClient.enabled=False`, when embeddings are not returned, or when the KNN search fails or returns nothing
-- **Strengths:** Exact keyword matching, no API dependency, fast for small datasets
-- **Weaknesses:** No semantic understanding
+- **Index:** `episodic_events_fts` indexes `content`, `summary`, and `entities`; `event_id` is unindexed
+- **Query terms:** A retrieval builds its terms scoped to `content` and `summary` only; a term matching only the `entities` column does not match
+- **Rescoring:** The BM25 rank is rescored with resolution, recurrence, recency, and repository and branch match factors
+- **Fallback:** The FTS-only path, used when embeddings are disabled or not supplied or when the Vector capability is absent (Key Constraints); it needs no embedding API and no `vec0` load
 
 ### KNN (K-Nearest Neighbors)
 
 - **Engine:** sqlite-vec extension using L2 distance
-- **Index:** Dense embedding vectors in `episodic_events_vec`
-- **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint
-- **Strengths:** Semantic similarity matching, language agnostic
-- **Weaknesses:** Requires embedding API calls, requires loading the `sqlite-vec` extension
+- **Index:** Dense embedding vectors in `episodic_events_vec`, vector-enabled mode only
+- **Requirements:** `EmbeddingClient.enabled=True` along with a valid embedding API endpoint; the hit score is the negated L2 distance and the embeddings are not normalized, so ranking is magnitude-sensitive
 
 ### Hybrid (RRF Merge)
 
 - **Engine:** Integrates FTS5 and KNN results using Reciprocal Rank Fusion (RRF)
 - **Formula:** `rrf_score = 1.0 / (k + rank + 1)`. Where `k` is `memory_rrf_k` (value: see `MemoryConfig` in `scripts/agent/config_dataclasses.py`) and `rank` is 0-indexed
-- **Result:** De-duplicated and sorted by descending RRF score
-- **Strengths:** Benefits from both methods regardless of query type
-- **Weaknesses:** High latency (two searches + merge). Requires embedding API
+- **Result:** De-duplicated and sorted by descending RRF score; degrades to the FTS-only path per the Key Constraints when the Vector capability is absent
 
 ---
 

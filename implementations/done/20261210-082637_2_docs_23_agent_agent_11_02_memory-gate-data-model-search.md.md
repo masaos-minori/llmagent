@@ -34,7 +34,7 @@ One curated page: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`. 
 - Rewrite the two constraint bullets at lines 36-37 as the cause-aware contract: a retrieval whose embedding call fails, or whose vector lookup fails because the vector index or the `vec0` extension is absent, degrades to the FTS-only path for that retrieval; a failure that is not a missing-capability failure propagates to the caller instead of silently returning fewer hits. State which entry point degrades and which propagates using the names the code carries after the dependency Plan lands (`HybridRetriever.search`, `VectorRetriever.knn_search`).
 - Add a score-semantics bullet: the hybrid result score is the RRF merge rank and the FTS-only result score is the FTS5 BM25 rank rescored by the retrieval factors; both are ordering values for one retrieval, comparable only within the same mode, and neither is a semantic distance or a probability. Remove the phrasing that presents the relevance score as a quantity usable across modes.
 - Add a dedup-scope statement to the data model part of the page: exact dedup compares normalized content hashes inside the current repository and branch pair, and it uses the full-scope accessor the dependency Plan adds rather than the capped event list; the near-duplicate `duplicate_of` relation stays described as it is on `agent_11_01`.
-- Rewrite the FTS strategy bullet at line 63 into two separate statements: the indexed columns are `content`, `summary` and `entities` (`event_id` is unindexed), and the query terms a retrieval builds are scoped to `content` and `summary` only. State the consequence plainly: a term matching only the `entities` column is not a query term, so entity text influences rescoring rather than matching.
+- Rewrite the FTS strategy bullet at line 63 into two separate statements: the indexed columns are `content`, `summary` and `entities` (`event_id` is unindexed), and the query terms a retrieval builds are scoped to `content` and `summary` only. State the consequence plainly: a term matching only the `entities` column is not a query term. 3b correction 20261210: drop the "entity text influences rescoring" clause — `scripts/agent/memory/scoring.py` `score()` reads `resolution_state`, `recurrence`, `event_time`, `repository`, `branch` and the query-intent pattern only; `entities` influences neither matching nor rescoring in the canonical path, so the page states only the matching consequence.
 - Delete the Strengths and Weaknesses bullets from the FTS5, KNN and Hybrid subsections (lines 64-65, 71-72, 79-80 and the trailing hybrid pair before `## Disabled Behavior`) and keep the Engine, Index, Formula and Fallback bullets.
 - Rewrite the legacy-table sentence at line 52: `episodic_events` and `episodic_relations` are the authoritative tables, `episodic_events_fts` is a derived index in both schema modes, and `episodic_events_vec` is a derived index only in the vector-enabled mode; the retired dual-model tables are historical record tracked under SHARED-003 and are not declared in the current schema. Link to `agent_09_01_data-layer-session-db.md` for the table inventory instead of listing it again.
 
@@ -85,15 +85,15 @@ One curated page: `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`. 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the constraints, FTS columns and score statements against current code (precondition: dependency Plan steps 1-6 `Completed`) | Pending | — | — | see Plan Blocker Log Step 2 |
-| 2 | Apply the Procedure edits to the page | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | `check_docs_consistency.py --domain agent`, `run_validation_gates.py` |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify the constraints, FTS columns and score statements against current code (precondition: dependency Plan steps 1-6 `Completed`) | Completed | — | 20261210-111635 | re-verify: Pass; cause-aware contract verified (retriever.py _missing_vector_capability, reasons embedding_disabled_or_none/vector_mode_disabled/vec_returned_empty); FTS columns schema_sql.py:138-144, query columns fts_query.py:6; iter_events full-scope accessor store.py:11, ingestion.py:165; episodic_events_fts in both modes, vec only when enabled (schema_sql.py:178-188); 3b: entities rescoring claim dropped (scoring.py) |
+| 2 | Apply the Procedure edits to the page | Completed | 20261210-111635 | 20261210-111741 | edits: Files: docs/23_agent/agent_11_02_memory-gate-data-model-search.md; cause-aware constraints + score bullet + dedup-scope paragraph + FTS index/query split + legacy-table rewrite + strengths/weaknesses removed |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | — | 20261210-111741 | checks: check_docs_consistency.py --domain agent Pass exit 0; run_validation_gates.py Pass exit 0 |
+| 4 | Read the per-file diff and report it | Completed | — | 20261210-111741 | diff: 1 file, +14/-15 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Dependency Plan memc002 procedures are not executed yet; the fallback, dedup and score wording must be re-verified after they land | No | — |
+| 1 | Dependency Plan memc002 procedures are not executed yet; the fallback, dedup and score wording must be re-verified after they land | Yes | 20261210-112135 (memc002 steps 1-6 Completed, commit cacd6aa6f) |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
