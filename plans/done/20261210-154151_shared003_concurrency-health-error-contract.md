@@ -137,6 +137,7 @@ Target docs named through `docs/00_index.md` "Document References by Task" → S
 - Module size: the largest target is `scripts/shared/tool_transport_invoker.py` at 17103 B, under the gate, so no split row is needed.
 - `scripts/shared/tool_executor.py` and `scripts/shared/tool_executor_helpers.py` need no change: the taxonomy is a statement plus tests, and `format_transport_error()` keeps its shape.
 - The documented unlimited mode stays as implemented until the owner records the decision; this Plan changes no admission behavior for positive, absent, zero, negative or unknown-key values.
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0). The recorded `Evidence revision` is all zeros — `tools/check_evidence_freshness.py record` was never run for this Plan — so freshness was verified instead by the last commit touching each target file, all earlier than this Plan's generation (20261210-154151): `scripts/shared/tool_transport_invoker.py` and `tests/shared/test_tool_transport_invoker.py` at `4837a21e8` (20261121), `scripts/shared/mcp_health.py` at `9639ff0d6` (20261210 11:21), `tests/shared/test_mcp_health.py` at `662fd21db` (20261031), `tests/shared/test_tool_executor_routing.py` at `c4ec52349` (20261123), and the two owned pages at `a48d95580` (20261202) and `cad5e91ea` (20261111). Re-verification at the current HEAD confirmed the recorded claims: the gate-order conflict at `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md:19`, the incomplete `error_type` statement at `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:27`, the wrong module attribution at `:61` and `UNKNOWN` in the state list at `:63`, the enum member at `scripts/shared/mcp_health.py:38` with no reference under `scripts/` or `tests/`, the `HEALTHY` default at `:97-99`, `is_unavailable()` at `:124-146`, `acquire_trial()` at `:147-168`, the lazy semaphore setup at `scripts/shared/tool_transport_invoker.py:105-134` with the `<= 0` branch at `:119-124`, the unknown-key warning block at `:64-73`, the gate rejections at `:346-355` and `:365-370`, the `finally` trial release at `:378-384`, the advisory hint at `:218-231`, `config/agent.toml:106-108`, and `scripts/shared/error_codes.py:99-121` and `:164-179`. The `UNK-06` statement that `check_plan_target_overlaps.py` reported a `tools/TOOL_DESCRIPTIONS.md` overlap between two other Frozen Plans is no longer true: no active Plan targets that file, and the tool reports no findings at the current HEAD. `uv run bandit -r scripts/ -c pyproject.toml` now reports 44 low and 0 medium findings, because the four medium `B608` findings recorded in `scripts/db/episodic_retention.py` are gone after that file changed; the `Validation plan` expectation that bandit stays at the recorded baseline (44 low, 4 medium outside these files) is read as a ceiling, so 44 low and 0 medium satisfies it.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -238,10 +239,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: concurrency admission contract | Pending | — | — | |
-| 2 | Phase 2: health-state vocabulary | Pending | — | — | |
-| 3 | Phase 3: pins for the unpinned cases | Pending | — | — | |
-| 4 | Phase 4: documentation | Pending | — | — | |
+| 1 | Phase 1: concurrency admission contract | In Progress | — | — |  |
+| 2 | Phase 2: health-state vocabulary | In Progress | — | — |  |
+| 3 | Phase 3: pins for the unpinned cases | In Progress | — | — |  |
+| 4 | Phase 4: documentation | In Progress | — | — |  |
 | 5 | Phase 5: verification | Pending | — | — | |
 
 ### Blocker Log
@@ -252,7 +253,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-005512_01_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-005512_02_scripts_shared_mcp_health.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-005512_03_tests_shared_test_tool_transport_invoker.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-005512_04_tests_shared_test_mcp_health.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-005512_05_tests_shared_test_tool_executor_routing.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-005512_06_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-005512_07_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -292,3 +299,5 @@ Canonical column format: see `templates/requirement-traceability.md`.
 | REQ-011 | Issue `Constraints` and `UNK-06` (`scripts/shared/transport_dto.py` is read as the result shape, not edited; `tools/check_plan_target_overlaps.py` shows no active Plan targets it) | `tests/shared/test_tool_executor_routing.py` | 3 | AC-10 | `tests/shared/test_tool_executor_routing.py` asserts the shape through `scripts/shared/transport_dto.py` | Confirmed by repository evidence |
 | REQ-012 | Issue `Documentation Impact`; `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md:19` (gate order conflict, `UNK-07`) | `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md` | 4 | AC-09, AC-10 | N/A: documentation row; documentation gates in `Validation plan` | Explicit in issue |
 | REQ-012 | Issue `Documentation Impact`; `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:27`, `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:61`, `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:63` | `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md` | 4 | AC-09, AC-10 | N/A: documentation row; documentation gates in `Validation plan` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-005512 -->

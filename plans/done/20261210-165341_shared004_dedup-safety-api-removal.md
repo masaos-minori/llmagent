@@ -138,6 +138,8 @@ Target doc named through `docs/00_index.md` "Document References by Task" → Sh
 | `tests/shared/test_mcp_dedup_identity.py` | Modify | Low; a test row, asserted through the existing refusal fixtures | 2 | High (100% single author) | not applicable (rsynced) |
 | `docs/40_shared/shared_03_04_runtime_and_execution-caching-and-reference.md` | Modify | Medium; a documentation file, single owner, reached by `docs/00_index.md` and the documentation gates rather than by an import graph edge | 0 | High (100% single author) | not applicable (rsynced) |
 
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0, 44 citations). Freshness: `git diff --name-only 7e51d963b..21ba64110` over the seven target files and over `tools/check_module_size.py`, `tools/sweep_history_comments.py` and `tools/scan_reexport_usage.py` is empty, so every cited line position still resolves at the current HEAD. Re-verified at HEAD: `__all__` holds 29 entries; each of the eight names appears only inside the import block (`scripts/shared/mcp_dedup.py:58`, `:70`, `:75`, `:77`, `:88`, `:90`, `:91`, `:92`) and the listing (`:99-122`), with no use in the facade body; a search over `scripts/` (outside the family), `tests/`, `tools/` and `deploy/` reports no consumer for any of the eight. `DEFAULT_PENDING_TIMEOUT_MINUTES`'s only near-match outside the family is the distinct module-private `_DEFAULT_PENDING_TIMEOUT_MINUTES` at `scripts/agent/workflow/workflow_engine.py:42`, which is not a consumer. `DEFAULT_LIMIT = 32768` is confirmed at `tools/check_module_size.py:43` and `scripts/shared/mcp_dedup.py` measures 21035 B. The stale `24576 B` sentence also occurs in two read-only family files the `Design` sentence does not name — `scripts/shared/mcp_dedup_rows.py:5` and `scripts/shared/mcp_dedup_claim.py:7` — and `scripts/mcp_servers/mdq/mdq_models_audit.py:9` states that value as history at the evidence revision; per `REQ-010` all three are recorded as handoffs to their owners beside the `scripts/mcp_servers/dedup_gate.py:7` handoff. `tools/sweep_history_comments.py --dry-run` now reports 12 removed content lines in `scripts/shared/mcp_dedup.py`, 10 in `scripts/shared/mcp_dedup_config.py`, 11 in `scripts/shared/mcp_dedup_ledger.py` and none in `scripts/shared/mcp_dedup_schema.py`; the `Design` figures (13, 10, 11) count that tool's diff header line for the first file, and the decision to review `--dry-run` before applying the sweep is unchanged. The owned page contains no occurrence of "dedup", so the issue's expectation cannot be met as written, and the `UNKNOWN` statements are at `docs/40_shared/shared_03_04_runtime_and_execution-caching-and-reference.md:21` and `:27`; `docs/41_db/db_09_mcp_dedup_and_execution_snapshot.md:63-66` owns the dedup contract, the family split and the vocabulary ownership. `deploy/init_db.sh:151-155` imports `DedupStoreError`, `open_dedup_store`, `load_dedup_section`, `_INSTALL_MARKER_NAME` and `_USER_VERSION`, none of which this Plan removes; `tools/check_db_separation.py:191` reads `_CANONICAL_DDL` through the facade; `scripts/shared/mcp_dedup_rows.py:160` uses `RESULT_PREVIEW_CHARS`; `scripts/shared/mcp_dedup_config.py:28` and `:41` keep `DEFAULT_PENDING_TIMEOUT_MINUTES` in that module's own defaults table. Existing pins are confirmed at `tests/shared/test_mcp_dedup.py:36` (`_USER_VERSION` read through the facade), `tests/shared/test_mcp_dedup_metrics.py:226-227` (two metrics names in `__all__`) and `tests/mcp_servers/test_config_isolation_import.py:366-378` (three former loader names are not exported); none asserts a name this Plan removes. `tools/check_plan_target_rows.py` lists `tests/shared/test_mcp_dedup_identity.py` as a companion only because its own `Related Tests` cell names itself: no other row names it, and the row carries a design decision of its own (the `START_STATES` membership pin asserted through the refusal fixtures, imported from the schema module), so under `skills/plan-to-implementation-procedure/SKILL.md` Core Execution Rules conditions (2) and (3) it is not a companion and this cycle generates one document per row.
+
 ## Design
 
 ### Name classification and the action taken on each class
@@ -180,6 +182,7 @@ There is no `__all__` parity test for the shared facade today; the only parity t
 ### Handoffs
 
 - `scripts/mcp_servers/dedup_gate.py:7` repeats the `24576 B` gate claim: handoff to its owner.
+- `scripts/shared/mcp_dedup_rows.py:5` and `scripts/shared/mcp_dedup_claim.py:7` repeat the same gate claim in read-only family files (confirmed at HEAD by the Step 3a note above): handoff to each file's owner. `scripts/mcp_servers/mdq/mdq_models_audit.py:9` states the same value as history at the evidence revision: handoff to its owner.
 - `config/documentation_canonical_sources.toml` has no dedup entry for the contract this Plan points to: handoff to the documentation owner (`UNK-05`).
 - `tools/sweep_history_comments.py` identifier list for `mcpdl`: handoff to the tool's owner (`UNK-01`).
 - The `pending` state gap in the vocabularies: handoff to the call-state contract owner (`UNK-04`).
@@ -245,11 +248,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: facade surface | Pending | — | — | |
-| 2 | Phase 2: family docstrings | Pending | — | — | |
-| 3 | Phase 3: pins | Pending | — | — | |
-| 4 | Phase 4: documentation | Pending | — | — | |
-| 5 | Phase 5: verification | Pending | — | — | |
+| 1 | Phase 1: facade surface | In Progress | — | — |  |
+| 2 | Phase 2: family docstrings | In Progress | — | — |  |
+| 3 | Phase 3: pins | In Progress | — | — |  |
+| 4 | Phase 4: documentation | In Progress | — | — |  |
+| 5 | Phase 5: verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -259,7 +262,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-012253_01_scripts_shared_mcp_dedup.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-012253_02_scripts_shared_mcp_dedup_schema.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-012253_03_scripts_shared_mcp_dedup_config.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-012253_04_scripts_shared_mcp_dedup_ledger.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-012253_05_tests_shared_test_mcp_dedup.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-012253_06_tests_shared_test_mcp_dedup_identity.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-012253_07_docs_40_shared_shared_03_04_runtime_and_execution-caching-and-reference.md.md | 4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -299,3 +308,5 @@ Canonical column format: see `templates/requirement-traceability.md`.
 | REQ-010 | Issue `AI Implementation Instruction` (record a handoff instead of editing a read-only file) and `Out of Scope` (no generated or aggregate block is hand-edited); the four handoffs in `Design` | `docs/40_shared/shared_03_04_runtime_and_execution-caching-and-reference.md` | 4 | AC-10 | N/A: documentation row; documentation gates in `Validation plan` | Explicit in issue |
 | REQ-011 | Issue `Constraints` (the module-size gate and the import-layer contract); `scripts/shared/mcp_dedup.py` is 21035 B against `tools/check_module_size.py:43`, and `uv run lint-imports` reports `shared-is-leaf` KEPT | `scripts/shared/mcp_dedup.py` | 5 | AC-09, AC-11 | `uv run python tools/check_module_size.py` and `uv run lint-imports` | Confirmed by repository evidence |
 | REQ-012 | Issue `Testing Expectations`; `rules/toolchain.md` §7, and the `diff-cover` coverage baselines recorded in `Design` | `tests/shared/test_mcp_dedup.py` | 5 | AC-11 | `uv run pytest` and the gates in `Validation plan` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-012253 -->

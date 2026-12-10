@@ -133,6 +133,8 @@ Path A qualitative assessment; `Churn (30d)` and `Bus Factor` are `N/A` because 
 | `docs/40_shared/shared_00_document-guide.md` | modify | Low: prose only; 14 documents link to it, none of them reads its content mechanically; the documentation gates read its front matter, links, headings and tail sections | N/A (Path A, non-Python target) | N/A (Path A, non-Python target) | not applicable (rsynced) |
 | `docs/40_shared/shared_01_overview.md` | modify | Low: prose only; 5 documents link to it and no document anchors section 7; no test asserts its table shape or its counts | N/A (Path A, non-Python target) | N/A (Path A, non-Python target) | not applicable (rsynced) |
 
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0, 18 citations). Freshness: `git diff --name-only 534b01c1b..21ba64110` over `docs/40_shared/`, `docs/41_db/db_08_active_databases.md`, `docs/00_governance/governance_02_documentation-metadata.md`, `tools/sweep_history_comments.py`, `tools/_docs_size_exceptions.py` and `tools/check_docs_structure.py` is empty, so every cited position still resolves at the current HEAD and none of the five earlier Shared plans has changed a page this Plan reads. Re-verified at HEAD: the case-sensitive search for `removed` in `docs/40_shared/` reports exactly the two active refusals at `docs/40_shared/shared_01_overview.md:146` and `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md:47`, and the ordinary `resolved` hits sit in `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md:40`, `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md:37` and `:41`, and `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:35` — the guide and the overview carry no `resolved` hit. The overview's table is at `:127-133` with `Event Bus` at `:132` and the "four platform databases" count at `:135`; the guide's duplicated reading order is `:47-52` against the `## File Index` section at `:87-89`, whose `41_db` link duplicates the routing-table links at `:67-70`, and its single classification hit is the Known Issues line at `:77`, whose second sentence duplicates the data-only boundary bullet at `:105`. `Event Bus` occurs once across the two owned pages, inside the table row the removal deletes, so the `EventBus` alignment is satisfied by the removals and by writing no new occurrence (AC-04). The `scripts/shared/` identifier scan re-counts 178 occurrences in 27 files; `tools/sweep_history_comments.py --dry-run scripts/shared` re-proposes 143 changed lines in 24 files, and its identifier list at `tools/sweep_history_comments.py:43-48` is the three named tokens plus `REQ-<n>`, confirming the `AC-`/`UNK-` gap. The size exception is at `tools/_docs_size_exceptions.py:24`; the canonical inventory rule at `docs/41_db/db_08_active_databases.md:33` and `:35`; the spelling rule at `docs/00_governance/governance_02_documentation-metadata.md:115`; the FTS rule at `docs/41_db/db_02_architecture_and_schema-schema-reference.md:26`; the DTO owner note at `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md:78`; the domain mapping at `tests/tools/test_check_docs_consistency_checks.py:145`. Link counts re-count 25 in the guide and 5 in the overview. No cited claim required correction.
+
 ## Design
 Predictable fallout check (`workflow-edge.md` Step 3), recorded per target and reference row:
 
@@ -185,11 +187,12 @@ N/A: no release unit
 
 ## Execution Status
 
+### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guide navigation reduction | Pending | — | — | Path A target row 1 |
-| 2 | Overview inventory delegation and terminology | Pending | — | — | Path A target row 2 |
-| 3 | Handoffs, documentation gates, reporting | Pending | — | — | whole-docs structure finding outside this Plan's rows is reported, not fixed |
+| 1 | Guide navigation reduction | In Progress | — | — | Path A target row 1 |
+| 2 | Overview inventory delegation and terminology | In Progress | — | — | Path A target row 2 |
+| 3 | Handoffs, documentation gates, reporting | In Progress | — | — | whole-docs structure finding outside this Plan's rows is reported, not fixed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -199,7 +202,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-014700_01_docs_40_shared_shared_00_document-guide.md.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261211-014700_02_docs_40_shared_shared_01_overview.md.md | 2,3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -231,3 +235,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue `Required Changes`; `docs/40_shared/shared_01_overview.md:132`, `docs/00_governance/governance_02_documentation-metadata.md:115` | `docs/40_shared/shared_01_overview.md` | 2, 3 | AC-04 | N/A: documentation row; documentation gates in `Validation plan` | Confirmed by repository evidence |
 | REQ-006 | Issue `Required Changes` (delegate the inventory and the DTO field lists); `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md:78` | `docs/40_shared/shared_01_overview.md` | 2, 3 | AC-06 | N/A: documentation row; documentation gates in `Validation plan` | Confirmed by repository evidence |
 | REQ-010 | Issue `Acceptance Criteria`; 5 links in the overview resolve at the recorded revision | `docs/40_shared/shared_01_overview.md` | 3 | AC-11 | N/A: documentation row; documentation gates in `Validation plan` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-014700 -->

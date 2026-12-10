@@ -120,7 +120,8 @@ Target doc named through `docs/00_index.md` "Document References by Task" → Sh
 - `scripts/shared/runtime_tool.py` and `scripts/shared/tool_spec.py` need no change: verification found their boundary statements already correct and every `ToolSpec` field consumed by `scripts/agent/tool_scheduler.py` and `scripts/agent/tool_run_recorder.py`, so they moved from the issue's target list to `Reference Files`.
 - The issue lists three test files as evidence-only while its Testing Expectations require unit tests in `tests/shared/`; this Plan resolves that tension by adding exactly one test row, `tests/shared/test_tool_routing_validation.py`, and keeping the existing pins unchanged.
 - `docs/40_shared/shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md:48` stays correct for the retained functions, so it is not edited here (`UNK-04`).
-- No active plan targets these files; `uv run python tools/check_plan_target_overlaps.py` reports one overlap on `tools/TOOL_DESCRIPTIONS.md` between two other plans, unrelated to this Plan.
+- No active plan targets these files; `uv run python tools/check_plan_target_overlaps.py` reports no findings at the current HEAD.
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0). Four cited files changed since the recorded `Evidence revision` (`bab45b67c50c442424f50d8f8e2f1501fe5f74e5`): `scripts/agent/startup_validation.py`, `scripts/db/episodic_retention.py`, `tools/TOOL_DESCRIPTIONS.md`, and `tools/generate_reference_table.py`. No target file changed. Re-verification at the current HEAD: the recorded claim about the pre-discovery drift stage still holds (`scripts/agent/startup_validation.py:219-224` — the live registry is empty there, so the stage reports nothing until tools exist; the added change is a separate embedding-dimension stage); `uv run python tools/generate_reference_table.py --check` still reports no drift; and `uv run bandit -r scripts/ -c pyproject.toml` now reports 44 low and 0 medium findings, because the four medium `B608` findings the Plan recorded in `scripts/db/episodic_retention.py` are gone after that file changed. The `Validation plan` expectation that bandit stays at the recorded baseline (44 low, 4 medium outside these files) is read as a ceiling, so 44 low and 0 medium satisfies it, and no target file is involved. The earlier statement that `check_plan_target_overlaps.py` reported a `tools/TOOL_DESCRIPTIONS.md` overlap between two other plans is no longer true: no active Plan targets that file, and the tool reports no findings.
 - Module size: the largest target is `scripts/shared/runtime_tool_registry.py` at 16523 B, under the 32768 B gate, so no split row is needed.
 - Tool inventory, skill size ceilings and pinned counts are unchanged; `uv run python tools/generate_reference_table.py --check` reports no drift at HEAD, and the target documentation page has no generated block.
 - The documentation size gate reports one existing finding for `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, outside this Plan.
@@ -220,11 +221,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: typed verification outcome | Pending | — | — | |
-| 2 | Phase 2: vocabulary and reference-data statements | Pending | — | — | |
-| 3 | Phase 3: routing-authority and drift-reference statements | Pending | — | — | |
-| 4 | Phase 4: tests | Pending | — | — | |
-| 5 | Phase 5: documentation | Pending | — | — | |
+| 1 | Phase 1: typed verification outcome | In Progress | — | — |  |
+| 2 | Phase 2: vocabulary and reference-data statements | In Progress | — | — |  |
+| 3 | Phase 3: routing-authority and drift-reference statements | In Progress | — | — |  |
+| 4 | Phase 4: tests | In Progress | — | — |  |
+| 5 | Phase 5: documentation | In Progress | — | — |  |
 | 6 | Phase 6: handoffs, deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -235,7 +236,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-003605_01_scripts_shared_tool_routing_validation.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-003605_02_scripts_shared_tool_metadata.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-003605_03_scripts_shared_tool_constants.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-003605_04_scripts_shared_runtime_tool_registry.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-003605_05_scripts_shared_tool_registry.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-003605_06_tests_shared_test_tool_routing_validation.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-003605_07_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -268,3 +275,5 @@ Canonical column format: see `templates/requirement-traceability.md`.
 | REQ-010 | Issue `Testing Expectations`; `tests/shared/test_tool_routing_validation.py:23-56` | `tests/shared/test_tool_routing_validation.py` | 4 | AC-08 | `tests/shared/test_tool_routing_validation.py` | Confirmed by repository evidence |
 | REQ-011 | Issue `Implementation Intent` and `AI Implementation Instruction` (report conflicts, no hand-edited generated block); `scripts/shared/tool_constants.py:6-24` | `scripts/shared/tool_constants.py` | 2 | AC-10 | `uv run python tools/check_docs_content_policy.py` | Derived from confirmed evidence |
 | REQ-011 | Issue `Documentation Impact` (policy and content-policy constraints) | `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.md` | 5 | AC-10 | `uv run python tools/check_docs_quality.py`, `uv run python tools/check_docs_structure.py`, `uv run python tools/check_docs_content_policy.py`, `uv run python tools/check_docs_consistency.py --domain shared`, `uv run python tools/generate_reference_table.py --check` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-003605 -->

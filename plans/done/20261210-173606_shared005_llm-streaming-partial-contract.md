@@ -120,6 +120,8 @@ separate scope-of-record.
 | `tests/shared/test_llm_reconnect.py` | Modify | Low (test row; fan-in 0) | 0 | High (100% single author) | not applicable (rsynced) |
 | `tests/shared/test_llm_stream_exit_contract.py` | Create | Low (test row; fan-in 0, nothing imports a test module) | N/A (new) | N/A (new) | not applicable (rsynced) |
 
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0). Freshness: `git diff --name-only 80ebedbe3..21ba64110` over the four target files and over `scripts/shared/llm_sse_stream.py`, `scripts/shared/llm_exceptions.py`, `scripts/agent/orchestrator.py`, `scripts/agent/llm_turn_runner.py`, `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md` and `tools/test_taxonomy_baseline.txt` is empty, so every cited line position still resolves at the current HEAD. Re-verified at HEAD: `stat_parse_errors_ref` is declared at `scripts/shared/llm_reconnect.py:82` and appears nowhere else in the file, and `vulture --min-confidence 80` reports it as unused with 100% confidence; the fifth value is computed at `:148` and returned at `:154`; the lists are cleared at `:138-139`; the retry rule is `should_retry = not has_partial and effective_retryable` at `:62`; `scripts/shared/llm_client.py` unpacks five values at `:118-123` and accumulates only the three statistics at `:140-143`; the sizes are 5348 B and 5771 B as recorded. The three tuple pins are at `tests/shared/test_llm_reconnect.py:191`/`:198`, `:424`/`:431` and `:643`/`:647`, and the `has_partial`-blocks-retry pin is at `:123-131`. Six further four-element unpackings with `_` placeholders at `:226`, `:325`, `:352`, `:382`, `:599` and `:714` must change shape in the same commit: the Plan's "three pins" names the assertions, but every unpacking of the handler's return must match the new four-element tuple or the test fails with a `ValueError` before any assertion runs. The independent consumer search over `scripts/`, `tests/`, `tools/` and `deploy/` finds no reader of the return value beyond those pins, the client unpacking at `:123` and the definition sites in this Plan's rows; the remaining near-matches — `scripts/agent/commands/cmd_config_stats.py:100`, `scripts/agent/commands/models.py:36` and the `RuntimeStats`/`SessionState` fields the Plan already classifies — name the agent-side diagnostics counter, not the reconnect return value. `CancelledError` appears in no module under `scripts/shared/` and in none of the three test modules, confirming the no-cancellation-evidence claim; the `stream_once()` exception clause at `scripts/shared/llm_sse_stream.py:107-113` excludes it, `partial_text` is set at `:115-117`, and the kept `stream_once()` parameter is read at `:176-177`. `scripts/agent/orchestrator.py:217` reads `partial_text` through `getattr`; `scripts/agent/llm_turn_runner.py:413` increments `ctx.stats.stat_partial_completions`; the taxonomy baseline entries are at `tools/test_taxonomy_baseline.txt:199`, `:201` and `:97`; the design-page sentences are at `docs/40_shared/shared_03_03_runtime_and_execution-llm-and-mcp-clients.md:47` and `:51`. `tests/shared/test_llm_stream_exit_contract.py` does not exist, matching its `create` row, and the requirement-citation shape the new module follows is the `Requirement source:` paragraph at `tests/shared/test_error_codes.py:1-8`; the new module cites this Plan at its archived path `plans/done/20261210-173606_shared005_llm-streaming-partial-contract.md`. No cited claim required correction.
+
 ## Design
 
 ### The guarantee recorded for each exit
@@ -223,10 +225,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Return-shape change | Pending | — | — | Part of the declared release unit; cannot be validated alone |
-| 2 | Phase 2: Pins that settle the reduction | Pending | — | — | |
-| 3 | Phase 3: Exit-by-exit contract tests | Pending | — | — | |
-| 4 | Phase 4: Verification | Pending | — | — | Includes the deployment and scripts check |
+| 1 | Phase 1: Return-shape change | In Progress | — | — | Part of the declared release unit; cannot be validated alone |
+| 2 | Phase 2: Pins that settle the reduction | In Progress | — | — |  |
+| 3 | Phase 3: Exit-by-exit contract tests | In Progress | — | — |  |
+| 4 | Phase 4: Verification | In Progress | — | — | Includes the deployment and scripts check |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -236,7 +238,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-013616_01_scripts_shared_llm_reconnect.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261211-013616_02_scripts_shared_llm_client.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-013616_03_tests_shared_test_llm_reconnect.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-013616_04_tests_shared_test_llm_stream_exit_contract.py.md | 3,4 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -268,3 +273,5 @@ Canonical column format: see `templates/requirement-traceability.md`.
 | REQ-008 | Testing Expectations, bullet 1 (no existing module changes classification, `tools/test_taxonomy_baseline.txt:199`) | `tests/shared/test_llm_reconnect.py` | 2 | AC-06 | `uv run python tools/check_test_taxonomy.py` | Confirmed by repository evidence |
 | REQ-009 | Required Changes, bullet 5; Documentation Impact, bullet 1 | N/A: no target file; the finding is handed to the design page's owner | 4 | AC-05, AC-07 | Documentation Impact | Explicit in issue |
 | REQ-010 | Testing Expectations, bullets 3 and 4 | N/A: validation step, no file modification | 4 | AC-07 | `uv run pytest tests/shared tests/agent/test_llm_client.py tests/agent/test_llm_partial_completion.py tests/agent/test_orchestrator.py -q` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-013616 -->

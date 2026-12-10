@@ -111,6 +111,8 @@ Yes. `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`, `docs/22_mcp
 | `tests/integration/test_shell_firejail_isolation.py` | Flip one case to enforcement, update reason constants | Low: host-dependent integration layer | 1 | 1 | None |
 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | Remove five inventory entries | Low: inventory read by the conformance checkers | 65 | 2 | None |
 
+- **Step 3a citation verification (20261211).** `uv run python tools/check_plan_citations.py` resolves every cited `path:LINE` in this Plan (exit 0). Freshness: `git diff --name-only 83da370db..21ba64110` over all eight target rows and the seven reference files is empty, so every cited position still resolves at the current HEAD. Re-verified at HEAD: `CONTRACT_ARGS` at `scripts/mcp_servers/shell/shell_sandbox_contract.py:40`, `CWD_ARGS = ()` at `:45`, `ISOLATED_HOST_PATHS` at `:57`, the compile-time-support comment citing `UNK-04` at `:75-78`, `MIN_SUPPORTED_VERSION: str | None = None` at `:82`, and `build_child_args(cwd, argv)` — today a two-parameter builder with no isolation group — at `:85-107`; the checklist items with the four markers at `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md:43`, `:47`, `:51`, `:52`; ledger entries NC-016 to NC-020 at `docs/00_governance/governance_03_issue-and-uncertainty-management.md:495`, `:513`, `:531`, `:549`, `:567`, each `Status: open`; `LANDLOCK_RUNTIME` at `tests/integration/test_shell_firejail_isolation.py:41` and the naming-only host-path case with its `MECHANISM_UNCONFIRMED` skip at `:194-199`; `_version_policy_error` at `scripts/mcp_servers/shell/shell_service_static_helpers.py:419` with the awaiting-confirmation docstring at `:421-423`; the sandbox section at `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md:68` with the three marker paragraphs at `:76`, `:80`, `:82`; section 2.3 at `docs/90_deployment/deployment_01_deployment.md:157`; `startup_mode = "subprocess"` at `config/agent.toml:300-306`; the path shape at `config/shell_mcp_server.toml:25-29`; and the pins at `tests/mcp_servers/shell/test_shell_sandbox_contract.py:72-84`, `:121`, `:141-146`, `tests/mcp_servers/shell/test_subprocess_runner.py:393`, `tests/mcp_servers/shell/test_shell_security_validation.py:429`. The host facts re-checked on this machine: `firejail --version` reports 0.9.76; `/sys/kernel/security/landlock` is absent; the deployed `/opt/llm/bin/mcp_shell` is dated 2026-11-24; no `*.service` file exists in the repository, and the only capability mention in scripts, deploy and tools is the `CAP_SETUID` type-annotation comment at `scripts/shared/protocols/shell.py:47`, not a capability setting. `uv run python tools/check_needs_confirmation_inventory.py` exits 0 at HEAD (`No issues found.`). One path correction: the Plan's Traceability cites the source issue as `issues/20261210-143611_shellnc001_shell-prod-preconditions.md`; the issue now lives at `issues/done/20261210-143611_shellnc001_shell-prod-preconditions.md`, and generated procedure documents cite the archived path. No substantive claim required correction.
+
 ## Design
 Decision record (maintainer-confirmed 2026-12-10, owner-approved): the five facts are recorded as confirmed, not re-derived. Mechanism choice reasoning kept auditable: candidates were profile-based blacklist, `--bind` and Landlock; the profile-style exclusion argument (`--exclude`) is an invalid option on this backend, Landlock runtime support is confirmed absent (NC-020), so `--blacklist=<path>` is the confirmed mechanism; the choice was not made by which one makes a test pass (Issue constraint) — probes ran before any test was written.
 
@@ -167,12 +169,12 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: checklist records (row 1) | Pending | — | — | |
-| 2 | Phase 2: contract + sandbox doc + helper wording (rows 2-4) | Pending | — | — | release unit contract-doc-pair |
-| 3 | Phase 3: deployment document record (row 5) | Pending | — | — | |
-| 4 | Phase 4: contract unit tests (row 6) | Pending | — | — | |
-| 5 | Phase 5: integration enforcement case (row 7) | Pending | — | — | |
-| 6 | Phase 6: ledger removal (row 8) | Pending | — | — | gated on rows 1-7 |
+| 1 | Phase 1: checklist records (row 1) | In Progress | — | — |  |
+| 2 | Phase 2: contract + sandbox doc + helper wording (rows 2-4) | In Progress | — | — | release unit contract-doc-pair |
+| 3 | Phase 3: deployment document record (row 5) | In Progress | — | — |  |
+| 4 | Phase 4: contract unit tests (row 6) | In Progress | — | — |  |
+| 5 | Phase 5: integration enforcement case (row 7) | In Progress | — | — |  |
+| 6 | Phase 6: ledger removal (row 8) | In Progress | — | — | gated on rows 1-7 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -182,7 +184,14 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-015204_01_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-015204_02_scripts_mcp_servers_shell_shell_sandbox_contract.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-015204_03_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-015204_04_scripts_mcp_servers_shell_shell_service_static_helpers.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-015204_05_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-015204_06_tests_mcp_servers_shell_test_shell_sandbox_contract.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-015204_07_tests_integration_test_shell_firejail_isolation.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-015204_08_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -207,3 +216,5 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 | REQ-008 | Required Changes bullet 4 | `docs/00_governance/governance_03_issue-and-uncertainty-management.md` | 6 | AC-02, AC-04 | `uv run python tools/check_needs_confirmation_inventory.py` | Planned |
 | REQ-009 | Testing Expectations | `tests/mcp_servers/shell/test_shell_sandbox_contract.py`, `tests/integration/test_shell_firejail_isolation.py` | 4, 5 | AC-03, AC-05 | `uv run pytest tests/mcp_servers/shell tests/integration/test_shell_firejail_isolation.py` | Planned |
 | REQ-010 | Constraints; Out of Scope | `scripts/mcp_servers/shell/shell_sandbox_contract.py`, `tests/mcp_servers/shell/test_shell_sandbox_contract.py` | 2, 4 | AC-05 | `tests/mcp_servers/shell/test_subprocess_runner.py`, `tests/mcp_servers/shell/test_shell_security_validation.py` | Planned |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-015204 -->

@@ -56,7 +56,7 @@ Settle ownership and path authorization first, then the error-message contract, 
 | `scripts/shared/config_validator.py` | modify | Drop the archived issue-file citations and migration-only wording; keep the rejection rule | `REQ-011`; AC-08 | `scripts/shared/config_validator.py:120-124`, `scripts/shared/config_validator.py:142-146` | `tests/shared/test_config_validator.py` | Verified |
 | `tests/shared/test_runtime_paths.py` | modify | Add tests for each supported resolution mode and for the resolver-argument contract | `REQ-012`; AC-03 | `tests/shared/test_runtime_paths.py:121-147` | `tests/shared/test_runtime_paths.py` | Verified |
 | `tests/shared/test_config_loader.py` | modify | Add the unexpected-path and single-normalization-rule cases; keep the existing basename pins | `REQ-012`; AC-02 | `tests/shared/test_config_loader.py:141`, `tests/shared/test_config_loader.py:153` | `tests/shared/test_config_loader.py` | Verified |
-| `tests/shared/test_tool_catalog.py` | create | No test covers the catalog read path today; the boundary is asserted only by the ADR | `REQ-012`; AC-04 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md:261` ("No test pins the single-r…"); `tests/agent/test_config_builders.py:589` (mocked reader only) | `tests/shared/test_tool_catalog.py` | Verified |
+| `tests/shared/test_tool_catalog.py` | create | No test covers the catalog read path today; the boundary is asserted only by the ADR | `REQ-012`; AC-04 | `docs/10_adr/adr_02_01_002_platform-config-isolation.md:261` ("No test pins the single-r…"); `tests/agent/test_mcp_health_posture.py:744`, `tests/agent/services/test_mcp_tool_discovery.py:2549` (the reader is patched at each call site; no test calls `scripts/shared/tool_catalog.py`) | `tests/shared/test_tool_catalog.py` | Verified |
 | `tests/shared/test_config_utils.py` | modify | Update the assertions that pin value-bearing messages to the value-free grammar | `REQ-012`; AC-05 | `tests/shared/test_config_utils.py:50`, `tests/shared/test_config_utils.py:54`, `tests/shared/test_config_utils.py:61`, `tests/shared/test_config_utils.py:65`, `tests/shared/test_config_utils.py:69`, `tests/shared/test_config_utils.py:89`, `tests/shared/test_config_utils.py:95`, `tests/shared/test_config_utils.py:101`, `tests/shared/test_config_utils.py:114`, `tests/shared/test_config_utils.py:122` | `tests/shared/test_config_utils.py` | Verified |
 | `tests/shared/test_logger.py` | modify | Add redaction tests for exception text (registered and unregistered values), nested JSON and the validation error path | `REQ-012`; AC-06 | `tests/shared/test_logger.py:72`, `tests/shared/test_logger.py:261` | `tests/shared/test_logger.py` | Verified |
 | `tests/shared/test_config_undo.py` | create | No test covers the undo records today; the reporting text must stay value-free | `REQ-012`; AC-07 | `scripts/shared/config_undo.py:14-15`, `scripts/shared/config_undo.py:41-56` | `tests/shared/test_config_undo.py` | Verified |
@@ -173,6 +173,7 @@ Target doc named through `docs/00_index.md` "Document References by Task" → Sh
 - **Removed-key rule (D5).** The rejection is a current safety rule, not a migration aid. The archived `issues/done/` citations and the migration-only wording are removed from `scripts/shared/config_validator.py`; the message keeps the key names and the refusal. The general unknown-key rule that exists for the production agent section is not extended to the RAG section here, because default filtering drops unknown keys before the RAG validator runs (`scripts/rag/config_resolution.py:222-228`).
 - **Reported conflict (D6).** `scripts/shared/runtime_paths.py:125-144` declares an argument the documented precedence does not honor; no caller or test uses it. Reported per `REQ-014`; the recommended option is to honor the argument, and removal is not taken without an owner decision.
 - **Consumer-scan candidates.** `tools/scan_change_consumers.py` (testmon used, `.testmondata` 0.7 days old) recorded candidates for the message-shape change: the only test files that read the affected message text are `tests/shared/test_config_utils.py` and `tests/shared/test_config_validator.py`; the ADR-cited candidates (`tests/agent/test_security_audit_config_isolation.py`, `tests/mcp_servers/test_mcp_server_base.py`, `tests/shared/test_mcp_config.py`) pin behavior, not message text, and are `not affected: message text is not asserted`. `tests/shared/test_tool_catalog.py` is added because the scan found no direct consumer of the catalog read path in tests.
+- **Step 3a citation correction (20261210).** The `tests/agent/test_config_builders.py:589` citation for the catalog-read gap was stale: that file contains no tool-catalog reference. The supported evidence is the call-site patching in `tests/agent/test_mcp_health_posture.py:744` and `tests/agent/services/test_mcp_tool_discovery.py:2549`, which confirms the gap rather than contradicting it. Every other cited `path:LINE` in this Plan resolves unchanged at the current source; `tests/agent/test_config_builders.py` is the only cited file that changed since the recorded `Evidence revision`, and its change does not touch the catalog read path. The value-bearing pins in `tests/shared/test_config_utils.py` are the ten cited lines plus `:106` and `:110` (`non-finite value: inf` and `-inf`) and `:126` (`got float: 1.5`); the row evidence lists a sample, and `REQ-012` requires rewriting the complete set.
 - **Predictable fallout.** Module-size gate: all targets pass, no split. Skill size ceilings: N/A, no instruction file gains text. Tool inventory: unchanged. Pinned counts: none changed beyond the message assertions listed in `Tests`. Generated blocks: `uv run python tools/generate_reference_table.py --check` reports no drift at HEAD, and the target documentation page has no generated block.
 - **Validation baseline at HEAD.** `uv run lint-imports` = 10 contracts kept, including `shared-is-leaf`; `radon` grades every target file A; `vulture scripts/ --min-confidence 80` reports only unused variables, with one target-file hit recorded in `UNK-05`; `bandit -r scripts/ -c pyproject.toml` reports 44 low and 4 medium, and all 4 medium are `B608` in `scripts/db/episodic_retention.py`, owned by `plans/20261210-091835_ci001_bandit-sql-gate-failure.md` (referenced, not edited here); `diff-cover` reports "No lines with coverage information in this diff" at HEAD, so the coverage baseline is the per-file line rate in `coverage.xml`: `scripts/shared/runtime_paths.py` 0.9434, every other shared target 1.0, overall 0.9663. New tests must keep the shared targets at full line coverage.
 
@@ -249,12 +250,12 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: path-resolution and file-authorization boundary | Pending | — | — | |
-| 2 | Phase 2: secret-safe error contract | Pending | — | — | |
-| 3 | Phase 3: rollback scope | Pending | — | — | |
-| 4 | Phase 4: removed-key wording | Pending | — | — | |
-| 5 | Phase 5: tests | Pending | — | — | |
-| 6 | Phase 6: documentation | Pending | — | — | |
+| 1 | Phase 1: path-resolution and file-authorization boundary | In Progress | — | — |  |
+| 2 | Phase 2: secret-safe error contract | In Progress | — | — |  |
+| 3 | Phase 3: rollback scope | In Progress | — | — |  |
+| 4 | Phase 4: removed-key wording | In Progress | — | — |  |
+| 5 | Phase 5: tests | In Progress | — | — |  |
+| 6 | Phase 6: documentation | In Progress | — | — |  |
 | 7 | Phase 7: deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -265,7 +266,22 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-001217_01_scripts_shared_runtime_paths.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-001217_02_scripts_shared_config_loader.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-001217_03_scripts_shared_tool_catalog.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-001217_04_scripts_shared_config_field_types.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-001217_05_scripts_shared_config_utils.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-001217_06_scripts_shared_logger.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-001217_07_scripts_shared_config_undo.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-001217_08_scripts_shared_config_validator.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-001217_09_tests_shared_test_runtime_paths.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_10_tests_shared_test_config_loader.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_11_tests_shared_test_tool_catalog.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_12_tests_shared_test_config_utils.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_13_tests_shared_test_logger.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_14_tests_shared_test_config_undo.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_15_tests_shared_test_config_validator.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-001217_16_docs_40_shared_shared_03_01_runtime_and_execution-config-and-logging.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -311,3 +327,5 @@ Canonical column format: see `templates/requirement-traceability.md`.
 | REQ-010 | Issue `SHARED-M02`; `scripts/shared/config_undo.py:25-56` | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 6 | AC-01, AC-03, AC-04, AC-06, AC-07, AC-08, AC-09 | N/A: documentation row; documentation gates in `Validation plan` | Derived from confirmed evidence |
 | REQ-011 | Issue `SHARED-M03`; `scripts/shared/config_validator.py:120-124` | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 6 | AC-01, AC-03, AC-04, AC-06, AC-07, AC-08, AC-09 | N/A: documentation row; documentation gates in `Validation plan` | Confirmed by repository evidence |
 | REQ-013 | Issue `Documentation Impact`; `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md:63` | `docs/40_shared/shared_03_01_runtime_and_execution-config-and-logging.md` | 6 | AC-01, AC-03, AC-04, AC-06, AC-07, AC-08, AC-09 | N/A: documentation row; documentation gates in `Validation plan` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-001217 -->
