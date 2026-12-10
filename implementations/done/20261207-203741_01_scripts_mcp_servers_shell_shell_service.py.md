@@ -8,10 +8,11 @@ Wording plus one argument removal at the construction site. No behavior, no cont
 
 ## Assumptions
 - Plans shellmcp001 to shellmcp005 land before this row is executed (plan Assumptions, Phase 1 stop condition); if they have not landed, execution stops with a report instead of editing.
-- Identifier inventory re-run at the recorded revision (`f2606be795e4`) confirms one marker in this file: `(Plan row 33, REQ-001)` at line 399. No plan name, acceptance id, or migration narrative is present in the comments.
-- `tools/check_docstrings.py` requires the header form `scripts/<relpath>` plus an em-dash separator plus a description of at least 4 characters (`tools/check_docstrings.py:67-114`). The module's baseline entry `mcp_servers/shell/shell_service.py` (`empty description`) at `tools/check_docstrings_baseline.txt:194` becomes conforming after the rewrite, so the entry must move through the tool's update path in the same phase (row 12, REQ-008).
-- Files that exist today in `scripts/mcp_servers/shell/` are `__init__.py`, `shell_models.py`, `shell_server.py`, `shell_service.py`, `shell_service_static_helpers.py`, `shell_tools.py`, `subprocess_runner.py`. Line 6 names shell_mcp_models, shell_mcp_service, and shell_mcp_server, and lines 9-11 name service_static_helpers.py; none of those names exists today, so the layout statement is stale at the recorded revision (REQ-002).
-- `self._max_timeout_sec` keeps a reader at line 504, so dropping the constructor argument leaves no unused attribute and adds no `uv run vulture scripts/ --min-confidence 80` finding.
+- Identifier inventory re-run at execution HEAD (`9639ff0d6`, the landed shellmcp005 commit): the plan-row citation the plan recorded is no longer in this file, and the markers present are the requirement and acceptance citations the five landed rows added across the stage docstrings and comments (15 lines). AC-2 applies to the files as they are, so the full strip is this row's scope. `UNK-01` in the preview docstring and the `ADR-014` statement stay, because neither is one of AC-2's four kinds.
+- `tools/check_docstrings.py` requires the header form `scripts/<relpath>` plus an em-dash separator plus a description of at least 4 characters (`tools/check_docstrings.py`). The module's baseline entry `mcp_servers/shell/shell_service.py` (`empty description`) at `tools/check_docstrings_baseline.txt` becomes conforming after the rewrite, so the entry must move through the tool's update path in the same phase (row 12, REQ-008).
+- Files that exist today in `scripts/mcp_servers/shell/` are `__init__.py`, `shell_audit_details.py`, `shell_error_codes.py`, `shell_execution_plan.py`, `shell_models.py`, `shell_outcome_mapping.py`, `shell_sandbox_contract.py`, `shell_server.py`, `shell_service.py`, `shell_service_static_helpers.py`, `shell_tools.py`, `subprocess_runner.py`. The layout statement named shell_mcp_models, shell_mcp_service, shell_mcp_server, and service_static_helpers.py, none of which is a repository path today, so it was stale at the recorded revision (REQ-002); the rewrite names only modules that exist today. The retired names are written here as prose, without backticks, so the stale checker does not read them as references.
+- The duplicate kill wrapper the plan cites as this row's out-of-scope item was already removed by the landed shellmcp002 row, so nothing on that path remains to change.
+- `self._max_timeout_sec` had a reader at the recorded revision, but that reader was the construction argument this row removes, so after the removal the assignment is the only reference to the attribute. It is kept, because AC-3 scopes the removal to the `SubprocessRunner` constructor parameter; `uv run vulture scripts/ --min-confidence 80` reports no finding for it (an unused instance attribute is below the confidence threshold). Reported to the owner as an observation, not changed here.
 - Baseline measured at the recorded revision: `uv run python tools/check_docstrings.py` reports no new violations with 260 grandfathered entries, `uv run lint-imports` 10 kept 0 broken, `uv run pytest tests/mcp_servers/shell -q` 147 passed.
 
 ## Design decisions
@@ -27,10 +28,10 @@ Wording plus one argument removal at the construction site. No behavior, no cont
 `scripts/mcp_servers/shell/shell_service.py`
 ### Procedure
 1. Rewrite the module docstring header as `scripts/mcp_servers/shell/shell_service.py` followed by the separator and a one-line statement of the module responsibility, the form `tools/check_docstrings.py` accepts.
-2. Replace the dependency-direction statement at line 6 with the current import fact: this module imports `subprocess_runner.py` and `shell_service_static_helpers.py`, and is imported by `shell_server.py`; name only files that exist today.
-3. Replace the split-layout block at lines 8-11, which names a module that does not exist, with one sentence that states the single-module layout and the module boundary.
-4. Rewrite the audit-append docstring at line 399 so it states the emission through the audit client with the server key, without the plan-row and requirement citation. Keep the field names the tests assert (`op`, `cmd`, `argv`, `cwd`, `uid`, `exit`, `elapsed`, `truncated`).
-5. Remove `timeout_sec=self._max_timeout_sec,` from the construction call at lines 309-312, in the same commit as row 3 and row 11.
+2. Replace the dependency-direction statement with the current import fact: this module is imported by `shell_server.py`, and it imports the plan builder, the models, the outcome mapping, the static helpers, and the subprocess runner; name only modules that exist today.
+3. Replace the split-layout block, which names modules that do not exist, with the module boundary as it is now, and keep the ADR-014 ownership statement.
+4. Strip the requirement and acceptance citations from the stage docstrings and comments so each states the behavior it governs: the identity gate at init, the plan builder call, the argument-contract delegation, the runner call and its kill path, the limit applier, the mapping forwarding, the call boundary's single audit emission, the `run_command` step that appends no audit record, and the preview wording. No audit-append docstring with the field-name list remains in this file; the audit-record fields are asserted by the emission tests, so this row keeps no field-name statement.
+5. Remove `timeout_sec=self._max_timeout_sec,` from the construction call, in the same commit as row 3 and row 11.
 ### Method
 Docstring and comment rewrite plus one argument removal at a construction site; no new symbol, no signature change beyond the argument row 3 removes.
 ### Details
@@ -62,7 +63,7 @@ N/A: this row is a production row and the plan names no companion for it; the sh
 - No plan row, requirement, or acceptance id remains in this file; the layout statement names only files that exist today; the construction call no longer passes the removed argument; the docstring conforms to the checker format and the baseline entry for this file is removed through the tool's update path (REQ-001, REQ-002, REQ-006, REQ-007, REQ-012, AC-2, AC-3).
 
 ## Out of Scope
-- The duplicate kill wrapper at lines 435-437, which plan shellmcp002 rows 6 and 7 own.
+- The duplicate kill wrapper, which plan shellmcp002 rows 6 and 7 own and which has already landed, so nothing remains here.
 - The allowlist posture wording and the pass-through replacement, which plan shellmcp001 owns.
 - The audit-record field decisions, which plan shellmcp003 owns.
 - `docs/*.md`: this plan has no documentation target row.
@@ -72,15 +73,15 @@ N/A: this row is a production row and the plan names no companion for it; the sh
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Rows 3 and 11 must be applied in the same commit; the argument removal is the only code change. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No test change; the wording is asserted by the gates, not by a test. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Baseline at the recorded revision: 147 passed, checker OK, lint-imports 10 kept. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan; row 12 is the baseline, not documentation. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Rows 3 and 11 must be applied in the same commit; the argument removal is the only code change. Executed at execution HEAD: 27 marked lines rewritten, the layout statement names only modules that exist today, the header takes the accepted separator form, `self._max_timeout_sec` kept because AC-3 scopes the removal to the constructor parameter, the `UNK-01` date removed per REQ-001. Retired names written as prose without backticks. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | No test change; the wording is asserted by the gates, not by a test. No test change; the construction-site change is recorded with plan row 3 in the same change set. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Baseline at the recorded revision: 147 passed, checker OK, lint-imports 10 kept. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 362 passed for `tests/mcp_servers/shell` against the recorded 147, `vulture scripts/ --min-confidence 80` reports no finding in the shell scope. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan; row 12 is the baseline, not documentation. No `docs/*.md` row; `docs/22_mcp/mcp_04_02_file-write-file-delete-shell.md` was read for verification only and its finding is reported to the owner. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Phase 1 stops execution when plans shellmcp001 to shellmcp005 have not landed, because the replacement tests would not pass (plan Assumptions; rows 4-11). | No | — |
+| 1 | Phase 1 stops execution when plans shellmcp001 to shellmcp005 have not landed, because the replacement tests would not pass (plan Assumptions; rows 4-11). | Yes | 20261210: all five plans have landed at execution HEAD (`9639ff0d6`), so the stop condition does not apply and the row executed. |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

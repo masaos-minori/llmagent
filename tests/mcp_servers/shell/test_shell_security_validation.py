@@ -2,8 +2,8 @@
 
 Tests for scripts/mcp_servers/shell/shell_service_static_helpers.py: init_sandbox() refuses every
 backend it cannot prove safe, and validate_shell_security() reports the same rules as posture checks.
-The contract checks (REQ-002) are asserted here as startup posture failures, and the present and absent
-binary pins keep the fail-closed startup behavior (AC-3).
+The contract checks are asserted here as startup posture failures, and the present and absent
+binary pins keep the fail-closed startup behavior.
 """
 
 from __future__ import annotations
@@ -53,14 +53,14 @@ SHELL_SERVER_CHECK_IDS = (
     "server.cwd_policy",
     "server.allowlist_contract_coverage",
     "server.execution_identity",
-    # The contract checks plan row 3 publishes, in the order the startup flow emits them.
+    # The contract-check ids the startup gate publishes, in the order it emits them.
     "server.sandbox_contract",
     "server.sandbox_option_support",
     "server.sandbox_version_policy",
     "server.capability_support",
 )
 # The contract checks whose state depends on a value the service must observe: with no value
-# observed they report not_applicable, which is the state plan row 5 defines (AC-3).
+# observed they report not_applicable, which is the state the vocabulary defines.
 UNOBSERVED_CONTRACT_CHECK_IDS = (
     "server.sandbox_option_support",
     "server.sandbox_version_policy",
@@ -113,12 +113,12 @@ def _results(
 
 
 def _segments(segments: tuple[int, ...]) -> str:
-    """A dotted value built from numeric segments, so a case states no version text (AC-10)."""
+    """A dotted value built from numeric segments, so a case states no version text."""
     return ".".join(str(part) for part in segments)
 
 
 class TestInitSandboxFailClosed:
-    """No backend value reaches the caller without being proven safe (REQ-005)."""
+    """No backend value reaches the caller without being proven safe."""
 
     def test_none_backend_raises(self) -> None:
         with pytest.raises(RuntimeError, match="not a sandboxing backend"):
@@ -182,7 +182,7 @@ class TestValidateShellSecurityChecks:
 
         # The eight rule checks and the contract predicate are proven from the values this call
         # supplies. The three contract checks that need an observation the service did not make
-        # report not_applicable, so no call site has to decide a policy here (AC-3).
+        # report not_applicable, so no call site has to decide a policy here.
         assert [results[check_id].status for check_id in SHELL_SERVER_CHECK_IDS] == [
             SecurityCheckStatus.OK
             if check_id not in UNOBSERVED_CONTRACT_CHECK_IDS
@@ -383,13 +383,14 @@ class TestExecutionIdentityCheck:
 
 
 class TestSandboxOptionSupportCheck:
-    """server.sandbox_option_support: the observed option set against the contract's required set (REQ-002)."""
+    """server.sandbox_option_support: the observed option set against the contract's required set."""
 
     def test_observed_set_without_a_required_option_fails_the_check(self) -> None:
-        """REQ-002, AC-3: an observed gap is a posture failure, which is the path that refuses the bind.
+        """An observed gap is a posture failure, which is the path that refuses the bind.
 
-        The bind refusal itself is pinned by plan row 19, so this case asserts the failure state the
-        startup gate reads, not the runtime degradation, which REQ-007 keeps separate.
+        The bind refusal itself is pinned by `tests/mcp_servers/shell/test_shell_health_posture.py`,
+        so this case asserts the failure state the startup gate reads, not the runtime degradation,
+        which the health contract keeps separate.
         """
         missing = sorted(contract.REQUIRED_OPTIONS)[0]
         observed = frozenset(set(contract.REQUIRED_OPTIONS) - {missing})
@@ -404,7 +405,7 @@ class TestSandboxOptionSupportCheck:
             assert option not in check.message
 
     def test_complete_observed_set_proves_the_check(self) -> None:
-        """REQ-002, AC-3: an observed set that provides every required option reports the proven state."""
+        """An observed set that provides every required option reports the proven state."""
         check = _results("firejail", observed_options=contract.REQUIRED_OPTIONS)[
             startup.CHECK_ID_SANDBOX_OPTION_SUPPORT
         ]
@@ -414,12 +415,12 @@ class TestSandboxOptionSupportCheck:
 
 
 class TestSandboxVersionPolicyCheck:
-    """server.sandbox_version_policy: the observed version against the declared policy (REQ-002)."""
+    """server.sandbox_version_policy: the observed version against the declared policy."""
 
     def test_observed_version_below_the_policy_fails_the_check(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-002, AC-3, AC-10: the case asserts the state only, with no version value.
+        """The case asserts the state only, with no version value.
 
         The policy carries no value (`UNK-01`), so the case supplies the numeric segments the
         comparison needs; nothing here asserts a version string, and the message carries the backend
@@ -439,13 +440,13 @@ class TestSandboxVersionPolicyCheck:
 
 
 class TestSandboxCapabilitySupportCheck:
-    """server.capability_support: the compile-time support set, asserted as a state only (REQ-002)."""
+    """server.capability_support: the compile-time support set, asserted as a state only."""
 
     def test_observed_set_without_a_required_element_fails_the_check(self) -> None:
-        """REQ-002, AC-3: the required support is asserted as the state, not as runtime enforcement.
+        """The required support is asserted as the state, not as runtime enforcement.
 
         `UNK-04` is unconfirmed, so the case cannot assert that the host runs the element; it asserts
-        only that an observed set lacking it reports the state code plan row 1 names.
+        only that an observed set lacking it reports the state code the vocabulary names.
         """
         missing = sorted(contract.COMPILE_TIME_SUPPORT)[0]
         observed = frozenset(set(contract.COMPILE_TIME_SUPPORT) - {missing})
@@ -460,7 +461,7 @@ class TestSandboxCapabilitySupportCheck:
             assert element not in check.message
 
     def test_complete_observed_set_proves_the_check(self) -> None:
-        """REQ-002, AC-3: an observed set that provides every required element reports the proven state."""
+        """An observed set that provides every required element reports the proven state."""
         check = _results("firejail", observed_support=contract.COMPILE_TIME_SUPPORT)[
             startup.CHECK_ID_SANDBOX_CAPABILITY_SUPPORT
         ]
@@ -469,7 +470,7 @@ class TestSandboxCapabilitySupportCheck:
         assert check.reason_code == REASON_OK
 
     def test_unobserved_support_set_reports_not_applicable(self) -> None:
-        """REQ-002, AC-3: an unobserved value cannot prove the state, so no case asserts enforcement."""
+        """An unobserved value cannot prove the state, so no case asserts enforcement."""
         check = _results("firejail")[startup.CHECK_ID_SANDBOX_CAPABILITY_SUPPORT]
 
         assert check.status is SecurityCheckStatus.NOT_APPLICABLE
@@ -477,7 +478,7 @@ class TestSandboxCapabilitySupportCheck:
 
 
 class TestExecutableResolution:
-    """resolve_executable applies the rules the canonical contract states (REQ-005, AC-3)."""
+    """resolve_executable applies the rules the canonical contract states."""
 
     @staticmethod
     def _binary(directory: Path) -> Path:
@@ -548,7 +549,7 @@ class TestExecutableResolution:
 
 
 class TestBackendSetAlignment:
-    """ShellPolicy and the service accept the same backend set (REQ-009, AC-6)."""
+    """ShellPolicy and the service accept the same backend set."""
 
     @staticmethod
     def _policy_kwargs(tmp_path: Path, backend: str) -> dict[str, Any]:

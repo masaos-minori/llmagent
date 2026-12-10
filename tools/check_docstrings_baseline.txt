@@ -190,8 +190,6 @@ mcp_servers/rag_pipeline/rag_pipeline_tools.py	missing separator
 mcp_servers/server.py	missing separator
 mcp_servers/shell/__init__.py	missing separator
 mcp_servers/shell/shell_models.py	missing separator
-mcp_servers/shell/shell_server.py	missing separator
-mcp_servers/shell/shell_service.py	empty description
 mcp_servers/shell/shell_tools.py	missing separator
 mcp_servers/shell/subprocess_runner.py	missing separator
 mcp_servers/web_search/formatters.py	missing separator

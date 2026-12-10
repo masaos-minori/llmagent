@@ -9,7 +9,8 @@ Phase 3 belongs to this unit, so the plan assigns this row to it; the row's own 
 Wording only, inside one test module, and the row is a verified no-op at the recorded revision: the module already satisfies the two requirements it is cited for.
 
 ## Assumptions
-- Inventory re-run at the recorded revision (`f2606be795e4`) finds no plan name, plan row, requirement id, or acceptance id anywhere in this file, and the module docstring at line 1 already names the real repository path of the module it documents. The row therefore requires no edit unless the owner confirms that a wording rewrite is wanted for style; Needs-Confirmation.
+- Inventory re-run at the recorded revision (`f2606be795e4`) finds no plan name, plan row, requirement id, or acceptance id anywhere in this file, and the module docstring at line 1 already names the real repository path of the module it documents. The row therefore requires no edit unless the owner confirms that a wording rewrite is wanted for style; Needs-Confirmation. Resolved at execution: the row is not a no-op, because the landed rows added markers.
+- Inventory re-run at execution HEAD (`9639ff0d6`): 3 lines carry requirement ids, so the strip applies to them. No grammar repair was needed, because each comment states a complete rule once the id is removed.
 - The module carries no taxonomy marker and is outside `tools/check_test_taxonomy.py`'s classified areas (`tools/check_test_taxonomy.py:66-70`), so no citation is required.
 - `tools/check_docstrings.py` scans `scripts/` only, so this test module has no entry in `tools/check_docstrings_baseline.txt`; the baseline row (plan row 12) does not cover this file, and the plan's baseline claim concerns the two source modules.
 - The `PATH`-override assertion at lines 101-103 is plan shellmcp001's row; this plan changes no assertion here.
@@ -62,15 +63,15 @@ N/A: no change is planned; if a wording rewrite is confirmed and applied, revert
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Verified no-op at the recorded revision; an edit needs owner confirmation. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Confirmation pass: the gates already report nothing for this file. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Verified no-op at the recorded revision; an edit needs owner confirmation. Executed at execution HEAD as an edit rather than a no-op: the three comments the landed rows added were rewritten to state the rule without the id. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Confirmation pass: the gates already report nothing for this file. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 31 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | The row's stated change is already satisfied at the recorded revision, so whether any wording change is required needs owner confirmation. | No | — |
+| 1 | The row's stated change is already satisfied at the recorded revision, so whether any wording change is required needs owner confirmation. | Yes | 20261210: not satisfied at execution HEAD, because the landed rows added three requirement citations to this module, which AC-2 strips. Executed with the recommended option: the comments state the rule without the id. |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

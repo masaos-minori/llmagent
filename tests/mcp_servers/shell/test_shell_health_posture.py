@@ -1,15 +1,14 @@
 """tests/mcp_servers/shell/test_shell_health_posture.py
 
 Security Posture publication and the HTTP bind gate for
-scripts/mcp_servers/shell/shell_server.py (REQ-002, REQ-003, REQ-005).
+scripts/mcp_servers/shell/shell_server.py.
 
 The posture is built once at module import from the already loaded config, so these
 tests read the module-level posture, the published `security` block, and the gate that
 runs before `run_http()`.
 
-shellmcp005 adds the readiness cases: readiness is read through the single derivation, one case
-per prerequisite state, and the startup-posture failure is kept distinct from a runtime
-degradation (REQ-003, REQ-005, REQ-007, AC-2, AC-3, AC-4).
+Readiness is read through the single derivation, one case per prerequisite state, and the
+startup-posture failure is kept distinct from a runtime degradation.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ _SHELL_CHECK_IDS = {
     "server.cwd_policy",
     "server.allowlist_contract_coverage",
     "server.execution_identity",
-    # The four ids plan row 3 publishes.
+    # The contract checks the health posture publishes.
     "server.sandbox_contract",
     "server.sandbox_option_support",
     "server.sandbox_version_policy",
@@ -110,7 +109,7 @@ def _observed_body(
     The Audit Writer boundary is patched to the proven state, so `degraded_reasons` carries the
     observed prerequisite's code alone: the derivation reports the codes of the unproven
     prerequisites in name order, and a second unproven prerequisite would put another code in the
-    body, which would not decide which rule reported it (AC-8). Config values are restored.
+    body, which would not decide which rule reported it. Config values are restored.
     """
     monkeypatch.setattr(shell_server, "audit_client_available", lambda: True)
     cfg = shell_server._cfg
@@ -125,7 +124,7 @@ def _observed_body(
 
 
 class TestPosturePublication:
-    """AC-002: shell-mcp publishes the posture on /health with no secret in it."""
+    """shell-mcp publishes the posture on /health with no secret in it."""
 
     def test_health_body_carries_the_security_block(self, client: TestClient) -> None:
         block = _security_block(client)
@@ -150,7 +149,7 @@ class TestPosturePublication:
     def test_shipped_config_publishes_the_new_checks_as_passed(
         self, client: TestClient
     ) -> None:
-        """The checks this Plan adds are published, and the shipped config passes every one (AC-6)."""
+        """The contract checks are published, and the shipped config passes every one."""
         new_ids = {
             "server.path_composition",
             "server.cwd_policy",
@@ -176,17 +175,17 @@ class TestPosturePublication:
 
 
 class TestPrerequisiteReadiness:
-    """REQ-005, AC-2, AC-8: readiness is the single derivation the health body reports.
+    """Readiness is the single derivation the health body reports.
 
-    One case per prerequisite state, each naming its requirement, so a state with no case is
-    visible in the coverage report. Codes are the constants plan row 1 declares, read through
+    One case per prerequisite state, so a state with no case is visible in the coverage report.
+    Codes are the constants the vocabulary declares, read through
     `scripts/shared/security/result_dto.py`, so no case restates a code value.
     """
 
     def test_sandbox_contract_reports_an_unobserved_state(
         self, client: TestClient
     ) -> None:
-        """REQ-005, AC-2: an unobserved option, version, or support set cannot prove the state.
+        """An unobserved option, version, or support set cannot prove the state.
 
         The self-consistency predicate proves `server.sandbox_contract` itself, but the three
         checks that need an observation report `not_applicable`, and the grouping rule keeps the
@@ -214,7 +213,7 @@ class TestPrerequisiteReadiness:
     def test_executable_resolution_reports_the_observed_denial(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-005, AC-2: a binary the lookup cannot resolve is a failed prerequisite."""
+        """A binary the lookup cannot resolve is a failed prerequisite."""
         monkeypatch.setattr(
             shell_service_static_helpers.shutil, "which", lambda cmd: None
         )
@@ -229,7 +228,7 @@ class TestPrerequisiteReadiness:
     def test_cwd_policy_reports_a_boundary_the_case_supplied(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-005, AC-2: a policy that names no boundary cannot validate a CWD."""
+        """A policy that names no boundary cannot validate a CWD."""
         body = _observed_body(client, monkeypatch, shell_cwd_allowed_dirs=[])
         entry = _capability_entry(body, "cwd_policy")
 
@@ -241,7 +240,7 @@ class TestPrerequisiteReadiness:
     def test_command_contract_coverage_reports_the_missing_entry(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-005, AC-2, AC-5: the code names the state and the count carries the number."""
+        """The code names the state and the count carries the number."""
         body = _observed_body(client, monkeypatch, command_allowlist=["ls"])
         entry = _capability_entry(body, "command_contract_coverage")
 
@@ -259,7 +258,7 @@ class TestPrerequisiteReadiness:
     def test_execution_identity_reports_the_identity_it_cannot_apply(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-005, AC-2: an identity the rule refuses is a failed prerequisite."""
+        """An identity the rule refuses is a failed prerequisite."""
         body = _observed_body(client, monkeypatch, execution_user="root")
         entry = _capability_entry(body, "execution_identity")
 
@@ -271,7 +270,7 @@ class TestPrerequisiteReadiness:
     def test_resource_limits_reports_a_constant_the_case_supplied(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-005, AC-2: a non-positive limit constant is a failed prerequisite."""
+        """A non-positive limit constant is a failed prerequisite."""
         monkeypatch.setattr(shell_service_static_helpers, "_MIN_CPU_LIMIT_SEC", 0)
         body = _observed_body(client, monkeypatch)
         entry = _capability_entry(body, "resource_limits")
@@ -284,7 +283,7 @@ class TestPrerequisiteReadiness:
     def test_dedup_readiness_reports_an_unwired_store_as_unprovable(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-013, AC-12: an unwired store is an unprovable state, not a new code.
+        """An unwired store is an unprovable state, not a new code.
 
         The readiness is read through the existing read-only boundary, so nothing is written here.
         A store the fixture wired reports its existing state, and a store the boundary cannot
@@ -305,7 +304,7 @@ class TestPrerequisiteReadiness:
     def test_audit_writer_readiness_reports_its_existing_code(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-013, AC-12: an unavailable Audit Writer yields the code the vocabulary already has."""
+        """An unavailable Audit Writer yields the code the vocabulary already has."""
         body = _health_body(client)
         entry = _capability_entry(body, "audit_writer_readiness")
 
@@ -322,7 +321,7 @@ class TestPrerequisiteReadiness:
     def test_a_ready_body_carries_no_prerequisite_code(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """AC-2: a ready report proves every prerequisite it can observe and carries no code."""
+        """A ready report proves every prerequisite it can observe and carries no code."""
         monkeypatch.setattr(shell_server, "audit_client_available", lambda: True)
         body = _health_body(client)
 
@@ -341,9 +340,9 @@ class TestPrerequisiteReadiness:
     def test_sh_absence_does_not_change_readiness(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-003, AC-4: no readiness input named `sh` remains, so its absence changes nothing.
+        """No readiness input named `sh` remains, so its absence changes nothing.
 
-        No `sh` pin existed to remove: the readiness cases are the assertion for this requirement,
+        No `sh` pin existed to remove: the readiness cases are the assertion for the derivation,
         because the handler reports what the derivation derives and writes no dependency entry.
         """
         real_which = shutil.which
@@ -361,7 +360,7 @@ class TestPrerequisiteReadiness:
 
 
 class TestFingerprintView:
-    """The view row 42 defines is scalars and counts only (REQ-009)."""
+    """The fingerprint view is scalars and counts only."""
 
     def test_view_carries_counts_instead_of_list_values(self) -> None:
         view = shell_server._shell_security_view(shell_server._cfg)
@@ -387,7 +386,7 @@ class TestFingerprintView:
 
     def test_fingerprint_changes_when_a_new_setting_changes(self) -> None:
         """The view carries the count of the CWD policy boundary, so changing that setting moves
-        the fingerprint the Agent reads (REQ-009, AC-7)."""
+        the fingerprint the Agent reads."""
         original = shell_server._security_posture.fingerprint
         cfg = shell_server._cfg
         allowed = list(cfg.shell_cwd_allowed_dirs)
@@ -401,7 +400,7 @@ class TestFingerprintView:
 
 
 class TestBindGate:
-    """AC-003: shell-mcp does not bind HTTP when validation fails."""
+    """shell-mcp does not bind HTTP when validation fails."""
 
     def test_validated_posture_does_not_block_bind(self) -> None:
         shell_server._enforce_posture_gate()
@@ -429,7 +428,7 @@ class TestBindGate:
         cfg = shell_server._cfg
         original = dataclasses.replace(cfg)
         # The new rules fail at the same time, so the refused-bind message reports their codes in
-        # the same `check_id:reason_code` shape as the existing one (REQ-010, AC-8).
+        # the same `check_id:reason_code` shape as the existing one.
         cfg.command_allowlist = []
         cfg.shell_cwd_allowed_dirs = []
         cfg.shell_path = ""
@@ -461,7 +460,7 @@ class TestBindGate:
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """An uncontracted allowlist entry is reported before bind (REQ-003, AC-8).
+        """An uncontracted allowlist entry is reported before bind.
 
         The coverage rule cannot fail while the allowlist is empty, so its code is asserted as its
         own refused bind rather than added to the multi-failure message.
@@ -511,7 +510,7 @@ class TestBindGate:
 
 
 class TestStartupFailureVersusRuntimeDegradation:
-    """REQ-007, AC-3: the bind refusal and the runtime state are reported by different paths."""
+    """The bind refusal and the runtime state are reported by different paths."""
 
     def test_contract_violation_refuses_bind_as_a_posture_failure(
         self,
@@ -519,7 +518,7 @@ class TestStartupFailureVersusRuntimeDegradation:
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
     ) -> None:
-        """AC-3: an observed option set that lacks a required option refuses the bind.
+        """An observed option set that lacks a required option refuses the bind.
 
         The handler passes no observed values, so the case supplies the observation the contract
         validates against. An empty observed set is an observation, not a missing one, which is what
@@ -562,7 +561,7 @@ class TestStartupFailureVersusRuntimeDegradation:
         assert REASON_STATIC_PREREQUISITE_DENIED not in body["degraded_reasons"]
 
     def test_the_gate_owned_code_cannot_travel_through_the_derivation(self) -> None:
-        """REQ-007, AC-3: `static_prerequisite_denied` is refused by the derivation.
+        """`static_prerequisite_denied` is refused by the derivation.
 
         The code is a member of the reason-code vocabulary but not of the health path's, so a bind
         refusal cannot be reported as a runtime degradation. The same prerequisite read with the code

@@ -1,6 +1,6 @@
 """tests/mcp_servers/shell/test_shell_server_auth.py
 
-Bearer authentication and fail-closed startup of shell-mcp (REQ-003, REQ-004, REQ-006).
+Bearer authentication and fail-closed startup of shell-mcp.
 """
 
 from __future__ import annotations

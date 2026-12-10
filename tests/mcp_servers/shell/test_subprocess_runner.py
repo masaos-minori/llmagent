@@ -1,13 +1,13 @@
-"""
-tests/mcp_servers/shell/test_subprocess_runner.py
-Characterization pins for the policy-aware kill path and contract cases for the typed process
-record the runner builds. See TestKillPolicy in test_shell_mcp_service.py for the
+"""tests/mcp_servers/shell/test_subprocess_runner.py — Characterization pins for the policy-aware
+kill path and contract cases for the typed process record the runner builds.
+
+See `TestKillPolicy` in `tests/mcp_servers/shell/test_shell_mcp_service.py` for the
 through-service, happy-path coverage.
 
-Requirement source: REQ-001, REQ-002, REQ-003, REQ-013, REQ-015, from
-plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md.
+Requirement source for the contract cases:
+`issues/done/20261202-145116_shellmcp002_shell-typed-outcome-contract.md`.
 
-The contract cases at the end of this module are shellmcp005's (REQ-001, AC-1, REQ-010): the vector
+The contract cases at the end of this module assert the declared argument vector: the vector
 `build_argv()` builds comes from the declared contract, read through `build_child_args`, so a dropped
 isolation argument fails its own case instead of passing.
 
@@ -43,7 +43,6 @@ def _make_runner() -> SubprocessRunner:
     return SubprocessRunner(
         sandbox_backend="none",
         max_memory_mb=256,
-        timeout_sec=30,
         exec_uid=None,
         exec_gid=None,
     )
@@ -102,7 +101,7 @@ async def _run(
     )
 
 
-# ── _kill_timed_out_process (private, policy-aware) ────────────────────────────
+# ── kill path: the configured policy selects the signal, and a grace period escalates ──
 
 
 class TestKillTimedOutProcessPrivate:
@@ -251,7 +250,7 @@ class TestSignalExitAndResourceLimitAttribution:
     ) -> None:
         # `set_resource_limits` applies RLIMIT_FSIZE from the module constant, so the limit is
         # lowered for one call to make the delivered signal observable. Attribution to the code
-        # is the mapping's decision (Plan row 19), so this asserts the observed signal only.
+        # is the mapping's decision, so this asserts the observed signal only.
         with tempfile.TemporaryDirectory() as workdir:
             with patch.object(shell_service_static_helpers, "_MAX_WRITTEN_FILE_MB", 1):
                 record = await _make_runner().run_subprocess(
@@ -366,7 +365,6 @@ def _contract_runner() -> SubprocessRunner:
     return SubprocessRunner(
         sandbox_backend=contract.SANDBOX_BINARY,
         max_memory_mb=256,
-        timeout_sec=30,
         exec_uid=None,
         exec_gid=None,
     )
@@ -378,10 +376,10 @@ def _argument_block(vector: list[str]) -> set[str]:
 
 
 class TestContractArgumentVector:
-    """REQ-001, AC-1: the vector the runner builds is the set the contract declares, in full."""
+    """The vector the runner builds is the set the contract declares, in full."""
 
     def test_argument_block_equals_the_declared_set(self) -> None:
-        """REQ-001, AC-1, REQ-010: the full set, so a dropped or substituted argument fails here.
+        """The full set, so a dropped or substituted argument fails here.
 
         The assertion reads the contract through `build_child_args` and the separator it declares, so
         it restates no argument list; the comparison is the set, not an order, because order is not
@@ -399,13 +397,13 @@ class TestContractArgumentVector:
     def test_each_declared_argument_is_present_in_the_vector(
         self, argument: str
     ) -> None:
-        """REQ-001, AC-1, REQ-010: one case per declared argument, so a drop is a named finding."""
+        """One case per declared argument, so a drop is a named finding."""
         vector = _contract_runner().build_argv(AUTHORIZED_CHILD, AUTHORIZED_CWD)
 
         assert argument in vector
 
     def test_the_child_command_survives_the_argument_block(self) -> None:
-        """REQ-001, AC-1: the working-directory rule cannot swallow the command it runs.
+        """The working-directory rule cannot swallow the command it runs.
 
         The command is what the isolation applies to, so the vector carries it after the separator as
         the caller named it; an argument that consumed the command would fail here rather than pass.
@@ -417,7 +415,7 @@ class TestContractArgumentVector:
         assert AUTHORIZED_CHILD[0] not in _argument_block(vector)
 
     def test_no_argument_hides_or_locks_the_authorized_working_directory(self) -> None:
-        """REQ-001, AC-1, AC-9: the contract states the directory as writable, so the vector keeps it.
+        """The contract states the directory as writable, so the vector keeps it.
 
         The case asserts only what the contract states, because the enforcement mechanism for the
         working-directory rule is unconfirmed (`UNK-06`, which depends on `UNK-04`); it does not

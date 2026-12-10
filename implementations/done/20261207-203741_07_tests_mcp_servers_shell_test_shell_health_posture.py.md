@@ -10,8 +10,9 @@ Wording only, inside one test module. No assertion changes, and the readiness ca
 
 ## Assumptions
 - Inventory re-run at the recorded revision (`f2606be795e4`) confirms the markers at lines 4, 53, 91, 117: requirement ids in the docstring, `AC-002` in a test docstring, `AC-003` in a test docstring, and a reference to view row 42 with `REQ-009`.
+- Inventory re-run at execution HEAD (`9639ff0d6`): 26 lines carry the four kinds, so the recorded markers are a subset of the scope and the recorded line numbers are stale. No citation is required, and the gate accepts the module on the Canonical Source Registry path its docstring names, which is not one of AC-2's four kinds. Grammar repair is part of the cycle: docstring openings that read as clauses after the strip were capitalized, and lines whose subject was a plan row or a plan were rewritten to name the rule.
 - The module carries no taxonomy marker and is outside `tools/check_test_taxonomy.py`'s classified areas, so no citation is required after removal.
-- The `sh` readiness pin and the per-state readiness assertions are plan shellmcp005's row. Until that row lands, the code still checks the `sh` dependency at `scripts/mcp_servers/shell/shell_server.py:153`, so the wording must describe what the module asserts today, not the readiness rule the other plan will introduce.
+- The `sh` readiness pin and the per-state readiness assertions are plan shellmcp005's row, which has landed at execution HEAD, so the handler no longer checks an `sh` dependency anywhere in `scripts/mcp_servers/shell/shell_server.py`. The wording therefore describes what the module asserts today: the readiness cases read the derivation, and the module's `sh` case records that no `sh` input existed to remove.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings.
 
 ## Design decisions
@@ -63,10 +64,10 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Wording must state today's assertions, not the readiness rule another plan introduces. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). Executed at execution HEAD: 26 marked lines rewritten; the readiness wording reads the single derivation, and the `sh` case records that no `sh` input existed to remove. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Wording must state today's assertions, not the readiness rule another plan introduces. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 26 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

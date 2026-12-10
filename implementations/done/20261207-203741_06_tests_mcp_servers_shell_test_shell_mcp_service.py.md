@@ -10,6 +10,7 @@ Wording only, inside one test module. No assertion, fixture, or marker changes.
 
 ## Assumptions
 - Inventory re-run at the recorded revision (`f2606be795e4`) confirms the citations at lines 49, 264, 342, 350 and the wrong module path at line 2, which reads tests/test_shell_mcp_service.py and is not this file's path.
+- Inventory re-run at execution HEAD (`9639ff0d6`): 26 lines carry the four kinds, so the five recorded markers are a subset of the scope and the recorded citation positions are stale. The strip left exactly one citation, the requirement-number line at the top of the module docstring, which is what the gate requires for the `contract` marker; no other accepted form appears in this module. Grammar repair is part of the cycle: docstring openings that read as clauses after the strip were capitalized, and two lines whose subject was a plan row were rewritten to name the behavior.
 - `pytestmark = pytest.mark.contract` at line 39 makes the citation a gate requirement: `tools/check_test_taxonomy.py` reads the whole module text and accepts a requirement number, an Accepted ADR path, an archived backlog issue path, or a path registered in the Canonical Source Registry (`tools/check_test_taxonomy.py:156-164`). The rewrite keeps exactly one citation, in the docstring, which is the plan's Design decision; AC-2's ban on ids applies to the other three markers.
 - `test_no_filters_returns_env_unchanged` is defined at line 119, with its characterization marker at line 118 where the plan cites it. It stays characterization while `UNK-02` is unresolved, because no frozen plan has changed the environment-filter semantics it pins; replacing it would require a behavior change the issue forbids.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings, and the module is not in `tools/check_test_taxonomy.py`'s baseline.
@@ -70,10 +71,10 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land; the retained citation is the gate requirement. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added, deleted, or replaced. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The taxonomy gate must still find an accepted citation after the rewrite. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land; the retained citation is the gate requirement. Executed at execution HEAD: 26 marked lines rewritten, the docstring first line names the real module path, and one citation retained, the requirement-number line that the gate requires for the `contract` marker. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added, deleted, or replaced. This row is the test row; no test is added, deleted, or replaced, and `test_no_filters_returns_env_unchanged` is still characterization. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | The taxonomy gate must still find an accepted citation after the rewrite. Per-file gates clean: ruff, ruff format, mypy; `check_test_taxonomy.py` no findings with the retained citation; 57 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

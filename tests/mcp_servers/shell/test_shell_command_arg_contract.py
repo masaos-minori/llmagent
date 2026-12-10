@@ -1,12 +1,12 @@
 """tests/mcp_servers/shell/test_shell_command_arg_contract.py
 
 Unit tests for the per-command argument-shape contract enforced by
-``ShellService._check_command`` (REQ-001, REQ-002, REQ-004).
+``ShellService._check_command``.
 
 Code-execution (``python -c``) and mutating-git (``git push``, ``git branch -D``)
 forms are rejected; read-only git and static-analysis shapes are accepted;
-unrecognized shapes fail closed, and a command with no contract entry is denied
-(REQ-003). Requests carry ``argv`` only, because ``command`` no longer exists.
+unrecognized shapes fail closed, and a command with no contract entry is denied.
+Requests carry ``argv`` only, because ``command`` no longer exists.
 No subprocess is launched: rejections fire on
 the exception raised by ``_check_command`` before ``run_command`` builds the
 subprocess argv.
@@ -53,18 +53,18 @@ def _contract_service(tmp_path: Path, commands: Iterable[str]) -> ShellService:
 
 
 def _req(argv: list[str]) -> ShellRunRequest:
-    """Build a request from the normalized vector only; `command` no longer exists (REQ-001)."""
+    """Build a request from the normalized vector only."""
     return ShellRunRequest(argv=tuple(argv))
 
 
-# ── rejections: code execution (REQ-002) ─────────────────────────────────────
+# ── rejections: code execution ─────────────────────────────────────
 
 
 class TestInterpreterCodeExecutionRejected:
     def test_python_c_rejected(self, tmp_path: Path) -> None:
         svc = _contract_service(tmp_path, ["python", "python3", "git", "ruff", "mypy"])
         # The operand is a plain token so the shape decision is reached: an operand carrying shell
-        # control syntax is denied earlier, at normalization (REQ-002).
+        # control syntax is denied earlier, at normalization.
         with pytest.raises(ShellAuthorizationError):
             svc._check_command(_req(["python", "-c", "print"]))
 
@@ -79,7 +79,7 @@ class TestInterpreterCodeExecutionRejected:
             svc._check_command(_req(["python", "-m", "pip", "install", "x"]))
 
 
-# ── rejections: mutating git (REQ-002) ───────────────────────────────────────
+# ── rejections: mutating git ───────────────────────────────────────
 
 
 class TestMutatingGitRejected:
@@ -99,7 +99,7 @@ class TestMutatingGitRejected:
             svc._check_command(_req(["git", "reset", "--hard"]))
 
 
-# ── acceptances: read-only git and static analysis (REQ-002) ─────────────────
+# ── acceptances: read-only git and static analysis ─────────────────
 
 
 class TestSafeFormsAccepted:
@@ -141,7 +141,7 @@ class TestSafeFormsAccepted:
         assert svc._check_command(_req(["mypy", "path"])) == ("mypy", "path")
 
 
-# ── fail closed: unrecognized shapes (REQ-001) ───────────────────────────────
+# ── fail closed: unrecognized shapes ───────────────────────────────
 
 
 class TestFailClosed:
@@ -168,7 +168,7 @@ class TestFailClosed:
             svc._check_command(_req(["pytest", "tests/", "-q"]))
 
 
-# ── fail closed: no contract entry is a denial (REQ-003, AC-2) ────────────────
+# ── fail closed: no contract entry is a denial ────────────────
 
 
 class TestMissingContractEntryDenied:
@@ -180,7 +180,7 @@ class TestMissingContractEntryDenied:
         assert exc.value.code == REASON_CONTRACT_ENTRY_MISSING
 
 
-# ── no subprocess launched on rejection (REQ-004) ────────────────────────────
+# ── no subprocess launched on rejection ────────────────────────────
 
 
 class TestNoSubprocessOnRejection:

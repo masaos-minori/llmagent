@@ -20,9 +20,9 @@ from .shell_models import ShellKillStep, ShellProcessResult, ShellTerminationKin
 from .shell_sandbox_contract import build_child_args
 from .shell_service_static_helpers import make_preexec
 
-# The signals the resource limits deliver, so a death by one of them is attributable to the limit
-# (UNK-01, resolved by the owner on 2026-12-08). Any other signal is recorded as observed and
-# attributed by the mapping, which is where the code decision lives.
+# The signals the resource limits deliver, so a death by one of them is attributable to the
+# limit (UNK-01). Any other signal is recorded as observed and attributed by the mapping, which
+# is where the code decision lives.
 RESOURCE_LIMIT_SIGNALS: frozenset[int] = frozenset({signal.SIGXCPU, signal.SIGXFSZ})
 
 # The bytes one read receives from a pipe, so partial output accumulates in fixed-size pieces.
@@ -36,7 +36,6 @@ class SubprocessRunner:
         self,
         sandbox_backend: str,
         max_memory_mb: int,
-        timeout_sec: int,
         exec_uid: int | None,
         exec_gid: int | None,
         groups: Sequence[int] = (),
@@ -45,9 +44,9 @@ class SubprocessRunner:
         """Initialize the subprocess runner with sandbox configuration and resource limits.
 
         `groups` is the supplementary group set the plan resolved, applied before GID and UID by
-        `make_preexec` (REQ-008). An empty sequence means no groups are applied. The contract is
+        `make_preexec`. An empty sequence means no groups are applied. The contract is
         the argument builder the service passes, so this module performs no contract lookup and
-        reads no configuration; the default is the contract module itself (plan row 4).
+        reads no configuration; the default is the contract module itself.
         """
         self._sandbox_backend = sandbox_backend
         self._max_memory_mb = max_memory_mb
@@ -60,7 +59,7 @@ class SubprocessRunner:
         """Prepend the contract's argument set for the authorized working directory.
 
         The set comes from the contract passed at construction, so this module adds or drops no
-        isolation element (AC-1). An empty `cwd` means no working directory is in scope: the
+        isolation element. An empty `cwd` means no working directory is in scope: the
         working-directory argument group stays empty and the contract arguments still apply,
         which is the executed vector while the isolation mechanism is unconfirmed (`UNK-06`).
         The vector is returned unchanged when the service did not select the sandbox.
@@ -79,10 +78,10 @@ class SubprocessRunner:
         kill_grace_sec: float,
         max_output_bytes: int,
     ) -> ShellProcessResult:
-        """Launch the process and record how it ended as the typed process record (REQ-001).
+        """Launch the process and record how it ended as the typed process record.
 
         `max_output_bytes` is the configured cap the record is bounded by, which is what keeps a
-        long-running command from growing the record past the limit (REQ-002). The record carries
+        long-running command from growing the record past the limit. The record carries
         evidence only: the termination kind, the exit evidence, the kill steps performed, the bounded
         partial output, and the flag that says whether the bound was applied, which the caller cannot
         recompute from a bounded pair. The outcome and the code are decided by the mapping, not here.
@@ -106,7 +105,7 @@ class SubprocessRunner:
             )
         except (OSError, ValueError):
             # Nothing was spawned, so there is no process group to account for and no exit
-            # evidence to record. The spawn flag is what the mapping reads (REQ-008).
+            # evidence to record. The spawn flag is what the mapping reads.
             return ShellProcessResult(
                 termination_kind="spawn_failed",
                 returncode=None,
@@ -122,7 +121,7 @@ class SubprocessRunner:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout_sec
         # The buffers are the accumulator the record reads, so the bytes the pipes delivered
-        # survive a cancelled read task instead of being lost with it (REQ-002).
+        # survive a cancelled read task instead of being lost with it.
         buffers: list[bytearray] = [bytearray(), bytearray()]
         read_task = asyncio.create_task(self._read_pipes(proc, deadline, buffers))
         try:
@@ -146,7 +145,7 @@ class SubprocessRunner:
         grace: float,
         max_output_bytes: int,
     ) -> ShellProcessResult:
-        """Record a run the deadline ended: release the reader, kill, then reap (REQ-003).
+        """Record a run the deadline ended: release the reader, kill, then reap.
 
         The read task is cancelled, the readers are marked at EOF so no reader holds a pipe open,
         and the process group is accounted for by the kill steps and the final wait, which is what
@@ -210,8 +209,8 @@ class SubprocessRunner:
         """Kill the process group with the policy-aware path and record each step performed.
 
         Returns whether the exit was confirmed by a wait. A final wait that times out is reported
-        rather than swallowed, so the caller can record an unconfirmed exit as its own kind
-        (REQ-001). OSError is swallowed at each kill site because a process that is already gone
+        rather than swallowed, so the caller can record an unconfirmed exit as its own kind.
+        OSError is swallowed at each kill site because a process that is already gone
         has nothing left to signal.
         """
         if kill_policy == "sigkill_only":

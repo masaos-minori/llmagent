@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/mcp_servers/shell/shell_server.py
-
-MCP server for sandboxed shell command execution (port 8009).
+"""scripts/mcp_servers/shell/shell_server.py — MCP server for sandboxed shell command execution (port 8009).
 
 Provides an HTTP API via FastAPI for executing whitelisted shell commands.
 Security:
@@ -9,7 +7,7 @@ Security:
   - cwd must be under shell_cwd_allowed_dirs
   - Resource limits applied via setrlimit in child process
   - All executions append one audit record through the audit client; there is no dedicated
-    shell audit log file (plan auditsql003 row 33)
+    shell audit log file
   - Service runs as llm-agent (non-root) OS user
 
 Provided endpoints:
@@ -118,8 +116,7 @@ def _shell_checks(cfg: ShellConfig) -> list[SecurityCheckResult]:
     """The one validated result the posture, health, discovery, and the bind gate read.
 
     `validate_shell_security` is called with the config values the checks are defined on, so a
-    published availability statement cannot disagree with the policy the startup gate reports
-    (REQ-010, AC-6).
+    published availability statement cannot disagree with the policy the startup gate reports.
     """
     return validate_shell_security(
         cfg.shell_sandbox_backend,
@@ -162,14 +159,13 @@ _security_posture: SecurityPosture = _build_security_posture()
 def _shell_prerequisites(
     cfg: ShellConfig, dedup_details: Mapping[str, object]
 ) -> dict[str, SecurityCheckResult]:
-    """The prerequisite results the single derivation reads (REQ-005).
+    """The prerequisite results the single derivation reads.
 
-    The ids plan row 3 publishes are grouped through the contract mapping, so the grouping rule is
+    The published check ids are grouped through the contract mapping, so the grouping rule is
     the contract's, not this module's. `dedup_readiness` and `audit_writer_readiness` have no
-    published check id, so they are built from the state their existing boundary reports, read-only
-    (decision recorded 2026-12-09, `REQ-013`, AC-12): a boundary that cannot be observed is
-    `not_applicable`, and an observed denial is the code the vocabulary names. No policy rule is
-    decided here.
+    published check id, so they are built from the state their existing boundary reports, read-only:
+    a boundary that cannot be observed is `not_applicable`, and an observed denial is the code the
+    vocabulary names. No policy rule is decided here.
     """
     prerequisites = dict(prerequisites_by_name(_shell_checks(cfg)))
     dedup_proven = bool(dedup_details)
@@ -188,7 +184,7 @@ def _shell_prerequisites(
 
 
 def _shell_counts(cfg: ShellConfig) -> dict[str, int]:
-    """The count this server supplies to the derivation: covered contract entries (AC-5).
+    """The count this server supplies to the derivation: covered contract entries.
 
     A count, never a value: the number is reported so the readiness body exposes no allowlist entry,
     path, or user name. The derivation adds `prerequisites_proven` itself.
@@ -203,14 +199,14 @@ def _shell_tool_availability(cfg: ShellConfig, tool_name: str) -> tuple[bool, st
     """Return (enabled, disabled_reason) for a single shell tool by name.
 
     `tool_name` identifies the tool's contract entry, and availability reads the same derivation
-    `/health` reports, so the four readers cannot disagree for the same state (REQ-010, AC-6, AC-8).
+    `/health` reports, so the four readers cannot disagree for the same state.
     A name this server does not declare is not a disabled tool: the dispatch path reports it as
     unknown, so availability reports it available.
 
     A prerequisite denial reports the code the derivation produced. The published wording table stays
     for a rule the derivation does not read, and it is read first, in the order the checks emit,
-    which is how an empty command allowlist keeps its documented reason (decision recorded
-    2026-12-09; `tests/mcp_servers/shell/test_shell_server_endpoints.py:125`).
+    which is how an empty command allowlist keeps its documented reason
+    (`tests/mcp_servers/shell/test_shell_server_endpoints.py:125`).
     """
     if not any(tool["name"] == tool_name for tool in TOOL_LIST):
         return True, ""
@@ -246,7 +242,7 @@ def _error_body(exc: BaseException) -> dict[str, str]:
 
     The code is written only when the exception carries one, so an error with no recorded reason
     keeps the current body shape and the transport's `tool` fallback. The server states no code
-    table of its own: the value is the name the mapping module decides (REQ-004, REQ-009).
+    table of its own: the value is the name the mapping module decides.
     """
     body = {"detail": str(exc)}
     if getattr(exc, EXCEPTION_CODE_FIELD, None) is not None:
@@ -279,7 +275,7 @@ async def health() -> JSONResponse:
 
     `sh` is not a readiness input: the handler reports what `derive_readiness()` derives from the
     prerequisite results, so the status display, tool availability, and dispatch read the same
-    state, codes, and counts (REQ-003, AC-4, AC-6, AC-8). No dependency entry is written here.
+    state, codes, and counts. No dependency entry is written here.
     """
     deps: dict[str, str] = {}
     dedup_details = dedup_health_details()
@@ -334,8 +330,8 @@ def _audit_failure_response(response: CallToolResponse) -> CallToolResponse:
     """Return the response the boundary reports when the Writer refused this call's append.
 
     The code and the write outcome are read from the vocabulary source and the mapping table, so
-    neither is named here. `is_error` is the handler-level failure the plan gives this case: a
-    refused append leaves no record, so the call must not read as a plain success (REQ-008, AC-8).
+    neither is named here. `is_error` is the handler-level failure for this case: a
+    refused append leaves no record, so the call must not read as a plain success.
     """
     return response.model_copy(
         update={
@@ -352,12 +348,11 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
 
     One emission helper is called on every path, so the record is appended whichever branch the
     call takes, including the path that raises. A `finally` cannot change the response the handler
-    already returned, so the append decision has to be read before a response is chosen (plan Risk,
-    AC-8). The guard is built at call entry with the shell kind, before the disabled-tool and the
+    already returned, so the append decision has to be read before a response is chosen. The guard is
+    built at call entry with the shell kind, before the disabled-tool and the
     malformed-context branches, so every path shares it, and the detail values are the redacted ones
-    `shell_audit_details` returns (REQ-002, REQ-003, REQ-004, REQ-006). The correlation fields are
-    the three request values the boundary reads, and `operation_id` stays empty (REQ-011). Shell
-    writes the completion record only (REQ-010).
+    `shell_audit_details` returns. The correlation fields are the three request values the boundary
+    reads, and `operation_id` stays empty. Shell writes the completion record only.
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
     emission = AuditEmission(
@@ -391,7 +386,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     def respond(
         outcome: str, error_code: str, response: CallToolResponse
     ) -> CallToolResponse:
-        """Return the response the append result decides for a path that has one (AC-8)."""
+        """Return the response the append result decides for a path that has one."""
         return (
             response if emit(outcome, error_code) else _audit_failure_response(response)
         )
@@ -436,7 +431,7 @@ class ShellMCPServer(MCPServer):
 
     server_name = "shell-mcp"
     server_version = "1.0.0"
-    # The key this process's audit client stamps as its `service` (Plan row 24, REQ-009).
+    # The key this process's audit client stamps as its `service`.
     server_key = "shell"
     http_port = 8009
     own_config_file = "shell_mcp_server.toml"
@@ -454,7 +449,7 @@ class ShellMCPServer(MCPServer):
 
 
 def _enforce_posture_gate() -> None:
-    """Refuse HTTP bind when the posture is not validated (AC-003).
+    """Refuse HTTP bind when the posture is not validated.
 
     The gate reads only `validated`: the payload `ready` is derived in
     `make_health_response()` from dependencies plus `validated`, so this module never

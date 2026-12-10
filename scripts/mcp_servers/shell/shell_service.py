@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""scripts/mcp_servers/shell/shell_service.py
+"""scripts/mcp_servers/shell/shell_service.py — ShellService business logic for shell-mcp.
 
-ShellService business logic and lazy singleton proxy for shell-mcp.
-
-Dependency direction: shell_mcp_models -> shell_mcp_service -> shell_mcp_server
-
-Split layout:
-  service_static_helpers.py — Pure static helpers (sandbox, resource limits, preexec)
-  shell_execution_plan.py   — The one plan builder: every stage decision in the REQ-003 order
-  shell_service.py          — ShellService class + dispatch table factory + build_service
+Dependency direction: this module is imported by `shell_server.py`, and it imports the
+plan builder, the request and result models, the outcome mapping, the static helpers,
+and the subprocess runner, all modules that exist in `scripts/mcp_servers/shell/` today.
 
 ADR-014: MCP Server owns the technical safety of external operations (allowlist
-enforcement, cwd/path validation, sandboxed execution, resource limits) — this
-is not duplicated or re-implemented in Orchestrator/ToolExecutor layers.
+enforcement, cwd/path validation, sandboxed execution, and resource limits), so this
+boundary is not duplicated or re-implemented in the Orchestrator or ToolExecutor layers.
 """
 
 # ADR-014: MCP Server owns technical safety of shell execution
@@ -54,7 +49,7 @@ from .shell_service_static_helpers import (
 )
 from .subprocess_runner import SubprocessRunner
 
-# Standard library logger; log path is owned by shell_mcp_server.py
+# Standard library logger; the log path is owned by `shell_server.py`.
 logger = logging.getLogger(__name__)
 
 
@@ -72,7 +67,7 @@ class ShellService:
         self._env_denylist: list[str] = list(policy.env_denylist)
         # Resolve the execution identity once at init. An identity that cannot be applied is a
         # startup failure, not a warning, so no request can run under an identity the policy
-        # cannot prove (REQ-008).
+        # cannot prove.
         self._exec_uid, self._exec_gid, self._exec_groups = validate_execution_identity(
             policy.execution_user
         )
@@ -80,7 +75,6 @@ class ShellService:
         self._subprocess_runner = SubprocessRunner(
             sandbox_backend=self._sandbox_backend,
             max_memory_mb=self._max_memory_mb,
-            timeout_sec=self._max_timeout_sec,
             exec_uid=self._exec_uid,
             exec_gid=self._exec_gid,
             groups=self._exec_groups,
@@ -95,9 +89,9 @@ class ShellService:
         """Verify the normalized vector's executable against the allowlist and its contract.
 
         `argv` is the only input form: nothing is tokenized here, so the vector this method
-        checks is the vector every later stage consumes (REQ-001). The allowlist and the contract
+        checks is the vector every later stage consumes. The allowlist and the contract
         decision are `_validate_arg_shape()`'s, which delegates to `check_argument_shape()`, so this
-        call site holds no argument rule of its own (REQ-003). Raises domain exceptions if the
+        call site holds no argument rule of its own. Raises domain exceptions if the
         executable is not allowed or the shape does not match its contract.
         """
         argv = normalize_vector(req.argv)
@@ -105,14 +99,14 @@ class ShellService:
         return argv
 
     def _build_execution_plan(self, req: ShellRunRequest) -> NormalizedExecutionPlan:
-        """Run the plan builder and report its result as the exception this path reports (REQ-001).
+        """Run the plan builder and report its result as the exception this path reports.
 
         The values are the plan builder's decisions, so this call site decides nothing: it supplies
         the already-filtered environment, the identity resolved at init, and the sandbox backend
-        resolved at init, and reads the record back (REQ-001, REQ-005, REQ-007). A refusal is the
-        record the builder returned, re-raised as the domain exception it carries, so the class and
-        the reason code the pins read are the stage's, not a copy, and the denial reaches the
-        approval gate through the exception path (REQ-004, AC-2, AC-7).
+        resolved at init, and reads the record back. A refusal is the record the builder returned,
+        re-raised as the domain exception it carries, so the class and the reason code the pins read
+        are the stage's, not a copy, and the denial reaches the approval gate through the exception
+        path.
 
         Raises:
             ShellAuthorizationError: the executable is not allowed, its shape does not match a
@@ -154,7 +148,7 @@ class ShellService:
 
         The rule is `resolve_plan_cwd()`'s, which the plan builder runs, so this call site holds no
         CWD rule of its own and the record it reads and the record this method returns are the same
-        decision for the same request (REQ-002, REQ-007). Inheritance from the server process cwd is
+        decision for the same request. Inheritance from the server process cwd is
         not a fallback: a request CWD or a validated `default_cwd` is required. The message names the
         rule, never the path.
 
@@ -173,11 +167,11 @@ class ShellService:
         timeout_sec: int,
         max_output_bytes: int,
     ) -> ShellProcessResult:
-        """Launch the process and return the record the runner produced (REQ-001).
+        """Launch the process and return the record the runner produced.
 
         The runner's policy-aware path is the only kill path, so this call site has no kill logic
-        of its own (REQ-013); the policy and the grace period are passed unchanged, and the
-        recorded output is already bounded by `max_output_bytes` (REQ-002).
+        of its own; the policy and the grace period are passed unchanged, and the recorded output is
+        already bounded by `max_output_bytes`.
         """
         return await self._subprocess_runner.run_subprocess(
             argv,
@@ -205,7 +199,7 @@ class ShellService:
         """Build a ShellRunResponse from the recorded evidence and the mapping's values.
 
         `timed_out` and `truncated` are the runner's observations; the code, the outcome, and the
-        applied flag are the mapping's decisions, forwarded unchanged (REQ-004, REQ-006).
+        applied flag are the mapping's decisions, forwarded unchanged.
         """
         return ShellRunResponse(
             stdout=stdout,
@@ -231,14 +225,14 @@ class ShellService:
           4. Wait with asyncio timeout; the runner's policy-aware path records how the process ended
           5. Read the bounded partial output the runner recorded, including the flag the cap produced
           6. Return the result the mapping decided for the recorded evidence; the audit record is
-             the call boundary's single emission, so this path appends none (REQ-007, AC-6)
+             the call boundary's single emission, so this path appends none
         """
         plan = self._build_execution_plan(req)
         # The sandbox wrapper is prepended to the validated vector, so the spawned binary is the
-        # path the resolver returned (REQ-005), and no stage re-derives the vector.
+        # path the resolver returned, and no stage re-derives the vector.
         argv = self._subprocess_runner.build_argv([plan.executable, *plan.argv[1:]])
 
-        # The limits are the plan's effective values, so this call site clamps nothing (REQ-002).
+        # The limits are the plan's effective values, so this call site clamps nothing.
         timeout_sec = plan.effective_limits.timeout_sec
         max_output_bytes = plan.effective_limits.max_output_kb * 1024
 
@@ -249,8 +243,8 @@ class ShellService:
         elapsed = time.monotonic() - start
 
         # The mapping is the only place the terminal state is decided, so this call site forwards
-        # what it decided instead of classifying the run itself (REQ-006). The call boundary owns the
-        # single audit record, so the execution path appends nothing here (REQ-007, AC-6).
+        # what it decided instead of classifying the run itself. The call boundary owns the
+        # single audit record, so the execution path appends nothing here.
         mapped = map_process_result(record)
 
         # Decode bytes to strings; replace undecodable bytes to avoid decode errors
@@ -262,11 +256,10 @@ class ShellService:
     # ── Dispatch handlers: format service results as the typed handler result for the LLM ──
 
     async def fmt_run_command(self, args: ToolArgs) -> HandlerExecutionResult:
-        """Execute a shell command and return the typed handler result (REQ-004).
+        """Execute a shell command and return the typed handler result.
 
         The display text keeps the shape the tests pin; the outcome, the code, and the execution
-        evidence are the values the mapping decided, so the handler adds no decision of its own
-        (REQ-006, REQ-008).
+        evidence are the values the mapping decided, so the handler adds no decision of its own.
         """
         req = ShellRunRequest(
             argv=tuple(args["argv"]),
@@ -278,10 +271,10 @@ class ShellService:
         )
         if req.dry_run:
             # The plan is built before the preview text, so a call an applied run would refuse
-            # cannot be previewed (REQ-001, AC-1). The refusal raises here, so the approval gate
-            # blocks on the error result the exception produces (AC-7). Nothing was spawned, so the
-            # result reports no outcome and no execution evidence (REQ-008), and the limit applier is
-            # not reached (REQ-005, AC-3).
+            # cannot be previewed. The refusal raises here, so the approval gate
+            # blocks on the error result the exception produces. Nothing was spawned, so the
+            # result reports no outcome and no execution evidence, and the limit applier is
+            # not reached.
             plan = self._build_execution_plan(req)
             return HandlerExecutionResult(
                 text=_json_dumps(
@@ -298,12 +291,12 @@ class ShellService:
 
     @staticmethod
     def _format_plan_preview(plan: NormalizedExecutionPlan) -> str:
-        """Render the plan record in field order as the preview text (REQ-010).
+        """Render the plan record in field order as the preview text.
 
         The values are the record's, so the same request produces the same text on both paths apart
-        from what preview skips. Environment keys are shown as names only, never values (REQ-009,
-        AC-6), and the limits shown are the effective clamped values; no text here states that a
-        limit is enforceable (UNK-01).
+        from what preview skips. Environment keys are shown as names only, never values, and the
+        limits shown are the effective clamped values; no text here states that a limit is
+        enforceable (UNK-01).
         """
         limits = plan.effective_limits
         return (
@@ -343,6 +336,6 @@ def build_service(policy: ShellPolicy) -> ShellService:
     """Construct a ShellService from a ShellPolicy object.
 
     An empty allowlist or an empty set of allowed roots cannot reach this factory: the policy
-    contract refuses them, so a warning is not an available state (REQ-009).
+    contract refuses them, so a warning is not an available state.
     """
     return ShellService(policy)

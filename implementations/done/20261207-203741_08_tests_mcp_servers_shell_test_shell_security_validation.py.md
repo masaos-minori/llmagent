@@ -10,6 +10,7 @@ Wording only, inside one test module. No assertion changes; the startup-support 
 
 ## Assumptions
 - Inventory re-run at the recorded revision (`f2606be795e4`) confirms one marker: `(REQ-005)` in the test docstring at line 56. The module docstring already names the real repository path, and the helper file it names, `scripts/mcp_servers/shell/shell_service_static_helpers.py`, exists today, so REQ-002 and REQ-003 are already satisfied for this file.
+- Inventory re-run at execution HEAD (`9639ff0d6`): 21 lines carry the four kinds, so the recorded marker is a subset of the scope and the recorded line number is stale. No citation is required, and the gate accepts the module on the Canonical Source Registry path its docstring names, which is not one of AC-2's four kinds. Grammar repair is part of the cycle: docstring openings that read as clauses after the strip were capitalized, and the clause that named the plan as the source of a rule was rewritten to name the rule.
 - The module carries no taxonomy marker and is outside `tools/check_test_taxonomy.py`'s classified areas, so no citation is required after removal.
 - `tests/conftest.py:356-364` reports the sandbox binary as present when it is not, which is what lets collection succeed on a host without it; that fixture and the patch at line 34 are plan shellmcp005's row. The wording here must not state that a real sandbox binary ran, because the assertions run against the patched lookup.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings.
@@ -61,10 +62,10 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Wording describes the patched sandbox lookup, not a real binary. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). Executed at execution HEAD: 21 marked lines rewritten; the wording describes the patched sandbox lookup, not a real binary. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Wording describes the patched sandbox lookup, not a real binary. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 45 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

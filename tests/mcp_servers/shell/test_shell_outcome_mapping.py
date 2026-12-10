@@ -56,7 +56,6 @@ def _make_runner() -> subprocess_runner.SubprocessRunner:
     return subprocess_runner.SubprocessRunner(
         sandbox_backend="none",
         max_memory_mb=256,
-        timeout_sec=30,
         exec_uid=None,
         exec_gid=None,
     )

@@ -1,17 +1,16 @@
-"""
-tests/test_shell_mcp_service.py
+"""tests/mcp_servers/shell/test_shell_mcp_service.py — Guard contract for ShellService.
+
 Unit tests for ShellService guard methods:
   - _filter_env: allowlist / denylist filtering
   - _resolve_cwd: the required validated CWD, with no inheritance fallback
   - the normalized vector: one plan read by every stage; the record the audit stage writes is
     asserted in `tests/mcp_servers/shell/test_shell_audit_emission.py`, not here
   - the handler result, the audit outcome, and the code the mapping decided for the recorded
-    evidence (REQ-004, REQ-006, REQ-011)
+    evidence
 The empty-allowlist/empty-denylist pass-through is recorded behavior with no requirement
 source, so it is marked characterization rather than the guard contract.
 
-Requirement source for the outcome and code assertions: REQ-004, REQ-006, REQ-008, REQ-011,
-from plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md.
+Requirement source for the outcome and code assertions: REQ-004.
 """
 
 from __future__ import annotations
@@ -64,7 +63,7 @@ def audit() -> Iterator[AuditClientFixture]:
     """The shared audit-client fixture bound to the boundary this service writes through.
 
     The recorded event list is the audit-client fixture's events, so an assertion here reads
-    the contract event through the fixture (Plan row 24, REQ-001).
+    the contract event through the fixture.
     """
     fixture = build_audit_fixture(service="shell")
     previous = dispatch.audit_client()
@@ -140,7 +139,7 @@ def _make_executable(tmp_path: Path, name: str) -> str:
 
 
 def _dry_run_args(req: ShellRunRequest) -> dict[str, object]:
-    """The handler arguments for a request, so the record and the text read one input (AC-1)."""
+    """The handler arguments for a request, so the record and the text read one input."""
     return {
         "argv": list(req.argv),
         "cwd": req.cwd,
@@ -273,7 +272,7 @@ class TestFilterEnv:
 
 class TestResolveCwd:
     def test_none_without_default_denies(self, tmp_path: Path) -> None:
-        # Inheriting the server process cwd is not a fallback (REQ-007, AC-4).
+        # Inheriting the server process cwd is not a fallback.
         svc = _make_service(tmp_path, default_cwd="")
         with pytest.raises(ShellAuthorizationError) as exc:
             svc._resolve_cwd(None)
@@ -342,8 +341,8 @@ class TestInitSandbox:
 
 class TestBuildArgv:
     def test_none_sandbox_returns_argv_unchanged(self, tmp_path: Path) -> None:
-        # ShellService can no longer be constructed with a "none" backend (row 07), so the
-        # runner's non-firejail branch is reached by injecting the backend directly.
+        # ShellService can no longer be constructed with a "none" backend, so the runner's
+        # non-firejail branch is reached by injecting the backend directly.
         svc = _make_service(
             tmp_path,
         )
@@ -393,13 +392,13 @@ class TestCheckCommand:
 
     @pytest.mark.contract
     def test_the_denial_code_the_rule_reads_is_rejected(self, tmp_path: Path) -> None:
-        """The record's outcome for a refusal is the value the shared rule derives (REQ-011, AC-3).
+        """The record's outcome for a refusal is the value the shared rule derives.
 
-        The pins above keep their reason-code assertion; this case adds the REQ-009 domain code and
+        The pins above keep their reason-code assertion; this case adds the vocabulary code and
         the derived outcome for the same decision points. A denial happens before the spawn, so the
         rule reads its code as `rejected`, and no record is written here because the plan build
         raises before the audit stage; the emission path that writes the denial record is asserted
-        in `tests/mcp_servers/shell/test_shell_server_endpoints.py` (Plan row 22).
+        in `tests/mcp_servers/shell/test_shell_server_endpoints.py`.
         """
         svc = _make_service(tmp_path)
         for request, reason in (
@@ -419,7 +418,7 @@ class TestCheckCommand:
 class TestRunCommandRegression:
     """Legitimate shell calls still succeed with unchanged response semantics (the audit
     extension must not alter behavior). The service appends nothing: the call boundary owns
-    the single record (REQ-007, AC-6)."""
+    the single record."""
 
     @pytest.mark.asyncio
     async def test_legitimate_run_command_succeeds_and_the_service_appends_no_record(
@@ -479,7 +478,7 @@ class TestExitCodeResolution:
 
         assert result.exit_code == 7
         # The exit the process ended with is the failure evidence the mapping reads, so the
-        # response reports the code for it rather than an empty value (REQ-006, REQ-011).
+        # response reports the code for it rather than an empty value.
         assert result.code == shell_error_codes.NONZERO_EXIT
         assert result.write_outcome == write_outcome.PARTIALLY_APPLIED
 
@@ -540,7 +539,7 @@ class TestLoadShellPolicy:
 class TestExecutionUser:
     def test_unresolvable_execution_user_fails_closed(self, tmp_path: Path) -> None:
         # An identity that cannot be applied is a startup failure, not a warning-and-continue
-        # state, so no request can run under an identity the policy cannot prove (REQ-008, AC-5).
+        # state, so no request can run under an identity the policy cannot prove.
         policy = dataclasses.replace(
             _make_policy(tmp_path), execution_user="nonexistent_user_xyz"
         )
@@ -662,7 +661,7 @@ class TestKillPolicy:
 
         assert result.timed_out is True
         mock_killpg.assert_called_with(99999, signal.SIGKILL)
-        # The kill policy decision is the mapping's, read from the timeout record (REQ-006).
+        # The kill policy decision is the mapping's, read from the timeout record.
         assert result.code == shell_error_codes.TIMEOUT
         assert result.write_outcome == write_outcome.PARTIALLY_APPLIED
         assert result.side_effect_applied is True
@@ -688,7 +687,7 @@ class TestKillPolicy:
         assert mock_killpg.call_args_list[0] == call(99998, signal.SIGTERM)
 
 
-# ── one normalized plan for every stage (REQ-001, AC-1) ──────────────────────
+# ── one normalized plan for every stage ──────────────────────
 
 
 class TestSingleNormalizedPlan:
@@ -705,7 +704,7 @@ class TestSingleNormalizedPlan:
         plan = svc._build_execution_plan(req)
 
         # Preview stage: the display text is the plan's tokens joined. The handler result carries
-        # the text as its own field, so the display assertion reads `text` (REQ-004).
+        # the text as its own field, so the display assertion reads `text`.
         handler_result = await svc.fmt_run_command(
             {"argv": list(req.argv), "dry_run": True}
         )
@@ -758,8 +757,7 @@ class TestSingleNormalizedPlan:
         )
         _make_executable(tmp_path, "git")
         plan = svc._build_execution_plan(ShellRunRequest(argv=("git", "log")))
-        # The identity the child runs under is the plan's, not the server process's; the record
-        # that carried it as a raw value is removed with the writer (plan row 4).
+        # The identity the child runs under is the plan's, not the server process's.
         assert plan.uid == 1001
         assert plan.uid != os.getuid()
 
@@ -772,8 +770,8 @@ class TestBuildService:
         from mcp_servers.shell.shell_service import build_service
 
         # An empty allowlist or an empty set of allowed roots cannot reach this factory: the policy
-        # contract refuses them, so the warning state these tests used to pin no longer exists
-        # (REQ-009).
+        # contract refuses them, so this factory is never reached with a contract that cannot be
+        # enforced.
         assert isinstance(build_service(_make_policy(tmp_path)), ShellService)
 
 
@@ -800,7 +798,7 @@ class TestDryRun:
         # The preview text is the token join of the normalized vector, not request text.
         assert "git log" in payload["preview"]
         # A preview spawned nothing, so the execution-evidence flag is false, not the tool entry's
-        # side-effect flag (REQ-008, AC-6).
+        # side-effect flag.
         assert result.side_effect_applied is False
         assert result.outcome == ""
 
@@ -818,7 +816,7 @@ class TestDryRun:
         # The default cwd is resolved and validated before the preview is built, so the preview
         # reports the validated directory, not an inherited one.
         assert str(tmp_path.resolve()) in payload["preview"]
-        # REQ-009, AC-8: the reported value is the record's resolved field, so the text cannot be a
+        # The reported value is the record's resolved field, so the text cannot be a
         # placeholder the service wrote instead of the value the applied path would run in.
         plan = svc._build_execution_plan(
             ShellRunRequest(argv=("git", "log"), env={}, dry_run=True)
@@ -830,12 +828,12 @@ class TestDryRun:
     async def test_dry_run_preview_text_is_the_record_the_applied_path_uses(
         self, tmp_path: Path
     ) -> None:
-        """REQ-002, AC-1: one request gives one record, and the preview renders that record.
+        """One request gives one record, and the preview renders that record.
 
         The service is the read point here: the applied path consumes the same record the preview
         renders, so the values a client sees are the values the child would get. The record fields the
-        plan adds for this contract (environment key names, effective limits, sandbox backend) are the
-        ones the text shows.
+        contract adds (environment key names, effective limits, sandbox backend) are the ones the text
+        shows.
         """
         import orjson
 
@@ -861,7 +859,7 @@ class TestDryRun:
         assert f"{plan.effective_limits.max_output_kb}KB" in preview
         assert plan.sandbox_backend in preview
         # The applied path reads the same record values, so the vector it spawns and the environment
-        # names it passes are the reported ones (subprocess_runner, REQ-002).
+        # names it passes are the reported ones.
         applied_argv = svc._subprocess_runner.build_argv(
             [plan.executable, *plan.argv[1:]]
         )
@@ -874,7 +872,7 @@ class TestDryRun:
     async def test_denied_request_produces_no_preview_and_reports_the_applied_code(
         self, tmp_path: Path
     ) -> None:
-        """REQ-004, AC-2: a refused request reports the same code on both paths and no preview text.
+        """A refused request reports the same code on both paths and no preview text.
 
         The service raises the denial record the builder returned, so the code the caller sees is the
         stage's code, not a copy the handler wrote.
@@ -907,7 +905,7 @@ class TestDryRun:
     async def test_dry_run_reports_env_key_names_without_values(
         self, tmp_path: Path
     ) -> None:
-        """REQ-009, AC-6: the preview shows the key name and no value.
+        """The preview shows the key name and no value.
 
         The key name is not secret-shaped, so it survives the environment decision and is reported;
         the value is secret-shaped so the masker would have caught it. A failure here shows the display
@@ -964,7 +962,7 @@ class TestDryRun:
         )
         with patch.object(svc, "run_command", new=AsyncMock(return_value=mock_result)):
             handler_result = await svc.fmt_run_command({"argv": ["git", "log"]})
-        # The pinned display shape is read from the typed result's `text` field (REQ-004).
+        # The pinned display shape is read from the typed result's `text` field.
         assert "exit_code=0" in handler_result.text
         assert "hello" in handler_result.text
 
@@ -973,11 +971,11 @@ class TestDryRun:
     async def test_the_display_text_stays_separate_from_the_code(
         self, tmp_path: Path
     ) -> None:
-        """The text is display and the code is the machine-readable fact (REQ-004, REQ-006).
+        """The text is display and the code is the machine-readable fact.
 
         A handler that embedded the code in the text instead of carrying it as a field fails this
         case, and the applied flag is the execution evidence the record carried, not the tool
-        entry's side-effect flag (REQ-008, AC-6).
+        entry's side-effect flag.
         """
         svc = _make_service(tmp_path)
         mock_result = ShellRunResponse(

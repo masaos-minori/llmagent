@@ -8,6 +8,7 @@ Phase 3 belongs to this unit, so the plan assigns this row to it; the row's own 
 
 ## Assumptions
 - Inventory re-run at the recorded revision (`f2606be795e4`): the requirement ids are at lines 4, 57, 77, 97, 139, 176. The module has six section headings; the sixth, at line 166, carries no id and already names the behavior it pins, so it is not rewritten unless the owner confirms that its "backward compatibility" framing is in scope (Needs-Confirmation).
+- Inventory re-run at execution HEAD (`9639ff0d6`): 10 lines carry the four kinds, so the recorded inventory is stale. The heading recorded at line 166 no longer exists, because the section plan shellmcp001's row replaced now carries its own heading with a requirement id and an acceptance id, which is in AC-2's scope. Six headings were rewritten, at lines 60, 82, 102, 144, 171, 183; the Needs-Confirmation about the recorded heading's framing no longer applies. Heading and docstring openings were capitalized after the strip.
 - The module carries no taxonomy marker and is outside `tools/check_test_taxonomy.py`'s classified areas (`tools/check_test_taxonomy.py:66-70`), so no citation is required after the ids are removed. The gate reports no finding for it at the recorded revision.
 - The uncontracted-command pass-through asserted under the heading at line 166 is plan shellmcp001's row; this plan changes no assertion there.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings.
@@ -31,7 +32,7 @@ Phase 3 belongs to this unit, so the plan assigns this row to it; the row's own 
 Docstring and comment rewrite inside one test module; no marker, no fixture, no assertion change.
 ### Details
 - The rewrite must not weaken any assertion, so the completion check is the recorded test count, not a new case.
-- If a `contract` marker were added here, the module would then need a citation in an accepted form (`tools/check_test_taxonomy.py:156-164`); this row does not add a marker.
+- If a `contract` marker were added here, the module would then need a citation in an accepted form (`tools/check_test_taxonomy.py`); this row does not add a marker.
 ### Companion test files
 N/A: this row is the test row and the plan lists no companion for it.
 
@@ -61,10 +62,10 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition); the heading at line 166 needs owner confirmation. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Taxonomy gate must report no finding after the ids are removed. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition); the heading at line 166 needs owner confirmation. Executed at execution HEAD: the docstring and the six surviving headings rewritten; the recorded heading at line 166 is gone with the section plan shellmcp001's row replaced, so the framing question does not apply. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Taxonomy gate must report no finding after the ids are removed. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 18 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

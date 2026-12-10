@@ -9,7 +9,8 @@ Phase 3 belongs to this unit, so the plan assigns this row to it; the row's own 
 Wording only, inside one test module. No assertion, fixture signature, or marker changes.
 
 ## Assumptions
-- Inventory re-run at the recorded revision (`f2606be795e4`) confirms one identifier: `(Plan row 24, REQ-001)` in the audit-fixture docstring at line 38. The module docstring names the real repository path and carries no plan row, requirement id, or acceptance id, so the plan's claim that the module docstring also carries the citation is not supported at the recorded revision; whether its wording must change is Needs-Confirmation (Needs-Confirmation).
+- Inventory re-run at the recorded revision (`f2606be795e4`) confirms one identifier: `(Plan row 24, REQ-001)` in the audit-fixture docstring at line 38. The module docstring names the real repository path and carries no plan row, requirement id, or acceptance id, so the plan's claim that the module docstring also carries the citation is not supported at the recorded revision; whether its wording must change is Needs-Confirmation (Needs-Confirmation). Resolved at execution: the module docstring carries no identifier, so it is left unchanged.
+- Inventory re-run at execution HEAD (`9639ff0d6`): 14 lines carry the four kinds, so the recorded citation is a subset of the scope and the recorded line number is stale. The recorded claim that the module carries no taxonomy marker is stale: five tests carry `contract` decorators, so the gate requires a citation, and it is satisfied by the Canonical Source Registry path the module docstring names, which AC-2 does not strip, so nothing was added. Grammar repair is part of the cycle: the openings that read as clauses after the strip were capitalized and the lines whose subject was a plan row were rewritten to name the behavior.
 - The module carries no taxonomy marker and is outside `tools/check_test_taxonomy.py`'s classified areas, so no citation is required after the removal.
 - The dispatch payload and schema assertions are plan shellmcp001 and shellmcp004 rows; this row changes no assertion.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings.
@@ -63,15 +64,15 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land; the module-docstring scope needs owner confirmation. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The taxonomy gate reports nothing for this module. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land; the module-docstring scope needs owner confirmation. Executed at execution HEAD: 14 marked lines rewritten, the module docstring left unchanged, and no citation added because the gate accepts the registry path the docstring names. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | The taxonomy gate reports nothing for this module. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings; 18 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | The module docstring carries no plan-row citation at the recorded revision, so the row's module-docstring responsibility needs owner confirmation. | No | — |
+| 1 | The module docstring carries no plan-row citation at the recorded revision, so the row's module-docstring responsibility needs owner confirmation. | Yes | 20261210: resolved in favour of the conservative reading, the module docstring is left unchanged, because it already names the real repository path and carries no identifier at execution HEAD; the strip covered the 14 lines the landed rows added. |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

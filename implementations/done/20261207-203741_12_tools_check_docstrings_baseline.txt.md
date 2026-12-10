@@ -8,10 +8,11 @@ The baseline moves only for the entries whose docstring conformity changed, in t
 
 ## Assumptions
 - Entries verified at the recorded revision (`f2606be795e4`): line 193 records `mcp_servers/shell/shell_server.py` (`missing separator`), line 194 records `mcp_servers/shell/shell_service.py` (`empty description`). Both remain today, and the checker reports no stale entry at the recorded revision.
-- `tools/check_docstrings.py` scans `scripts/` only (`tools/check_docstrings.py:130-137`), so no shell test module appears in the baseline. The test rows in this plan are checked by `tools/check_test_taxonomy.py`, not by the docstring checker, so no test-file entry can become stale here.
+- `tools/check_docstrings.py` scans `scripts/` only (`tools/check_docstrings.py`), so no shell test module appears in the baseline. The test rows in this plan are checked by `tools/check_test_taxonomy.py`, not by the docstring checker, so no test-file entry can become stale here.
 - The sanctioned update path is `uv run python tools/check_docstrings.py --update-baseline`; a hand edit of the baseline is not the sanctioned path (REQ-008), and the pre-commit hook runs the checker for both `scripts/` and this file.
-- The standard format the checker enforces is `scripts/<relative-path>`, the em-dash separator, and a description of at least 4 characters (`tools/check_docstrings.py:67-114`), so a conforming rewrite removes its entry and a non-conforming rewrite keeps it.
+- The standard format the checker enforces is `scripts/<relative-path>`, the em-dash separator, and a description of at least 4 characters (`tools/check_docstrings.py:4`), so a conforming rewrite removes its entry and a non-conforming rewrite keeps it.
 - Gate results at the recorded revision: `uv run python tools/check_docstrings.py` reports no new violations with 260 grandfathered entries and no stale entry.
+- Executed at execution HEAD through the sanctioned update path: the baseline is 258 entries. The two entries this row recorded, `mcp_servers/shell/shell_server.py` and `mcp_servers/shell/shell_service.py`, were removed, because both headers became conforming with rows 1 and 2; the entry `mcp_servers/shell/subprocess_runner.py` stays, because row 3's conservative reading leaves its header unchanged. `tests/tools/test_check_docstrings.py` passes.
 
 ## Design decisions
 - The baseline changes only as a consequence of the rewrite, never in anticipation of it. An entry is removed when the docstring conforms; it is not removed to make a rewrite easier.
@@ -66,10 +67,10 @@ N/A: no security behavior; the file is a grandfathered-violation record.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after the rewrite for plan rows 1 and 2, through the tool's update path. |
-| 2 | Add or update tests per Validation plan | Pending | — | — | No test change; `tests/tools/test_check_docstrings.py` must keep passing. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Baseline at the recorded revision: no stale entry, 260 grandfathered entries. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after the rewrite for plan rows 1 and 2, through the tool's update path. Executed through the tool's update path: 258 entries, the two shell entries removed, the entry for `mcp_servers/shell/subprocess_runner.py` unchanged. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | No test change; `tests/tools/test_check_docstrings.py` must keep passing. No test change; `tests/tools/test_check_docstrings.py` passes. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | Baseline at the recorded revision: no stale entry, 260 grandfathered entries. End-of-unit gates clean: `check_docstrings.py` reports no new violation with 258 entries and no stale entry, `check_test_taxonomy.py` no findings, ruff and mypy clean for `tools/`; `tests/tools/test_check_docstrings.py` 7 passed. `diff-cover --fail-under=90` against master exits 0; the change is comment-only, so the diff has no measurable lines. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

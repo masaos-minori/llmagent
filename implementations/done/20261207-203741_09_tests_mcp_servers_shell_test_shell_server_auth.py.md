@@ -10,7 +10,8 @@ Wording only, inside one test module, plus the rule that a generated mention of 
 
 ## Assumptions
 - Inventory re-run at the recorded revision (`f2606be795e4`) confirms one marker: the requirement ids in the module docstring at line 3. The docstring already names the real repository path, so REQ-003 is satisfied by the wording change alone.
-- The module carries no taxonomy marker: the `pytestmark` at line 24 is `usefixtures("firejail_on_path")`, which is not one of `tools/check_test_taxonomy.py`'s taxonomy markers (`tools/check_test_taxonomy.py:71`), and the file is outside the classified areas, so no citation is required after the ids are removed.
+- Inventory re-run at execution HEAD (`9639ff0d6`): the recorded inventory holds, one line with three requirement ids, unchanged by the five landed rows. No grammar repair was needed, and no citation remains after the strip, which the gate accepts because the module is not marker-carrying.
+- The module carries no taxonomy marker: the `pytestmark` at line 24 is `usefixtures("firejail_on_path")`, which is not one of `tools/check_test_taxonomy.py`'s taxonomy markers (`tools/check_test_taxonomy.py`), and the file is outside the classified areas, so no citation is required after the ids are removed.
 - `registry/manifests/invariant_coverage.yaml:317` names this file, and that manifest is the source of any generated mention, so a generated region is never hand-edited here (REQ-010). The reference stays.
 - This is the only shell test module no earlier plan owns, so nothing in this row overlaps another plan's responsibility.
 - Baseline measured at the recorded revision: `uv run pytest tests/mcp_servers/shell -q` 147 passed, `uv run python tools/check_test_taxonomy.py` no findings, `uv run python tools/generate_reference_table.py --check` no drift.
@@ -63,10 +64,10 @@ N/A: comment-only change; revert the file.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). |
-| 2 | Add or update tests per Validation plan | Pending | — | — | This row is the test row; no test is added or deleted. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | The drift check must report no change for the manifest reference. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | No `docs/*.md` row in this plan; a generated region is corrected only at its manifest. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | — | 20261210-140000 | Runs after plans shellmcp001 to shellmcp005 land (Phase 1 stop condition). Executed at execution HEAD: the three requirement ids in the module docstring are gone; the manifest reference is unchanged, and the generated region was not hand-edited. |
+| 2 | Add or update tests per Validation plan | Completed | — | 20261210-140000 | This row is the test row; no test is added or deleted. This row is the test row; no test is added or deleted and no assertion is weakened. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | — | 20261210-140000 | The drift check must report no change for the manifest reference. Per-file gates clean: ruff, ruff format, mypy, `check_test_taxonomy.py` no findings, `generate_reference_table.py --check` no drift; 8 passed for the module, 362 passed for `tests/mcp_servers/shell` against the recorded 147. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | 20261210-140000 | No `docs/*.md` row in this plan; a generated region is corrected only at its manifest. No `docs/*.md` row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

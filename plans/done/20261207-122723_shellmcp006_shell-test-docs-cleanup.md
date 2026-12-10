@@ -479,10 +479,10 @@ table's row order.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: re-verification before any removal | In Progress | — | — | rows 1-3; the stop condition covers rows 4-11 |
-| 2 | Phase 2: source wording and the proven-unused parameter | In Progress | — | — | rows 1-3 |
-| 3 | Phase 3: test wording | In Progress | — | — | rows 4-11 |
-| 4 | Phase 4: baseline sync and the gate pass | In Progress | — | — | rows 1-12 |
+| 1 | Phase 1: re-verification before any removal | Completed | — | 20261210-134931 | rows 1-3; the stop condition covers rows 4-11 |
+| 2 | Phase 2: source wording and the proven-unused parameter | Completed | — | 20261210-134931 | rows 1-3 |
+| 3 | Phase 3: test wording | Completed | — | 20261210-134931 | rows 4-11 |
+| 4 | Phase 4: baseline sync and the gate pass | Completed | — | 20261210-134931 | rows 1-12 |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -492,18 +492,18 @@ table's row order.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261207-203741_01_scripts_mcp_servers_shell_shell_service.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261207-203741_02_scripts_mcp_servers_shell_shell_server.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261207-203741_03_scripts_mcp_servers_shell_subprocess_runner.py.md | 1,2 | Procedure | Pending | — | — |
-| implementations/20261207-203741_04_tests_mcp_servers_shell_test_shell_command_arg_contract.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_05_tests_mcp_servers_shell_test_shell_command_env.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_06_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_07_tests_mcp_servers_shell_test_shell_health_posture.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_08_tests_mcp_servers_shell_test_shell_security_validation.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_09_tests_mcp_servers_shell_test_shell_server_auth.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_10_tests_mcp_servers_shell_test_shell_server_endpoints.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_11_tests_mcp_servers_shell_test_subprocess_runner.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-203741_12_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Pending | — | — |
+| implementations/20261207-203741_01_scripts_mcp_servers_shell_shell_service.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261207-203741_02_scripts_mcp_servers_shell_shell_server.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261207-203741_03_scripts_mcp_servers_shell_subprocess_runner.py.md | 1,2 | Procedure | Completed | — | — |
+| implementations/20261207-203741_04_tests_mcp_servers_shell_test_shell_command_arg_contract.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_05_tests_mcp_servers_shell_test_shell_command_env.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_06_tests_mcp_servers_shell_test_shell_mcp_service.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_07_tests_mcp_servers_shell_test_shell_health_posture.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_08_tests_mcp_servers_shell_test_shell_security_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_09_tests_mcp_servers_shell_test_shell_server_auth.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_10_tests_mcp_servers_shell_test_shell_server_endpoints.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_11_tests_mcp_servers_shell_test_subprocess_runner.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-203741_12_tools_check_docstrings_baseline.txt.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 

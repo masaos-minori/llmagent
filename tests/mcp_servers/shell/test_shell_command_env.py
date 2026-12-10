@@ -99,7 +99,7 @@ class TestBuildCommandEnv:
 
     def test_request_environment_cannot_override_path(self) -> None:
         # PATH is server-owned: the caller environment is merged first, then the server value is
-        # applied, so no request can change which binary the resolver searches (REQ-006).
+        # applied, so no request can change which binary the resolver searches.
         env = build_command_env({}, "/usr/bin", {"PATH": "/custom"})
         assert env["PATH"] == "/usr/bin"
 
@@ -120,7 +120,7 @@ class TestBuildCommandEnv:
     def test_loader_variables_are_removed_from_the_base_environment(
         self, key: str
     ) -> None:
-        # An allowlisted source does not make an injection variable acceptable (REQ-006).
+        # An allowlisted source does not make an injection variable acceptable.
         env = build_command_env({key: "x"}, "/usr/bin", {})
         assert key not in env
 
@@ -183,7 +183,7 @@ class TestRunCommandEnvironment:
         self, tmp_path: Path
     ) -> None:
         # The name-based removal at the environment boundary is the guard, not the denylist:
-        # a key the filter admits is still dropped whatever source it came from (REQ-006).
+        # a key the filter admits is still dropped whatever source it came from.
         svc = _make_service(tmp_path, env_allowlist=("LD_PRELOAD",))
         filtered = svc._filter_env({"LD_PRELOAD": "x"})
         assert filtered == {"LD_PRELOAD": "x"}

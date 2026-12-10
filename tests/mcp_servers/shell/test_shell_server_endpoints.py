@@ -53,8 +53,8 @@ from tests.mcp_servers.shell.test_shell_mcp_service import (
 @pytest.fixture(autouse=True)
 def audit() -> Iterator[AuditClientFixture]:
     """The shared audit-client fixture bound to this server's call boundary, built with the
-    server key as its `service` (Plan row 24, REQ-001). The retired logger capture is the
-    recorded event list, so an assertion reads the contract event through the fixture.
+    server key as its `service`. The recorded event list is the fixture's events, so an assertion
+    reads the contract event through the fixture.
     """
     fixture = build_audit_fixture(service="shell")
     previous = dispatch.audit_client()
@@ -134,11 +134,11 @@ class TestToolsListEndpoint:
     def test_the_published_schema_is_the_generated_model_schema(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """REQ-006, REQ-008, AC-4: the wire payload carries the schema the model generates.
+        """The wire payload carries the schema the model generates.
 
         The bounds and the required list are the model's, so a published contract that differs from
-        the contract the server enforces fails here at the discovery boundary. Plan row 8 keeps the
-        in-process equality as the source pin.
+        the contract the server enforces fails here at the discovery boundary, where the model is
+        the source pin for the published schema.
         """
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         body = client.get("/v1/tools").json()
@@ -264,7 +264,7 @@ class TestCallToolEndpoint:
 
 class TestCallToolAuditRecord:
     """The record the handler appends for a call: the shell kind, the redacted values, the path
-    that raises, and the response a refused append decides (REQ-003, REQ-004, AC-1, AC-2, AC-3, AC-8)."""
+    that raises, and the response a refused append decides."""
 
     def test_the_record_carries_the_shell_kind_and_the_redacted_values(
         self,
@@ -274,7 +274,7 @@ class TestCallToolAuditRecord:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The values the record carries are the ones `shell_audit_details` returns, so the request
-        text is not persisted (REQ-003, AC-1, AC-2).
+        text is not persisted.
 
         The command is outside the allowlist and the working directory is outside an authorized
         root, so both have no identifier form and the module hashes them.
@@ -312,7 +312,7 @@ class TestCallToolAuditRecord:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The `cwd` value identifies the path relative to the authorized root, never as the
-        absolute path (REQ-003, AC-1)."""
+        absolute path."""
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         fake_service._dispatch_table["shell_run"] = AsyncMock(return_value="ok: 0")
         resp = client.post(
@@ -336,7 +336,7 @@ class TestCallToolAuditRecord:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A Writer that cannot be reached is reported on the result contract, because with no
-        record the response is the only place the failure is visible (REQ-008, AC-8).
+        record the response is the only place the failure is visible.
 
         The code and the write outcome are the vocabulary source and the mapping table, read
         through `shell_outcome_mapping`, not values the handler names.
@@ -366,8 +366,8 @@ class TestCallToolAuditRecord:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """The record is appended before the handler re-raises, so a call refused by the
-        authorization path is audited with the outcome the shared rule derives from its code
-        (REQ-001, REQ-006, AC-5)."""
+        authorization path is audited with the outcome the shared rule derives from its code.
+        """
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         exc = ShellAuthorizationError(
             "cwd is outside the allowed boundary", code=REASON_CWD_NOT_VALIDATED
@@ -388,7 +388,7 @@ class TestCallToolAuditRecord:
 
 
 class TestErrorEnvelope:
-    """The handlers report the closed code, so `detail` stays display text (REQ-004, REQ-010)."""
+    """The handlers report the closed code, so `detail` stays display text."""
 
     @pytest.mark.contract
     def test_auth_envelope_reports_the_code_the_mapping_decides(
@@ -397,7 +397,7 @@ class TestErrorEnvelope:
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """A reason code that names one condition is reported as its vocabulary code (REQ-009)."""
+        """A reason code that names one condition is reported as its vocabulary code."""
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         exc = ShellAuthorizationError(
             "cwd is outside the allowed boundary", code=REASON_CWD_NOT_VALIDATED
@@ -419,7 +419,7 @@ class TestErrorEnvelope:
     async def test_validation_handler_reports_the_code_the_mapping_decides(
         self,
     ) -> None:
-        """An argument-shape violation is reported as its vocabulary code, not as message text (REQ-004).
+        """An argument-shape violation is reported as its vocabulary code, not as message text.
 
         The handler is called directly, because `dispatch_tool` intercepts a `ValueError` before
         the exception handler runs (`scripts/mcp_servers/dispatch.py:621-634`) and reports the
@@ -442,7 +442,7 @@ class TestErrorEnvelope:
         fake_service: _FakeService,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """No code is written when the raise site recorded none, so the transport keeps its fallback (row 14)."""
+        """No code is written when the raise site recorded none, so the transport keeps its fallback."""
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         exc = ShellAuthorizationError("policy check failed")
         fake_service._dispatch_table["shell_run"] = AsyncMock(side_effect=exc)
@@ -463,7 +463,7 @@ class TestErrorEnvelope:
         audit: AuditClientFixture,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """REQ-004, AC-2: the wire reports the same code and outcome as the applied path.
+        """The wire reports the same code and outcome as the applied path.
 
         The real service is bound so the refusal is the plan builder's record, not a stand-in's value.
         No preview is produced: the handler raises, so the route reports the error shape and the audit
@@ -534,7 +534,7 @@ class TestShellMCPServerDispatch:
         audit: AuditClientFixture,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """REQ-010, REQ-005, AC-4, AC-3: the dispatch route reports the record the service builds.
+        """The dispatch route reports the record the service builds.
 
         A stand-in cannot show this, so the real service is bound and the subprocess-creation boundary
         is patched. The branch is asserted through the mode the resolver decided, so the call-count
