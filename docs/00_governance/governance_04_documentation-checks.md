@@ -296,6 +296,17 @@ left neither fixed nor excepted is treated as incomplete review, not a passing P
 
 Verify cross-document links against the Link Rules in [governance_02_documentation-metadata.md](governance_02_documentation-metadata.md#link-rules).
 
+### 23. Test Taxonomy Check (`check_test_taxonomy.py`)
+
+Verify that every test module in a classified area carries a taxonomy marker or a baseline entry,
+that `contract` modules carry a requirement citation, that no module or test claims both kinds,
+that markers are registered in `pyproject.toml`, and that baseline entries shrink. Six finding
+categories are hard failures. The check additionally reports unconditional `skip` and
+`skipif(<literal true>)` markers at module, class, and function level as an informational printed
+list: that list never adds a finding and never changes the exit code. The rule and its
+classification semantics are in
+[governance_01_documentation-policy.md](governance_01_documentation-policy.md#test-taxonomy-contract-versus-characterization).
+
 ## Governance Verification Matrix
 
 Maps governance rules to their enforcement methods, distinguishing auto-validated

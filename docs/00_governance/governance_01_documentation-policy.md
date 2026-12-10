@@ -148,7 +148,11 @@ backlog issue in the Issue inventory — and the module carries that citation; o
 `characterization`, asserting observed behavior with no requirement source. A characterization module MUST NOT
 present its assertions as normative: that is the operational form of "Tests cannot silently redefine
 requirements". The classification unit is the test module, and only a module that mixes both kinds marks
-individual tests. `tools/check_test_taxonomy.py` enforces the rule.
+individual tests. `tools/check_test_taxonomy.py` enforces the rule. The same tool also reports
+unconditional `skip` and `skipif(<literal true>)` markers at module, class, and function level as a
+separate printed list: that list is informational only, never a blocking finding and never an
+exit-code change, and it exists so a permanently-dead pin is visible to a gate instead of only at a
+quarterly review.
 
 ### Authority vs. Evidence
 
