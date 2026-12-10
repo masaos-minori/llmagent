@@ -9,6 +9,7 @@ related:
   - shared_03_03_runtime_and_execution-llm-and-mcp-clients.md
   - shared_03_04_runtime_and_execution-caching-and-reference.md
   - shared_00_document-guide.md
+  - agent_08_03_configuration-tools-memory.md
 ---
 # Shared Runtime and Execution Infrastructure
 
@@ -16,9 +17,33 @@ related:
 
 ## 4. `ToolExecutor` (`shared/tool_executor.py`, `shared/tool_executor_helpers.py`)
 
-`ToolExecutor` inherits from `ToolTransportInvoker`; `apply_config()` enables hot-reloading. Execution follows this sequence: concurrency protection → health check gate → transport resolution → per-server semaphore execution.
+`ToolExecutor` inherits from `ToolTransportInvoker`; `apply_config()` enables hot-reloading. Each logical call runs the gate chain in a fixed order: health check, disabled-server gate, lifecycle readiness, transport resolution, per-server semaphore execution. Retries inside the transport do not re-run these gates.
 
 Parallel/serial determination for tool call batches is delegated to `agent/tool_scheduler.py::build_execution_groups()`, which references the `is_write` flag registered in `RuntimeToolRegistry` (see [shared_03_03](shared_03_03_runtime_and_execution-llm-and-mcp-clients.md)). `tool_hash_key()` returns an MD5 hash used for failure tracking, not as a cache key.
+
+**Concurrency admission** (`tool_concurrency_limits`, per server key): the shared-layer rule has five cases.
+
+| Case | Meaning |
+| --- | --- |
+| configured positive value | caps that server at the configured value |
+| no entry for the server | caps at the process-wide default ceiling |
+| `0` | opts out: the server stays unlimited, one warning per key |
+| negative value | opts out: the server stays unlimited, one warning per key |
+| unknown server key | reported once at construction, never applied |
+
+A limit value that is not an `int`, including `bool` and `float`, is refused at construction. Caution: a `0` or negative value removes the per-server concurrency protection, and its unlimited meaning awaits owner approval (Needs confirmation; see NC-021). The canonical statement of the five cases lives in [agent_08_03_configuration-tools-memory.md](../23_agent/agent_08_03_configuration-tools-memory.md).
+
+**Error taxonomy for operators.** Each `ToolCallResult` failure class carries its health effect, dispatch stage and retry decision:
+
+| Class | Health effect | `dispatch_stage` | Retry decision |
+| --- | --- | --- | --- |
+| `routing` | none | empty | agent layer; no dispatch happened |
+| `tool` (gate rejection) | none recorded by the gate | empty | agent layer |
+| `transport` (lifecycle failure) | health failure recorded | empty | agent layer; nothing was sent, so no in-call retry applies |
+| `transport` (transport failure) | health failure recorded | the stage the transport reported (`sent` or `response`) | transport in-call retry, then the agent layer; a reported stage keeps the failed call out of replay |
+| `tool` (tool outcome) | recorded as a health success | empty | agent layer |
+
+The shared layer decides no retry. The availability hint carried by the two health-gate rejections is advisory: it never gates, reroutes or retries.
 
 ---
 

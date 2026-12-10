@@ -239,10 +239,10 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: concurrency admission contract | In Progress | — | — |  |
-| 2 | Phase 2: health-state vocabulary | In Progress | — | — |  |
-| 3 | Phase 3: pins for the unpinned cases | In Progress | — | — |  |
-| 4 | Phase 4: documentation | In Progress | — | — |  |
+| 1 | Phase 1: concurrency admission contract | Completed | — | 20261211-034158 |  |
+| 2 | Phase 2: health-state vocabulary | Completed | — | 20261211-034158 |  |
+| 3 | Phase 3: pins for the unpinned cases | Completed | — | 20261211-034158 |  |
+| 4 | Phase 4: documentation | Completed | — | 20261211-034158 |  |
 | 5 | Phase 5: verification | Pending | — | — | |
 
 ### Blocker Log
@@ -253,13 +253,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-005512_01_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-005512_02_scripts_shared_mcp_health.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-005512_03_tests_shared_test_tool_transport_invoker.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-005512_04_tests_shared_test_mcp_health.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-005512_05_tests_shared_test_tool_executor_routing.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-005512_06_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-005512_07_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-005512_01_scripts_shared_tool_transport_invoker.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-005512_02_scripts_shared_mcp_health.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-005512_03_tests_shared_test_tool_transport_invoker.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-005512_04_tests_shared_test_mcp_health.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-005512_05_tests_shared_test_tool_executor_routing.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-005512_06_docs_40_shared_shared_03_02_runtime_and_execution-tool-executor-and-infrastructure.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-005512_07_docs_40_shared_shared_03_03_runtime_and_execution-llm-and-mcp-clients.md.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

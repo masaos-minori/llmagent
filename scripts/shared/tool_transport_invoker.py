@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""scripts/shared/tool_transport_invoker.py — MCP transport invocation layer."""
+"""scripts/shared/tool_transport_invoker.py — MCP transport invocation layer.
+
+Per-server concurrency admission, stated once as the shared-layer rule (the
+canonical statement of the cases lives in the agent configuration page):
+  - a configured positive cap caps that server at the configured value;
+  - a server with no entry gets the process-wide ceiling
+    ``DEFAULT_PER_SERVER_CONCURRENCY``;
+  - a limit of ``0`` opts out and stays unlimited, with one warning per key;
+  - a negative limit opts out and stays unlimited, with one warning per key;
+  - a key naming no configured server is reported once at construction and
+    never applied.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +22,7 @@ from typing import Any
 
 import httpx
 
+from shared.config_field_types import strict_int
 from shared.http_transport import HttpTransport, TransportError
 from shared.logger import attach_redaction_filter
 from shared.mcp_config import McpServerConfig, StartupMode
@@ -54,12 +66,14 @@ class ToolTransportInvoker:
 
         Each configured server is capped at its configured positive limit, or at
         DEFAULT_PER_SERVER_CONCURRENCY when no positive limit is set; an explicit
-        0/negative limit opts out (unlimited)."""
+        0/negative limit opts out (unlimited). A limit value that is not an
+        ``int``, including ``bool`` and ``float``, is refused at construction."""
         self._lifecycle = lifecycle
         self._health_registry = health_registry
         self.stat_tool_errors: dict[str, int] = {}
         self.stat_transport_errors: dict[str, int] = {}
         self._concurrency_limits: dict[str, int] = dict(concurrency_limits or {})
+        self._validate_concurrency_limits()
         self._semaphores: dict[str, asyncio.Semaphore] | None = None
 
         known_keys = set(server_configs.keys())
@@ -101,6 +115,16 @@ class ToolTransportInvoker:
             }
             for k in all_keys
         }
+
+    def _validate_concurrency_limits(self) -> None:
+        """Refuse a non-``int`` concurrency limit value at construction.
+
+        Each value passes `shared.config_field_types.strict_int`, which rejects
+        ``bool`` and ``float`` and names the key path, the expected type, and
+        the received type name — never the value.
+        """
+        for key, value in self._concurrency_limits.items():
+            strict_int(value, f"tool_concurrency_limits.{key}")
 
     def _ensure_semaphores(self) -> None:
         """Lazily create one concurrency semaphore per configured server.

@@ -285,3 +285,42 @@ class TestRetryAfterDerivation:
         assert HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS == (
             "half_open_trial_in_progress"
         )
+
+
+class TestUnregisteredKeyDefault:
+    """The HEALTHY default for an unregistered key is contractual."""
+
+    def test_unregistered_key_reads_healthy_and_never_blocked(self) -> None:
+        """AC-04/AC-05: an unregistered key reports HEALTHY on the full read-only surface."""
+        registry = McpServerHealthRegistry(failure_threshold=1)
+        registry.record_failure("degraded_srv")  # threshold=1 -> UNAVAILABLE
+        registry.record_failure("other_srv")
+        registry.is_unavailable("other_srv")  # opens HALF_OPEN window for realism
+
+        assert registry.get_state("ghost_srv") == McpServerHealthState.HEALTHY
+        assert registry.is_unavailable("ghost_srv") is False
+        assert registry.cooldown_remaining("ghost_srv") == 0.0
+        assert registry.retry_after_seconds("ghost_srv") is None
+        assert registry.trial_in_flight("ghost_srv") is False
+
+
+class TestHealthStateVocabulary:
+    """The health vocabulary is exactly the four ADR-guarded members."""
+
+    def test_member_names_are_exactly_the_four_guarded_names(self) -> None:
+        """AC-04: UNKNOWN is absent; the four names are the whole vocabulary."""
+        assert {member.name for member in McpServerHealthState} == {
+            "HEALTHY",
+            "DEGRADED",
+            "UNAVAILABLE",
+            "HALF_OPEN",
+        }
+
+    def test_member_values_are_unchanged(self) -> None:
+        """AC-04: a rename cannot pass a names-only pin with changed wire strings."""
+        assert {member.value for member in McpServerHealthState} == {
+            "healthy",
+            "degraded",
+            "unavailable",
+            "half_open",
+        }

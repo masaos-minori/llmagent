@@ -13,6 +13,7 @@ import pytest
 from shared.http_transport import HttpTransport, TransportError
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health import (
+    HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
     HEALTH_REASON_SERVER_UNAVAILABLE,
     McpServerHealthRegistry,
     McpServerHealthState,
@@ -1149,3 +1150,151 @@ class TestCircuitOpenKeepsLlmVisibility:
         # Routing still resolves the tool while the circuit is open.
         assert ex._resolver.resolve("read_text_file") == "file_read"
         assert [d["name"] for d in runtime.llm_tool_definitions()] == ["read_text_file"]
+
+
+class TestErrorClassTaxonomy:
+    """One test per failure class: error_type, dispatch_stage, health record, hint."""
+
+    @pytest.mark.asyncio
+    async def test_routing_failure_shape(self) -> None:
+        """Unknown tool: routing class, empty stage, no health record, no hint."""
+        registry = McpServerHealthRegistry()
+        ex = _make_executor(health_registry=registry)
+        result = await ex.execute("totally_unknown_tool", {})
+        assert result.error_type == "routing"
+        assert result.dispatch_stage == ""
+        assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
+        assert result.availability_hint is None
+
+    @pytest.mark.asyncio
+    async def test_health_gate_rejection_shape(self) -> None:
+        """UNAVAILABLE server: tool class, unavailable hint, no failure recorded."""
+        registry = McpServerHealthRegistry(failure_threshold=1)
+        ex = _make_executor(health_registry=registry)
+        registry.record_failure("file_read")  # -> UNAVAILABLE
+        mock_transport = AsyncMock()
+        with patch.object(ex, "_transports", {"file_read": mock_transport}):
+            result = await ex.execute("read_text_file", {})
+        mock_transport.call.assert_not_called()
+        assert result.error_type == "tool"
+        assert result.dispatch_stage == ""
+        assert result.availability_hint is not None
+        assert result.availability_hint.reason == HEALTH_REASON_SERVER_UNAVAILABLE
+        assert (
+            result.availability_hint.circuit_state == McpServerHealthState.UNAVAILABLE
+        )
+        assert registry.get_state("file_read") == McpServerHealthState.UNAVAILABLE
+        assert "file_read" not in ex.stat_transport_errors
+        assert "file_read" not in ex.stat_tool_errors
+
+    @pytest.mark.asyncio
+    async def test_half_open_busy_rejection_shape(self) -> None:
+        """Trial already in flight: tool class, half-open-busy hint, circuit HALF_OPEN."""
+        registry = McpServerHealthRegistry(
+            failure_threshold=1, half_open_cooldown_sec=0.0
+        )
+        registry.record_failure("file_read")  # -> UNAVAILABLE
+        assert (
+            registry.is_unavailable("file_read") is False
+        )  # cooldown elapsed -> HALF_OPEN
+        registry.release_trial("file_read")  # free the transition-claimed slot
+        assert registry.acquire_trial("file_read") is True  # claim it for another call
+        ex = _make_executor(health_registry=registry)
+        mock_transport = AsyncMock()
+        with patch.object(ex, "_transports", {"file_read": mock_transport}):
+            result = await ex.execute("read_text_file", {})
+        mock_transport.call.assert_not_called()
+        assert result.error_type == "tool"
+        assert result.dispatch_stage == ""
+        assert result.availability_hint is not None
+        assert (
+            result.availability_hint.reason == HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS
+        )
+        assert result.availability_hint.circuit_state == McpServerHealthState.HALF_OPEN
+
+    @pytest.mark.asyncio
+    async def test_disabled_server_rejection_shape(self) -> None:
+        """startup_mode=none: tool class, no health record, no hint."""
+        registry = McpServerHealthRegistry()
+        cfg = McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://127.0.0.1:8012",
+            startup_mode=StartupMode.NONE,
+            auth_token="test-token",
+        )
+        ex = _make_executor(configs={"cicd": cfg}, health_registry=registry)
+        result = await ex.execute("trigger_workflow", {})
+        assert result.is_error is True
+        assert result.error_type == "tool"
+        assert result.dispatch_stage == ""
+        assert registry.get_state("cicd") == McpServerHealthState.HEALTHY
+        assert result.availability_hint is None
+
+    @pytest.mark.asyncio
+    async def test_missing_transport_rejection_shape(self) -> None:
+        """Configured server with no transport entry: tool class, no health record."""
+        registry = McpServerHealthRegistry()
+        ex = _make_executor(health_registry=registry)
+        with patch.object(ex, "_transports", {}):
+            result = await ex.execute("read_text_file", {})
+        assert result.is_error is True
+        assert result.error_type == "tool"
+        assert result.dispatch_stage == ""
+        assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
+        assert result.availability_hint is None
+
+    @pytest.mark.asyncio
+    async def test_lifecycle_failure_shape(self) -> None:
+        """Lifecycle OSError: transport class, empty stage, health failure recorded."""
+        registry = McpServerHealthRegistry(failure_threshold=2)
+        ex = _make_executor(health_registry=registry)
+        mock_lc = AsyncMock(spec=LifecycleProtocol)
+        mock_lc.ensure_ready = AsyncMock(side_effect=OSError("boom"))
+        ex.set_lifecycle(mock_lc)
+        mock_transport = AsyncMock()
+        with patch.object(ex, "_transports", {"file_read": mock_transport}):
+            result = await ex.execute("read_text_file", {})
+        mock_transport.call.assert_not_called()
+        assert result.error_type == "transport"
+        assert result.dispatch_stage == ""
+        assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
+        assert result.availability_hint is None
+
+    @pytest.mark.asyncio
+    async def test_transport_failure_shape(self) -> None:
+        """TransportError with a stage: transport class, reported stage, health failure."""
+        registry = McpServerHealthRegistry(failure_threshold=2)
+        ex = _make_executor(health_registry=registry)
+        mock_transport = AsyncMock()
+        mock_transport.call = AsyncMock(
+            side_effect=TransportError("connection refused", stage="sent")
+        )
+        with patch.object(ex, "_transports", {"file_read": mock_transport}):
+            result = await ex.execute("read_text_file", {})
+        assert result.error_type == "transport"
+        assert result.dispatch_stage == "sent"
+        assert registry.get_state("file_read") == McpServerHealthState.DEGRADED
+        assert result.availability_hint is None
+
+    @pytest.mark.asyncio
+    async def test_tool_outcome_shape(self) -> None:
+        """Server-reported error payload: tool class, success recorded, no hint."""
+        registry = McpServerHealthRegistry()
+        ex = _make_executor(health_registry=registry)
+        mock_transport = AsyncMock()
+        mock_transport.call = AsyncMock(
+            return_value=ToolCallResult(
+                output="bad input",
+                is_error=True,
+                error_type="tool",
+                request_id="",
+                server_key="file_read",
+            )
+        )
+        with patch.object(ex, "_transports", {"file_read": mock_transport}):
+            result = await ex.execute("read_text_file", {})
+        assert result.error_type == "tool"
+        assert result.dispatch_stage == ""
+        assert registry.get_state("file_read") == McpServerHealthState.HEALTHY
+        assert result.availability_hint is None
+        assert "file_read" not in ex.stat_transport_errors

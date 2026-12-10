@@ -29,13 +29,21 @@ HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS: Literal["half_open_trial_in_progress"
 
 
 class McpServerHealthState(Enum):
-    """Represents the health status of an MCP server."""
+    """Closed four-member health vocabulary; each state's dispatch permission.
+
+    ``HEALTHY`` admits dispatch. ``DEGRADED`` admits dispatch: it is an
+    observation below the failure threshold and gates nothing. ``UNAVAILABLE``
+    blocks dispatch until the cooldown window opens. ``HALF_OPEN`` admits at
+    most one probe trial. An unregistered key reports ``HEALTHY`` through the
+    ``get_state()`` default and is never blocked by health. The registry gates
+    admission only: it never routes, authorizes, or retries — routing
+    eligibility stays with ``RuntimeToolRegistry``.
+    """
 
     HEALTHY = "healthy"
     DEGRADED = "degraded"  # failing but not yet unavailable
     UNAVAILABLE = "unavailable"
     HALF_OPEN = "half_open"
-    UNKNOWN = "unknown"
 
 
 class McpServerHealthRegistry:
@@ -95,7 +103,11 @@ class McpServerHealthRegistry:
             logger.info("Health: %r trial probe succeeded → HEALTHY", server_key)
 
     def get_state(self, server_key: str) -> McpServerHealthState:
-        """Get the current health state for a server, defaulting to HEALTHY."""
+        """Get the current health state for a server, defaulting to HEALTHY.
+
+        The ``HEALTHY`` default for an unregistered key is contractual: an
+        unregistered key is never blocked by health.
+        """
         return self._states.get(server_key, McpServerHealthState.HEALTHY)
 
     def cooldown_remaining(self, server_key: str) -> float:

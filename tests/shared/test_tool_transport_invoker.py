@@ -13,7 +13,11 @@ import httpx
 import pytest
 from shared.http_transport import HttpTransport, TransportError
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
-from shared.mcp_health import McpServerHealthRegistry, McpServerHealthState
+from shared.mcp_health import (
+    HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
+    McpServerHealthRegistry,
+    McpServerHealthState,
+)
 from shared.tool_transport_invoker import (
     DEFAULT_PER_SERVER_CONCURRENCY,
     ToolTransportInvoker,
@@ -762,3 +766,201 @@ class TestExecutionContextPropagation:
         assert result.is_error is True
         assert result.context is self._CTX
         assert result.dispatch_stage == ""
+
+
+class TestConcurrencyLimitValueRefusal:
+    """AC-02: a non-int concurrency limit value is refused at construction."""
+
+    @pytest.mark.parametrize(
+        ("bad_value", "type_name"),
+        [(True, "bool"), (1.5, "float"), ("4", "str")],
+    )
+    def test_non_int_limit_raises_value_error_at_construction(
+        self, bad_value: object, type_name: str
+    ) -> None:
+        """Construction refuses the value before any semaphore or dispatch."""
+        with pytest.raises(ValueError) as exc_info:
+            _make_invoker(concurrency_limits={"srv": bad_value})  # type: ignore[dict-item]
+        message = str(exc_info.value)
+        assert "srv" in message
+        assert "int" in message
+        assert type_name in message
+        assert repr(bad_value) not in message
+
+
+class TestNegativeLimitUnlimited:
+    """AC-01: a negative limit opts out and stays unlimited, warned once."""
+
+    def test_negative_limit_warns_once_and_creates_no_semaphore(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """One warning per key naming the unlimited meaning; no semaphore entry."""
+        invoker = _make_invoker(concurrency_limits={"srv": -1})
+        with caplog.at_level(logging.WARNING, logger="shared.tool_transport_invoker"):
+            invoker._ensure_semaphores()
+        assert invoker._semaphores.get("srv") is None
+        warnings = [
+            r
+            for r in caplog.records
+            if "unlimited" in r.getMessage() and "srv" in r.getMessage()
+        ]
+        assert len(warnings) == 1
+
+
+class TestUnknownKeyWarning:
+    """AC-01: an unknown limit key is reported once at construction, never applied."""
+
+    def test_ghost_key_warns_once_and_gets_no_semaphore(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """One construction-time warning naming the ghost key."""
+        with caplog.at_level(logging.WARNING, logger="shared.tool_transport_invoker"):
+            invoker = _make_invoker(concurrency_limits={"ghost": 2, "srv": 2})
+        warnings = [
+            r
+            for r in caplog.records
+            if "ghost" in r.getMessage() and "unknown server key" in r.getMessage()
+        ]
+        assert len(warnings) == 1
+        invoker._ensure_semaphores()
+        assert invoker._semaphores.get("ghost") is None
+        sem = invoker._semaphores.get("srv")
+        assert sem is not None
+        assert sem._value == 2
+
+
+class TestDegradedDispatchAdmission:
+    """DEGRADED admits dispatch: an observation below the failure threshold gates nothing."""
+
+    @pytest.mark.asyncio
+    async def test_degraded_state_still_dispatches(self) -> None:
+        """One failure under threshold=2 leaves DEGRADED and dispatch proceeds."""
+        registry = McpServerHealthRegistry(failure_threshold=2)
+        assert registry.record_failure("srv") == McpServerHealthState.DEGRADED
+        invoker = _make_invoker(health_registry=registry)
+
+        call_log: list[int] = []
+
+        async def _rec_call(
+            name: str, args: dict[str, Any], context: ToolExecutionContext | None = None
+        ) -> ToolCallResult:
+            call_log.append(1)
+            return ToolCallResult(
+                output="ok", is_error=False, request_id="", server_key="srv"
+            )
+
+        mock_transport = AsyncMock()
+        mock_transport.call = _rec_call
+        invoker._transports["srv"] = mock_transport
+
+        result = await invoker.invoke("srv", "tool", {})
+        assert result.is_error is False
+        assert len(call_log) == 1
+
+
+class TestCancellationReleasesTrial:
+    """AC-06: cancelling a trial releases the slot with no health failure recorded."""
+
+    @pytest.mark.asyncio
+    async def test_cancelled_trial_releases_slot_without_health_failure(self) -> None:
+        """Cancellation from inside the gate chain releases the trial flag."""
+        registry = McpServerHealthRegistry(
+            failure_threshold=1, half_open_cooldown_sec=0.0
+        )
+        registry.record_failure("srv")  # -> UNAVAILABLE
+        invoker = _make_invoker(health_registry=registry)
+
+        started = asyncio.Event()
+        never = asyncio.Event()
+        call_log: list[int] = []
+
+        async def _blocking_call(
+            name: str, args: dict[str, Any], context: ToolExecutionContext | None = None
+        ) -> ToolCallResult:
+            call_log.append(1)
+            started.set()
+            await never.wait()  # never resolves; the task is cancelled
+            return ToolCallResult(
+                output="ok", is_error=False, request_id="", server_key="srv"
+            )
+
+        mock_transport = AsyncMock()
+        mock_transport.call = _blocking_call
+        invoker._transports["srv"] = mock_transport
+
+        task = asyncio.create_task(invoker.invoke("srv", "tool", {}))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert registry.trial_in_flight("srv") is False
+        assert registry.get_state("srv") is not McpServerHealthState.UNAVAILABLE
+        assert "srv" not in invoker.stat_transport_errors
+        assert "srv" not in invoker.stat_tool_errors
+
+        # The next call is admitted as the new trial and dispatches.
+        async def _ok_call(
+            name: str, args: dict[str, Any], context: ToolExecutionContext | None = None
+        ) -> ToolCallResult:
+            call_log.append(1)
+            return ToolCallResult(
+                output="ok", is_error=False, request_id="", server_key="srv"
+            )
+
+        mock_transport.call = _ok_call
+        result = await invoker.invoke("srv", "tool", {})
+        assert result.is_error is False
+        assert len(call_log) == 2
+        assert "srv" not in invoker.stat_transport_errors
+        assert "srv" not in invoker.stat_tool_errors
+
+
+class TestConcurrentHalfOpenWindow:
+    """AC-06: under true concurrency the HALF_OPEN window admits exactly one trial."""
+
+    @pytest.mark.asyncio
+    async def test_second_concurrent_call_is_refused_with_hint(self) -> None:
+        """One dispatch reaches the transport; the concurrent call gets the busy hint."""
+        registry = McpServerHealthRegistry(
+            failure_threshold=1, half_open_cooldown_sec=0.0
+        )
+        registry.record_failure("srv")  # -> UNAVAILABLE
+        invoker = _make_invoker(health_registry=registry)
+
+        started = asyncio.Event()
+        release = asyncio.Event()
+        call_log: list[int] = []
+
+        async def _held_call(
+            name: str, args: dict[str, Any], context: ToolExecutionContext | None = None
+        ) -> ToolCallResult:
+            call_log.append(1)
+            started.set()
+            await release.wait()
+            return ToolCallResult(
+                output="ok", is_error=False, request_id="", server_key="srv"
+            )
+
+        mock_transport = AsyncMock()
+        mock_transport.call = _held_call
+        invoker._transports["srv"] = mock_transport
+
+        trial_task = asyncio.create_task(invoker.invoke("srv", "tool", {}))
+        await asyncio.wait_for(started.wait(), timeout=5)
+
+        refused = await invoker.invoke("srv", "tool", {})
+        assert refused.is_error is True
+        assert refused.error_type == "tool"
+        assert refused.dispatch_stage == ""
+        assert refused.availability_hint is not None
+        assert (
+            refused.availability_hint.reason
+            == HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS
+        )
+        assert refused.availability_hint.circuit_state == McpServerHealthState.HALF_OPEN
+
+        release.set()
+        trial_result = await trial_task
+        assert trial_result.is_error is False
+        assert len(call_log) == 1
