@@ -209,10 +209,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Checker rule (`tools/check_test_taxonomy.py`) | Pending | — | — | |
-| 2 | Phase 2: Checker pins (`tests/tools/test_check_test_taxonomy.py`) | Pending | — | — | |
-| 3 | Phase 3: Environment gate for the pin (`tests/agent/test_context.py`) | Pending | — | — | |
-| 4 | Phase 4: Documentation (`docs/00_governance/governance_01_documentation-policy.md`, `docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | Pending | — | — | |
+| 1 | Phase 1: Checker rule (`tools/check_test_taxonomy.py`) | In Progress | — | — | procedures generated 20261210-213047 |
+| 2 | Phase 2: Checker pins (`tests/tools/test_check_test_taxonomy.py`) | In Progress | — | — | procedures generated 20261210-213047 |
+| 3 | Phase 3: Environment gate for the pin (`tests/agent/test_context.py`) | In Progress | — | — | procedures generated 20261210-213047 |
+| 4 | Phase 4: Documentation (`docs/00_governance/governance_01_documentation-policy.md`, `docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | In Progress | — | — | procedures generated 20261210-213047 |
 | 5 | Phase 5: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -223,7 +223,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-213047_01_tools_check_test_taxonomy.py.md | 1,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_02_tests_tools_test_check_test_taxonomy.py.md | 2,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_03_tests_agent_test_context.py.md | 3,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_04_docs_00_governance_governance_01_documentation-policy.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_05_docs_00_governance_governance_04_documentation-checks.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_06_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -252,3 +257,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Documentation Impact | `docs/00_governance/governance_01_documentation-policy.md` | 4, 5 | AC-004 | `tests/tools/test_check_docs_structure.py`, `tests/tools/test_check_docs_content_policy.py` | Explicit in issue |
 | REQ-005 | Issue Documentation Impact; verified absence of a `check_test_taxonomy.py` subsection in the Automated Checks section | `docs/00_governance/governance_04_documentation-checks.md` | 4, 5 | AC-004 | `tests/tools/test_check_docs_structure.py`, `tests/tools/test_check_auto_check_inventory.py`, `tests/tools/test_check_docs_consistency_port.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Required Changes (the tool's row) | `tools/TOOL_DESCRIPTIONS.md` | 4, 5 | AC-004 | `tests/tools/test_check_tool_descriptions_sync.py` | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-213047 -->

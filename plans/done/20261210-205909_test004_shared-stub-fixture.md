@@ -12,9 +12,9 @@ Medium
 ## Background
 - `tools/check_conftest_integrity.py`'s manifest `REQUIRED_AUTOUSE_FIXTURES` names six autouse fixtures and its findings cover only fixtures decorated `autouse=True` (`extract_autouse_fixture_names`), so a non-autouse fixture needs no registration. Verified against the current source.
 - `tests/conftest.py` today defines six autouse fixtures (`_reset_tool_registry`, `_reset_db_write_gate`, `_reset_web_search_health_and_metrics`, `_guard_production_db_files`, `_forbid_production_paths`, `_reset_config_loader_state`) and four named non-autouse fixtures (`real_firejail_binary` line 381, `firejail_on_path` line 392, `isolated_subprocess_env` line 483, `audit_client_fixture` line 693). The Issue's "three named non-autouse fixtures" is stale: `real_firejail_binary` has since landed. There is no resolver or transport stub.
-- The five crawler modules each define their own `stub_dns` fixture with an identical body (`test_crawler_redirects.py:84`, `test_crawler_network_policy.py:43`, `test_crawler_integration.py:29`, `test_crawler_retry_boundary.py:39`, `test_robots.py:41`); the copies differ only in docstring wording. Pin usage verified by AST: 9 of 19, 22 of 24, 17 of 30, 8 of 10, 17 of 30 (71 of 113 pins), exactly the Issue's numbers.
-- The stub patches `asyncio.base_events.BaseEventLoop.getaddrinfo` (`test_crawler_redirects.py:112` — the Issue's `:92` is the wrong line for the fixture; the definition is at line 84 and the patch at lines 111-112), because both rag policy points resolve through the running loop: `host_is_public` (defined at `scripts/rag/ingestion/crawler_utils.py:222`, resolving at line 237) and `resolve_and_classify` (defined at line 171, resolving at line 188), the single policy point `scripts/rag/ingestion/http_fetcher.py` and `scripts/rag/ingestion/robots.py` call. Patching `socket.getaddrinfo` instead would not intercept either.
-- Two pins deliberately use a different stub body and a local mechanism: `test_crawler_redirects.py:188` (`test_hop_without_host_refused_without_dns` installs a raising `failing_getaddrinfo` at lines 190-196) and `test_crawler_network_policy.py:277` (`test_connection_targets_the_judged_address_not_a_rebinding` requests `stub_dns` but immediately overwrites the same patch point with a local `rebinding_getaddrinfo` and a `calls` counter at lines 286-296, answering public once and loopback afterwards). Corrected line citations against the current tree.
+- The five crawler modules each define their own `stub_dns` fixture with an identical body (`tests/rag/ingestion/test_crawler_redirects.py:84`, `tests/rag/ingestion/test_crawler_network_policy.py:43`, `tests/rag/ingestion/test_crawler_integration.py:29`, `tests/rag/ingestion/test_crawler_retry_boundary.py:39`, `tests/rag/ingestion/test_robots.py:41`); the copies differ only in docstring wording. Pin usage verified by AST: 9 of 19, 22 of 24, 17 of 30, 8 of 10, 17 of 30 (71 of 113 pins), exactly the Issue's numbers.
+- The stub patches `asyncio.base_events.BaseEventLoop.getaddrinfo` (`tests/rag/ingestion/test_crawler_redirects.py:112` — the Issue's `:92` is the wrong line for the fixture; the definition is at line 84 and the patch at lines 111-112), because both rag policy points resolve through the running loop: `host_is_public` (defined at `scripts/rag/ingestion/crawler_utils.py:222`, resolving at line 237) and `resolve_and_classify` (defined at line 171, resolving at line 188), the single policy point `scripts/rag/ingestion/http_fetcher.py` and `scripts/rag/ingestion/robots.py` call. Patching `socket.getaddrinfo` instead would not intercept either.
+- Two pins deliberately use a different stub body and a local mechanism: `tests/rag/ingestion/test_crawler_redirects.py:188` (`test_hop_without_host_refused_without_dns` installs a raising `failing_getaddrinfo` at lines 190-196) and `tests/rag/ingestion/test_crawler_network_policy.py:277` (`test_connection_targets_the_judged_address_not_a_rebinding` requests `stub_dns` but immediately overwrites the same patch point with a local `rebinding_getaddrinfo` and a `calls` counter at lines 286-296, answering public once and loopback afterwards). Corrected line citations against the current tree.
 - `tests/rag/ingestion` has no local conftest; the root conftest is the only fixture source for these modules (conftests exist only under `tests/eventbus`, `tests/integration`, `tests/mcp_servers`).
 - This finding is `F-003` of `docs/test_audit_report.md`, Task `T-003`.
 
@@ -209,9 +209,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Shared fixture (`tests/conftest.py`) | Pending | — | — | |
-| 2 | Phase 2: Module conversion (rows 2-6) | Pending | — | — | |
-| 3 | Phase 3: Fixture pins (`tests/rag/ingestion/test_stub_dns_fixture.py`) | Pending | — | — | |
+| 1 | Phase 1: Shared fixture (`tests/conftest.py`) | In Progress | — | — | procedures generated 20261210-214320 |
+| 2 | Phase 2: Module conversion (rows 2-6) | In Progress | — | — | procedures generated 20261210-214320 |
+| 3 | Phase 3: Fixture pins (`tests/rag/ingestion/test_stub_dns_fixture.py`) | In Progress | — | — | procedures generated 20261210-214320 |
 | 4 | Phase 4: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -222,7 +222,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-214320_01_tests_conftest.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261210-214320_02_tests_rag_ingestion_test_crawler_redirects.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-214320_03_tests_rag_ingestion_test_crawler_network_policy.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-214320_04_tests_rag_ingestion_test_crawler_integration.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-214320_05_tests_rag_ingestion_test_crawler_retry_boundary.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-214320_06_tests_rag_ingestion_test_robots.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-214320_07_tests_rag_ingestion_test_stub_dns_fixture.py.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -252,3 +258,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-005 | Issue Constraints (running-loop resolver boundary, no real network) | `tests/conftest.py` | 1, 4 | AC-005 | `tests/rag/ingestion/test_crawler_redirects.py`, drift proof | Explicit in issue |
 | REQ-006 | Issue Required Changes ("No manifest change") and Constraints | `tests/conftest.py` | 1, 4 | AC-001, AC-004 | `tools/check_conftest_integrity.py`, `tools/check_mock_patch_targets.py` | Explicit in issue |
 | REQ-007 | Issue Testing Expectations ("Unit pin for the shared fixture") | `tests/rag/ingestion/test_stub_dns_fixture.py` | 3, 4 | AC-002 | `tests/rag/ingestion/test_stub_dns_fixture.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-214320 -->

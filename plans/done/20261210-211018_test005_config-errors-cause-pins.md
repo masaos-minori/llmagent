@@ -7,7 +7,7 @@ Low
 ## Scope
 - **In-Scope**: one docstring-only edit to `scripts/shared/config_errors.py` stating the decision where a reader of the code finds it; a coverage re-measurement proving the record matches the suite; a regression run of the pins that assert the message format.
 - **Out-of-Scope**: `ConfigLoadError`'s message format, base class, or `cause` default; any new pin or new test module; any production call site that raises without a cause; coverage work on any other config module (`scripts/agent/config_builders.py` measures 100% at the Evidence revision); the skip-marker rule (the test003 Plan); the shared resolver fixture (the test004 Plan); the embedding-dimension work (the archived test002 Plan).
-- **Dependencies**: no ordering dependency on another Plan or Issue. No open Plan or implementation procedure touches `scripts/shared/config_errors.py` (verified: the only Plan matches for the file name are keyword matches on `config_builders`, `plans/20261210-165341_shared004_dedup-safety-api-removal.md` and `plans/20261210-204922_test003_skip-marker-rule-scope.md`, neither of which has a row for this file).
+- **Dependencies**: no ordering dependency on another Plan or Issue. No open Plan or implementation procedure touches `scripts/shared/config_errors.py` (re-verified at procedure generation on 2026-12-10: no row for this file exists in any open Plan under plans/ or any open procedure under implementations/; keyword matches for the module name appear only in the open shared004 dedup-safety-api-removal Plan and in archived documents under plans/done/ and implementations/done/. Corrected during Step 2 revalidation: the frozen text cited the test003 skip-marker Plan by path, but that Plan document was created after the Evidence revision and was archived to plans/done/ before this Plan's procedures were generated, so it is named here without a pinned path).
 
 ## Background
 - `scripts/shared/config_errors.py:56` is `full_message = message`, the `cause is None` branch of `ConfigLoadError.__init__` (the chained form is lines 51-54). The module is 57 lines, 1400 B, and has no imports: it defines only exception classes.
@@ -17,7 +17,7 @@ Low
 - `__cause__` is asserted for other error paths in `tests/agent/test_context.py:73-88` (`TestExceptionChainPreservedOnConfigFailure`) and `tests/agent/test_orchestrator.py:3131`, not for this class.
 - `scripts/shared/config_errors.py` and `scripts/agent/config_builders.py` are not in the coverage omit list (`pyproject.toml` `[tool.coverage.run] source = ["scripts"]` with the omit list at lines 160-184). CI has no total-coverage threshold: `.github/workflows/ci.yml:95` runs the coverage pass and `:116` runs `uv run diff-cover coverage.xml --compare-branch="$BASE" --fail-under=90`, the only coverage gate.
 - Gates relevant to a docstring-only edit: `tools/check_docstrings.py` validates only the module-level docstring format (the `scripts/<relpath> — <description>` line, `scripts/shared/config_errors.py:2`), which is untouched and compliant; `tools/check_module_size.py` gates `scripts/` at 32768 B and the file is 1400 B and has no baseline entry.
-- The decision is recorded in `docs/test_audit_report.md`: F-004 at line 46, Task `T-004` at line 63, `TC-006` at line 78, and the maintainer decision at line 102 (2026-12-09): a defensive branch, no pin added. The audit report repeats the stale `config_builders.py:132` citation at line 46 and cites `tests/agent/test_config_builders.py:746` at line 78.
+- The decision is recorded in `docs/test_audit_report.md`: F-004 at line 46, Task `T-004` at line 63, `TC-006` at line 78, and the maintainer decision at line 102 (2026-12-09): a defensive branch, no pin added. The audit report repeats the stale `scripts/agent/config_builders.py:132` citation at line 46 and cites `tests/agent/test_config_builders.py:746` at line 78.
 - `docs/00_governance/governance_03_issue-and-uncertainty-management.md` defines Known Issue entries as "currently active discrepancies between documentation and implementation" (line 45), the 17-field template (line 51), the `design-gap` type (line 64), and the `Shared/DB` area (line 84). No governance document mentions `config_errors.py` or claims the no-cause path is reachable.
 - `docs/23_agent/agent_08_01_configuration-loading-agent-config.md:32` describes only the cause-form path (`load_config()` re-raising `ConfigMissingError` as `ConfigLoadError`), and `docs/23_agent/agent_12_reference-api.md:201` states only "`ConfigLoadError` on file read/parse failure". Neither claims the no-cause form is reachable, so no documentation correction is required.
 - This finding is `F-004` of `docs/test_audit_report.md`, Task `T-004`.
@@ -169,7 +169,7 @@ N/A: single-file Plan — one implementation row, no multi-unit invariant that c
 - **Risk**: the docstring becomes an untested claim that a later change invalidates — a no-cause construction site added to production would make "unreachable" false with nothing failing → **Mitigation**: the record names the reason (the sole construction site always passes a cause) so a reader can check it; `grep -rn "ConfigLoadError(" scripts/` is a one-command re-verification, and the Plan records the site as `scripts/agent/config_builders.py:135` rather than a bare line number so drift is visible.
 - **Risk**: the edit is mistaken for a coverage fix and the module-size or docstring baselines get rewritten → **Mitigation**: the Plan adds no baseline entry and AC-004 requires both gates to report no new finding; the module stays at 90% by design (REQ-004).
 - **Risk**: a `governance_03` Known Issue entry is added anyway, filing a resolved decision as an active inventory item that `governance_03` then has to remove → **Mitigation**: REQ-006 and AC-005 name `governance_03` as untouched, and UNK-02 states the rejection reason with the governance definition it rests on.
-- **Risk**: the stale citations in `docs/test_audit_report.md` (lines 46, 78) propagate into the new docstring wording → **Mitigation**: the Plan records the current locations (`config_builders.py:135`; `test_config_builders.py:728,734,740,755`) as the evidence the docstring and any future audit refresh must use.
+- **Risk**: the stale citations in `docs/test_audit_report.md` (lines 46, 78) propagate into the new docstring wording → **Mitigation**: the Plan records the current locations (`scripts/agent/config_builders.py:135`; `tests/agent/test_config_builders.py:728,734,740,755`) as the evidence the docstring and any future audit refresh must use.
 
 ## Execution Status
 
@@ -180,7 +180,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Record the decision (`scripts/shared/config_errors.py`) | Pending | — | — | |
+| 1 | Phase 1: Record the decision (`scripts/shared/config_errors.py`) | In Progress | — | — | procedures generated 20261210-215608 |
 | 2 | Phase 2: Verification | Pending | — | — | |
 
 ### Blocker Log
@@ -191,11 +191,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-215608_01_scripts_shared_config_errors.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
-- **Source issue**: issues/20261209-180647_test005_config-errors-cause-pins.md
+- **Source issue**: issues/done/20261209-180647_test005_config-errors-cause-pins.md
 - **Source requirement**: N/A: no standalone requirement document is generated
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
@@ -214,3 +214,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Acceptance Criteria and Testing Expectations (re-measurement); coverage run recorded at the Evidence revision (`10 1 90% 56`) | `scripts/shared/config_errors.py` | 1, 2 | AC-003 | `uv run pytest tests/shared/test_config_loader.py --cov=scripts/shared --cov-report=term-missing` | Confirmed by repository evidence |
 | REQ-005 | Issue Constraints ("must satisfy `check_docstrings.py` and the module-size gate for `scripts/`") | `scripts/shared/config_errors.py` | 1, 2 | AC-004 | `tools/check_docstrings.py`, `tools/check_module_size.py`, `tools/run_validation_gates.py` | Explicit in issue |
 | REQ-006 | Issue Required Changes ("Keep `tools/TOOL_DESCRIPTIONS.md` and `…agent_08_01…:32` as they are") and Documentation Impact | `scripts/shared/config_errors.py` | 1, 2 | AC-005 | `docs/23_agent/agent_08_01_configuration-loading-agent-config.md` line 32 and `docs/23_agent/agent_12_reference-api.md` line 201 read unchanged | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-215608 -->
