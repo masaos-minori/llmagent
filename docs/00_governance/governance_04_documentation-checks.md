@@ -57,7 +57,7 @@ Checks consistency between documentation and source code for each domain.
 - `shared` — Shared docs vs `scripts/shared/`
 - `db` — DB docs vs `scripts/db/`
 
-The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check. Each domain runs only the checks the checker wires to it, and the generic set differs per domain (`deployment` and `overview` run none). CI runs the check once per domain.
+The `eventbus`, `shared`, and `db` domains run only the generic checks and have no domain-specific drift check. Each domain runs only the checks the checker wires to it, and the generic set differs per domain (`deployment` and `overview` run none). CI runs the check once per domain. Each docs checker workflow installs its third-party dependencies before its first checker step, because the checker chain imports them through `tools/_docs_markdown.py` (`PyYAML>=6.0`; `orjson>=3.10` is additionally required by the governance chain, whose checks run in `governance-docs-consistency.yml`).
 
 **Checks performed per domain:**
 - Schema drift (DB schema vs documented schema)
