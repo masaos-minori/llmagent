@@ -191,7 +191,7 @@ Each step cites rows of `Implementation Target Files`; the step sequence matches
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261210-235105
-- **Evidence revision**: da4753e8a7fa18f8ab6f58fe57f89328a84a18b3
+- **Evidence revision**: 83da370db04b600b4e419ae1f108ffbc5131a05e
 - **Related target files**: `docs/22_mcp/mcp_06_13_pre-production-fail-open-checklist.md`, `scripts/mcp_servers/shell/shell_sandbox_contract.py`, `docs/22_mcp/mcp_05_02_auth-profiles-and-sandboxing.md`, `scripts/mcp_servers/shell/shell_service_static_helpers.py`, `docs/90_deployment/deployment_01_deployment.md`, `tests/mcp_servers/shell/test_shell_sandbox_contract.py`, `tests/integration/test_shell_firejail_isolation.py`, `docs/00_governance/governance_03_issue-and-uncertainty-management.md`
 
 ### Requirement Traceability
