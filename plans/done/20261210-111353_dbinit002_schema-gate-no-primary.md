@@ -28,10 +28,10 @@ Medium
 - Classify an existing file by what it contains: a file with no non-internal schema object is fresh; any other file is existing and must equal the canonical shape or is refused before any write. Apply it through the one shared helper for all three domains, keep the fingerprint, the error message shape, and the no-write refusal, and drop the primary-table map that becomes unused.
 
 ## Requirements
-- `REQ-001`: `_refuse_existing_drift` treats a database holding any schema object whose name does not start with `sqlite_` as existing and runs the fingerprint comparison before any DDL; a mismatch raises `RuntimeError` and leaves the file unchanged.
+- `REQ-001`: `_refuse_existing_drift` treats a database holding any schema object whose name does not start with `sqlite_` as existing and runs the fingerprint comparison before any DDL; a mismatch raises `RuntimeError` and adds no schema object to the file.
 - `REQ-002`: A database file with no such object (empty file or missing path) stays fresh and is initialized as before, and a database that equals the canonical shape is accepted and stays idempotent.
 - `REQ-003`: The fingerprint logic, the canonical DDL, the refusal message shape, and the three `create_*` signatures are unchanged; the helper's unused `domain` argument and the `_PRIMARY_TABLES` map are removed.
-- `REQ-004`: Tests for each domain pin the foreign-only refusal (file byte-identical afterwards), the view-only refusal, and the fresh cases.
+- `REQ-004`: Tests for each domain pin the foreign-only refusal (no schema object added), the view-only refusal, and the fresh cases.
 
 ## Implementation Target Files
 **Freeze status**: Frozen
@@ -58,13 +58,13 @@ Rules: one row per file; paths in backticks; row order is implementation order.
 | `docs/41_db/db_03_architecture_and_schema-migration-and-scaling.md` | States the contract the change makes true (`:53`); no edit needed | REQ-001 |
 
 ## Acceptance Criteria
-- AC-1 (REQ-001): for each of the three domains, a file holding only an unrelated table, and a file holding only a view, make `create_*_schema` raise `RuntimeError` naming the file label, and the file's bytes are identical before and after.
+- AC-1 (REQ-001): for each of the three domains, a file holding only an unrelated table, and a file holding only a view, make `create_*_schema` raise `RuntimeError` naming the file label, and the set of schema objects in `sqlite_master` is identical before and after (a byte comparison is not used: opening a database in write mode rewrites header state such as the journal mode even before any DDL, verified in Step 3a).
 - AC-2 (REQ-002): an empty file and a missing path are initialized as before, and `test_matching_existing_database_is_accepted` and the idempotency tests pass unchanged.
 - AC-3 (REQ-003): `uv run pytest tests/db/test_create_schema.py tests/deploy -q` passes with no existing assertion changed, and `_PRIMARY_TABLES` no longer exists.
 - AC-4 (REQ-004): the new tests fail before the change (the foreign-only and view-only cases) and pass after it.
 
 ## Tests
-- REQ-001, REQ-004: per-domain foreign-only and view-only tests in `tests/db/test_create_schema.py`, comparing a SHA-256 of the file before and after the refused call.
+- REQ-001, REQ-004: per-domain foreign-only and view-only tests in `tests/db/test_create_schema.py`, comparing the `sqlite_master` rows (type and name) before and after the refused call.
 - REQ-002: per-domain empty-file and missing-path cases, plus the existing accepted-database tests.
 - Mutation check: restore the primary-table lookup and confirm the new refusal tests fail.
 
@@ -123,8 +123,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Classify existing files by content in `scripts/db/create_schema.py` | Pending | — | — | |
-| 2 | Add the per-domain tests in `tests/db/test_create_schema.py` | Pending | — | — | |
+| 1 | Classify existing files by content in `scripts/db/create_schema.py` | In Progress | — | — |  |
+| 2 | Add the per-domain tests in `tests/db/test_create_schema.py` | In Progress | — | — |  |
 | 3 | Deployment and verification (tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -135,7 +135,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-112141_01_scripts_db_create_schema.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261210-112141_02_tests_db_test_create_schema.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -156,3 +157,5 @@ N/A: no release unit
 | REQ-002 | Issue Required Changes | `tests/db/test_create_schema.py` | 2 | AC-2 | fresh-case tests | Explicit in issue |
 | REQ-003 | Issue Constraints; helper has no user outside the module | `scripts/db/create_schema.py` | 1 | AC-3 | existing tests, mypy | Derived from confirmed evidence |
 | REQ-004 | Issue Testing Expectations | `tests/db/test_create_schema.py` | 2 | AC-4 | mutation check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-112141 -->

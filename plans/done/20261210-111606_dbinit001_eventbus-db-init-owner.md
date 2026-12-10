@@ -127,8 +127,8 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Wire the EventBus step in `deploy/init_db.sh` | Pending | — | — | |
-| 2 | Replace and add tests in `tests/deploy/test_init_db_eventbus_schema.py` | Pending | — | — | |
+| 1 | Wire the EventBus step in `deploy/init_db.sh` | In Progress | — | — |  |
+| 2 | Replace and add tests in `tests/deploy/test_init_db_eventbus_schema.py` | In Progress | — | — |  |
 | 3 | Verification (syntax, tests, mutation check, gates, commit, push) | Pending | — | — | |
 
 ### Blocker Log
@@ -139,7 +139,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-112336_01_deploy_init_db.sh.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261210-112336_02_tests_deploy_test_init_db_eventbus_schema.py.md | 2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -159,3 +160,5 @@ N/A: no release unit
 | REQ-003 | Issue Required Changes (one owner in comment, guide, test docstring) | `deploy/init_db.sh` | 1 | AC-3 | `rg` text check | Explicit in issue |
 | REQ-003 | Issue Required Changes | `tests/deploy/test_init_db_eventbus_schema.py` | 2 | AC-3 | `rg` text check | Explicit in issue |
 | REQ-004 | Issue Testing Expectations | `tests/deploy/test_init_db_eventbus_schema.py` | 2 | AC-1, AC-2, AC-4 | mutation check | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-112336 -->
