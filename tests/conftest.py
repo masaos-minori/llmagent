@@ -27,7 +27,7 @@ import tempfile
 from collections.abc import Callable, Generator, Mapping
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 from unittest.mock import Mock
 
 import pytest
@@ -353,8 +353,21 @@ for _mcp_env_var in (
 # as present only when it is really absent, so the import succeeds and no test depends
 # on the host; tests that exercise the missing-binary path patch shutil.which themselves.
 # Production code is unchanged, so the fail-closed startup rule (ADR-004) still holds.
+# `shutil.which` is an overloaded function, so mypy pins any name first bound to it to that
+# overload; the cast states the runtime callable shape for the exposed name, which is what the
+# skip decision needs, and no suppression is added (rules/coding.md:42).
+_real_which: Callable[[str], str | None] = cast(
+    "Callable[[str], str | None]", shutil.which
+)
+
+# The pre-shim lookup, exposed at module level (plan row 14, AC-9). The shim below deliberately
+# reports the binary present so collection succeeds on a host without it, so a skip decision that
+# reads `shutil.which` after the patch is false; the integration module reads this instead,
+# through `real_firejail_binary`. On a host that has the binary the shim never runs, so the
+# pre-shim lookup is the patched one and both names are the same function.
+real_which = _real_which
+
 if shutil.which("firejail") is None:
-    _real_which = shutil.which
 
     def _which_with_firejail_present(cmd: str, *args: Any, **kwargs: Any) -> str | None:
         if cmd == "firejail":
@@ -362,6 +375,17 @@ if shutil.which("firejail") is None:
         return _real_which(cmd, *args, **kwargs)
 
     shutil.which = _which_with_firejail_present
+
+
+@pytest.fixture
+def real_firejail_binary() -> str | None:
+    """The host's real firejail path, or None when the host has no binary (plan row 14, AC-9).
+
+    The integration module's skip decision comes from this, not from the patched `shutil.which`,
+    so a skip reason names what the host actually lacks. The path is used only for the decision;
+    no test value, requirement, or report carries it (AC-5).
+    """
+    return real_which("firejail")
 
 
 @pytest.fixture

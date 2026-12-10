@@ -5,6 +5,7 @@ Unit tests for McpStatusService and _tier_for_server.
 
 from __future__ import annotations
 
+import dataclasses
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -21,6 +22,18 @@ from agent.services.mcp_status import (
 )
 from agent.services.models import McpProbeResult
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
+    CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    READINESS_COUNT_PROVEN,
+    parse_health_body,
+    readiness_from_report,
+)
+from shared.security.result_dto import (
+    REASON_CAPABILITY_UNAVAILABLE,
+    SECURITY_REASON_CODES,
+)
 
 
 class TestTierForServer:
@@ -307,6 +320,160 @@ class TestProbeAllEndpointRedaction:
             cfg.url
             == "https://admin:s3cr3tpw@db.example.com:8080/health?token=abc#frag"
         )
+
+
+class TestDisplayReadsCodesCountsAndPrivacy:
+    """REQ-006, REQ-008, AC-5, AC-7: the row reports the route's code and numbers.
+
+    Each case builds one display row through `probe_all()` with a fake client, so the
+    assertion runs the display's own path: `health_reason` is the first code the route
+    assigns for the parsed body (the display declares no required capability), counts
+    reach the row as numbers through the body field, and no rendered field carries a
+    path or a user name.
+    """
+
+    async def _display_row(
+        self, body: dict[str, object], *, disabled: bool = False
+    ) -> McpProbeResult:
+        cfg = McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://127.0.0.1:8000",
+            startup_mode=StartupMode.NONE if disabled else StartupMode.PERSISTENT,
+            auth_token="test-token",
+        )
+        ctx = MagicMock()
+        ctx.cfg.mcp.mcp_servers = {"srv": cfg}
+        ctx.services_required.runtime_tools = None
+
+        class _FakeResponse:
+            status_code = 200
+
+            def json(self) -> dict[str, object]:
+                return body
+
+        class _FakeClient:
+            def __init__(self, **kwargs: object) -> None:
+                pass
+
+            async def __aenter__(self) -> _FakeClient:
+                return self
+
+            async def __aexit__(self, *args: object) -> None:
+                pass
+
+            async def get(self, *args: object, **kwargs: object) -> _FakeResponse:
+                return _FakeResponse()
+
+        with patch("agent.services.mcp_status.httpx.AsyncClient", _FakeClient):
+            status = McpStatusService(ctx=ctx)
+            results = await status.probe_all()
+        return results[0]
+
+    @pytest.mark.parametrize(
+        "state",
+        [CAPABILITY_STATE_OK, CAPABILITY_STATE_DEGRADED, CAPABILITY_STATE_UNAVAILABLE],
+    )
+    async def test_displayed_reason_is_a_vocabulary_code_for_each_state(
+        self, state: str
+    ) -> None:
+        """REQ-006, AC-5: the displayed reason is the route's code, never a composed string.
+
+        The entry carries no code, so the code the route assigns for the state is the one
+        the row shows: none for a proven prerequisite, `REASON_CAPABILITY_UNAVAILABLE` for
+        an unproven one. A proven prerequisite shows no reason value, which is the row's
+        shape for the empty code list.
+        """
+        body: dict[str, object] = {
+            "health_schema_version": 1,
+            "liveness": True,
+            "ready": True,
+            "capabilities": {"audit_writer_readiness": {"state": state}},
+        }
+        row = await self._display_row(body)
+        derivation = readiness_from_report(parse_health_body(body))
+
+        assert row.health_reason == (derivation.codes[0] if derivation.codes else "")
+        if derivation.codes:
+            assert row.health_reason == REASON_CAPABILITY_UNAVAILABLE
+            assert row.health_reason in SECURITY_REASON_CODES
+
+    async def test_counts_reach_the_row_as_numbers(self) -> None:
+        """REQ-006, AC-5, AC-8: the row carries the derivation's counts as numbers.
+
+        The body's counts are the per-prerequisite input, and `prerequisites_proven` is the
+        derivation's own computed member, so this case asserts the input numbers reach the
+        row unchanged and the proven count is the derivation's, read through the route.
+        """
+        body: dict[str, object] = {
+            "health_schema_version": 1,
+            "liveness": True,
+            "ready": True,
+            "capabilities": {"audit_writer_readiness": {"state": CAPABILITY_STATE_OK}},
+            "counts": {"command_contract_coverage": 5},
+        }
+        row = await self._display_row(body)
+        derivation = readiness_from_report(parse_health_body(body))
+
+        counts_field = row.body["counts"]
+        assert isinstance(counts_field, dict)
+        assert all(isinstance(value, int) for value in counts_field.values())
+        assert counts_field == {"command_contract_coverage": 5}
+        assert derivation.counts == {
+            "command_contract_coverage": 5,
+            READINESS_COUNT_PROVEN: 1,
+        }
+
+    async def test_no_path_or_username_reaches_a_rendered_field(self) -> None:
+        """REQ-006, AC-5: the control that keeps an operational value out of the row.
+
+        Path-shaped and user-shaped values sit in the raw `reason` display field, the
+        composition risk this case guards; the row must report the route's code instead of
+        copying them. The raw `body` field is excluded from the scan because the row
+        transports it unchanged; the scan covers the rendered string fields.
+        """
+        path_value = "/opt/llm/sqlite-vec/vec0.so"
+        user_value = "sugimoto"
+        body: dict[str, object] = {
+            "health_schema_version": 1,
+            "liveness": True,
+            "ready": False,
+            "status": "degraded",
+            "reason": f"backend at {path_value} for user {user_value}",
+            "capabilities": {
+                "audit_writer_readiness": {"state": CAPABILITY_STATE_UNAVAILABLE}
+            },
+        }
+        row = await self._display_row(body)
+
+        assert row.health_reason == REASON_CAPABILITY_UNAVAILABLE
+        assert row.health_reason in SECURITY_REASON_CODES
+        rendered = [
+            field.name for field in dataclasses.fields(row) if field.name != "body"
+        ]
+        for name in rendered:
+            value = getattr(row, name)
+            if isinstance(value, str):
+                assert path_value not in value, name
+                assert user_value not in value, name
+
+    async def test_disabled_tool_row_is_not_llm_visible_by_default(self) -> None:
+        """REQ-008, AC-7: the display half of the agreement with the gate.
+
+        The row reports `static_visibility` False for a disabled config by default, which
+        is the display side of the gate's default exclusion; the gate decision itself is
+        pinned by plan row 26.
+        """
+        body: dict[str, object] = {
+            "health_schema_version": 1,
+            "liveness": True,
+            "ready": True,
+            "capabilities": {"audit_writer_readiness": {"state": CAPABILITY_STATE_OK}},
+        }
+        disabled_row = await self._display_row(body, disabled=True)
+        enabled_row = await self._display_row(body, disabled=False)
+
+        assert disabled_row.static_visibility is False
+        assert enabled_row.static_visibility is True
 
 
 class TestPendingRows:

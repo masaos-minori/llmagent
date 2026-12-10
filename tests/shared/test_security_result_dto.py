@@ -10,13 +10,26 @@ import pytest
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
     REASON_AUTH_TOKEN_MISSING,
+    REASON_CAPABILITY_UNAVAILABLE,
+    REASON_CAPACITY_CRITICAL,
+    REASON_CONTRACT_COVERAGE_GAP,
     REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CONTRACT_VERSION_UNSUPPORTED,
     REASON_CWD_NOT_VALIDATED,
+    REASON_CWD_POLICY_MISMATCH,
+    REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
     REASON_IDENTITY_NOT_APPLIED,
+    REASON_IDENTITY_UNAVAILABLE,
+    REASON_LIMITS_NOT_APPLIABLE,
     REASON_NOT_APPLICABLE,
     REASON_NULL_OR_CONTROL_CHARACTER,
     REASON_OK,
+    REASON_READINESS_SCOPE_MISMATCH,
+    REASON_SANDBOX_OPTION_UNSUPPORTED,
+    REASON_SANDBOX_VERSION_BELOW_POLICY,
     REASON_SERVER_KEY_MISMATCH,
+    REASON_SERVER_UNAVAILABLE,
+    REASON_STATIC_PREREQUISITE_DENIED,
     REASON_TOKEN_FORM_UNSUPPORTED,
     REASON_UNKNOWN_KEY,
     REASON_VECTOR_INVALID,
@@ -84,7 +97,7 @@ class TestReasonCodeVocabulary:
     """Every code a server can emit is enumerated, and an unknown one fails closed."""
 
     def test_vocabulary_size_matches_the_declared_codes(self) -> None:
-        assert len(SECURITY_REASON_CODES) == 38
+        assert len(SECURITY_REASON_CODES) == 51
 
     @pytest.mark.parametrize(
         "reason_code",
@@ -101,6 +114,24 @@ class TestReasonCodeVocabulary:
             REASON_CWD_NOT_VALIDATED,
             REASON_IDENTITY_NOT_APPLIED,
             REASON_UNKNOWN_KEY,
+            # The codes plan row 1 declares: the 9 prerequisite codes and the 3 availability-hint
+            # codes confirmed as this Plan's additions to the same set.
+            REASON_CAPABILITY_UNAVAILABLE,
+            REASON_CONTRACT_COVERAGE_GAP,
+            REASON_CONTRACT_VERSION_UNSUPPORTED,
+            REASON_CWD_POLICY_MISMATCH,
+            REASON_IDENTITY_UNAVAILABLE,
+            REASON_LIMITS_NOT_APPLIABLE,
+            REASON_READINESS_SCOPE_MISMATCH,
+            REASON_SANDBOX_OPTION_UNSUPPORTED,
+            REASON_SANDBOX_VERSION_BELOW_POLICY,
+            REASON_CAPACITY_CRITICAL,
+            REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
+            REASON_SERVER_UNAVAILABLE,
+            # `static_prerequisite_denied` is a vocabulary member the health path never reads; the
+            # parametrization proves it is accepted as a check-level code, which is what the startup
+            # gate emits. Its exclusion from the health set is plan row 20's pin.
+            REASON_STATIC_PREREQUISITE_DENIED,
         ],
     )
     def test_emitted_codes_are_in_the_vocabulary(self, reason_code: str) -> None:

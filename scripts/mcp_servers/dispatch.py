@@ -32,6 +32,16 @@ from shared.mcp_dedup import (
     DedupStoreError,
     open_dedup_store,
 )
+from shared.mcp_health_contract import (
+    derive_readiness,
+    prerequisite_result,
+)
+from shared.security.result_dto import (
+    REASON_CAPABILITY_UNAVAILABLE,
+    REASON_OK,
+    SecurityCheckResult,
+    SecurityCheckStatus,
+)
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from shared.tool_metadata import retry_policy_is_retryable
 from shared.write_outcome import WriteOutcome
@@ -137,14 +147,40 @@ def audit_client() -> AuditClient | None:
     return _audit_client
 
 
+def _gate_prerequisite(name: str, proven: bool) -> SecurityCheckResult:
+    """The prerequisite result for one gate observation, in the shape the derivation reads.
+
+    Decision recorded 2026-12-10 (plan row 13): the boundary reads no per-server module, so the
+    two names it can decide are `dedup_readiness` and `audit_writer_readiness`, each from the state
+    the existing boundary observed. The result carries a closed-vocabulary code only: an unproven
+    name is `capability_unavailable`, a proven one is `ok`. The registry codes the typed refusal
+    reports (`dedup_store_error`, `database_unavailable`, `dependency_unreachable`) are not members
+    of `SECURITY_REASON_CODES`, so they stay on the refusal path and never enter the derivation
+    (AC-12); the reported value is `code_for_reason_code()` resolving the derivation's code, which
+    is the mechanism this module already uses (`_failed_row_code`).
+    """
+    status = SecurityCheckStatus.OK if proven else SecurityCheckStatus.FAILED
+    code = REASON_OK if proven else REASON_CAPABILITY_UNAVAILABLE
+    return prerequisite_result(name, status, code)
+
+
 def audit_client_available() -> bool:
     """Whether a new side-effecting call can append: a bound client that accepts new work.
 
     The decision is the client's, so the gate reports the capacity state as the client decided
-    it (REQ-004); an unbound process still reports false (INV-04).
+    it (REQ-004); an unbound process still reports false (INV-04). The readiness decision for the
+    name is the derivation's (AC-6), read through `proven()`.
     """
     client = _audit_client
-    return client is not None and client.accepts_new_operations()
+    readiness = derive_readiness(
+        {
+            "audit_writer_readiness": _gate_prerequisite(
+                "audit_writer_readiness",
+                client is not None and client.accepts_new_operations(),
+            )
+        }
+    )
+    return readiness.proven("audit_writer_readiness")
 
 
 # --- Durable dedup store -------------------------------------------
@@ -370,11 +406,18 @@ def _degraded_decision(key: str, name: str, args_hash: str) -> _DedupDecision:
     ``store_error`` marker. The typed start state is captured in
     ``_dedup_start_state`` by ``_dedup_context()``. No injected policy entry ->
     non-retryable (fail closed, no fallback constant).
+
+    The gate decision is the derivation's for `dedup_readiness` (AC-6), read through `proven()`;
+    the outcome mapping stays as the frozen shellmcp002 Plan defines it, so the refusal shape is
+    unchanged and the reported code stays the registry's.
     """
     overlay = _overlay_lookup(key, name, args_hash)
     if overlay is not None:
         return _DedupDecision(overlay, "")
-    if not _retryable(name):
+    readiness = derive_readiness(
+        {"dedup_readiness": _gate_prerequisite("dedup_readiness", False)}
+    )
+    if not readiness.proven("dedup_readiness") and not _retryable(name):
         logger.warning(
             "Durable dedup unavailable (start state=%s); call to tool %r refused "
             "(non-retryable)",

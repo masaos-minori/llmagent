@@ -14,9 +14,20 @@ from agent.services.mcp_health import PostureGate, classify_server_failure
 from agent.services.mcp_tool_discovery import DiscoveryResult, McpToolDiscoveryService
 from agent.shared.health_models import StartupCheckOutcome, StartupCheckStatus
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
-from shared.mcp_health_contract import HealthReport, parse_health_body
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
+    CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    HealthReport,
+    parse_health_body,
+    readiness_from_report,
+)
 from shared.runtime_tool_registry import RuntimeToolRegistry
-from shared.security.result_dto import REASON_OK, REASON_POSTURE_MISSING
+from shared.security.result_dto import (
+    REASON_OK,
+    REASON_POSTURE_MISSING,
+    SECURITY_REASON_CODES,
+)
 
 _SOURCE = "mcp_tool_discovery"
 
@@ -470,3 +481,160 @@ class TestRequiredCapabilityProofFromTheGateReport:
 
         assert not self._capability_findings(result)
         assert service._degraded_capability_map(catalog) == {"github": ("github.api",)}
+
+
+class TestGateAgreesWithSharedDerivation:
+    """REQ-008, AC-7, AC-8: the gate agrees with the shared derivation per state.
+
+    Each case runs `discover_all()` for `server.shell` / `shell.execution`, the entry
+    `config/tool_catalog.toml` declares, and compares the gate's decision with the route's
+    decision for the same report. The pin half (the consumer calls the route) is procedure
+    23's; these are the comparison half. The gate's decision here is the required-capability
+    finding: the tool itself stays built in every state because the exclusion decision is the
+    registry's.
+    """
+
+    @staticmethod
+    def _capability_findings(result: DiscoveryResult) -> list[StartupCheckOutcome]:
+        return [
+            f
+            for f in result.findings
+            if f.source == _SOURCE and "required capability" in f.message
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "state",
+        [CAPABILITY_STATE_OK, CAPABILITY_STATE_DEGRADED, CAPABILITY_STATE_UNAVAILABLE],
+    )
+    async def test_gate_decision_equals_the_derivation_for_shell(
+        self, monkeypatch: pytest.MonkeyPatch, state: str
+    ) -> None:
+        """REQ-008, AC-8: the finding agrees with `readiness_from_report()` per state."""
+        http = _http({"http://127.0.0.1:9000/v1/tools": _tools_body("shell_run")})
+        ctx = _make_ctx({"shell": _server("http://127.0.0.1:9000")}, http)
+        entry: dict[str, object] = {"state": state}
+        if state != CAPABILITY_STATE_OK:
+            entry["reason_code"] = "server_unavailable"
+        report = _report(
+            health_schema_version=1,
+            liveness=True,
+            ready=True,
+            audit_availability="ok",
+            capabilities={"shell.execution": entry},
+        )
+        monkeypatch.setattr(
+            "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
+            lambda self: _catalog("shell", "shell.execution"),
+        )
+        gates = {"shell": replace(_gate("shell", report_ok=True), report=report)}
+
+        result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
+
+        derivation = readiness_from_report(report, "shell.execution")
+        fatal = self._capability_findings(result)
+        assert len(fatal) == (0 if derivation.proven("shell.execution") else 1)
+        assert _tool_names(result.registry) == {"shell_run"}
+
+    @pytest.mark.asyncio
+    async def test_unreadable_catalog_still_blocks_a_proving_gate(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-008, AC-8: the agreement needs the catalog and fails closed, not permissively.
+
+        The block itself is pinned by `tests/agent/services/test_mcp_tool_discovery.py`
+        (not a target row); this case asserts the blocking result in this module for a gate
+        whose report proves readiness, so the catalog, not the report, is what the check reads.
+        """
+        http = _http({"http://127.0.0.1:9000/v1/tools": _tools_body("shell_run")})
+        ctx = _make_ctx({"shell": _server("http://127.0.0.1:9000")}, http)
+        report = _report(
+            health_schema_version=1,
+            liveness=True,
+            ready=True,
+            audit_availability="ok",
+            capabilities={"shell.execution": {"state": CAPABILITY_STATE_OK}},
+        )
+
+        def _unreadable(self: object) -> dict[str, object]:
+            raise OSError("manifest missing")
+
+        monkeypatch.setattr(
+            "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
+            _unreadable,
+        )
+        gates = {"shell": replace(_gate("shell", report_ok=True), report=report)}
+
+        result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
+
+        assert any(
+            "tool_catalog.toml unavailable" in f.message for f in result.findings
+        )
+        assert self._capability_findings(result) == []
+        assert _tool_names(result.registry) == set()
+
+    @pytest.mark.asyncio
+    async def test_disabled_server_contributes_no_tool_by_default(self) -> None:
+        """REQ-008, AC-7: the gate half of the disabled-tool agreement.
+
+        A disabled config is `startup_mode=NONE` (`is_disabled` is a property), and discovery
+        skips a disabled server before fetching, so its tool never reaches the registry even
+        when a green gate is supplied for it. The display half is procedure 25;
+        `build_tools_response()` in `scripts/mcp_servers/server.py` stays read unchanged.
+        """
+        disabled_cfg = McpServerConfig(
+            transport=TransportType.HTTP,
+            url="http://127.0.0.1:9001",
+            startup_mode=StartupMode.NONE,
+            auth_token="test-token",
+            required=False,
+        )
+        bodies = {"http://127.0.0.1:9000/v1/tools": _tools_body("mdq_query")}
+        ctx = _make_ctx(
+            {"mdq": _server("http://127.0.0.1:9000"), "shell": disabled_cfg},
+            _http(bodies),
+        )
+        gates = {
+            "mdq": _gate("mdq", report_ok=True),
+            "shell": _gate("shell", report_ok=True),
+        }
+
+        result = await McpToolDiscoveryService(ctx, posture_gates=gates).discover_all()
+
+        assert _tool_names(result.registry) == {"mdq_query"}
+        assert result.unreachable == []
+        assert result.registry.posture_excluded_servers == frozenset()
+
+    @pytest.mark.asyncio
+    async def test_gate_code_is_a_vocabulary_entry_and_no_path_reaches_the_finding(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-008, AC-5: the code reaches the gate through `PostureGate.reason_code`.
+
+        `StartupCheckOutcome` carries only prose, so this case asserts vocabulary membership
+        on the gate's own code and that no path-shaped or user-shaped value appears in the
+        finding message, which the check composes from the server key and the catalog-declared
+        capability name only. The mechanism that keeps such values out of the report is the
+        plan-row-1 parser, pinned in `tests/shared/test_mcp_health_contract.py`.
+        """
+        http = _http({"http://127.0.0.1:9000/v1/tools": _tools_body("shell_run")})
+        ctx = _make_ctx({"shell": _server("http://127.0.0.1:9000")}, http)
+        path_value = "/opt/llm/sqlite-vec/vec0.so"
+        user_value = "sugimoto"
+        green = _gate("shell", report_ok=True)
+        nongreen = _gate("shell", posture_accepted=False, ready=False, validated=False)
+        assert green.reason_code in SECURITY_REASON_CODES
+        assert nongreen.reason_code in SECURITY_REASON_CODES
+
+        monkeypatch.setattr(
+            "agent.services.mcp_tool_discovery.McpToolDiscoveryService._load_tool_catalog",
+            lambda self: _catalog("shell", "shell.execution"),
+        )
+        result = await McpToolDiscoveryService(
+            ctx, posture_gates={"shell": nongreen}
+        ).discover_all()
+
+        fatal = self._capability_findings(result)
+        assert len(fatal) == 1
+        assert user_value not in fatal[0].message
+        assert path_value not in fatal[0].message

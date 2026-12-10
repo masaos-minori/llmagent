@@ -40,8 +40,17 @@ from agent.http_lifecycle_errors import TerminationOutcome
 from agent.http_lifecycle_health_checker import HealthChecker
 from shared.mcp_config import McpServerConfig, StartupMode, TransportType
 from shared.mcp_health_contract import (
+    CAPABILITY_STATE_OK,
     HEALTH_SCHEMA_VERSION,
     LEGACY_HEALTH_SCHEMA_VERSION,
+    READINESS_COUNT_PROVEN,
+    derive_readiness,
+    prerequisite_result,
+    readiness_from_report,
+)
+from shared.security.result_dto import (
+    REASON_CAPABILITY_UNAVAILABLE,
+    SecurityCheckStatus,
 )
 from starlette.requests import Request
 
@@ -447,6 +456,68 @@ class TestReportBasedReadiness:
         unproven = HealthChecker.parse_report(_json_response(503, {"liveness": True}))
         assert unproven is not None
         assert HealthChecker.is_ready(unproven, "github.api") is False
+
+    def test_readiness_decision_delegates_to_the_shared_helper(self) -> None:
+        """REQ-005, AC-6: `is_ready()` calls the route, it does not re-decide.
+
+        The sentinel is built by the contract and disagrees with the report entry, so a
+        recomputed predicate would prove the capability and only the route call can report
+        the sentinel's decision. `audit_writer_readiness` is the observed name because the
+        derivation reads prerequisite names only.
+        """
+        name = "audit_writer_readiness"
+        report = HealthChecker.parse_report(
+            _json_response(
+                503,
+                {
+                    "health_schema_version": HEALTH_SCHEMA_VERSION,
+                    "liveness": True,
+                    "capabilities": {name: {"state": CAPABILITY_STATE_OK}},
+                },
+            )
+        )
+        assert report is not None
+        sentinel = derive_readiness(
+            {
+                name: prerequisite_result(
+                    name,
+                    SecurityCheckStatus.FAILED,
+                    REASON_CAPABILITY_UNAVAILABLE,
+                )
+            }
+        )
+        with patch.object(hc_module, "readiness_from_report", return_value=sentinel):
+            assert HealthChecker.is_ready(report, name) is False
+        # Without the patch the same report proves the capability, which is what makes the
+        # sentinel a disagreement rather than a coincidence.
+        assert HealthChecker.is_ready(report, name) is True
+
+    def test_readiness_decision_equals_the_route_for_the_same_report(self) -> None:
+        """REQ-005, AC-6: the predicate result is the route's record, not a copy of it.
+
+        The state, codes, and counts are read through `readiness_from_report()`, so this
+        module holds no second definition of the predicate. `audit_writer_readiness` is
+        both the observed prerequisite and the required capability, so the observed entry
+        is the only entry the derivation reads.
+        """
+        name = "audit_writer_readiness"
+        report = HealthChecker.parse_report(
+            _json_response(
+                503,
+                {
+                    "health_schema_version": HEALTH_SCHEMA_VERSION,
+                    "liveness": True,
+                    "capabilities": {name: {"state": CAPABILITY_STATE_OK}},
+                },
+            )
+        )
+        assert report is not None
+        derivation = readiness_from_report(report, name)
+
+        assert HealthChecker.is_ready(report, name) is derivation.proven(name)
+        assert derivation.state == CAPABILITY_STATE_OK
+        assert derivation.codes == ()
+        assert derivation.counts[READINESS_COUNT_PROVEN] == 1
 
     @pytest.mark.asyncio
     async def test_liveness_only_503_does_not_end_the_poll(self, mgr) -> None:

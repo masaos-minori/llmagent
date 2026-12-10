@@ -24,6 +24,7 @@ from shared.mcp_health_contract import (
     CAPABILITY_STATE_OK,
     HealthReport,
     parse_health_body,
+    readiness_from_report,
 )
 from shared.security.result_dto import (
     REASON_CHECK_SET_MISMATCH,
@@ -37,7 +38,6 @@ from shared.security.result_dto import (
 from shared.tool_catalog import load_tool_catalog, required_capability_for
 
 from agent.context import AgentContext
-from agent.http_lifecycle_health_checker import HealthChecker
 from agent.output_tags import OutputTag
 from agent.services.posture_validator import parse_posture
 from agent.shared.health_models import (
@@ -219,12 +219,19 @@ def classify_capabilities(
 ) -> CapabilityFinding:
     """Classify one gate's report for its required capability and its optional losses.
 
-    The readiness decision is the shared predicate's (`HealthChecker.is_ready`), not a copy of it.
-    A gate with no parsed report proves nothing, so its required capability is not proven.
+    The readiness decision is the shared derivation's (`readiness_from_report()`), not a copy of it,
+    so this module reports the state the derivation decided (REQ-005, AC-6). The legacy and
+    no-declared-capability fallbacks are the route's, in the same module as the derivation. A gate
+    with no parsed report proves nothing, so its required capability is not proven.
+
+    Decision recorded 2026-12-09: the optional-loss list is this module's own contribution, read from
+    the parsed entries, because the derivation proves prerequisites and the named required capability
+    and does not decide which optional capability a tool depends on.
     """
     report = gate.report
     if report is None:
         return CapabilityFinding(required_capability, False, ())
+    derivation = readiness_from_report(report, required_capability)
     degraded = tuple(
         sorted(
             name
@@ -233,9 +240,7 @@ def classify_capabilities(
         )
     )
     return CapabilityFinding(
-        required_capability,
-        HealthChecker.is_ready(report, required_capability),
-        degraded,
+        required_capability, derivation.proven(required_capability), degraded
     )
 
 

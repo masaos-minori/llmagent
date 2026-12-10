@@ -83,6 +83,7 @@ entries:
   - common.own_config_only
   - common.published_tools
   - server.allowlist_contract_coverage
+  - server.capability_support
   - server.command_allowlist
   - server.cwd_policy
   - server.execution_identity
@@ -90,6 +91,9 @@ entries:
   - server.resource_limits
   - server.sandbox_backend
   - server.sandbox_binary
+  - server.sandbox_contract
+  - server.sandbox_option_support
+  - server.sandbox_version_policy
   server: shell
 - checks:
   - common.auth_token

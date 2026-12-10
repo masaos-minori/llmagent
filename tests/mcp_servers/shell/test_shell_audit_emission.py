@@ -451,12 +451,19 @@ class TestWriterOutage:
     ) -> None:
         """The audit-disabled state has no record to assert, because the call is refused
         before the handler runs, so the assertion is the refusal itself
-        (REQ-006, audit_store REQ-002, AC-2)."""
+        (REQ-006, audit_store REQ-002, AC-2).
+
+        Decision recorded 2026-12-09: the refusal is the availability derivation reporting the
+        Audit Writer prerequisite as unavailable, because the four readers must agree for the same
+        state (AC-8). The code is the derivation's, so the response names it instead of raising the
+        typed failure at the boundary, and the handler is still never reached.
+        """
         monkeypatch.setattr(shell_server, "_cfg", _enabled_config())
         handler = AsyncMock(return_value="ok: 0")
         fake_service._dispatch_table["shell_run"] = handler
         audit.writer.set_unavailable()
-        with pytest.raises(AuditUnavailableError):
-            _call_tool(client, {"argv": ["git", "log"]})
+        body = _call_tool(client, {"argv": ["git", "log"]}).json()
+        assert body["is_error"] is True
+        assert body["result"] == "Tool disabled: capability_unavailable"
         handler.assert_not_awaited()
         assert len(audit.events) == 0

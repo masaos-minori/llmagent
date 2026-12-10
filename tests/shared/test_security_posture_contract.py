@@ -2,11 +2,21 @@
 
 Tests for scripts/shared/security/posture_contract.py: the REQ-002 posture envelope,
 the non-secret config fingerprint, and the per-server required-check-id table.
+
+shellmcp005 adds the four prerequisite ids plan row 3 publishes to the shell inventory, and reads
+the id-to-prerequisite mapping through the contract so a ready derivation proves the prerequisite
+with no code (REQ-005, AC-2, AC-3).
 """
 
 from __future__ import annotations
 
 import pytest
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_OK,
+    PREREQUISITE_NAME_BY_CHECK_ID,
+    derive_readiness,
+    prerequisites_by_name,
+)
 from shared.security.posture_contract import (
     CHECK_ID_AUTH_TOKEN,
     CHECK_ID_OWN_CONFIG_ONLY,
@@ -40,6 +50,11 @@ SERVER_CHECK_IDS: dict[str, tuple[str, ...]] = {
         "server.cwd_policy",
         "server.allowlist_contract_coverage",
         "server.execution_identity",
+        # The four ids plan row 3 publishes, in the order the startup flow emits them.
+        "server.sandbox_contract",
+        "server.sandbox_option_support",
+        "server.sandbox_version_policy",
+        "server.capability_support",
     ),
     "git": (
         "server.repo_allowlist",
@@ -369,3 +384,38 @@ class TestRequiredCheckIds:
         )
         for ids in REQUIRED_CHECK_IDS.values():
             assert set(COMMON_CHECK_IDS) <= set(ids)
+
+
+class TestPrerequisiteInventoryMapping:
+    """REQ-005, AC-2: the added ids are read through the mapping the contract owns.
+
+    The four ids plan row 3 publishes all report one prerequisite, so the grouping rule produces one
+    prerequisite from four ids, and a ready derivation proves it with no code. The mapping and the
+    grouping rule are read from `scripts/shared/mcp_health_contract.py`, so this module holds no
+    second definition of which prerequisite an id reports.
+    """
+
+    def test_the_four_published_ids_report_one_prerequisite(self) -> None:
+        for check_id in (
+            "server.sandbox_contract",
+            "server.sandbox_option_support",
+            "server.sandbox_version_policy",
+            "server.capability_support",
+        ):
+            assert PREREQUISITE_NAME_BY_CHECK_ID[check_id] == "sandbox_contract"
+
+    def test_a_ready_derivation_proves_the_prerequisite_with_no_code(self) -> None:
+        results = [
+            SecurityCheckResult(
+                check_id=check_id,
+                status=SecurityCheckStatus.OK,
+                reason_code=REASON_OK,
+                message="",
+            )
+            for check_id in SERVER_CHECK_IDS["shell"]
+        ]
+        derivation = derive_readiness(prerequisites_by_name(results))
+
+        assert derivation.state == CAPABILITY_STATE_OK
+        assert derivation.codes == ()
+        assert derivation.proven("sandbox_contract")

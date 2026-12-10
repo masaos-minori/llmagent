@@ -31,9 +31,21 @@ from shared.error_codes import (
 )
 from shared.execution_mode import ExecutionMode
 from shared.mcp_dedup import DedupStoreError
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_DEGRADED,
+    CAPABILITY_STATE_OK,
+    CAPABILITY_STATE_UNAVAILABLE,
+    derive_readiness,
+    prerequisite_result,
+)
 from shared.security.result_dto import (
+    REASON_CAPABILITY_UNAVAILABLE,
     REASON_CONTRACT_ENTRY_MISSING,
+    REASON_OK,
     REASON_SYMLINK_ESCAPE,
+    SECURITY_REASON_CODES,
+    SecurityCheckResult,
+    SecurityCheckStatus,
 )
 from shared.tool_constants import ALL_SIDE_EFFECTING_TOOLS
 from shared.write_outcome import (
@@ -1962,6 +1974,176 @@ class TestCapacityGate:
             assert dispatch_mod.audit_client_available() is False
         finally:
             dispatch_mod.configure_audit_client(previous)
+
+
+class TestDispatchReadsTheSharedDerivationAndReportsResolvedCodes:
+    """REQ-006, REQ-008, AC-6, AC-8, AC-12: the boundary reads the derivation.
+
+    The two names the boundary can decide are `dedup_readiness` and
+    `audit_writer_readiness`, each from an observed boolean through `_gate_prerequisite()`,
+    so the cases assert the landed shape: the contract-shaped result is the derivation's
+    input, the reported value is `code_for_reason_code()` resolving the derivation's code,
+    and the registry codes stay on the refusal path unchanged. The gate boolean cannot
+    produce a WARNING input, so the degraded state is asserted as what the contract states
+    for a contract-shaped result, not as a dispatch observation.
+    """
+
+    GATE_NAMES: tuple[str, ...] = ("dedup_readiness", "audit_writer_readiness")
+
+    @staticmethod
+    def _state_result(name: str, status: SecurityCheckStatus) -> SecurityCheckResult:
+        code = (
+            REASON_OK
+            if status is SecurityCheckStatus.OK
+            else REASON_CAPABILITY_UNAVAILABLE
+        )
+        return prerequisite_result(name, status, code)
+
+    @pytest.mark.parametrize(
+        ("status", "state"),
+        [
+            (SecurityCheckStatus.OK, CAPABILITY_STATE_OK),
+            (SecurityCheckStatus.WARNING, CAPABILITY_STATE_DEGRADED),
+            (SecurityCheckStatus.FAILED, CAPABILITY_STATE_UNAVAILABLE),
+        ],
+    )
+    def test_reported_code_per_state_is_the_resolver_value(
+        self, status: SecurityCheckStatus, state: str
+    ) -> None:
+        """REQ-006, AC-8, AC-12: the reported value is the code the resolver resolves.
+
+        The gate codes are not named by the resolver table, so the resolved value is the
+        resolver's fallback, the value the failed ledger row records (AC-5). The dedup
+        registry code is not a vocabulary member, which is why the refusal reports it
+        directly and never resolves it through the derivation.
+        """
+        for name in self.GATE_NAMES:
+            result = self._state_result(name, status)
+            derivation = derive_readiness({name: result})
+            assert derivation.state == state
+            if status is SecurityCheckStatus.OK:
+                assert derivation.codes == ()
+                assert derivation.proven(name) is True
+            else:
+                assert derivation.codes == (result.reason_code,)
+                assert result.reason_code in SECURITY_REASON_CODES
+                assert code_for_reason_code(result.reason_code) == UNEXPECTED_ERROR
+                assert derivation.proven(name) is False
+        assert "dedup_store_error" not in SECURITY_REASON_CODES
+
+    def test_gate_results_are_contract_shaped_for_the_observed_boolean(self) -> None:
+        """REQ-006, AC-8: the boundary's input to the derivation is the contract shape.
+
+        The observation is a boolean, so the gate result can only be ok or failed; the
+        degraded state above is the contract's reading of a result the boundary cannot
+        observe from its own boolean (recorded as a finding in the procedure).
+        """
+        for name in self.GATE_NAMES:
+            assert dispatch_mod._gate_prerequisite(name, True) == self._state_result(
+                name, SecurityCheckStatus.OK
+            )
+            assert dispatch_mod._gate_prerequisite(name, False) == self._state_result(
+                name, SecurityCheckStatus.FAILED
+            )
+
+    def test_audit_gate_decision_follows_the_derivation_not_a_local_comparison(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-006, AC-6: the sentinel, built by the contract, disagrees with the boolean.
+
+        An unbound client would be unproven by a local comparison; the sentinel proves the
+        name, so the decision follows the derivation. A bound, accepting client with the
+        sentinel unproven is the other direction.
+        """
+        sentinel_true = derive_readiness(
+            {
+                "audit_writer_readiness": self._state_result(
+                    "audit_writer_readiness", SecurityCheckStatus.OK
+                )
+            }
+        )
+        sentinel_false = derive_readiness(
+            {
+                "audit_writer_readiness": self._state_result(
+                    "audit_writer_readiness", SecurityCheckStatus.FAILED
+                )
+            }
+        )
+        previous = dispatch_mod.audit_client()
+        dispatch_mod.configure_audit_client(None)
+        try:
+            monkeypatch.setattr(
+                dispatch_mod, "derive_readiness", lambda *a, **k: sentinel_true
+            )
+            assert dispatch_mod.audit_client_available() is True
+            monkeypatch.setattr(
+                dispatch_mod, "derive_readiness", lambda *a, **k: sentinel_false
+            )
+            audit_client = dispatch_mod.audit_client()
+            assert audit_client is None
+            assert dispatch_mod.audit_client_available() is False
+        finally:
+            dispatch_mod.configure_audit_client(previous)
+
+    def test_audit_decision_equals_the_route_for_the_same_observation(
+        self, audit: AuditClientFixture
+    ) -> None:
+        """REQ-008, AC-8: the decision and the route report one result for one observation."""
+        for accepted in (True, False):
+            if not accepted:
+                audit.writer.set_capacity_state(CapacityLevel.CRITICAL)
+            result = dispatch_mod._gate_prerequisite("audit_writer_readiness", accepted)
+            derivation = derive_readiness({"audit_writer_readiness": result})
+            assert dispatch_mod.audit_client_available() is derivation.proven(
+                "audit_writer_readiness"
+            )
+
+    def test_dedup_refusal_decision_follows_the_derivation(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """REQ-006, AC-6, AC-12: the sentinel flips the always-unproven degraded-path input.
+
+        The degraded path supplies an unproven result, so a sentinel that proves
+        `dedup_readiness` can only change the outcome if the refusal is the derivation's
+        decision, not a local comparison. The reported code on the refused path stays the
+        registry's, which the existing cases pin unchanged; the degraded-path decision point
+        (`_degraded_decision`) is called directly here so the case leaves no cache entry.
+        """
+        monkeypatch.setattr(dispatch_mod, "_dedup_store", None)
+        monkeypatch.setattr(dispatch_mod, "_tool_retry_policies", {})
+        tool = "index_paths"
+        assert _is_side_effecting(tool)
+        key = "k-sentinel"
+        args_hash = dispatch_mod._normalize_args_hash({})
+        sentinel_true = derive_readiness(
+            {
+                "dedup_readiness": self._state_result(
+                    "dedup_readiness", SecurityCheckStatus.OK
+                )
+            }
+        )
+        sentinel_false = derive_readiness(
+            {
+                "dedup_readiness": self._state_result(
+                    "dedup_readiness", SecurityCheckStatus.FAILED
+                )
+            }
+        )
+
+        monkeypatch.setattr(
+            dispatch_mod, "derive_readiness", lambda *a, **k: sentinel_true
+        )
+        result = dispatch_mod._degraded_decision(key, tool, args_hash)
+        assert result.early is None
+        assert result.dedup_state == "store_error"
+
+        monkeypatch.setattr(
+            dispatch_mod, "derive_readiness", lambda *a, **k: sentinel_false
+        )
+        result = dispatch_mod._degraded_decision(key, tool, args_hash)
+        assert result.early is not None
+        assert result.early.is_error
+        assert result.early.error_type == "dedup_store_error"
 
 
 if __name__ == "__main__":

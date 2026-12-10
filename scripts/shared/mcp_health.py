@@ -7,15 +7,24 @@ import time
 from enum import Enum
 from typing import Literal
 
+from shared.security.result_dto import (
+    REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
+    REASON_SERVER_UNAVAILABLE,
+)
+
 logger = logging.getLogger(__name__)
 
-# Closed set of normalized availability-hint reason codes. Canonical owners
-# of these strings; consumers (hint producers) import them from here. The
-# Literal annotations keep the constants assignable to the closed Literal
-# on DynamicAvailabilityHint (shared/transport_dto.py).
-HEALTH_REASON_SERVER_UNAVAILABLE: Literal["server_unavailable"] = "server_unavailable"
+# Closed set of normalized availability-hint reason codes. The strings are owned by
+# shared.security.result_dto, the construction guard for a result that can carry them; these are
+# references to that definition (decision recorded 2026-12-09), so a prerequisite result built from
+# a parsed entry can carry the code its owning rule decided. Consumers (hint producers) import them
+# from here. The Literal annotations keep the constants assignable to the closed Literal on
+# DynamicAvailabilityHint (shared/transport_dto.py).
+HEALTH_REASON_SERVER_UNAVAILABLE: Literal["server_unavailable"] = (
+    REASON_SERVER_UNAVAILABLE
+)
 HEALTH_REASON_HALF_OPEN_TRIAL_IN_PROGRESS: Literal["half_open_trial_in_progress"] = (
-    "half_open_trial_in_progress"
+    REASON_HALF_OPEN_TRIAL_IN_PROGRESS
 )
 
 

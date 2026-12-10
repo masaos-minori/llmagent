@@ -63,6 +63,24 @@ Installing firejail: `sudo apt-get install firejail` (Debian/Ubuntu) or `apk add
 
 **Resource Limits** (applied to the child process before exec): CPU time, address space, open files, process count, and written file size
 
+---
+
+## Sandbox Argument Contract (shell-mcp)
+
+The contract is declared in `scripts/mcp_servers/shell/shell_sandbox_contract.py`, and the runner builds the argument vector it executes from that declaration, so the arguments a command runs with are the contract itself rather than a second copy of it. The contract reads no configuration, no resource-limit value, and no host binary; the service passes the observed values in.
+
+**Required isolation elements**: the sandbox must enforce a read-only root, keep the authorized working directory readable and writable, and isolate external network, loopback, DNS, Unix sockets, inherited file descriptors, and execution identity. One name per element, so each element has a real integration case behind it rather than a prose claim.
+
+**Read-only root with the CWD-scoped write rule**: the root filesystem is read-only and the authorized working directory is the writable scope inside the sandbox. No contract argument may remove that directory's visibility or make it read-only, which is what keeps an authorized command able to write where it was authorized to write.
+
+**Isolated host paths**: the audit writer store, the server configuration, and the index directory must not be visible inside the sandbox. The contract names these as requirements and carries no mechanism argument for them, because the mechanism is unconfirmed (Needs confirmation; see NC-018). These values are configuration-owned, so no deployed path is stated here.
+
+**Startup-validated option set**: at startup the installed backend is compared with the option set and the compile-time support set the contract declares, and a backend that does not satisfy them refuses to bind. That refusal is reported as a posture failure rather than a runtime degradation, which is what keeps a startup refusal distinct from a degraded-but-running server. A missing binary and an unrecognized backend value are refused by the same startup path.
+
+**Version policy** (Needs confirmation; see NC-016): the contract declares a minimum supported backend version with no value, because no version is defined in the repository. A version observed on a host is not the policy, and no host version is copied into this document; while the value is unconfirmed the startup path reports the version as unobserved rather than as satisfying a policy.
+
+**Operator privilege precondition** (Needs confirmation; see NC-017): the no-root and identity-switching behavior depends on Linux capabilities granted by the operator. No capability setting exists in the repository, so the requirement is stated as an operator precondition, and an integration test that cannot observe the privilege skips with a stated reason naming the missing requirement.
+
 ## Keywords
 
 - mcp
@@ -74,3 +92,4 @@ Installing firejail: `sudo apt-get install firejail` (Debian/Ubuntu) or `apk add
 - sandbox-backend
 - resource-limits
 - output-limits
+- sandbox-contract

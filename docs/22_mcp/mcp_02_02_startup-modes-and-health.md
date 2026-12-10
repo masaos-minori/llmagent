@@ -175,7 +175,7 @@ Every server reports unmet prerequisites through `dependencies` (a non-empty val
 | web-search-mcp | `details.provider`, `details.browser_provider`; `browser_fetch` state is reported separately from `search_web` |
 | github-mcp, cicd-mcp | `dependencies.github_token` when the token is missing |
 | mdq-mcp | `details` with document, chunk, and FTS row counts, last indexed time, and stale document count (stale detection via `documents.mtime_ns`); `dependencies.db_schema` is reported when required tables or sync triggers are missing. `mdq.sqlite` is validated at startup against the current canonical schema by the shared fingerprint; a mismatch is refused |
-| shell-mcp | `dependencies.shell` when `sh` is not found; `details.sandbox_backend` (`firejail` or `none`) |
+| shell-mcp | readiness is the single derivation's result for the prerequisite names, read through `scripts/shared/mcp_health_contract.py`, so the handler writes no `dependencies` entry and does not decide readiness itself: each prerequisite is a named entry in `capabilities` with a code from the closed vocabulary enumerated in [mcp_06_10](mcp_06_10_health-reasons-and-error-kinds.md), and `counts` carries numbers only, with no path or user name. `sh` is not a readiness input and is reported nowhere; `details.sandbox_backend` (`firejail` or `none`) is unchanged |
 | file-read/write/delete-mcp | `dependencies.filesystem` when the workspace root is not a directory |
 | rag-pipeline-mcp | `dependencies.embed_url` is `"not configured"` (embedding URL unset), `"unreachable"` (embedding URL configured but the reachability probe fails), or `dependencies.config` is `"check failed"` (failed config check) |
 | git-mcp | `dependencies.git` when `git` is not found |

@@ -43,6 +43,12 @@ REQUIRED_CHECK_IDS: Mapping[str, tuple[str, ...]] = {
         "server.cwd_policy",
         "server.allowlist_contract_coverage",
         "server.execution_identity",
+        # The static-prerequisite states this Plan validates at startup, in the order the
+        # startup flow emits them (plan row 5). shellmcp001's ids above are not restated here.
+        "server.sandbox_contract",
+        "server.sandbox_option_support",
+        "server.sandbox_version_policy",
+        "server.capability_support",
     ),
     "git": COMMON_CHECK_IDS
     + (

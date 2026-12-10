@@ -33,16 +33,24 @@ from shared.mcp_health_contract import (
     HEALTH_FIELD_AUDIT_AVAILABILITY,
     HEALTH_REASON_CAPACITY_CRITICAL,
     HEALTH_SCHEMA_VERSION,
+    PREREQUISITE_STATE_BY_STATUS,
     CapabilityState,
     CapabilityStateName,
+    derive_readiness,
     parse_health_body,
 )
 from shared.security.posture_contract import SecurityPosture
+from shared.security.result_dto import SecurityCheckResult, SecurityCheckStatus
 
 logger = logging.getLogger(__name__)
 
 HEALTH_STATUS_OK = "ok"
 HEALTH_STATUS_DEGRADED = "degraded"
+
+# A prerequisite status of `not_applicable` has no member in the capability vocabulary, so an
+# unprovable prerequisite writes no entry, which matches the derivation counting it neither proven
+# nor degraded (decision recorded 2026-12-09). The status-to-state mapping itself is the contract's,
+# so the builder renders the same mapping the consumers read.
 
 
 def capability_state_for_level(level: CapacityLevel | None) -> CapabilityState:
@@ -107,6 +115,8 @@ def make_health_response(
     security: SecurityPosture | None = None,
     capabilities: Mapping[str, CapabilityState] | None = None,
     degraded_reasons: Sequence[str] | None = None,
+    prerequisites: Mapping[str, SecurityCheckResult] | None = None,
+    counts: Mapping[str, int] | None = None,
 ) -> JSONResponse:
     """Build a standard MCP /health JSONResponse.
 
@@ -121,14 +131,42 @@ def make_health_response(
             body stays a legacy body the Agent reads through the contract's legacy branch (D-6).
         degraded_reasons: Optional reason codes from the contract's closed vocabulary. Read only
             alongside `capabilities`: a legacy body has no reason field.
+        prerequisites: Optional prerequisite name to check result map supplied by the handler.
+            When supplied, readiness is the state `derive_readiness()` returns for it and the
+            capability entries are rendered from it, so the builder computes no predicate of its
+            own (AC-6); when omitted the existing predicate stays, which is how a handler that
+            passes no prerequisites is unaffected (decision recorded 2026-12-09).
+        counts: Optional per-prerequisite counts. The derivation adds `prerequisites_proven` and
+            the payload carries the counts as numbers next to `degraded_reasons` (AC-5).
 
     Returns:
         A JSONResponse with status 200 (healthy) or 503 (degraded).
 
     Raises:
-        ValueError: A capability state or a reason code is outside the contract vocabulary.
+        ValueError: A capability state or a reason code is outside the contract vocabulary, or a
+            prerequisite name, value, or count is not as `derive_readiness()` defines it.
     """
-    ready = len(deps) == 0 and (security is None or security.validated)
+    if prerequisites is not None:
+        derivation = derive_readiness(prerequisites, counts)
+        ready = (
+            len(deps) == 0
+            and (security is None or security.validated)
+            and derivation.state == CAPABILITY_STATE_OK
+        )
+        reported: Mapping[str, CapabilityState] | None = {
+            name: CapabilityState(
+                PREREQUISITE_STATE_BY_STATUS[result.status],
+                None if result.status is SecurityCheckStatus.OK else result.reason_code,
+            )
+            for name, result in sorted(prerequisites.items())
+            if result.status in PREREQUISITE_STATE_BY_STATUS
+        }
+        reason_codes: Sequence[str] = derivation.codes
+    else:
+        derivation = None
+        ready = len(deps) == 0 and (security is None or security.validated)
+        reported = capabilities
+        reason_codes = degraded_reasons or ()
     status = HEALTH_STATUS_OK if ready else HEALTH_STATUS_DEGRADED
     status_code = 200 if ready else 503
     payload: dict[str, object] = {
@@ -146,18 +184,18 @@ def make_health_response(
     availability = audit_availability_state()
     if security is not None:
         payload["security"] = security.to_dict()
-    if capabilities is not None:
+    if reported is not None:
         # The new fields are written through the contract parser, so the shape this producer
         # emits is the shape the Agent reads and an out-of-vocabulary value fails here rather
         # than at comparison time. Every existing key above is left as it is (REQ-004).
         block = {
             name: {"state": state.state, "reason_code": state.reason_code}
-            for name, state in capabilities.items()
+            for name, state in reported.items()
         }
         report = parse_health_body(
             {
                 "health_schema_version": HEALTH_SCHEMA_VERSION,
-                "degraded_reasons": list(degraded_reasons or ()),
+                "degraded_reasons": list(reason_codes),
                 "capabilities": block,
                 HEALTH_FIELD_AUDIT_AVAILABILITY: availability,
             }
@@ -168,6 +206,10 @@ def make_health_response(
             name: {"state": state.state, "reason_code": state.reason_code}
             for name, state in report.capabilities.items()
         }
+        if derivation is not None:
+            # Counts are numbers only, never a path or a username (AC-5). The derivation already
+            # refused any count outside its rule, so the payload carries the result as it is.
+            payload["counts"] = dict(derivation.counts)
         payload[HEALTH_FIELD_AUDIT_AVAILABILITY] = report.audit_availability
     else:
         payload[HEALTH_FIELD_AUDIT_AVAILABILITY] = availability

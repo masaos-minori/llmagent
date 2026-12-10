@@ -32,9 +32,24 @@ Before deploying to production, verify the following:
 
 ### Firejail Installation and Configuration
 
-For instructions on installing `firejail` and configuring the sandbox backend, please refer to the "Sandbox Backend (shell-mcp)" section in [mcp_05_02_auth-profiles-and-sandboxing.md](mcp_05_02_auth-profiles-and-sandboxing.md).
+For instructions on installing `firejail` and configuring the sandbox backend, please refer to the "Sandbox Backend (shell-mcp)" section in [mcp_05_02_auth-profiles-and-sandboxing.md](mcp_05_02_auth-profiles-and-sandboxing.md), where the argument contract that the contract module `scripts/mcp_servers/shell/shell_sandbox_contract.py` declares is stated.
 
 Refer to `mcp_05_01_access-control-and-allowlists.md` for the complete table of fail-open/fail-closed policies.
+
+### Shell Readiness Recovery
+
+One item per static-prerequisite state the readiness derivation reports for shell-mcp. Each item names the state, the condition the operator must confirm first, and the recovery action. The states and their codes are enumerated in [mcp_06_10_health-reasons-and-error-kinds.md](mcp_06_10_health-reasons-and-error-kinds.md); the disabled reason a client reports for an unavailable state is owned by [mcp_03_06_tool-runtime-availability-metadata.md](mcp_03_06_tool-runtime-availability-metadata.md). This section states recovery actions only and restates neither the contract nor the disabled reasons.
+
+- [ ] `sandbox_contract`: confirm the installed backend provides the declared option set and compile-time support set and that the observed version satisfies the declared policy. Recovery: install or configure a backend that satisfies the contract; the version condition cannot be decided until the policy value is confirmed (see NC-016).
+- [ ] `executable_resolution`: confirm the backend binary is found in the server search path and resolves to one location. Recovery: install the binary or correct the search path, and remove any base name found in more than one search directory, because an ambiguous resolution has no validated answer.
+- [ ] `cwd_policy`: confirm the policy names one allowed directory and the effective working directory matches it. Recovery: set an allowed directory in the server configuration; the check re-runs at startup.
+- [ ] `command_contract_coverage`: confirm every command allowlist entry has an argument-shape contract entry. Recovery: add the missing contract entry; startup refuses bind until coverage is complete.
+- [ ] `execution_identity`: confirm the configured identity can be applied and resolves to a non-root user. Recovery: correct the configured identity. The identity switch depends on Linux capabilities granted by the operator, which no repository artifact records (see NC-017).
+- [ ] `resource_limits`: confirm every declared limit constant is positive. Recovery: correct the configuration values; the check reads the constants at the call boundary.
+- [ ] `dedup_readiness`: confirm the dedup component is ready for the scope the server declares. Recovery: bring the component up; readiness is proven by its health details, and an unprovable readiness reports no state entry.
+- [ ] `audit_writer_readiness`: confirm the Audit Writer process is running and its store is writable. Recovery: restart the writer; the health field reports only the state, so recovery is confirmed by the writer's own classification.
+- [ ] Shell service unit location (Needs confirmation; see NC-019): no unit file exists in the repository, so only the requirement is stated. The operator must confirm which service unit manages the shell service; external process monitoring is the liveness mechanism named in the watchdog note above.
+- [ ] Host-path isolation mechanism (Needs confirmation; see NC-018): the isolated host paths must not be visible inside the sandbox. Recovery requires the mechanism to be chosen on the production kernel, which depends on unconfirmed Landlock runtime support (see NC-020); no mechanism is asserted here.
 
 ---
 
@@ -42,3 +57,5 @@ Refer to `mcp_05_01_access-control-and-allowlists.md` for the complete table of 
 ## Keywords
 
 - configuration
+- recovery
+- readiness

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 import httpx
 from shared.mcp_config import TransportType, get_effective_health_timeout
 from shared.mcp_health import McpServerHealthState
+from shared.mcp_health_contract import parse_health_body, readiness_from_report
 
 from agent.lifecycle import LifecycleState
 from agent.secrets_masker import redact_url
@@ -43,6 +44,24 @@ TIER_LABELS: dict[McpTier, str] = {
     McpTier.WRITE_DANGEROUS: "dangerous",
     McpTier.ADMIN: "admin",
 }
+
+
+def _display_reason(body: dict[str, object]) -> str:
+    """The displayed reason value: the derivation's code, never a composed string.
+
+    Decision recorded 2026-12-09 (owner): the display is a reader of `readiness_from_report()` and
+    declares no required capability, so it reads the aggregate derivation for the parsed body. A
+    single code is what the row shows; the derivation lists several codes in name order, so the row
+    shows the first. A body the contract refuses has no code to report, so the row reports no reason
+    value and keeps its parse-failure field. Counts reach the row through the body field as numbers,
+    which is what the parser guarantees (REQ-006, AC-5, AC-7).
+    """
+    try:
+        report = parse_health_body(body)
+    except ValueError:
+        return ""
+    codes = readiness_from_report(report).codes
+    return codes[0] if codes else ""
 
 
 def _resolve_health_state(ctx: AgentContext, key: str) -> McpServerHealthState:
@@ -139,7 +158,7 @@ class McpStatusService:
             sandbox_backend,
             restart_rec_http,
             op_action_http,
-            body_reason,
+            _body_reason,
             self_reported_status,
             dep_summary,
             detail_summary,
@@ -166,15 +185,10 @@ class McpStatusService:
             lifecycle_state == LifecycleState.FAILED.value or unconfirmed_state
         ) or restart_rec_http
         operator_action_required = op_action_http or unconfirmed_state
-        health_reason = body_reason
-        if not health_reason and unconfirmed_state:
-            health_reason = lifecycle_state
-        elif not health_reason and op_action_http:
-            health_reason = "operator_action_required"
-        elif not health_reason and restart_rec_http:
-            health_reason = "restart_recommended"
         reachable = probe_result.reachable if probe_result else False
         raw_body = probe_result.body if probe_result else {}
+        # The row reports the derivation's code, never a composed reason (REQ-006, AC-5, AC-7).
+        health_reason = _display_reason(raw_body)
         # Log dependency failures and parse failures
         if dep_summary:
             logger.warning(

@@ -12,10 +12,10 @@ readiness helpers (`parse_report`, `is_ready`), and the shutdown-aware poll slee
 observation, startup-failure raising, and termination back to the manager it is
 given, mirroring how ShutdownCoordinator delegates cleanup.
 
-Readiness is decided from the parsed `/health` report, not from the status code:
-the caller supplies the server's catalog `required_capability` (this module does not
-read `config/tool_catalog.toml`), and each request timeout is capped by the time
-left to the deadline (REQ-002).
+Readiness is read from the parsed `/health` report through the shared contract derivation
+(`readiness_from_report()`), not from the status code: the caller supplies the server's catalog
+`required_capability` (this module does not read `config/tool_catalog.toml`), and each request
+timeout is capped by the time left to the deadline (REQ-002).
 """
 
 from __future__ import annotations
@@ -29,9 +29,9 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from shared.mcp_config import McpServerConfig, get_effective_health_timeout
 from shared.mcp_health_contract import (
-    CAPABILITY_STATE_OK,
     HealthReport,
     parse_health_body,
+    readiness_from_report,
 )
 
 from agent.http_lifecycle_errors import TerminationOutcome
@@ -115,17 +115,17 @@ class HealthChecker:
 
     @staticmethod
     def is_ready(report: HealthReport, required_capability: str | None) -> bool:
-        """Return True iff the report proves readiness for this server (REQ-005, D-6).
+        """Return True iff the shared derivation proves readiness for this server (REQ-005, D-6).
 
-        The proof is the server's catalog `required_capability` reported `ok`. A legacy
-        body (no capability block) falls back to its `ready` flag, and a server with no
-        declared `required_capability` is read the same way. `liveness` alone is never
-        proof.
+        Decision recorded 2026-12-09: the proof is the derivation's per-name state read through
+        `readiness_from_report()` (plan row 2), so this module no longer computes a predicate; the
+        public signature stays, which is what lets the discovery gate (plan row 12) keep its call
+        site. The D-6 fallback and the no-declared-capability rule are the route's, in the contract
+        module. `liveness` alone is never proof.
         """
-        if required_capability is None or report.is_legacy:
-            return report.ready
-        state = report.capabilities.get(required_capability)
-        return state is not None and state.state == CAPABILITY_STATE_OK
+        return readiness_from_report(report, required_capability).proven(
+            required_capability
+        )
 
     @staticmethod
     async def poll_until_ready(

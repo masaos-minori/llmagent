@@ -360,7 +360,9 @@ class TestCmdMcpStatus:
             assert rows[0].last_shutdown_result == "exit_unconfirmed"
             assert rows[0].restart_recommended is True
             assert rows[0].operator_action_required is True
-            assert rows[0].health_reason == "exit_unconfirmed"
+            # The display reports the derivation's code only, so a body the contract refuses
+            # reports no reason value; the lifecycle state stays its own field (AC-5).
+            assert rows[0].health_reason == ""
 
             await mcp._cmd_mcp_status()
 
@@ -370,7 +372,8 @@ class TestCmdMcpStatus:
 
     @pytest.mark.asyncio
     async def test_signal_not_delivered_process_shown_in_status(self) -> None:
-        """REQ-009: a signal-not-delivered outcome maps to its own state and reason."""
+        """REQ-009: a signal-not-delivered outcome maps to its own state; the reason field reports
+        the derivation's code only, so it reports nothing for a body the contract refuses (AC-5)."""
         ctx = _Ctx({"svc": _http()})
         ctx.services_required.lifecycle.get_transport_state.return_value = (
             LifecycleState.SIGNAL_NOT_DELIVERED
@@ -395,7 +398,9 @@ class TestCmdMcpStatus:
         assert rows[0].last_shutdown_result == "signal_not_delivered"
         assert rows[0].restart_recommended is True
         assert rows[0].operator_action_required is True
-        assert rows[0].health_reason == "signal_not_delivered"
+        # The lifecycle state is not a reason code, so the reason field reports the derivation's
+        # code only; with a body the contract refuses it reports no value (AC-5).
+        assert rows[0].health_reason == ""
 
     @pytest.mark.asyncio
     async def test_degraded_server_shown_with_reason(

@@ -18,7 +18,7 @@ Provided endpoints:
   POST /v1/call_tool Dispatch an MCP tool call through the shared path
 """
 
-import shutil
+from collections.abc import Mapping
 from typing import Any, cast
 
 from audit_store.client import AuditUnavailableError
@@ -26,9 +26,18 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from shared.error_codes import EXCEPTION_CODE_FIELD, derive_audit_outcome
 from shared.logger import Logger
+from shared.mcp_health_contract import (
+    CAPABILITY_STATE_OK,
+    derive_readiness,
+    prerequisite_result,
+    prerequisites_by_name,
+)
 from shared.security.posture_contract import SecurityPosture
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
+    REASON_CAPABILITY_UNAVAILABLE,
+    REASON_NOT_APPLICABLE,
+    REASON_OK,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
@@ -39,6 +48,7 @@ from mcp_servers.dispatch import (
     DispatchResult,
     _to_call_tool_response,
     audit_client,
+    audit_client_available,
     dispatch_tool,
 )
 from mcp_servers.execution_context import ExecutionContext, ExecutionContextError
@@ -149,22 +159,76 @@ def _build_security_posture() -> SecurityPosture:
 _security_posture: SecurityPosture = _build_security_posture()
 
 
+def _shell_prerequisites(
+    cfg: ShellConfig, dedup_details: Mapping[str, object]
+) -> dict[str, SecurityCheckResult]:
+    """The prerequisite results the single derivation reads (REQ-005).
+
+    The ids plan row 3 publishes are grouped through the contract mapping, so the grouping rule is
+    the contract's, not this module's. `dedup_readiness` and `audit_writer_readiness` have no
+    published check id, so they are built from the state their existing boundary reports, read-only
+    (decision recorded 2026-12-09, `REQ-013`, AC-12): a boundary that cannot be observed is
+    `not_applicable`, and an observed denial is the code the vocabulary names. No policy rule is
+    decided here.
+    """
+    prerequisites = dict(prerequisites_by_name(_shell_checks(cfg)))
+    dedup_proven = bool(dedup_details)
+    prerequisites["dedup_readiness"] = prerequisite_result(
+        "dedup_readiness",
+        SecurityCheckStatus.OK if dedup_proven else SecurityCheckStatus.NOT_APPLICABLE,
+        REASON_OK if dedup_proven else REASON_NOT_APPLICABLE,
+    )
+    audit_available = audit_client_available()
+    prerequisites["audit_writer_readiness"] = prerequisite_result(
+        "audit_writer_readiness",
+        SecurityCheckStatus.OK if audit_available else SecurityCheckStatus.FAILED,
+        REASON_OK if audit_available else REASON_CAPABILITY_UNAVAILABLE,
+    )
+    return prerequisites
+
+
+def _shell_counts(cfg: ShellConfig) -> dict[str, int]:
+    """The count this server supplies to the derivation: covered contract entries (AC-5).
+
+    A count, never a value: the number is reported so the readiness body exposes no allowlist entry,
+    path, or user name. The derivation adds `prerequisites_proven` itself.
+    """
+    covered = sum(
+        1 for entry in cfg.command_allowlist if entry in _COMMAND_ARG_CONTRACT
+    )
+    return {"command_contract_coverage": covered}
+
+
 def _shell_tool_availability(cfg: ShellConfig, tool_name: str) -> tuple[bool, str]:
     """Return (enabled, disabled_reason) for a single shell tool by name.
 
-    `tool_name` identifies the tool's contract entry, and availability is decided from the same
-    validated result health publishes, so a tool whose execution the policy would deny is not
-    published as available (REQ-010, AC-6). A name this server does not declare is not a disabled
-    tool: the dispatch path reports it as unknown, so availability reports it available.
+    `tool_name` identifies the tool's contract entry, and availability reads the same derivation
+    `/health` reports, so the four readers cannot disagree for the same state (REQ-010, AC-6, AC-8).
+    A name this server does not declare is not a disabled tool: the dispatch path reports it as
+    unknown, so availability reports it available.
+
+    A prerequisite denial reports the code the derivation produced. The published wording table stays
+    for a rule the derivation does not read, and it is read first, in the order the checks emit,
+    which is how an empty command allowlist keeps its documented reason (decision recorded
+    2026-12-09; `tests/mcp_servers/shell/test_shell_server_endpoints.py:125`).
     """
     if not any(tool["name"] == tool_name for tool in TOOL_LIST):
         return True, ""
-    for result in _shell_checks(cfg):
-        if result.status is SecurityCheckStatus.FAILED:
-            return False, _DISABLED_REASON_BY_CODE.get(
-                result.reason_code, result.message
-            )
-    return True, ""
+    results = _shell_checks(cfg)
+    derivation = derive_readiness(
+        _shell_prerequisites(cfg, dedup_health_details()), _shell_counts(cfg)
+    )
+    failing = [
+        result for result in results if result.status is SecurityCheckStatus.FAILED
+    ]
+    if derivation.state == CAPABILITY_STATE_OK and not failing:
+        return True, ""
+    for result in failing:
+        if result.reason_code in _DISABLED_REASON_BY_CODE:
+            return False, _DISABLED_REASON_BY_CODE[result.reason_code]
+    if derivation.codes:
+        return False, derivation.codes[0]
+    return False, failing[0].message
 
 
 app = FastAPI(
@@ -211,17 +275,25 @@ async def _on_shell_validation_error(
 
 @app.get("/health")
 async def health() -> JSONResponse:
-    """Health check endpoint. Returns degraded when 'sh' is not found in PATH."""
+    """Health check endpoint. Readiness is the single derivation over the static prerequisites.
+
+    `sh` is not a readiness input: the handler reports what `derive_readiness()` derives from the
+    prerequisite results, so the status display, tool availability, and dispatch read the same
+    state, codes, and counts (REQ-003, AC-4, AC-6, AC-8). No dependency entry is written here.
+    """
     deps: dict[str, str] = {}
-    if shutil.which("sh") is None:
-        deps["shell"] = "sh not found in PATH"
+    dedup_details = dedup_health_details()
     details: dict[str, object] = {
         "service": "shell-mcp",
         "sandbox_backend": _service.sandbox_backend,
     }
-    details.update(dedup_health_details())
+    details.update(dedup_details)
     result: JSONResponse = make_health_response(
-        deps, details, security=_security_posture
+        deps,
+        details,
+        security=_security_posture,
+        prerequisites=_shell_prerequisites(_cfg, dedup_details),
+        counts=_shell_counts(_cfg),
     )
     return result
 

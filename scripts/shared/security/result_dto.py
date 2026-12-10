@@ -7,6 +7,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal
 
 # Starting version values; posture_contract.py publishes the authoritative contract version.
 DEFAULT_POLICY_VERSION = "1"
@@ -54,6 +55,30 @@ REASON_CONTRACT_VERSION_MISMATCH = "contract_version_mismatch"
 REASON_CHECK_SET_MISMATCH = "check_set_mismatch"
 REASON_FINGERPRINT_MISMATCH = "fingerprint_mismatch"
 REASON_SERVER_KEY_MISMATCH = "server_key_mismatch"
+# Static execution prerequisites (shellmcp005). One code per readiness state, reported as the
+# state name only, so a readiness finding is comparable across health, availability, and dispatch.
+REASON_CONTRACT_VERSION_UNSUPPORTED = "contract_version_unsupported"
+REASON_SANDBOX_OPTION_UNSUPPORTED = "sandbox_option_unsupported"
+REASON_SANDBOX_VERSION_BELOW_POLICY = "sandbox_version_below_policy"
+REASON_CAPABILITY_UNAVAILABLE = "capability_unavailable"
+REASON_CWD_POLICY_MISMATCH = "cwd_policy_mismatch"
+REASON_CONTRACT_COVERAGE_GAP = "contract_coverage_gap"
+REASON_IDENTITY_UNAVAILABLE = "identity_unavailable"
+REASON_LIMITS_NOT_APPLIABLE = "limits_not_appliable"
+REASON_READINESS_SCOPE_MISMATCH = "readiness_scope_mismatch"
+# The health path can carry a code an availability-hint rule decided, so the construction guard has
+# to accept it: a prerequisite result reports the code its owning rule chose, and the derivation
+# reports that code unchanged (AC-8). Decision recorded 2026-12-09: these three codes are members
+# here, and `scripts/shared/mcp_health.py` and `scripts/shared/mcp_health_contract.py` reference
+# them instead of owning the strings, so the closed vocabulary keeps one definition.
+REASON_SERVER_UNAVAILABLE: Literal["server_unavailable"] = "server_unavailable"
+REASON_HALF_OPEN_TRIAL_IN_PROGRESS: Literal["half_open_trial_in_progress"] = (
+    "half_open_trial_in_progress"
+)
+REASON_CAPACITY_CRITICAL: Literal["capacity_critical"] = "capacity_critical"
+# The startup gate reports this code; the health path never reads it, which keeps a bind refusal
+# distinct from a runtime degradation.
+REASON_STATIC_PREREQUISITE_DENIED = "static_prerequisite_denied"
 
 # Referencing the constants here makes a mistyped name fail at import, not at comparison.
 SECURITY_REASON_CODES: frozenset[str] = frozenset(
@@ -96,6 +121,19 @@ SECURITY_REASON_CODES: frozenset[str] = frozenset(
         REASON_CHECK_SET_MISMATCH,
         REASON_FINGERPRINT_MISMATCH,
         REASON_SERVER_KEY_MISMATCH,
+        REASON_CONTRACT_VERSION_UNSUPPORTED,
+        REASON_SANDBOX_OPTION_UNSUPPORTED,
+        REASON_SANDBOX_VERSION_BELOW_POLICY,
+        REASON_CAPABILITY_UNAVAILABLE,
+        REASON_CWD_POLICY_MISMATCH,
+        REASON_CONTRACT_COVERAGE_GAP,
+        REASON_IDENTITY_UNAVAILABLE,
+        REASON_LIMITS_NOT_APPLIABLE,
+        REASON_READINESS_SCOPE_MISMATCH,
+        REASON_SERVER_UNAVAILABLE,
+        REASON_HALF_OPEN_TRIAL_IN_PROGRESS,
+        REASON_CAPACITY_CRITICAL,
+        REASON_STATIC_PREREQUISITE_DENIED,
     }
 )
 

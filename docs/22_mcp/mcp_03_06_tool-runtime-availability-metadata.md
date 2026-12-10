@@ -48,8 +48,19 @@ Added to each tool dict in the live `/v1/tools` response body, computed per-requ
 | `"browser_allowed_domains is empty"` | web_search (`browser_fetch` only) |
 | `"GITHUB_TOKEN is not set"` | github |
 | `"embed_url is not configured"` | rag_pipeline (`rag_run_pipeline`, `rag_debug_pipeline`) |
+| `contract_version_unsupported` | shell (`sandbox_contract`) |
+| `sandbox_option_unsupported` | shell (`sandbox_contract`) |
+| `sandbox_version_below_policy` | shell (`sandbox_contract`) |
+| `capability_unavailable` | shell (`sandbox_contract` capability support and `audit_writer_readiness`) |
+| `cwd_policy_mismatch` | shell (`cwd_policy`) |
+| `contract_coverage_gap` | shell (`command_contract_coverage`) |
+| `identity_unavailable` | shell (`execution_identity`) |
+| `limits_not_appliable` | shell (`resource_limits`) |
+| `readiness_scope_mismatch` | shell (`dedup_readiness`) |
 
-The table lists the policy reasons a server computes. `status` and availability are separate concepts: `status` is the tool's maturity label declared in its `TOOL_LIST` entry (every current entry declares `production`), while availability is `enabled`/`disabled_reason`, which a server derives from configuration only. A `status` value is never a disabled reason, and `enabled=False` is equivalent to a non-empty `disabled_reason`.
+The prerequisite rows are the codes the readiness derivation reports for the state in parentheses; a prerequisite result carries the code its owning rule decided, and the derivation reports that code unchanged. For `executable_resolution` the reason is the rule code the resolution rule decided, from the same vocabulary. The codes are enumerated in [mcp_06_10_health-reasons-and-error-kinds.md](mcp_06_10_health-reasons-and-error-kinds.md), and the operator recovery action per state is in [mcp_06_13_pre-production-fail-open-checklist.md](mcp_06_13_pre-production-fail-open-checklist.md); this document names the codes without restating either.
+
+The table lists the policy reasons a server computes. `status` and availability are separate concepts: `status` is the tool's maturity label declared in its `TOOL_LIST` entry (every current entry declares `production`), while availability is `enabled`/`disabled_reason`, which a server derives from configuration and from the readiness derivation over the static prerequisites. A `status` value is never a disabled reason, and `enabled=False` is equivalent to a non-empty `disabled_reason`.
 
 Known implementation deviation: `RuntimeToolRegistry.diagnostics()` (`scripts/shared/runtime_tool_registry.py`) takes a server-sent `disabled_reason` when one is present, and otherwise treats any `status` other than `active` as the reason. A tool whose entry carries no `disabled_reason` and whose status is `production` therefore appears in `/mcp tools` with `enabled=False` and `disabled_reason="production"` although no configuration condition failed. This row is a diagnostics display artifact; it is not the server's availability decision, and LLM exposure (`enabled_for_llm`) is taken from the entry's `enabled` field, not from `status`. The registry tests (`tests/shared/test_runtime_tool_registry.py`) pin the fallback only for the `active` and `inactive` statuses. The deviation is an implementation defect to be tracked as its own issue, not a contract this document approves.
 
@@ -113,7 +124,7 @@ For end-to-end tracing of how `disabled_reason` flows into `/mcp status`, see al
 
 All MCP servers' `list_tools()` handlers accept `include_disabled` and `disabled_code` and pass them through to `mcp_servers/server.py::build_tools_response()`. `include_disabled` is opt-in: `GET /v1/tools` omits tools with `enabled=False` unless `include_disabled=true` is passed.
 
-`disabled_code`, when provided, is compared against each tool's `disabled_reason` string (the values in section 3); no separate machine-readable enum exists. Because disabled tools are already omitted by default, `disabled_code` is only meaningful together with `include_disabled=true`. `disabled_reason` strings are therefore effectively part of the programmatic contract for this filter.
+`disabled_code`, when provided, is compared against each tool's `disabled_reason` string (the values in section 3); no separate machine-readable enum exists. Because disabled tools are already omitted by default, `disabled_code` is only meaningful together with `include_disabled=true`. `disabled_reason` strings are therefore effectively part of the programmatic contract for this filter. The default applies to a prerequisite state the same way as to a configuration reason: a tool excluded by the readiness derivation is not returned by `/v1/tools` unless `include_disabled=true` is passed, so a prerequisite code from section 3 is filterable only with `include_disabled=true`.
 
 ## Keywords
 

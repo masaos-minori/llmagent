@@ -3,7 +3,8 @@
 
 Subprocess execution logic for shell-mcp.
 
-Dependency direction: mcp_servers.shell.subprocess_runner → shell_models, shell_service_static_helpers
+Dependency direction: mcp_servers.shell.subprocess_runner → shell_models, shell_service_static_helpers,
+shell_sandbox_contract
 Import from here:  from mcp_servers.shell.subprocess_runner import SubprocessRunner
 """
 
@@ -13,9 +14,10 @@ import asyncio
 import contextlib
 import os
 import signal
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from .shell_models import ShellKillStep, ShellProcessResult, ShellTerminationKind
+from .shell_sandbox_contract import build_child_args
 from .shell_service_static_helpers import make_preexec
 
 # The signals the resource limits deliver, so a death by one of them is attributable to the limit
@@ -38,23 +40,34 @@ class SubprocessRunner:
         exec_uid: int | None,
         exec_gid: int | None,
         groups: Sequence[int] = (),
+        contract: Callable[[str, Sequence[str]], list[str]] = build_child_args,
     ) -> None:
         """Initialize the subprocess runner with sandbox configuration and resource limits.
 
         `groups` is the supplementary group set the plan resolved, applied before GID and UID by
-        `make_preexec` (REQ-008). An empty sequence means no groups are applied.
+        `make_preexec` (REQ-008). An empty sequence means no groups are applied. The contract is
+        the argument builder the service passes, so this module performs no contract lookup and
+        reads no configuration; the default is the contract module itself (plan row 4).
         """
         self._sandbox_backend = sandbox_backend
         self._max_memory_mb = max_memory_mb
         self._exec_uid = exec_uid
         self._exec_gid = exec_gid
         self._groups = tuple(groups)
+        self._contract = contract
 
-    def build_argv(self, argv: list[str]) -> list[str]:
-        """Prepend firejail sandbox wrapper when sandbox_backend is 'firejail'."""
+    def build_argv(self, argv: list[str], cwd: str = "") -> list[str]:
+        """Prepend the contract's argument set for the authorized working directory.
+
+        The set comes from the contract passed at construction, so this module adds or drops no
+        isolation element (AC-1). An empty `cwd` means no working directory is in scope: the
+        working-directory argument group stays empty and the contract arguments still apply,
+        which is the executed vector while the isolation mechanism is unconfirmed (`UNK-06`).
+        The vector is returned unchanged when the service did not select the sandbox.
+        """
         if self._sandbox_backend != "firejail":
             return argv
-        return ["firejail", "--private", "--net=none", "--noroot", "--"] + argv
+        return self._contract(cwd, argv)
 
     async def run_subprocess(
         self,

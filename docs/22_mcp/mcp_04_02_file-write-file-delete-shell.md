@@ -101,7 +101,9 @@ Security-relevant settings:
 >
 > **Enforcement:** `shell_sandbox_backend = "none"` is rejected by shell-mcp itself: the startup Security Posture check `server.sandbox_backend` reports `failed`, so the posture does not validate and shell-mcp refuses to bind its HTTP port. The Agent reads the same posture from `/health` and aborts startup. Set `shell_sandbox_backend = "firejail"` or disable `shell-mcp`. Enforcement lives in shell-mcp's own startup validation (`validate_shell_security()` in `scripts/mcp_servers/shell/shell_service_static_helpers.py`), not in a separate Agent-side audit, so a shell-mcp process started independently of the Agent still refuses to bind when its posture fails. See [ADR-004](../10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md).
 
-- `/health`: `dependencies.shell` reports `sh` not found; `details.sandbox_backend` is `firejail` or `none`.
+The argument contract the backend applies is declared in `scripts/mcp_servers/shell/shell_sandbox_contract.py`, and the executing evidence for its isolation claims is `tests/integration/test_shell_firejail_isolation.py`, which skips with a stated reason on a host that cannot run the contract, so the evidence reports only what was observed. The policy statement is owned by [mcp_05_02_auth-profiles-and-sandboxing.md](mcp_05_02_auth-profiles-and-sandboxing.md), which this document does not restate.
+
+- `/health`: readiness is the single derivation's result for the prerequisite names, reported through the shared health contract, so no `dependencies` entry is written and `sh` is not a readiness input reported anywhere; `details.sandbox_backend` is `firejail` or `none`.
 - Logs: `<log_dir>/shell-mcp.log`. Audit: the single store through the shared client, one `mcp_tool_exec` record per authenticated call. The `tool_exec` records an Agent-side call produces are written by the Agent, not by this server, so the shell server contributes only the completion record.
 
 ### Result contract

@@ -312,13 +312,13 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order; th
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: shared vocabulary and the single derivation | In Progress | — | — | rows 1, 2, 3 |
-| 2 | Phase 2: sandbox contract and startup validation | In Progress | — | — | rows 4, 5, 6 |
-| 3 | Phase 3: health rendering from the derivation | In Progress | — | — | rows 7, 8 |
-| 4 | Phase 4: Agent-side readers and the dispatch gate | In Progress | — | — | rows 9, 10, 11, 12, 13 |
-| 5 | Phase 5: integration evidence | In Progress | — | — | rows 14, 15, 16 |
-| 6 | Phase 6: unit tests for every state | In Progress | — | — | rows 17-28 |
-| 7 | Phase 7: documentation | Pending | — | — | user-gated deploy hand-off |
+| 1 | Phase 1: shared vocabulary and the single derivation | Completed | — | 20261210-103414 | rows 1, 2, 3 |
+| 2 | Phase 2: sandbox contract and startup validation | Completed | — | 20261210-103414 | rows 4, 5, 6 |
+| 3 | Phase 3: health rendering from the derivation | Completed | — | 20261210-103414 | rows 7, 8 |
+| 4 | Phase 4: Agent-side readers and the dispatch gate | Completed | — | 20261210-103414 | rows 9, 10, 11, 12, 13 |
+| 5 | Phase 5: integration evidence | Completed | — | 20261210-103414 | rows 14, 15, 16 |
+| 6 | Phase 6: unit tests for every state | Completed | — | 20261210-103414 | rows 17-28 |
+| 7 | Phase 7: documentation | Completed | — | 20261210-103414 | user-gated deploy hand-off |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -328,40 +328,40 @@ Each step cites rows of `Implementation Target Files` in 1-indexed row order; th
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261207-191709_01_scripts_shared_security_result_dto.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-191709_02_scripts_shared_mcp_health_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-191709_03_scripts_shared_security_posture_contract.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261207-191709_04_scripts_mcp_servers_shell_shell_sandbox_contract.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-191709_05_scripts_mcp_servers_shell_shell_service_static_helpers.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-191709_06_scripts_mcp_servers_shell_subprocess_runner.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261207-191709_07_scripts_mcp_servers_shell_shell_server.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-191709_08_scripts_mcp_servers_health_response.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261207-191709_09_scripts_agent_services_mcp_health.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-191709_10_scripts_agent_http_lifecycle_health_checker.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-191709_11_scripts_agent_services_mcp_status.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-191709_12_scripts_agent_services_mcp_tool_discovery.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-191709_13_scripts_mcp_servers_dispatch.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261207-191709_14_tests_conftest.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-191709_15_tests_mcp_servers_shell_test_shell_sandbox_contract.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-191709_16_tests_integration_test_shell_firejail_isolation.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261207-191709_17_tests_mcp_servers_shell_test_shell_security_validation.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_18_tests_mcp_servers_shell_test_subprocess_runner.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_19_tests_mcp_servers_shell_test_shell_health_posture.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_20_tests_shared_test_mcp_health_contract.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_21_tests_shared_test_security_result_dto.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_22_tests_shared_test_security_posture_contract.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_23_tests_agent_test_mcp_health_posture.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_24_tests_agent_test_http_lifecycle_health_check.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_25_tests_agent_services_test_agent_mcp_status.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_26_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_27_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_28_tests_mcp_servers_shell_test_readiness_agreement.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261207-191709_29_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261207-191709_30_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261207-191709_31_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261207-191709_32_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261207-191709_33_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 7 | Procedure | Pending | — | — |
-| implementations/20261207-191709_34_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261207-191709_01_scripts_shared_security_result_dto.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-191709_02_scripts_shared_mcp_health_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-191709_03_scripts_shared_security_posture_contract.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261207-191709_04_scripts_mcp_servers_shell_shell_sandbox_contract.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-191709_05_scripts_mcp_servers_shell_shell_service_static_helpers.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-191709_06_scripts_mcp_servers_shell_subprocess_runner.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261207-191709_07_scripts_mcp_servers_shell_shell_server.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-191709_08_scripts_mcp_servers_health_response.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261207-191709_09_scripts_agent_services_mcp_health.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-191709_10_scripts_agent_http_lifecycle_health_checker.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-191709_11_scripts_agent_services_mcp_status.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-191709_12_scripts_agent_services_mcp_tool_discovery.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-191709_13_scripts_mcp_servers_dispatch.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261207-191709_14_tests_conftest.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-191709_15_tests_mcp_servers_shell_test_shell_sandbox_contract.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-191709_16_tests_integration_test_shell_firejail_isolation.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261207-191709_17_tests_mcp_servers_shell_test_shell_security_validation.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_18_tests_mcp_servers_shell_test_subprocess_runner.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_19_tests_mcp_servers_shell_test_shell_health_posture.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_20_tests_shared_test_mcp_health_contract.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_21_tests_shared_test_security_result_dto.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_22_tests_shared_test_security_posture_contract.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_23_tests_agent_test_mcp_health_posture.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_24_tests_agent_test_http_lifecycle_health_check.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_25_tests_agent_services_test_agent_mcp_status.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_26_tests_agent_services_test_mcp_tool_discovery_posture_gate.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_27_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_28_tests_mcp_servers_shell_test_readiness_agreement.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261207-191709_29_docs_22_mcp_mcp_05_02_auth-profiles-and-sandboxing.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261207-191709_30_docs_22_mcp_mcp_02_02_startup-modes-and-health.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261207-191709_31_docs_22_mcp_mcp_06_10_health-reasons-and-error-kinds.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261207-191709_32_docs_22_mcp_mcp_06_13_pre-production-fail-open-checklist.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261207-191709_33_docs_22_mcp_mcp_03_06_tool-runtime-availability-metadata.md.md | 7 | Procedure | Completed | — | — |
+| implementations/20261207-191709_34_docs_22_mcp_mcp_04_02_file-write-file-delete-shell.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 

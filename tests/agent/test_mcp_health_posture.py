@@ -44,8 +44,12 @@ from shared.mcp_health_contract import (
     CAPABILITY_STATE_UNAVAILABLE,
     HEALTH_REASON_CAPACITY_CRITICAL,
     LEGACY_HEALTH_SCHEMA_VERSION,
+    READINESS_COUNT_PROVEN,
     HealthReport,
+    derive_readiness,
     parse_health_body,
+    prerequisite_result,
+    readiness_from_report,
 )
 from shared.security.posture_contract import (
     REQUIRED_CHECK_IDS,
@@ -53,6 +57,7 @@ from shared.security.posture_contract import (
 )
 from shared.security.result_dto import (
     REASON_AUTH_TOKEN_MISSING,
+    REASON_CAPABILITY_UNAVAILABLE,
     REASON_CHECK_SET_MISMATCH,
     REASON_CONFIG_INVALID,
     REASON_CONTRACT_VERSION_MISMATCH,
@@ -60,6 +65,7 @@ from shared.security.result_dto import (
     REASON_OK,
     REASON_POSTURE_MISSING,
     REASON_SERVER_KEY_MISMATCH,
+    SecurityCheckStatus,
 )
 
 SERVER_KEY = "mdq"
@@ -484,17 +490,92 @@ class TestClassifyCapabilities:
         finding = classify_capabilities(_gate(report=None), "mdq.corpus")
         assert finding.required_proven is False
 
-    def test_readiness_decision_delegates_to_the_shared_helper(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The accept decision must be `HealthChecker.is_ready`'s, not a copy of it."""
-        from agent.http_lifecycle_health_checker import HealthChecker
+    def test_readiness_decision_delegates_to_the_shared_helper(self) -> None:
+        """REQ-005, AC-6: the classification reports the route's decision, not its own.
 
-        report = _report(capabilities={"mdq.corpus": {"state": "ok"}})
-        with patch.object(HealthChecker, "is_ready", return_value=False):
-            finding = classify_capabilities(_gate(report=report), "mdq.corpus")
+        Adversarial verification, recorded 2026-12-10: the pin patched `HealthChecker.is_ready`,
+        but plan row 9 landed and moved `classify_capabilities()` to call `readiness_from_report()`
+        directly, so the pin is retargeted to the route the classification calls. The sentinel is
+        built by the contract and disagrees with the report entry, so a recomputed predicate would
+        prove the capability and only the route call can report the sentinel's decision.
+        """
+        name = "audit_writer_readiness"
+        report = _report(capabilities={name: {"state": CAPABILITY_STATE_OK}})
+        sentinel = derive_readiness(
+            {
+                name: prerequisite_result(
+                    name,
+                    SecurityCheckStatus.FAILED,
+                    REASON_CAPABILITY_UNAVAILABLE,
+                )
+            }
+        )
+        with patch(
+            "agent.services.mcp_health.readiness_from_report", return_value=sentinel
+        ):
+            finding = classify_capabilities(_gate(report=report), name)
+
+        assert finding.required_proven == sentinel.proven(name)
         assert finding.required_proven is False
-        # The optional-loss half is the helper's own contribution, so it is still reported.
+        # The optional-loss half is the classification's own contribution, so it is still reported.
+        assert finding.degraded_optional == ()
+
+    @pytest.mark.parametrize(
+        "state",
+        [
+            CAPABILITY_STATE_OK,
+            CAPABILITY_STATE_DEGRADED,
+            CAPABILITY_STATE_UNAVAILABLE,
+        ],
+    )
+    def test_classification_agrees_with_the_route_for_each_prerequisite_state(
+        self, state: str
+    ) -> None:
+        """REQ-005, AC-6, AC-8: the decision is the route's for the same input, per state.
+
+        `CapabilityFinding` carries the decision only, not codes or counts, so codes and counts are
+        asserted through the route's record for the same report. The entry carries no code, so the
+        code asserted is the one the route assigns for the state from the plan row 1 vocabulary:
+        `REASON_CAPABILITY_UNAVAILABLE` for an unproven state, and no code written for a proven one;
+        an `ok` code on an entry is rejected by the parser, which is why the case reads the route's
+        assignment. `audit_writer_readiness` is both the observed prerequisite and the required
+        capability, so the observed entry is the only entry the derivation reads.
+        """
+        name = "audit_writer_readiness"
+        report = _report(capabilities={name: {"state": state}})
+        derivation = readiness_from_report(report, name)
+        finding = classify_capabilities(_gate(report=report), name)
+
+        assert finding.required_proven == derivation.proven(name)
+        assert finding.required_proven is (state == CAPABILITY_STATE_OK)
+        assert derivation.state == state
+        expected_codes = (
+            () if state == CAPABILITY_STATE_OK else (REASON_CAPABILITY_UNAVAILABLE,)
+        )
+        assert derivation.codes == expected_codes
+        assert derivation.counts[READINESS_COUNT_PROVEN] == (
+            1 if state == CAPABILITY_STATE_OK else 0
+        )
+        assert finding.degraded_optional == ()
+
+    def test_an_unprovable_prerequisite_is_not_proof_and_writes_no_code(self) -> None:
+        """REQ-005, AC-8: `not_applicable` is the fourth prerequisite state.
+
+        The route assigns `REASON_NOT_APPLICABLE` to a declared capability the report does not
+        carry, and the derivation writes no code for an unprovable prerequisite, so this case
+        asserts the status and the absence of a code, and that the classification agrees.
+        """
+        name = "sandbox_contract"
+        report = _report(
+            capabilities={"audit_writer_readiness": {"state": CAPABILITY_STATE_OK}}
+        )
+        derivation = readiness_from_report(report, name)
+        finding = classify_capabilities(_gate(report=report), name)
+
+        assert derivation.statuses[name] is SecurityCheckStatus.NOT_APPLICABLE
+        assert derivation.codes == ()
+        assert derivation.counts[READINESS_COUNT_PROVEN] == 1
+        assert finding.required_proven is False
         assert finding.degraded_optional == ()
 
 

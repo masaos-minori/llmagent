@@ -19,8 +19,10 @@ from typing import Final
 
 from shared.security.result_dto import (
     REASON_ALLOWLIST_EMPTY,
+    REASON_CAPABILITY_UNAVAILABLE,
     REASON_CONFIG_INVALID,
     REASON_CONTRACT_ENTRY_MISSING,
+    REASON_CONTRACT_VERSION_UNSUPPORTED,
     REASON_CWD_NOT_VALIDATED,
     REASON_DUPLICATE_BASENAME,
     REASON_IDENTITY_NOT_APPLIED,
@@ -29,12 +31,21 @@ from shared.security.result_dto import (
     REASON_PATH_OUT_OF_BOUNDARY,
     REASON_SANDBOX_BACKEND_MISSING,
     REASON_SANDBOX_BACKEND_UNSUPPORTED,
+    REASON_SANDBOX_OPTION_UNSUPPORTED,
+    REASON_SANDBOX_VERSION_BELOW_POLICY,
     REASON_SYMLINK_ESCAPE,
     SecurityCheckResult,
     SecurityCheckStatus,
 )
 
 from mcp_servers.shell.shell_models import EffectiveLimits, ShellAuthorizationError
+from mcp_servers.shell.shell_sandbox_contract import (
+    COMPILE_TIME_SUPPORT,
+    CONTRACT_ARGS,
+    MIN_SUPPORTED_VERSION,
+    REQUIRED_ISOLATION_ELEMENTS,
+    REQUIRED_OPTIONS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +160,10 @@ CHECK_ID_PATH_COMPOSITION = "server.path_composition"
 CHECK_ID_CWD_POLICY = "server.cwd_policy"
 CHECK_ID_ALLOWLIST_CONTRACT = "server.allowlist_contract_coverage"
 CHECK_ID_EXECUTION_IDENTITY = "server.execution_identity"
+CHECK_ID_SANDBOX_CONTRACT = "server.sandbox_contract"
+CHECK_ID_SANDBOX_OPTION_SUPPORT = "server.sandbox_option_support"
+CHECK_ID_SANDBOX_VERSION_POLICY = "server.sandbox_version_policy"
+CHECK_ID_SANDBOX_CAPABILITY_SUPPORT = "server.capability_support"
 
 
 def is_loader_env_key(key: str) -> bool:
@@ -259,6 +274,9 @@ def validate_shell_security(
     cwd_allowed_dirs: Collection[str] = (),
     execution_user: str = "",
     shell_path: str = "",
+    observed_options: Collection[str] | None = None,
+    observed_support: Collection[str] | None = None,
+    observed_version: str | None = None,
 ) -> list[SecurityCheckResult]:
     """Shell's own security checks, in the fixed order the posture contract expects.
 
@@ -266,7 +284,10 @@ def validate_shell_security(
     failure is reportable in the posture instead of only in an exception message. Messages
     carry the backend name and allowlist length, never allowlist entries. The order is
     `server.sandbox_backend`, `server.sandbox_binary`, `server.command_allowlist`,
-    `server.resource_limits`, then the checks this Plan adds in the same order.
+    `server.resource_limits`, then shellmcp001's checks, then this Plan's contract checks.
+    The observed option, support, and version values are what the service observed at
+    startup; `None` means unobserved and is reported as `not_applicable`, so no call site
+    has to decide a policy here.
     """
     reason_code = _sandbox_backend_error(backend)
     backend_supported = reason_code != REASON_SANDBOX_BACKEND_UNSUPPORTED
@@ -304,6 +325,12 @@ def validate_shell_security(
         _cwd_policy_check(cwd_allowed_dirs),
         _contract_coverage_check(command_allowlist, contract_entries),
         _execution_identity_check(execution_user),
+        *validate_sandbox_contract(
+            backend,
+            observed_options=observed_options,
+            observed_support=observed_support,
+            observed_version=observed_version,
+        ),
     ]
     return results
 
@@ -373,6 +400,141 @@ def _execution_identity_check(execution_user: str) -> SecurityCheckResult:
         reason_code,
         message,
     )
+
+
+def _option_support_error(observed_options: Collection[str]) -> str | None:
+    """Return the code for a required option the observed backend set does not provide.
+
+    An observed set here is a real observation, not a missing one: the caller reports an
+    unobserved set as `not_applicable` before calling this, so the code is emitted only for
+    an option the backend was actually seen to lack.
+    """
+    return (
+        REASON_SANDBOX_OPTION_UNSUPPORTED
+        if any(option not in observed_options for option in REQUIRED_OPTIONS)
+        else None
+    )
+
+
+def _version_policy_error(observed_version: str | None) -> str | None:
+    """Return the code when the observed version is below the declared policy.
+
+    `UNK-01`: the policy carries no value yet, so no observed version can be below it and
+    this comparison cannot decide the state until the owner confirms the policy. When both
+    values exist, the comparison is on dotted numeric segments, so a version string is never
+    compared as text.
+    """
+    if MIN_SUPPORTED_VERSION is None or observed_version is None:
+        return None
+    policy = [int(part) for part in MIN_SUPPORTED_VERSION.split(".")]
+    observed = [int(part) for part in observed_version.split(".")]
+    return REASON_SANDBOX_VERSION_BELOW_POLICY if observed < policy else None
+
+
+def _contract_state_check(backend: str) -> SecurityCheckResult:
+    """server.sandbox_contract: the declared contract is present and self-consistent.
+
+    The predicate is the contract itself: the element and option sets are non-empty and the
+    contract arguments implement the required options. A violation is the state
+    `contract_version_unsupported`, the code plan row 1 names for this check.
+    """
+    valid = (
+        bool(REQUIRED_ISOLATION_ELEMENTS)
+        and bool(REQUIRED_OPTIONS)
+        and all(option in CONTRACT_ARGS for option in REQUIRED_OPTIONS)
+    )
+    return _check(
+        CHECK_ID_SANDBOX_CONTRACT,
+        SecurityCheckStatus.OK if valid else SecurityCheckStatus.FAILED,
+        REASON_OK if valid else REASON_CONTRACT_VERSION_UNSUPPORTED,
+        f"sandbox contract is declared and self-consistent for backend '{backend}'"
+        if valid
+        else f"sandbox contract is not satisfied by the declared arguments for backend '{backend}'",
+    )
+
+
+def _state_check(
+    check_id: str,
+    backend: str,
+    code: str | None,
+    *,
+    observed: bool,
+    ok_message: str,
+    violation_message: str,
+    unobserved_message: str,
+) -> SecurityCheckResult:
+    """One contract check: proven, violated by observation, or not provable from a value.
+
+    An unobserved value cannot prove the state, so it reports `not_applicable` and the
+    derivation counts it neither proven nor degraded; an observed value that fails the
+    contract reports the state code as a posture failure, which is what refuses the bind
+    (AC-3).
+    """
+    if not observed:
+        return _check(
+            check_id,
+            SecurityCheckStatus.NOT_APPLICABLE,
+            REASON_NOT_APPLICABLE,
+            f"{unobserved_message} for backend '{backend}'",
+        )
+    if code is not None:
+        return _check(
+            check_id,
+            SecurityCheckStatus.FAILED,
+            code,
+            f"{violation_message} for backend '{backend}'",
+        )
+    return _check(check_id, SecurityCheckStatus.OK, REASON_OK, ok_message)
+
+
+def validate_sandbox_contract(
+    backend: str,
+    *,
+    observed_options: Collection[str] | None = None,
+    observed_support: Collection[str] | None = None,
+    observed_version: str | None = None,
+) -> list[SecurityCheckResult]:
+    """The four contract checks, in the order the posture contract lists them.
+
+    Each check proves one state from the declared contract against the values the service
+    observed (REQ-002). Messages carry the backend value and the state only, never a path,
+    a user name, or a version value copied from the host (AC-5).
+    """
+    return [
+        _contract_state_check(backend),
+        _state_check(
+            CHECK_ID_SANDBOX_OPTION_SUPPORT,
+            backend,
+            _option_support_error(observed_options)
+            if observed_options is not None
+            else None,
+            observed=observed_options is not None,
+            ok_message="required options are all provided by the backend",
+            violation_message="a required option is not provided",
+            unobserved_message="the option set was not observed",
+        ),
+        _state_check(
+            CHECK_ID_SANDBOX_VERSION_POLICY,
+            backend,
+            _version_policy_error(observed_version),
+            observed=observed_version is not None and MIN_SUPPORTED_VERSION is not None,
+            ok_message="the observed version satisfies the declared policy",
+            violation_message="the observed version is below the declared policy",
+            unobserved_message="the version policy has no value (UNK-01) or no version was observed",
+        ),
+        _state_check(
+            CHECK_ID_SANDBOX_CAPABILITY_SUPPORT,
+            backend,
+            REASON_CAPABILITY_UNAVAILABLE
+            if observed_support is not None
+            and any(element not in observed_support for element in COMPILE_TIME_SUPPORT)
+            else None,
+            observed=observed_support is not None,
+            ok_message="the required compile-time support is present",
+            violation_message="the required compile-time support is not provided",
+            unobserved_message="the compile-time support set was not observed",
+        ),
+    ]
 
 
 def _sandbox_binary_check(backend: str, reason_code: str | None) -> SecurityCheckResult:

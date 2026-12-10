@@ -80,8 +80,9 @@ two closed sets and must not be read as one field.
 | `unavailable` | The capability cannot be served |
 
 A capability entry carries a state and an optional reason code, so an entry with a state and no
-code is a valid reading. The reason codes a `/health` body reports are a closed vocabulary
-defined once by the shared health contract:
+code is a valid reading. The reason codes a `/health` body reports are a closed vocabulary defined
+once by the constants module named in the ownership statement above, and read through the shared
+health contract:
 
 | Code | Meaning |
 |---|---|
@@ -89,9 +90,30 @@ defined once by the shared health contract:
 | `server_unavailable` | Availability hint: the server is in the `UNAVAILABLE` circuit state |
 | `half_open_trial_in_progress` | Availability hint: a recovery trial is in progress |
 | `capacity_critical` | The process that owns a store reports that store at critical capacity |
+| `contract_version_unsupported` | Readiness: `sandbox_contract` is not satisfied by the observed backend |
+| `sandbox_option_unsupported` | Readiness: `sandbox_contract` — the observed option set does not provide a required option |
+| `sandbox_version_below_policy` | Readiness: `sandbox_contract` — the observed version is below the declared policy |
+| `capability_unavailable` | Readiness: the required compile-time support set is not provided, or `audit_writer_readiness` cannot be served |
+| `cwd_policy_mismatch` | Readiness: `cwd_policy` — the effective working directory does not match the policy boundary |
+| `contract_coverage_gap` | Readiness: `command_contract_coverage` — an allowlisted base name is not covered by the argument contract |
+| `identity_unavailable` | Readiness: `execution_identity` — the execution identity cannot be applied |
+| `limits_not_appliable` | Readiness: `resource_limits` — a declared limit cannot be applied to the child process |
+| `readiness_scope_mismatch` | Readiness: `dedup_readiness` — the deduplicator cannot prove its readiness |
 
 - Producers may emit only these codes, and the same set is the vocabulary for a capability
-  entry's reason.
+  entry's reason. The enumerated rows are the closed degraded vocabulary; the prerequisite rule codes
+  named in the shell-scoped subset below are members of the same vocabulary.
+- A readiness code names the state it is the code for. A prerequisite result reports the code its
+  owning rule decided, and the derivation reports that code unchanged, so a producer can report a
+  rule code where the readiness code above is the code for the state, and both are members.
+- `static_prerequisite_denied` is a check-level code owned by the startup gate and is not a member
+  of the health vocabulary: a startup refusal is reported as a posture failure, which is what keeps
+  it distinct from a runtime degradation.
+- `counts` is an optional report-level field of numbers, not part of a capability entry. The
+  readiness count is the number of proven prerequisites, and the producer writes counts at the report
+  level, which is the shape the round-trip contract keeps.
+- Codes and counts carry no path, user name, or binary location: the readiness vocabulary is names
+  and numbers only, which is what keeps an operational value out of a health body.
 - `capacity_critical` is emitted only by the process that owns the store, through the producer-side
   mapping in `scripts/mcp_servers/health_response.py`. A warning level reports `degraded` with no
   code, because this vocabulary has one capacity code and it names the critical condition; an
@@ -115,6 +137,11 @@ document cannot drift against the module when a code is added.
 | `identity_not_applied` | The configured execution identity cannot be applied, or resolves to the root identity |
 | `unknown_key` | A configuration key outside the declared key set |
 | `duplicate_basename` | A base name found in more than one search directory, so resolution is ambiguous |
+| `config_invalid` | A configured value fails its own validation rule |
+| `path_out_of_boundary` | A resolved path falls outside the declared boundary |
+| `symlink_escape` | A resolved symlink escapes the declared boundary |
+| `sandbox_backend_missing` | The backend binary is not found on the server search path |
+| `sandbox_backend_unsupported` | The backend value is outside the accepted set |
 
 A denial reports the code of the violated rule and never the input text, which is what keeps a
 refusal attributable to a rule.

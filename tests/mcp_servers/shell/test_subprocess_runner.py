@@ -7,6 +7,10 @@ through-service, happy-path coverage.
 Requirement source: REQ-001, REQ-002, REQ-003, REQ-013, REQ-015, from
 plans/done/20261207-072139_shellmcp002_shell-typed-outcome-contract.md.
 
+The contract cases at the end of this module are shellmcp005's (REQ-001, AC-1, REQ-010): the vector
+`build_argv()` builds comes from the declared contract, read through `build_child_args`, so a dropped
+isolation argument fails its own case instead of passing.
+
 These tests lock the following behavior in mcp_servers/shell/subprocess_runner.py:
   - _kill_timed_out_process (private, policy-aware): sigkill_only records the forced kill;
     sigterm_then_sigkill records the graceful signal and escalates to the forced kill when the
@@ -27,6 +31,7 @@ import tempfile
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
+from mcp_servers.shell import shell_sandbox_contract as contract
 from mcp_servers.shell import shell_service_static_helpers
 from mcp_servers.shell.shell_models import ShellKillStep, ShellProcessResult
 from mcp_servers.shell.subprocess_runner import RESOURCE_LIMIT_SIGNALS, SubprocessRunner
@@ -346,3 +351,80 @@ class TestResourceCleanup:
             pytest.fail(f"child process {pid} still exists")
         assert record.kill_steps == ("forced_kill", "final_wait")
         assert not [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+
+
+# ── build_argv (the contract argument vector) ──────────────────────────────────
+
+# The child the cases pass through the runner, so the assertion compares only the argument block
+# the contract declares and never the command itself.
+AUTHORIZED_CHILD = ["ls", "-la"]
+AUTHORIZED_CWD = "authorized-cwd"
+
+
+def _contract_runner() -> SubprocessRunner:
+    """A runner on the backend the contract names, so `build_argv` returns the contract's set."""
+    return SubprocessRunner(
+        sandbox_backend=contract.SANDBOX_BINARY,
+        max_memory_mb=256,
+        timeout_sec=30,
+        exec_uid=None,
+        exec_gid=None,
+    )
+
+
+def _argument_block(vector: list[str]) -> set[str]:
+    """The arguments between the binary and the separator, read through the contract's separator."""
+    return set(vector[1 : vector.index(contract.ARG_SEPARATOR)])
+
+
+class TestContractArgumentVector:
+    """REQ-001, AC-1: the vector the runner builds is the set the contract declares, in full."""
+
+    def test_argument_block_equals_the_declared_set(self) -> None:
+        """REQ-001, AC-1, REQ-010: the full set, so a dropped or substituted argument fails here.
+
+        The assertion reads the contract through `build_child_args` and the separator it declares, so
+        it restates no argument list; the comparison is the set, not an order, because order is not
+        part of the contract requirement. No argument can be added here either, so a case cannot be
+        made to pass by choosing a mechanism the contract does not declare (`UNK-06`).
+        """
+        vector = _contract_runner().build_argv(AUTHORIZED_CHILD, AUTHORIZED_CWD)
+
+        assert vector[0] == contract.SANDBOX_BINARY
+        assert _argument_block(vector) == set(contract.CONTRACT_ARGS) | set(
+            contract.CWD_ARGS
+        )
+
+    @pytest.mark.parametrize("argument", sorted(contract.CONTRACT_ARGS))
+    def test_each_declared_argument_is_present_in_the_vector(
+        self, argument: str
+    ) -> None:
+        """REQ-001, AC-1, REQ-010: one case per declared argument, so a drop is a named finding."""
+        vector = _contract_runner().build_argv(AUTHORIZED_CHILD, AUTHORIZED_CWD)
+
+        assert argument in vector
+
+    def test_the_child_command_survives_the_argument_block(self) -> None:
+        """REQ-001, AC-1: the working-directory rule cannot swallow the command it runs.
+
+        The command is what the isolation applies to, so the vector carries it after the separator as
+        the caller named it; an argument that consumed the command would fail here rather than pass.
+        """
+        vector = _contract_runner().build_argv(AUTHORIZED_CHILD, AUTHORIZED_CWD)
+        separator = vector.index(contract.ARG_SEPARATOR)
+
+        assert vector[separator + 1 :] == AUTHORIZED_CHILD
+        assert AUTHORIZED_CHILD[0] not in _argument_block(vector)
+
+    def test_no_argument_hides_or_locks_the_authorized_working_directory(self) -> None:
+        """REQ-001, AC-1, AC-9: the contract states the directory as writable, so the vector keeps it.
+
+        The case asserts only what the contract states, because the enforcement mechanism for the
+        working-directory rule is unconfirmed (`UNK-06`, which depends on `UNK-04`); it does not
+        assert a mechanism the host cannot run.
+        """
+        vector = _contract_runner().build_argv(AUTHORIZED_CHILD, AUTHORIZED_CWD)
+
+        for argument in _argument_block(vector):
+            assert not argument.startswith("--read-only")
+        assert "authorized_cwd_writable" in contract.REQUIRED_ISOLATION_ELEMENTS
