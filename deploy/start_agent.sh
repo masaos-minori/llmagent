@@ -57,8 +57,10 @@ export PYTHONPATH="${REPO_ROOT}/scripts"
 parse_env_file() {
     local env_file="$1"
     local key value line
+    local lineno=0
     declare -A _loaded=()
     while IFS= read -r line || [[ -n "${line}" ]]; do
+        lineno=$((lineno + 1))
         # コメント行・空行をスキップ
         [[ "${line}" =~ ^[[:space:]]*# ]] && continue
         [[ "${line}" =~ ^[[:space:]]*$ ]] && continue
@@ -79,7 +81,8 @@ parse_env_file() {
                 _loaded["${key}"]="${value}"
             fi
         else
-            echo "[WARN] Skipping unsafe .env line (not KEY=value): ${line}" >&2
+            # The rejected line can hold a secret (a mistyped credential), so only its number is logged.
+            echo "[WARN] Skipping unsafe .env line ${lineno} (not KEY=value); its content is not logged." >&2
         fi
     done < "${env_file}"
     # 取り込んだ変数をエクスポート

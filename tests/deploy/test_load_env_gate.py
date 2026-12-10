@@ -5,10 +5,12 @@ Behavior tests for deploy/load_env.sh: the .env parser and the required-variable
 
 import os
 import pathlib
+import re
 import subprocess
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _LIBRARY = _REPO_ROOT / "deploy" / "load_env.sh"
+_START_AGENT = _REPO_ROOT / "deploy" / "start_agent.sh"
 _SHARED_TOKEN = "EVENTBUS_AUTH_TOKEN"
 
 
@@ -125,6 +127,93 @@ def test_unsafe_line_is_skipped_with_a_warning(tmp_path: pathlib.Path) -> None:
     assert result.returncode == 0
     assert "Skipping unsafe .env line" in result.stderr
     assert "BAD" not in result.stdout
+
+
+_DUMMY_SECRET = "s3cr3t-token-value"
+_REJECTED_LINES = (
+    "GOOD_KEY=ok\n"
+    "# a comment\n"
+    f"{_SHARED_TOKEN} = {_DUMMY_SECRET}\n"
+    "export BAD=1\n"
+    "noequals\n"
+)
+
+
+def _extract_function(path: pathlib.Path, name: str) -> str:
+    """Return the text of shell function `name` from `path`, failing if it is absent."""
+    text = path.read_text(encoding="utf-8")
+    match = re.search(rf"^{name}\(\) \{{\n.*?^\}}\n", text, re.DOTALL | re.MULTILINE)
+    assert match is not None, f"function {name} not found in {path}"
+    return match.group(0)
+
+
+def _extract_parse_loop(path: pathlib.Path) -> str:
+    """Return the `.env` read loop of `parse_env_file` in `path`."""
+    function = _extract_function(path, "parse_env_file")
+    match = re.search(
+        r'^    while IFS= read -r line.*?^    done < "\$\{env_file\}"',
+        function,
+        re.DOTALL | re.MULTILINE,
+    )
+    assert match is not None, f"parse loop not found in {path}"
+    return match.group(0)
+
+
+def _run_parser_alone(
+    tmp_path: pathlib.Path, source_path: pathlib.Path
+) -> subprocess.CompletedProcess[str]:
+    """Source `source_path` and run only `parse_env_file` on a malformed `.env` file."""
+    env_path = tmp_path / ".env"
+    env_path.write_text(_REJECTED_LINES, encoding="utf-8")
+    env_path.chmod(0o600)
+    driver_path = tmp_path / "driver.sh"
+    driver_path.write_text(
+        "\n".join(
+            [
+                "set -euo pipefail",
+                f'source "{source_path}"',
+                f'parse_env_file "{env_path}"',
+                'echo "GOOD_KEY=${GOOD_KEY:-unset}"',
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return _run(driver_path)
+
+
+def _assert_rejected_lines_are_not_logged(
+    result: subprocess.CompletedProcess[str],
+) -> None:
+    assert result.returncode == 0
+    output = result.stdout + result.stderr
+    assert "GOOD_KEY=ok" in result.stdout
+    for number in (3, 4, 5):
+        assert f"Skipping unsafe .env line {number} " in result.stderr
+    assert _DUMMY_SECRET not in output
+    assert _SHARED_TOKEN not in output
+    assert "noequals" not in output
+
+
+def test_rejected_line_is_not_logged_by_load_env(tmp_path: pathlib.Path) -> None:
+    """REQ-001: the shared loader reports a rejected line by number, never by content."""
+    _assert_rejected_lines_are_not_logged(_run_parser_alone(tmp_path, _LIBRARY))
+
+
+def test_rejected_line_is_not_logged_by_start_agent_copy(
+    tmp_path: pathlib.Path,
+) -> None:
+    """REQ-002: the launcher's own copy of the parser behaves the same way."""
+    copy_path = tmp_path / "parser_copy.sh"
+    copy_path.write_text(
+        _extract_function(_START_AGENT, "parse_env_file"), encoding="utf-8"
+    )
+    _assert_rejected_lines_are_not_logged(_run_parser_alone(tmp_path, copy_path))
+
+
+def test_parse_loops_of_the_two_loaders_are_identical() -> None:
+    """REQ-004: the launcher copy must not drift from the shared loader's loop."""
+    assert _extract_parse_loop(_START_AGENT) == _extract_parse_loop(_LIBRARY)
 
 
 def test_loose_permissions_are_warned_and_tight_ones_are_not(

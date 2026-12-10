@@ -135,9 +135,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Change the loader and the launcher copy in `deploy/load_env.sh` and `deploy/start_agent.sh` | Pending | — | — | |
-| 2 | Add the secret-absence and parity tests in `tests/deploy/test_load_env_gate.py` | Pending | — | — | |
-| 3 | Add the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Pending | — | — | |
+| 1 | Change the loader and the launcher copy in `deploy/load_env.sh` and `deploy/start_agent.sh` | Completed | — | 20261210-110007 |  |
+| 2 | Add the secret-absence and parity tests in `tests/deploy/test_load_env_gate.py` | Completed | — | 20261210-110007 |  |
+| 3 | Add the guide sentence in `docs/90_deployment/deployment_01_deployment.md` | Completed | — | 20261210-110007 |  |
 | 4 | Deployment and verification (shell syntax, tests, mutation check, gates, commit, push, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -148,7 +148,10 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-103944_01_deploy_load_env.sh.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-103944_02_deploy_start_agent.sh.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261210-103944_03_tests_deploy_test_load_env_gate.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-103944_04_docs_90_deployment_deployment_01_deployment.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -169,3 +172,5 @@ N/A: no release unit
 | REQ-003 | Issue Constraints | `deploy/start_agent.sh` | 1, 4 | AC-3 | existing tests, parity test | Explicit in issue |
 | REQ-004 | Issue Testing Expectations; guard at `deploy/start_agent.sh:32-34` | `tests/deploy/test_load_env_gate.py` | 2 | AC-4 | mutation check | Derived from confirmed evidence |
 | REQ-005 | Issue Documentation Impact | `docs/90_deployment/deployment_01_deployment.md` | 3 | AC-5 | docs checkers | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-103944 -->
