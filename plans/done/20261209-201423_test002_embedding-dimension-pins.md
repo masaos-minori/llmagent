@@ -163,7 +163,7 @@ not new content.
 - `tests/agent/_config_test_defaults.py` needs no row: no pin compares its memory mirror key-by-key against `config/agent.toml` (checked in Step 3).
 - Module size: `scripts/agent/services/config_validators.py` is 26714 B against the 32768 B gate, and no target file is in `tools/check_module_size_baseline.txt`, so the added code must stay under the gate (checked at execution).
 - Overlap judgment: `tests/agent/test_startup_memory_failures.py` is not targeted by any open Plan or Issue; the procedures that referenced it are archived under `implementations/done/`.
-- Path B classification: 27 target rows after the `2026-12-10` amendments (16 at generation), a runtime-facing startup behavior and a configuration contract change, so Path A's three-file bound does not apply.
+- Path B classification: 28 target rows after the `2026-12-10` amendments (16 at generation, 12 amendments), a runtime-facing startup behavior and a configuration contract change, so Path A's three-file bound does not apply.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (False) |
@@ -209,7 +209,7 @@ separate scope-of-record.
 | `tests/agent/test_startup_validation.py` | Modify | Not assessed (amendment 2026-12-10) | N/A | N/A | Not assessed (amendment 2026-12-10) |
 
 ## Design
-- Path B: 27 target rows after the `2026-12-10` amendments (16 at generation), a runtime-facing startup check, and a configuration contract change.
+- Path B: 28 target rows after the `2026-12-10` amendments (16 at generation, 12 amendments), a runtime-facing startup check, and a configuration contract change.
 - Architecture (Step 3): `lint-imports` reports 10 contracts kept at `20261209-201423`. Adding
   `scripts/db/config.py` → `scripts/db/store_protocols.py` is a same-layer edge inside `db`
   (`store_protocols.py` imports `db.models` and `shared.vector_validation`; `db.models` imports
