@@ -23,6 +23,11 @@ Findings (hard failures):
 6. test-claims-both-kinds: an individual test that carries both taxonomy markers, which REQ-003's
    per-test-marker rule cannot resolve.
 
+Report-only output:
+- unconditional-skip: a `pytest.mark.skip` or `pytest.mark.skipif(<literal true>)` marker at module,
+  class, or function level; reported as a separate printed list, never a blocking finding, never an
+  exit-code change; only `pytest.mark.*` spellings are detected, so an aliased marker is not.
+
 Report mode (`--junit-xml <file>`) prints a characterization section and a contract section with counts
 grouped by the JUnit testcase classname, which is the module. Parametrized testcase ids do not match
 AST-derived ids, so grouping is by module and a parametrized id falls back to the module kind.
@@ -69,6 +74,7 @@ CLASSIFIED_AREAS: tuple[str, ...] = (
     "tests/mcp_servers/mdq",
 )
 TAXONOMY_MARKERS: tuple[str, ...] = ("characterization", "contract")
+SKIP_MARKERS: tuple[str, ...] = ("skip", "skipif", "skip_if")
 
 ISSUE_PATH_RE = re.compile(r"issues/(?:done/)?[\w.-]+\.md")
 ADR_PATH_RE = re.compile(r"docs/10_adr/adr_02_[\w.-]+\.md")
@@ -95,6 +101,7 @@ class ModuleScan:
     module_markers: frozenset[str]
     test_markers: dict[str, frozenset[str]]
     has_citation: bool
+    unconditional_skips: frozenset[str] = frozenset()
 
     @property
     def classified(self) -> bool:
@@ -173,6 +180,82 @@ def _marker_names(node: ast.AST) -> set[str]:
     }
 
 
+def _is_literal_true(expr: ast.expr) -> bool:
+    """True for a literal true constant, a nonzero int, or a literal-true equality."""
+    if isinstance(expr, ast.Constant):
+        return expr.value is True or (isinstance(expr.value, int) and expr.value != 0)
+    return (
+        isinstance(expr, ast.Compare)
+        and len(expr.ops) == 1
+        and isinstance(expr.ops[0], ast.Eq)
+        and len(expr.comparators) == 1
+        and _is_literal_true(expr.left)
+        and _is_literal_true(expr.comparators[0])
+    )
+
+
+def _mark_attr(expr: ast.expr) -> str | None:
+    """The skip-family marker attribute of a `pytest.mark.*` node, otherwise None."""
+    node = expr.func if isinstance(expr, ast.Call) else expr
+    if not isinstance(node, ast.Attribute) or node.attr not in SKIP_MARKERS:
+        return None
+    base: ast.expr = node.value
+    while isinstance(base, ast.Attribute):
+        base = base.value
+    if isinstance(base, ast.Name) and base.id == "pytest":
+        return node.attr
+    return None
+
+
+def _skip_candidate(node: ast.expr) -> str | None:
+    """One unconditional-skip violation string for a marker node, otherwise None.
+
+    A `skipif` whose condition is not a literal true is a genuine environment gate, so
+    names, negations, and comparisons against anything but a literal true return None.
+    """
+    attr = _mark_attr(node)
+    if attr is None:
+        return None
+    if attr != "skipif":
+        return f"mark.{attr} at line {node.lineno}"
+    if not isinstance(node, ast.Call):
+        return None
+    condition = node.args[0] if node.args else None
+    if condition is None:
+        condition = next(
+            (kw.value for kw in node.keywords if kw.arg == "condition"), None
+        )
+    if condition is not None and _is_literal_true(condition):
+        return f"mark.skipif(True) at line {node.lineno}"
+    return None
+
+
+def _pytestmark_values(
+    statement: ast.Assign | ast.AnnAssign | ast.AugAssign,
+) -> list[ast.expr]:
+    """The marker nodes of a module-level `pytestmark` assignment value."""
+    value = statement.value
+    if value is None:
+        return []
+    if isinstance(value, (ast.List, ast.Tuple)):
+        return list(value.elts)
+    return [value]
+
+
+def _is_pytestmark(statement: ast.stmt) -> bool:
+    """True when a module-level statement assigns `pytestmark`."""
+    targets: list[ast.expr]
+    if isinstance(statement, ast.Assign):
+        targets = list(statement.targets)
+    elif isinstance(statement, (ast.AnnAssign, ast.AugAssign)):
+        targets = [statement.target]
+    else:
+        return False
+    return any(
+        isinstance(target, ast.Name) and target.id == "pytestmark" for target in targets
+    )
+
+
 def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> ModuleScan:
     """Read the module's taxonomy markers from its AST; the module is never imported."""
     text = path.read_text(encoding="utf-8")
@@ -182,18 +265,26 @@ def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> Modul
         raise InputError(f"{path}: cannot parse ({exc})") from exc
 
     module_markers: set[str] = set()
+    unconditional_skips: list[str] = []
     for statement in tree.body:
+        if not isinstance(statement, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            continue
+        if not _is_pytestmark(statement):
+            continue
         if isinstance(statement, ast.Assign):
-            targets = [
-                t
-                for t in statement.targets
-                if isinstance(t, ast.Name) and t.id == "pytestmark"
-            ]
-            if targets:
-                module_markers |= _marker_names(statement.value)
+            module_markers |= _marker_names(statement.value)
+        for element in _pytestmark_values(statement):
+            violation = _skip_candidate(element)
+            if violation is not None:
+                unconditional_skips.append(violation)
 
     test_markers: dict[str, frozenset[str]] = {}
     for candidate in ast.walk(tree):
+        if isinstance(candidate, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            for decorator in candidate.decorator_list:
+                violation = _skip_candidate(decorator)
+                if violation is not None:
+                    unconditional_skips.append(violation)
         if not isinstance(candidate, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         if not candidate.name.startswith("test"):
@@ -209,6 +300,7 @@ def scan_module(path: Path, root: Path, registry_paths: frozenset[str]) -> Modul
         module_markers=frozenset(module_markers),
         test_markers=test_markers,
         has_citation=has_requirement_citation(text, registry_paths),
+        unconditional_skips=frozenset(unconditional_skips),
     )
 
 
@@ -289,6 +381,26 @@ def find_findings(
                     )
                 )
     return findings
+
+
+def _violation_line(violation: str) -> int:
+    """The line number recorded in a violation string, for ascending ordering."""
+    return int(violation.rpartition(" line ")[2])
+
+
+def find_unconditional_skips(modules: list[ModuleScan]) -> list[dict[str, str]]:
+    """Report-only entries for unconditional skip markers, never blocking findings."""
+    entries: list[dict[str, str]] = []
+    for module in modules:
+        for violation in sorted(module.unconditional_skips, key=_violation_line):
+            entries.append(
+                make_finding(
+                    "unconditional-skip",
+                    module.path,
+                    f"reports an unconditional skip marker ({violation}); report-only",
+                )
+            )
+    return entries
 
 
 def render_findings(findings: list[dict[str, str]]) -> str:
@@ -431,6 +543,11 @@ def main(argv: list[str] | None = None) -> int:
         modules = scan_modules(args.root, registry_paths)
         findings = find_findings(modules, baseline, registered)
         print(render_findings(findings), end="")
+        skips = find_unconditional_skips(modules)
+        if skips:
+            print("Unconditional-skip markers (report-only, never blocking):")
+            for entry in skips:
+                print(f"  {entry['file']}: {entry['detail']}")
         exit_code = 1 if findings else 0
         if args.junit_xml is not None:
             run = read_junit(args.junit_xml)
