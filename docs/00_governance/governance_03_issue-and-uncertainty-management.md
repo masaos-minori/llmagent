@@ -123,7 +123,7 @@ Active Items follow an ordering convention: entries are grouped by ID-prefix (RA
 - **Owner:** Repository owner
 - **First Found:** adrchk020 mandatoriness registry posture re-verification
 - **Target:** `docs/23_agent/agent_08_04_configuration-mcp-approval-obs.md`
-- **Related:** ADR-004 Approval Record (RAG derived-index classification, approved 2026-12-04), `registry/component_mandatoriness.yaml`
+- **Related:** Approval Record in `docs/10_adr/adr_02_01_004_platform-environment-failure-handling-policy.md` (RAG derived-index classification, approved 2026-12-04), `registry/component_mandatoriness.yaml`
 - **Summary:** All 10 registry entries carry `failure_category: safety-integrity`, while ADR-004 Decision Group 2 item 7 lists unavailability of an MCP server among availability failures; whether the field should follow item 7 has no recorded decision.
 - **Current Description:** ADR-004 Decision Group 7 records the repository owner instruction of 2026-11-10 (option B) that every registry component is classified `required`, and the registry rationale cites it; item 10's criteria decide only a non-mandatory classification (item 12 forbids assuming one). The `failure_category` values were not part of that instruction.
 - **Observed Implementation:** every server is classified `required` with `startup_consequence: abort_startup` and `failure_category: safety-integrity`; the startup outcome is abort either way (item 8), so the field affects classification wording, not behavior. Item 7's own classification of RAG derived-index results was approved on 2026-12-04 (ADR-004 Approval Record).
