@@ -117,7 +117,7 @@ def select_deletable_events(
     batch = policy.batch_size if limit is None else min(limit, policy.batch_size)
     sql, params = _protection_predicate(policy, extra=(batch,))
     rows = db.fetchall(
-        f"SELECT event_id FROM episodic_events WHERE {sql} ORDER BY event_time LIMIT ?",
+        f"SELECT event_id FROM episodic_events WHERE {sql} ORDER BY event_time LIMIT ?",  # nosec B608 — {sql} is the constant-derived predicate from _protection_predicate() with generated ? placeholders; values bind via params
         params,
     )
     return [row[0] for row in rows]
@@ -144,11 +144,12 @@ def count_blocked_events(
     sql, params = _protection_predicate(policy)
     total = db.execute("SELECT COUNT(*) FROM episodic_events").fetchone()[0]
     eligible = db.execute(
-        f"SELECT COUNT(*) FROM episodic_events WHERE {sql}", params
+        f"SELECT COUNT(*) FROM episodic_events WHERE {sql}",  # nosec B608 — {sql} is the constant-derived predicate from _protection_predicate(); values bind via ? placeholders
+        params,
     ).fetchone()[0]
     blocked = int(total) - int(eligible)
     unmapped = db.fetchall(
-        "SELECT DISTINCT event_type FROM episodic_events WHERE event_type NOT IN "
+        "SELECT DISTINCT event_type FROM episodic_events WHERE event_type NOT IN "  # nosec B608 — the interpolated fragment is a ? placeholder list generated from len(policy.periods); values bind via params
         f"({', '.join('?' for _ in policy.periods)}) ORDER BY event_type",
         tuple(policy.periods),
     )
@@ -204,7 +205,7 @@ def run_retention(
             break
         with db.begin_immediate():
             cursor = db.execute(
-                f"DELETE FROM episodic_events WHERE event_id IN "
+                f"DELETE FROM episodic_events WHERE event_id IN "  # nosec B608 — the interpolated fragment is a ? placeholder list generated from len(candidates); values bind via params
                 f"({', '.join('?' for _ in candidates)}) RETURNING event_id",
                 tuple(candidates),
             )
