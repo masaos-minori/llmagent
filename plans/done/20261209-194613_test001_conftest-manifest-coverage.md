@@ -177,9 +177,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Checker: manifest registration, reverse comparison, docstring record (`tools/check_conftest_integrity.py`) | In Progress | — | — |  |
-| 2 | Pins for the new category and the real-conftest completeness pin (`tests/tools/test_check_conftest_integrity.py`) | In Progress | — | — |  |
-| 3 | Tool row update and gate run (`tools/TOOL_DESCRIPTIONS.md`, `tools/check_conftest_integrity.py`) | In Progress | — | — |  |
+| 1 | Checker: manifest registration, reverse comparison, docstring record (`tools/check_conftest_integrity.py`) | Completed | — | 20261210-174407 |  |
+| 2 | Pins for the new category and the real-conftest completeness pin (`tests/tools/test_check_conftest_integrity.py`) | Completed | — | 20261210-174407 |  |
+| 3 | Tool row update and gate run (`tools/TOOL_DESCRIPTIONS.md`, `tools/check_conftest_integrity.py`) | Completed | — | 20261210-174407 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -189,9 +189,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-140758_01_tools_check_conftest_integrity.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261210-140758_02_tests_tools_test_check_conftest_integrity.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-140758_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261210-140758_01_tools_check_conftest_integrity.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261210-140758_02_tests_tools_test_check_conftest_integrity.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-140758_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

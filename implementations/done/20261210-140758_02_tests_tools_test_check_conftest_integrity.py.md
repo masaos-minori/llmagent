@@ -374,10 +374,10 @@ N/A: this document is the companion test procedure for
 
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands only together with Procedure 1 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Pairing proof is part of this step |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No `repo_scan` selection needed |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | N/A here; Procedure 3 owns the row |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-173000 | 20261210-173325 | Files: tests/tools/test_check_conftest_integrity.py (added _conftest_text + _named_fixture helpers, _VALID_CONFTEST derived, _OLDER_FIXTURES deleted, 2 guard pins re-derived, TestFixtureNotRegistered 6 pins, TestManifestCompleteness 2 pins). Deviation: Details helper used .format(); ruff UP030/UP032 rejected it, converted to f-string (behavior identical). |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-173000 | 20261210-173325 | 17 pins pass (9 existing + 8 new). Pairing proof run and reverted: mutation A (manifest minus one name) failed exactly test_manifest_names_every_autouse_fixture_of_the_real_conftest + test_real_conftest_has_no_findings (+ test_manifest_names_the_two_fixtures_this_plan_registers); mutation B (reverse loop neutralized) failed the 4 TestFixtureNotRegistered pins that assert the finding (absence-asserting pins correctly passed); both restored, 17 passed again. Note: the Validation plan sentence 'every TestFixtureNotRegistered pin MUST fail' is stronger than mutation-testing semantics allow for absence-asserting pins. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-174156 | 20261210-174156 | Targeted: ruff format --check, ruff check pass. check_test_taxonomy: no findings. black/isort are not installed in this env; ruff format + ruff I-rules are the canonical equivalents (rules/toolchain.md). Full suite + run_validation_gates + pre-commit run at end of batch. Targeted: ruff format --check, ruff check pass. check_test_taxonomy: no findings. black/isort are not installed in this env; ruff format + ruff I-rules are the canonical equivalents (rules/toolchain.md). End-of-batch: suite 18999 passed, 4 skipped; diff-cover exit 0 (no covered diff lines); run_validation_gates fast mode all selected gates Pass; pre-commit run --all-files exit 0. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-173000 | 20261210-173325 | N/A: no docs/00_index.md task-scope row; tools/TOOL_DESCRIPTIONS.md row is Procedure 3 target. |
 
 ### Blocker Log
 

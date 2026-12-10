@@ -181,10 +181,15 @@ Step 5 -- the parser description states both directions:
   `.pre-commit-config.yaml:110` need no change (Plan Architecture Decisions).
 - `check_evidence_freshness.py` already treats the checker file as an Evidence-revision gate; no
   change needed.
-- Gate mapping stays as is: `tools/run_validation_gates.py` maps `tests/**/conftest.py` to
-  `check_conftest_integrity` (`tools/run_validation_gates.py:203`) and
-  `tests/tools/test_check_conftest_integrity.py` inherits the tools-suite gates
-  (`tests/tools/test_run_validation_gates.py:185, 208-209`). No new gate registration is in scope.
+- Gate mapping stays as is. The `check_conftest_integrity` gate is defined in
+  `tools/_validation_gate_defs.py:638-642` with `patterns=("tests/*conftest*", "tests/**/*conftest*")`, so
+  `tools/run_validation_gates.py` selects it for a changed conftest path, not for a changed tool file; the
+  expectations pinned in `tests/tools/test_run_validation_gates.py` are the `_PARITY_GATES` entry at `:185` and
+  the `tests/conftest.py` / `tests/agent/conftest.py` cases at `:208-209`. This procedure's changed files
+  instead trigger `check_module_size` with the tools baseline (`_validation_gate_defs.py:154`) and
+  `check_tool_descriptions_sync` (`:198`) for `tools/check_conftest_integrity.py`, and
+  `check_mock_patch_targets` (`:407`) plus `check_test_taxonomy` (`:649`) for
+  `tests/tools/test_check_conftest_integrity.py`. No new gate registration is in scope.
 - Static-analysis limits: `radon cc tools/check_conftest_integrity.py -s -n C` currently reports
   `extract_autouse_fixture_names - C (14)`, a pre-existing grade the change does not touch;
   `find_conftest_findings` moves from A(4) to B. Confirm no *new* C grade
@@ -271,10 +276,10 @@ listing it here would cover the same path twice (`tools/check_workitem_traceabil
 
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Five edits: manifest + comment, reverse loop, new function docstring, module docstring, parser description |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Procedure 2 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | No `repo_scan` selection needed for this change |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Procedure 3 (`tools/TOOL_DESCRIPTIONS.md:322`) |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-172000 | 20261210-172615 | Files: tools/check_conftest_integrity.py (manifest + comment, reverse loop, new function docstring, module docstring, parser description). Step 3b correction: the gate-mapping citation pointed at run_validation_gates.py:203; the gate is defined in _validation_gate_defs.py:638-642 (patterns tests/*conftest*, tests/**/*conftest*), corrected. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-172000 | 20261210-172615 | N/A: no test change in this cycle; Procedure 2 owns the pins. Targeted run after this member: 2 failed, 7 passed; both failures are the _OLDER_FIXTURES pins Procedure 2 re-derives (the intended pairing). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-174156 | 20261210-174156 | Step 3e passed: ruff format --check, ruff check, mypy --no-namespace-packages (1 file), pyright 0 errors, bandit -ll clean, radon no new C grade, check_module_size (tools baseline) OK. Direct run prints No findings with exit 0; negative check via an in-memory five-name manifest patch (no file edit) exits 1 with one conftest-fixture-not-registered finding naming _reset_db_write_gate; json and csv shapes unchanged. Awaiting the end-of-batch full suite. Step 3e passed: ruff format --check, ruff check, mypy --no-namespace-packages (1 file), pyright 0 errors, bandit -ll clean, radon no new C grade, check_module_size (tools baseline) OK. Direct run prints No findings with exit 0; negative check via an in-memory five-name manifest patch (no file edit) exits 1 with one conftest-fixture-not-registered finding naming _reset_db_write_gate; json and csv shapes unchanged. End-of-batch: suite 18999 passed, 4 skipped; diff-cover exit 0 (no covered diff lines); run_validation_gates fast mode all selected gates Pass; pre-commit run --all-files exit 0. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261210-172000 | 20261210-172615 | N/A: no docs/00_index.md task-scope row for a docs/*.md edit; tools/TOOL_DESCRIPTIONS.md is Procedure 3 target. |
 
 ### Blocker Log
 

@@ -18,7 +18,7 @@ Out of scope: `tools/check_conftest_integrity.py` (Procedure 1),
 
 ## Assumptions
 
-- The tool has two rows: the Index row (`tools/TOOL_DESCRIPTIONS.md:175`) and the detail row (`:321`). Only
+- The tool has two rows: the Index row (`tools/TOOL_DESCRIPTIONS.md:175`) and the detail row (`:322`). Only
   the detail row enumerates categories today.
 - The detail row reads "Verifies three things. (1) `tests/conftest.py` exists. (2) No suspicious renamed
   backup file of the form `conftest.py.*` exists as a sibling (conftest-suspicious-backup-file). (3) Every
@@ -139,8 +139,8 @@ N/A: documentation row, verified by `tools/check_tool_descriptions_sync.py` and 
 
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Two cells: `:174` and `:321`; same commit as Procedure 1 |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | `check_tool_descriptions_sync.py`, `run_validation_gates.py`, `pre-commit run --all-files` |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-173400 | 20261210-173500 | Files: tools/TOOL_DESCRIPTIONS.md (Index row :175, detail row :322). Citation corrections applied before implementing: Assumptions ':321' -> ':322', Execution Status row ':174'/':321' -> ':175'/':322'. Category string verified equal to Procedure 1's negative-case json output. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261210-174156 | 20261210-174156 | Targeted checks passed at 20261210-173400 (sync gate, find_tool, --help, category-string comparison). Awaiting the end-of-batch gates.; batch suite: 18999 passed, 4 skipped (uv run pytest tests/ -n logical -m 'not integration and not production_paths_allowed and not repo_scan'); diff-cover --compare-branch=master --fail-under=90 exit 0 (no covered diff lines); run_validation_gates fast mode: all selected gates Pass; pre-commit run --all-files exit 0 |
 
 ### Blocker Log
 
