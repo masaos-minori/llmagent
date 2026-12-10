@@ -60,6 +60,7 @@ The three ADRs are the only documents changed. They state current implementation
 - Approving or changing NC-011, NC-012, AAL-021 to AAL-023, AAL-044, or NC-015.
 - Adding the component-mandatoriness registry row for the Writer.
 - Behavior of the Writer, tests, or `session_vector_enabled`.
+- The stale "not implemented yet (SHARED-009)" sentence in `docs/91_security/security_01_architecture-and-trust-boundaries.md` and the ADR-008 Known Deviations bullets that cite SHARED-009 (`issues/20261210-095717_adrdev001_adr008-known-deviation-drift.md`); keep the wording of the Writer status identical in both.
 - Other ADR cleanup (mechanical inventories, history narratives) and the retired `db.py` reference in ADR-006 (already tracked by `issues/20261209-110032_evbc005_docs-adr-reconcile-reference.md`).
 
 ## Dependencies
