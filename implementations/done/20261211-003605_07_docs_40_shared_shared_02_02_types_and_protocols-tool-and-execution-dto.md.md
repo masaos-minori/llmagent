@@ -82,9 +82,9 @@ Update `docs/40_shared/shared_02_02_types_and_protocols-tool-and-execution-dto.m
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | No code tests; run the documentation gates in Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-031433 | 20261211-031433 |  |
+| 2 | No code tests; run the documentation gates in Validation plan | Completed | 20261211-031433 | 20261211-031433 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-031433 | 20261211-031433 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

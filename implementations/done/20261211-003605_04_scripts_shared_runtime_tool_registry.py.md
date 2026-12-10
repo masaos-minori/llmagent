@@ -85,9 +85,9 @@ State in `scripts/shared/runtime_tool_registry.py` the routing-authority boundar
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | No new tests; confirm `tests/shared/test_runtime_tool_registry.py` passes unchanged | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-031433 | 20261211-031433 |  |
+| 2 | No new tests; confirm `tests/shared/test_runtime_tool_registry.py` passes unchanged | Completed | 20261211-031433 | 20261211-031433 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-031433 | 20261211-031433 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

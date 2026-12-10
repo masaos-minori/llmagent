@@ -31,6 +31,11 @@ Config `tool_names` is NOT a routing input; it is drift validation metadata only
 Drift detection:
   Canonical validation module: `shared.tool_routing_validation`.
   - validate_routing_against_live(): validates live /v1/tools responses against registry
+  - an empty return from the retained functions does not distinguish "nothing
+    found" from "nothing compared".
+  - the `verify_*` typed entry points in `shared.tool_routing_validation` are
+    the outcome-bearing surface: they report `skipped` with a named reason when
+    a check could not run.
 """
 
 from __future__ import annotations

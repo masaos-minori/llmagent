@@ -82,9 +82,9 @@ Reword the per-consumer status in the `scripts/shared/tool_constants.py` docstri
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | No new tests; confirm `tests/shared/test_tool_constants.py` passes unchanged | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-031433 | 20261211-031433 |  |
+| 2 | No new tests; confirm `tests/shared/test_tool_constants.py` passes unchanged | Completed | 20261211-031433 | 20261211-031433 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-031433 | 20261211-031433 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

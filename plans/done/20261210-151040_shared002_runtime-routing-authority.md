@@ -221,11 +221,11 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: typed verification outcome | In Progress | — | — |  |
-| 2 | Phase 2: vocabulary and reference-data statements | In Progress | — | — |  |
-| 3 | Phase 3: routing-authority and drift-reference statements | In Progress | — | — |  |
-| 4 | Phase 4: tests | In Progress | — | — |  |
-| 5 | Phase 5: documentation | In Progress | — | — |  |
+| 1 | Phase 1: typed verification outcome | Completed | — | 20261211-034109 |  |
+| 2 | Phase 2: vocabulary and reference-data statements | Completed | — | 20261211-034109 |  |
+| 3 | Phase 3: routing-authority and drift-reference statements | Completed | — | 20261211-034109 |  |
+| 4 | Phase 4: tests | Completed | — | 20261211-034109 |  |
+| 5 | Phase 5: documentation | Completed | — | 20261211-034109 |  |
 | 6 | Phase 6: handoffs, deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -236,13 +236,13 @@ Table structure, status/type vocabulary, and general guidance: see `templates/ex
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-003605_01_scripts_shared_tool_routing_validation.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-003605_02_scripts_shared_tool_metadata.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-003605_03_scripts_shared_tool_constants.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-003605_04_scripts_shared_runtime_tool_registry.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-003605_05_scripts_shared_tool_registry.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-003605_06_tests_shared_test_tool_routing_validation.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-003605_07_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-003605_01_scripts_shared_tool_routing_validation.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-003605_02_scripts_shared_tool_metadata.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-003605_03_scripts_shared_tool_constants.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-003605_04_scripts_shared_runtime_tool_registry.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-003605_05_scripts_shared_tool_registry.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-003605_06_tests_shared_test_tool_routing_validation.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-003605_07_docs_40_shared_shared_02_02_types_and_protocols-tool-and-execution-dto.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

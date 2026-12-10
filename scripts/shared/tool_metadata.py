@@ -6,7 +6,9 @@ Closed policy vocabulary for runtime tool metadata (REQ-001, REQ-003).
 Each vocabulary dimension is declared as one ``Literal`` alias plus the matching
 ``frozenset`` of allowed values, so the type checker and ``validate_tool_schema_v2()``
 read the same definition and cannot drift. Values are closed: an open value would let
-a producer declare a value no consumer can interpret.
+a producer declare a value no consumer can interpret. The module additionally holds
+derived classification sets, such as ``RETRY_POLICY_RETRYABLE_VALUES``, which are
+derived subsets of a dimension rather than dimension value sets.
 
 ``TOOL_FIELD_SET_VERSION`` is the single place the field-set version value is written;
 no per-tool version constants exist. This module defines no per-tool values — per-tool
@@ -17,7 +19,9 @@ both producers and Agent consumers read these values.
 
 Boundary: the capability set holds only the values the approval preflight needs now;
 preview-display values stay with the preview work item (UNK-02), and the call-state
-contract stays with the MCP two-layer defense issues (REQ-010).
+contract stays with the MCP two-layer defense issues (REQ-010). A verification outcome
+(check status and reason) is not a declarable field value: it lives in
+``shared/tool_routing_validation.py`` and is never added to these sets.
 """
 
 from __future__ import annotations

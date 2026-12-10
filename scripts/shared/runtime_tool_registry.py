@@ -6,7 +6,10 @@ In-memory registry of `RuntimeTool` instances, populated by
 `ToolRouteResolver` via `ToolExecutor.set_runtime_registry()`.
 `shared.route_resolver.ToolRouteResolver.resolve()` consults this registry as
 the sole routing authority — no fallback to `shared.tool_registry.ToolRegistry`
-exists.
+exists (ADR-003: docs/10_adr/adr_02_02_003_agent-runtime-tool-registry-routing-authority.md).
+`tool_spec_map()` is the retained shape-inspection API: no production caller
+under `scripts/`, pinned by tests, and removing it requires an owner decision
+with the caller, test and security review recorded.
 
 Import-layer design decisions (do not "fix" these by adding the imports back):
   - `apply_policy()` takes plain, duck-typed primitives (`allowed_tools`) instead of
@@ -244,6 +247,8 @@ class RuntimeToolRegistry:
 
         Each `ToolSpec` is built with an empty `call_id`/`args` — this method
         is for shape/config inspection, not for representing an actual call.
+        The map is a per-registry snapshot for inspection, not a routing or
+        scheduling input.
         """
         return {
             name: RuntimeToolRegistry._build_tool_spec("", name, tool)

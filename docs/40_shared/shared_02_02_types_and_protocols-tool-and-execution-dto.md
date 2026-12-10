@@ -37,7 +37,7 @@ A generic machine-decidable schema (an `ActionType` enum plus a frozen dataclass
 
 ## 7a. `ToolSpec` (`shared/tool_spec.py`)
 
-A frozen dataclass of DAG scheduling metadata: the call identity, arguments, kind-prefixed `resource_scopes` for conflict detection (resolved per call by `shared/resource_scope.py::resolve_resource_scopes()`), `requires_serial` (forces serialization regardless of parallel mode) and `is_write`, the producer-declared boolean copied unchanged from the `RuntimeTool` entry, which covers side effects other than filesystem writes. `agent/tool_preparation.py` builds one per approved tool call through `RuntimeToolRegistry.tool_spec_for_call()`, so `ToolSpec` is the per-call scheduler projection of a `RuntimeTool` entry; scheduling logic resides in `agent/tool_scheduler.py`. `RuntimeTool` is the metadata authority for retry policy, reconciliation policy, safety tier, and the full tool definition; `ToolSpec` carries none of those. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `tools.py` `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).
+A frozen dataclass of DAG scheduling metadata; `scripts/shared/tool_spec.py` owns the field list and each field's meaning. `agent/tool_preparation.py` builds one per approved tool call through `RuntimeToolRegistry.tool_spec_for_call()`, so `ToolSpec` is the per-call scheduler projection of a `RuntimeTool` entry; scheduling logic resides in `agent/tool_scheduler.py`. `RuntimeTool` is the metadata authority for retry policy, reconciliation policy, safety tier, and the full tool definition; `ToolSpec` carries none of those. The four concepts stay separate with one owner each: static ownership (`ToolRegistry`), runtime routing (`RuntimeToolRegistry`, resolved by `ToolRouteResolver`), the LLM-visible schema (each server's own `tools.py` `TOOL_LIST`), and the per-call scheduling view (`ToolSpec`).
 
 ---
 
@@ -57,6 +57,8 @@ An in-memory registry holding `{name: RuntimeTool}`. `resolve()` returns `None` 
 
 **MCP Discovery (`McpToolDiscoveryService`) populates the registry with real data, which is then connected via `ToolExecutor.set_runtime_registry()`.**
 
+**Verification-outcome caution:** the routing and safety-tier drift checks report `passed`, `skipped`, or `failed`. A `skipped` result names a reason (no live data, or discovery not run) and must not be read as a verified check; only `passed` means the comparison actually ran.
+
 ---
 
 ## 7e. `ToolDefinition` (`shared/tool_registry.py`)
@@ -64,7 +66,9 @@ An in-memory registry holding `{name: RuntimeTool}`. `resolve()` returns `None` 
 Immutable tool definition — each tool belongs to exactly one MCP server.
 
 **Boundary Conditions:** `name` and `server_key` are the fields validation reads
-(`shared/tool_routing_validation.py`). The authoritative tool schema for LLMs is the
+(`shared/tool_routing_validation.py`). The typed `verify_*` entry points in that
+module are the outcome-bearing surface: they carry the passed, skipped, or failed
+state of each drift check. The authoritative tool schema for LLMs is the
 `TOOL_LIST` from each server's own `tools.py`, not from this `ToolRegistry`.
 
 `ToolRegistry` handles static tool ownership only; it is not a runtime route resolver. Live `/v1/tools` responses are used solely for startup drift validation, not for runtime routing decisions.

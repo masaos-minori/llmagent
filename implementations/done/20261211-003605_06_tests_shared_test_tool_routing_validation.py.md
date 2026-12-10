@@ -88,9 +88,9 @@ Extend `tests/shared/test_tool_routing_validation.py` with the three exits for e
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the paired implementation procedure `implementations/20261211-003605_01_scripts_shared_tool_routing_validation.py.md` (same release unit) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-031433 | 20261211-031433 |  |
+| 2 | Run the paired implementation procedure `implementations/20261211-003605_01_scripts_shared_tool_routing_validation.py.md` (same release unit) | Completed | 20261211-031433 | 20261211-031433 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-031433 | 20261211-031433 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -4,8 +4,11 @@
 Reference-data frozensets for MCP tool names (agentcfg003, REQ-007).
 
 These sets are reference data for drift detection and tests only: they give the
-drift checks something to compare a tool's declared metadata against. No runtime
-decision reads them. Runtime decisions read the declared fields carried by each
+drift checks something to compare a tool's declared metadata against. Their two
+consumer roles are the one-time import-time registry seed and membership-based
+operation-type sub-classification in ``agent/tool_policy.py::classify_operation_type()``,
+where the declared ``side_effect_class`` remains the decision authority. Runtime
+decisions read the declared fields carried by each
 `RuntimeTool` (`is_write`, `side_effect_class`, `retry_policy`,
 `agent_safety_tier`, ...), built by `shared.runtime_tool.build_runtime_tool()`
 from the producers' declarations.
@@ -16,7 +19,11 @@ Per-consumer status:
     (RuntimeToolRegistry) and ToolSpec fields resolved from it
     (agent/tool_scheduler.py::build_execution_groups()), not these sets.
   - risk classification and retry classification: driven by the declared fields;
-    these sets only report drift against the declarations.
+    these sets are consulted as a sub-classification input and as drift-report
+    comparison data, and they decide no class by themselves.
+  - operation-type sub-classification: membership is a sub-classification input;
+    the declared field is the authority; disagreement is reported by
+    `check_write_classification()`.
 Centralised here to avoid silent drift when tool lists change.
 All sets are frozensets; treat them as read-only.
 """

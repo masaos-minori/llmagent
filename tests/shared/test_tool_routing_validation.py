@@ -9,6 +9,22 @@ import pytest
 from shared.runtime_tool import RuntimeTool, build_runtime_tool
 from shared.runtime_tool_registry import RuntimeToolRegistry
 from shared.tool_metadata import TOOL_FIELD_SET_VERSION
+from shared.tool_registry import ToolDefinition, ToolRegistry
+from shared.tool_routing_validation import (
+    CHECK_ROUTING_OWNERSHIP,
+    CHECK_SAFETY_TIER_DRIFT,
+    CHECK_UNKNOWN_SAFETY_TIER_DRIFT,
+    REASON_DISCOVERY_NOT_RUN,
+    REASON_LIVE_DATA_ABSENT,
+    RoutingCheckOutcome,
+    RoutingCheckStatus,
+    check_tool_safety_tiers,
+    check_unknown_tool_safety_tiers,
+    validate_routing_against_live,
+    verify_routing_against_live,
+    verify_tool_safety_tiers,
+    verify_unknown_tool_safety_tiers,
+)
 
 from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
 
@@ -360,3 +376,173 @@ class TestApplyPolicyReversibility:
         assert old_id != new_id
         assert len(reg._tools) == 1
         assert reg.get("shell_run").enabled_for_llm is True
+
+
+class TestVerifyRoutingAgainstLiveExits:
+    def test_none_live_lists_reports_skipped_not_passed(self) -> None:
+        """AC-01: no live data -> skipped with live_data_absent."""
+        registry = ToolRegistry()
+        outcome = verify_routing_against_live(registry, None)
+        assert outcome.check == CHECK_ROUTING_OWNERSHIP
+        assert outcome.status is RoutingCheckStatus.SKIPPED
+        assert outcome.reason == REASON_LIVE_DATA_ABSENT
+        assert outcome.findings == ()
+
+    def test_clean_comparison_reports_passed(self) -> None:
+        """AC-01: a comparison that ran clean -> passed with no findings."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        outcome = verify_routing_against_live(registry, {"s1": ["tool_a"]})
+        assert outcome.check == CHECK_ROUTING_OWNERSHIP
+        assert outcome.status is RoutingCheckStatus.PASSED
+        assert outcome.reason is None
+        assert outcome.findings == ()
+
+    def test_drift_reports_failed_with_delegated_findings(self) -> None:
+        """AC-01: drift -> failed; findings come from the retained function."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="x", server_key="s1"))
+        outcome = verify_routing_against_live(registry, {"s2": ["x"]})
+        drift = validate_routing_against_live(registry, {"s2": ["x"]})
+        expected = tuple(
+            f"{key}: {message}"
+            for key, messages in drift.items()
+            for message in messages
+        )
+        assert outcome.check == CHECK_ROUTING_OWNERSHIP
+        assert outcome.status is RoutingCheckStatus.FAILED
+        assert outcome.reason is None
+        assert outcome.findings == expected
+        assert expected  # delegation cannot produce an empty failed outcome
+
+
+class TestVerifyToolSafetyTiersExits:
+    def test_none_runtime_registry_reports_skipped(self) -> None:
+        """AC-01: no runtime registry -> skipped with discovery_not_run."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        outcome = verify_tool_safety_tiers(registry, runtime_registry=None)
+        assert outcome.check == CHECK_SAFETY_TIER_DRIFT
+        assert outcome.status is RoutingCheckStatus.SKIPPED
+        assert outcome.reason == REASON_DISCOVERY_NOT_RUN
+        assert outcome.findings == ()
+
+    def test_empty_runtime_registry_reports_skipped(self) -> None:
+        """AC-01: an empty runtime registry is not a passed check."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        empty = RuntimeToolRegistry({}, allowed_servers=frozenset())
+        outcome = verify_tool_safety_tiers(registry, empty)
+        assert outcome.status is RoutingCheckStatus.SKIPPED
+        assert outcome.reason == REASON_DISCOVERY_NOT_RUN
+
+    def test_declared_seed_tools_report_passed(self) -> None:
+        """AC-01: every seed tool declared -> passed."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        tool = build_fixture_runtime_tool(name="tool_a", server_key="s1")
+        outcome = verify_tool_safety_tiers(registry, _registry_with(tool))
+        assert outcome.check == CHECK_SAFETY_TIER_DRIFT
+        assert outcome.status is RoutingCheckStatus.PASSED
+        assert outcome.findings == ()
+
+    def test_seed_tool_missing_tier_reports_failed(self) -> None:
+        """AC-01: seed tool with no declared tier -> failed findings."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="seed_only", server_key="s1"))
+        tool = build_fixture_runtime_tool(name="other", server_key="s1")
+        runtime = _registry_with(tool)
+        outcome = verify_tool_safety_tiers(registry, runtime)
+        findings = check_tool_safety_tiers(registry, runtime)
+        assert outcome.status is RoutingCheckStatus.FAILED
+        assert outcome.findings == tuple(findings)
+        assert any("seed_only" in finding for finding in outcome.findings)
+
+
+class TestVerifyUnknownToolSafetyTiersExits:
+    def test_none_runtime_registry_reports_skipped(self) -> None:
+        """AC-01: no runtime registry -> skipped with discovery_not_run."""
+        registry = ToolRegistry()
+        outcome = verify_unknown_tool_safety_tiers(registry, runtime_registry=None)
+        assert outcome.check == CHECK_UNKNOWN_SAFETY_TIER_DRIFT
+        assert outcome.status is RoutingCheckStatus.SKIPPED
+        assert outcome.reason == REASON_DISCOVERY_NOT_RUN
+        assert outcome.findings == ()
+
+    def test_empty_runtime_registry_reports_skipped(self) -> None:
+        """AC-01: an empty runtime registry is not a passed check."""
+        registry = ToolRegistry()
+        empty = RuntimeToolRegistry({}, allowed_servers=frozenset())
+        outcome = verify_unknown_tool_safety_tiers(registry, empty)
+        assert outcome.status is RoutingCheckStatus.SKIPPED
+        assert outcome.reason == REASON_DISCOVERY_NOT_RUN
+
+    def test_declared_tools_all_known_report_passed(self) -> None:
+        """AC-01: every declared live tool seeded -> passed."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        tool = build_fixture_runtime_tool(name="tool_a", server_key="s1")
+        outcome = verify_unknown_tool_safety_tiers(registry, _registry_with(tool))
+        assert outcome.check == CHECK_UNKNOWN_SAFETY_TIER_DRIFT
+        assert outcome.status is RoutingCheckStatus.PASSED
+        assert outcome.findings == ()
+
+    def test_unknown_declared_tool_reports_failed(self) -> None:
+        """AC-01: declared live tool absent from seed data -> failed findings."""
+        registry = ToolRegistry()
+        registry.register(ToolDefinition(name="tool_a", server_key="s1"))
+        unknown = build_fixture_runtime_tool(name="rogue_tool", server_key="s1")
+        runtime = _registry_with(
+            build_fixture_runtime_tool(name="tool_a", server_key="s1"), unknown
+        )
+        outcome = verify_unknown_tool_safety_tiers(registry, runtime)
+        findings = check_unknown_tool_safety_tiers(registry, runtime)
+        assert outcome.status is RoutingCheckStatus.FAILED
+        assert outcome.findings == tuple(findings)
+        assert outcome.findings == ("rogue_tool",)
+
+
+class TestRoutingCheckOutcomeConstruction:
+    def test_skipped_without_reason_is_rejected(self) -> None:
+        """AC-03: a skipped outcome must name a closed-set reason."""
+        with pytest.raises(ValueError, match="skipped requires a reason"):
+            RoutingCheckOutcome(
+                check=CHECK_ROUTING_OWNERSHIP, status=RoutingCheckStatus.SKIPPED
+            )
+
+    def test_skipped_with_unknown_reason_is_rejected(self) -> None:
+        """AC-03: an out-of-set reason is rejected at construction."""
+        bogus = "because_i_said_so_value_12345"
+        with pytest.raises(ValueError, match="skipped requires a reason") as exc_info:
+            RoutingCheckOutcome(
+                check=CHECK_ROUTING_OWNERSHIP,
+                status=RoutingCheckStatus.SKIPPED,
+                reason=bogus,
+            )
+        assert bogus not in str(exc_info.value)
+
+    def test_passed_with_findings_is_rejected(self) -> None:
+        """AC-03: a passed outcome cannot carry findings."""
+        with pytest.raises(ValueError, match="passed cannot carry"):
+            RoutingCheckOutcome(
+                check=CHECK_SAFETY_TIER_DRIFT,
+                status=RoutingCheckStatus.PASSED,
+                findings=("finding secret_value_54321",),
+            )
+
+    def test_passed_with_reason_is_rejected(self) -> None:
+        """AC-03: a passed outcome cannot carry a reason."""
+        with pytest.raises(ValueError, match="passed cannot carry"):
+            RoutingCheckOutcome(
+                check=CHECK_SAFETY_TIER_DRIFT,
+                status=RoutingCheckStatus.PASSED,
+                reason=REASON_DISCOVERY_NOT_RUN,
+            )
+
+    def test_failed_without_findings_is_rejected(self) -> None:
+        """AC-03: a failed outcome must carry at least one finding."""
+        with pytest.raises(ValueError, match="failed requires at least one finding"):
+            RoutingCheckOutcome(
+                check=CHECK_UNKNOWN_SAFETY_TIER_DRIFT,
+                status=RoutingCheckStatus.FAILED,
+            )
