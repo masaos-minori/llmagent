@@ -486,6 +486,7 @@ class TestMemoryConfigValidation:
         assert cfg.memory_rrf_k == 60
         assert cfg.memory_recency_days == 7.0
         assert cfg.memory_max_events_per_session == 20
+        assert cfg.memory_embed_dim == 1024
 
     def test_retention_defaults_match_the_shared_table(self) -> None:
         # The approved retention defaults are pinned in tests/agent/_config_test_defaults.py
@@ -495,6 +496,19 @@ class TestMemoryConfigValidation:
         cfg = MemoryConfig(memory_embed_url="http://localhost:8080")
         for key, value in MEMORY_RETENTION_DEFAULTS.items():
             assert getattr(cfg, key) == value, key
+
+    def test_memory_embed_dim_default_matches_the_store_constant(self) -> None:
+        """The two records the startup check compares must not drift silently.
+
+        The dataclass default and `db.store_protocols`' accessor are separate records by
+        design (Plan Assumption); this pin is what detects one moving away from the other.
+        """
+        from db.store_protocols import get_embedding_dims
+
+        cfg = MemoryConfig(
+            memory_embed_url="http://localhost:8080", memory_embed_dim=1024
+        )
+        assert cfg.memory_embed_dim == get_embedding_dims()
 
     def test_fts_limit_zero_raises(self) -> None:
         with pytest.raises(ValueError, match="memory_fts_limit must be >= 1"):
@@ -525,6 +539,20 @@ class TestMemoryConfigValidation:
             ValueError, match=re.escape("memory_embed_timeout_sec must be > 0, got 0.0")
         ):
             MemoryConfig(memory_embed_timeout_sec=0.0)
+
+    def test_memory_embed_dim_zero_raises(self) -> None:
+        with pytest.raises(
+            ValueError, match=re.escape("memory_embed_dim must be >= 1, got 0")
+        ):
+            MemoryConfig(memory_embed_dim=0)
+
+    def test_memory_embed_dim_non_integer_raises(self) -> None:
+        """A str is rejected by the type rule, which names the key and never the value."""
+        with pytest.raises(
+            ValueError,
+            match=re.escape("config key 'memory_embed_dim' must be int, got str"),
+        ):
+            MemoryConfig(memory_embed_dim="1024")
 
 
 # ── Repository Context models (amem002 row 17) ────────────────────────────────

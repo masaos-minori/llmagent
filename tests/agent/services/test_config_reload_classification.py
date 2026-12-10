@@ -52,6 +52,31 @@ def test_classify_startup_only_hot_reload_false_detected(ctx: MagicMock) -> None
     assert result[0].reason == "startup_only"
 
 
+def test_memory_embed_dim_entry_is_startup_only_with_a_validator() -> None:
+    """REQ-002: the entry declares the int rule, its validator, and startup-only handling."""
+    from agent.services.config_field_registry import CONFIG_FIELD_REGISTRY
+    from agent.services.config_validators import validate_memory_embed_dim
+
+    entry = CONFIG_FIELD_REGISTRY["memory_embed_dim"]
+    assert entry.section_path == "memory"
+    assert entry.hot_reloadable is False
+    assert entry.validator_fn is validate_memory_embed_dim
+    assert entry.field_type.name == "int"
+
+
+def test_classify_startup_only_memory_embed_dim_change_is_pending(
+    ctx: MagicMock,
+) -> None:
+    """A changed dimension is a pending record; the live value stays what startup built."""
+    live_before = ctx.cfg.memory.memory_embed_dim
+    result = classify_startup_only_fields(
+        ctx, reload_candidate(ctx, memory_embed_dim=1536)
+    )
+    assert [record.field_path for record in result] == ["memory_embed_dim"]
+    assert result[0].reason == "startup_only"
+    assert ctx.cfg.memory.memory_embed_dim == live_before
+
+
 # --- Direct unit tests of _detect_diagnostics_live_fields ---
 
 

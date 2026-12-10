@@ -122,6 +122,7 @@ Generated from `registry/manifests/agent_api.yaml` (`scripts/agent/` subpackage 
 |  | `validate_disabled_tools` | `def validate_disabled_tools(cfg) -> None` | Validate that disabled_tools is a list of registered tool names. |
 |  | `validate_memory_fts_limit` | `def validate_memory_fts_limit(cfg) -> None` | Validate that memory_fts_limit is at least 1. |
 |  | `validate_memory_rrf_k` | `def validate_memory_rrf_k(cfg) -> None` | Validate that memory_rrf_k is at least 1. |
+|  | `validate_memory_embed_dim` | `def validate_memory_embed_dim(cfg) -> None` | Validate that memory_embed_dim is at least 1. |
 |  | `validate_memory_recency_days` | `def validate_memory_recency_days(cfg) -> None` | Validate that memory_recency_days is positive. |
 |  | `validate_memory_max_inject_episodic` | `def validate_memory_max_inject_episodic(cfg) -> None` | Validate that memory_max_inject_episodic is a non-negative int. |
 |  | `validate_memory_embed_timeout_sec` | `def validate_memory_embed_timeout_sec(cfg) -> None` | Validate that memory_embed_timeout_sec is positive. |

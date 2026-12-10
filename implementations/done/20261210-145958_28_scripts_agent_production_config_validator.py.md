@@ -115,6 +115,11 @@ after:
 
 - Requires Procedure 6 in the same commit: without the `DbConfig` field the subtraction names nothing and the accepted
   set is unchanged, so the constant would be a record of a key that was never derivable.
+- `agent_config_payload()` (`scripts/agent/config_builders.py`) renders `cfg.db` dataclass fields as payload keys, so
+  the new field would re-enter the accepted shape through the reload/round-trip path and fail the validator's
+  unknown-key check (`tests/agent/test_config_builders.py::TestCandidateBuildEntry::test_renderer_roundtrip_rebuilds_the_same_config`).
+  Discovered during implementation: the renderer skips `_DERIVED_DB_CONFIG_KEYS` names, matching its stated contract
+  to render only keys the builders read.
 - `memory_embed_dim` needs nothing here: `MemoryConfig` is in the derived class list
   (`scripts/agent/production_config_validator.py:171-184`), so the Memory-side key Procedure 1 writes is accepted
   through the normal derivation.
@@ -168,10 +173,10 @@ without the other either leaves a dead accepted key or subtracts a name nothing 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands with Procedure 6 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Contract and behavior checks are commands |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedure 6 |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-183000 | 20261210-183000 | Contract and behavior checks are commands |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

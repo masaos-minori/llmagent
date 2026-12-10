@@ -123,6 +123,10 @@ entries:
   hot_reloadable: true
   section: tool
   validator: validate_tool_max_tool_turns
+- field: memory_embed_dim
+  hot_reloadable: false
+  section: memory
+  validator: validate_memory_embed_dim
 - field: memory_embed_enabled
   hot_reloadable: false
   section: memory

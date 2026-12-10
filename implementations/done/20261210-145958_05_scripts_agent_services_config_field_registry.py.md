@@ -181,10 +181,10 @@ the recorded enumeration the three pins assert before Procedures 17-19 land.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the import and the registry entry | Pending | — | — | |
-| 2 | Confirm Procedure 4's validator lands in the same commit, applied first | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Re-run the generated-record gate after Procedures 16, 22 and 23 | Pending | — | — | |
+| 1 | Add the import and the registry entry | Completed | 20261210-183000 | 20261210-183000 |  |
+| 2 | Confirm Procedure 4's validator lands in the same commit, applied first | Completed | 20261210-183000 | 20261210-183000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Re-run the generated-record gate after Procedures 16, 22 and 23 | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

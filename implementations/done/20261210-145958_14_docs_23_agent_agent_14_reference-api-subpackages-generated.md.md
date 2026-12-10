@@ -97,8 +97,8 @@ N/A: revert the commit; the block is regenerated deterministically from the mani
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifests and the guarded blocks | Pending | — | — | Runs with Procedures 4 and 23 |
-| 2 | Run the generated-block and documentation gates | Pending | — | — | |
+| 1 | Regenerate the manifests and the guarded blocks | Completed | 20261210-183000 | 20261210-183000 | Runs with Procedures 4 and 23 |
+| 2 | Run the generated-block and documentation gates | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

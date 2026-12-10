@@ -100,8 +100,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the Memory key-table row | Pending | — | — | Lands with Procedures 1-5 |
-| 2 | Run the documentation checkers named in Validation plan | Pending | — | — | |
+| 1 | Add the Memory key-table row | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedures 1-5 |
+| 2 | Run the documentation checkers named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

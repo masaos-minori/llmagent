@@ -1093,6 +1093,7 @@ class TestRegistryFieldClassification:
             "memory_local_only",
             "use_memory_layer",
             "memory_embed_enabled",
+            "memory_embed_dim",
             "memory_embed_url",
             # Episodic retention fields (amem005, Plan row 19).
             "memory_episodic_retention_periods",
@@ -1253,6 +1254,7 @@ class TestConfigFieldRegistrySectionCategorization:
             "approval_medium_preview_fallback",
             "use_memory_layer",
             "memory_embed_enabled",
+            "memory_embed_dim",
             "memory_max_events_per_session",
             # amem007: the budget keys are resolved at startup, so they stay pending
             # until restart like the other context entries.

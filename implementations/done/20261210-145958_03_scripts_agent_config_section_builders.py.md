@@ -148,10 +148,10 @@ configuration key, so removing this pair alone leaves the previous behavior exac
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the read and the keyword | Pending | — | — | |
-| 2 | Confirm Procedures 1 and 2 land in the same commit | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Add the read and the keyword | Completed | 20261210-183000 | 20261210-183000 |  |
+| 2 | Confirm Procedures 1 and 2 land in the same commit | Completed | 20261210-183000 | 20261210-183000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

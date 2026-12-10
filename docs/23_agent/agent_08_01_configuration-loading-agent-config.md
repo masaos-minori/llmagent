@@ -205,6 +205,7 @@ the policy means comparing each key the file states with the Code default column
 | `memory_embed_enabled` | memory service factory | boolean | n/a | `True` | [STARTUP-ONLY] |
 | `memory_local_only` | memory service factory | boolean | n/a | `False` | [OK] |
 | `memory_embed_timeout_sec` | embedding client | float | seconds | `5.0` | [RESTART] |
+| `memory_embed_dim` | startup validation (`agent/startup_validation.py`) | integer | dimensions | `1024` | [STARTUP-ONLY] |
 | `memory_max_content_chars` | memory store | integer | characters | `500` | [RESTART] |
 | `memory_episodic_retention_periods` | episodic retention engine | mapping | days | `{failure: 180, resolution: 180, review_finding: 180, investigation_result: 90, work_result: 90, decision_history: 365}` | [OK] |
 | `memory_episodic_retention_batch_size` | episodic retention engine | integer | rows | `500` | [OK] |

@@ -177,10 +177,10 @@ Revert this document alone; the pins are additive and no existing assertion chan
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the pins described in Implementation > Procedure/Method/Details | Pending | — | — | Lands with Procedures 2 and 4 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | The mutation spot check is part of this step |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Implement the pins described in Implementation > Procedure/Method/Details | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedures 2 and 4 |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-183000 | 20261210-183000 | The mutation spot check is part of this step |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

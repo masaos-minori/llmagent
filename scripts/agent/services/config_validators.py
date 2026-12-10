@@ -297,6 +297,15 @@ def validate_memory_rrf_k(cfg: MemoryConfig) -> None:
     _require_at_least("memory_rrf_k", strict_int(cfg.memory_rrf_k, "memory_rrf_k"), 1)
 
 
+def validate_memory_embed_dim(cfg: MemoryConfig) -> None:
+    """Validate that memory_embed_dim is at least 1."""
+    _require_at_least(
+        "memory_embed_dim",
+        strict_int(cfg.memory_embed_dim, "memory_embed_dim"),
+        1,
+    )
+
+
 def validate_memory_recency_days(cfg: MemoryConfig) -> None:
     """Validate that memory_recency_days is positive."""
     _require_positive(

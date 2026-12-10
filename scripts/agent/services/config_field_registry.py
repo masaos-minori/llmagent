@@ -45,6 +45,7 @@ from agent.services.config_validators import (
     validate_llm_stream_retry_on_malformed_chunk,
     validate_llm_temperature,
     validate_llm_url,
+    validate_memory_embed_dim,
     validate_memory_embed_enabled,
     validate_memory_embed_url,
     validate_memory_episodic_retention_batch_size,
@@ -308,6 +309,13 @@ _CONFIG_ENTRIES: list[ConfigFieldRegistry] = [
         validate_memory_embed_url,
         RULE_STR,
         allow_empty=True,
+    ),
+    ConfigFieldRegistry(
+        "memory_embed_dim",
+        "memory",
+        False,
+        validate_memory_embed_dim,
+        RULE_INT,
     ),
     ConfigFieldRegistry(
         "memory_episodic_retention_periods",

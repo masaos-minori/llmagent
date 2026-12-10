@@ -49,7 +49,10 @@ from agent.config_section_builders import (
     _get_or_default,
     _get_str_or_default,
 )
-from agent.production_config_validator import ProductionConfigValidator
+from agent.production_config_validator import (
+    _DERIVED_DB_CONFIG_KEYS,
+    ProductionConfigValidator,
+)
 from agent.services.config_field_registry import validate_section_fields
 from agent.services.exceptions import ConfigReloadValidationError
 from agent.services.typed_validators import (
@@ -269,8 +272,14 @@ def agent_config_payload(cfg: AgentConfig) -> dict[str, Any]:
     `McpServerConfig.fields` are not rendered either: only the declared
     `_MCP_SERVER_KEYS` are configuration input.
     """
+    # DbConfig fields populated in code, not read from a key, are not rendered: the
+    # payload is the builder's input shape, and the validator rejects those names as
+    # unknown keys (_DERIVED_DB_CONFIG_KEYS, test002 REQ-003). The builder repopulates
+    # them from their source on the next build.
     payload: dict[str, Any] = {
-        f.name: getattr(cfg.db, f.name) for f in dataclasses.fields(cfg.db)
+        f.name: getattr(cfg.db, f.name)
+        for f in dataclasses.fields(cfg.db)
+        if f.name not in _DERIVED_DB_CONFIG_KEYS
     }
     payload.update(
         {

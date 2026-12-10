@@ -192,10 +192,10 @@ fields added by Procedures 1-6 stay inert.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and the call site | Pending | — | — | |
-| 2 | Land Procedures 10 and 24-27 in the same commit | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Add the helper and the call site | Completed | 20261210-183000 | 20261210-183000 |  |
+| 2 | Land Procedures 10 and 24-27 in the same commit | Completed | 20261210-183000 | 20261210-183000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

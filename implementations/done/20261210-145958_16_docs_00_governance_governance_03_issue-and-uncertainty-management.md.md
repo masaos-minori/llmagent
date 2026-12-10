@@ -91,6 +91,11 @@ After (`docs/00_governance/governance_03_issue-and-uncertainty-management.md:93`
 - The entry's Related and Target values must resolve; `tools/check_issue_inventory_conformance.py` reports one
   pre-existing violation unrelated to this entry (`MCP-003: Related → ADR-004 unresolved`), which stays the owner's
   decision and is not fixed here.
+- Inserting the entry shifts every later line of the document down by 20, and
+  `tests/tools/test_check_docs_consistency_checks.py` pins a governance_03 line number in
+  `_PROTECTED_DOCS_LINES` (the historical-record exemption sample at `:194-199`); the pinned line 151 becomes 171 and
+  that test fails until the number is updated (implementation finding; not a Plan target row, so the change is
+  recorded here).
 
 ## Security considerations
 
@@ -127,8 +132,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the AGENT-001 entry to Part 1 Active Items | Pending | — | — | Runs in Phase 4, after Procedures 1-10 |
-| 2 | Run the governance checkers named in Validation plan | Pending | — | — | Pre-existing MCP-003 finding is not in scope |
+| 1 | Add the AGENT-001 entry to Part 1 Active Items | Completed | 20261210-183000 | 20261210-183000 | Runs in Phase 4, after Procedures 1-10 |
+| 2 | Run the governance checkers named in Validation plan | Completed | 20261210-183000 | 20261210-183000 | Pre-existing MCP-003 finding is not in scope |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

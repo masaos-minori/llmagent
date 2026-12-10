@@ -109,8 +109,8 @@ N/A: revert the commit; the entry is generator output over the same source the r
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Regenerate the manifest after Procedure 4 lands | Pending | — | — | Also re-renders the guarded doc blocks |
-| 2 | Run the cross-file gates named in Validation plan | Pending | — | — | Includes the manifest drift gate |
+| 1 | Regenerate the manifest after Procedure 4 lands | Completed | 20261210-183000 | 20261210-183000 | Also re-renders the guarded doc blocks |
+| 2 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 | Includes the manifest drift gate |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

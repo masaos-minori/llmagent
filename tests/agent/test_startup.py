@@ -87,8 +87,17 @@ class TestStartupOrchestratorSetupPrompt:
 
 
 def _make_startup_ctx() -> MagicMock:
-    """Return a ctx MagicMock configured for _check_services() tests."""
-    return MagicMock()
+    """Return a ctx MagicMock configured for _check_services() tests.
+
+    The Memory-side dimension and the DB-side dimension are a matching pair: the
+    `embedding_dimensions` check compares them (`scripts/agent/startup_validation.py`), and
+    unconfigured MagicMock attributes on the two sides compare unequal, which records a
+    spurious FATAL and aborts startup before the check under test runs.
+    """
+    ctx = MagicMock()
+    ctx.cfg.memory.memory_embed_dim = 1024
+    ctx.cfg.db.embedding_dims = 1024
+    return ctx
 
 
 async def _run_check_services(

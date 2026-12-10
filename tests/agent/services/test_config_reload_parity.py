@@ -205,6 +205,7 @@ _STARTUP_ONLY_ROWS: list[tuple[str, str, Any]] = [
     ("memory", "use_memory_layer", False),
     ("memory", "memory_embed_enabled", False),
     ("memory", "memory_max_events_per_session", 25),
+    ("memory", "memory_embed_dim", 1536),
 ]
 
 # Structured rows: an entry whose rule is the container only (`RULE_LIST`), with no item

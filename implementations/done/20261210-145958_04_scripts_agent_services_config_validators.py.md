@@ -147,10 +147,10 @@ with no further edit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the function | Pending | — | — | |
-| 2 | Land it in the same commit as Procedures 2 and 5, this edit first | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Re-run the generated-record gate after Procedures 16, 22 and 23 | Pending | — | — | |
+| 1 | Add the function | Completed | 20261210-183000 | 20261210-183000 |  |
+| 2 | Land it in the same commit as Procedures 2 and 5, this edit first | Completed | 20261210-183000 | 20261210-183000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Re-run the generated-record gate after Procedures 16, 22 and 23 | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

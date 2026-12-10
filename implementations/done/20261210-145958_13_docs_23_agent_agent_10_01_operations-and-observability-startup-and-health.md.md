@@ -129,8 +129,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the runtime-stage enumeration, skip sentence, and exception clause | Pending | — | — | Lands after Procedure 7 |
-| 2 | Run the documentation checkers named in Validation plan | Pending | — | — | |
+| 1 | Edit the runtime-stage enumeration, skip sentence, and exception clause | Completed | 20261210-183000 | 20261210-183000 | Lands after Procedure 7 |
+| 2 | Run the documentation checkers named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

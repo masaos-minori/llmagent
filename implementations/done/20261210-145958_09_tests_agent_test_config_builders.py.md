@@ -85,7 +85,11 @@ Step 2, new method:
 ```python
     def test_memory_embed_dim_reflects_a_supplied_value(self) -> None:
         """A configured dimension reaches the field instead of the builder default (REQ-002)."""
-        cfg = _build_memory_config({"memory_embed_dim": 768})
+        # The URL is supplied because the enabled-gated URL check in MemoryConfig runs
+        # on these payloads; the value under test is the dimension.
+        cfg = _build_memory_config(
+            {"memory_embed_url": "http://embed", "memory_embed_dim": 768}
+        )
         assert cfg.memory_embed_dim == 768
 ```
 
@@ -155,10 +159,10 @@ Revert this document alone; the additions are inert without Procedure 3's read.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the pins described in Implementation > Procedure/Method/Details | Pending | — | — | Lands with Procedures 1-3 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Mutation spot check is part of this step |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Implement the pins described in Implementation > Procedure/Method/Details | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedures 1-3 |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-183000 | 20261210-183000 | Mutation spot check is part of this step |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

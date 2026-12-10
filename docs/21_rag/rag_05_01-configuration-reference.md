@@ -52,7 +52,7 @@ Used by: `chunk_splitter.py` only.
 Used by: `ingester.py` only.
 
 - Keys cover the chunk input directory (`{rag_src_dir}/chunk/*.json`), the SQLite path (`rag_db_path`), the `sqlite-vec` shared library (`sqlite_vec_so`), SQLite timeouts, the embedding endpoint (`embed_url`), embedding retry (exponential backoff), and the embedding thread count (`embed_workers`).
-- The embedding dimension is not a config key: it is the code-level constant from `get_embedding_dims()` (`scripts/db/store_protocols.py`) and must match the actual deployed embedding model. For model provisioning see [deployment_01_deployment.md section 1.4](../90_deployment/deployment_01_deployment.md#14-obtaining-llm-models); concrete model names are operator choices recorded in each LLM service configuration.
+- The RAG-side embedding dimension is not a config key: it is the code-level constant from `get_embedding_dims()` (`scripts/db/store_protocols.py`) and must match the actual deployed embedding model. The Memory-side dimension is a configuration key (`memory_embed_dim`, `docs/23_agent/agent_08_03_configuration-tools-memory.md`), and the startup check compares the two. For model provisioning see [deployment_01_deployment.md section 1.4](../90_deployment/deployment_01_deployment.md#14-obtaining-llm-models); concrete model names are operator choices recorded in each LLM service configuration.
 
 **Note:** `strict_artifact_validation` is not a setting (`RagIngester.__init__` does not read it, and artifact validation function calls do not specify `strict`). Rejection of chunks with missing required fields is always enabled via Python defaults in the artifact validation function.
 

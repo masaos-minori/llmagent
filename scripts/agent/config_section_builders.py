@@ -270,6 +270,7 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
     memory_embed_timeout_sec = _get_or_default(
         cfg, "memory_embed_timeout_sec", _get_float, 5.0
     )
+    memory_embed_dim = _get_or_default(cfg, "memory_embed_dim", _get_int, 1024)
     memory_fts_limit = _get_or_default(cfg, "memory_fts_limit", _get_int, 50)
     memory_rrf_k = _get_or_default(cfg, "memory_rrf_k", _get_int, 60)
     memory_recency_days = _get_or_default(cfg, "memory_recency_days", _get_float, 7.0)
@@ -313,6 +314,7 @@ def _build_memory_config(cfg: dict[str, Any]) -> MemoryConfig:
         memory_max_content_chars=memory_max_content_chars,
         memory_embed_enabled=memory_embed_enabled,
         memory_embed_url=memory_embed_url,
+        memory_embed_dim=memory_embed_dim,
         memory_dedup_threshold=memory_dedup_threshold,
         memory_embed_timeout_sec=memory_embed_timeout_sec,
         memory_fts_limit=memory_fts_limit,

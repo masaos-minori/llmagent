@@ -80,6 +80,9 @@ from agent.services.config_validators import (
     validate_llm_temperature as _v_llm_temp,
 )
 from agent.services.config_validators import (
+    validate_memory_embed_dim as _v_mem_dim,
+)
+from agent.services.config_validators import (
     validate_memory_embed_timeout_sec as _v_mem_met,
 )
 from agent.services.config_validators import (
@@ -229,6 +232,9 @@ class MemoryConfig:
     memory_embed_enabled: bool = True
     # Embedding endpoint; owned by the Memory section
     memory_embed_url: str = ""
+    # Expected embedding dimension of the Memory vectors; must equal the store
+    # constant 1024 (scripts/db/store_protocols.py), which the startup check compares
+    memory_embed_dim: int = 1024
     # L2 distance threshold for deduplication
     memory_dedup_threshold: float = 0.3
     # Max chars per extracted memory entry
@@ -276,6 +282,7 @@ class MemoryConfig:
         _v_mem_rec(self)
         _v_mem_mie(self)
         _v_mem_met(self)
+        _v_mem_dim(self)
         if self.memory_embed_enabled and not self.memory_embed_url:
             raise ValueError(
                 "memory_embed_enabled=True requires memory_embed_url to be non-empty",

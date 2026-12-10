@@ -45,8 +45,15 @@ from tests.shared.runtime_tool_factory import build_fixture_runtime_tool
 
 
 def _make_ctx() -> MagicMock:
+    """Return a ctx whose two dimension records match, for the `embedding_dimensions` check.
+
+    The check compares `cfg.memory.memory_embed_dim` with `cfg.db.embedding_dims`
+    (`scripts/agent/startup_validation.py`); an unset DB side is a MagicMock attribute, which
+    compares unequal and records a spurious FATAL.
+    """
     ctx = MagicMock()
     ctx.cfg.memory.memory_embed_dim = 768
+    ctx.cfg.db.embedding_dims = 768
     return ctx
 
 
@@ -82,12 +89,6 @@ async def _run_check_services(
     with ExitStack() as stack:
         for name, mock_obj in mocks.items():
             stack.enter_context(patch(f"agent.startup_validation.{name}", mock_obj))
-        stack.enter_context(
-            patch(
-                "db.config.build_db_config",
-                return_value=MagicMock(embedding_dims=768),
-            )
-        )
         # check_services() builds its own Logger; keep it from touching log files.
         stack.enter_context(patch("shared.logger.Logger", MagicMock()))
         if wait_for_side_effect is not None:
@@ -365,12 +366,6 @@ async def test_runtime_registry_published_after_posture_gate() -> None:
             patch(
                 "agent.startup_validation.collect_server_postures",
                 side_effect=_collect_posture,
-            )
-        )
-        stack.enter_context(
-            patch(
-                "db.config.build_db_config",
-                return_value=MagicMock(embedding_dims=768),
             )
         )
         # check_services() builds its own Logger; keep it from touching log files.

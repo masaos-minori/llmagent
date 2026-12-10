@@ -135,6 +135,8 @@ memory_max_inject_episodic = 3
 memory_min_importance = 0.5
 memory_embed_url = "http://192.168.11.228:8081"
 memory_embed_enabled = true
+# Expected embedding dimension; must equal the store constant 1024
+memory_embed_dim = 1024
 memory_dedup_threshold = 0.3
 memory_local_only = false
 memory_embed_timeout_sec = 5.0

@@ -155,6 +155,33 @@ def _check_component_mandatoriness(
         )
 
 
+def _check_embedding_dimensions(
+    ctx: AgentContext, pipeline: StartupValidationResult
+) -> None:
+    """Record a FATAL when the Memory and DB embedding dimensions differ.
+
+    Compares the configured Memory-side dimension (`agent.config_dataclasses.MemoryConfig`)
+    with the DB-side dimension `db.config.build_db_config()` populated from the store
+    constant. A mismatch means the vector stores and the configured expectation disagree,
+    so startup aborts before tool discovery publishes anything; a match records OK.
+    Synchronous; reads no database file and no network state.
+    """
+    memory_dim = ctx.cfg.memory.memory_embed_dim
+    db_dim = ctx.cfg.db.embedding_dims
+    if memory_dim == db_dim:
+        pipeline.add_ok("embedding_dimensions")
+        return
+    pipeline.add_fatal(
+        "embedding_dimensions",
+        f"Embedding dimension mismatch: memory_embed_dim={memory_dim} "
+        f"but the store uses {db_dim}.",
+        remediation=(
+            "Set memory_embed_dim in config/agent.toml to the store dimension "
+            "reported by scripts/db/store_protocols.py (get_embedding_dims)."
+        ),
+    )
+
+
 class StartupValidationPipeline:
     """Owns the full service-validation pipeline."""
 
@@ -219,6 +246,13 @@ class StartupValidationPipeline:
 
         ctx = self._ctx
         pipeline = StartupValidationResult()
+
+        # 1c. Embedding dimension agreement
+        # Runs before the readiness probe: a mismatch is determinable from the typed
+        # config alone, so the aborting case costs no probe and publishes no tools.
+        _check_embedding_dimensions(ctx, pipeline)
+        if pipeline.has_fatal:
+            return pipeline
 
         # 2. Service readiness
         # One observation rule: probe each server's posture once here, then pass

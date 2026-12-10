@@ -28,9 +28,16 @@ def _make_startup_ctx(
     *,
     memory_embed_dim: int = 768,
 ) -> MagicMock:
-    """Return a ctx MagicMock configured for _check_services() tests."""
+    """Return a ctx MagicMock configured for _check_services() tests.
+
+    Both dimension records are written on the ctx, because the `embedding_dimensions` check
+    compares `cfg.memory.memory_embed_dim` with `cfg.db.embedding_dims`
+    (`scripts/agent/startup_validation.py`); an unset DB side is a MagicMock attribute, which
+    compares unequal and records a spurious FATAL.
+    """
     ctx = MagicMock()
     ctx.cfg.memory.memory_embed_dim = memory_embed_dim
+    ctx.cfg.db.embedding_dims = memory_embed_dim
     return ctx
 
 
@@ -66,6 +73,7 @@ async def _run_check_services(
         embedding_dims = (
             ctx.cfg.memory.memory_embed_dim
         )  # clean pass: dims match by default
+    ctx.cfg.db.embedding_dims = embedding_dims
 
     captured: dict[str, StartupValidationResult] = {}
 
@@ -94,12 +102,6 @@ async def _run_check_services(
             patch(
                 "agent.startup_validation.StartupValidationResult",
                 side_effect=_new_pipeline,
-            )
-        )
-        stack.enter_context(
-            patch(
-                "db.config.build_db_config",
-                return_value=MagicMock(embedding_dims=embedding_dims),
             )
         )
         try:

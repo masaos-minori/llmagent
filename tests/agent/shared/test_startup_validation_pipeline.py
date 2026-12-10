@@ -66,7 +66,15 @@ def test_validation_result_skipped_not_fatal() -> None:
 
 @pytest.fixture()
 def mock_ctx():
+    """Return a ctx MagicMock carrying a matching dimension pair.
+
+    Some pins swap in the real `StartupValidationPipeline` (which runs the
+    `embedding_dimensions` comparison first); unconfigured MagicMock attributes on the
+    two sides compare unequal and would record a spurious FATAL.
+    """
     ctx = MagicMock()
+    ctx.cfg.memory.memory_embed_dim = 1024
+    ctx.cfg.db.embedding_dims = 1024
     return ctx
 
 
@@ -143,6 +151,10 @@ async def test_validation_pipeline_reports_fatal_when_config_missing() -> None:
     # Instead, verify the pipeline aggregation by providing a mock context with cfg.
     ctx = MagicMock()
     ctx.services_required.runtime_tools = None
+    # The real pipeline runs the embedding_dimensions comparison first; a matching pair
+    # keeps the abort under test attributed to the readiness failure.
+    ctx.cfg.memory.memory_embed_dim = 1024
+    ctx.cfg.db.embedding_dims = 1024
 
     instance = StartupOrchestrator.__new__(StartupOrchestrator)
     instance._ctx = ctx
@@ -179,6 +191,10 @@ class TestOneProbePerStartup:
 
     @staticmethod
     def _instance(mock_ctx: MagicMock) -> StartupOrchestrator:
+        # These pins drive the real check_services(); a matching dimension pair keeps
+        # the embedding_dimensions check from aborting before the probe under test.
+        mock_ctx.cfg.memory.memory_embed_dim = 1024
+        mock_ctx.cfg.db.embedding_dims = 1024
         instance = StartupOrchestrator.__new__(StartupOrchestrator)
         instance._ctx = mock_ctx
         instance._view = MagicMock()
@@ -358,8 +374,16 @@ def test_check_routing_safety_tiers_reports_seed_tools_without_live_declaration(
 
 @pytest.fixture()
 def mock_ctx_production():
-    """Return a MagicMock ctx configured for production startup validation."""
+    """Return a MagicMock ctx configured for production startup validation.
+
+    The Memory-side dimension and the DB-side dimension are a matching pair: the
+    `embedding_dimensions` check compares them (`scripts/agent/startup_validation.py`), and
+    unconfigured MagicMock attributes on the two sides compare unequal, which would record a
+    spurious FATAL in every pin that drives the real `check_services()`.
+    """
     ctx = MagicMock()
+    ctx.cfg.memory.memory_embed_dim = 1024
+    ctx.cfg.db.embedding_dims = 1024
     return ctx
 
 

@@ -49,7 +49,13 @@ Out of scope: the check itself (Procedure 7) and the other modules' ctx factorie
 
 1. Add the two attribute assignments and the explanatory sentence to `mock_ctx_production`
    (`tests/agent/shared/test_startup_validation_pipeline.py:359-363`).
-2. Run the validation sequence (`rules/toolchain.md`).
+2. Also give the matching pair to the other shapes that drive the real `check_services()`:
+   the `mock_ctx` fixture, `TestOneProbePerStartup._instance()`, and the inline `ctx` in
+   `test_validation_pipeline_reports_fatal_when_config_missing` (discovered during
+   implementation: the probe-count pins build their ctx inline through `_instance()`, and
+   `test_skipped_live_routing_no_raise` swaps in the real pipeline; the Plan's fallout row
+   records that `mock_ctx` and `_instance()` carry the same shape).
+3. Run the validation sequence (`rules/toolchain.md`).
 
 ### Method
 
@@ -96,8 +102,10 @@ def mock_ctx_production():
   attributing the abort to the wrong check; the fixture change removes that ambiguity.
 - `test_safety_tier_failure_produces_fatal` (`:521-556`) drives `instance._check_config()`, the config-only stage, which
   does not run the dimension check, so it is unaffected either way.
-- `mock_ctx` and `startup_instance` (`:67-84`) wire a mocked validation pipeline, so the real `check_services()` never
-  runs through them and they need no dimension values.
+- `startup_instance` (`:73-84`) wires a mocked validation pipeline, so the real `check_services()` never runs through
+  it. `mock_ctx` alone needs no values, but `TestOneProbePerStartup._instance()` builds a real
+  `StartupValidationPipeline` over inline `MagicMock()` ctxs, so the matching pair is set inside `_instance()`
+  (implementation finding; the Procedure records the extension).
 
 ## Security considerations
 
@@ -140,10 +148,10 @@ the check fails these pins.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Lands with Procedure 7 |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Mutation spot check is part of this step |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-file gates named in Validation plan | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedure 7 |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-183000 | 20261210-183000 | Mutation spot check is part of this step |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-file gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

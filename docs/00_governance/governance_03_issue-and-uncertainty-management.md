@@ -91,6 +91,26 @@ Part 1 entries, Part 2 items, and "Proposed" ADRs are reviewed quarterly (`gover
 
 Active Items follow an ordering convention: entries are grouped by ID-prefix (RAG-*, DESIGN-*, AGENT-*, MCP-*, DEPLOY-*, EVENTBUS-*, SHARED-*, CI-*), each group's entries in ascending numeric order.
 
+#### AGENT-001
+
+- **ID:** AGENT-001
+- **Title:** the startup document states that embedding dimension mismatches abort startup while no check records that outcome and no Memory-side dimension key exists
+- **Status**: investigating
+- **Severity:** Medium
+- **Area:** Agent
+- **Type:** document-code-mismatch
+- **Source:** `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md` Key Constraints and `tests/agent/test_startup_memory_failures.py`
+- **Owner:** Repository owner
+- **First Found:** test002 adversarial validation of the embedding-dimension pins
+- **Target:** `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`
+- **Related:** `docs/23_agent/agent_08_03_configuration-tools-memory.md`, `docs/21_rag/rag_05_01-configuration-reference.md`, `tests/agent/test_startup_memory_failures.py`
+- **Summary:** The startup document states that embedding dimension mismatches are treated as startup failures, and two pins assert that behavior, but no startup check reads an embedding dimension and `config/agent.toml` carries no Memory-side dimension key.
+- **Current Description:** The documented constraint describes a check the validation pipeline does not record. The only dimension record in the repository is the DB-side store constant `scripts/db/store_protocols.py::get_embedding_dims()`, which no configuration file can express.
+- **Observed Implementation:** `scripts/agent/startup_validation.py` records `readiness`, `mcp_tool_discovery`, `rag_consistency`, `mcp_auth`, `component_mandatoriness` and `routing_drift` outcomes and no `embedding_dimensions` outcome; the two pins carry `@pytest.mark.skip(reason="Feature not implemented: memory_embed_dim validation")`.
+- **Impact:** a deployment configured for a dimension the stores do not use is not stopped at startup, and the two pins report as skipped while the documented protection does not exist.
+- **Recommended Action:** implement the Memory-side key, the `DbConfig` dimension populated from the store constant, and the `embedding_dimensions` startup check, then un-skip the two pins and record the runtime-stage exception in `docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md`; the decision is recorded in `plans/20261209-201423_test002_embedding-dimension-pins.md`.
+- **Resolution Target:** the check, the key, and the un-skipped pins are deployed under `/opt/llm/`, after which this entry is removed from the active inventory at the quarterly review
+
 #### MCP-003
 
 - **ID:** MCP-003

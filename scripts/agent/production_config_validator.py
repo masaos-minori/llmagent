@@ -85,6 +85,13 @@ _REMOVED_KEY_REPLACEMENTS: dict[str, str] = {
     "approval_dry_run_tools": "the per-tool preview_capability field in config/tool_catalog.toml",
 }
 
+# test002 REQ-003: `DbConfig.embedding_dims` is populated in code, not read from a configuration key:
+# `build_db_config()` writes `db.store_protocols.get_embedding_dims()` into it and reads no key of that
+# name (`scripts/db/config.py`). The `dataclass_fields(DbConfig)` derivation below would otherwise accept
+# a `config/agent.toml` key that no reader consumes, so this set subtracts it. Add a `DbConfig` field here
+# when it is derived from code rather than from the file.
+_DERIVED_DB_CONFIG_KEYS: frozenset[str] = frozenset({"embedding_dims"})
+
 # The named git write tools carry a declared-tier risk floor (see
 # _check_approval_risk_floor).
 _GIT_RISK_FLOOR_TOOLS: frozenset[str] = frozenset(
@@ -200,6 +207,8 @@ def _get_valid_production_keys() -> frozenset[str]:
     # keys (amem006), so they derive directly too. No table-name key is added for the
     # section: the capacity keys are one key per threshold, which is what lets a reload
     # payload name a single threshold.
+    # The one DbConfig field that code populates rather than the file supplies is the single
+    # exception to the direct derivation, and _DERIVED_DB_CONFIG_KEYS subtracts it below.
     from db.config import CapacityThresholds, DbConfig
     from db.maintenance import DbMaintenanceConfig
 
@@ -210,7 +219,9 @@ def _get_valid_production_keys() -> frozenset[str]:
     for f in dataclass_fields(CapacityThresholds):
         valid_keys.add(f.name)
 
-    _VALID_PRODUCTION_KEYS = frozenset(valid_keys - _REMOVED_PRODUCTION_KEYS)
+    _VALID_PRODUCTION_KEYS = frozenset(
+        valid_keys - _REMOVED_PRODUCTION_KEYS - _DERIVED_DB_CONFIG_KEYS
+    )
     return _VALID_PRODUCTION_KEYS
 
 

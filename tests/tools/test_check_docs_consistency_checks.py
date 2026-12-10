@@ -192,7 +192,9 @@ def test_domain_tables_have_identical_keys_and_existing_folders() -> None:
 # rule's marker set must keep exempting them; reporting them would fail the
 # repository scan that documents are held to.
 _PROTECTED_DOCS_LINES: list[tuple[str, int]] = [
-    ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 151),
+    # Line numbers track the live documents; the AGENT-001 entry test002 added shifted
+    # every line after it down by 20, so the recorded line moved from 151 to 171.
+    ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 171),
     ("docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md", 64),
     ("docs/23_agent/agent_08_03_configuration-tools-memory.md", 70),
     ("docs/23_agent/agent_11_02_memory-gate-data-model-search.md", 53),

@@ -5,7 +5,8 @@ DbConfig dataclass and builder for SQLite database paths.
 
 Separated from agent/config.py so that db/ layer modules can reference
 database configuration without importing from agent/.
-embed_url belongs to the embedding service layer (agent/config.py), not here.
+embed_url belongs to the embedding service layer (agent/config.py), not here; embedding_dims is
+the store constant's dimension, carried so the startup comparison can read it from the typed config.
 sqlite_vec_so is required for processes that read this configuration (the rag target
 always needs it, even when the session vector mode is disabled); explicit-db_path
 helpers may construct DbConfig with an empty value to skip the vec extension.
@@ -31,6 +32,8 @@ from shared.capacity_metrics import (
 )
 from shared.config_utils import get_typed
 
+from db.store_protocols import get_embedding_dims
+
 
 @dataclass(frozen=True)
 class DbConfig:
@@ -46,6 +49,9 @@ class DbConfig:
     # Episodic Vector table and loads sqlite-vec; False is the vector-disabled mode.
     # Independent of the runtime memory_embed_enabled setting.
     session_vector_enabled: bool = True
+    # DB-side embedding dimension, populated from the store constant, never read from
+    # a configuration file; the startup check compares it with the Memory-side key
+    embedding_dims: int = 1024
 
     def __post_init__(self) -> None:
         """Validate all database paths and configuration values after initialization."""
@@ -57,6 +63,8 @@ class DbConfig:
             raise ValueError("workflow_db_path must not be empty")
         if self.sqlite_timeout < 1:
             raise ValueError(f"sqlite_timeout must be >= 1, got {self.sqlite_timeout}")
+        if self.embedding_dims < 1:
+            raise ValueError(f"embedding_dims must be >= 1, got {self.embedding_dims}")
         # DB files are created automatically by SQLite on first open;
         # validate that the parent directory exists rather than the file itself.
         for label, path_str in (
@@ -234,5 +242,6 @@ def build_db_config(cfg: Mapping[str, Any]) -> DbConfig:
         session_vector_enabled=get_typed(
             cfg, "session_vector_enabled", bool, "a boolean", default=True
         ),
+        embedding_dims=get_embedding_dims(),
         **workflow_kwargs,
     )

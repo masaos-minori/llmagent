@@ -96,8 +96,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Qualify the dimension bullet and add the Memory-side clause | Pending | — | — | Lands with Procedures 11-12 |
-| 2 | Run the documentation checkers named in Validation plan | Pending | — | — | |
+| 1 | Qualify the dimension bullet and add the Memory-side clause | Completed | 20261210-183000 | 20261210-183000 | Lands with Procedures 11-12 |
+| 2 | Run the documentation checkers named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

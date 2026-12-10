@@ -5,6 +5,8 @@ Regression coverage for the workflow_db_path configuration contract
 - the repository ``config/agent.toml`` carries the ``workflow_db_path`` key
 - ``build_db_config()`` resolves the mapping the owning process supplies, including
   that key, and rejects a malformed one; it reads no configuration file itself
+- ``build_db_config()`` populates ``embedding_dims`` from ``db.store_protocols.get_embedding_dims()``
+  and ignores a supplied key of that name; ``DbConfig`` rejects a dimension below 1
 - ``scripts/db/config.py`` contains exactly one ``"/opt/llm/db/workflow.sqlite"``
   literal: the ``DbConfig`` field default
 - ``CapacityThresholds`` field defaults, unit-suffixed key parsing, the unconfigured
@@ -14,6 +16,7 @@ Regression coverage for the workflow_db_path configuration contract
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import fields
 from pathlib import Path
@@ -22,9 +25,11 @@ import pytest
 from db.config import (
     CAPACITY_STORE_PATH_KEYS,
     CapacityThresholds,
+    DbConfig,
     build_capacity_thresholds,
     build_db_config,
 )
+from db.store_protocols import get_embedding_dims
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -64,6 +69,32 @@ class TestSessionVectorEnabledConfig:
     def test_repo_config_carries_the_key_enabled(self) -> None:
         repo_cfg = tomllib.loads(_AGENT_TOML.read_text(encoding="utf-8"))
         assert repo_cfg["session_vector_enabled"] is True
+
+
+class TestEmbeddingDimsConfig:
+    """`embedding_dims` is the store constant, populated by the builder, never configured."""
+
+    def test_build_db_config_populates_the_store_constant(self, tmp_path: Path) -> None:
+        assert (
+            build_db_config(_mapping(tmp_path)).embedding_dims == get_embedding_dims()
+        )
+
+    def test_a_supplied_key_does_not_override_the_constant(
+        self, tmp_path: Path
+    ) -> None:
+        """A mapping entry is ignored: the DB-side dimension has no configuration owner."""
+        supplied = {**_mapping(tmp_path), "embedding_dims": 768}
+        assert build_db_config(supplied).embedding_dims == get_embedding_dims()
+
+    def test_dimension_below_one_is_rejected(self, tmp_path: Path) -> None:
+        with pytest.raises(
+            ValueError, match=re.escape("embedding_dims must be >= 1, got 0")
+        ):
+            DbConfig(
+                rag_db_path=str(tmp_path / "rag.sqlite"),
+                session_db_path=str(tmp_path / "session.sqlite"),
+                embedding_dims=0,
+            )
 
 
 class TestWorkflowDbPathConfig:

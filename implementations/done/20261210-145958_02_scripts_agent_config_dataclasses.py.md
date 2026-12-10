@@ -178,10 +178,10 @@ Revert the commit with Procedures 1 and 4: removing the field removes the accept
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the field, the alias, and the `__post_init__` call | Pending | — | — | |
-| 2 | Confirm Procedure 4's validator and Procedure 8's pins land in the same commit | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Run the cross-module gates named in Validation plan | Pending | — | — | |
+| 1 | Add the field, the alias, and the `__post_init__` call | Completed | 20261210-183000 | 20261210-183000 |  |
+| 2 | Confirm Procedure 4's validator and Procedure 8's pins land in the same commit | Completed | 20261210-183000 | 20261210-183000 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-183000 | 20261210-183000 |  |
+| 4 | Run the cross-module gates named in Validation plan | Completed | 20261210-183000 | 20261210-183000 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -1045,6 +1045,11 @@ entries:
   summary: Validate that memory_rrf_k is at least 1.
 - file: scripts/agent/services/config_validators.py
   kind: function
+  name: validate_memory_embed_dim
+  signature: def validate_memory_embed_dim(cfg) -> None
+  summary: Validate that memory_embed_dim is at least 1.
+- file: scripts/agent/services/config_validators.py
+  kind: function
   name: validate_memory_recency_days
   signature: def validate_memory_recency_days(cfg) -> None
   summary: Validate that memory_recency_days is positive.

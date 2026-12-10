@@ -32,8 +32,9 @@ async def _run_check_services(
     embedding_dims: int | None = None,
     **overrides: object,
 ) -> tuple[StartupValidationResult, Exception | None]:
-    """Run StartupOrchestrator._check_services() with clean-pass mocks for all 4 patched checks,
-    overridden per-test via kwargs (named after the agent.startup_validation import site), and return
+    """Run StartupOrchestrator._check_services() with clean-pass mocks for all 4 patched checks
+    and the DB-side dimension set on ctx.cfg.db.embedding_dims, overridden per-test via kwargs
+    (named after the agent.startup_validation import site), and return
     (captured pipeline outcomes, exception raised by _check_services() or None).
     """
     consistent_rag = MagicMock()
@@ -53,9 +54,9 @@ async def _run_check_services(
     mocks.update(overrides)
 
     if embedding_dims is None:
-        embedding_dims = (
-            ctx.cfg.memory.memory_embed_dim
-        )  # clean pass: dims match by default
+        # clean pass: dims match by default
+        embedding_dims = ctx.cfg.memory.memory_embed_dim
+    ctx.cfg.db.embedding_dims = embedding_dims
 
     captured: dict[str, StartupValidationResult] = {}
 
@@ -80,12 +81,6 @@ async def _run_check_services(
                 side_effect=_new_pipeline,
             )
         )
-        stack.enter_context(
-            patch(
-                "db.config.build_db_config",
-                return_value=MagicMock(embedding_dims=embedding_dims),
-            )
-        )
         try:
             await startup._check_services()
         except Exception as e:  # noqa: BLE001 — intentionally capturing any exception to return it
@@ -95,11 +90,11 @@ async def _run_check_services(
 
 class TestStartupMemoryFailures:
     """Regression tests proving each memory-failure path's documented severity is actually produced
-    under its documented condition — see docs/23_agent/agent_10_01_...startup-and-health.md's
+    under its documented condition — see
+    docs/23_agent/agent_10_01_operations-and-observability-startup-and-health.md's
     severity-mapping table for the full narrative this cross-references."""
 
     @pytest.mark.asyncio
-    @pytest.mark.skip(reason="Feature not implemented: memory_embed_dim validation")
     async def test_embedding_dimensions_fatal_when_mismatch(self) -> None:
         """FATAL when memory_embed_dim doesn't match db config (e.g. migration needed)."""
         ctx = _make_startup_ctx(memory_embed_dim=768)
@@ -112,7 +107,6 @@ class TestStartupMemoryFailures:
         assert any(o.status == StartupCheckStatus.FATAL for o in outcomes)
 
     @pytest.mark.asyncio
-    @pytest.mark.skip(reason="Feature not implemented: memory_embed_dim validation")
     async def test_embedding_dimensions_ok_when_match(self) -> None:
         """OK when memory_embed_dim matches db config (no migration needed)."""
         ctx = _make_startup_ctx(memory_embed_dim=768)
@@ -123,6 +117,16 @@ class TestStartupMemoryFailures:
         assert exc is None
         outcomes = [o for o in pipeline.outcomes if o.source == "embedding_dimensions"]
         assert any(o.status == StartupCheckStatus.OK for o in outcomes)
+
+    @pytest.mark.asyncio
+    async def test_embedding_dimensions_recorded_by_the_pipeline(self) -> None:
+        """The check records exactly one outcome under its source label, with both records named."""
+        ctx = _make_startup_ctx(memory_embed_dim=1024)
+        pipeline, exc = await _run_check_services(ctx, embedding_dims=1024)
+        assert exc is None
+        outcomes = [o for o in pipeline.outcomes if o.source == "embedding_dimensions"]
+        assert len(outcomes) == 1
+        assert outcomes[0].status == StartupCheckStatus.OK
 
     @pytest.mark.asyncio
     async def test_tool_definitions_finding_is_fatal(self) -> None:

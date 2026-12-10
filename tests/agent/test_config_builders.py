@@ -244,6 +244,7 @@ _MEMORY_DEFAULTS = {
     "memory_recency_days": 7.0,
     "memory_local_only": False,
     "memory_embed_url": "",
+    "memory_embed_dim": 1024,
     "memory_max_events_per_session": 20,
     # Approved Episodic retention defaults (amem005, Plan row 17). The same table is
     # pinned in tests/agent/_config_test_defaults.py for the dataclass assertions.
@@ -282,6 +283,15 @@ class TestBuildMemoryConfig:
         cfg = _build_memory_config({"memory_embed_url": "http://embed"})
         assert cfg.memory_embed_url == "http://embed"
 
+    def test_memory_embed_dim_reflects_a_supplied_value(self) -> None:
+        """A configured dimension reaches the field instead of the builder default (REQ-002)."""
+        # The URL is supplied because the enabled-gated URL check in MemoryConfig runs
+        # on these payloads; the value under test is the dimension.
+        cfg = _build_memory_config(
+            {"memory_embed_url": "http://embed", "memory_embed_dim": 768}
+        )
+        assert cfg.memory_embed_dim == 768
+
     def test_overrides_are_applied(self) -> None:
         cfg = _build_memory_config(
             {"use_memory_layer": False, "memory_embed_enabled": False}
@@ -295,6 +305,7 @@ class TestBuildMemoryConfig:
             "memory_max_inject_episodic": 9,
             "memory_min_importance": 0.9,
             "memory_embed_enabled": False,
+            "memory_embed_dim": 768,
             "memory_dedup_threshold": 0.9,
             "memory_max_content_chars": 9,
             "memory_embed_timeout_sec": 9.0,

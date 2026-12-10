@@ -396,34 +396,34 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-145958_01_config_agent.toml.md | 1,4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_02_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-145958_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-145958_04_scripts_agent_services_config_validators.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-145958_05_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-145958_06_scripts_db_config.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261210-145958_07_scripts_agent_startup_validation.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261210-145958_08_tests_agent_test_config_dataclasses.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_09_tests_agent_test_config_builders.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_10_tests_agent_test_startup_memory_failures.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_11_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_12_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_13_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_14_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_15_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_16_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_17_tests_agent_test_config_effective_snapshot.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_18_tests_agent_services_test_config_reload.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_19_tests_agent_services_test_config_reload_parity.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_20_tests_db_test_db_config.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_21_tests_agent_services_test_config_reload_classification.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_22_registry_manifests_config_ownership.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_23_registry_manifests_agent_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261210-145958_24_tests_agent_shared_test_startup_validation_pipeline.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_25_tests_agent_test_startup.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_26_tests_agent_test_startup_severity_classification.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_27_tests_agent_test_startup_validation.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261210-145958_28_scripts_agent_production_config_validator.py.md | 1,3 | Procedure | Pending | — | — |
+| implementations/20261210-145958_01_config_agent.toml.md | 1,4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_02_scripts_agent_config_dataclasses.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-145958_03_scripts_agent_config_section_builders.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-145958_04_scripts_agent_services_config_validators.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-145958_05_scripts_agent_services_config_field_registry.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-145958_06_scripts_db_config.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261210-145958_07_scripts_agent_startup_validation.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261210-145958_08_tests_agent_test_config_dataclasses.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_09_tests_agent_test_config_builders.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_10_tests_agent_test_startup_memory_failures.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_11_docs_23_agent_agent_08_01_configuration-loading-agent-config.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_12_docs_23_agent_agent_08_03_configuration-tools-memory.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_13_docs_23_agent_agent_10_01_operations-and-observability-startup-and-health.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_14_docs_23_agent_agent_14_reference-api-subpackages-generated.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_15_docs_21_rag_rag_05_01-configuration-reference.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_16_docs_00_governance_governance_03_issue-and-uncertainty-management.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_17_tests_agent_test_config_effective_snapshot.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_18_tests_agent_services_test_config_reload.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_19_tests_agent_services_test_config_reload_parity.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_20_tests_db_test_db_config.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_21_tests_agent_services_test_config_reload_classification.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_22_registry_manifests_config_ownership.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_23_registry_manifests_agent_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261210-145958_24_tests_agent_shared_test_startup_validation_pipeline.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_25_tests_agent_test_startup.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_26_tests_agent_test_startup_severity_classification.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_27_tests_agent_test_startup_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261210-145958_28_scripts_agent_production_config_validator.py.md | 1,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
