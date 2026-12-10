@@ -74,19 +74,13 @@ shared_01 Overview → shared_02 Types and Protocols → shared_03 Runtime and E
 
 ## Navigation to Known Issues
 
-Refer to [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) (Part 1, Area: Shared/DB) for a full catalog of known inconsistencies. Note that `ArtifactEvent` does not involve an event bus (it is data definition only).
+Refer to [governance_03_issue-and-uncertainty-management.md](../00_governance/governance_03_issue-and-uncertainty-management.md) (Part 1, Area: Shared/DB) for a full catalog of known inconsistencies.
 
 ---
 
 ## Canonical Sources
 
 Canonical sources for this area are defined in the [Canonical Source Registry](../00_governance/governance_01_documentation-policy.md#canonical-source-registry). This area guide does not maintain an independent mapping.
-
----
-
-## File Index
-
-Read the `shared/` documentation group (`shared_01` → `shared_02_*` → `shared_03_*`) and then the `db/` documentation group in [41_db](../41_db/db_01_architecture_and_schema-overview-and-config.md) (`db_01` → `db_08`).
 
 ---
 
@@ -103,7 +97,7 @@ Cross-cutting documentation rules and policies:
 
 1. `load_all()` only includes `agent.toml` (see the Process Separation Policy in [shared_03_01](shared_03_01_runtime_and_execution-config-and-logging.md#2a-process-separation-policy-config-isolation-policy)). Each MCP server (including rag-pipeline-mcp) loads its own `config/<key>_mcp_server.toml` due to process isolation policy, so the agent does not load them.
 2. `ArtifactEvent` is data-only and has no event bus.
-3. Do NOT perform manual INSERTs into `chunks_fts`: DB triggers synchronize it from the canonical `chunks` table.
+3. Do NOT perform manual INSERTs into `chunks_fts`: the rule for this table is stated by [db_02_architecture_and_schema-schema-reference.md](../41_db/db_02_architecture_and_schema-schema-reference.md).
 4. `LLMClient` details are in `agent_05_llm-and-streaming.md` (not covered by this document set).
 
 ## Keywords

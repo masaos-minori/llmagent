@@ -124,15 +124,7 @@ Critical constraint: `orjson.dumps()` returns `bytes` (`not str`). If a `str` is
 
 ## 7. Persistent Data Overview
 
-| DB File | Purpose |
-|---|---|
-| `rag.sqlite` | RAG document index + vector + FTS search |
-| `session.sqlite` | Agent conversation state + memory layer |
-| `workflow.sqlite` | Workflow engine task tracking |
-| `eventbus.sqlite` | Event Bus event/offset/delivery/DLQ state |
-| `mdq.sqlite` | MDQ index; owned by `mdq-mcp`, not one of the four platform databases (see `db_08_active_databases.md`) |
-
-All of the four platform databases above use WAL mode and `busy_timeout`. `sqlite-vec` is loaded by default only for the databases that own a vec0 table: `rag.sqlite` (target=`"rag"`) and `session.sqlite` (target=`"session"`). See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) for the rationale behind the separation.
+The store inventory, the platform-database term and every store count live in [db_08_active_databases.md](../41_db/db_08_active_databases.md); this page states no inventory or count. See [ADR-008](../10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md) for the separation decision.
 
 ---
 

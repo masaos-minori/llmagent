@@ -190,9 +190,9 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guide navigation reduction | In Progress | — | — | Path A target row 1 |
-| 2 | Overview inventory delegation and terminology | In Progress | — | — | Path A target row 2 |
-| 3 | Handoffs, documentation gates, reporting | In Progress | — | — | whole-docs structure finding outside this Plan's rows is reported, not fixed |
+| 1 | Guide navigation reduction | Completed | — | 20261211-040726 | Path A target row 1 |
+| 2 | Overview inventory delegation and terminology | Completed | — | 20261211-040726 | Path A target row 2 |
+| 3 | Handoffs, documentation gates, reporting | Completed | — | 20261211-040726 | whole-docs structure finding outside this Plan's rows is reported, not fixed |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -202,8 +202,8 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-014700_01_docs_40_shared_shared_00_document-guide.md.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261211-014700_02_docs_40_shared_shared_01_overview.md.md | 2,3 | Procedure | Pending | — | — |
+| implementations/20261211-014700_01_docs_40_shared_shared_00_document-guide.md.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261211-014700_02_docs_40_shared_shared_01_overview.md.md | 2,3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
