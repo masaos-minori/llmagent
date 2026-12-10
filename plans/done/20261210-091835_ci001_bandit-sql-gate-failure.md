@@ -10,9 +10,9 @@ High
 - **Dependencies**: N/A: none. Independent of the sibling CI issues ci002 and ci003; the three can land in any order.
 
 ## Background
-- `uv run bandit -r scripts/ -c pyproject.toml -ll` exits 1 at HEAD with exactly four medium `B608` findings at `scripts/db/episodic_retention.py:120`, `:147`, `:151`, `:207` (re-run in this cycle, line numbers confirmed; 4 Medium, 44 Low, 43 already-skipped).
+- `uv run bandit -r scripts/ -c pyproject.toml -ll` exits 1 at HEAD with exactly four medium `B608` findings at `scripts/db/episodic_retention.py:120`, `:147`, `:151`, `:207` (re-run in this cycle, line numbers confirmed; 4 Medium, 44 Low, 44 already-skipped).
 - The same f-string SQL assembly exists in the module since `48100113f` (amem005); the gate has been red since then. `rules/toolchain.md` section 5 defines the CI gate as medium and above, and `.github/workflows/ci.yml:28-29` runs that command.
-- `rules/coding.md` forbids a bandit skip without a justification at the site. The repository already carries per-site `# nosec B608 — reason` comments (for example `scripts/agent/memory/store.py:55`, `scripts/agent/memory/retriever.py:134`, `scripts/mcp_servers/mdq/mdq_service.py:517`, `scripts/eventbus/delivery_repo.py:69`).
+- `rules/coding.md` forbids a bandit skip without a justification at the site. The repository already carries per-site `# nosec B608 — reason` comments (for example `scripts/agent/memory/store.py:58,100,143`, `scripts/agent/memory/retriever.py:148,223`, `scripts/mcp_servers/mdq/mdq_service.py:517`, `scripts/eventbus/delivery_repo.py:69`). Re-verified in this cycle against the current source: the two `scripts/agent/memory/` line numbers cited at the frozen revision are stale, the claim itself holds.
 
 ## Problem
 - Each flagged statement interpolates only literal SQL text into the query: `_protection_predicate()` returns the `_PROTECTION_SQL` constant template filled with generated `?` placeholder lists and `WHEN ? THEN ?` pairs, and every value (event types, periods, thresholds, ids) travels in the bound parameter tuple. No externally supplied string reaches the SQL text, so the four reports are false positives.
@@ -56,7 +56,7 @@ Rules: one row per file; paths in backticks; row order is implementation order.
 ## Acceptance Criteria
 - AC-1 (REQ-001): each of the four statements carries `# nosec B608 — {reason}` naming its value source.
 - AC-2 (REQ-002): `git diff` of the module shows comment additions only; SQL strings, parameter tuples, and return values are unchanged; no suppression outside the four sites.
-- AC-3 (REQ-003): `uv run bandit -r scripts/ -c pyproject.toml -ll` exits 0; the skipped-issue count rises from 43 to 47; a deliberately introduced unsafe-looking interpolation in the same module is still reported, then reverted.
+- AC-3 (REQ-003): `uv run bandit -r scripts/ -c pyproject.toml -ll` exits 0; the skipped-issue count rises from 44 to 48; a deliberately introduced unsafe-looking interpolation in the same module is still reported, then reverted.
 - AC-4 (REQ-004): the CI `lint` job Security scan step passes on the landed commit.
 
 ## Tests
@@ -88,7 +88,7 @@ N/A: no `docs/*.md` change; the standing decision is recorded in the commit body
 
 ## Implementation steps
 1. **Phase 1: Suppress the four false positives**
-   - [ ] Record the gate output before the change (finding counts; skipped count 43) (REQ-003; `scripts/db/episodic_retention.py`)
+   - [ ] Record the gate output before the change (finding counts; skipped count 44) (REQ-003; `scripts/db/episodic_retention.py`)
    - [ ] Add `# nosec B608 — {reason}` at the four statements and place each comment so the gate honors it (REQ-001, REQ-002; `scripts/db/episodic_retention.py`)
    - [ ] Run the gate, the module's tests, and the mutation check; revert the mutation (REQ-002, REQ-003; `scripts/db/episodic_retention.py`)
 2. **Phase 2: Deployment & Verification**
@@ -100,7 +100,7 @@ N/A: no release unit
 ## Validation plan
 | Target File/Module | Testing Strategy (Unit/Integration) | Tool / Command to Run | Expected Outcome |
 |---|---|---|---|
-| `scripts/db/episodic_retention.py` | Static scan | `uv run bandit -r scripts/ -c pyproject.toml -ll` | exit 0, no medium finding, skipped count 47 |
+| `scripts/db/episodic_retention.py` | Static scan | `uv run bandit -r scripts/ -c pyproject.toml -ll` | exit 0, no medium finding, skipped count 48 |
 | `scripts/db/episodic_retention.py` | Unit | `uv run pytest tests/db/test_episodic_retention.py -q` | all pass, no assertion changed |
 | `scripts/db/episodic_retention.py` | Mutation | insert one flagged interpolation, run the gate, revert | the gate reports it |
 | `scripts/db/episodic_retention.py` | Full | `uv run python tools/run_validation_gates.py --full` | all gates pass |
@@ -115,7 +115,7 @@ N/A: no release unit
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Suppress the four false positives in `scripts/db/episodic_retention.py` | Pending | — | — | |
+| 1 | Suppress the four false positives in `scripts/db/episodic_retention.py` | In Progress | — | — |  |
 | 2 | Deployment and verification (commit, push, CI check, deploy hand-off) | Pending | — | — | |
 
 ### Blocker Log
@@ -126,7 +126,7 @@ N/A: no release unit
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-191332_01_scripts_db_episodic_retention.py.md | 1,2 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -145,3 +145,5 @@ N/A: no release unit
 | REQ-002 | Issue Constraints | `scripts/db/episodic_retention.py` | 1 | AC-2 | `tests/db/test_episodic_retention.py` | Explicit in issue |
 | REQ-003 | Issue Acceptance Criteria | `scripts/db/episodic_retention.py` | 1 | AC-3 | gate and mutation check | Explicit in issue |
 | REQ-004 | Issue Required Changes (CI confirmation) | `scripts/db/episodic_retention.py` | 2 | AC-4 | CI `lint` job | Explicit in issue |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-191332 -->

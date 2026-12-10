@@ -107,7 +107,7 @@ Rules: one row per file; paths in backticks; row order is implementation order.
 | `docs/00_governance/governance_04_documentation-checks.md` | Modify | Low | 13 | High (100% single author) | not applicable (rsynced) |
 
 ## Design
-- Findings recorded from Step 2 and Step 3 (checked against workflow files, source, and commands): (1) the Issue's workflow count and list are incomplete: `rag-docs-consistency.yml` has the same defect and is added; (2) "local runs are green" is overstated: with `PyYAML` and `orjson` installed, `tools/check_issue_inventory_conformance.py` exits 1 (`MCP-003: Related -> ADR-004 unresolved` in `governance_03_issue-and-uncertainty-management.md:94`) and `tools/check_docs_structure.py "docs/**/*.md"` exits 1 (`adr_02_05_008_db-seven-sqlite-store-separation.md` is 68132 bytes against a 66597 byte limit), in the project venv as well; neither is a dependency failure; (3) every other claim (line numbers, install order, `ea0c947b8`, import lists) is confirmed.
+- Findings recorded from Step 2 and Step 3 (checked against workflow files, source, and commands): (1) the Issue's workflow count and list are incomplete: `rag-docs-consistency.yml` has the same defect and is added; (2) "local runs are green" is overstated: with `PyYAML` and `orjson` installed, `tools/check_issue_inventory_conformance.py` exits 1 (`MCP-003: Related -> ADR-004 unresolved` in `governance_03_issue-and-uncertainty-management.md:94`) and `tools/check_docs_structure.py "docs/**/*.md"` exits 1 (`adr_02_05_008_db-seven-sqlite-store-separation.md` is 68132 bytes against a 66597 byte limit), in the project venv as well; neither is a dependency failure; (3) every other claim (line numbers, install order, `ea0c947b8`, import lists) is confirmed. Re-verified in this cycle against the current source, including the two files that changed since the recorded `Evidence revision`: `tools/check_docs_structure.py` now validates Front Matter against the canonical schema by default (`--schema` no longer needs a value), which does not change this Plan's claims about it, and `tools/TOOL_DESCRIPTIONS.md`'s row for that tool still matches; the pre-flight reproduces (no `yaml` exits 1 at `tools/_docs_markdown.py:21`, all eight domains and `check_docs_quality.py` exit 0 with `pyyaml>=6.0`).
 - Install step text (the only added block, identical in the nine single-chain files; the governance one also names `orjson>=3.10`):
   `- name: Install Python dependencies` / `run: |` / `set -euo pipefail` / `python -m pip install --quiet "pyyaml>=6.0"`.
 - Consumer scan and predictable fallout: no symbol, schema, or tool changes; `tools/check_auto_check_inventory.py` reads the governance doc and must still pass after the doc edit; no count, inventory row, or generated block is touched; the doc's size limit is checked by `tools/check_docs_structure.py`.
@@ -149,10 +149,10 @@ Quality baseline (Step 5): `N/A: no Python target`.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Reorder the governance workflow install step | Pending | — | — | |
-| 2 | Add the install step to the nine single-chain workflows | Pending | — | — | |
-| 3 | Add the documentation statement to `governance_04_documentation-checks.md` | Pending | — | — | |
-| 4 | Verification and CI confirmation | Pending | — | — | |
+| 1 | Reorder the governance workflow install step | In Progress | — | — |  |
+| 2 | Add the install step to the nine single-chain workflows | In Progress | — | — |  |
+| 3 | Add the documentation statement to `governance_04_documentation-checks.md` | In Progress | — | — |  |
+| 4 | Verification and CI confirmation | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -162,7 +162,17 @@ Quality baseline (Step 5): `N/A: no Python target`.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-192823_01_.github_workflows_governance-docs-consistency.yml.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261210-192823_02_.github_workflows_agent-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_03_.github_workflows_db-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_04_.github_workflows_deployment-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_05_.github_workflows_eventbus-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_06_.github_workflows_mcp-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_07_.github_workflows_overview-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_08_.github_workflows_rag-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_09_.github_workflows_rag-docs-quality.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_10_.github_workflows_shared-docs-consistency.yml.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-192823_11_docs_00_governance_governance_04_documentation-checks.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -190,3 +200,5 @@ Quality baseline (Step 5): `N/A: no Python target`.
 | REQ-003 | Issue Constraints | `.github/workflows/governance-docs-consistency.yml` | 1, 2, 4 | AC-4 | diff review and step-order listing | Explicit in issue |
 | REQ-004 | Issue Documentation Impact | `docs/00_governance/governance_04_documentation-checks.md` | 3 | AC-3 | `tools/check_auto_check_inventory.py`, docs gates | Explicit in issue |
 | REQ-005 | Issue Acceptance Criteria and Testing Expectations | `.github/workflows/governance-docs-consistency.yml` | 4 | AC-5 | CI run conclusions | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-192823 -->

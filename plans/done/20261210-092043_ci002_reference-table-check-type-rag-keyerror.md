@@ -47,7 +47,7 @@ table — no other file may be treated as a modification target.
 | `tools/generate_reference_table.py` | Add the `--check` guard in `main`, change the lookup in `check_drift` to a non-raising form, tighten the touched docstring/help text to stay size-neutral | `:1187` subscripts `MANIFESTS_BY_DOMAIN[domain]`; `main` (`:1302-1309`) holds the parser but `_run_check` (`:1233`) does not (checked in Step 3) | REQ-001, REQ-002, REQ-003, REQ-006; AC-1, AC-2, AC-3, AC-6 | `--check --type rag` raised `KeyError: 'rag'`; `rag` absent from `MANIFESTS_BY_DOMAIN` at `:535` (checked in Step 2) | `tests/tools/test_generate_reference_table.py`, `tests/tools/test_tool_cli_convention.py` | Verified |
 | `tests/tools/test_generate_reference_table.py` | Add a direct `check_drift(["rag"])` pin in `TestCheckDrift` | `TestCheckDrift` (`:491`) covers only manifested domains | REQ-002, REQ-004; AC-2, AC-5 | Existing `check_drift` calls at `:445-528` use `deployment` only (checked in Step 3) | `tests/tools/test_generate_reference_table.py` | Verified |
 | `tests/tools/test_tool_cli_convention.py` | Add the CLI pin: `main(["--check", "--type", "rag"])` exits 2 and names `rag` | The file already pins `main([])` exit 2 for this tool (`test_generate_reference_table_requires_type`, `:78`) (checked in Step 3) | REQ-001, REQ-004; AC-1, AC-5 | `capsys` plus `pytest.raises(SystemExit)` pattern at `:78-85` | `tests/tools/test_tool_cli_convention.py` | Verified |
-| `tools/TOOL_DESCRIPTIONS.md` | Update the `generate_reference_table.py` row (`:294`) to state which domains `--check` accepts | Row documents `--check` as optionally combined with `--type` without the print-only exception (checked in Step 3) | REQ-005; AC-4 | `tools/TOOL_DESCRIPTIONS.md:294` | `tools/check_tool_descriptions_sync.py` | Verified |
+| `tools/TOOL_DESCRIPTIONS.md` | Update the `generate_reference_table.py` row (`:295`) to state which domains `--check` accepts | Row documents `--check` as optionally combined with `--type` without the print-only exception (checked in Step 3) | REQ-005; AC-4 | `tools/TOOL_DESCRIPTIONS.md:295` | `tools/check_tool_descriptions_sync.py` | Verified |
 
 Rules: one row per file; paths in backticks; row order is implementation order.
 
@@ -80,6 +80,7 @@ Rules: one row per file; paths in backticks; row order is implementation order.
 - The guard lives in `main` because only `main` holds `parser` (`_run_check` takes `args` only), which avoids a signature change.
 - Overlap judgment (Step 8b, compatible): `tools/TOOL_DESCRIPTIONS.md` is also a target of the memc006 and test001 Plans. They edit other rows of that table (the `check_docs_consistency.py` row and the `check_conftest_integrity.py` row); this Plan edits only the `generate_reference_table.py` row, so the three edits are disjoint and order-independent.
 - Other print-only domains: `rag` is the only domain in `DOMAIN_GENERATORS` absent from `MANIFESTS_BY_DOMAIN` today (8 of 9 present; `agent_subpackages` is present with an empty tuple).
+- Companion test rows (re-checked this cycle): `tools/check_plan_target_rows.py` reports 0 companion rows, so rows 2 and 3 each get their own procedure document. The rows' `Related Tests` cells repeat their own path, which the tool counts as a second namer; independently of that, `tools/append_plan_work_items.py` allows at most one companion per document, and row 1 has two test rows, so neither can be carried as a companion.
 
 ## Unknowns
 | ID | Unknown Description | Evidence Missing | Resolution Path | Blocking? (True/False) |
@@ -138,9 +139,9 @@ Quality baseline (Step 5, recorded before the change): `radon cc` for the tool: 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Guard and safe lookup in `tools/generate_reference_table.py` | Pending | — | — | |
-| 2 | Pin the behavior in the two test modules | Pending | — | — | |
-| 3 | Update the `tools/TOOL_DESCRIPTIONS.md` row | Pending | — | — | |
+| 1 | Guard and safe lookup in `tools/generate_reference_table.py` | In Progress | — | — |  |
+| 2 | Pin the behavior in the two test modules | In Progress | — | — |  |
+| 3 | Update the `tools/TOOL_DESCRIPTIONS.md` row | In Progress | — | — |  |
 | 4 | Verification (targeted tests, mutation, size gate, full gates) | Pending | — | — | |
 
 ### Blocker Log
@@ -151,7 +152,10 @@ Quality baseline (Step 5, recorded before the change): `radon cc` for the tool: 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261210-191817_01_tools_generate_reference_table.py.md | 1,4 | Procedure | Pending | — | — |
+| implementations/20261210-191817_02_tests_tools_test_generate_reference_table.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-191817_03_tests_tools_test_tool_cli_convention.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261210-191817_04_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -175,3 +179,5 @@ Quality baseline (Step 5, recorded before the change): `radon cc` for the tool: 
 | REQ-004 | Issue Testing Expectations | `tests/tools/test_tool_cli_convention.py` | 2 | AC-5 | mutation check | Explicit in issue |
 | REQ-005 | Issue Documentation Impact | `tools/TOOL_DESCRIPTIONS.md` | 3 | AC-4 | `tools/check_tool_descriptions_sync.py` | Explicit in issue |
 | REQ-006 | Issue Constraints; baseline entry at 53657 B | `tools/generate_reference_table.py` | 1, 4 | AC-6 | tools size gate | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261210-191817 -->
