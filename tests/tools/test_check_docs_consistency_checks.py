@@ -1,8 +1,10 @@
 """tests/tools/test_check_docs_consistency_checks.py
 
 Tests for `check_tool_name_drift()` name-prefix handling,
-`check_config_key_presence()` handling of keys that `DbConfig` defaults, and the
-eventbus/shared/db domain registration of `main()`.
+`check_config_key_presence()` handling of keys that `DbConfig` defaults, the
+eventbus/shared/db domain registration of `main()`, and the removed-document-name
+rule of `check_removed_file_references`: which doc basenames it reports and which
+mentions the same-sentence historical-record exemption covers.
 """
 
 from __future__ import annotations
@@ -12,6 +14,11 @@ from pathlib import Path
 import pytest
 
 import tools.check_docs_consistency as cdc
+from tools._docs_consistency_lib import (
+    Issue,
+    check_removed_file_references,
+    is_historical_line,
+)
 from tools._docs_markdown import DocFile
 from tools.check_docs_consistency import (
     check_config_key_presence,
@@ -174,3 +181,130 @@ def test_domain_tables_have_identical_keys_and_existing_folders() -> None:
     assert keys == set(cdc.DOMAIN_SUBFOLDERS) == set(cdc.DOMAIN_GENERIC_CHECKS)
     for _domain, subfolder in _NEW_DOMAINS:
         assert (cdc.REPO_ROOT / "docs" / subfolder).is_dir()
+
+
+# ---------------------------------------------------------------------------
+# removed-document-name rule: which doc basenames the rule reports, and which
+# mentions the same-sentence historical-record exemption covers.
+# ---------------------------------------------------------------------------
+
+# The live lines that name a retired Memory identifier as historical record. The
+# rule's marker set must keep exempting them; reporting them would fail the
+# repository scan that documents are held to.
+_PROTECTED_DOCS_LINES: list[tuple[str, int]] = [
+    ("docs/00_governance/governance_03_issue-and-uncertainty-management.md", 151),
+    ("docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md", 64),
+    ("docs/23_agent/agent_08_03_configuration-tools-memory.md", 70),
+    ("docs/23_agent/agent_11_02_memory-gate-data-model-search.md", 53),
+]
+
+
+def _removed_name_issues(
+    tmp_path: Path,
+    lines: list[str],
+    *,
+    existing_names: list[str] | None = None,
+    extra_pages: dict[str, list[str]] | None = None,
+) -> list[Issue]:
+    """Write a docs tree, run the removed-name rule over it, return the issues.
+
+    `lines` is the page the rule reads and reports against; `existing_names` adds
+    basenames that exist on disk, and `extra_pages` adds pages the rule also reads.
+    """
+    docs_dir = _docs_tree(tmp_path, "23_agent", lines)
+    folder = docs_dir / "23_agent"
+    files = [_mk_file(lines)]
+    for name in existing_names or []:
+        (folder / name).write_text(f"# {name}\n", encoding="utf-8")
+    for name, extra_lines in (extra_pages or {}).items():
+        (folder / name).write_text("\n".join(extra_lines) + "\n", encoding="utf-8")
+        files.append(_mk_file(extra_lines))
+    return check_removed_file_references(docs_dir, files)
+
+
+def test_area_prefixed_removed_basename_is_reported(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path, ["See `agent_11_99_gone.md` for the earlier split."]
+    )
+    assert [issue.severity for issue in issues] == ["ERROR"]
+    assert "agent_11_99_gone.md" in issues[0].message
+
+
+def test_two_digit_removed_basename_is_still_reported(tmp_path: Path) -> None:
+    issues = _removed_name_issues(tmp_path, ["See `05_gone.md` for the earlier split."])
+    assert [issue.severity for issue in issues] == ["ERROR"]
+    assert "05_gone.md" in issues[0].message
+
+
+def test_existing_basename_mention_is_not_reported(tmp_path: Path) -> None:
+    name = "agent_11_02_memory-gate-data-model-search.md"
+    issues = _removed_name_issues(
+        tmp_path, [f"See `{name}` for the gate."], existing_names=[name]
+    )
+    assert issues == []
+
+
+def test_same_sentence_historical_marker_is_exempt(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path, ["`agent_11_99_gone.md` is historical record of the retired page."]
+    )
+    assert issues == []
+
+
+def test_incidental_marker_in_another_sentence_is_reported(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path, ["Use `agent_11_99_gone.md`. The issue is resolved."]
+    )
+    assert [issue.line_no for issue in issues] == [1]
+    assert issues[0].severity == "ERROR"
+
+
+def test_retired_is_a_marker_and_resolved_is_not(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path,
+        ["`agent_11_97_stale.md` is resolved in the ledger."],
+        extra_pages={"retired_page.md": ["`agent_11_98_retired.md` is retired."]},
+    )
+    assert len(issues) == 1
+    assert "agent_11_97_stale.md" in issues[0].message
+
+
+def test_two_names_on_one_line_are_judged_separately(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path,
+        ["`agent_11_99_gone.md` is historical record; use `agent_11_98_stale.md`."],
+    )
+    assert len(issues) == 1
+    messages = " ".join(issue.message for issue in issues)
+    assert "agent_11_98_stale.md" in messages
+    assert "agent_11_99_gone.md" not in messages
+
+
+def test_root_level_markdown_name_is_not_reported(tmp_path: Path) -> None:
+    issues = _removed_name_issues(tmp_path, ["Follow `routing.md` for the task map."])
+    assert issues == []
+
+
+def test_work_item_filename_is_not_reported(tmp_path: Path) -> None:
+    issues = _removed_name_issues(
+        tmp_path, ["See `20261210-085517_memc006_plan-name.md` for the plan."]
+    )
+    assert issues == []
+
+
+@pytest.mark.repo_scan
+def test_protected_docs_lines_stay_exempt() -> None:
+    for rel_path, line_no in _PROTECTED_DOCS_LINES:
+        lines = (cdc.REPO_ROOT / rel_path).read_text(encoding="utf-8").splitlines()
+        assert is_historical_line(lines[line_no - 1]), f"{rel_path}:{line_no}"
+
+
+def test_agent_domain_reports_a_removed_doc_name(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = ["See `agent_11_99_gone.md` for the earlier split."]
+    docs_dir = _docs_tree(tmp_path, "23_agent", lines)
+    assert cdc.main(["--domain", "agent", "--docs-dir", str(docs_dir)]) == 1
+    out = capsys.readouterr().out
+    assert "[ERROR]" in out
+    assert "reference to removed/nonexistent doc file `agent_11_99_gone.md`" in out

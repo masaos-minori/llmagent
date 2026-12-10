@@ -94,15 +94,26 @@ One curated page: `docs/23_agent/agent_00_document-guide.md`. Documentation-only
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Re-verify the Memory page scope and the chapter set after the dependency Plans land | Pending | — | — | see Plan Blocker Log step 3 |
-| 2 | Apply the routing, checklist and chapter-list edits | Pending | — | — | |
-| 3 | Run the documentation checks and record commands and exit codes | Pending | — | — | four checks plus the glob existence sweep |
-| 4 | Read the per-file diff and report it | Pending | — | — | `git diff --stat` |
+| 1 | Re-verify the Memory page scope and the chapter set after the dependency Plans land | Completed | 20261210-125834 | 20261210-125834 | four chapter-11 pages plus agent_10_06 re-read; page H1s and the three generator constants confirmed |
+| 2 | Apply the routing, checklist and chapter-list edits | Completed | 20261210-125834 | 20261210-125834 | line 65 row already names agent_11_01 and is unchanged; one Memory row became four rows; checklist globs and the chapter-list sentence rewritten |
+| 3 | Run the documentation checks and record commands and exit codes | Completed | 20261210-125834 | 20261210-125834 | consistency --domain agent, content policy, structure docs/23_agent --area agent, generate_reference_table --check all exit 0; glob sweep 1/1/1/1/1 page ids, 10 and 3 files for the two corrected globs |
+| 4 | Read the per-file diff and report it | Completed | 20261210-132847 | 20261210-132847 | check_docs_consistency --domain agent, check_docs_content_policy, check_docs_structure docs/23_agent --area agent and generate_reference_table --check all exit 0; glob sweep 1/1/1/1/1 page files and 10 and 3 files for the two corrected globs; batch end: full suite and diff-cover gates pass |
+
+### Verification Findings
+- (confirmed) dependency gate 20261210-122718: the Plan is `Ready` and not `Gated`; structure and stale-reference checks pass for this document.
+- (confirmed) line 65 routes the canonical session-versus-memory boundary to `agent_04_01` / `agent_11_01`, and line 71 routes every "Memory layer" question to the bare prefix `agent_11`, which names no page: chapter 11 holds exactly `agent_11_01_memory-overview-and-modes.md`, `agent_11_02_memory-gate-data-model-search.md`, `agent_11_03_memory-module-reference.md` and `agent_11_04_memory-module-reference-generated.md`.
+- (confirmed) the settled page scope matches the planned routing labels: the four pages' H1 titles are `# Memory Layer — Repository Context and Episodic Memory`, `# Memory Layer — Activation Gate, Data Model, and Search`, `# Memory Layer — Module Reference` and `# Memory Layer Reference — Generated Class/Function Index`, and `agent_10_06_operations-and-observability-rag-diagnostics-and-memory.md` carries the H1 "Agent Operations and Observability".
+- (confirmed) line 76 names `agent_07_cli-and-commands-*.md` and `agent_09_data-layer-*.md`; neither matches a file, while the planned corrections `agent_07_*_cli-and-commands-*.md` and `agent_09_*_data-layer-*.md` match 10 and 3 files under `docs/23_agent/`.
+- (confirmed) line 80 lists chapters 01-12 and calls only "Chapter 13" generated, while `tools/generate_reference_table.py` writes three generated pages through its `REFERENCE_DOC_AGENT`, `REFERENCE_DOC_AGENT_SUBPACKAGES` and `REFERENCE_DOC_MEMORY` constants: `agent_13_reference-api-generated.md`, `agent_14_reference-api-subpackages-generated.md` and `agent_11_04_memory-module-reference-generated.md`. Lines 63 and 72 of the guide already route to `agent_13` and `agent_14`, so only the chapter-list sentence is stale.
+- (confirmed) the front matter `related:` block at lines 9-22 and the reading-order sentence at line 48 are outside the planned edits, and the routing table carries no body links, so no `related:` coverage check or `manage_frontmatter.py` mapping is involved.
+- (confirmed) evidence-freshness pass 20261210-122718 reports five changed Reference Files (`deploy/init_db.sh`, `docs/00_index.md`, `docs/23_agent/agent_14_reference-api-subpackages-generated.md`, `scripts/db/schema_sql.py`, `tools/TOOL_DESCRIPTIONS.md`) against revision `affcbd475c83`; re-reading `docs/00_index.md` line 145 confirms it routes the Memory task scope to `agent_11_03_memory-module-reference.md`, a page this row keeps.
+- (deviation) out of scope, reported only: that same `docs/00_index.md` line 145 labels the task "Memory layer (types / store / retriever / extract / services.py)", naming the retired module set rather than the current Repository Context and Episodic Memory pages; `docs/00_index.md` is not a row of this Plan.
+- (confirmed) the ADR-008 body size breach (Plan Blocker Log step 4, 68132 bytes against the 66597 ceiling) does not constrain this row: the validation runs are the `--area agent` structure run plus the consistency, content-policy and generated-reference checks.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | The Memory pages this row routes to are rewritten by the design-reconcile Plan, whose procedures are not executed yet | No | — |
+| 1 | The Memory pages this row routes to are rewritten by the design-reconcile Plan, whose procedures are not executed yet | Yes: memc002 steps 1-6 and memc005 steps 1-3 are `Completed`; the four chapter-11 pages and `agent_10_06` are current and were re-read at execution | 20261210-120535 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

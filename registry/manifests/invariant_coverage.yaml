@@ -372,10 +372,11 @@ entries:
   status: Partial
   timing: CI
 - adr: ADR-008
+  cadence: CI.
   check_type: Integration Test
   gate: Non-Blocking
   invariant: INV-20
-  status: Not verified
+  status: Partial
   timing: CI
 - adr: ADR-008
   cadence: CI.
@@ -385,16 +386,25 @@ entries:
   - tests/db/test_episodic_retention.py::TestPostRunConsistency::test_completed_run_leaves_no_orphan_rows
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_importance_at_the_threshold_is_protected
   - tests/db/test_episodic_retention.py::TestProtectionPrecedence::test_unresolved_state_is_protected_before_age
-  - tests/tools/test_check_db_separation.py::test_live_repository_has_no_violations
+  - tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_no_other_store_declares_an_episodic_table
+  - tests/db/test_session_vector_mode.py::TestEpisodicTableOwnership::test_session_ddl_declares_the_episodic_tables
+  - tests/db/test_session_vector_mode.py::TestVectorDisabledLifecycle::test_create_open_read_write_without_the_extension
+  - tests/integration/test_session_recovery.py::test_e06_vector_disabled_session_is_restored_from_a_verified_backup
+  - tests/integration/test_session_recovery.py::test_e07_invalid_backup_is_rejected_and_the_live_database_is_untouched
   gate: Non-Blocking
   invariant: INV-21
   status: Partial
   timing: CI
 - adr: ADR-008
+  cadence: CI.
   check_type: Static Check
   cited:
+  - tests/eventbus/test_eventbus_publish.py::test_publish_creates_no_events_jsonl
+  - tests/eventbus/test_eventbus_publish_contract.py::TestPublishContract::test_publish_creates_no_events_jsonl
   - tests/tools/test_no_eventbus_jsonl_paths.py::test_no_eventbus_jsonl_write_or_read_path
   - tests/tools/test_removed_memory_surface_scan.py
+  - tests/tools/test_removed_memory_surface_scan.py::test_retired_names_are_absent_from_live_docs_lines
+  - tests/tools/test_removed_memory_surface_scan.py::test_retired_names_are_absent_from_the_scan_roots
   gate: Non-Blocking
   invariant: INV-22
   status: Partial

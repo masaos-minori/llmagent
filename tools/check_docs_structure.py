@@ -8,7 +8,7 @@ body references, and internal .md link reachability.
 
 Usage:
     uv run python tools/check_docs_structure.py [glob ...]
-    uv run python tools/check_docs_structure.py docs/05_agent_*.md --area agent
+    uv run python tools/check_docs_structure.py docs/23_agent/agent_09_*.md --area agent
     uv run python tools/check_docs_structure.py docs/*.md docs/10_adr/*.md --schema schemas/doc_front_matter.json
 """
 
@@ -428,8 +428,9 @@ def main() -> int:
         help=(
             "Validate Front Matter against a JSON Schema file (required fields, "
             "'area'/'status' enums). Give a path, or pass the flag with no value "
-            "to use the canonical schemas/doc_front_matter.json. Omit entirely to "
-            "skip schema validation (default — existing behavior unchanged)."
+            "to use the canonical schemas/doc_front_matter.json; omitting the flag "
+            "validates against that same canonical schema, because schema validation "
+            "is on by default."
         ),
     )
     parser.add_argument(

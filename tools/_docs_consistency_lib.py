@@ -41,21 +41,22 @@ class Issue:
 # ---------------------------------------------------------------------------
 
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
-_BARE_MD_FILENAME_RE = re.compile(r"`([0-9]{2}_[a-z0-9_-]+\.md)`")
+_DOCS_BASENAME_RE = re.compile(r"`((?:[a-z][a-z0-9]*_)?[0-9]{2}_[a-z0-9_-]+\.md)`")
 _HISTORICAL_MARKERS: frozenset[str] = frozenset(
     {
         "legacy",
         "historical",
         "archive only",
-        "resolved",
         "was:",
         "removed",
+        "retired",
         "deprecated",
         "no separate",
         "削除済み",
         "旧",
     }
 )
+_SENTENCE_END_RE = re.compile(r"[.!?:;。；：！？]+")
 
 
 def _split_link_target(target: str) -> tuple[str, str | None]:
@@ -69,6 +70,45 @@ def _split_link_target(target: str) -> tuple[str, str | None]:
 def is_historical_line(line: str) -> bool:
     """True if *line* explicitly marks its content as historical/removed context."""
     lowered = line.lower()
+    return any(marker.lower() in lowered for marker in _HISTORICAL_MARKERS)
+
+
+def _blank_backticked_spans(line: str) -> str:
+    """Return *line* with every character between a pair of backticks blanked.
+
+    Terminators inside inline code -- the dots of a quoted filename -- must not
+    create a sentence boundary, so they are hidden from the boundary scan. A line
+    with an unbalanced backtick blanks to the line end, which can only widen the
+    sentence the exemption test reads.
+    """
+    chars = list(line)
+    inside = False
+    for index, char in enumerate(chars):
+        if char == "`":
+            inside = not inside
+        elif inside:
+            chars[index] = " "
+    return "".join(chars)
+
+
+def is_historical_mention(line: str, start: int, end: int) -> bool:
+    """True if the sentence containing ``line[start:end]`` marks it as historical.
+
+    Sentence boundaries are the terminator runs of the blanked copy of *line*,
+    considered only where they fall outside ``start:end``, so a quoted name never
+    splits its own sentence. The terminator itself stays inside the sentence: the
+    `was:` marker ends with one.
+    """
+    blanked = _blank_backticked_spans(line)
+    begin = 0
+    stop = len(line)
+    for match in _SENTENCE_END_RE.finditer(blanked):
+        if match.end() <= start:
+            begin = match.end()
+        elif match.start() >= end:
+            stop = match.end()
+            break
+    lowered = line[begin:stop].lower()
     return any(marker.lower() in lowered for marker in _HISTORICAL_MARKERS)
 
 
@@ -177,31 +217,35 @@ def check_broken_internal_links(docs_dir: Path, files: list[DocFile]) -> list[Is
 
 
 def check_removed_file_references(docs_dir: Path, files: list[DocFile]) -> list[Issue]:
-    """Flag inline-code-quoted `NN_doc_name.md` mentions of files that don't exist.
+    """Flag inline-code-quoted doc-basename mentions of files that don't exist.
 
-    Skips lines explicitly marked as historical -- this doc set's established
-    convention for intentionally naming a removed file as migration context.
+    A mention is skipped only when the sentence that contains it marks it as
+    historical -- this doc set's established convention for intentionally naming
+    a removed file as migration context. The exemption is per mention, not per
+    line, so a line that names one retired page and one unmarked page still
+    reports the second.
     """
     issues: list[Issue] = []
     existing_files = {f.name for f in docs_dir.rglob("*.md")}
 
     for doc in files:
         for line_no, line in enumerate(doc.lines, start=1):
-            if is_historical_line(line):
-                continue
-            for match in _BARE_MD_FILENAME_RE.finditer(line):
+            for match in _DOCS_BASENAME_RE.finditer(line):
                 filename = match.group(1)
-                if filename not in existing_files:
-                    issues.append(
-                        Issue(
-                            file=doc.rel_path,
-                            line_no=line_no,
-                            severity="ERROR",
-                            message=(
-                                f"reference to removed/nonexistent doc file `{filename}`"
-                            ),
-                        )
+                if filename in existing_files:
+                    continue
+                if is_historical_mention(line, match.start(), match.end()):
+                    continue
+                issues.append(
+                    Issue(
+                        file=doc.rel_path,
+                        line_no=line_no,
+                        severity="ERROR",
+                        message=(
+                            f"reference to removed/nonexistent doc file `{filename}`"
+                        ),
                     )
+                )
     return issues
 
 

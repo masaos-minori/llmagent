@@ -84,10 +84,20 @@ One file: `tools/check_docs_structure.py`. Two documentation surfaces inside it:
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the usage block and the `--schema` help text | Pending | — | — | |
-| 2 | Confirm no test asserts the old promise; record any that does as a follow-up finding | Pending | — | — | `tests/tools/test_check_docs_structure.py` line 7 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | help output plus identical with/without `--schema` runs |
-| 4 | Report the follow-up findings this file surfaces | Pending | — | — | governance doc line 153, redundant CI step |
+| 1 | Rewrite the usage block and the `--schema` help text | Completed | 20261210-125121 | 20261210-125121 | usage glob now docs/23_agent/agent_09_*.md, help text states default-on validation |
+| 2 | Confirm no test asserts the old promise; record any that does as a follow-up finding | Completed | 20261210-125121 | 20261210-125121 | no test asserts the old promise; the `tests/tools/test_check_docs_structure.py` docstring wording is the follow-up finding (its existing test already pins default-on) |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-125121 | 20261210-125121 | --help exit 0, agent_09 glob run exit 0, with and without --schema byte-identical, 82 tests passed, ruff/mypy/bandit clean, check_tool_descriptions_sync exit 0 |
+| 4 | Report the follow-up findings this file surfaces | Completed | 20261210-132847 | 20261210-132847 | 82 tests pass in the structure test files; --help exit 0; docs/23_agent/agent_09_*.md --area agent exit 0; output identical with and without --schema; check_tool_descriptions_sync exit 0; batch end: full suite and diff-cover gates pass |
+
+### Verification Findings
+- (confirmed) dependency gate 20261210-122718: the Plan is `Ready` and not `Gated`; structure and stale-reference checks pass for this document.
+- (confirmed) the docstring example at `tools/check_docs_structure.py` line 11 cites `docs/05_agent_*.md` and no `docs/05_*` path exists in the tree (the Agent chapter lives in `docs/23_agent/`), so the glob matches no file; reproduces the stale-usage half of `AC-003`. The line 12 globs `docs/*.md` and `docs/10_adr/*.md` both match, so line 11 is the only stale glob.
+- (confirmed) the `--schema` help string at lines 424-432 ends "Omit entirely to skip schema validation (default — existing behavior unchanged)" while lines 461-463 run `load_front_matter_schema(None)` when the flag is absent; reproduces the contradicting-help-text half of `AC-003`.
+- (confirmed) `tools/TOOL_DESCRIPTIONS.md` line 304 carries the matching false claim, "it is disabled by default and does not affect existing behavior"; that row is Plan row 4's edit target and is not touched here.
+- (confirmed) `docs/00_governance/governance_04_documentation-checks.md` line 153 ("Opt-in `--schema <file>`") and `tests/tools/test_check_docs_structure.py` line 7 ("that new, opt-in behavior") repeat the same stale promise; both are Reference Files of the Plan, so they stay follow-up findings.
+- (confirmed) `.github/workflows/governance-docs-consistency.yml` lines 95 and 100 run the checker bare and with an explicit `--schema schemas/doc_front_matter.json`: after this change the second step is visibly redundant, and removing it is a workflow edit outside the frozen target table, so it is reported, not done.
+- (confirmed) the size-ceiling breach the Plan records is live: `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md` is 68132 bytes against the 66597 ceiling at `tools/_docs_size_exceptions.py` line 24, so this row validates with the `--area agent` runs as the Plan Blocker Log step 4 prescribes.
+- (confirmed) evidence-freshness pass 20261210-122718 reports five changed Reference Files (`docs/00_governance/governance_04_documentation-checks.md`, `docs/10_adr/adr_02_05_008_db-seven-sqlite-store-separation.md`, `tests/tools/test_check_docs_structure.py`, `tools/TOOL_DESCRIPTIONS.md`, `tools/_docs_size_exceptions.py`) against revision `affcbd475c83`; re-reading them confirms the cited behavior and line references.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

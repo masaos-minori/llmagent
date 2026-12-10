@@ -68,16 +68,19 @@ The value of this document is navigation logic — human-curated guidance on whi
 | Config fields, defaults, control files | `agent_08` |
 | SQLite tables used, startup/validation/troubleshooting, audit log | `agent_09` / `agent_10` |
 | Adding a new MCP server | `mcp_06_12` |
-| Memory layer | `agent_11` |
+| Memory modes and the enablement gate | `agent_11_01` |
+| Memory data model and search behavior | `agent_11_02` |
+| Memory module and class reference | `agent_11_03` / `agent_11_04` (generated index) |
+| Memory observability and diagnostics | `agent_10_06` |
 | Where is class X defined and who calls it | `agent_12` / `agent_13` / `agent_14` → `agent_02` |
 
 ### Consistency Checklist
 
-When schema/command references change, verify that `agent_07_cli-and-commands-*.md` matches `scripts/agent/commands/command_defs_list.py` (`_COMMANDS`; no deleted command references), `agent_09_data-layer-*.md` matches `scripts/db/schema_sql.py`/`deploy/init_db.sh`, and diagnostic docs reference only `session_diagnostics`.
+When schema/command references change, verify that `agent_07_*_cli-and-commands-*.md` matches `scripts/agent/commands/command_defs_list.py` (`_COMMANDS`; no deleted command references), `agent_09_*_data-layer-*.md` matches `scripts/db/schema_sql.py`/`deploy/init_db.sh`, and diagnostic docs reference only `session_diagnostics`.
 
 ### Document Set Chapters
 
-Chapters 01-12 follow the recommended reading order above (01 overview, 02 runtime architecture, 03 turn flow, 04 state/persistence, 05 LLM/streaming, 06 tool execution/approval, 07 CLI/commands, 08 configuration, 09 data layer, 10 operations/observability, 11 memory, 12 reference API). Chapter 13 is the generated class/function index; it is derived from code and is not a design source. The per-chapter file list is not repeated here; use the directory listing.
+Chapters 01-12 follow the recommended reading order above (01 overview, 02 runtime architecture, 03 turn flow, 04 state/persistence, 05 LLM/streaming, 06 tool execution/approval, 07 CLI/commands, 08 configuration, 09 data layer, 10 operations/observability, 11 memory, 12 reference API). Chapters 13 and 14 are generated reference indexes (13: top-level Agent package symbols, 14: subpackage symbols), and chapter 11 page 04 is generated too; each of them is derived from code and is not a design source. The per-chapter file list is not repeated here; use the directory listing.
 
 ## Keywords
 

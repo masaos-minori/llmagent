@@ -181,5 +181,10 @@ class TestRealMatrixRegression:
         # 130 after 2026-12-04: amem006 procedure 20261203-171742_45 turned the ADR-008 INV-23 row
         # Confirmed with the capacity policy invariant citation
         # (1 newly counted node id).
+        # 137 after 2026-12-10: memc006 procedure 20261210-085517_06 replaced the stale evidence claims
+        # on the ADR-008 INV-21 and INV-22 rows with the Episodic table-ownership pair, the two
+        # backup-recovery cases, the vector-disabled lifecycle case and the two retired-name scan cases
+        # (7 newly counted node ids; the two EventBus publish cases the INV-22 row now names are
+        # deduplicated against the ADR-006 INV-18 row that already cites them).
         lines = helper.ADR_INDEX.read_text(encoding="utf-8").splitlines()
-        assert len(helper.extract_cited_node_ids(lines)) == 130
+        assert len(helper.extract_cited_node_ids(lines)) == 137

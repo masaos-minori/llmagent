@@ -9,7 +9,7 @@ One shared library file: `tools/_docs_consistency_lib.py`. The behavior it chang
 
 ## Assumptions
 
-- Verified 20261210: `tools/_docs_consistency_lib.py` line 44 `_BARE_MD_FILENAME_RE` requires a two-digit prefix, so `` `agent_11_99_gone.md` `` is not matched (`findall` returns `[]`) while `` `05_gone.md` `` is (`findall` returns `['05_gone.md']`). Every current `docs/` page basename carries an area prefix (`agent_11_03_...`, `governance_04_...`, `adr_02_05_008_...`), so the rule is blind to the names it exists to catch.
+- Verified 20261210: the bare-filename pattern at `tools/_docs_consistency_lib.py` line 44 required a two-digit prefix, so `` `agent_11_99_gone.md` `` was not matched (`findall` returned `[]`) while `` `05_gone.md` `` was (`findall` returned `['05_gone.md']`). Every current `docs/` page basename carries an area prefix (`agent_11_03_...`, `governance_04_...`, `adr_02_05_008_...`), so the rule was blind to the names it exists to catch.
 - Verified 20261210: `tools/_docs_consistency_lib.py` lines 45-57 `_HISTORICAL_MARKERS` includes `resolved`, and `is_historical_line` (lines 69-72) tests the whole line, so it returns `True` for `This claim is resolved elsewhere:`, a stale claim with an incidental marker word.
 - Verified 20261210: `tools/_docs_consistency_lib.py` line 179 `check_removed_file_references` skips a line when `is_historical_line` accepts it, then compares each backticked basename against the basenames found under `docs/`.
 - Verified 20261210: that comparison is why a name that exists only outside `docs/`, such as the repository-root routing file, is reported as a nonexistent doc file by any pattern broad enough to match it.
@@ -22,7 +22,7 @@ One shared library file: `tools/_docs_consistency_lib.py`. The behavior it chang
 
 - The exemption is split into two rules instead of one: `is_historical_line` stays the whole-line marker test for the call sites that have no named target, and `is_historical_mention` (new) is the sentence-scoped test used where a specific basename is being judged. A rule that can name the identifier it excuses should judge the sentence that names it.
 - Marker set: add `retired` and drop `resolved`. `retired` is the word this repository uses for a removed artifact (ADR-008 evidence rows, the retired-memory scan names); `resolved` states the state of an issue, not of an artifact, which is exactly the incidental-marker false negative `AC-002` targets.
-- The widened pattern is `_DOCS_BASENAME_RE` (new), replacing `_BARE_MD_FILENAME_RE`: `` `((?:[a-z][a-z0-9]*_)?[0-9]{2}_[a-z0-9_-]+\.md)` `` - an optional lowercase area prefix followed by a two-digit chapter segment. It matches `agent_11_99_gone.md`, `governance_04_documentation-checks.md`, `adr_02_05_008_db-seven-sqlite-store-separation.md` and the legacy `05_gone.md` shape, and it does not match `routing.md`, `memo-issue.md` or a work-item filename such as `20261208-110540_memc006_memory-docs-gate-regen.md`.
+- The widened pattern is `_DOCS_BASENAME_RE` (new), replacing the two-digit-only pattern at line 44: `` `((?:[a-z][a-z0-9]*_)?[0-9]{2}_[a-z0-9_-]+\.md)` `` - an optional lowercase area prefix followed by a two-digit chapter segment. It matches `agent_11_99_gone.md`, `governance_04_documentation-checks.md`, `adr_02_05_008_db-seven-sqlite-store-separation.md` and the legacy `05_gone.md` shape, and it does not match `routing.md`, `memo-issue.md` or a work-item filename such as `20261208-110540_memc006_memory-docs-gate-regen.md`.
 - The constant is renamed rather than kept, because it is module-private (`tools/_docs_consistency_lib.py` line 192 is its only other reference) and its name promises the two-digit shape it no longer has; no importing file needs an edit.
 - Sentence boundaries are computed on a copy of the line with backticked spans blanked out, so the dot inside a basename never splits the sentence that contains it.
 
@@ -37,7 +37,7 @@ One shared library file: `tools/_docs_consistency_lib.py`. The behavior it chang
 `tools/_docs_consistency_lib.py`
 
 ### Procedure
-- Replace `_BARE_MD_FILENAME_RE` at line 44 with `_DOCS_BASENAME_RE` (new) using the scoped pattern above, and update the module docstring comment block at lines 36-42 if it states the two-digit shape.
+- Replace the two-digit-only bare-filename pattern at line 44 with `_DOCS_BASENAME_RE` (new) using the scoped pattern above, and update the module docstring comment block at lines 36-42 if it states the two-digit shape.
 - Update `_HISTORICAL_MARKERS` at lines 45-57: add `"retired"`, delete `"resolved"`. Keep `削除済み` and `旧`: the existing fixture `tests/tools/test_check_agent_docs_consistency.py::TestCheckRemovedFileReferences::test_historical_marker_line_skipped` names a removed page in Japanese.
 - Add `_SENTENCE_END_RE` (new) matching the terminator run `[.!?:;。；：！？]+`, and `_blank_backticked_spans` (new): return a copy of the line with every character between a pair of backticks replaced by a space, so terminators inside inline code do not create boundaries.
 - Add `is_historical_mention` (new), signature `(line: str, start: int, end: int) -> bool`: locate the sentence containing `start:end` by taking the last terminator that ends at or before `start` and the first terminator that starts at or after `end` in the blanked copy, slice the original line with those offsets, and return whether any narrowed marker occurs in that slice, case-insensitively.
@@ -94,15 +94,27 @@ One shared library file: `tools/_docs_consistency_lib.py`. The behavior it chang
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the pattern, narrow the marker set, add the two helpers and the sentence-scoped exemption | Pending | — | — | |
-| 2 | Confirm the Plan row 3 fixtures fail before and pass after this change | Pending | — | — | companion: `tests/tools/test_check_docs_consistency_checks.py` |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | four domains plus the removed-name scan, all exit 0 |
-| 4 | Report the per-file diff and the follow-up findings this file surfaces | Pending | — | — | `check_docs_quality.py` marker duplication |
+| 1 | Replace the pattern, narrow the marker set, add the two helpers and the sentence-scoped exemption | Completed | 20261210-124940 | 20261210-124940 |  |
+| 2 | Confirm the Plan row 3 fixtures fail before and pass after this change | Completed | 20261210-124940 | 20261210-124940 | fixtures failed before (5 failed, 22 passed), all 66 pass after; repo_scan selection adds 3 passed |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-124940 | 20261210-124940 | four test files 66 passed, repo_scan selection 3 passed, all eight domain runs exit 0 with No issues found., ruff/mypy/bandit clean, run_validation_gates.py fast mode green |
+| 4 | Report the per-file diff and the follow-up findings this file surfaces | Completed | 20261210-132847 | 20261210-132847 | targeted run 66 passed across the four consistency test files; repo_scan selection 3 passed 30 deselected; all eight check_docs_consistency --domain runs exit 0; ruff format and check, mypy, bandit clean; batch end: full suite 19083 passed 14 skipped, diff-cover gate pass |
+
+### Verification Findings
+- (confirmed) dependency gate 20261210-122718: `tools/compute_plan_dependency_order.py --plan plans/done/20261208-110540_memc006_memory-docs-gate-regen.md` reports this Plan `Ready`, `Gated: (none)`; structure and stale-reference checks pass for this document.
+- (confirmed) `_HISTORICAL_MARKERS` at lines 45-58 contains `resolved` and no `retired`, and `check_removed_file_references` (lines 179-205) skips the whole line at line 190 before matching, so the exemption is line-wide rather than per mention: `AC-001` reproduced.
+- (confirmed) the bare-filename pattern at line 44 matched only `` `NN_*.md` ``; a probe of the live `docs/` tree finds no current-style basename (`agent_11_99_gone.md`-shaped names return no match), reproducing the pattern gap.
+- (confirmed) the scoped pattern `` `(?:[a-z][a-z0-9]*_)?[0-9]{2}_[a-z0-9_-]+\.md` `` with the narrowed sentence-scoped exemption reports zero findings across `docs/` today, and all eight `uv run python tools/check_docs_consistency.py --domain <d>` runs (agent, mcp, rag, deployment, overview, eventbus, shared, db) exit 0: the Compatibility measurement at line 59 holds, so no documentation file needs a corrective edit from this change.
+- (confirmed) exactly four lines of the documentation tree carry a retired-name identifier: `docs/00_governance/governance_03_issue-and-uncertainty-management.md` line 149, `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` line 64, `docs/23_agent/agent_08_03_configuration-tools-memory.md` line 70 and `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` line 53.
+- (confirmed) each of those four lines carries a marker that survives the narrowed set, so removing the dropped marker regresses no live finding of the retired-name scan.
+- (deviation) no live `docs/` line relies on `resolved` alone today, so the `resolved`-only false ERROR is a fixture-only case: `AC-002` is demonstrated by the Plan row 3 fixtures that construct such a line, not by a corpus finding. The live-corpus branch of the Method (correcting a document) is therefore not expected to run.
+- (confirmed) `check_removed_file_references(docs_dir: Path, files: list[DocFile])` (line 179) takes two arguments and no `repo_root`; the exported signature stays unchanged, and `is_historical_line` is imported at `tools/check_docs_consistency.py` line 52 and `tests/tools/test_removed_memory_surface_scan.py` line 33, so the marker-set-only change is the whole surface for those callers.
+- (confirmed) evidence-freshness pass 20261210-122718 reports `tests/tools/test_removed_memory_surface_scan.py` changed since the recorded revision `affcbd475c83`; re-reading it confirms the symbol-and-key name set, the four scan roots and the docs-side `is_historical_line` exemption are still as this document states.
+- (confirmed) `issues/20261210-092951_adrval001_adr-validator-gap-hardening.md` names this file as a shared target but forbids its own edits to `is_historical_line` and to the bare-filename pattern; that issue has no Plan or procedure yet, so this row applies the pattern and marker change first and no parallel edit exists.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 2 | The Plan row 3 fixtures must exist and be run against the pre-change code before this change lands, so the intended failures are recorded as `AC-002` evidence rather than as breakage | Yes: batch execution order set to Plan row 3 step 1, then this row, then Plan row 3 step 2 | 20261210-122718 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

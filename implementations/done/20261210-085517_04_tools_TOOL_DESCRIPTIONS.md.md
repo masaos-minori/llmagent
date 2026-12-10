@@ -85,15 +85,24 @@ One file: `tools/TOOL_DESCRIPTIONS.md`, three table rows inside it. No tool file
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite the three rows | Pending | — | — | lines 117, 257 and 304 |
-| 2 | Confirm the wording matches the tools after Plan rows 1 and 2 land | Pending | — | — | blocks on Plan rows 1 and 2 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | `check_tool_descriptions_sync.py`, `run_validation_gates.py` |
-| 4 | Report the follow-up findings this file surfaces | Pending | — | — | governance doc line 153 |
+| 1 | Rewrite the three rows | Completed | 20261210-125121 | 20261210-125121 | rows 117, 257 and 304 rewritten in place; row 122 untouched |
+| 2 | Confirm the wording matches the tools after Plan rows 1 and 2 land | Completed | 20261210-125121 | 20261210-125121 | wording re-checked against tools/_docs_consistency_lib.py and tools/check_docs_structure.py after Plan rows 1 and 2 landed 20261210-124940 |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-125121 | 20261210-125121 | check_tool_descriptions_sync.py exit 0, run_validation_gates.py fast mode green |
+| 4 | Report the follow-up findings this file surfaces | Completed | 20261210-132847 | 20261210-132847 | check_tool_descriptions_sync.py exits 0 and check_docs_consistency --domain tools exit 0; batch end: full suite and diff-cover gates pass |
+
+### Verification Findings
+- (confirmed) dependency gate 20261210-122718: the Plan is `Ready` and not `Gated`; structure and stale-reference checks pass for this document.
+- (confirmed) the four cited rows sit where the Procedure states: the `check_docs_consistency.py` Index row at line 117, the `check_docs_structure.py` Index row at line 122 ("Validate structural conventions of `docs/*.md`", still accurate), the `_docs_consistency_lib.py` detailed row at line 257 and the `check_docs_structure.py` detailed row at line 304.
+- (confirmed) line 117's parenthetical list ("ports, config keys, symbol references, command contracts") names no removed-document-name rule, and the line 257 clause about "references to deleted files" states no exemption rule; line 304 states "it is disabled by default and does not affect existing behavior" against `tools/check_docs_structure.py` lines 461-463, which load the canonical schema when the flag is absent: `AC-003` reproduced for the inventory.
+- (confirmed) the overlap the gate reports is compatible: the two other open Plans it names each rewrite a different row of `tools/TOOL_DESCRIPTIONS.md`, one for a test-integrity checker and one for the reference-table generator, and ci002's own Step 8b overlap judgment already records this Plan as compatible; no row this document rewrites is a target of those two Plans.
+- (confirmed) `docs/00_governance/governance_04_documentation-checks.md` line 153 repeats the stale "Opt-in `--schema <file>`" claim; it is a Reference File, so it stays a follow-up finding.
+- (confirmed) `tools/check_tool_descriptions_sync.py` validates documented names and naming rules rather than description prose, and every table row in this file is a single line: the three rewrites must stay single-line rows.
+- (confirmed) evidence-freshness pass 20261210-122718 reports five changed Reference Files (`config/agent.toml`, `docs/00_governance/governance_04_documentation-checks.md`, `tests/tools/test_check_docs_structure.py`, `tools/TOOL_DESCRIPTIONS.md`, `tools/check_tool_descriptions_sync.py`) against revision `affcbd475c83`; re-reading them confirms the described behavior and the cited line numbers.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | Plan rows 1 and 2 must land before the rows written about them can be confirmed accurate | No | — |
+| 2 | Plan rows 1 and 2 must land before the rows written about them can be confirmed accurate | Yes: Plan rows 1 and 2 landed 20261210-124940 and the three rows were re-checked against both tools | 20261210-125121 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

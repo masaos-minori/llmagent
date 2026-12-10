@@ -32,7 +32,7 @@ One test file: `tests/tools/test_check_docs_consistency_checks.py`. It adds a se
 `tests/tools/test_check_docs_consistency_checks.py`
 
 ### Procedure
-- Import `check_removed_file_references` and `is_historical_line` from `tools._docs_consistency_lib`, and reuse the existing `_mk_file` helper at line 22 to build a `DocFile` from a list of lines; if `_mk_file` cannot express a two-name line, build the `DocFile` directly.
+- Import `check_removed_file_references` and `is_historical_line` from `tools._docs_consistency_lib`; `tools/_docs_consistency_lib.py` line 179 defines `check_removed_file_references(docs_dir: Path, files: list[DocFile])`, and the function builds its existence set by walking `docs_dir`, so every fixture needs a real docs tree: reuse the existing `_docs_tree` helper at line 143 of the target file for the tree, and build the matching `DocFile` with `_mk_file` at line 22, which expresses any single line, including a two-name line.
 - Add `test_area_prefixed_removed_basename_is_reported` (new): a `tmp_path` docs tree whose page contains the sentence `See agent_11_99_gone.md for the earlier split.` with the basename inline-quoted in backticks; assert one `ERROR` whose message names that basename.
 - Add `test_two_digit_removed_basename_is_still_reported` (new): the legacy shape `05_gone.md`, inline-quoted; assert one `ERROR`. This fixture passes before and after Plan row 1 and exists to catch a later narrowing.
 - Add `test_existing_basename_mention_is_not_reported` (new): create the named page in the fixture tree and reference it; assert no issue.
@@ -94,15 +94,27 @@ One test file: `tests/tools/test_check_docs_consistency_checks.py`. It adds a se
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Write the fixtures and record their failures against the current rule | Pending | — | — | evidence for `AC-002` |
-| 2 | Re-run after Plan row 1 lands and confirm all pass | Pending | — | — | blocks on Plan row 1 |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | includes the `repo_scan` selection |
-| 4 | Report the recorded pre-change failures and the final exit codes | Pending | — | — | |
+| 1 | Write the fixtures and record their failures against the current rule | Completed | 20261210-124940 | 20261210-124940 | evidence for AC-002: 5 failed, 22 passed against the pre-change rule at 20261210-124940; cited helper positions are pre-change ("_mk_file" line 22, "_docs_tree" line 143; lines 29 and 150 after the edit) |
+| 2 | Re-run after Plan row 1 lands and confirm all pass | Completed | 20261210-125855 | 20261210-125855 | all 66 tests in the four files pass after Plan row 1 lands; the five recorded pre-change failures are the AC-002 evidence |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-125855 | 20261210-125855 | ruff format and check, mypy and bandit clean, repo_scan selection runs 3 passed 30 deselected, eight domain runs exit 0 |
+| 4 | Report the recorded pre-change failures and the final exit codes | Completed | 20261210-132847 | 20261210-132847 | 66 tests pass in the four files after Plan row 1 lands; repo_scan selection 3 passed 30 deselected; eight domain runs exit 0; ruff format and check, mypy clean; batch end: full suite 19083 passed 14 skipped, diff-cover gate pass |
+
+### Verification Findings
+- (confirmed) dependency gate 20261210-122718: the Plan is `Ready` and not `Gated`; structure and stale-reference checks pass for this document.
+- (confirmed) the file holds 12 test functions today, `_mk_file` sits at line 22, `_docs_tree` at line 143, and the `cdc.main(["--domain", domain, "--docs-dir", str(docs)])` end-to-end shape at lines 151-169 is the pattern the new end-to-end fixture copies.
+- (corrected) the Procedure now names `_docs_tree` at target-file line 143 as the tree builder alongside `_mk_file`: `tools/_docs_consistency_lib.py` line 179 builds its existence set by walking the `docs_dir` it is given, which `_mk_file` alone cannot supply.
+- (confirmed) exactly four fixtures fail against the pre-change rule and their failure output is the `AC-002` evidence: `test_area_prefixed_removed_basename_is_reported` (new), `test_incidental_marker_in_another_sentence_is_reported` (new), `test_retired_is_a_marker_and_resolved_is_not` (new) and `test_two_names_on_one_line_are_judged_separately` (new). `test_same_sentence_historical_marker_is_exempt` (new) passes before and after, because the whole-line skip already exempts it, so it is the regression guard rather than the reproduction.
+- (confirmed) `test_root_level_markdown_name_is_not_reported` (new) and `test_work_item_filename_is_not_reported` (new) pass before and after under both patterns: the leading backtick in the pattern anchors the start of the name, so a `{timestamp}_{id}_{slug}.md` citation whose first characters are the timestamp digits is not matched by the `[0-9]{2}_` segment, and `routing.md` and `memo-issue.md` carry no two-digit segment at all.
+- (confirmed) the four protected lines sit at `docs/00_governance/governance_03_issue-and-uncertainty-management.md` line 151, `docs/23_agent/agent_04_03_state-and-persistence-platform-databases.md` line 64, `docs/23_agent/agent_08_03_configuration-tools-memory.md` line 70 and `docs/23_agent/agent_11_02_memory-gate-data-model-search.md` line 53.
+- (confirmed) `is_historical_line` accepts each of those four lines today and under the narrowed marker set, which is what the corpus guard of this row pins.
+- (confirmed) `pyproject.toml` line 151 registers `repo_scan`, and local selections deselect it, so `uv run pytest -m repo_scan tests/tools/test_check_docs_consistency_checks.py` in the Validation plan is the only local run of the corpus guard.
+- (confirmed) `tests/tools/test_removed_memory_surface_scan.py` defines `test_retired_names_are_absent_from_the_scan_roots` at line 158 and `test_retired_names_are_absent_from_live_docs_lines` at line 212, and its docs-side half exempts every line `tools/_docs_consistency_lib.py` accepts as historical, so the four protected documentation lines keep their exemption and that file stays green with no edit.
+- (confirmed) evidence-freshness pass 20261210-122718 reports five changed Reference Files (`docs/00_governance/governance_03_issue-and-uncertainty-management.md`, `docs/23_agent/agent_08_03_configuration-tools-memory.md`, `docs/23_agent/agent_11_02_memory-gate-data-model-search.md`, `tests/tools/test_removed_memory_surface_scan.py`, `tools/TOOL_DESCRIPTIONS.md`) against revision `affcbd475c83`; re-reading them confirms the cited statements.
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 2 | Plan row 1 (`tools/_docs_consistency_lib.py`) must be implemented before the new fixtures can pass | No | — |
+| 2 | Plan row 1 (`tools/_docs_consistency_lib.py`) must be implemented before the new fixtures can pass | Yes: the batch order writes these fixtures first and records their intended failures, then lands Plan row 1, then re-runs | 20261210-122718 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
