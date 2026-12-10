@@ -209,11 +209,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Checker rule (`tools/check_test_taxonomy.py`) | In Progress | — | — | procedures generated 20261210-213047 |
-| 2 | Phase 2: Checker pins (`tests/tools/test_check_test_taxonomy.py`) | In Progress | — | — | procedures generated 20261210-213047 |
-| 3 | Phase 3: Environment gate for the pin (`tests/agent/test_context.py`) | In Progress | — | — | procedures generated 20261210-213047 |
-| 4 | Phase 4: Documentation (`docs/00_governance/governance_01_documentation-policy.md`, `docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | In Progress | — | — | procedures generated 20261210-213047 |
-| 5 | Phase 5: Verification | Pending | — | — | |
+| 1 | Phase 1: Checker rule (`tools/check_test_taxonomy.py`) | Completed | — | 20261210-234238 | procedures generated 20261210-213047 |
+| 2 | Phase 2: Checker pins (`tests/tools/test_check_test_taxonomy.py`) | Completed | — | 20261210-234517 | procedures generated 20261210-213047 |
+| 3 | Phase 3: Environment gate for the pin (`tests/agent/test_context.py`) | Completed | — | 20261210-234517 | procedures generated 20261210-213047 |
+| 4 | Phase 4: Documentation (`docs/00_governance/governance_01_documentation-policy.md`, `docs/00_governance/governance_04_documentation-checks.md`, `tools/TOOL_DESCRIPTIONS.md`) | Completed | — | 20261210-234517 | procedures generated 20261210-213047; all three rows edited (governance_01 Test Taxonomy sentence, governance_04 `### 23.`, TOOL_DESCRIPTIONS rows 129 and 335). Marked at close: the tool reads only backticked paths in `Related target files` and those lines cited the path inside a parenthetical, so `close_procedures_batch.py` could not verify this step from the archived procedures. |
+| 5 | Phase 5: Verification | Completed | 20261210-234218 | 20261210-234218 | End-of-batch run (plan batch): full suite -n logical with coverage, 4 failed / 19029 passed / 1 skipped, all failures from the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py; diff-cover pass at 90%. compare_test_baseline.py: no new failure attributable to this batch; 1 baseline entry now passes (tests.mcp_servers.cicd.test_mcp_server_health_status.TestRagPipelineServerHealth::test_degraded_when_embed_url_not_configured) and 1 entry did not run. The checker reports no unconditional skip on the checked-in tree after procedure 03 landed. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -223,12 +223,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261210-213047_01_tools_check_test_taxonomy.py.md | 1,5 | Procedure | Pending | — | — |
-| implementations/20261210-213047_02_tests_tools_test_check_test_taxonomy.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261210-213047_03_tests_agent_test_context.py.md | 3,5 | Procedure | Pending | — | — |
-| implementations/20261210-213047_04_docs_00_governance_governance_01_documentation-policy.md.md | 4,5 | Procedure | Pending | — | — |
-| implementations/20261210-213047_05_docs_00_governance_governance_04_documentation-checks.md.md | 4,5 | Procedure | Pending | — | — |
-| implementations/20261210-213047_06_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261210-213047_01_tools_check_test_taxonomy.py.md | 1,5 | Procedure | Completed | — | — |
+| implementations/20261210-213047_02_tests_tools_test_check_test_taxonomy.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261210-213047_03_tests_agent_test_context.py.md | 3,5 | Procedure | Completed | — | — |
+| implementations/20261210-213047_04_docs_00_governance_governance_01_documentation-policy.md.md | 4,5 | Procedure | Completed | — | — |
+| implementations/20261210-213047_05_docs_00_governance_governance_04_documentation-checks.md.md | 4,5 | Procedure | Completed | — | — |
+| implementations/20261210-213047_06_tools_TOOL_DESCRIPTIONS.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

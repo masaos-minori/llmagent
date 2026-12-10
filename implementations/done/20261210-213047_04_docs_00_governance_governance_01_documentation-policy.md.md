@@ -93,10 +93,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-234218 | 20261210-234218 | Files: docs/00_governance/governance_01_documentation-policy.md. Deviation from Procedure: the Test Taxonomy section wraps plain lines at about column 95 with no trailing backslash, so the sentence was inserted with plain wrapping. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-234218 | 20261210-234218 | N/A: no test change needed; companion pins pass (tests/tools/test_check_docs_structure.py, tests/tools/test_check_docs_content_policy.py). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-234218 | 20261210-234218 | End-of-batch full suite (-n logical, --cov=scripts): 4 failed / 19029 passed / 1 skipped; all 4 failures are the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py. Docs gates pass. Deviation: check_docs_structure.py reports the pre-existing ADR size limit (adr_02_05_008, 68132 B vs 66597 B), unrelated to this edit. check_docs_consistency.py has no `governance` domain, so the Validation plan command ran as --domain overview (clean); the new anchor slug resolves. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | The documentation edit is this procedure's target (row 1); no other docs row matched. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -157,10 +157,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-234218 | 20261210-234218 | Files: tools/check_test_taxonomy.py. Deviation from Method step 5: RunResult is built only by read_junit(), so no RunResult field was added; the Step 5 alternative named by the procedure (print from find_unconditional_skips directly) is used. Docstring Report-only paragraph, SKIP_MARKERS constant, ModuleScan field, _is_literal_true/_mark_attr/_skip_candidate/_pytestmark_values/_is_pytestmark helpers, find_unconditional_skips, main print block. radon: scan_module C(13) -> C(16), no new grade. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-234218 | 20261210-234218 | N/A: no test change needed here; pins are procedure 02. Mutation check on the print guard (flip to findings.append) made 6 pins fail, then reverted. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-234218 | 20261210-234218 | End-of-batch full suite (-n logical, --cov=scripts): 4 failed / 19029 passed / 1 skipped; all 4 failures are the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py. diff-cover pass at 90%. Gates: ruff, mypy, lint-imports, bandit, check_test_taxonomy, module-size-tools pass. Both modes print identical skip-report text (verified). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is procedures 04-06. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

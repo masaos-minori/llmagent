@@ -116,10 +116,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-234218 | 20261210-234218 | Files: tests/tools/test_check_test_taxonomy.py. New class TestUnconditionalSkipRule (8 pins) plus the _skip_fixture helper; no existing pin edited. Correction: the Goal and Compatibility '40 pins' claim is a grep artifact (fixture sources contain def test_a() strings); the file has 22 pin methods in 7 classes, so 22 existing + 8 new = 30 pins. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-234218 | 20261210-234218 | Pins assert captured stdout plus the exit code. Deviation from Method step 5: a module whose pytestmark carries only a skip marker has no taxonomy marker, so the pins give each fixture a taxonomy marker (list form [contract, skip]; single-value form pytestmark = pytest.mark.skip plus a per-test contract marker), per Details. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-234218 | 20261210-234218 | End-of-batch full suite (-n logical, --cov=scripts): 4 failed / 19029 passed / 1 skipped; all 4 failures are the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py. diff-cover pass at 90%. Targeted run 30 passed; ruff clean; the test module itself carries no unconditional marker (checker reports nothing for it). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is procedures 04-06. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -139,6 +139,9 @@
 - **Source plan**: plans/20261210-204922_test003_skip-marker-rule-scope.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261210-213047
-- **Related target files**: `tests/tools/test_check_test_taxonomy.py` (Plan target-table row 2; the row's
-  own `Related Tests` cell names this file, so `tools/check_plan_target_rows.py` does not classify it as a
-  companion of another row and this document carries none)
+- **Related target files**: `tests/tools/test_check_test_taxonomy.py`
+  - Plan target-table row 2; the row's `Related Tests` cell names this file, so
+    `tools/check_plan_target_rows.py` does not classify it as a companion of another row and this
+    document carries none. Reformatted at close: the parenthetical on the Traceability line made
+    `tools/close_procedures_batch.py` read the path as part of the value, so plan step 2 had to be
+    marked manually.

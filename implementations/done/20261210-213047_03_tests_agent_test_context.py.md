@@ -119,10 +119,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-234218 | 20261210-234218 | Files: tests/agent/test_context.py. Deviation from Method step 1: `from pathlib import Path` was not added (ruff F401, unused); the gate uses the Path that resolve_config_dir() returns. Pin body byte-identical. Import block kept as one group to stay ruff-isort clean. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-234218 | 20261210-234218 | N/A: no test change needed; the gate change is the test change. Standard run: 19 passed, 0 skipped. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-234218 | 20261210-234218 | End-of-batch full suite (-n logical, --cov=scripts): 4 failed / 19029 passed / 1 skipped; all 4 failures are the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py. diff-cover pass at 90%; the module appears in no Unconditional-skip line. Genuine-absence observation: conftest sets LLMAGENT_CONFIG_DIR to the isolated root's copied config/, so the gate cannot fire under conftest; with --noconftest and an empty LLMAGENT_CONFIG_DIR the run reports 18 passed / 1 skipped, not 19 skipped, because only TestRestrictToUnconditional (1 test) is gated. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation is procedures 04-06. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -142,6 +142,8 @@
 - **Source plan**: plans/20261210-204922_test003_skip-marker-rule-scope.md
 - **Source implementation procedure**: N/A: this document is the generated implementation procedure
 - **Generated at**: 20261210-213047
-- **Related target files**: `tests/agent/test_context.py` (Plan target-table row 3; the row's `Related
-  Tests` cell is this same file, and `tools/check_plan_target_rows.py` does not classify it as a
-  companion of another row, so this document carries no companion)
+- **Related target files**: `tests/agent/test_context.py`
+  - Plan target-table row 3; the row's `Related Tests` cell is this same file, and
+    `tools/check_plan_target_rows.py` does not classify it as a companion of another row, so this
+    document carries no companion. Reformatted at close so `tools/close_procedures_batch.py` reads the
+    path as the Traceability value.

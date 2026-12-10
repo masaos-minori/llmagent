@@ -100,10 +100,10 @@
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261210-234218 | 20261210-234218 | Files: tools/TOOL_DESCRIPTIONS.md. Rows re-derived before editing: routing-table row 129, tool-catalog row 335 (both single physical lines, no pipe added). Tool-catalog phrase changed to 'Reports six categories as hard findings:' and the informational clause appended; exit-code sentence untouched. |
+| 2 | Add or update tests per Validation plan | Completed | 20261210-234218 | 20261210-234218 | N/A: no test change needed; companion pin passes (tests/tools/test_check_tool_descriptions_sync.py). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261210-234218 | 20261210-234218 | End-of-batch full suite (-n logical, --cov=scripts): 4 failed / 19029 passed / 1 skipped; all 4 failures are the out-of-scope untracked tests/tools/test_legacy_memory_surface_inventory.py. check_tool_descriptions_sync.py exits 0 and reports no routing.md drift, so routing.md was not edited. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | The documentation edit is this procedure's target (row 1); no other docs row matched. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
