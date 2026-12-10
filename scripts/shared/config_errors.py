@@ -44,6 +44,11 @@ class ConfigLoadError(RuntimeError):
 
     Raised by:
         AgentContext.__init__()
+
+    Construction without a cause is a defensive branch. The only
+    production construction site (load_config in agent.config_builders)
+    always passes a cause, so the no-cause path is unreachable from
+    production and intentionally untested.
     """
 
     def __init__(self, message: str, cause: Exception | None = None) -> None:
