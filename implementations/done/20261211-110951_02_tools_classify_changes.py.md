@@ -57,10 +57,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_split_renames` (new) and extend the import | Pending | — | — | Files: tools/classify_changes.py |
-| 2 | Wire it into `classify` and `blocking`; update the docstring | Pending | — | — |  |
-| 3 | Run the tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and a smoke run | Pending | — | — |  |
+| 1 | Add `_split_renames` (new) and extend the import | Completed | 20261211-141005 | 20261211-141005 | Files: tools/classify_changes.py |
+| 2 | Wire it into `classify` and `blocking`; update the docstring | Completed | 20261211-141005 | 20261211-141005 | blocking tuple extended with WARN split-rename; the module docstring exit-code sentence names the new warning |
+| 3 | Run the tests and the mutation check | Completed | 20261211-141005 | 20261211-141005 | 29 passed; mutation check: removing the _split_renames call in classify made both split tests fail (2 failed, 27 passed), then the call was restored |
+| 4 | Run ruff, mypy, bandit, and a smoke run | Completed | 20261211-141005 | 20261211-141005 | ruff, mypy, bandit pass; size gate pass (11000 B, no new violations); smoke run on the live tree exits 0 listing the changed files; known limit (false negative only, reported not fixed): with untracked=normal a brand-new done/ directory prints as `?? <dir>/done/`, so a twin inside a brand-new done/ dir is not flagged; release-unit: row maps to the validation-sequence row and stayed In Progress until the end-of-batch full suite (combined unit and plan-batch run after seq 04): 19251 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

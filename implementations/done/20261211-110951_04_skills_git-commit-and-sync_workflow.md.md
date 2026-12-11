@@ -53,8 +53,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the clause and offset the bytes | Pending | — | — | Files: skills/git-commit-and-sync/workflow.md |
-| 2 | Measure the size and run the validation gates | Pending | — | — |  |
+| 1 | Add the clause and offset the bytes | Completed | 20261211-141005 | 20261211-141005 | Files: skills/git-commit-and-sync/workflow.md. Phase 6 clause added: never check a baseline with `git stash`: use a `git worktree`; offset by shortening two wordy sentences of the same paragraph (the hook-stash restore clause and the split-staging parenthetical); no rule or stop condition removed; SKILL.md untouched and stays consistent |
+| 2 | Measure the size and run the validation gates | Completed | 20261211-141005 | 20261211-141005 | check_skill_size --headroom: 22891 B against the 22914 B ceiling (headroom 23 B, net -23 B, no regression); run_validation_gates.py: all 10 reported gates Pass (check_skill_size, check_skills_references, check_skills_heading_cycles included); plan-batch: row maps to the validation-sequence row and stayed In Progress until the end-of-batch full suite: 19251 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

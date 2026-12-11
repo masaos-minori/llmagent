@@ -146,10 +146,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the porcelain fixtures in `tests/tools/test_classify_changes.py` | In Progress | — | — |  |
-| 2 | Add the `split-rename` rule in `tools/classify_changes.py` | In Progress | — | — |  |
-| 3 | Name the worktree approach in `skills/git-commit-and-sync/workflow.md`, size-neutrally | In Progress | — | — |  |
-| 4 | Verification: tests, lint, type, bandit, skill size, validation gates | In Progress | — | — |  |
+| 1 | Add the porcelain fixtures in `tests/tools/test_classify_changes.py` | Completed | — | 20261211-141010 |  |
+| 2 | Add the `split-rename` rule in `tools/classify_changes.py` | Completed | — | 20261211-141010 |  |
+| 3 | Name the worktree approach in `skills/git-commit-and-sync/workflow.md`, size-neutrally | Completed | — | 20261211-141010 |  |
+| 4 | Verification: tests, lint, type, bandit, skill size, validation gates | Completed | — | 20261211-141010 | verification ran before archive: targeted 29 passed; end-of-batch full suite 19251 passed, 1 skipped (exit 0); coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change); ruff/mypy/bandit on the tool clean; check_skill_size headroom 23 B; smoke run exit 0; run_validation_gates all reported gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -159,10 +159,10 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-110951_01_tests_tools_test_classify_changes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-110951_02_tools_classify_changes.py.md | 2,5 | Procedure | Pending | — | — |
-| implementations/20261211-110951_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-110951_04_skills_git-commit-and-sync_workflow.md.md | 4,5 | Procedure | Pending | — | — |
+| implementations/20261211-110951_01_tests_tools_test_classify_changes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-110951_02_tools_classify_changes.py.md | 2,5 | Procedure | Completed | — | — |
+| implementations/20261211-110951_03_tools_TOOL_DESCRIPTIONS.md.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-110951_04_skills_git-commit-and-sync_workflow.md.md | 4,5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

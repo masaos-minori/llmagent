@@ -57,9 +57,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the four porcelain tests | Pending | — | — | Files: tests/tools/test_classify_changes.py |
-| 2 | Run the module against the unchanged tool and confirm the split tests fail | Pending | — | — |  |
-| 3 | Run ruff format and ruff check | Pending | — | — |  |
+| 1 | Add the four porcelain tests | Completed | 20261211-141005 | 20261211-141005 | Files: tests/tools/test_classify_changes.py |
+| 2 | Run the module against the unchanged tool and confirm the split tests fail | Completed | 20261211-141005 | 20261211-141005 | release-unit allowed red state: the 2 split tests failed on the unchanged tool (warnings == []); 27 others passed including the 2 negative fixtures |
+| 3 | Run ruff format and ruff check | Completed | 20261211-141005 | 20261211-141005 | ruff format and ruff check pass; release-unit: row maps to the validation-sequence row and stayed In Progress until the end-of-batch full suite (split-rename unit run combined with the plan-batch run after seq 04): 19251 passed, 1 skipped; coverage xml and diff-cover --fail-under=90 exit 0 (N/A: no scripts/ change) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
