@@ -70,7 +70,8 @@ To document a common security model across servers. It covers access control, al
 
 ### `allowed_repo_paths` (git-mcp)
 
-- The caller-supplied `repo_path` is resolved with `Path.resolve()` per call and must be contained (component-aware) under a configured entry; a leading `~` in a configured entry is expanded to the server user's home directory when the configuration is loaded, and entries are otherwise compared as written.
+- One normalization owns the path form for this allowlist: `normalize_path()` in `scripts/mcp_servers/git/repository_state.py`. Config load is the only validation point, and it is where the rule is applied: each entry is put through that normalization, a leading `~` expands to the server user's home directory, and the stored value is the canonical absolute path. A relative or otherwise non-canonical entry, a duplicate of an earlier entry, or an entry whose path does not exist at config load is refused at load, and the error names the field path and the rule, never the configured value.
+- The stored canonical value is read, not re-normalized, by the four stages that act on this list: config load (the validation point), the security posture, the tool-availability report, and the request-time containment check. The caller-supplied `repo_path` is resolved with `Path.resolve()` (which removes `../` and symbolic links) and put through the same normalization before component-aware containment, so the request-time guard compares the same form the load rule produced.
 - Empty denies all repository access (fail-closed); all git tools are reported disabled with reason `allowed_repo_paths is empty`.
 - `read_only` (default true) disables the write tools; `protected_branches` rejects write tools on matching branches and must also be non-empty (an empty or absent value is rejected at config load); see [mcp_04_05_git.md](./mcp_04_05_git.md).
 
@@ -90,6 +91,13 @@ To document a common security model across servers. It covers access control, al
 - Empty denies all (fail-closed).
 - Entries are normalized with the shared `owner/repo` policy above: the guard compares the request value and the stored entries as canonical keys, so an entry that differs from the request only by case matches. An entry the canonicalizer rejects is reported at the guard instead of silently matching nothing.
 - An allowlist larger than the hard maximum is rejected at config load, so the server never starts with an unbounded entry set.
+
+### `allowed_remote_urls` (git-mcp)
+
+- Empty denies all remote operations (fail-closed).
+- Entries are compared as canonical identities, not as written strings: the remote's current URL and each entry are put through the same canonical identity form (owned by `format_output.py::remote_identity()`), so spellings of one remote match — scheme and host are read case-insensitively, a scheme's default port and a trailing `/.git` are not part of the identity, user information is not part of it, and the SCP-like `user@host:path` form is the same identity as the equivalent `ssh://` URL. The identity form is the single comparison the authorization boundary uses, so no stage compares the raw text.
+- Accepted forms are `https://` and `ssh://` only. A `file://` URL and a schemeless local path are refused at authorization, and an entry in a refused form never matches, so the boundary stays fail closed. The reason for the refusal is that a local path can point outside `allowed_repo_paths`: a remote allowlist cannot authorize a location the path allowlist would deny, so accepting a filesystem form would create a second, weaker boundary for the same access.
+- Credentials never enter the comparison, and a refusal reports the redacted URL rather than the configured or raw value.
 
 ---
 

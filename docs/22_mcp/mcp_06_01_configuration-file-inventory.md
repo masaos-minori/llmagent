@@ -13,6 +13,7 @@ related:
   - agent_10_01_operations-and-observability-startup-and-health.md
   - deployment_01_deployment.md
   - mcp_04_01_web-search-file-read-github.md
+  - mcp_05_01_access-control-and-allowlists.md
 ---
 
 # Configuration File Inventory
@@ -90,6 +91,13 @@ Bearer-token constraint: every HTTP MCP server carries its own server-side `auth
 as an `"${ENV:...}"` reference, and the agent presents the matching token from
 `agent.toml`'s `[mcp_servers.*].auth_token`. Both sides must resolve to one shared-secret
 value, so the agent and the server reference the same environment variable
+
+### git-mcp key ownership
+
+- `config/git_mcp_server.toml` — `GitConfig` (`scripts/mcp_servers/git/git_models.py`): `allowed_repo_paths`, `allowed_remote_urls`, `read_only`, `protected_branches`, `allow_detached_head`, `max_log_entries`, `pull_timeout`, `push_timeout`, `auth_token`, plus the `dedup` and `control` tables the shared server layer reads.
+- Config load is the stage that reports the root-list rule, so the operator sees the violation before the server starts: each `allowed_repo_paths` entry must be absolute and already canonical, must not repeat an earlier entry, and must name a path that exists at load; a leading `~` is canonicalized at load. A relative entry, a duplicate, or a nonexistent path is refused at load. The failure names the field path and the rule it violated, never the configured value. The canonical form stored at load is what the posture, availability, and request-time stages read, so no later stage re-normalizes the list; the fail-closed rule itself is stated once in [mcp_05_01](mcp_05_01_access-control-and-allowlists.md).
+- Remote list: `allowed_remote_urls` holds remote identities compared through the canonical identity form, not stored strings matched as written, and only the accepted forms can match (see [mcp_05_01](mcp_05_01_access-control-and-allowlists.md) for the accepted forms and their reason). A value in an unaccepted form is never matched, so the list stays fail closed.
+
 ### The `[dedup]` key contract
 
 The `[dedup]` table in `config/<key>_mcp_server.toml` is read once per process at bootstrap by
