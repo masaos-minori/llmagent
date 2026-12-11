@@ -98,7 +98,9 @@ def rotate(archive_dir: str | Path | None = None) -> Path:
 
     The SQLite online backup API produces the copy, which then passes the same
     checks as :func:`verify`. A failing archive raises and stays in place for
-    forensics.
+    forensics. The source WAL is checkpointed (`TRUNCATE`) before the copy is
+    taken, per the approved ADR-008 checkpoint-before-backup rule; a busy or
+    partial checkpoint does not fail the rotation.
     """
     path = read_db_path()
     if not path.exists():
@@ -110,6 +112,10 @@ def rotate(archive_dir: str | Path | None = None) -> Path:
     src = sqlite3.connect(str(path))
     dst = sqlite3.connect(str(dest))
     try:
+        # ADR-008 checkpoint-before-backup: fold the source WAL into the main file
+        # so the archive does not depend on sidecar replay. A busy or partial
+        # checkpoint is not an error, and the returned tuple is not inspected.
+        src.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         src.backup(dst)
     finally:
         dst.close()

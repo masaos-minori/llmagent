@@ -20,7 +20,3 @@ operations from `delivery_repo.py`, and DLQ operations from `dlq_repo.py`.
 
 **Rule**: Import each operation from its owning layer module. Do not add re-export
 stubs.
-
-**Decision (2026-11-07)**: The `db.py` stub facade and its "Retain this facade"
-decision (2026-10-27) are reversed: all consumers, including
-`scripts/agent/services/*`, import the layer modules directly.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +51,41 @@ def authorization_baseline_hash(cfg: EventBusConfig) -> str:
         pairs.update((consumer_id, topic) for topic in consumer_topics)
     canonical = json.dumps(sorted(pairs))
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+# Numeric configuration fields, split by declared type. __post_init__ rejects a
+# bool in any of them and a non-finite value in the float-typed ones; a new
+# numeric field must be listed here (pinned by
+# tests/eventbus/test_eventbus_config.py).
+_NUMERIC_INT_FIELDS: tuple[str, ...] = (
+    "port",
+    "max_retry",
+    "replay_batch_size",
+    "subscriber_count",
+    "slow_consumer_threshold",
+    "subscriber_queue_maxsize",
+    "backlog_health_threshold",
+    "authz_max_ttl_seconds",
+    "outbox_max_attempts",
+    "outbox_backoff_base_seconds",
+    "outbox_backoff_max_seconds",
+    "retention_db_size_warning_mb",
+    "retention_db_size_critical_mb",
+    "retention_wal_size_warning_mb",
+    "retention_wal_size_critical_mb",
+    "retention_free_disk_warning_mb",
+    "retention_free_disk_critical_mb",
+)
+
+_NUMERIC_FLOAT_FIELDS: tuple[str, ...] = (
+    "publish_rate",
+    "sse_heartbeat_interval",
+    "sse_idle_timeout",
+    "authz_sweep_interval_seconds",
+    "retention_interval_seconds",
+    "retention_purge_lag_warning_seconds",
+    "retention_purge_lag_critical_seconds",
+)
 
 
 @dataclass(frozen=True)
@@ -117,6 +153,25 @@ class EventBusConfig:
 
     def __post_init__(self) -> None:
         """Validate configuration values after initialization."""
+        # Strict type gate ahead of the range checks: bool is an int subclass, and
+        # a non-finite float fails every '<' / '>' comparison below, so both would
+        # otherwise surface as a misleading range or cross-field error. Messages
+        # carry field names and numeric reprs only — never token material.
+        for _field in _NUMERIC_INT_FIELDS:
+            _value = getattr(self, _field)
+            if isinstance(_value, bool):
+                raise ValueError(f"{_field} must be int, got bool")
+            # REQ-002 covers every numeric field: a float supplied directly to an
+            # int-typed field is caught here instead of a range check that a
+            # non-finite value silently passes.
+            if isinstance(_value, float) and not math.isfinite(_value):
+                raise ValueError(f"{_field} must be finite, got {_value!r}")
+        for _field in _NUMERIC_FLOAT_FIELDS:
+            _value = getattr(self, _field)
+            if isinstance(_value, bool):
+                raise ValueError(f"{_field} must be float, got bool")
+            if not math.isfinite(_value):
+                raise ValueError(f"{_field} must be finite, got {_value!r}")
         if not 1024 <= self.port <= 65535:
             raise ValueError(f"port must be 1024-65535, got {self.port}")
         if self.max_retry < 1:
@@ -394,6 +449,13 @@ def load_config(path: Path | None = None) -> EventBusConfig:
     for key, expected_type in _CONFIG_KEY_TYPES.items():
         if key in data:
             value = data[key]
+            # bool is an int subclass: reject it for numeric keys before the
+            # int(...) / float(...) wrapping below could coerce it to 1 or 0.
+            if expected_type in (int, float) and isinstance(value, bool):
+                raise ValueError(
+                    f"eventbus config key '{key}' has type bool, "
+                    f"expected {expected_type.__name__}."
+                )
             if not isinstance(value, expected_type):
                 raise ValueError(
                     f"eventbus config key '{key}' has type {type(value).__name__}, "

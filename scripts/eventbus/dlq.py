@@ -206,8 +206,8 @@ def reconcile_missing_dlq_files(
     file is never rewritten.
 
     dlqbox001 adds three report-only classifications: ``orphans`` —
-    *.json files directly in deadletter_dir (the requeued/ subdirectory used by
-    archive_dlq_record is not scanned) whose event_id has neither a promoted event
+    *.json files directly in deadletter_dir (files in subdirectories are not
+    scanned) whose event_id has neither a promoted event
     row nor a done dlq_outbox row; ``interrupted_tmp`` — lingering .dlq_tmp_*
     leftovers from interrupted atomic writes (counted, never deleted here);
     ``mismatch`` — promoted events whose existing file does not match the canonical
@@ -221,7 +221,6 @@ def reconcile_missing_dlq_files(
         " e.published_at, e.dlq_at"
         " FROM events e"
         " WHERE e.dlq_at IS NOT NULL"
-        " AND NOT EXISTS (SELECT 1 FROM events d WHERE d.redelivered_from = e.event_id)"
     ).fetchall()
 
     for row in rows:
@@ -299,8 +298,9 @@ def _existing_file_mismatches(dst: Path, row: sqlite3.Row) -> bool:
 def _count_orphan_dlq_files(db: sqlite3.Connection, deadletter_dir: str) -> int:
     """Count DLQ files with no promoted event row and no done outbox row.
 
-    Report-only: orphan files are never deleted here. The requeued/ subdirectory is
-    not scanned — only *.json files directly in deadletter_dir are candidates.
+    Report-only: orphan files are never deleted here. The scan is boundary-limited:
+    only *.json files directly in deadletter_dir are candidates, files in
+    subdirectories are never counted.
     """
     done_ids = done_outbox_event_ids(db)
     orphans = 0
@@ -531,27 +531,3 @@ async def process_outbox(
         report["generated"] += 1
 
     return report
-
-
-def archive_dlq_record(deadletter_dir: str, event_id: str) -> bool:
-    """Move {deadletter_dir}/{event_id}.json to {deadletter_dir}/requeued/{event_id}_{timestamp}.json.
-
-    Creates the requeued/ subdirectory if it doesn't exist. Uses os.replace() for atomic move.
-    Returns True if the file was moved, False if the source file didn't exist.
-    """
-    src_dir = Path(deadletter_dir)
-    src_file = src_dir / f"{event_id}.json"
-    if not src_file.exists():
-        return False
-
-    requeued_dir = src_dir / "requeued"
-    requeued_dir.mkdir(parents=True, exist_ok=True)
-
-    timestamp = now_iso().replace(":", "-").replace(".", "-")
-    dst_file = requeued_dir / f"{event_id}_{timestamp}.json"
-
-    try:
-        os.replace(str(src_file), str(dst_file))
-        return True
-    except OSError:
-        return False
