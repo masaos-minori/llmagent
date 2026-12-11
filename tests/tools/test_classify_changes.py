@@ -177,6 +177,43 @@ def test_unmerged_flagged(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert "pathspec: tools/b.py" in out
 
 
+def test_split_rename_staged_add_is_flagged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    raw = _z(" D issues/x.md", "A  issues/done/x.md")
+    result = cc.classify(cc.parse_porcelain_z(raw))
+    assert result.warnings == ["WARN split-rename: issues/x.md -> issues/done/x.md"]
+    assert result.blocking
+    assert cc.main(["--status-file", str(_status_file(tmp_path, raw))]) == 1
+    assert (
+        "WARN split-rename: issues/x.md -> issues/done/x.md" in capsys.readouterr().out
+    )
+
+
+def test_split_rename_untracked_twin_is_flagged() -> None:
+    result = cc.classify(
+        cc.parse_porcelain_z(_z(" D issues/x.md", "?? issues/done/x.md"))
+    )
+    assert result.warnings == ["WARN split-rename: issues/x.md -> issues/done/x.md"]
+    assert result.blocking
+
+
+def test_clean_rename_is_not_a_split() -> None:
+    result = cc.classify(cc.parse_porcelain_z(_z("R  issues/done/x.md", "issues/x.md")))
+    assert result.warnings == []
+    assert not result.blocking
+
+
+def test_unrelated_deletion_and_addition_are_not_a_split() -> None:
+    for raw in (
+        _z(" D issues/x.md", "A  docs/done/x.md"),
+        _z(" D issues/x.md", "A  issues/done/y.md"),
+    ):
+        result = cc.classify(cc.parse_porcelain_z(raw))
+        assert result.warnings == []
+        assert not result.blocking
+
+
 # --- verify-pathspec and options ----------------------------------------
 
 
