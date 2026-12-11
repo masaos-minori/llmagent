@@ -52,9 +52,9 @@ Covered by the seq 01 fixtures through `close-plan`; `uv run ruff check`, `uv ru
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `only_placeholder_rows` (new) after `add_rows` | Pending | — | — | Files: tools/_workitem_items_table.py |
-| 2 | Run the stage tests that exercise it through close-plan | Pending | — | — |  |
-| 3 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add `only_placeholder_rows` (new) after `add_rows` | Completed | 20261211-113801 | 20261211-113801 | Files: tools/_workitem_items_table.py Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 2 | Run the stage tests that exercise it through close-plan | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 3 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

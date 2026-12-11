@@ -56,10 +56,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the imports and `_unrecorded_procedures` (new) | Pending | — | — | Files: tools/manage_workitem_stage.py |
-| 2 | Gate `cmd_close_plan` and update the docstring | Pending | — | — |  |
-| 3 | Run the stage tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add the imports and `_unrecorded_procedures` (new) | Completed | 20261211-113801 | 20261211-113801 | Files: tools/manage_workitem_stage.py Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 2 | Gate `cmd_close_plan` and update the docstring | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 3 | Run the stage tests and the mutation check | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 4 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

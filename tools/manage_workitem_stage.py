@@ -24,6 +24,10 @@ names the issue in its `- **Source issue**:` line and that Plan's `Freeze status
 `--force` and `--reason` are supplied. An issue with no matching Plan (e.g. already
 resolved) moves as before.
 
+`close-plan` additionally refuses the move while the Plan's Work Items Created table
+holds only the placeholder row and a procedure names the Plan, unless both `--force`
+and `--reason` are supplied.
+
 `close-implementation` additionally parses the target file's `### Execution Status`
 table (see `templates/execution-status.md`) and refuses the move while any row's
 `Status` column is `Pending`, unless both `--force` and `--reason` are supplied.
@@ -73,6 +77,7 @@ from typing import TYPE_CHECKING
 
 from tools._detect_unexecuted_archive import cmd_detect_unexecuted_archive
 from tools._workitem_fields import freeze_status
+from tools._workitem_items_table import WorkItemsError, only_placeholder_rows
 from tools._workitem_stage_parser import build_parser
 from tools._workitem_status_table import (
     COMPLETED_STATUS,
@@ -85,6 +90,7 @@ from tools._workitem_status_table import (
     supersede_procedure,
     update_status_table,
 )
+from tools.finalize_procedures import find_procedures
 
 if TYPE_CHECKING:
     import git
@@ -368,11 +374,45 @@ def cmd_close_issue(args: argparse.Namespace) -> int:
     return _report_move_result(source, result, extra_note)
 
 
+def _unrecorded_procedures(plan: Path) -> list[Path]:
+    """Procedures naming `plan` while its Work Items Created table holds only placeholders."""
+    root = _find_plan_dir(plan).parent
+    try:
+        if not only_placeholder_rows(plan.read_text(encoding="utf-8")):
+            return []
+    except (OSError, WorkItemsError):
+        return []
+    return find_procedures(plan.resolve(), root, True)
+
+
 def cmd_close_plan(args: argparse.Namespace) -> int:
-    """Move a `plans/*.md` file to `plans/done/`."""
+    """Move a `plans/*.md` file to `plans/done/`.
+
+    Refuses when the Plan's Work Items Created table holds only the placeholder row
+    while a procedure names the Plan, unless both `--force` and `--reason` are supplied.
+    """
+    if args.force and not args.reason:
+        print("ERROR: --force requires --reason", file=sys.stderr)
+        return 1
+
     source = Path(args.plan_path)
+    unrecorded = _unrecorded_procedures(source) if source.is_file() else []
+    if unrecorded and not args.force:
+        described = ", ".join(p.name for p in unrecorded)
+        print(
+            f"ERROR: blocked by unrecorded procedures: {described}. "
+            "Run tools/append_plan_work_items.py first.",
+            file=sys.stderr,
+        )
+        return 1
+
     result = move_to_done(source, kind="plan", stage_only=not args.commit)
-    return _report_move_result(source, result)
+    extra_note = (
+        f"forced past unrecorded procedures; reason: {args.reason}"
+        if unrecorded
+        else None
+    )
+    return _report_move_result(source, result, extra_note)
 
 
 def cmd_close_implementation(args: argparse.Namespace) -> int:

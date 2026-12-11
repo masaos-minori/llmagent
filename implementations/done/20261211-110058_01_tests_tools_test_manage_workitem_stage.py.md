@@ -60,9 +60,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the helper and the five `close-plan` tests | Pending | — | — | Files: tests/tools/test_manage_workitem_stage.py |
-| 2 | Run the module against the unchanged tool and confirm the refusal tests fail | Pending | — | — |  |
-| 3 | Run ruff format and ruff check on the file | Pending | — | — |  |
+| 1 | Add the helper and the five `close-plan` tests | Completed | 20261211-113801 | 20261211-113801 | Files: tests/tools/test_manage_workitem_stage.py Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 2 | Run the module against the unchanged tool and confirm the refusal tests fail | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 3 | Run ruff format and ruff check on the file | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

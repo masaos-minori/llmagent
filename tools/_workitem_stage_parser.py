@@ -119,6 +119,14 @@ def build_parser() -> argparse.ArgumentParser:
         "close-plan", help="Move a plans/*.md file to plans/done/"
     )
     plan_parser.add_argument("plan_path", help="Path to the plan file")
+    plan_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Override an unrecorded-procedures block (requires --reason)",
+    )
+    plan_parser.add_argument(
+        "--reason", help="Justification for --force (required alongside --force)"
+    )
     _add_commit_mode_args(plan_parser)
 
     impl_parser = subparsers.add_parser(

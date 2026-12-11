@@ -236,6 +236,28 @@ def _apply_document(doc: Path, classes: dict[str, str], dry_run: bool) -> bool:
     return True
 
 
+_GENERATION_PREFIX_RE = re.compile(r"(\d{8}-\d{6})_")
+
+
+def _release_unit_results(
+    plan: Path, root: Path, procedures: list[Path]
+) -> list[CheckResult]:
+    """Run the coverage and release-unit dry run once per generation prefix."""
+    prefixes = sorted(
+        {
+            m.group(1)
+            for doc in procedures
+            if (m := _GENERATION_PREFIX_RE.match(doc.name))
+        }
+    )
+    return [
+        run_check(
+            root, "append_plan_work_items.py", prefix, plan.as_posix(), "--dry-run"
+        )
+        for prefix in prefixes
+    ]
+
+
 def run(plan: Path, root: Path, apply: bool, dry_run: bool, include_done: bool) -> int:
     procedures = find_procedures(plan, root, include_done)
     if not procedures:
@@ -249,6 +271,10 @@ def run(plan: Path, root: Path, apply: bool, dry_run: bool, include_done: bool) 
             if apply and classes and _apply_document(doc, classes, dry_run):
                 results = _checks_for(root, doc)
         failures += _print_failures(doc.name, results)
+    if not include_done:
+        failures += _print_failures(
+            plan.name, _release_unit_results(plan, root, procedures)
+        )
     coverage = run_check(
         root, "check_workitem_traceability.py", "--plan-coverage", plan.as_posix()
     )

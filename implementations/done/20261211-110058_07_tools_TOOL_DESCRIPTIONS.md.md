@@ -51,8 +51,8 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Update the two rows | Pending | — | — | Files: tools/TOOL_DESCRIPTIONS.md |
-| 2 | Run the sync check and the validation gates | Pending | — | — |  |
+| 1 | Update the two rows | Completed | 20261211-113801 | 20261211-113801 | Files: tools/TOOL_DESCRIPTIONS.md Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 2 | Run the sync check and the validation gates | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

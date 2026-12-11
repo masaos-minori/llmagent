@@ -97,6 +97,21 @@ def add_rows(text: str, rows: Sequence[Sequence[str]]) -> tuple[str, list[str]]:
     return "\n".join(kept[:at] + new + kept[at:]), added
 
 
+def only_placeholder_rows(text: str) -> bool:
+    """True when the Work Items Created table exists and holds only placeholder rows.
+
+    A Plan without the section, or with a table that has no data row, is not gated:
+    the function returns False.
+    """
+    try:
+        _, data = _table(text.split("\n"))
+    except WorkItemsTableMissing:
+        return False
+    return bool(data) and all(
+        cells[0].strip("`").strip() in PLACEHOLDER_CELLS for _, cells in data
+    )
+
+
 def set_status(
     text: str, wanted: Sequence[str], status: str, only_from: str | None = None
 ) -> tuple[str, list[str]]:

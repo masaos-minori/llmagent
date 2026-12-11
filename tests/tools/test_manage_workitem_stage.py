@@ -1358,3 +1358,87 @@ def test_close_implementation_without_superseded_still_blocks_pending(
 
     assert cmd_close_implementation(args) == 1
     assert source.exists()
+
+
+# ── close-plan: unrecorded procedures gate ──────────────────────────────────
+
+_WORK_ITEMS_HEAD = (
+    "### Work Items Created\n"
+    "| Item ID | Related Step | Type | Status | Owner | Due Date |\n"
+    "|---------|--------------|------|--------|-------|----------|\n"
+)
+_PLACEHOLDER_ROW = "| — | — | — | — | — | — |\n"
+_RECORDED_ROW = (
+    "| implementations/20260101_01_x.md | 1 | Procedure | Pending | — | — |\n"
+)
+
+
+def _write_plan_with_procedure(
+    root: Path, work_items_row: str, *, with_procedure: bool = True
+) -> Path:
+    repo = git.Repo(root)
+    plan = root / "plans" / "20260101_plan.md"
+    _commit_file(repo, plan, f"## Plan\n\n{_WORK_ITEMS_HEAD}{work_items_row}")
+    if with_procedure:
+        procedure = root / "implementations" / "20260101_01_x.md"
+        _commit_file(
+            repo,
+            procedure,
+            "## Traceability\n- **Source plan**: plans/20260101_plan.md\n",
+        )
+    return plan
+
+
+def test_close_plan_refused_with_placeholder_row_and_procedure(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _write_plan_with_procedure(temp_git_repo, _PLACEHOLDER_ROW)
+
+    args = build_parser().parse_args(["close-plan", str(plan)])
+    assert cmd_close_plan(args) == 1
+
+    assert plan.exists()
+    assert not (temp_git_repo / "plans" / "done" / plan.name).exists()
+    assert "append_plan_work_items.py" in capsys.readouterr().err
+
+
+def test_close_plan_allowed_with_recorded_rows(temp_git_repo: Path) -> None:
+    plan = _write_plan_with_procedure(temp_git_repo, _RECORDED_ROW)
+
+    args = build_parser().parse_args(["close-plan", str(plan)])
+    assert cmd_close_plan(args) == 0
+    assert (temp_git_repo / "plans" / "done" / plan.name).exists()
+
+
+def test_close_plan_allowed_without_procedures(temp_git_repo: Path) -> None:
+    plan = _write_plan_with_procedure(
+        temp_git_repo, _PLACEHOLDER_ROW, with_procedure=False
+    )
+
+    args = build_parser().parse_args(["close-plan", str(plan)])
+    assert cmd_close_plan(args) == 0
+    assert (temp_git_repo / "plans" / "done" / plan.name).exists()
+
+
+def test_close_plan_force_with_reason_overrides(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _write_plan_with_procedure(temp_git_repo, _PLACEHOLDER_ROW)
+
+    args = build_parser().parse_args(
+        ["close-plan", str(plan), "--force", "--reason", "recorded elsewhere"]
+    )
+    assert cmd_close_plan(args) == 0
+    assert (temp_git_repo / "plans" / "done" / plan.name).exists()
+    assert "recorded elsewhere" in capsys.readouterr().out
+
+
+def test_close_plan_force_requires_reason(
+    temp_git_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _write_plan_with_procedure(temp_git_repo, _PLACEHOLDER_ROW)
+
+    args = build_parser().parse_args(["close-plan", str(plan), "--force"])
+    assert cmd_close_plan(args) == 1
+    assert plan.exists()
+    assert "--force requires --reason" in capsys.readouterr().err

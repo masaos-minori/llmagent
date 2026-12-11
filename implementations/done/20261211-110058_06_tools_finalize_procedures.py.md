@@ -6,11 +6,11 @@ Make `finalize_procedures` run the coverage and release-unit check right after g
 
 ## Assumptions
 - `run_check(root, tool, *args)` runs another tool and returns a `CheckResult`; `_print_failures(doc, results)` prints failures and returns their count (lines 93-97 and 207-213).
-- A procedure file name starts with the generation prefix `YYYYMMDD-HHMMSS` (15 characters).
+- A generated procedure file name starts with the generation prefix `YYYYMMDD-HHMMSS_` (matched by `^(\d{8}-\d{6})_`); the existing tests of this module use synthetic names such as `01_doc.md` and assert `len(rec.calls) == 5`, so names without the prefix are not checked and those counts stay unchanged (found in Step 3a).
 - The dry run requires `Pending` Execution Status rows, so it must be skipped for archived procedures (`include_done`).
 
 ## Design decisions
-- New helper `_release_unit_results` (new) groups the non-archived procedures by prefix and runs `append_plan_work_items.py <prefix> <plan> --dry-run` once per prefix.
+- New helper `_release_unit_results` (new) groups the non-archived procedures whose names carry the timestamp prefix and runs `append_plan_work_items.py <prefix> <plan> --dry-run` once per prefix.
 - `run` appends its failures after the per-procedure loop and before the coverage check; its output keeps the tool's `FINDING:` lines.
 
 ## Alternatives considered
@@ -21,7 +21,7 @@ N/A: the Plan fixed the approach.
 `tools/finalize_procedures.py`
 
 ### Procedure
-1. Add `_release_unit_results(plan: Path, root: Path, procedures: list[Path]) -> list[CheckResult]` that collects `sorted({p.name[:15] for p in procedures})` and returns `run_check(root, "append_plan_work_items.py", prefix, plan.as_posix(), "--dry-run")` for each prefix.
+1. Add `_release_unit_results(plan: Path, root: Path, procedures: list[Path]) -> list[CheckResult]` that collects `sorted({m.group(1) for p in procedures if (m := re.match(r"(\d{8}-\d{6})_", p.name))})` and returns `run_check(root, "append_plan_work_items.py", prefix, plan.as_posix(), "--dry-run")` for each prefix.
 2. In `run`, when `include_done` is false, add `failures += _print_failures(plan.name, _release_unit_results(plan, root, procedures))` before the coverage check.
 3. Leave classification, `--apply`, and the coverage call unchanged.
 
@@ -29,7 +29,7 @@ N/A: the Plan fixed the approach.
 - The dry run exits 1 with `FINDING:` lines on a mismatch; `CheckResult.failed` is derived from the exit code.
 
 ### Details
-- New symbol: `_release_unit_results` (new). Size 10682 bytes before; measure after.
+- New symbol: `_release_unit_results` (new); `re` is already imported in the module. Size 10682 bytes before; measure after.
 - Coordination: the procspec001 procedure edits a different function (`_classify_document`) of this file and lands after this one.
 
 ## Compatibility considerations
@@ -55,10 +55,10 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `_release_unit_results` (new) | Pending | — | — | Files: tools/finalize_procedures.py |
-| 2 | Call it from `run` for non-archived procedures | Pending | — | — |  |
-| 3 | Run the tests and the mutation check | Pending | — | — |  |
-| 4 | Run ruff, mypy, bandit, and the size gate | Pending | — | — |  |
+| 1 | Add `_release_unit_results` (new) | Completed | 20261211-113801 | 20261211-113801 | Files: tools/finalize_procedures.py Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 2 | Call it from `run` for non-archived procedures | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 3 | Run the tests and the mutation check | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
+| 4 | Run ruff, mypy, bandit, and the size gate | Completed | 20261211-113801 | 20261211-113801 | Validated 2026-12-11; full suite: 1 failure unrelated to this change (testfail001, an audit_store test that depends on the host store) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

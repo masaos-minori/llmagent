@@ -168,14 +168,14 @@ glob patterns, components, file groups, or vague phrases.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |---|---|---|---|---|---|
-| 1 | Add the close-plan fixtures in `tests/tools/test_manage_workitem_stage.py` | In Progress | — | — |  |
-| 2 | Add `--force` and `--reason` in `tools/_workitem_stage_parser.py` | In Progress | — | — |  |
-| 3 | Add the placeholder predicate in `tools/_workitem_items_table.py` | In Progress | — | — |  |
-| 4 | Add the gate in `tools/manage_workitem_stage.py` | In Progress | — | — |  |
-| 5 | Add the release-unit fixtures in `tests/tools/test_finalize_procedures.py` | In Progress | — | — |  |
-| 6 | Add the check in `tools/finalize_procedures.py` | In Progress | — | — |  |
-| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
-| 8 | Verification: tests, lint, type, bandit, size gate, validation gates | Pending | — | — |  |
+| 1 | Add the close-plan fixtures in `tests/tools/test_manage_workitem_stage.py` | Completed | — | 20261211-113807 |  |
+| 2 | Add `--force` and `--reason` in `tools/_workitem_stage_parser.py` | Completed | — | 20261211-113807 |  |
+| 3 | Add the placeholder predicate in `tools/_workitem_items_table.py` | Completed | — | 20261211-113807 |  |
+| 4 | Add the gate in `tools/manage_workitem_stage.py` | Completed | — | 20261211-113807 |  |
+| 5 | Add the release-unit fixtures in `tests/tools/test_finalize_procedures.py` | Completed | — | 20261211-113807 |  |
+| 6 | Add the check in `tools/finalize_procedures.py` | Completed | — | 20261211-113807 |  |
+| 7 | Update the rows in `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261211-113807 |  |
+| 8 | Verification: tests, lint, type, bandit, size gate, validation gates | Completed | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -185,13 +185,13 @@ glob patterns, components, file groups, or vague phrases.
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-110058_01_tests_tools_test_manage_workitem_stage.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-110058_02_tools__workitem_stage_parser.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-110058_03_tools__workitem_items_table.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-110058_04_tools_manage_workitem_stage.py.md | 4,8 | Procedure | Pending | — | — |
-| implementations/20261211-110058_05_tests_tools_test_finalize_procedures.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-110058_06_tools_finalize_procedures.py.md | 6,8 | Procedure | Pending | — | — |
-| implementations/20261211-110058_07_tools_TOOL_DESCRIPTIONS.md.md | 7 | Procedure | Pending | — | — |
+| implementations/20261211-110058_01_tests_tools_test_manage_workitem_stage.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-110058_02_tools__workitem_stage_parser.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-110058_03_tools__workitem_items_table.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-110058_04_tools_manage_workitem_stage.py.md | 4,8 | Procedure | Completed | — | — |
+| implementations/20261211-110058_05_tests_tools_test_finalize_procedures.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-110058_06_tools_finalize_procedures.py.md | 6,8 | Procedure | Completed | — | — |
+| implementations/20261211-110058_07_tools_TOOL_DESCRIPTIONS.md.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

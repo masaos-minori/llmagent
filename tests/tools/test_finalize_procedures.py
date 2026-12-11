@@ -279,3 +279,55 @@ def test_real_structure_checker_runs_on_a_synthetic_procedure(tmp_path: Path) ->
     )
     assert result.tool == "check_workitem_structure.py"
     assert isinstance(result.exit_code, int)
+
+
+# ── release-unit check through append_plan_work_items.py --dry-run ──────────
+
+_UNIT_KEY = ("append_plan_work_items.py", "--dry-run")
+_STAMPED = "20261211-000000_01_x.md"
+
+
+def _add_stamped_procedure(root: Path) -> None:
+    (root / "implementations" / _STAMPED).write_text(
+        _procedure("- plain text"), encoding="utf-8"
+    )
+
+
+def test_release_unit_mismatch_is_reported(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _add_stamped_procedure(repo)
+    finding = "FINDING: x.md: names unit u (Phases [1]), the plan cites the row in [2]"
+    rec = Recorder({_UNIT_KEY: (1, finding)})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert "append_plan_work_items.py" in out
+    assert "names unit u" in out
+
+
+def test_release_unit_consistent_pass(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _add_stamped_procedure(repo)
+    rec = Recorder()
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo)]) == 0
+    unit_calls = [args for tool, args in rec.calls if tool == _UNIT_KEY[0]]
+    assert len(unit_calls) == 1
+    assert unit_calls[0][0] == "20261211-000000"
+    assert unit_calls[0][-1] == "--dry-run"
+    assert "OK:" in capsys.readouterr().out
+
+
+def test_archived_procedures_skip_the_release_unit_check(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add_stamped_procedure(repo)
+    rec = Recorder({_UNIT_KEY: (1, "FINDING: ignored")})
+    monkeypatch.setattr(fp, "run_check", rec)
+    plan = repo / "plans" / PLAN_NAME
+    assert fp.main([str(plan), "--root", str(repo), "--include-done"]) == 0
+    assert all(tool != _UNIT_KEY[0] for tool, _ in rec.calls)
