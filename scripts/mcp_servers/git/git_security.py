@@ -3,6 +3,11 @@
 
 Shared security guards for GitService — repo-path allowlist, read-only check, and protected-branch enforcement.
 
+Each rejection is a `Rejection` (the registered condition code plus the redacted detail), so the
+caller reads the code instead of parsing message text (REQ-005). Path normalization is not owned
+here: this module calls the single form in `repository_state.py` (REQ-002), which it already
+imports, so the startup posture and the request-time check read the same value.
+
 validate_git_security() is the startup-time entry point: it reports Git's own Security Posture
 from config values alone, so git-mcp validates its own configuration before HTTP bind instead of
 being audited by the Agent.
@@ -10,9 +15,8 @@ being audited by the Agent.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from shared.security.result_dto import (
     REASON_ALLOWED_DIR_INVALID,
@@ -25,54 +29,61 @@ from shared.security.result_dto import (
 )
 
 from mcp_servers.git import repository_state
+from mcp_servers.git.errors import OK_REJECTION, Rejection
 
 
-def _resolve_repo_path(repo_path: str) -> tuple[bool, str, str]:
+def _resolve_repo_path(repo_path: str) -> tuple[bool, Rejection, str]:
     """Resolve the canonical (symlink-resolved) path for a repository.
 
-    Returns (ok, error, resolved_path).
-    When ok=True, resolved_path contains the canonical path.
-    When ok=False, resolved_path is empty string.
+    Returns (ok, rejection, resolved_path).
+    When ok=True, resolved_path contains the canonical path and the rejection is the passed pair.
+    When ok=False, resolved_path is empty string and the rejection carries the condition code.
     """
     if not repo_path:
-        return False, "repo_path is empty", ""
+        return False, Rejection("validation_error", "repo_path is empty"), ""
     try:
         resolved = str(Path(repo_path).resolve())
     except OSError:
-        return False, f"cannot resolve path: {repo_path}", ""
-    return True, "", resolved
+        return (
+            False,
+            Rejection("path_not_allowed", f"cannot resolve path: {repo_path}"),
+            "",
+        )
+    return True, OK_REJECTION, resolved
 
 
 def is_within_allowed_paths(
     repo_path: str, allowed_repo_paths: list[str]
-) -> tuple[bool, str]:
+) -> tuple[bool, Rejection]:
     """Check whether repo_path is within one of the allowed repository roots.
 
     Uses PurePosixPath.relative_to() for component-aware containment,
     rejecting sibling paths like /allowed-repo-evil for an /allowed-repo root.
-    Returns (ok, error) where ok=True means the path is authorized.
-    """
-    from pathlib import PurePosixPath
+    Returns (ok, rejection); ok=True means the path is authorized.
 
+    The roots are read as the canonical value stored by config load (REQ-001), so this function
+    does not re-resolve them, and the caller path is put through the single normalization form
+    the posture checks read (REQ-002).
+    """
     # Fail-closed-empty-list convention: callers must enforce non-empty
     # allowed_repo_paths before calling this function.
     if not allowed_repo_paths:
-        return False, "[DENIED] allowed_repo_paths is empty"
+        return False, Rejection("path_not_allowed", "allowed_repo_paths is empty")
 
-    ok, err, resolved = _resolve_repo_path(repo_path)
+    ok, rejection, resolved = _resolve_repo_path(repo_path)
     if not ok:
-        return False, err
+        return False, rejection
 
-    normalized = os.path.normpath(resolved)
+    normalized = repository_state.normalize_path(resolved)
 
     for allowed in allowed_repo_paths:
         try:
             PurePosixPath(normalized).relative_to(PurePosixPath(allowed))
-            return True, ""
+            return True, OK_REJECTION
         except ValueError:
             continue
 
-    return False, "[DENIED] repo_path not in allowed paths"
+    return False, Rejection("path_not_allowed", "repo_path not in allowed paths")
 
 
 def _check(
@@ -236,28 +247,32 @@ class GitSecurityGuards:
             for check in checks
         ]
 
-    def _check_repo_path(self, repo_path: str) -> tuple[bool, str, str]:
-        """Return (ok, error, resolved_path).
+    def _check_repo_path(self, repo_path: str) -> tuple[bool, Rejection, str]:
+        """Return (ok, rejection, resolved_path).
 
         ok=True when repo_path is within an allowed path prefix.
         When ok=True, resolved_path contains the canonical (symlink-resolved) path.
         When ok=False, resolved_path is empty string.
         """
         # Resolve the canonical path first — used by callers for audit logging.
-        ok, err, resolved = _resolve_repo_path(repo_path)
+        ok, rejection, resolved = _resolve_repo_path(repo_path)
         if not ok:
-            return False, err, ""
+            return False, rejection, ""
         # Allowlist check is delegated to subclasses that know the allowed paths.
-        return True, "", resolved
+        return True, OK_REJECTION, resolved
 
-    def _check_write(self) -> tuple[bool, str]:
-        """Return (ok, error); ok=True when write operations are permitted."""
+    def _check_write(self) -> tuple[bool, Rejection]:
+        """Return (ok, rejection); ok=True when write operations are permitted."""
         if self._read_only:
-            return False, "[DENIED] git-mcp is configured with read_only=true"
-        return True, ""
+            return False, Rejection(
+                "read_only_denied", "git-mcp is configured with read_only=true"
+            )
+        return True, OK_REJECTION
 
-    def _check_protected_branch(self) -> tuple[bool, str]:
-        """Return (ok, error); ok=True if branch is NOT protected."""
+    def _check_protected_branch(self) -> tuple[bool, Rejection]:
+        """Return (ok, rejection); ok=True if branch is NOT protected."""
         if self._repo_state.protected_branch:
-            return False, "[DENIED] branch is a protected branch"
-        return True, ""
+            return False, Rejection(
+                "protected_branch_denied", "branch is a protected branch"
+            )
+        return True, OK_REJECTION

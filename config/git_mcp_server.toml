@@ -1,13 +1,22 @@
 # git-mcp server configuration
 
-# allowed_repo_paths: paths of git repositories accessible via this server
-# (absolute, or starting with ~/, which expands to the server user's home directory).
+# allowed_repo_paths: repository roots this server can access. Entries must be absolute and
+# already canonical, or start with ~/ (the server user's home directory); a ~ entry is
+# canonicalized at load. The canonical form stored at load is what posture, availability, and
+# request time read, so no later stage re-normalizes the list.
+
+# A duplicate of an earlier entry, or a path that does not exist at load, is refused at load,
+# and the failure names the field path and the rule, not the configured value.
 # Empty list = deny all (fail-closed). Add repo paths explicitly.
 # Example: allowed_repo_paths = ["~/llmagent", "/opt/llm"]
 allowed_repo_paths = ["~/llmagent"]
 
-# allowed_remote_urls: normalized remote URLs authorized for git_pull/git_push.
-# Empty list = deny all (fail-closed). Add authorized remote URLs explicitly.
+# allowed_remote_urls: remote identities authorized for git_pull/git_push. The list is compared
+# through the canonical remote identity form, not as the strings written here, so an entry in an
+# unaccepted form can never match and the list stays fail closed. Accepted forms are `https://`
+# and `ssh://`; the SCP-like `user@host:path` form is read as `ssh://`.
+
+# Empty list = deny all (fail-closed). Add authorized remote identities explicitly.
 # Example: allowed_remote_urls = ["https://github.com/org/repo.git"]
 allowed_remote_urls = []
 

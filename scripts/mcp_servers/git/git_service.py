@@ -20,7 +20,7 @@ import git
 import git.exc
 from shared.tool_constants import GIT_READ_TOOLS
 
-from mcp_servers.git.errors import GitServiceError, WriteOutcomeError
+from mcp_servers.git.errors import GitServiceError, Rejection, WriteOutcomeError
 from mcp_servers.git.git_models import (
     GitAddRequest,
     GitBranchRequest,
@@ -96,7 +96,7 @@ class GitService:
 
     async def _validate_repo(
         self, req_repo_path: str, tool_name: str
-    ) -> tuple[bool, str]:
+    ) -> tuple[bool, str | Rejection]:
         """Check repo_path and write guard; return (ok, error) (empty error on success)."""
         ok, err = self._is_within_allowed_paths(req_repo_path)
         if not ok:
@@ -107,7 +107,7 @@ class GitService:
 
     # ── Shared execution helpers ──────────────────────────────────────────────
 
-    def _is_within_allowed_paths(self, repo_path: str) -> tuple[bool, str]:
+    def _is_within_allowed_paths(self, repo_path: str) -> tuple[bool, Rejection]:
         """Check whether repo_path is within one of the allowed repository roots.
 
         Delegates to `git_security.is_within_allowed_paths`, the single

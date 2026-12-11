@@ -6,6 +6,10 @@ Frozen RepositoryState dataclass + the guard helper functions it uses.
 Unifies scattered git.Repo queries across write-protection guards into a single
 snapshot per request, preventing double-opening and ensuring immutable state capture.
 The 9-stage pipeline that runs these checks lives in write_protection_pipeline.py.
+
+This module owns the package's single path form, `normalize_path()` (REQ-002), and calls the
+single branch form that `git_ref_validation.py` owns (REQ-006). Rejections carry the registered
+condition code as data and the message stays redacted detail (REQ-005).
 """
 
 from __future__ import annotations
@@ -14,6 +18,7 @@ import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 import git
@@ -26,6 +31,9 @@ from shared.write_outcome import (
     OUTCOME_UNKNOWN,
     WriteOutcome,
 )
+
+from mcp_servers.git.errors import OK_REJECTION, Rejection
+from mcp_servers.git.git_ref_validation import normalize_branch_name
 
 # ── Data model ────────────────────────────────────────────────────────────────
 
@@ -89,7 +97,7 @@ class RepositoryState:
         active_ref: str = "",
     ) -> RepositoryState:
         """Capture full state from a single git.Repo query."""
-        path_str = str(repo_path)
+        path_str = normalize_path(repo_path)
         repo = git.Repo(path_str, search_parent_directories=False)
         # Bare repos do not support untracked_files/is_dirty; fall back to defaults.
         dirty = _query_or_default(lambda: repo.is_dirty(untracked_files=True), False)
@@ -171,7 +179,7 @@ class RepositoryState:
         tool_name: str,
         requested_branch: str | None = None,
         protected_branches: list[str] | None = None,
-    ) -> tuple[bool, str]:
+    ) -> tuple[bool, Rejection]:
         """Stage 3: authorization check against the operation destination.
 
         The protected-branch decision is evaluated against the branch the
@@ -179,6 +187,8 @@ class RepositoryState:
         HEAD: commit/add change the current HEAD; pull/push/checkout change the
         requested branch. This is (destination-based) and
         (checkout away from a protected branch is allowed).
+
+        Returns (ok, rejection); the rejection carries the condition code and the redacted detail.
         """
         # Destination = the branch the operation actually changes.
         if tool_name in ("git_add", "git_commit"):
@@ -187,32 +197,43 @@ class RepositoryState:
             destination = requested_branch  # pull/push/checkout target
         # Ref-option injection guard (unchanged semantics).
         if not self.ref_valid:
-            return False, f"[DENIED] Ref {destination!r} looks like a CLI option"
+            return False, Rejection(
+                "refspec_not_allowed", f"Ref {destination!r} looks like a CLI option"
+            )
         # Protected check against the destination (normalized, case-insensitive).
         if not destination:
-            return True, ""
+            return True, OK_REJECTION
         if _matches_protected(_normalize_branch_name(destination), protected_branches):
-            return False, f"[DENIED] {destination!r} is a protected branch"
-        return True, ""
+            return False, Rejection(
+                "protected_branch_denied", f"{destination!r} is a protected branch"
+            )
+        return True, OK_REJECTION
 
     def verify_preconditions(
         self,
         dry_run: bool = False,
         allow_detached_head: bool = False,
-    ) -> tuple[bool, str]:
+    ) -> tuple[bool, Rejection]:
         """Stage 5: precondition checks shared by every write command.
+
+        Returns (ok, rejection); the rejection carries the condition code and the redacted detail.
 
         dirty-worktree and detached-HEAD guards apply only when dry_run is False.
         When dry_run is False, the detached-HEAD guard is skipped only when
         allow_detached_head is True; the dirty-worktree guard remains unconditional.
         """
         if dry_run:
-            return True, ""
+            return True, OK_REJECTION
         if self.is_dirty:
-            return False, "[DENIED] worktree has uncommitted changes (dirty worktree)"
+            return False, Rejection(
+                "dirty_worktree_denied",
+                "worktree has uncommitted changes (dirty worktree)",
+            )
         if self.is_detached_head and not allow_detached_head:
-            return False, "[DENIED] repository is in a detached HEAD state"
-        return True, ""
+            return False, Rejection(
+                "detached_head_denied", "repository is in a detached HEAD state"
+            )
+        return True, OK_REJECTION
 
     def verify_postcondition(
         self,
@@ -387,6 +408,11 @@ class PostconditionResult:
     ``""`` when the postcondition passed. ``outcome`` is the write outcome the
     captured evidence supports, or None when the postcondition passed and there is
     nothing to attribute. Message text is detail for the operator, not a contract.
+
+    ``rejection`` is the same verdict in the shared rejection shape (plan gitreview006
+    REQ-005): the code plus the detail, so the caller that reports it reads the condition
+    as data instead of parsing the message. It is derived from the two fields, so the
+    fields stay the values the Stage 7 verdict writes.
     """
 
     ok: bool
@@ -394,10 +420,27 @@ class PostconditionResult:
     condition: str = ""
     outcome: WriteOutcome | None = None
 
+    @property
+    def rejection(self) -> Rejection:
+        """The verdict as the shared (code, detail) pair."""
+        return Rejection(self.condition, self.message)
 
-__all__ = ["PostconditionResult", "RepositoryState"]
+
+__all__ = ["PostconditionResult", "RepositoryState", "normalize_path"]
 
 # ── Module-level helpers ────────────────────────────────────────────────────────
+
+
+def normalize_path(path: str | os.PathLike[str]) -> str:
+    """Return the canonical absolute form of a repository path (REQ-002).
+
+    The package's single path form: config load, the startup posture, tool availability, and the
+    request-time guard all read this value, so a root accepted at one stage cannot be rejected at
+    another. It expands a leading `~`, resolves symlinks, and returns the absolute path. The
+    resolve call reads the filesystem but holds no state, so the same input gives the same value
+    for the same tree.
+    """
+    return str(Path(os.path.expanduser(str(path))).resolve())
 
 
 def _postcondition_passed() -> PostconditionResult:
@@ -452,13 +495,13 @@ def _capture_remote_ref_shas(repo: git.Repo) -> dict[str, str] | None:
 
 
 def _normalize_branch_name(branch: str) -> str:
-    """Normalize a branch name to refs/heads/<name> form for consistent comparison."""
-    stripped = branch.strip()
-    if not stripped:
-        return ""
-    if stripped.startswith("refs/heads/"):
-        return stripped.lower()
-    return f"refs/heads/{stripped}".lower()
+    """Normalize a branch name to refs/heads/<name> form for consistent comparison.
+
+    A thin call to the package's single branch form in `git_ref_validation.py` (REQ-006), so the
+    early guard and this authoritative check cannot disagree on a case-variant or
+    `refs/heads/`-prefixed spelling.
+    """
+    return normalize_branch_name(branch)
 
 
 def _query_or_default[T](query: Callable[[], T], default: T) -> T:

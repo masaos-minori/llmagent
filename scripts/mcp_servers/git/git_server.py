@@ -53,8 +53,10 @@ from mcp_servers.execution_context import (
     ExecutionContextError,
 )
 from mcp_servers.git.errors import (
+    OK_REJECTION,
     GitPolicyError,
     GitServiceError,
+    Rejection,
     WriteOutcomeError,
 )
 from mcp_servers.git.git_models import (
@@ -129,10 +131,12 @@ def _build_security_posture() -> SecurityPosture:
 _security_posture: SecurityPosture = _build_security_posture()
 
 
-def _validate_pre_snapshot(path: str) -> tuple[bool, str]:
+def _validate_pre_snapshot(path: str) -> tuple[bool, Rejection]:
     """Validate that *path* is accessible and contains a Git repository before calling snapshot.
 
-    Returns (ok, error) where ok=True means the path is safe to pass to snapshot().
+    Returns (ok, rejection); the rejection carries the condition code and the redacted detail.
+    Every branch here is a pre-snapshot validation failure, so the code is the registered
+    `validation_error` (`REQ-005`); `ok=True` means the path is safe to pass to snapshot().
 
     This function performs synchronous file-system operations; callers should invoke it
     via ``_validate_pre_snapshot_async`` to avoid blocking the event loop.
@@ -141,22 +145,30 @@ def _validate_pre_snapshot(path: str) -> tuple[bool, str]:
         import os as _os
 
         if not _os.path.exists(path):
-            return False, "[DENIED] repository path does not exist"
+            return False, Rejection(
+                "validation_error", "repository path does not exist"
+            )
         if not _os.access(path, _os.R_OK):
-            return False, "[DENIED] repository path is not readable"
+            return False, Rejection(
+                "validation_error", "repository path is not readable"
+            )
         # Check for .git directory or bare repo indicator
         has_git = _os.path.isdir(_os.path.join(path, ".git"))
         if not has_git:
             # Bare repos have HEAD directly inside the root
             has_bare = _os.path.isfile(_os.path.join(path, "HEAD"))
             if not has_bare:
-                return False, "[DENIED] path is not a Git repository"
-        return True, ""
+                return False, Rejection(
+                    "validation_error", "path is not a Git repository"
+                )
+        return True, OK_REJECTION
     except PermissionError:
-        return False, "[DENIED] permission denied accessing repository"
+        return False, Rejection(
+            "validation_error", "permission denied accessing repository"
+        )
 
 
-async def _validate_pre_snapshot_async(path: str) -> tuple[bool, str]:
+async def _validate_pre_snapshot_async(path: str) -> tuple[bool, Rejection]:
     """Async wrapper around ``_validate_pre_snapshot`` to avoid blocking the event loop."""
     return await asyncio.to_thread(_validate_pre_snapshot, path)
 
@@ -179,6 +191,15 @@ def _serialize_state(state: RepositoryState | None) -> dict[str, object] | None:
         "protected_branch": state.protected_branch,
         "ref_valid": state.ref_valid,
     }
+
+
+def _rejection_text(code: str, detail: str) -> str:
+    """Render a rejection for the MCP result as `<code>: <detail>`.
+
+    The code is the contract field the client reads; the detail stays as human-readable text
+    (REQ-005). `GitPolicyError` renders the same shape, so both paths report one form.
+    """
+    return f"{code}: {detail}"
 
 
 def _sanitize_for_audit(value: str) -> str:
@@ -329,7 +350,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     is reported through the shared counter rather than swallowed.
     """
     session_id, request_id, idempotency_key = extract_request_context(request)
-    enabled, reason = _git_tool_availability(_cfg, req.name)
+    enabled, disabled_reason = _git_tool_availability(_cfg, req.name)
     if not enabled:
         # The boundary refuses a side-effecting call before the handler runs, so a disabled tool is
         # recorded as `rejected` with its own code (REQ-002).
@@ -342,7 +363,9 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             outcome="rejected",
             error_code="tool_disabled",
         )
-        return CallToolResponse(result=f"Tool disabled: {reason}", is_error=True)
+        return CallToolResponse(
+            result=f"Tool disabled: {disabled_reason}", is_error=True
+        )
     try:
         req.validate_args()
     except ValueError as e:
@@ -372,7 +395,7 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
         return CallToolResponse(result=f"Validation error: {exc}", is_error=True)
     repo_path = cast(str, req.args.get("repo_path", ""))
     requested = _sanitize_for_audit(repo_path)
-    ok, err, resolved = _resolve_repo_path(repo_path)
+    ok, reason, resolved = _resolve_repo_path(repo_path)
     if not ok:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
@@ -384,12 +407,14 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             action=req.name,
             target="",
             outcome="rejected",
-            error_code="validation_error",
+            error_code=reason.code,
             details={"requested_target": requested},
         )
-        return CallToolResponse(result=f"Validation error: {err}", is_error=True)
+        return CallToolResponse(
+            result=_rejection_text(reason.code, reason.detail), is_error=True
+        )
     # Enforce allowed_repo_paths containment using component-aware checking.
-    within, deny_err = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
+    within, deny = is_within_allowed_paths(resolved, _cfg.allowed_repo_paths)
     if not within:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
@@ -401,11 +426,13 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             action=req.name,
             target="",
             outcome="rejected",
-            error_code="denied",
+            error_code=deny.code,
         )
-        return CallToolResponse(result=deny_err, is_error=True)
+        return CallToolResponse(
+            result=_rejection_text(deny.code, deny.detail), is_error=True
+        )
     # Reject missing/inaccessible/non-repository paths before snapshot.
-    ok, err = await _validate_pre_snapshot_async(resolved)
+    ok, reason = await _validate_pre_snapshot_async(resolved)
     if not ok:
         logger.info(
             fmt_kvlog("call_tool", tool=req.name, ms=f"{time.perf_counter() - t0:.0f}")
@@ -417,10 +444,12 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
             action=req.name,
             target="",
             outcome="rejected",
-            error_code="validation_error",
+            error_code=reason.code,
             details={"requested_target": requested},
         )
-        return CallToolResponse(result=err, is_error=True)
+        return CallToolResponse(
+            result=_rejection_text(reason.code, reason.detail), is_error=True
+        )
     active_ref = cast(str, req.args.get("branch", "")) or ""
     result: DispatchResult | None = None
     outcome: str = ""
@@ -487,7 +516,9 @@ async def call_tool(req: CallToolRequest, request: Request) -> CallToolResponse:
     if outcome_exc is not None:
         raise outcome_exc
     if policy_exc is not None:
-        return CallToolResponse(result=str(policy_exc), is_error=True)
+        return CallToolResponse(
+            result=_rejection_text(policy_exc.code, policy_exc.detail), is_error=True
+        )
     assert result is not None
     return _to_call_tool_response(result)
 

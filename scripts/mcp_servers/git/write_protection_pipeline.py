@@ -20,7 +20,7 @@ import git
 import git.exc
 from shared.write_outcome import OUTCOME_UNKNOWN, WriteOutcome
 
-from mcp_servers.git.errors import GitServiceError
+from mcp_servers.git.errors import GitServiceError, Rejection
 from mcp_servers.git.repository_state import RepositoryState
 
 logger = logging.getLogger(__name__)
@@ -73,7 +73,11 @@ class PipelineResult:
 
     ok: bool
     rejected_at_stage: str | None = None
-    rejection_message: str = ""
+    # A stage rejection is a Rejection (condition code plus redacted detail), so the field
+    # holds either the code-carrying rejection or the plain text a stage wrote. See Plan
+    # plans/done/20261211-072357_gitreview006_git-policy-config-contract.md (annotation widening
+    # recorded as a deviation from its Reference Files rule).
+    rejection_message: str | Rejection = ""
     output: str = ""
     repository_state: RepositoryState | None = None
     post_state: RepositoryState | None = None
@@ -89,7 +93,7 @@ class PipelineResult:
         cls,
         state: RepositoryState,
         stage_name: str,
-        message: str,
+        message: str | Rejection,
         post_state: RepositoryState | None = None,
         outcome: WriteOutcome | None = None,
         condition: str = "",
@@ -260,7 +264,7 @@ class WriteProtectionPipeline:
                 rejected = self._record_or_reject(
                     "Stage 7",
                     7,
-                    (postcondition.ok, postcondition.message),
+                    (postcondition.ok, postcondition.rejection),
                     post_state=post_state,
                     # The attribution comes from the verdict: Stage 7 is the only
                     # stage whose outcome is the one its own evidence supports rather
@@ -281,7 +285,7 @@ class WriteProtectionPipeline:
         self,
         stage_name: str,
         index: int,
-        result: tuple[bool, str],
+        result: tuple[bool, Rejection],
         post_state: RepositoryState | None = None,
         outcome: WriteOutcome | None = None,
         condition: str = "",

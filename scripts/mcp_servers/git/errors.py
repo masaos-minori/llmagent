@@ -2,9 +2,55 @@
 """scripts/mcp_servers/git/errors.py
 
 Domain exceptions shared across the git-mcp modules.
+
+The Git subset names the codes a Git policy rejection can carry, and is a subset of the
+closed set in `scripts/shared/error_codes.py`; the membership is pinned by
+`tests/shared/test_error_codes.py` (`skills/DESIGN.md` Import layer contract keeps this
+module policy-only: no I/O, no state).
 """
 
 from __future__ import annotations
+
+import dataclasses
+
+# Git subset of the closed vocabulary, following the shape of
+# scripts/mcp_servers/mdq/mdq_error_codes.py:34. The codes plan gitreview006 row 1 registers
+# plus the already-registered codes the Git plans read (plan gitreview006 REQ-005).
+GIT_DOMAIN_ERROR_CODES: frozenset[str] = frozenset(
+    {
+        "validation_error",
+        "denied",
+        "tool_disabled",
+        "timeout",
+        "path_not_allowed",
+        "remote_not_allowed",
+        "refspec_not_allowed",
+        "protected_branch_denied",
+        "dirty_worktree_denied",
+        "detached_head_denied",
+        "read_only_denied",
+        "postcondition_unverifiable",
+        "postcondition_mismatch",
+        "non_fast_forward",
+    }
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class Rejection:
+    """One guard rejection as data: the registered code plus the redacted detail.
+
+    The guard functions keep their `(ok, reason)` shape and the reason is this pair, so the
+    caller reads the code instead of parsing text (REQ-005). `git_ref_validation.require_ok()`
+    turns a rejected pair into the `GitPolicyError` the dispatch boundary reads.
+    """
+
+    code: str
+    detail: str
+
+
+# The pair a passed guard reports: no code, no detail. Guards return it instead of an empty string.
+OK_REJECTION = Rejection(code="", detail="")
 
 
 class GitServiceError(RuntimeError):
@@ -12,7 +58,17 @@ class GitServiceError(RuntimeError):
 
 
 class GitPolicyError(GitServiceError):
-    """Raised on policy rejections (not execution failures)."""
+    """Raised on policy rejections (not execution failures).
+
+    The `code` field is the contract the response, the audit record, and the tests read
+    (REQ-005); `detail` is the redacted human-readable text kept for logs, so message text
+    stops being a contract.
+    """
+
+    def __init__(self, code: str, detail: str) -> None:
+        self.code = code
+        self.detail = detail
+        super().__init__(f"{code}: {detail}")
 
 
 class WriteOutcomeError(GitServiceError):
@@ -24,9 +80,19 @@ class WriteOutcomeError(GitServiceError):
     `condition` names the postcondition condition decided at the attribution point
     (`scripts/mcp_servers/git/repository_state.py`), a member of the closed code
     vocabulary (`scripts/shared/error_codes.py`). Message text is detail, not a contract.
+
+    A stage rejection is the `Rejection` shape, so `condition` falls back to the rejection's
+    code when the caller has no separate attribution, and the rendered message is the same
+    `<code>: <detail>` form `GitPolicyError` reports.
     """
 
-    def __init__(self, message: str, outcome: str, condition: str = "") -> None:
-        super().__init__(message)
+    def __init__(
+        self, message: str | Rejection, outcome: str, condition: str = ""
+    ) -> None:
+        if isinstance(message, Rejection):
+            super().__init__(f"{message.code}: {message.detail}")
+            self.condition = condition or message.code
+        else:
+            super().__init__(message)
+            self.condition = condition
         self.outcome = outcome
-        self.condition = condition

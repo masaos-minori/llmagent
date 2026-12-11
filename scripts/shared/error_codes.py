@@ -91,13 +91,22 @@ ERROR_CODES: frozenset[str] = frozenset(
         # when the Writer cannot be reached at append time. `audit_persist_failed` answers the
         # other question, whether the call's work landed while its record did not.
         "audit_unavailable",
-        # Registered by plan 20261211-075616_gitreview002 row 3 (REQ-002): the Git Stage 7
-        # attribution codes. The policy-config-contract plan (row 1 of
-        # plans/done/20261211-072357_gitreview006_git-policy-config-contract.md) registers the
-        # rest of the Git enumeration; these two land with the attribution batch that reads them
-        # because its batch runs first in the work order.
+        # Registered by plan gitreview006 row 1 (REQ-005): the Git condition codes the sibling
+        # Git MCP plans read. `non_fast_forward` is named at plan 001's request because its
+        # format_output row emits it and that plan cannot register codes in this file. The two
+        # Stage 7 attribution codes are the subset plan 20261211-075616_gitreview002 row 3
+        # (REQ-002) reads at the attribution point; the closed-set owner registers the whole
+        # Git enumeration, including the two the attribution batch reads.
+        "path_not_allowed",
+        "remote_not_allowed",
+        "refspec_not_allowed",
+        "protected_branch_denied",
+        "dirty_worktree_denied",
+        "detached_head_denied",
+        "read_only_denied",
         "postcondition_unverifiable",
         "postcondition_mismatch",
+        "non_fast_forward",
     }
 )
 

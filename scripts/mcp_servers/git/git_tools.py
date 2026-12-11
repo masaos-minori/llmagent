@@ -2,32 +2,39 @@
 """scripts/mcp_servers/git/git_tools.py
 
 MCP tool schema definitions for git-mcp server (inputSchema format).
+
+Every inputSchema is generated from its request model in `git_models.py`, so the schema a
+client discovers at `/v1/tools` is the constraint set the models enforce at call time
+(REQ-004): property names, `required`, defaults, and the validation keywords the fields
+declare. The static metadata block stays declared per tool because no model carries it.
+
+Import from here:  from mcp_servers.git.git_tools import TOOL_LIST
 """
 
 from __future__ import annotations
 
 from shared.tool_metadata import TOOL_FIELD_SET_VERSION
 
-from mcp_servers.models import McpTool, McpToolProperty
-
-# Shared property definition: every git_* tool takes the same repo_path field.
-# Extracted so the description/type stays in sync across all TOOL_LIST entries.
-_REPO_PATH_PROPERTY: McpToolProperty = {
-    "type": "string",
-    "description": "Absolute path to the git repository",
-}
+from mcp_servers.git.git_models import (
+    GitAddRequest,
+    GitBranchRequest,
+    GitCheckoutRequest,
+    GitCommitRequest,
+    GitDiffRequest,
+    GitLogRequest,
+    GitPullRequest,
+    GitPushRequest,
+    GitShowRequest,
+    GitStatusRequest,
+)
+from mcp_servers.models import McpTool
+from mcp_servers.request_contract import build_input_schema
 
 TOOL_LIST: list[McpTool] = [
     {
         "name": "git_status",
         "description": "Show the working tree status of a local git repository.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-            },
-            "required": ["repo_path"],
-        },
+        "inputSchema": build_input_schema(GitStatusRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": False,
@@ -45,23 +52,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_log",
         "description": "Show commit history. Results capped at max_log_entries (default: 20).",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "max_entries": {
-                    "type": "integer",
-                    "description": "Max commits to return (1-200)",
-                    "default": 20,
-                },
-                "branch": {
-                    "type": "string",
-                    "description": "Branch or ref; empty = current HEAD",
-                    "default": "",
-                },
-            },
-            "required": ["repo_path"],
-        },
+        "inputSchema": build_input_schema(GitLogRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": False,
@@ -79,23 +70,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_diff",
         "description": "Show diff of working tree, staged changes, or against a commit.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "staged": {
-                    "type": "boolean",
-                    "description": "When true, show staged diff (--cached)",
-                    "default": False,
-                },
-                "commit": {
-                    "type": "string",
-                    "description": "Commit ref to diff against; empty = working tree",
-                    "default": "",
-                },
-            },
-            "required": ["repo_path"],
-        },
+        "inputSchema": build_input_schema(GitDiffRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": False,
@@ -113,13 +88,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_branch",
         "description": "List all local branches. Current branch is marked with *.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-            },
-            "required": ["repo_path"],
-        },
+        "inputSchema": build_input_schema(GitBranchRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": False,
@@ -137,18 +106,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_show",
         "description": "Show the content of a commit (stat + patch). Output capped at 8000 chars.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "ref": {
-                    "type": "string",
-                    "description": "Commit ref or tag",
-                    "default": "HEAD",
-                },
-            },
-            "required": ["repo_path"],
-        },
+        "inputSchema": build_input_schema(GitShowRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": False,
@@ -166,23 +124,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_add",
         "description": "Stage files for commit. Requires read_only=false in config.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "paths": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "File paths to stage",
-                },
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Preview only without staging",
-                    "default": False,
-                },
-            },
-            "required": ["repo_path", "paths"],
-        },
+        "inputSchema": build_input_schema(GitAddRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,
@@ -200,19 +142,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_commit",
         "description": "Commit staged changes. Requires read_only=false in config.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "message": {"type": "string", "description": "Commit message"},
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Preview staged files without committing",
-                    "default": False,
-                },
-            },
-            "required": ["repo_path", "message"],
-        },
+        "inputSchema": build_input_schema(GitCommitRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,
@@ -230,27 +160,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_checkout",
         "description": "Switch or create a branch. Requires read_only=false in config.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "branch": {
-                    "type": "string",
-                    "description": "Branch name to checkout or create",
-                },
-                "create": {
-                    "type": "boolean",
-                    "description": "When true, create a new branch (-b)",
-                    "default": False,
-                },
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Preview only without switching",
-                    "default": False,
-                },
-            },
-            "required": ["repo_path", "branch"],
-        },
+        "inputSchema": build_input_schema(GitCheckoutRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,
@@ -268,27 +178,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_pull",
         "description": "Pull from remote. Requires read_only=false in config.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "remote": {
-                    "type": "string",
-                    "description": "Remote name",
-                    "default": "origin",
-                },
-                "branch": {
-                    "type": "string",
-                    "description": "Branch name to pull (required)",
-                },
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Perform fetch --dry-run only",
-                    "default": False,
-                },
-            },
-            "required": ["repo_path", "branch"],
-        },
+        "inputSchema": build_input_schema(GitPullRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,
@@ -306,27 +196,7 @@ TOOL_LIST: list[McpTool] = [
     {
         "name": "git_push",
         "description": "Push branch to remote. Requires read_only=false in config.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "repo_path": _REPO_PATH_PROPERTY,
-                "remote": {
-                    "type": "string",
-                    "description": "Remote name",
-                    "default": "origin",
-                },
-                "branch": {
-                    "type": "string",
-                    "description": "Branch name to push (required)",
-                },
-                "dry_run": {
-                    "type": "boolean",
-                    "description": "Preview only without pushing",
-                    "default": False,
-                },
-            },
-            "required": ["repo_path", "branch"],
-        },
+        "inputSchema": build_input_schema(GitPushRequest),
         "status": "production",
         "config_dependent": True,
         "is_write": True,

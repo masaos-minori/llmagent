@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import signal
 import subprocess  # nosec B404 — the write path runs the git CLI in its own process group
+from urllib.parse import urlsplit
 
 import git
 import git.exc
@@ -44,6 +45,64 @@ from mcp_servers.git.repository_state import (
 )
 
 GIT_SHOW_OUTPUT_MAX_CHARS = 8000
+
+# The remote forms authorization accepts (the Plan's UNK-01 decision, recorded in
+# `docs/22_mcp/mcp_05_01_access-control-and-allowlists.md`): anything else, including `file://`
+# and a local path, is refused at authorization, so a new form needs an owner decision.
+_ACCEPTED_REMOTE_SCHEMES: frozenset[str] = frozenset({"https", "ssh"})
+_REMOTE_DEFAULT_PORTS: dict[str, int] = {"https": 443, "ssh": 22}
+
+
+def remote_identity(url: str) -> str | None:
+    """Return the canonical identity of a remote URL, or None when the form is not accepted.
+
+    Pure policy: no I/O, no state, and the raw input is never returned, so authorization and
+    redaction read the same canonical form. Scheme and host are lowercased, a default port is
+    dropped, a trailing `/.git` and trailing slashes are removed, user information is dropped so
+    no credential enters the comparison, and the SCP-like `user@host:path` form is read as an
+    `ssh://` URL.
+    """
+    raw = url.strip()
+    if not raw:
+        return None
+
+    if "://" in raw:
+        parts = urlsplit(raw)
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").lower()
+        path = parts.path
+        try:
+            port = parts.port
+        except ValueError:
+            return None
+    else:
+        # SCP-like form, `[user@]host:path`. A schemeless value with no path is a local path,
+        # which is not an accepted form. The user part is dropped, as elsewhere.
+        host_part, sep, path_part = raw.partition(":")
+        if not sep or not path_part:
+            return None
+        scheme, host, path, port = (
+            "ssh",
+            host_part.rsplit("@", 1)[-1].lower(),
+            path_part,
+            None,
+        )
+
+    if scheme not in _ACCEPTED_REMOTE_SCHEMES:
+        return None
+    host = host.rstrip(".")
+    if not host:
+        return None
+
+    port_part = (
+        "" if port is None or port == _REMOTE_DEFAULT_PORTS[scheme] else f":{port}"
+    )
+    path = path.rstrip("/")
+    if path.endswith(".git"):
+        path = path[: -len(".git")]
+    if path and not path.startswith("/"):
+        path = f"/{path}"
+    return f"{scheme}://{host}{port_part}{path}"
 
 
 def format_status(repo: git.Repo) -> str:
@@ -130,7 +189,7 @@ def format_commit(repo: git.Repo, req: GitCommitRequest) -> str:
     if req.dry_run:
         return f"[DRY RUN] Would commit {len(staged)} file(s): {staged}\nMessage: {req.message!r}"
     if not staged:
-        raise GitPolicyError("nothing staged to commit")
+        raise GitPolicyError("denied", "nothing staged to commit")
     commit = repo.index.commit(req.message)
     return f"Committed: {commit.hexsha[:8]} {req.message!r}"
 
@@ -184,15 +243,27 @@ def format_checkout(
 
 
 def _authorize_remote(state: RepositoryState, remote_name: str, cfg: GitConfig) -> None:
-    """reject a remote whose current URL is not in
+    """reject a remote whose current identity is not an identity in
     ``cfg.allowed_remote_urls`` — must run before any mutating GitPython call.
     Raises GitServiceError with the redacted (never raw) resolved URL."""
     assert state._repo is not None
     url = _resolve_remote_url(state._repo, remote_name)
     redacted = _redact_remote_url(url) if url is not None else "(unknown remote)"
-    if url is None or url not in cfg.allowed_remote_urls:
+    if url is None:
         raise GitPolicyError(
-            f"[DENIED] remote {remote_name!r} ({redacted}) is not an authorized remote"
+            "remote_not_allowed",
+            f"remote {remote_name!r} ({redacted}) resolves to no URL",
+        )
+    identity = remote_identity(url)
+    if identity is None:
+        raise GitPolicyError(
+            "remote_not_allowed",
+            f"remote {remote_name!r} ({redacted}) is not an accepted remote form",
+        )
+    if not any(remote_identity(entry) == identity for entry in cfg.allowed_remote_urls):
+        raise GitPolicyError(
+            "remote_not_allowed",
+            f"remote {remote_name!r} ({redacted}) is not an authorized remote",
         )
 
 

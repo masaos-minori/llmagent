@@ -11,18 +11,83 @@ import logging
 import os
 from typing import Any
 
-from pydantic import BaseModel, Field
-from shared.config_field_types import reject_removed_keys
+from pydantic import BaseModel, ConfigDict, Field
+from shared.config_field_types import (
+    RULE_NON_EMPTY,
+    ConfigFieldTypeError,
+    FieldRule,
+    reject_removed_keys,
+)
 from shared.config_loader import ConfigLoader
 from shared.config_utils import get_str, get_typed
 
-from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.repository_state import RepositoryState, normalize_path
 
 logger = logging.getLogger(__name__)
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Typed config object
 # ──────────────────────────────────────────────────────────────────────────────
+
+
+# Load-time rules for one `allowed_repo_paths` entry. The type rule (`str_list`) is the
+# shared one; these are the content rules the config inventory document states.
+RULE_CANONICAL_ROOT = FieldRule(
+    name="canonical_root", type_label="canonical absolute path"
+)
+RULE_DUPLICATE_ROOT = FieldRule(
+    name="duplicate_root", type_label="a root not repeated earlier"
+)
+RULE_EXISTING_ROOT = FieldRule(
+    name="existing_root", type_label="a path that exists at config load"
+)
+
+
+def _canonical_roots(allowed: list[str]) -> list[str]:
+    """Canonicalize and validate ``allowed_repo_paths`` at config load (REQ-001).
+
+    Config load is the single validation boundary (`rules/coding.md`), so the canonical
+    form stored here is what posture, availability, and request time read. Path
+    normalization is owned by `mcp_servers.git.repository_state.normalize_path` (another row
+    of the Plan), which expands a leading ``~`` and returns the canonical absolute path.
+    A relative or non-canonical entry, a duplicate of an earlier entry, and a nonexistent
+    path are refused at load; the empty list keeps the fail-closed deny-all convention. The
+    raised error names the field path and the rule, never the configured value.
+    """
+    roots: list[str] = []
+    seen: set[str] = set()
+    for index, raw in enumerate(allowed):
+        field_path = f"allowed_repo_paths[{index}]"
+        entry = normalize_path(raw)
+        if not entry:
+            raise ConfigFieldTypeError(
+                field_path,
+                RULE_NON_EMPTY.name,
+                f"config key {field_path!r} must not be empty",
+            )
+        # A `~` entry is canonicalized at load; every other entry must already be canonical,
+        # so a relative or non-canonical spelling is refused here rather than resolved.
+        if entry != raw and not raw.startswith("~"):
+            raise ConfigFieldTypeError(
+                field_path,
+                RULE_CANONICAL_ROOT.name,
+                f"config key {field_path!r} must be {RULE_CANONICAL_ROOT.type_label}",
+            )
+        if entry in seen:
+            raise ConfigFieldTypeError(
+                field_path,
+                RULE_DUPLICATE_ROOT.name,
+                f"config key {field_path!r} must be {RULE_DUPLICATE_ROOT.type_label}",
+            )
+        if not os.path.exists(entry):
+            raise ConfigFieldTypeError(
+                field_path,
+                RULE_EXISTING_ROOT.name,
+                f"config key {field_path!r} must be {RULE_EXISTING_ROOT.type_label}",
+            )
+        seen.add(entry)
+        roots.append(entry)
+    return roots
 
 
 def _optional_real(d: dict[str, Any], key: str) -> float | None:
@@ -65,8 +130,11 @@ class GitConfig:
     def from_dict(cls, d: dict[str, Any]) -> GitConfig:
         """Construct from a raw config dict (e.g. loaded from TOML).
 
-        A leading ``~`` in an ``allowed_repo_paths`` entry is expanded to the
-        home directory of the user running the server.
+        Each ``allowed_repo_paths`` entry is canonicalized at load (REQ-001): a leading
+        ``~`` is expanded, the entry must already be absolute and canonical, duplicates
+        and nonexistent roots are refused, and the canonical form is stored so posture,
+        availability, and request time read the same value. The empty list stays the
+        fail-closed deny-all convention.
         """
         reject_removed_keys(d, ("audit_log_path",), section="git_mcp_server.toml")
         allowed = get_typed(d, "allowed_repo_paths", list, "a list", default=[])
@@ -85,7 +153,7 @@ class GitConfig:
         push_timeout = _optional_real(d, "push_timeout")
         pull_timeout = _optional_real(d, "pull_timeout")
         return cls(
-            allowed_repo_paths=[os.path.expanduser(str(p)) for p in allowed],
+            allowed_repo_paths=_canonical_roots(allowed),
             read_only=read_only,
             auth_token=auth_token,
             max_log_entries=max_log,
@@ -121,7 +189,14 @@ _REPO_PATH_DESC = "Absolute path to the git repository"
 
 
 class RepoPathMixin(BaseModel):
-    """Mixin providing the common repo_path field."""
+    """Mixin providing the common repo_path field.
+
+    `extra="forbid"` (REQ-004) makes an undeclared argument a typed argument-validation
+    rejection instead of a silently defaulted field, so the published schema and the
+    handler enforce the same set.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     repo_path: str = Field(..., description=_REPO_PATH_DESC)
 
