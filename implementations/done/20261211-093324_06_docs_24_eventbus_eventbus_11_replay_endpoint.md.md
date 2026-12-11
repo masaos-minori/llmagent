@@ -66,8 +66,8 @@ Single-sentence insertion; no heading, table, or code-fence changes; canonical f
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the verified-archive recovery pointer (Procedure 1) | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Append the verified-archive recovery pointer (Procedure 1) | Completed | 20261211-115014 | 20261211-115014 | one pointer sentence appended after the must-re-establish sentence in Retained History and Expired Positions; defers to eventbus_06 Recovery Conditions without restating it; canonical floor wording and boundary tables byte-identical |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-115014 | 20261211-115014 | check_docs_structure/consistency(--domain eventbus)/quality/content_policy exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

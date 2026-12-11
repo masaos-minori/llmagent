@@ -66,8 +66,8 @@ One-paragraph deletion; no heading, list, or front matter changes; every other b
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Delete the dated Decision paragraph (Procedure 1) | Pending | — | — | |
-| 2 | Run the content-policy and quality gates in the Validation plan | Pending | — | — | |
+| 1 | Delete the dated Decision paragraph (Procedure 1) | Completed | 20261211-115958 | 20261211-115958 | dated Decision paragraph + its separating blank line deleted; file now ends after the present-tense Rule at :21-22; every other byte identical |
+| 2 | Run the content-policy and quality gates in the Validation plan | Completed | 20261211-115958 | 20261211-115958 | check_docs_content_policy + check_docs_quality exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

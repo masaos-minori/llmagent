@@ -59,8 +59,8 @@ Sentence-level replacement; terminology mirrors the seq 01 ADR detail (generatio
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Replace the unapproved-rule sentence per Procedure 1-2 | Pending | — | — | Land with seq 01 as one release unit |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Replace the unapproved-rule sentence per Procedure 1-2 | Completed | 20261211-105747 | 20261211-105747 | Land with seq 01 as one release unit unapproved-rule sentence replaced with ADR-013 Detail 19 contract; reason/gate tables unchanged |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-105747 | 20261211-105942 | check_docs_* exit 0; gates Pass; archival at end of release unit |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

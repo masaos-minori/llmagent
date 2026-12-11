@@ -184,10 +184,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Record the approval in ADR-013 | In Progress | — | — |  |
-| 2 | Phase 2: Align the health endpoint page | In Progress | — | — |  |
-| 3 | Phase 3: Pin the TTL failure and recovery contract with tests | In Progress | — | — |  |
-| 4 | Phase 4: Pin the health tier assertions | In Progress | — | — |  |
+| 1 | Phase 1: Record the approval in ADR-013 | Completed | — | 20261211-111314 |  |
+| 2 | Phase 2: Align the health endpoint page | Completed | — | 20261211-111314 |  |
+| 3 | Phase 3: Pin the TTL failure and recovery contract with tests | Completed | — | 20261211-111314 |  |
+| 4 | Phase 4: Pin the health tier assertions | Completed | — | 20261211-111314 |  |
 | 5 | Phase 5: Verification and close-out | Pending | — | — | |
 
 ### Blocker Log
@@ -198,10 +198,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-091833_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-091833_02_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-091833_03_tests_eventbus_test_authz_generation_ttl.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-091833_04_tests_eventbus_test_eventbus_health.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-091833_01_docs_10_adr_adr_02_04_013_eventbus-authentication-authorization.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-091833_02_docs_24_eventbus_eventbus_10_health_endpoint.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-091833_03_tests_eventbus_test_authz_generation_ttl.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-091833_04_tests_eventbus_test_eventbus_health.py.md | 4 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

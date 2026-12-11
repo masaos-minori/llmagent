@@ -10,7 +10,11 @@ Execute after `implementations/20261211-092313_01_scripts_eventbus_config.py.md`
 - Evidence verified at the Plan's `Evidence revision` `e0993f03d6b0dd8488dc510afa5ba502f96147c3`; `tools/check_evidence_freshness.py check` reported this document's cited files unchanged (only the archived source-issue path moved, content-identical).
 - Established patterns in this file: direct-construction negatives with `pytest.raises(ValueError, match="<field> ...")` (`tests/eventbus/test_eventbus_config.py:15-40`), TOML-file negatives via `tmp_path` `write_text` + `load_config` (the mapping positives at `:693-720` show the TOML fixture shape), and `current_principals` imported from `tests/eventbus/eventbus_helpers.py` (`:11`) for authorization-state assertions.
 - The `consumer_authorization` guards being pinned already exist (`scripts/eventbus/config.py:184-198`); these tests are behavior pins, not expectations of new code (Plan: test gap, not validation-code gap).
-- A TOML `nan`/`inf` literal parses as float (`tomllib` accepts them) and must fail via the `__post_init__` finiteness guard added by the seq 01 document; an integer key carrying `nan` reaches the field as a float value and fails the same guard.
+- A TOML `nan`/`inf` literal parses as float (`tomllib` accepts them) and must fail via the `__post_init__` finiteness guard added by the seq 01 document.
+- Adversarial verification (2026-12-11) corrections to the landing expectations:
+  - Loader bool message shape: the loop raises `eventbus config key '<key>' has type bool, expected int.` (verified at `scripts/eventbus/config.py:394-401`); it does not contain the literal `got bool`. Assert the existing shape (`has type bool, expected int`), matching the seq 01 document's byte-shape requirement, and only use `got bool` for the direct-construction messages.
+  - A TOML `nan`/`inf` under an int-typed key never reaches the finiteness guard: `isinstance(nan, int)` is false, so the existing loader type loop rejects it with `has type float, expected int`. Expect `must be finite` only for float-typed TOML keys and for direct construction; parameterize the loader-path finiteness cases over float-typed keys and add explicit cases asserting the type-loop message for `max_retry = nan` and `max_retry = inf`.
+  - Full-matrix coverage test (Plan row 2, `REQ-001`/`REQ-002`): add one parameterized test that derives every `int`- and `float`-annotated field of `EventBusConfig` from `dataclasses.fields()` and asserts direct construction rejects a `bool` for each int-typed field and a non-finite value for each float-typed field, so AC-1 is pinned across all 24 numeric fields instead of a representative subset.
 
 ## Design decisions
 - One parameterized negative battery (Plan Design): `@pytest.mark.parametrize` over (field, bad value, expected message fragment) for `bool` and NaN/Infinity across representative int-typed and float-typed keys, run through both paths (TOML fixture and direct construction) — one test function per path rather than per field, so the matrix stays readable and `pytest -n logical` parallel-safe.
@@ -74,8 +78,8 @@ Additive tests only; existing tests unchanged. TOML fixtures use `tmp_path` per 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the negative battery, mapping pins, positive proofs, and message-hygiene assertion (Procedure 1-5) | Pending | — | — | Requires the seq 01 guards to land first |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add the negative battery, mapping pins, positive proofs, and message-hygiene assertion (Procedure 1-5) | Completed | 20261211-112501 | 20261211-112501 | Requires the seq 01 guards to land first negative battery (loader + direct), full-matrix coverage test, mapping pins, positive proofs, AC-4 message-hygiene assertion added; verification corrections applied (loader message shape 'has type bool', TOML nan/inf under int keys rejected by the type loop); literal repr computed manually instead of math.repr (3.13 target) |
+| 2 | Run the Validation plan batteries | Completed | 20261211-112501 | 20261211-112501 | test_eventbus_config.py 144 passed; tests/eventbus -n logical 733 passed; ruff format/check + mypy exit 0; run_validation_gates Pass; full suite at plan-batch end |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

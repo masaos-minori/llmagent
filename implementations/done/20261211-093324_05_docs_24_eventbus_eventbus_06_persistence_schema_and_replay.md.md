@@ -68,8 +68,8 @@ One sentence-level replacement and one bullet insertion; no heading, table, or c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the sentence replacement and the recovery bullet (Procedure 1-2) | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Apply the sentence replacement and the recovery bullet (Procedure 1-2) | Completed | 20261211-114921 | 20261211-114921 | floor-advance sentence replaced with the deferral pointer to eventbus_11 (Retained History and Expired Positions); one checkpoint-before-backup bullet added after the verified-archive bullet in Recovery Conditions; all other paragraph/bullet text byte-identical; no archive-limit or checkpoint-timing wording added |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-114921 | 20261211-114921 | check_docs_structure/consistency(--domain eventbus)/quality/content_policy exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

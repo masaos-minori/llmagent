@@ -12,6 +12,7 @@ Recommended landing order (not a forced unit): this document first, then `tests/
 - The nested `consumer_authorization` guards already exist in `__post_init__` (`config.py:184-198`: key `str`, value `list`, element `str`); the Plan confirms the review's "needs validation" claim as a test gap, so this document changes no mapping-validation code (`REQ-003`).
 - `bool` is a subclass of `int`, so the existing loader type loop (`config.py:394-401`, `isinstance` against `_CONFIG_KEY_TYPES`) and `int(...)`/`float(...)` wrapping in the constructor call (`config.py:419-455`) accept `True`/`False` for int-typed keys; `bool` for float-typed keys already fails the loop (`isinstance(True, float)` is false), but the `__post_init__` guard covers it for direct construction.
 - The `int(...)`/`float(...)` wrapping at the constructor call stays: after the loader guard no `bool` reaches it, and the `__post_init__` finiteness gate is the final backstop for any coerced value (AC-1).
+- Adversarial verification (2026-12-11): the constructor-call wrapping anchor drifted — the `int(...)`/`float(...)` call arguments are `config.py:415-469`, not `:419-455`; the loader type loop (`:394-401`, message `eventbus config key '<key>' has type <type>, expected <expected>.`) and the `consumer_authorization` block (`:184-199`) are current. Verified pre-guard behavior: `max_retry=True` and `publish_rate=float("nan")` currently construct successfully (silent coercion / NaN passing all `<`/`>` checks), and a TOML `nan` or `inf` under an int-typed key is already rejected by the loader type loop with `has type float, expected int` because `isinstance(nan, int)` is false — the finiteness guard therefore only reports `must be finite` for float-typed keys.
 
 ## Design decisions
 - Two-layer strictness (Plan Design): guard at the loader type loop so the TOML path fails with the existing message shape naming the key and types, and guard in `__post_init__` so direct `EventBusConfig(...)` construction (the path tests and embedders use) fails too; no new exception type (`ValueError`), no `toml`-layer schema rewrite.
@@ -38,6 +39,7 @@ Additive guards only: one `isinstance(value, bool)` branch in the loader loop, o
 
 ### Details
 - The loader loop guard must keep the existing message shape exactly (`eventbus config key '<key>' has type bool, expected int.`); tests assert this shape (seq 02 document).
+- Landed refinement (2026-12-11): the finiteness guard also covers int-typed fields when the supplied value is a `float` (`isinstance(_value, float) and not math.isfinite(_value)`), so direct `EventBusConfig(port=float("nan"))` raises `port must be finite, got nan` instead of the range message `port must be 1024-65535, got nan` that a NaN silently passes. This makes `REQ-002` literal ("every numeric field") while leaving non-numeric values (for example a string under `port`) on their existing, unchanged path. Two module-level tuples, `_NUMERIC_INT_FIELDS` (17 fields) and `_NUMERIC_FLOAT_FIELDS` (7 fields), drive the guard sequence; `retention_enabled` is deliberately excluded as a bool-typed field.
 - `__post_init__` order: bool guard, finiteness guard, then the untouched range checks (`port` 1024-65535, `sse_idle_timeout > sse_heartbeat_interval`, retention warning/critical pairs) — boundary-valid values (AC-3) must still pass.
 - Environment token resolution (`"${ENV:VAR}"`, `config.py` token-resolution path) and the deny-all empty-mapping behavior are outside the touched code paths.
 - Module size and the `Imported by 13 modules` contract line (C4 B(10)) are unchanged in nature; the guards are local logic, no new cross-layer imports (`lint-imports` contract unaffected).
@@ -82,8 +84,8 @@ Additive guards only: one `isinstance(value, bool)` branch in the loader loop, o
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the loader bool guard and the `__post_init__` bool + `math.isfinite` guards (Procedure 1-2, 4) | Pending | — | — | `REQ-003` block stays byte-identical |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add the loader bool guard and the `__post_init__` bool + `math.isfinite` guards (Procedure 1-2, 4) | Completed | 20261211-111900 | 20261211-111900 | `REQ-003` block stays byte-identical loader bool guard + __post_init__ bool/isfinite guards + math import; consumer_authorization block untouched; refinement recorded in Details (isfinite also covers float values supplied to int-typed fields) |
+| 2 | Run the Validation plan batteries | Completed | 20261211-111900 | 20261211-111917 | tests/eventbus/test_eventbus_config.py 60 passed; tests/eventbus 649 passed; ruff format/check, mypy, bandit, lint-imports (10 kept) exit 0; run_validation_gates Pass; git diff hunks touch only the math import, the field tuples, __post_init__ head, and the loader loop (AC-2 byte-identical); full suite at plan-batch end |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

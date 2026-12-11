@@ -58,8 +58,8 @@ Sentence-level addition; keep existing terminology ("derived artifact", "reconci
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit the "Missing Files" wording per Procedure 1-2 | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Edit the "Missing Files" wording per Procedure 1-2 | Completed | 20261211-104053 | 20261211-104107 | Missing Files clause added; Artifact lifecycle :163 wording confirmed consistent (no change) |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-104107 | 20261211-104215 | check_docs_quality/structure/content_policy/consistency exit 0; run_validation_gates fast mode Pass; archival at end of plan batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

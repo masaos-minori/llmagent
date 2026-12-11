@@ -74,8 +74,8 @@ Paragraph-level rewrite inside one existing section; no heading, list, or table 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Rewrite `### WAL Checkpoint` into the implemented-plus-pending form (Procedure 1) | Pending | — | — | After evbc004 seq 01 and seq 05 land |
-| 2 | Re-verify `### Backup and Archive Retention` consistency (Procedure 2) and run the documentation gates | Pending | — | — | |
+| 1 | Rewrite `### WAL Checkpoint` into the implemented-plus-pending form (Procedure 1) | Completed | 20261211-120107 | 20261211-120107 | After evbc004 seq 01 and seq 05 land WAL Checkpoint paragraph replaced with Implemented + Required-but-not-implemented paragraphs per Procedure 1 wording; false exclusivity claim dropped; no timing, limit, or cadence values invented |
+| 2 | Re-verify `### Backup and Archive Retention` consistency (Procedure 2) and run the documentation gates | Completed | 20261211-120107 | 20261211-120107 | git diff confined to ### WAL Checkpoint; Backup and Archive Retention (:199/:201) and Retention and Capacity gap sentences byte-identical; check_docs_consistency --domain eventbus / structure / quality / content_policy exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

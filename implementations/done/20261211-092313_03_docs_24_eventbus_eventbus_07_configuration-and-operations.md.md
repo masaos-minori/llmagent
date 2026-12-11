@@ -67,8 +67,8 @@ Single-bullet insertion using the page's existing bullet vocabulary ("fails star
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Insert the operational-constraints bullet per Procedure 1-2 | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Insert the operational-constraints bullet per Procedure 1-2 | Completed | 20261211-112549 | 20261211-112549 | one bullet inserted after the unknown-key bullet; all other bullets and sections byte-identical |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-113156 | 20261211-113156 | Closed 2026-12-11: batch-end full suite 19210 passed / 1 skipped / 0 failed; diff-cover measured scripts/eventbus/config.py at 100% (17 new executable lines, 0 missing); docs checkers exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

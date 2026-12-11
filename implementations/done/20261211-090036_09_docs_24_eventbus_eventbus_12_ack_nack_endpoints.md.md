@@ -57,8 +57,8 @@ One added passage in the existing paragraph; terminology mirrors `docs/24_eventb
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the promotion-note paragraph per Procedure 1 | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Extend the promotion-note paragraph per Procedure 1 | Completed | 20261211-104409 | 20261211-104409 | promotion-note paragraph extended with transaction-boundary passage |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-104409 | 20261211-104447 | check_docs_* exit 0; gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

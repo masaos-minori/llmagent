@@ -68,8 +68,8 @@ One additive async test; reuse the file's existing fixtures for config/db isolat
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the shutdown sidecar test (Procedure 1-2) | Pending | — | — | |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add the shutdown sidecar test (Procedure 1-2) | Completed | 20261211-114415 | 20261211-114415 | test_shutdown_leaves_no_unconsumed_wal added; write goes through the app's own shared connection via run_with_db_lock (file's direct-lifespan pattern, no TestClient), with PRAGMA wal_autocheckpoint=0 on that connection so a mid-run sidecar > 0 is asserted before shutdown |
+| 2 | Run the Validation plan batteries | Completed | 20261211-114415 | 20261211-114415 | target test 3 consecutive standalone runs passed; test_eventbus_shutdown.py 11 passed (10 existing unchanged); tests/eventbus -n logical 738 passed; ruff format/check + mypy exit 0; run_validation_gates Pass; app.py/schema.py byte-identical |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

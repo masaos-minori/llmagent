@@ -62,8 +62,8 @@ Assertion-level additions inside the existing test body; no fixture or helper ch
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend `test_health_503_when_sweep_cycle_failed` per Procedure 1-2 | Pending | — | — | |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Extend `test_health_503_when_sweep_cycle_failed` per Procedure 1-2 | Completed | 20261211-110416 | 20261211-110416 | readiness+token assertions added to test_health_503_when_sweep_cycle_failed; docstring cites Decision Detail 19 |
+| 2 | Run the Validation plan batteries | Completed | 20261211-110416 | 20261211-110436 | health tests 45 passed; ruff+mypy clean; gates Pass; full suite at plan-batch end |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

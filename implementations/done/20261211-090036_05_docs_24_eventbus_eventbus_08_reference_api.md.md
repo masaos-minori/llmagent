@@ -56,8 +56,8 @@ Generator invocation only; confirm the diff removes exactly the `archive_dlq_rec
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the reference regeneration after the seq 01 deletion landed | Pending | — | — | Release unit with seq 01 and seq 04 |
-| 2 | Run the validation commands in the Validation plan | Pending | — | — | |
+| 1 | Run the reference regeneration after the seq 01 deletion landed | Completed | 20261211-103839 | 20261211-103839 | Release unit with seq 01 and seq 04 generate_reference_table --type eventbus removed the generated row at :109 (same generator run as seq 04) |
+| 2 | Run the validation commands in the Validation plan | Completed | 20261211-103839 | 20261211-103839 | generate_reference_table --check: No drift; run_validation_gates fast mode Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

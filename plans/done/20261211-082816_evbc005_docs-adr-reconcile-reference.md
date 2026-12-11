@@ -195,10 +195,10 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: ADR-006 facade removal | In Progress | — | — |  |
-| 2 | Phase 2: README change-history removal | In Progress | — | — |  |
-| 3 | Phase 3: Operations-page reconciliation | In Progress | — | — | Precondition: evbc004 implementation landed |
-| 4 | Phase 4: Generated-surface verification and gates | Pending | — | — | Precondition: evbc001 implementation landed |
+| 1 | Phase 1: ADR-006 facade removal | Completed | — | 20261211-120756 |  |
+| 2 | Phase 2: README change-history removal | Completed | — | 20261211-120756 |  |
+| 3 | Phase 3: Operations-page reconciliation | Completed | — | 20261211-120756 | Precondition: evbc004 implementation landed |
+| 4 | Phase 4: Generated-surface verification and gates | Completed | 20261211-120212 | 20261211-120212 | Precondition: evbc001 implementation landed 2026-12-11 cycle: generate_reference_table.py --check exit 0 (No drift found); archive_dlq_record absent from registry/manifests/eventbus_api.yaml and docs/24_eventbus/eventbus_08_reference_api.md (rg no match); precondition evbc001 implementation landed satisfied. Deployed-file refresh remains a separate user decision (out of plan scope). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -208,9 +208,9 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-094048_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-094048_02_scripts_eventbus_README.md.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-094048_03_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-094048_01_docs_10_adr_adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-094048_02_scripts_eventbus_README.md.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-094048_03_docs_24_eventbus_eventbus_07_configuration-and-operations.md.md | 3 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

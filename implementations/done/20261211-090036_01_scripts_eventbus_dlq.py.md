@@ -73,7 +73,7 @@ The `archive_dlq_record` deletion (Plan Phase 3) breaks `tools/generate_referenc
 
 ## Out of Scope
 - Regenerating `registry/manifests/eventbus_api.yaml` and `docs/24_eventbus/eventbus_08_reference_api.md` (covered by the seq 04 and seq 05 documents).
-- The post-NACK promotion-failure recovery tests in `tests/eventbus/test_eventbus_ack_nack.py` (covered by the seq 03 document).
+- Any further `tests/eventbus/test_eventbus_ack_nack.py` changes beyond the Companion test files section of this document (the REQ-003 recovery tests are companions of this document; the frozen Plan table's rows 2 and 3 are covered here, not by separate documents).
 - Documentation page wording (seq 06-09 documents) and `docs/10_adr/adr_02_04_006_eventbus-sqlite-persistence-and-sse-delivery.md` (read-only).
 - Any change to `scripts/eventbus/ack_route.py`, `scripts/eventbus/delivery_repo.py`, or the NACK route's response behavior; retention, archive, and WAL behavior (separate Plan).
 
@@ -82,10 +82,10 @@ The `archive_dlq_record` deletion (Plan Phase 3) breaks `tools/generate_referenc
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Edit `scripts/eventbus/dlq.py` per Procedure 1 (REQ-001 clause + docstring) | Pending | — | — | Lands with Plan Phase 1 |
-| 2 | Edit `scripts/eventbus/dlq.py` per Procedure 2 (delete `archive_dlq_record`, reword docstrings) (REQ-005) | Pending | — | — | Commit together with seq 04 and seq 05 (release unit) |
-| 3 | Add companion tests per Companion test files (REQ-002, REQ-003, REQ-006) | Pending | — | — | REQ-003 companion lands with Plan Phase 2 |
-| 4 | Run the Validation plan batteries and gates | Pending | — | — | Reference-drift gate requires seq 04 and seq 05 landed |
+| 1 | Edit `scripts/eventbus/dlq.py` per Procedure 1 (REQ-001 clause + docstring) | Completed | 20261211-101753 | 20261211-101753 | Lands with Plan Phase 1 Files: scripts/eventbus/dlq.py |
+| 2 | Edit `scripts/eventbus/dlq.py` per Procedure 2 (delete `archive_dlq_record`, reword docstrings) (REQ-005) | Completed | 20261211-101753 | 20261211-101753 | Commit together with seq 04 and seq 05 (release unit) archive_dlq_record deleted; docstrings reworded; os import still used (dlq.py:347,349,352) |
+| 3 | Add companion tests per Companion test files (REQ-002, REQ-003, REQ-006) | Completed | 20261211-101753 | 20261211-102928 | REQ-003 companion lands with Plan Phase 2 REQ-002 regression, REQ-006 pin, REQ-003 windows (a)/(b) added; targeted battery 100 passed; ruff+mypy clean |
+| 4 | Run the Validation plan batteries and gates | Completed | 20261211-102928 | 20261211-103839 | Reference-drift gate requires seq 04 and seq 05 landed check_compat_shims (+--check-removed-names) exit 0; generate_reference_table --check reports manifest DRIFT until seq 04/05 regenerate (declared release unit) end-of-unit run: 19124 passed 1 skipped; diff-cover no coverable changed lines; fast gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

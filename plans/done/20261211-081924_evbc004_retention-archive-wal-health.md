@@ -214,12 +214,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Checkpoint before backup | In Progress | — | — |  |
-| 2 | Phase 2: Archive, fault-injection, and protection tests | In Progress | — | — |  |
-| 3 | Phase 3: Shutdown checkpoint test | In Progress | — | — |  |
-| 4 | Phase 4: Replay offset immutability test | In Progress | — | — |  |
-| 5 | Phase 5: Documentation alignment | In Progress | — | — |  |
-| 6 | Phase 6: Verification and close-out | Pending | — | — | |
+| 1 | Phase 1: Checkpoint before backup | Completed | — | 20261211-115614 |  |
+| 2 | Phase 2: Archive, fault-injection, and protection tests | Completed | — | 20261211-115614 |  |
+| 3 | Phase 3: Shutdown checkpoint test | Completed | — | 20261211-115614 |  |
+| 4 | Phase 4: Replay offset immutability test | Completed | — | 20261211-115614 |  |
+| 5 | Phase 5: Documentation alignment | Completed | — | 20261211-115614 |  |
+| 6 | Phase 6: Verification and close-out | Completed | — | 20261211-115614 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -229,12 +229,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-093324_01_scripts_eventbus_db_tools.py.md | 1,6 | Procedure | Pending | — | — |
-| implementations/20261211-093324_02_tests_eventbus_test_eventbus_db_tools.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-093324_03_tests_eventbus_test_eventbus_shutdown.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-093324_04_tests_eventbus_test_eventbus_replay_floor.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-093324_05_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-093324_06_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-093324_01_scripts_eventbus_db_tools.py.md | 1,6 | Procedure | Completed | — | — |
+| implementations/20261211-093324_02_tests_eventbus_test_eventbus_db_tools.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-093324_03_tests_eventbus_test_eventbus_shutdown.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-093324_04_tests_eventbus_test_eventbus_replay_floor.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-093324_05_docs_24_eventbus_eventbus_06_persistence_schema_and_replay.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-093324_06_docs_24_eventbus_eventbus_11_replay_endpoint.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

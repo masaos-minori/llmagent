@@ -55,8 +55,8 @@ Clause-level insertion into the existing bullet; keep the "A requeue does not mo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Extend the artifact-lifecycle bullet per Procedure 1 | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Extend the artifact-lifecycle bullet per Procedure 1 | Completed | 20261211-104315 | 20261211-104315 | artifact-lifecycle bullet extended: requeued source events covered by reconciliation |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-104315 | 20261211-104334 | check_docs_* exit 0; gates Pass; archival at end of plan batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

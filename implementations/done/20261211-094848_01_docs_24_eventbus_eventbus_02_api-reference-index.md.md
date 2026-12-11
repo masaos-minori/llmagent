@@ -71,8 +71,8 @@ Single table-cell text change inside one row; no heading, table-shape, link-targ
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Apply the line-26 Description fix (Procedure 1) | Pending | — | — | |
-| 2 | Run the documentation gates in the Validation plan | Pending | — | — | |
+| 1 | Apply the line-26 Description fix (Procedure 1) | Completed | 20261211-120915 | 20261211-120915 | Description cell gained ', and DLQ promotion' per Procedure 1; git diff = one changed line; link cell and every other row byte-identical; guide label (:36) and eventbus_03 title re-verified this cycle |
+| 2 | Run the documentation gates in the Validation plan | Completed | 20261211-120915 | 20261211-120915 | check_docs_quality / content_policy / structure / adr_invariant_matrix / consistency(--domain eventbus) exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

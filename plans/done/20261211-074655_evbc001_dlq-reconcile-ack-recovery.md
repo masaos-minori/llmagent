@@ -213,11 +213,11 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Reconcile requeued source events | In Progress | — | — |  |
-| 2 | Phase 2: Prove post-NACK promotion-failure recovery | In Progress | — | — |  |
-| 3 | Phase 3: Remove the legacy archive API | In Progress | — | — |  |
-| 4 | Phase 4: Regenerate the generated API surface | In Progress | — | — |  |
-| 5 | Phase 5: Align the documentation pages | In Progress | — | — |  |
+| 1 | Phase 1: Reconcile requeued source events | Completed | — | 20261211-103904 |  |
+| 2 | Phase 2: Prove post-NACK promotion-failure recovery | Completed | — | 20261211-103904 |  |
+| 3 | Phase 3: Remove the legacy archive API | Completed | — | 20261211-103904 |  |
+| 4 | Phase 4: Regenerate the generated API surface | Completed | — | 20261211-103904 |  |
+| 5 | Phase 5: Align the documentation pages | Completed | — | 20261211-105033 |  |
 | 6 | Phase 6: Verification and deploy hand-off | Pending | — | — | |
 
 ### Blocker Log
@@ -228,13 +228,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-090036_01_scripts_eventbus_dlq.py.md | 1,3 | Procedure | Pending | — | — |
-| implementations/20261211-090036_04_registry_manifests_eventbus_api.yaml.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-090036_05_docs_24_eventbus_eventbus_08_reference_api.md.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-090036_06_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-090036_07_docs_24_eventbus_eventbus_04_dlq_endpoint.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-090036_08_docs_24_eventbus_eventbus_05_dlq_offsets_and_delivery_semantics.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-090036_09_docs_24_eventbus_eventbus_12_ack_nack_endpoints.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-090036_01_scripts_eventbus_dlq.py.md | 1,3 | Procedure | Completed | — | — |
+| implementations/20261211-090036_04_registry_manifests_eventbus_api.yaml.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-090036_05_docs_24_eventbus_eventbus_08_reference_api.md.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-090036_06_docs_24_eventbus_eventbus_03_dlq_operations.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-090036_07_docs_24_eventbus_eventbus_04_dlq_endpoint.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-090036_08_docs_24_eventbus_eventbus_05_dlq_offsets_and_delivery_semantics.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-090036_09_docs_24_eventbus_eventbus_12_ack_nack_endpoints.md.md | 5 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

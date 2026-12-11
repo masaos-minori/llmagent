@@ -71,8 +71,8 @@ Two-line additive change (one statement, one docstring sentence) inside the exis
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the checkpoint statement and docstring sentence (Procedure 1-2) | Pending | — | — | |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add the checkpoint statement and docstring sentence (Procedure 1-2) | Completed | 20261211-113530 | 20261211-113530 | pragma added inside the existing try before src.backup(dst); docstring extended; smoke check: WAL 90672 bytes truncated to 0 with an open writer connection, archive contains all rows |
+| 2 | Run the Validation plan batteries | Completed | 20261211-113530 | 20261211-113546 | test_eventbus_db_tools.py 20 passed unchanged; tests/eventbus 733 passed; ruff format/check, mypy, bandit exit 0; run_validation_gates Pass; full suite at plan-batch end |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

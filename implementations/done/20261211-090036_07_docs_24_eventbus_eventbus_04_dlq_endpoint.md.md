@@ -56,8 +56,8 @@ Sentence-level addition inside the existing bullet; no heading or table changes.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Append the rebuild sentence to the Files bullet | Pending | — | — | |
-| 2 | Run the documentation checkers in the Validation plan | Pending | — | — | |
+| 1 | Append the rebuild sentence to the Files bullet | Completed | 20261211-104239 | 20261211-104239 | Files bullet extended with post-requeue rebuild sentence |
+| 2 | Run the documentation checkers in the Validation plan | Completed | 20261211-104239 | 20261211-104258 | check_docs_* exit 0; gates Pass; archival at end of plan batch |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

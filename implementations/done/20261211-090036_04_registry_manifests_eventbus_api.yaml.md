@@ -56,8 +56,8 @@ Generator invocation only; inspect the resulting diff to confirm the only manife
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Run the manifest regeneration after the seq 01 deletion landed | Pending | — | — | Release unit with seq 01 and seq 05 |
-| 2 | Run the validation commands in the Validation plan | Pending | — | — | |
+| 1 | Run the manifest regeneration after the seq 01 deletion landed | Completed | 20261211-103056 | 20261211-103153 | Release unit with seq 01 and seq 05 generator removed the entry at :319-321; manifest diff is 5 deletions only |
+| 2 | Run the validation commands in the Validation plan | Completed | 20261211-103839 | 20261211-103839 | generate_reference_table --manifests --check exit 0; run_validation_gates fast mode Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

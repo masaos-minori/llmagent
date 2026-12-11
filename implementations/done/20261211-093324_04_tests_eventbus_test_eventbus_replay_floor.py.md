@@ -11,6 +11,7 @@ Plan Phase 4, independent of seq 01-03 (it tests route behavior, not storage lif
 - The file already seeds and reads offsets: the `consumer_offsets` upsert helper at `tests/eventbus/test_eventbus_replay_floor.py:88-95` (`INSERT INTO consumer_offsets (consumer_id, offset) VALUES (?, ?) ON CONFLICT ...`), the read helper at `:101`, the floor-seed helper at `:78-84`, and the JSON `/replay` helper at `:108`; the boundary suite at `:141-290` covers rejection-without-offset-writes (`test_rejection_writes_no_consumer_offsets` at `:182`) but no success-path offset assertion (Plan row 4).
 - `scripts/eventbus/replay_route.py` performs no `consumer_offsets` write (read-only fetch under `run_with_db_lock`, Plan Design); this test pins that, it does not change the route.
 - The Plan's broader "replay boundary test gap" claim was disproven this cycle (Background: floor-zero, below/at/above, resume, `Last-Event-ID`, monotonicity already covered elsewhere); only this one case is added.
+- Verification correction (2026-12-11 cycle): `/replay`'s `since_seq` is an **exclusive** cursor — the route returns events with `seq > since_seq` (`scripts/eventbus/replay_route.py:23-26`, `fetch_events_since`) — so with 4 published events and floor 3, the at-floor call (`since_seq = 3`) carries items `[4]` and the above-floor call (`since_seq = 4`) carries `[]`. The landing test pins those contents; the floor-comparison itself (`since_seq < floor` is 410, `replay_route.py:61`) is inclusive and unaffected.
 
 ## Design decisions
 - One success-path test in the existing `/replay` boundary class (Plan row 4 placement): the class fixtures, seeded floor, and helpers already exist, so the new test adds only the before/after snapshot assertions.
@@ -69,8 +70,8 @@ Additive test using only existing helpers and fixtures; deterministic (seeded fl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the success-path offset-immutability test (Procedure 1-3) | Pending | — | — | |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add the success-path offset-immutability test (Procedure 1-3) | Completed | 20261211-114827 | 20261211-114827 | test_successful_replay_leaves_all_consumer_offsets_unchanged added to TestReplayFloor; two-consumer snapshot (consumer-A 5, consumer-B 2) before/after at-floor and above-floor /replay calls; correction applied: since_seq is an exclusive cursor (items [4] then []) |
+| 2 | Run the Validation plan batteries | Completed | 20261211-114827 | 20261211-114827 | test_eventbus_replay_floor.py 12 passed (11 existing unchanged); tests/eventbus -n logical 739 passed; ruff format/check + mypy exit 0; run_validation_gates Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

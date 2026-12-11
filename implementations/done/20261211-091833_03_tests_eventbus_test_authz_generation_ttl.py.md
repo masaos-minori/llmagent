@@ -71,8 +71,8 @@ Additive test class only; existing tests, fixtures, and helpers unchanged. All a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add `TestExpiredGrantUnderSweepFailure` per Procedure 1-3 | Pending | — | — | Docstrings cite Decision Detail 19 |
-| 2 | Run the Validation plan batteries | Pending | — | — | |
+| 1 | Add `TestExpiredGrantUnderSweepFailure` (new) per Procedure 1-3 | Completed | 20261211-110244 | 20261211-110343 | Docstrings cite Decision Detail 19 class + 2 tests added; ADR matrix row restored to exact node citation after class landed |
+| 2 | Run the Validation plan batteries | Completed | 20261211-110343 | 20261211-110349 | target battery 128 passed; ruff format/check+mypy exit 0; no scripts/ change from this procedure (dlq.py diff is evbc001's); gates Pass; full suite at plan-batch end |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

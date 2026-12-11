@@ -183,8 +183,8 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: Index navigation fix | In Progress | — | — |  |
-| 2 | Phase 2: Closing verification and report | Pending | — | — | Drift-check precondition: evbc001 implementation landed |
+| 1 | Phase 1: Index navigation fix | Completed | — | 20261211-121524 |  |
+| 2 | Phase 2: Closing verification and report | Completed | 20261211-121541 | 20261211-121541 | Drift-check precondition: evbc001 implementation landed 2026-12-11 cycle: docs checkers + check_adr_invariant_matrix + run_validation_gates exit 0; generate_reference_table.py --check exit 0 (No drift; evbc001 precondition satisfied); refuted-claim evidence and owner follow-up registrations recorded in the batch close-out note; batch-end full suite 19216 passed / 1 skipped; diff-cover 100%. Registered pending decisions (owner-page redundancy, stale test comments, archive limits) stay pending by design. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -194,7 +194,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-094848_01_docs_24_eventbus_eventbus_02_api-reference-index.md.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-094848_01_docs_24_eventbus_eventbus_02_api-reference-index.md.md | 1 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
