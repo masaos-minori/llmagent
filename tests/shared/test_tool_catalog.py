@@ -6,7 +6,6 @@ import tomllib
 from pathlib import Path
 
 import pytest
-
 from shared.tool_catalog import TOOL_CATALOG_FILENAME, load_tool_catalog
 
 
@@ -27,7 +26,9 @@ class TestLoadToolCatalog:
 
     def test_filename_constant_is_the_read_path(self, tmp_path: Path) -> None:
         wrong_name = tmp_path / "wrong_name.toml"
-        wrong_name.write_text('[server.x]\nrequired_capability = "x"\n', encoding="utf-8")
+        wrong_name.write_text(
+            '[server.x]\nrequired_capability = "x"\n', encoding="utf-8"
+        )
         with pytest.raises((FileNotFoundError, OSError)):
             load_tool_catalog(config_dir=tmp_path)
 

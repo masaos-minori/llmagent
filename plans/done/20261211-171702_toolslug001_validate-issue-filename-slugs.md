@@ -201,13 +201,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the generator fixtures in `tests/tools/test_generate_workitem.py` | In Progress | — | — |  |
-| 2 | Create `tools/_workitem_slug_rules.py` | In Progress | — | — |  |
-| 3 | Wire `slugify_title` in `tools/generate_workitem.py` | In Progress | — | — |  |
-| 4 | Add the checker fixtures in `tests/tools/test_check_workitem_structure.py` | In Progress | — | — |  |
-| 5 | Wire the `filename-slug` finding in `tools/check_workitem_structure.py` | In Progress | — | — |  |
-| 6 | Update the three rows of `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
-| 7 | Verification: mutation checks, live corpus, inventory and size gates, validation gates | Pending | — | — |  |
+| 1 | Add the generator fixtures in `tests/tools/test_generate_workitem.py` | Completed | — | 20261211-182210 |  |
+| 2 | Create `tools/_workitem_slug_rules.py` | Completed | — | 20261211-182210 |  |
+| 3 | Wire `slugify_title` in `tools/generate_workitem.py` | Completed | — | 20261211-182210 |  |
+| 4 | Add the checker fixtures in `tests/tools/test_check_workitem_structure.py` | Completed | — | 20261211-183557 |  |
+| 5 | Wire the `filename-slug` finding in `tools/check_workitem_structure.py` | Completed | — | 20261211-183557 |  |
+| 6 | Update the three rows of `tools/TOOL_DESCRIPTIONS.md` | Completed | — | 20261211-191318 |  |
+| 7 | Verification: mutation checks, live corpus, inventory and size gates, validation gates | Completed | — | 20261211-191348 | mutation checks: revert generator wiring -> 4 generator fixtures fail; revert checker wiring -> 2 checker fixtures fail; ISSUE_SLUG_MAX_WORDS=100 -> 3 long-title fixtures fail; all restores re-verified green. Live corpus: check_workitem_structure.py exit 0 (with and without --file); generate_workitem.py --dry-run on punctuated title prints fix-the-0-05, writes nothing. check_tool_descriptions_sync exit 0; size gate Pass (generate 28518 B, checker 18637 B); radon all A; vulture clean |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -217,12 +217,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-173605_01_tests_tools_test_generate_workitem.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-173605_02_tools__workitem_slug_rules.py.md | 2,7 | Procedure | Pending | — | — |
-| implementations/20261211-173605_03_tools_generate_workitem.py.md | 3,7 | Procedure | Pending | — | — |
-| implementations/20261211-173605_04_tests_tools_test_check_workitem_structure.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-173605_05_tools_check_workitem_structure.py.md | 5,7 | Procedure | Pending | — | — |
-| implementations/20261211-173605_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-173605_01_tests_tools_test_generate_workitem.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-173605_02_tools__workitem_slug_rules.py.md | 2,7 | Procedure | Completed | — | — |
+| implementations/20261211-173605_03_tools_generate_workitem.py.md | 3,7 | Procedure | Completed | — | — |
+| implementations/20261211-173605_04_tests_tools_test_check_workitem_structure.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-173605_05_tools_check_workitem_structure.py.md | 5,7 | Procedure | Completed | — | — |
+| implementations/20261211-173605_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

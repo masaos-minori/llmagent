@@ -23,6 +23,9 @@ Covers:
 - Archived value scan: holders under both ``done/`` directories are reported, paths
   listed in the status-value baseline are skipped, and the default baseline loader
   behaves like the archived-status one.
+- Filename slug rule: an active Issue whose three-part filename slug is outside
+  ``[a-z0-9]+(?:[_-][a-z0-9]+){0,3}`` is reported as ``filename-slug`` naming the file;
+  archived, compliant, companion, and no-id-segment names stay out of the category.
 - Live repository checks: the active document set holds no value violation or
   template leftover, and the
   ``templates/execution-status.md`` options line equals the shared vocabulary.
@@ -37,6 +40,7 @@ the repository's real ``templates/``, ``issues/``, ``plans/``, or
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -1198,3 +1202,66 @@ def test_a_plain_citation_makes_the_exit_code_one(
 
     assert cwis.main(["--file", str(plan)]) == 1
     assert "is not in backticks" in capsys.readouterr().out
+
+
+_SLUG_TS = "20261211-000000"
+
+_BAD_SLUG_NAMES = [
+    f"{_SLUG_TS}_gate001_bad.slug.md",
+    f"{_SLUG_TS}_gate001_one_two_three_four_five.md",
+]
+
+
+def _filename_slug_findings(doc_path: Path) -> list[dict[str, str]]:
+    return [
+        finding
+        for finding in cwis.collect_single_file_findings(doc_path)
+        if finding["category"] == "filename-slug"
+    ]
+
+
+@pytest.mark.parametrize("filename", _BAD_SLUG_NAMES)
+def test_out_of_rule_issue_filename_slug_is_reported(
+    filename: str, issue_root: Path
+) -> None:
+    doc = _write(issue_root, filename, _filled_issue(_SLUG_TS))
+    findings = cwis.collect_single_file_findings(doc)
+    assert [finding["category"] for finding in findings] == ["filename-slug"]
+    assert findings[0]["file"] == f"issues/{filename}"
+    assert cwis.main(["--file", str(doc)]) == 1
+
+
+@pytest.mark.parametrize("filename", _BAD_SLUG_NAMES)
+def test_archived_issue_filename_stays_out_of_the_slug_rule(
+    filename: str, issue_root: Path
+) -> None:
+    doc = _write(issue_root / "done", filename, _filled_issue(_SLUG_TS))
+    assert _filename_slug_findings(doc) == []
+    assert cwis.main(["--file", str(doc)]) == 0
+
+
+def test_compliant_issue_filename_is_not_reported(issue_root: Path) -> None:
+    doc = _write(
+        issue_root, f"{_SLUG_TS}_gate001_fix-the-thing.md", _filled_issue(_SLUG_TS)
+    )
+    assert cwis.collect_single_file_findings(doc) == []
+    assert cwis.main(["--file", str(doc)]) == 0
+
+
+def test_companion_filename_stays_out_of_the_slug_rule(issue_root: Path) -> None:
+    doc = _write(issue_root, f"{_SLUG_TS}_unknowns.md", _skeleton("unknowns-issue.md"))
+    assert _filename_slug_findings(doc) == []
+
+
+_NO_ID_ISSUE_NAMES = sorted(
+    set(
+        re.findall(r"\d{8}-\d{6}_issue\.md", Path(__file__).read_text(encoding="utf-8"))
+    )
+)
+
+
+def test_no_id_segment_names_gain_no_slug_finding(issue_root: Path) -> None:
+    assert _NO_ID_ISSUE_NAMES
+    for name in _NO_ID_ISSUE_NAMES:
+        doc = _write(issue_root, name, _filled_issue(name.split("_", 1)[0]))
+        assert _filename_slug_findings(doc) == []

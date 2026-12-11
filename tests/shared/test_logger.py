@@ -337,7 +337,6 @@ class TestExceptionRedaction:
     def test_registered_secret_in_exception_text_is_redacted_structured(
         self, tmp_path
     ) -> None:
-        import os
 
         from shared.logger import Logger, register_secret
 

@@ -67,9 +67,9 @@ N/A: revert the commit; removing the two calls and the import restores the previ
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import the shared builder and call it from both collection paths | Pending | — | — | |
-| 2 | Name the new category in the module docstring and the parser description | Pending | — | — | |
-| 3 | Run the module tests, the live-corpus check, and the tools size gate | Pending | — | — | |
+| 1 | Import the shared builder and call it from both collection paths | Completed | 20261211-183544 | 20261211-183544 | Files: tools/check_workitem_structure.py |
+| 2 | Name the new category in the module docstring and the parser description | Completed | 20261211-183544 | 20261211-183544 | Files: tools/check_workitem_structure.py |
+| 3 | Run the module tests, the live-corpus check, and the tools size gate | Completed | 20261211-183544 | 20261211-183544 | Files: tools/check_workitem_structure.py wc -c: 18183 -> 18637 (+454 B, headroom 14131), size gate Pass, baseline untouched; module 111 passed; live corpus exit 0; ruff+mypy+lint-imports Pass |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

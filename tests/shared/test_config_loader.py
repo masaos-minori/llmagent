@@ -584,12 +584,11 @@ class TestNormalizationRule:
     def test_directory_component_and_bare_name_normalize_identically(
         self, tmp_path: Path
     ) -> None:
-        from shared.config_errors import ConfigPermissionError
         from shared.config_loader import ConfigLoader
 
         ConfigLoader._reset_for_testing()
         config_file = tmp_path / "a.toml"
-        config_file.write_text('[x]\nv = 1\n', encoding="utf-8")
+        config_file.write_text("[x]\nv = 1\n", encoding="utf-8")
         ConfigLoader.restrict_to("a.toml")
         loader = ConfigLoader(config_dir=str(tmp_path))
         result = loader.load("a.toml")
@@ -609,14 +608,12 @@ class TestNormalizationRule:
             loader.load("../secrets.toml")
         ConfigLoader._reset_for_testing()
 
-    def test_restriction_and_resolution_cannot_diverge(
-        self, tmp_path: Path
-    ) -> None:
+    def test_restriction_and_resolution_cannot_diverge(self, tmp_path: Path) -> None:
         from shared.config_loader import ConfigLoader
 
         ConfigLoader._reset_for_testing()
         config_file = tmp_path / "agent.toml"
-        config_file.write_text('[s]\nk = 42\n', encoding="utf-8")
+        config_file.write_text("[s]\nk = 42\n", encoding="utf-8")
         ConfigLoader.restrict_to("agent.toml")
         loader = ConfigLoader(config_dir=str(tmp_path))
         result = loader.load("agent")

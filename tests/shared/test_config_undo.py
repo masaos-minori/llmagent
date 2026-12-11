@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from shared.config_undo import ServiceSnapshot, UndoToken
 
 
@@ -17,7 +16,9 @@ class TestServiceSnapshot:
 
     def test_restore_covers_only_captured_attributes(self) -> None:
         holder = {"captured": "a", "uncaptured": "b"}
-        snapshot = ServiceSnapshot(service="svc", values={"captured": holder["captured"]})
+        snapshot = ServiceSnapshot(
+            service="svc", values={"captured": holder["captured"]}
+        )
         holder["captured"] = "mutated"
         holder["uncaptured"] = "also_mutated"
         holder["captured"] = snapshot.values["captured"]

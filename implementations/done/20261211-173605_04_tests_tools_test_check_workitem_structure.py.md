@@ -57,7 +57,7 @@ N/A: revert the commit; the fixtures are additive.
 
 ## Completion criteria
 - The dotted-slug and five-word fixtures report `filename-slug` naming the file, and the archived, compliant, companion, and no-id-segment names report none (`REQ-004`, `AC-3`, `AC-4`).
-- Each new fixture fails against the pre-change checker and passes after procedure 05 lands (`AC-6`).
+- The two reported-name fixtures fail against the pre-change checker and pass after procedure 05 lands (`AC-6`); the exclusion fixtures hold in both states, so they pin the boundary rather than fail first (verification correction: a pre-change checker reports no category at all).
 - `uv run pytest tests/tools/ -q` reports no failure in the untouched fixtures of this module.
 
 ## Out of Scope
@@ -69,9 +69,9 @@ N/A: revert the commit; the fixtures are additive.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the reported-name fixtures (dotted slug, five-word slug) | Pending | — | — | |
-| 2 | Add the exclusion fixtures (archived, compliant, companion, no id segment) | Pending | — | — | |
-| 3 | Run the module tests and the live-corpus checker run | Pending | — | — | |
+| 1 | Add the reported-name fixtures (dotted slug, five-word slug) | Completed | 20261211-182846 | 20261211-182846 | Files: tests/tools/test_check_workitem_structure.py |
+| 2 | Add the exclusion fixtures (archived, compliant, companion, no id segment) | Completed | 20261211-182846 | 20261211-182846 | Files: tests/tools/test_check_workitem_structure.py |
+| 3 | Run the module tests and the live-corpus checker run | Completed | 20261211-182847 | 20261211-183543 | module run: 2 failed / 109 passed; the 2 failures are the reported-name fixtures, allowed red until procedure 05; live-corpus check_workitem_structure.py exit 0; awaiting end-of-batch full suite after unit wiring: module 111 passed; unit-end full suite: 19281 passed, 1 skipped; diff-cover: no scripts/ diff lines (N/A) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

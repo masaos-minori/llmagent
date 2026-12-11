@@ -34,8 +34,10 @@ all-empty table rows, and verbatim bracket-wrapped lines of
 `templates/plan.md`; procedures report the first two. The rules live in
 `tools/_workitem_leftover_rules.py` and read the templates at run time;
 braces in the document's own content are not reported. A non-archived issue
-is also checked for `first-line-not-heading` and `generated-at-invalid` (its
-Traceability `Generated at` is a timestamp equal to the filename timestamp);
+is also checked for `first-line-not-heading`, `generated-at-invalid` (its
+Traceability `Generated at` is a timestamp equal to the filename timestamp),
+and `filename-slug` (its filename slug must match the shared rule in
+`tools/_workitem_slug_rules.py`);
 issues under `done/` predate the format and are not checked for them.
 
 Never writes, renames, moves, or deletes anything under `issues/`, `plans/`,
@@ -103,6 +105,7 @@ from tools._workitem_leftover_rules import (
 from tools._workitem_release_unit_check import (
     find_release_unit_findings as _release_unit_findings,
 )
+from tools._workitem_slug_rules import find_filename_slug_findings
 from tools._workitem_status_check import find_status_value_findings
 
 ARCHIVED_STATUS_BASELINE = ROOT_DIR / "tools" / "check_archived_status_baseline.txt"
@@ -281,6 +284,7 @@ def collect_single_file_findings(doc_path: Path) -> list[dict[str, str]]:
         findings.extend(find_issue_leftover_findings(doc_path, ROOT_DIR))
         if not _is_archived(doc_path):
             findings.extend(find_issue_header_findings(doc_path, ROOT_DIR))
+            findings.extend(find_filename_slug_findings(doc_path, ROOT_DIR))
     if kind in ("plan", "implementation") and not _is_archived(doc_path):
         findings.extend(_status_value_findings(doc_path))
         if kind == "plan":
@@ -309,6 +313,7 @@ def collect_findings(kinds: set[str], include_done: bool) -> list[dict[str, str]
             )
             if not _is_archived(doc_path):
                 findings.extend(find_issue_header_findings(doc_path, ROOT_DIR))
+                findings.extend(find_filename_slug_findings(doc_path, ROOT_DIR))
         if kind in ("plan", "implementation") and not _is_archived(doc_path):
             findings.extend(_status_value_findings(doc_path))
             if kind == "plan":
@@ -360,7 +365,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "canonical template (templates/issue.md, templates/plan.md, "
             "templates/implementation-procedure.md). For a Plan it also validates "
             "the optional '### Release units' declaration; for an issue it also "
-            "reports lines kept verbatim from the issue template's scaffold."
+            "reports lines kept verbatim from the issue template's scaffold and "
+            "the 'filename-slug' finding for an active issue whose filename slug "
+            "is outside the shared rule."
         )
     )
     parser.add_argument(

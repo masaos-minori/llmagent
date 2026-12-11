@@ -84,6 +84,7 @@ if __package__ in (None, ""):
 
 from tools._atomic_write import add_dry_run_argument, atomic_write_text, print_dry_run
 from tools._workitem_markdown import TARGET_FILES_HEADING, target_rows
+from tools._workitem_slug_rules import normalize_issue_slug
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -169,8 +170,19 @@ def estimate_tokens(text: str) -> int:
 
 
 def slugify_title(title: str) -> str:
-    """Lowercase *title* and replace spaces with dashes (issue filename slug)."""
-    return title.strip().lower().replace(" ", "-")
+    """Return the Issue filename slug for *title*: `[a-z0-9]` words joined by `-`.
+
+    Lowercased, at most four words, per `skills/issue-creator/SKILL.md`; raises
+    GenerationError when the title normalizes to an empty slug.
+    """
+    slug = normalize_issue_slug(title)
+    _require(
+        bool(slug),
+        f"title {title!r} normalizes to an empty slug: write the title in ASCII so the "
+        "filename slug matches [a-z0-9]+(?:[_-][a-z0-9]+){0,3} "
+        "(see skills/issue-creator/SKILL.md)",
+    )
+    return slug
 
 
 def slugify_target_file_path(target_file_path: str) -> str:

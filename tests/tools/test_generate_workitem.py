@@ -19,6 +19,9 @@ Covers:
   invocations against the same ``--source-plan`` reuse the first invocation's
   timestamp even when the wall clock advances between calls, and the marker
   write never disturbs the Plan's existing content.
+- T7 (REQ-001, REQ-002, REQ-006): the Issue title slug rule
+  (``skills/issue-creator/SKILL.md``) -- ``[a-z0-9]`` runs joined by ``-``, at most
+  four words, and a title that normalizes to an empty slug is refused.
 
 All tests redirect ``tools.generate_workitem``'s ``ISSUES_DIR`` /
 ``PLANS_DIR`` / ``IMPLEMENTATIONS_DIR`` module constants into an isolated
@@ -750,3 +753,65 @@ class TestDryRun:
         assert gw.main(self._argv()) == 0
 
         assert gw.main(self._argv("--dry-run")) == 1
+
+
+_CANONICAL_ISSUE_SLUG_RE = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+){0,3}")
+
+
+class TestIssueTitleSlugRule:
+    """T7: the Issue filename slug matches the naming rule the Issue authoring
+    skill states (``skills/issue-creator/SKILL.md``).
+
+    The expected filenames are written out literally, and the shape check re-derives
+    the rule locally instead of importing it from ``tools/generate_issue_batch.py``'s
+    ``_SLUG_RE`` or from the shared slug module, so drift between the generator and the
+    rule the tools are derived from is caught rather than mirrored.
+    """
+
+    def _create_issue(self, title: str) -> int:
+        return gw.main(["--kind", "issue", "--id", "ts002", "--title", title])
+
+    def _issue_slugs(self, issues_dir: Path) -> list[str]:
+        return [
+            path.name.removesuffix(".md").split("_", 2)[2]
+            for path in issues_dir.glob("*.md")
+        ]
+
+    def test_punctuation_maps_to_separators_and_caps_at_four_words(
+        self, workitem_dirs: dict[str, Path], fixed_timestamp: str
+    ) -> None:
+        assert self._create_issue("Fix the 0.05 gap, now!") == 0
+
+        created = [path.name for path in workitem_dirs["issues"].glob("*.md")]
+        assert created == [f"{fixed_timestamp}_ts002_fix-the-0-05.md"]
+
+    def test_over_long_title_keeps_only_the_first_four_words(
+        self, workitem_dirs: dict[str, Path], fixed_timestamp: str
+    ) -> None:
+        assert self._create_issue("Gate the audit export behind reviews") == 0
+
+        created = [path.name for path in workitem_dirs["issues"].glob("*.md")]
+        assert created == [f"{fixed_timestamp}_ts002_gate-the-audit-export.md"]
+
+    def test_title_without_an_ascii_word_is_refused(
+        self,
+        workitem_dirs: dict[str, Path],
+        fixed_timestamp: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert self._create_issue("タイトルのみ日本語") == 1
+
+        err = capsys.readouterr().err
+        assert "empty slug" in err
+        assert "skills/issue-creator/SKILL.md" in err
+        assert list(workitem_dirs["issues"].glob("*.md")) == []
+
+    def test_generated_slug_has_the_shape_the_batch_path_accepts(
+        self, workitem_dirs: dict[str, Path], fixed_timestamp: str
+    ) -> None:
+        assert self._create_issue("Eventbus 001: DLQ requeue transactional") == 0
+
+        (slug,) = self._issue_slugs(workitem_dirs["issues"])
+        assert slug == "eventbus-001-dlq-requeue"
+        assert _CANONICAL_ISSUE_SLUG_RE.fullmatch(slug)
+        assert len(re.split(r"[_-]", slug)) <= 4

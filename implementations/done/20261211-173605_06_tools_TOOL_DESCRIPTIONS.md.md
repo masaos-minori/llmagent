@@ -59,9 +59,9 @@ N/A: revert the commit.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the `_workitem_slug_rules.py` row to the Shared base cluster | Pending | — | — | |
-| 2 | Extend the `generate_workitem.py` and `check_workitem_structure.py` rows | Pending | — | — | |
-| 3 | Run `tools/check_tool_descriptions_sync.py` and the validation gates | Pending | — | — | |
+| 1 | Add the `_workitem_slug_rules.py` row to the Shared base cluster | Completed | 20261211-185744 | 20261211-185744 | Files: tools/TOOL_DESCRIPTIONS.md |
+| 2 | Extend the `generate_workitem.py` and `check_workitem_structure.py` rows | Completed | 20261211-185744 | 20261211-185744 | Files: tools/TOOL_DESCRIPTIONS.md |
+| 3 | Run `tools/check_tool_descriptions_sync.py` and the validation gates | Completed | 20261211-185744 | 20261211-185745 | Files: tools/TOOL_DESCRIPTIONS.md check_tool_descriptions_sync: No issues found (exit 0); expected transient red (procedure 02 file undocumented) resolved; structure --file clean; full suite (cycle): 19281 passed 1 skipped after one timeout retry, recorded in Failure Log |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

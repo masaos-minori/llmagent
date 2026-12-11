@@ -40,7 +40,7 @@ New file only; procedures 03 and 05 wire it into the generator and the checker.
 
 ### Details
 - The caller (procedure 05) applies the `kind == "issue"` and not-archived guard; this module does not decide scope, so it stays usable by any caller.
-- A trailing `.md` is stripped before parsing; the id must contain at least one letter, which is what keeps plain `20260104-000000_issue.md`-shaped names out of this category (`slug` never starts with a digit-only, letter-free id).
+- A trailing `.md` is stripped before parsing. The three-part shape requirement is what keeps plain `20260104-000000_issue.md`-shaped names out of this category; the id-letter requirement (`(?=[a-z0-9]*[a-z])[a-z0-9]+`) is what excludes a sequence id such as the `01` of `{timestamp}_01_risks.md`.
 - The module body is roughly 60 lines, far below the 32768-byte tool gate.
 
 ## Compatibility considerations
@@ -72,8 +72,8 @@ N/A: delete the file and the two imports procedures 03 and 05 add; nothing else 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Create the module with the regex, cap, normalizer, parser, and finding builder | Pending | — | — | |
-| 2 | Run ruff, mypy, the import smoke test, and the tools size gate | Pending | — | — | |
+| 1 | Create the module with the regex, cap, normalizer, parser, and finding builder | Completed | 20261211-181355 | 20261211-181355 | Files: tools/_workitem_slug_rules.py (3181 B, size gate Pass); ruff+mypy+bandit+lint-imports Pass; gates: check_tool_descriptions_sync Fail (expected red until procedure 06), detect_stale_references reports new_target_exists after creation (stale check was clean before creating the file) |
+| 2 | Run ruff, mypy, the import smoke test, and the tools size gate | Completed | 20261211-181355 | 20261211-181355 | Files: tools/_workitem_slug_rules.py (3181 B, size gate Pass); ruff+mypy+bandit+lint-imports Pass; gates: check_tool_descriptions_sync Fail (expected red until procedure 06), detect_stale_references reports new_target_exists after creation (stale check was clean before creating the file) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

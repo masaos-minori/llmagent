@@ -68,9 +68,9 @@ N/A: revert the commit; the fixtures are additive and no existing fixture is edi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the three title fixtures (punctuation, six-word, no ASCII word) | Pending | — | — | |
-| 2 | Add the shared-rule drift fixture for the accepted slug shape | Pending | — | — | |
-| 3 | Run `uv run pytest tests/tools/test_generate_workitem.py -q` and record the expected failure until the unit completes | Pending | — | — | |
+| 1 | Add the three title fixtures (punctuation, six-word, no ASCII word) | Completed | 20261211-180125 | 20261211-180233 | Files: tests/tools/test_generate_workitem.py |
+| 2 | Add the shared-rule drift fixture for the accepted slug shape | Completed | 20261211-180125 | 20261211-180233 | Files: tests/tools/test_generate_workitem.py |
+| 3 | Run `uv run pytest tests/tools/test_generate_workitem.py -q` and record the expected failure until the unit completes | Completed | 20261211-180829 | 20261211-182100 | ruff+gates Pass; targeted run (testmon): 4 failed / 6718 passed; the 4 failures are the new fixtures, an allowed red state attributable to normalize_issue_slug (procedure 02) and the slugify_title wiring (procedure 03) after unit wiring: uv run pytest tests/tools/test_generate_workitem.py -q = 50 passed (4 T7 fixtures green) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

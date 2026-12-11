@@ -68,9 +68,9 @@ N/A: revert the commit; the file's public contract returns to the previous pass-
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Import `normalize_issue_slug` and delegate `slugify_title`, raising on an empty slug | Pending | — | — | |
-| 2 | Record `wc -c` before and after and run the tools size gate | Pending | — | — | |
-| 3 | Run the module tests and the lint/type sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Import `normalize_issue_slug` and delegate `slugify_title`, raising on an empty slug | Completed | 20261211-182100 | 20261211-182100 | Files: tools/generate_workitem.py |
+| 2 | Record `wc -c` before and after and run the tools size gate | Completed | 20261211-182100 | 20261211-182100 | Files: tools/generate_workitem.py wc -c: 28059 before -> 28518 after (+459 B, headroom 4250); check_module_size tools Pass, baseline untouched |
+| 3 | Run the module tests and the lint/type sequence (`rules/toolchain.md`) | Completed | 20261211-182100 | 20261211-182100 | Files: tools/generate_workitem.py pytest tests/tools/test_generate_workitem.py -q: 50 passed; ruff+mypy(188 files)+lint-imports(10 kept)+bandit Pass; unit-end full suite: 19274 passed 1 skipped; diff-cover: no scripts/ diff lines (N/A) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
