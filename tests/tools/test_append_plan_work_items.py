@@ -86,15 +86,17 @@ def _doc(
     target: str,
     unit: str = "N/A: not part of a release unit",
     source_plan: str | None = None,
+    companions: tuple[str, ...] = (),
 ) -> Path:
     doc = batch / name
     source = f"- **Source plan**: {source_plan}\n\n" if source_plan else ""
+    comp_block = "\n".join(f"- `{c}`" for c in companions) or "- none"
     doc.write_text(
         f"**Release unit**: {unit}\n\n{source}"
         "### Target file\n"
         f"`{target}`\n\n"
         "### Companion test files\n\n"
-        "- none\n\n"
+        f"{comp_block}\n\n"
         "### Execution Status\n"
         "| Step | Description | Status | Started | Completed | Notes |\n"
         "|------|-------------|--------|---------|-----------|-------|\n"
@@ -327,3 +329,52 @@ def test_phase_citations_read_the_capitalized_steps_heading() -> None:
 def test_a_plan_without_the_steps_section_still_exits_with_a_reason() -> None:
     with pytest.raises(SystemExit, match="plan has no ## Implementation steps"):
         tool.parse_phase_citations("## Goal\nx\n")
+
+
+def test_a_document_covering_two_companion_test_rows_passes(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SKILL.md allows one code document to cover every qualifying companion row."""
+    plan = _plan(
+        tmp_path,
+        "\n".join(_target_row(p) for p in ("scripts/b.py", "tests/c.py", "tests/e.py")),
+    )
+    _doc(
+        batch,
+        f"{TIMESTAMP}_01_scripts_b.py.md",
+        "scripts/b.py",
+        companions=("tests/c.py", "tests/e.py"),
+    )
+
+    assert _run(monkeypatch, plan) == 0
+    rows = _rows(plan)
+    assert len(rows) == 1
+    assert rows[0][0] == f"implementations/{TIMESTAMP}_01_scripts_b.py.md"
+
+
+def test_a_companion_listed_by_two_documents_is_a_finding(
+    batch: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan(
+        tmp_path,
+        "\n".join(
+            _target_row(p)
+            for p in ("scripts/b.py", "tests/c.py", "skills/d/workflow.md")
+        ),
+    )
+    _doc(
+        batch,
+        f"{TIMESTAMP}_01_scripts_b.py.md",
+        "scripts/b.py",
+        companions=("tests/c.py",),
+    )
+    _doc(
+        batch,
+        f"{TIMESTAMP}_03_skills_d_workflow.md.md",
+        "skills/d/workflow.md",
+        companions=("tests/c.py",),
+    )
+    before = plan.read_text(encoding="utf-8")
+
+    assert _run(monkeypatch, plan) == 1
+    assert plan.read_text(encoding="utf-8") == before

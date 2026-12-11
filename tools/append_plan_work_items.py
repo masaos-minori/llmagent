@@ -215,8 +215,6 @@ def collect_findings(
     findings: list[str] = []
     owner_of: dict[str, str] = {}
     for seq, doc in docs.items():
-        if len(doc["companions"]) > 1:
-            findings.append(f"{doc['name']}: more than one companion")
         for comp in doc["companions"]:
             if comp in owner_of:
                 findings.append(f"{comp}: companion of rows {owner_of[comp]} and {seq}")
