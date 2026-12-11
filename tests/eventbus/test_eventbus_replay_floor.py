@@ -189,6 +189,42 @@ class TestReplayFloor:
 
         assert _offset_value(_CONSUMER_ID) == 1
 
+    def test_successful_replay_leaves_all_consumer_offsets_unchanged(
+        self, client: TestClient
+    ) -> None:
+        """ADR-006 Replay Contract / INV-20 (REQ-004/AC-4): a successful `/replay` — cursor at the floor and above it — mutates no `consumer_offsets` row, in count or values."""
+
+        def _snapshot() -> list[tuple[str, int]]:
+            rows = (
+                _db()
+                .execute(
+                    "SELECT consumer_id, offset FROM consumer_offsets ORDER BY consumer_id"
+                )
+                .fetchall()
+            )
+            return [(str(row["consumer_id"]), int(row["offset"])) for row in rows]
+
+        for _ in range(4):
+            _publish(client)
+        _seed_floor(3)
+        _seed_offset(_CONSUMER_ID, 5)
+        _seed_offset("consumer-B", 2)  # collateral-write probe: never requested
+
+        before = _snapshot()
+        assert before == [("consumer-A", 5), ("consumer-B", 2)]
+
+        at_floor = _replay(client, 3)
+        assert at_floor.status_code == 200
+        # /replay's since_seq is an exclusive cursor: seq > since_seq
+        # (scripts/eventbus/replay_route.py:23-26).
+        assert [int(item["seq"]) for item in at_floor.json()["items"]] == [4]
+        assert _snapshot() == before
+
+        above_floor = _replay(client, 4)
+        assert above_floor.status_code == 200
+        assert above_floor.json()["items"] == []
+        assert _snapshot() == before
+
 
 class TestSubscribeFloor:
     """`/subscribe`: every below-floor start-position path is 410 (three paths)."""

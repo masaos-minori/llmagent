@@ -816,3 +816,270 @@ class TestNackPairwiseAuthorization:
             },
         )
         assert resp.status_code == 404
+
+
+@pytest.fixture
+def dlq_fault_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """TestClient with the periodic dlq_loop disabled, for injected-failure cycles.
+
+    The repair contract is the subject of these tests: a live loop cycle would race
+    with the fault injection and the direct worker calls.
+    """
+    from eventbus import app as eb_app
+    from eventbus.config import EventBusConfig
+
+    cfg = EventBusConfig(
+        port=8015,
+        db_path=str(tmp_path / "eventbus.sqlite"),
+        storage_dir=str(tmp_path / "storage"),
+        deadletter_dir=str(tmp_path / "deadletter"),
+        max_retry=2,
+        **eventbus_test_tokens("test-token"),
+    )
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    schema_path = (
+        Path(__file__).parent.parent.parent / "schemas" / "event_envelope.json"
+    )
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: schema_path)
+
+    async def _no_loop(app: Any) -> None:
+        """Disable the periodic dlq_loop: these tests drive the worker explicitly."""
+
+    monkeypatch.setattr(eb_app, "_dlq_loop", _no_loop)
+
+    with TestClient(eb_app.app) as c:
+        c.headers["Authorization"] = eventbus_auth_headers("consumer")["Authorization"]
+        yield c
+
+
+def _nack(dlq_client: Any, event_id: str, key: str) -> Any:
+    """POST /nack for the shared test consumer with one attempt key."""
+    return dlq_client.post(
+        "/nack",
+        params={
+            "event_id": event_id,
+            "consumer_id": "test-consumer",
+            "idempotency_key": key,
+        },
+    )
+
+
+def _failure_count(db: Any, event_id: str) -> int:
+    """Current per-consumer delivery-failure count for the shared test consumer."""
+    row: Any = db.execute(
+        "SELECT consumer_delivery_failure_count FROM consumer_delivery "
+        "WHERE consumer_id = ? AND event_id = ?",
+        ("test-consumer", event_id),
+    ).fetchone()
+    return int(row[0]) if row else 0
+
+
+def _outbox_rows(db: Any, event_id: str) -> list[Any]:
+    """Every dlq_outbox row recorded for the event."""
+    rows: list[Any] = list(
+        db.execute(
+            "SELECT status, attempts FROM dlq_outbox WHERE event_id = ?", (event_id,)
+        )
+    )
+    return rows
+
+
+def _artifacts(tmp_path: Path) -> list[Path]:
+    """DLQ artifacts currently on disk."""
+    return list((tmp_path / "deadletter").glob("*.json"))
+
+
+def _run_outbox_once(tmp_path: Path) -> dict[str, int]:
+    """Run one synchronous process_outbox cycle (stand-in for a dlq_loop tick)."""
+    import asyncio
+
+    from eventbus import app as eb_app
+    from eventbus.dlq import process_outbox
+
+    db: Any = eb_app.app.state.db
+    cfg: Any = eb_app.app.state.config
+
+    async def _runner(fn: Any) -> Any:
+        return fn()
+
+    result: dict[str, int] = asyncio.run(
+        process_outbox(db, str(tmp_path / "deadletter"), cfg, _runner)
+    )
+    return result
+
+
+def _make_outbox_due(db: Any) -> None:
+    """Mark every pending outbox row due now (stand-in for the backoff elapsing)."""
+    from eventbus.dlq import now_iso
+
+    db.execute(
+        "UPDATE dlq_outbox SET next_attempt_at = ? WHERE status = 'pending'",
+        (now_iso(),),
+    )
+    db.commit()
+
+
+def test_nack_crash_before_outbox_insert_is_repaired_by_sweep(
+    dlq_fault_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """evbc001 REQ-003 window (a): one sweep cycle repairs a promotion that died.
+
+    The injected failure lands between the dlq_at UPDATE and its dlq_outbox insert,
+    so the promotion transaction never commits. sweep_orphans re-evaluates
+    is_promotable and completes the promotion in one background cycle; the repeated
+    attempt key never increments the counter or duplicates the request row.
+    """
+    from eventbus import app as eb_app
+    from eventbus import dlq
+
+    db: Any = eb_app.app.state.db
+    ev = _event(topic="dlq")
+    event_id = ev["event_id"]
+    published = dlq_fault_client.post(
+        "/publish", json=ev, headers=eventbus_auth_headers("publisher")
+    )
+    assert published.status_code == 200
+
+    state = {"fail": False}
+    real_insert = dlq.insert_outbox_row
+
+    def flaky_insert(conn: Any, target: str, requested_at: str) -> None:
+        if state["fail"]:
+            raise RuntimeError("simulated crash before the outbox insert")
+        real_insert(conn, target, requested_at)
+
+    monkeypatch.setattr(dlq, "insert_outbox_row", flaky_insert)
+    failing_client = TestClient(dlq_fault_client.app, raise_server_exceptions=False)
+    failing_client.headers["Authorization"] = eventbus_auth_headers("consumer")[
+        "Authorization"
+    ]
+
+    first = _nack(dlq_fault_client, event_id, "window-a-key-1")
+    assert first.status_code == 200
+    assert first.json()["consumer_delivery_failure_count"] == 1
+    assert "dlq_promoted" not in first.json()
+
+    state["fail"] = True
+    assert _nack(failing_client, event_id, "window-a-key-2").status_code == 500
+    db.rollback()  # the crash boundary: the partial promotion transaction is discarded
+
+    assert (
+        db.execute(
+            "SELECT dlq_at FROM events WHERE event_id = ?", (event_id,)
+        ).fetchone()["dlq_at"]
+        is None
+    )
+    assert _outbox_rows(db, event_id) == []
+    assert _artifacts(tmp_path) == []
+
+    # the repeated attempt key is idempotent: no counter growth, no half-promotion
+    assert _nack(failing_client, event_id, "window-a-key-2").status_code == 500
+    db.rollback()
+    assert _failure_count(db, event_id) == 2
+    assert _outbox_rows(db, event_id) == []
+
+    # one background sweep cycle repairs the promotion and carries its request row
+    state["fail"] = False
+    assert dlq.sweep_orphans(db, max_retry=2) == 1
+    assert (
+        db.execute(
+            "SELECT dlq_at FROM events WHERE event_id = ?", (event_id,)
+        ).fetchone()["dlq_at"]
+        is not None
+    )
+    rows = _outbox_rows(db, event_id)
+    assert len(rows) == 1
+    assert rows[0]["status"] == "pending"
+
+    # exactly one artifact, and further cycles add nothing
+    assert _run_outbox_once(tmp_path)["generated"] == 1
+    assert len(_artifacts(tmp_path)) == 1
+
+    assert dlq.sweep_orphans(db, max_retry=2) == 0
+    repeat = _run_outbox_once(tmp_path)
+    assert repeat["processed"] == 0
+    assert repeat["generated"] == 0
+    assert len(_artifacts(tmp_path)) == 1
+    assert len(_outbox_rows(db, event_id)) == 1
+    assert _failure_count(db, event_id) == 2
+
+
+def test_nack_artifact_write_failure_is_re_driven_by_outbox(
+    dlq_fault_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """evbc001 REQ-003 window (b): a failed artifact write is re-driven by the worker.
+
+    The promotion commits together with its dlq_outbox request row, then the injected
+    failure breaks the artifact write. The persisted pending row is re-driven by the
+    next process_outbox cycle; a restart reading the same row and a repeated cycle
+    never duplicate the row or the artifact.
+    """
+    from eventbus import app as eb_app
+    from eventbus import dlq
+
+    db: Any = eb_app.app.state.db
+    ev = _event(topic="dlq")
+    event_id = ev["event_id"]
+    published = dlq_fault_client.post(
+        "/publish", json=ev, headers=eventbus_auth_headers("publisher")
+    )
+    assert published.status_code == 200
+
+    assert _nack(dlq_fault_client, event_id, "window-b-key-1").status_code == 200
+    promoted = _nack(dlq_fault_client, event_id, "window-b-key-2")
+    assert promoted.status_code == 200
+    assert promoted.json()["dlq_promoted"] is True
+
+    rows = _outbox_rows(db, event_id)
+    assert len(rows) == 1
+    assert rows[0]["status"] == "pending"
+    assert _artifacts(tmp_path) == []
+
+    state = {"fail": True}
+    real_write = dlq._atomic_write
+
+    def flaky_write(deadletter_dir: str, target: str, record: Any) -> None:
+        if state["fail"]:
+            raise OSError("simulated artifact write failure")
+        real_write(deadletter_dir, target, record)
+
+    monkeypatch.setattr(dlq, "_atomic_write", flaky_write)
+
+    report = _run_outbox_once(tmp_path)
+    assert report == {
+        "processed": 1,
+        "generated": 0,
+        "failed_attempts": 1,
+        "terminal_failed": 0,
+    }
+    row = _outbox_rows(db, event_id)[0]
+    assert row["status"] == "pending"
+    assert row["attempts"] == 1
+    assert _artifacts(tmp_path) == []
+
+    # a restarted worker sees the same durable request: fresh connection, same row
+    from eventbus.db_conn import open_db
+
+    reopened = open_db(str(tmp_path / "eventbus.sqlite"))
+    try:
+        durable = _outbox_rows(reopened, event_id)
+        assert len(durable) == 1
+        assert durable[0]["status"] == "pending"
+    finally:
+        reopened.close()
+
+    # the row is due again after its backoff: re-driven to exactly one artifact
+    state["fail"] = False
+    _make_outbox_due(db)
+    assert _run_outbox_once(tmp_path)["generated"] == 1
+    assert len(_artifacts(tmp_path)) == 1
+
+    repeat = _run_outbox_once(tmp_path)
+    assert repeat["processed"] == 0
+    assert repeat["generated"] == 0
+    assert len(_artifacts(tmp_path)) == 1
+    assert len(_outbox_rows(db, event_id)) == 1
+    row = _outbox_rows(db, event_id)[0]
+    assert row["status"] == "done"
+    assert row["attempts"] == 1
+    assert _failure_count(db, event_id) == 2

@@ -764,3 +764,129 @@ class TestServiceConfigStability:
         assert ("c1", "stable-topic") not in (
             _require_generation().config.consumer_authorization or {}
         ).get("c1", [])
+
+
+class TestExpiredGrantUnderSweepFailure:
+    """ADR-013 Decision Detail 19: a failed expiry sweep leaves the previous
+    generation in force; the next successful cycle revokes the grant."""
+
+    @staticmethod
+    def _publish(client: TestClient, topic: str) -> str:
+        import uuid
+
+        body = {
+            "event_id": str(uuid.uuid4()),
+            "topic": topic,
+            "payload": {},
+            "producer": "p",
+            "published_at": "2026-10-15T00:00:00Z",
+        }
+        resp = client.post(
+            "/publish",
+            json=body,
+            headers={"Authorization": f"Bearer {TEST_TOKENS['publisher_token']}"},
+        )
+        assert resp.status_code == 200
+        return str(body["event_id"])
+
+    def test_failed_sweep_cycle_keeps_expired_grant_effective(
+        self,
+        gen_client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Decision Detail 19: after expiry, a failed sweep cycle (principal
+        build raises) leaves the in-force generation unchanged and the expired
+        grant still authorizes the consumer request (bounded fail-open)."""
+        resp = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["ttl-topic"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert resp.status_code == 200
+        granted = _require_generation()
+        event_id = self._publish(gen_client, "ttl-topic")
+
+        def _boom(config: Any) -> Any:
+            raise ValueError("principal build failed")
+
+        monkeypatch.setattr("eventbus.authz_ttl._build_principal_map", _boom)
+        clock, advance = injectable_clock(start=granted.effective_at)
+        advance(3601)
+        with pytest.raises(ValueError, match="principal build failed"):
+            sweep_expired_authorizations(gen_client.app, clock)
+
+        assert current_generation() is granted
+        ack = gen_client.post(
+            f"/events/{event_id}/ack",
+            params={"consumer_id": "c1"},
+            headers={"Authorization": f"Bearer {CONSUMER_TOKEN}"},
+        )
+        assert ack.status_code == 200
+
+    def test_next_successful_cycle_revokes_expired_grant(
+        self,
+        gen_client: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Decision Detail 19 and INV-05: the cycle after a failure revokes the
+        expired grant with exactly one ttl_expiry audit record, the consumer
+        request is then denied, and no bearer token appears in audit records
+        or captured logs."""
+        from unittest.mock import patch
+
+        resp = post_topics_authorization(
+            gen_client,
+            {"consumer_authorization": {"c1": ["ttl-topic"]}},
+            ttl_seconds=3600,
+            headers=ADMIN_AUTH,
+        )
+        assert resp.status_code == 200
+        granted = _require_generation()
+        event_id = self._publish(gen_client, "ttl-topic")
+
+        def _boom(config: Any) -> Any:
+            raise ValueError("principal build failed")
+
+        monkeypatch.setattr("eventbus.authz_ttl._build_principal_map", _boom)
+        clock, advance = injectable_clock(start=granted.effective_at)
+        advance(3601)
+        with pytest.raises(ValueError, match="principal build failed"):
+            sweep_expired_authorizations(gen_client.app, clock)
+        assert current_generation() is granted
+
+        monkeypatch.undo()
+        with (
+            patch("eventbus.authz_ttl.log_authorization_change") as mock_log,
+            caplog.at_level("INFO"),
+        ):
+            swept = sweep_expired_authorizations(gen_client.app, clock)
+
+        assert swept is not None
+        assert current_generation() is swept
+        assert swept.generation == granted.generation + 1
+        assert ("c1", "ttl-topic") not in current_principals()[
+            CONSUMER_TOKEN
+        ].consumer_grants
+        assert mock_log.call_count == 1
+        call_args = mock_log.call_args
+        assert call_args.kwargs["target"] == "ttl_expiry"
+        assert call_args.kwargs["previous_generation"] == granted.generation
+        assert call_args.kwargs["new_generation"] == swept.generation
+
+        ack = gen_client.post(
+            f"/events/{event_id}/ack",
+            params={"consumer_id": "c1"},
+            headers={"Authorization": f"Bearer {CONSUMER_TOKEN}"},
+        )
+        assert ack.status_code == 403
+
+        captured = (
+            ";".join(
+                str(call.kwargs.get("detail", "")) for call in mock_log.call_args_list
+            )
+            + caplog.text
+        )
+        for token in (v for v in TEST_TOKENS.values() if isinstance(v, str)):
+            assert token not in captured

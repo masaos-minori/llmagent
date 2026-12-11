@@ -4,12 +4,17 @@ EventBusConfig dataclass validation tests.
 
 from __future__ import annotations
 
+import dataclasses
+import math
 from pathlib import Path
 
 import pytest
 from eventbus.config import EventBusConfig, load_config
 
-from tests.eventbus.eventbus_helpers import current_principals
+from tests.eventbus.eventbus_helpers import (
+    current_principals,
+    reset_generation_state,  # noqa: F401 — fixture import for this module
+)
 
 
 def test_invalid_port_too_low() -> None:
@@ -1064,3 +1069,272 @@ def test_load_config_rejects_retention_wrong_type(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="type"):
         load_config(config_file)
+
+
+# Strict numeric and mapping validation (evbc003: REQ-001, REQ-002, REQ-003, REQ-004).
+
+_STRICT_TOML_KEYS: dict[str, str] = {
+    "port": "8015",
+    "db_path": '"/opt/llm/db/eventbus.sqlite"',
+    "storage_dir": '"/opt/llm/storage"',
+    "deadletter_dir": '"/opt/llm/deadletter"',
+    "max_retry": "3",
+    "host": '"127.0.0.1"',
+    "auth_token": '"test-token"',
+}
+
+_STRICT_INT_KEYS = ("port", "max_retry", "replay_batch_size", "subscriber_count")
+_STRICT_FLOAT_KEYS = (
+    "publish_rate",
+    "sse_heartbeat_interval",
+    "authz_sweep_interval_seconds",
+    "retention_interval_seconds",
+    "retention_purge_lag_warning_seconds",
+)
+
+
+def _strict_toml(**overrides: str) -> str:
+    """The valid required-key TOML body with the named keys set to the given literals."""
+    values = dict(_STRICT_TOML_KEYS)
+    values.update(overrides)
+    return "\n".join(f"{key} = {literal}" for key, literal in values.items()) + "\n"
+
+
+def _write_strict_toml(tmp_path: Path, **overrides: str) -> Path:
+    """A valid base config with one key replaced, so the failure under test is the only one."""
+    path = tmp_path / "eventbus.toml"
+    path.write_text(_strict_toml(**overrides))
+    return path
+
+
+def _strict_config(**overrides: object) -> EventBusConfig:
+    """A valid direct construction with the named fields overridden."""
+    kwargs: dict[str, object] = {
+        "port": 8015,
+        "db_path": "",
+        "storage_dir": "",
+        "deadletter_dir": "",
+        "max_retry": 3,
+        "auth_token": "test-token",
+    }
+    kwargs.update(overrides)
+    return EventBusConfig(**kwargs)  # type: ignore[arg-type]  # — kwargs is a heterogeneous dict assembled for the test
+
+
+_INT_FIELDS = tuple(
+    field.name for field in dataclasses.fields(EventBusConfig) if field.type == "int"
+)
+_FLOAT_FIELDS = tuple(
+    field.name for field in dataclasses.fields(EventBusConfig) if field.type == "float"
+)
+
+
+def test_numeric_guard_lists_cover_every_numeric_field() -> None:
+    """REQ-001/REQ-002: every int- or float-annotated field is guarded, and the bool-typed retention flag is not."""
+    from eventbus.config import _NUMERIC_FLOAT_FIELDS, _NUMERIC_INT_FIELDS
+
+    assert sorted(_NUMERIC_INT_FIELDS) == sorted(_INT_FIELDS)
+    assert sorted(_NUMERIC_FLOAT_FIELDS) == sorted(_FLOAT_FIELDS)
+    assert "retention_enabled" not in _NUMERIC_INT_FIELDS + _NUMERIC_FLOAT_FIELDS
+
+
+@pytest.mark.parametrize("key", _STRICT_INT_KEYS)
+def test_load_config_rejects_bool_in_int_typed_key(tmp_path: Path, key: str) -> None:
+    """REQ-001/AC-1: `key = true` fails the loader type loop with the existing message shape, before int() coercion."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(_write_strict_toml(tmp_path, **{key: "true"}))
+    assert f"eventbus config key '{key}' has type bool, expected int." in str(
+        exc_info.value
+    )
+
+
+@pytest.mark.parametrize("key", _STRICT_FLOAT_KEYS)
+def test_load_config_rejects_bool_in_float_typed_key(tmp_path: Path, key: str) -> None:
+    """REQ-001/AC-1: a bool in a float-typed key fails the same loop, naming key and types."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(_write_strict_toml(tmp_path, **{key: "true"}))
+    assert f"eventbus config key '{key}' has type bool, expected float." in str(
+        exc_info.value
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "literal"),
+    [(key, literal) for key in _STRICT_FLOAT_KEYS for literal in ("nan", "inf")],
+)
+def test_load_config_rejects_non_finite_in_float_typed_key(
+    tmp_path: Path, key: str, literal: str
+) -> None:
+    """REQ-002/AC-1: TOML `nan`/`inf` reaches __post_init__ and fails with the finiteness message."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(_write_strict_toml(tmp_path, **{key: literal}))
+    assert f"{key} must be finite, got {literal}" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("key", "literal"),
+    [
+        ("port", "nan"),
+        ("port", "inf"),
+        ("max_retry", "nan"),
+        ("max_retry", "inf"),
+        ("replay_batch_size", "nan"),
+    ],
+)
+def test_load_config_rejects_non_finite_in_int_typed_key_at_the_type_loop(
+    tmp_path: Path, key: str, literal: str
+) -> None:
+    """REQ-002: a TOML nan/inf is a float, so an int-typed key is rejected by the type loop before construction."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(_write_strict_toml(tmp_path, **{key: literal}))
+    assert f"eventbus config key '{key}' has type float, expected int." in str(
+        exc_info.value
+    )
+
+
+@pytest.mark.parametrize("field", _INT_FIELDS)
+def test_direct_construction_rejects_bool_in_int_typed_field(field: str) -> None:
+    """REQ-001/AC-1: direct construction rejects a bool in every int-typed field, field-named."""
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(**{field: True})
+    assert f"{field} must be int, got bool" in str(exc_info.value)
+
+
+@pytest.mark.parametrize("field", _FLOAT_FIELDS)
+def test_direct_construction_rejects_bool_in_float_typed_field(field: str) -> None:
+    """REQ-001/AC-1: direct construction rejects a bool in every float-typed field, field-named."""
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(**{field: True})
+    assert f"{field} must be float, got bool" in str(exc_info.value)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("field", _FLOAT_FIELDS)
+def test_direct_construction_rejects_non_finite_float_typed_field(
+    field: str, bad: float
+) -> None:
+    """REQ-002/AC-1: NaN and both Infinities fail every float-typed field."""
+    literal = "nan" if math.isnan(bad) else ("-inf" if bad < 0 else "inf")
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(**{field: bad})
+    assert f"{field} must be finite, got {literal}" in str(exc_info.value)
+
+
+@pytest.mark.parametrize("field", ["port", "max_retry", "outbox_max_attempts"])
+def test_direct_construction_rejects_non_finite_value_in_int_typed_field(
+    field: str,
+) -> None:
+    """REQ-002: a NaN supplied directly to an int-typed field fails the finiteness guard, not a range check it would pass."""
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(**{field: float("nan")})
+    assert f"{field} must be finite, got nan" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("mapping", "expected"),
+    [
+        (
+            '{ "svc-a" = "orders/*" }',
+            "consumer_authorization value must be list, got str",
+        ),
+        ('{ "svc-a" = 7 }', "consumer_authorization value must be list, got int"),
+        (
+            '{ "svc-a" = { nested = ["x"] } }',
+            "consumer_authorization value must be list, got dict",
+        ),
+        (
+            '{ "svc-a" = ["ok", 3] }',
+            "consumer_authorization topic must be string, got int",
+        ),
+    ],
+)
+def test_load_config_rejects_malformed_consumer_authorization_shapes(
+    tmp_path: Path, mapping: str, expected: str
+) -> None:
+    """REQ-003/AC-2: the existing __post_init__ mapping rejection is pinned with its unchanged messages."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(_write_strict_toml(tmp_path, consumer_authorization=mapping))
+    assert expected in str(exc_info.value)
+
+
+def test_direct_construction_rejects_non_string_consumer_authorization_key() -> None:
+    """REQ-003: a non-string key is reachable only through direct construction (TOML keys are strings)."""
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(consumer_authorization={1: ["orders/*"]})
+    assert "consumer_authorization key must be string, got int" in str(exc_info.value)
+
+
+@pytest.mark.parametrize("port", [1024, 65535])
+def test_boundary_valid_port_still_loads(tmp_path: Path, port: int) -> None:
+    """REQ-004/AC-3: boundary-valid values are unaffected by the new guards."""
+    cfg = load_config(_write_strict_toml(tmp_path, port=str(port)))
+    assert cfg.port == port
+
+
+def test_boundary_valid_sse_interval_pair_still_loads(tmp_path: Path) -> None:
+    """REQ-004/AC-3: `sse_heartbeat_interval = 1.0` with a valid pair still loads."""
+    cfg = load_config(
+        _write_strict_toml(
+            tmp_path, sse_heartbeat_interval="1.0", sse_idle_timeout="2.0"
+        )
+    )
+    assert (cfg.sse_heartbeat_interval, cfg.sse_idle_timeout) == (1.0, 2.0)
+
+
+def test_env_token_reference_resolves_under_the_strict_guards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-004/AC-3: a fully numeric-strict config keeps resolving "${ENV:...}" token references."""
+    monkeypatch.setenv("EVENTBUS_AUTH_TOKEN", "resolved-shared-token")
+    cfg = load_config(
+        _write_strict_toml(
+            tmp_path,
+            auth_token='"${ENV:EVENTBUS_AUTH_TOKEN}"',
+            replay_batch_size="500",
+            publish_rate="120.0",
+        )
+    )
+    assert cfg.auth_token == "resolved-shared-token"
+    assert cfg.replay_batch_size == 500
+    assert cfg.publish_rate == 120.0
+
+
+def test_empty_consumer_authorization_mapping_resolves_to_deny_all(
+    tmp_path: Path,
+    reset_generation_state: None,  # noqa: F811 — pytest fixture injection
+) -> None:
+    """REQ-004/AC-3: `consumer_authorization = {}` loads and publishes a generation whose consumer principal grants nothing."""
+    from eventbus.auth import build_and_publish_generation, current_generation
+
+    cfg = load_config(
+        _write_strict_toml(
+            tmp_path, consumer_authorization="{}", consumer_token='"consumer-token"'
+        )
+    )
+    assert cfg.consumer_authorization == {}
+
+    build_and_publish_generation(cfg)
+    generation = current_generation()
+    assert generation is not None
+    assert generation.principals["consumer-token"].consumer_grants == frozenset()
+
+
+def test_numeric_rejection_messages_carry_no_token_material(
+    tmp_path: Path,
+) -> None:
+    """AC-4: rejections name the field and the value type or numeric repr, never the configured token."""
+    with pytest.raises(ValueError) as exc_info:
+        load_config(
+            _write_strict_toml(
+                tmp_path, auth_token='"sekret-token-9133"', max_retry="true"
+            )
+        )
+    message = str(exc_info.value)
+    assert "sekret-token-9133" not in message
+    assert "max_retry" in message
+
+    with pytest.raises(ValueError) as exc_info:
+        _strict_config(auth_token="sekret-direct-4412", publish_rate=float("nan"))
+    message = str(exc_info.value)
+    assert "sekret-direct-4412" not in message
+    assert "publish_rate must be finite, got nan" in message

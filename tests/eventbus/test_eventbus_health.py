@@ -884,6 +884,9 @@ class TestAuthzSweepHealth:
         assert body["liveness"] is False
 
     def test_health_503_when_sweep_cycle_failed(self, sweep_stub_client: Any) -> None:
+        """ADR-013 Decision Detail 19: a failing authorization sweep cycle
+        degrades /health (503, authz_sweep_failing) without changing liveness
+        or readiness, and the body carries no token material (INV-05)."""
         from eventbus import app as eb_app
 
         with sweep_stub_client(OSError("disk unavailable")) as c:
@@ -902,6 +905,8 @@ class TestAuthzSweepHealth:
         assert "authz_sweep_task_stopped" not in body["degraded_reasons"]
         assert body["last_authz_sweep"]["result"] == "failed"
         assert body["liveness"] is True
+        assert body["readiness"] is True
+        assert "test-token" not in resp.text
 
     def test_shutdown_completes_when_sweep_task_failed(
         self, sweep_stub_client: Any

@@ -457,3 +457,52 @@ async def test_dlq_loop_logs_outbox_and_reconcile_activity(
         assert orphan_file.exists()  # report-only: reconcile never deletes orphans
     finally:
         db2.close()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_leaves_no_unconsumed_wal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-003/AC-3: after a clean lifespan shutdown of a written database the -wal sidecar is absent or zero-length and the database passes integrity_check on re-open."""
+    from eventbus import app as eb_app
+    from eventbus.route_helpers import app_get_db, run_with_db_lock
+
+    cfg = _make_config(tmp_path)
+    monkeypatch.setattr(eb_app, "load_config", lambda path=None: cfg)
+    monkeypatch.setattr(eb_app, "get_schema_path", lambda: _SCHEMA_PATH)
+    monkeypatch.setattr(eb_app, "_DLQ_INTERVAL", 3600.0)
+
+    db_path = Path(cfg.db_path)
+    sidecar = Path(f"{db_path}-wal")
+
+    async with eb_app.lifespan(eb_app.app):
+        db = app_get_db(eb_app.app)
+        # Keep committed frames in the sidecar until the app closes its own
+        # connection, so the post-shutdown state proves a real checkpoint.
+        await run_with_db_lock(lambda: db.execute("PRAGMA wal_autocheckpoint = 0"))
+        await run_with_db_lock(
+            lambda: (
+                db.execute(
+                    "INSERT INTO events (event_id, topic, payload, producer, published_at)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (
+                        "shutdown-wal-event",
+                        "t",
+                        '{"key": "value"}',
+                        "test-producer",
+                        "2026-01-01T00:00:00Z",
+                    ),
+                ),
+                db.commit(),
+            )
+        )
+        assert sidecar.exists() and sidecar.stat().st_size > 0
+        # Exiting here runs the shutdown sequence: the app's own connection
+        # closes last, and SQLite checkpoints on that last close.
+
+    assert not sidecar.exists() or sidecar.stat().st_size == 0
+    check = sqlite3.connect(db_path)
+    try:
+        assert check.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    finally:
+        check.close()

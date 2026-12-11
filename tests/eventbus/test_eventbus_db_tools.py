@@ -7,7 +7,9 @@ create-or-validate, refusal of stale databases, verified archives, and the CLI.
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from eventbus import db_tools
@@ -121,6 +123,13 @@ class TestCreatedSchemaContent:
         assert "redelivered_from" in columns
 
 
+class _BackupFails(sqlite3.Connection):
+    """Connection whose backup() always raises, for the fault-injection test."""
+
+    def backup(self, target, *args, **kwargs):
+        raise RuntimeError("injected backup failure")
+
+
 class TestVerifyAndRotate:
     def test_verify_accepts_canonical_database(self, db_path: Path) -> None:
         db_tools.ensure()
@@ -163,6 +172,122 @@ class TestVerifyAndRotate:
     def test_rotate_rejects_missing_source(self, db_path: Path) -> None:
         with pytest.raises(FileNotFoundError):
             db_tools.rotate()
+
+    def test_rotate_checkpoints_wal_frames_into_the_archive(
+        self, db_path: Path, tmp_path: Path
+    ) -> None:
+        """ADR-008 checkpoint-before-backup: committed sidecar frames land in the archive and the sidecar truncates."""
+        db_tools.ensure()
+        seeding = sqlite3.connect(db_path)
+        # Default 1000-page autocheckpoint would truncate this small commit
+        # before rotate ever sees the sidecar.
+        seeding.execute("PRAGMA wal_autocheckpoint = 0")
+        seeding.execute(
+            "INSERT INTO retention_state (id, earliest_available_seq) VALUES (1, ?) "
+            "ON CONFLICT(id) DO UPDATE SET earliest_available_seq = excluded.earliest_available_seq",
+            (17,),
+        )
+        seeding.commit()
+        sidecar = Path(f"{db_path}-wal")
+        assert sidecar.exists() and sidecar.stat().st_size > 0
+
+        archive = db_tools.rotate(tmp_path / "arch")
+        archived = sqlite3.connect(archive)
+        try:
+            row = archived.execute(
+                "SELECT earliest_available_seq FROM retention_state WHERE id = 1"
+            ).fetchone()
+        finally:
+            archived.close()
+        assert row is not None and row[0] == 17
+        assert not sidecar.exists() or sidecar.stat().st_size == 0
+        seeding.close()
+
+    def test_rotate_succeeds_against_an_active_writer_without_disturbing_it(
+        self, db_path: Path, tmp_path: Path
+    ) -> None:
+        """A live writer transaction makes the checkpoint busy or partial; rotate still succeeds and the committed replay floor is unchanged."""
+        from eventbus.retention import get_earliest_available_seq
+
+        db_tools.ensure()
+        seeding = sqlite3.connect(db_path)
+        seeding.execute(
+            "INSERT INTO retention_state (id, earliest_available_seq) VALUES (1, ?) "
+            "ON CONFLICT(id) DO UPDATE SET earliest_available_seq = excluded.earliest_available_seq",
+            (7,),
+        )
+        seeding.commit()
+        seeding.close()
+
+        writer = sqlite3.connect(db_path, isolation_level=None)
+        writer.execute("BEGIN")
+        writer.execute(
+            "INSERT INTO retention_state (id, earliest_available_seq) VALUES (1, 99) "
+            "ON CONFLICT(id) DO UPDATE SET earliest_available_seq = excluded.earliest_available_seq",
+        )
+
+        reader = sqlite3.connect(db_path)
+        reader.row_factory = sqlite3.Row  # retention reads rows by column name
+        try:
+            floor_before = get_earliest_available_seq(reader)
+            archive = db_tools.rotate(tmp_path / "arch")
+            assert archive.exists()
+            assert get_earliest_available_seq(reader) == floor_before
+            # the archive carries the committed floor, not the open transaction
+            assert db_tools.verify(archive) == archive
+            assert get_earliest_available_seq(reader) == 7
+            # the writer's transaction survives the rotation
+            writer.execute("COMMIT")
+            assert get_earliest_available_seq(reader) == 99
+        finally:
+            reader.close()
+            writer.close()
+
+    def test_rotate_failure_keeps_the_partial_archive_and_the_source(
+        self, db_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A failing backup raises with the destination file left in place for forensics and the source still verifies."""
+        db_tools.ensure()
+        original_connect = sqlite3.connect
+
+        def fake_connect(database, *args, **kwargs):
+            if Path(database) == db_path:
+                return _BackupFails(str(database))
+            return original_connect(database, *args, **kwargs)
+
+        monkeypatch.setattr(db_tools.sqlite3, "connect", fake_connect)
+        arch_dir = tmp_path / "arch"
+        with pytest.raises(RuntimeError, match="injected backup failure"):
+            db_tools.rotate(arch_dir)
+
+        remaining = list(arch_dir.glob("eventbus_*.sqlite"))
+        assert len(remaining) == 1
+        assert db_tools.verify() == db_path
+
+    def test_repeated_rotations_never_touch_existing_archives(
+        self, db_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Recovery-candidate protection: a later rotation never removes or modifies an existing archive."""
+        db_tools.ensure()
+        stamps = iter(datetime(2026, 10, 15, 0, 0, sec, tzinfo=UTC) for sec in (1, 2))
+        monkeypatch.setattr(
+            db_tools, "datetime", SimpleNamespace(now=lambda tz: next(stamps))
+        )
+        arch_dir = tmp_path / "arch"
+
+        first = db_tools.rotate(arch_dir)
+        first_bytes = first.read_bytes()
+        first_mtime_ns = first.stat().st_mtime_ns
+
+        second = db_tools.rotate(arch_dir)
+        assert second != first
+        assert first.read_bytes() == first_bytes
+        assert first.stat().st_mtime_ns == first_mtime_ns
+        # Primary archive files only: _check_database opens the archived,
+        # WAL-marked copy read-only, which can leave -wal/-shm sidecars.
+        assert sorted(p.name for p in arch_dir.glob("*.sqlite")) == sorted(
+            [first.name, second.name]
+        )
 
 
 class TestCli:

@@ -1246,7 +1246,11 @@ def test_reconcile_counts_mismatch_without_rewrite(
 def test_reconcile_audit_note_requeued_subdirectory_not_orphaned(
     client: TestClient, tmp_path: Path
 ) -> None:
-    """Files under requeued/ (archive_dlq_record target) are outside the orphan scan."""
+    """A leftover requeued/ subdirectory stays outside the orphan scan.
+
+    Only *.json files directly in deadletter_dir are orphan candidates: the scan is
+    boundary-limited and never descends into subdirectories.
+    """
     from eventbus.db_conn import open_db
     from eventbus.dlq import reconcile_missing_dlq_files
 
@@ -1258,6 +1262,62 @@ def test_reconcile_audit_note_requeued_subdirectory_not_orphaned(
 
     reconciled = reconcile_missing_dlq_files(db, str(tmp_path / "deadletter"))
     assert reconciled["orphans"] == 0
+
+
+def test_reconcile_rebuilds_requeued_source_event_artifact(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """evbc001 REQ-002 (AC-1/AC-2): a requeued source event stays a rebuild target.
+
+    Full cycle: sweep promotion, outbox materialization, operator requeue (which
+    leaves the source DLQ'd and adds a redelivered_from child), source JSON deleted,
+    then reconcile rebuilds it byte-identically from SQLite with the lineage rows
+    unchanged. The second pass is a no-op.
+    """
+    from eventbus.db_conn import open_db
+    from eventbus.dlq import reconcile_missing_dlq_files, sweep_orphans
+
+    db = open_db(str(tmp_path / "eventbus.sqlite"))
+    ev = _event()
+    assert client.post("/publish", json=ev).status_code == 200
+
+    _make_promotable(db, ev["event_id"])
+    assert sweep_orphans(db, max_retry=2) == 1
+    _drain_outbox(db, str(tmp_path / "deadletter"))
+
+    artifact = tmp_path / "deadletter" / f"{ev['event_id']}.json"
+    canonical = artifact.read_bytes()
+
+    requeued = client.post(
+        f"/dlq/{ev['event_id']}/requeue", headers=eventbus_auth_headers("operator")
+    )
+    assert requeued.status_code == 200
+    new_event_id = requeued.json()["new_event_id"]
+
+    artifact.unlink()
+    report = reconcile_missing_dlq_files(db, str(tmp_path / "deadletter"))
+    assert report["checked"] == 1
+    assert report["rebuilt"] == 1
+    assert report["failed"] == 0
+    assert report["mismatch"] == 0
+    assert report["orphans"] == 0
+    assert artifact.read_bytes() == canonical  # byte-identical rebuild
+
+    child = db.execute(
+        "SELECT dlq_at, redelivered_from FROM events WHERE event_id = ?",
+        (new_event_id,),
+    ).fetchone()
+    assert child["redelivered_from"] == ev["event_id"]
+    assert child["dlq_at"] is None  # requeued descendants stay outside the selection
+    parent = db.execute(
+        "SELECT dlq_at FROM events WHERE event_id = ?", (ev["event_id"],)
+    ).fetchone()
+    assert parent["dlq_at"] is not None  # the source's DLQ state is unchanged
+
+    second = reconcile_missing_dlq_files(db, str(tmp_path / "deadletter"))
+    assert second["checked"] == 1
+    assert second["rebuilt"] == 0
+    assert second["mismatch"] == 0
 
 
 def test_requeue_audit_record_uses_registered_route(
@@ -1304,3 +1364,15 @@ def test_requeue_audit_record_uses_registered_route(
             eventbus_test_tokens("test-token")["operator_token"]
         )
         assert kwargs["request_id"] != ""
+
+
+def test_dlq_module_does_not_expose_archive_dlq_record() -> None:
+    """evbc001 REQ-006 (AC-4): the legacy archive API is removed, not shimmed.
+
+    Module-level pin: importing eventbus.dlq must not surface archive_dlq_record, so
+    a reintroduction or a compat re-export fails here.
+    """
+    from eventbus import dlq
+
+    assert not hasattr(dlq, "archive_dlq_record")
+    assert "archive_dlq_record" not in dir(dlq)
