@@ -6,7 +6,8 @@ Host `WriteOutcomeError` (new) in the Git domain exception module so the formatt
 
 ## Assumptions
 - The module location is the Plan's recommended option for UNK-02; `shared` cannot import `GitServiceError` per the import layer contract in `skills/DESIGN.md`, and every consumer is inside the Git package.
-- The condition-code field that the completed policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) adds to `GitPolicyError` is kept; this document does not re-register codes.
+- Verification (20261211): the policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) has generated its procedures but its batch has not landed, so `GitPolicyError` at HEAD carries no condition-code field and there is nothing to keep; this document does not add it and does not re-register codes.
+- Verification (20261211): the module is 346 B and holds only `GitServiceError` and `GitPolicyError`, as the cited lines state; `WriteOutcomeError` is defined in `git_service.py` today, which row 11's dispatch test imports through `git_service`.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — this Plan owns the attribution unit first; the sibling Git MCP plans re-read this file before editing.
 
 ## Design decisions
@@ -20,7 +21,7 @@ Host `WriteOutcomeError` (new) in the Git domain exception module so the formatt
 ### Target file
 `scripts/mcp_servers/git/errors.py`
 ### Procedure
-Declare `WriteOutcomeError` (new) with a constructor taking the message and the outcome, keeping the condition-code argument the earlier plan's procedure introduced.
+Declare `WriteOutcomeError` (new) with a constructor taking the message, the outcome, and the condition name: the outcome field keeps the name the server and the tests already read, and the condition field is new so the server row can report it at the audit boundary.
 ### Method
 The module stays policy-only: no I/O, no state, no imports, so the move cannot create an import cycle. The outcome field keeps the name the server and the tests already read, so the move changes no field spelling.
 ### Details
@@ -52,15 +53,15 @@ The raise site in `scripts/mcp_servers/git/git_service.py` and the import change
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are another Plan row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-163610 | 20261211-163610 | WriteOutcomeError created; the condition codes were registered in scripts/shared/error_codes.py in this batch (the policy-config-contract registration row had not landed). |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-163610 | 20261211-163610 | Companion test row landed in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163610 | 20261211-163610 | ruff, mypy, targeted tests, full suite, diff-cover 100% on the target files. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-163610 | 20261211-163610 | docs/22_mcp/mcp_04_05_git.md is the docs row of this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Module location is `Needs confirmation` (UNK-02); proceeding with the recommended `scripts/mcp_servers/git/errors.py` | no | — |
+| 1 | Module location is `Needs confirmation` (UNK-02); proceeding with the recommended `scripts/mcp_servers/git/errors.py` | yes | 20261211 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

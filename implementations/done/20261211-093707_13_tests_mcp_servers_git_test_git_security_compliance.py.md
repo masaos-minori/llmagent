@@ -6,7 +6,7 @@ Keep the live-call compliance assertions aligned with the new attribution by rep
 
 ## Assumptions
 - Lightweight fill: a test-only row.
-- Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — sequencing dependency; four sibling plans target this module, and this row owns only the outcome-attribution fixtures. The `[DENIED]` message-text conversions and the conditional-assertion forms are the policy-config-contract and tests-docs-sync rows, which run before this Plan in the batch order.
+- Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — sequencing dependency; four sibling plans target this module, and this row owns only the outcome-attribution fixtures. The `[DENIED]` message-text conversions and the conditional-assertion forms are the policy-config-contract and tests-docs-sync rows. Verification (20261211): those plans' batches have not landed, so `[DENIED]` message-text assertions still exist at HEAD; this row must not perform those conversions.
 - The recorded-payload audit fixture stays as it is; this row changes the facts the snapshot double provides, not the audit plumbing.
 
 ## Design decisions
@@ -51,8 +51,8 @@ The message-text and conditional-assertion conversions owned by the policy-confi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261211-163816 | 20261211-163816 | Live-call doubles now carry captured facts and run the real Stage 7 rule; the bypass side_effect doubles that skipped the pipeline were replaced by the real pipeline path. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

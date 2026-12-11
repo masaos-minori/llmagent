@@ -5,7 +5,7 @@ Capture the per-tool evidence once at snapshot time and return a structured post
 **Release unit**: fail-open removal and attribution
 
 ## Assumptions
-- The condition names postcondition_unverifiable and postcondition_mismatch are already registered by the completed policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`); this document reads them, it does not register them.
+- The condition names postcondition_unverifiable and postcondition_mismatch are registered in `scripts/shared/error_codes.py`. Verification (20261211): they are **not registered yet** — the policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) has generated its procedures but its batch has not landed, and `scripts/shared/error_codes.py` at HEAD contains no `postcondition_*` code. Row `implementations/20261211-091411_01_scripts_shared_error_codes.py.md` of that plan registers exactly these codes; this batch registers them additively in the row 6 step, before any audit-boundary use, and the Plan target-table row 6 records the added file. `scripts/audit_store/events.py:242` validates every reported `error_code` against `shared.error_codes.ERROR_CODES`, so an unregistered code raises `ValueError` there.
 - The outcome vocabulary and `NO_AUTO_RETRY_OUTCOMES` in `scripts/shared/write_outcome.py` are unchanged (REQ-006), so the result carries only values that already exist.
 - A fact that cannot be read at snapshot time is stored as None and reads as an evidence gap, which is the same rule `_query_or_default` already applies to snapshot queries.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — this Plan owns the attribution unit first; the push-verification plan adds its remote-authority check after it.
@@ -61,10 +61,10 @@ The Stage 7 mapping in `scripts/mcp_servers/git/write_protection_pipeline.py` an
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-163906 | 20261211-163906 | Captured-fact fields (head_commit_author, staged_entry_count, unmerged_entry_count, remote_ref_shas) added, the null-handle pass removed, and verify_postcondition returns PostconditionResult(ok, message, condition, outcome); the two condition codes were registered in scripts/shared/error_codes.py in this batch because the policy-config-contract registration row had not landed. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-163906 | 20261211-163906 | Companion test row landed in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-163906 | 20261211-163906 | docs/22_mcp/mcp_04_05_git.md is the documentation row of this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

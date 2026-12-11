@@ -57,7 +57,7 @@ table — no other file may be treated as a modification target.
 
 | File Path | Change Responsibility | Reason for Modification | Related Requirement / Acceptance Criterion | Repository Evidence | Related Tests | Validation Status |
 |---|---|---|---|---|---|---|
-| `scripts/mcp_servers/git/errors.py` | Modify | House `WriteOutcomeError` as the one shared exception, keeping the condition code field added by the completed policy-config-contract plan | `REQ-004`, `REQ-002`, AC-1, AC-4 | Only `GitServiceError` and `GitPolicyError` exist today (`scripts/mcp_servers/git/errors.py`, 346 bytes); the `scripts/mcp_servers/git/git_service.py:74` docstring reasons no longer apply | `tests/mcp_servers/git/test_git_service_dispatch.py` | Verified |
+| `scripts/mcp_servers/git/errors.py` | Modify | House `WriteOutcomeError` as the one shared exception. Verification (20261211): the condition code field the completed policy-config-contract plan was expected to add is **not present at HEAD**; `errors.py` keeps only `GitServiceError`/`GitPolicyError`, and `WriteOutcomeError` carries `outcome` and `condition` itself | `REQ-004`, `REQ-002`, AC-1, AC-4 | Only `GitServiceError` and `GitPolicyError` exist today (`scripts/mcp_servers/git/errors.py`, 346 bytes); the `scripts/mcp_servers/git/git_service.py:74` docstring reasons no longer apply | `tests/mcp_servers/git/test_git_service_dispatch.py` | Verified |
 | `scripts/mcp_servers/git/git_service.py` | Modify | Remove the local `WriteOutcomeError` definition and raise the moved exception with the outcome the postcondition check attributed | `REQ-004`, `REQ-005`, AC-4 | `WriteOutcomeError` at `scripts/mcp_servers/git/git_service.py:74`, raised from `PipelineResult.outcome` | `tests/mcp_servers/git/test_git_service_dispatch.py` | Verified |
 | `scripts/mcp_servers/git/repository_state.py` | Modify | Add the per-tool immutable evidence fields captured at snapshot time, remove the `repo is None` success path, and return a structured postcondition result carrying the condition name and the attributed outcome | `REQ-001`, `REQ-002`, `REQ-003`, AC-1, AC-2, AC-3 | `verify_postcondition` returns success on a null handle (`:213-214`); commit author, staged entries, conflicts, and remote tracking refs are read live, not captured | `tests/mcp_servers/git/test_repository_state.py`, `tests/mcp_servers/git/test_git_write_postconditions.py` | Verified |
 | `scripts/mcp_servers/git/format_output.py` | Modify | Remove the null-handle pass in `_remote_ref_matches` and the `format_pull` conflict guard; read the captured evidence instead of the live handle | `REQ-002`, `REQ-003`, AC-2, AC-3 | `_remote_ref_matches` passes on a handleless snapshot (`:248-249`); `format_pull` skips the conflict check when the handle is `None` (`:294`) | `tests/mcp_servers/git/test_format_output.py` | Verified |
@@ -79,7 +79,7 @@ glob patterns, components, file groups, or vague phrases.
 | File Path | Why It Must Be Read | Related Target File or Requirement |
 |---|---|---|
 | `scripts/shared/write_outcome.py` | The closed vocabulary and `NO_AUTO_RETRY_OUTCOMES`; this Plan attributes within them and changes neither | `REQ-006` |
-| `scripts/shared/error_codes.py` | The closed code set that already registers `postcondition_unverifiable` and `postcondition_mismatch` through the completed policy-config-contract plan | `REQ-002` |
+| `scripts/shared/error_codes.py` | The closed code set that registers `postcondition_unverifiable` and `postcondition_mismatch`. Verification (20261211): those codes were **not registered at HEAD** — the policy-config-contract plan generated its procedures but its batch has not landed — so this Plan registers them additively as a prerequisite in `scripts/shared/error_codes.py` | `REQ-002` |
 | `scripts/shared/mcp_dedup_ledger.py` | The `result_code` column that stores the outcome the caller classified; the consistency AC reads through it | `REQ-005` |
 | `scripts/mcp_servers/dedup_gate.py` | The retry gate that reads `NO_AUTO_RETRY_OUTCOMES` membership, so the flipped attribution changes retryability without changing the set | `REQ-001`, `REQ-006` |
 | `scripts/agent/tool_loop_guard.py` | Records only `NO_AUTO_RETRY_OUTCOMES` members, so the attributed outcome must reach it unchanged | `REQ-005` |
@@ -168,28 +168,28 @@ validated alone}`. Phases that land together in one commit cannot be validated a
 as a unit; `N/A` is only for a Plan whose every phase passes validation alone.
 
 1. **Phase 1: One exception module**
-   - [ ] Move `WriteOutcomeError` into `scripts/mcp_servers/git/errors.py` (REQ-004; `scripts/mcp_servers/git/errors.py`)
-   - [ ] Raise the moved exception with the outcome carried from the pipeline result (REQ-004, REQ-005; `scripts/mcp_servers/git/git_service.py`)
+   - [x] Move `WriteOutcomeError` into `scripts/mcp_servers/git/errors.py` (REQ-004; `scripts/mcp_servers/git/errors.py`)
+   - [x] Raise the moved exception with the outcome carried from the pipeline result (REQ-004, REQ-005; `scripts/mcp_servers/git/git_service.py`)
 2. **Phase 2: Per-tool evidence set**
-   - [ ] Capture the add, commit, checkout, pull, and push evidence fields once at snapshot time (REQ-003; `scripts/mcp_servers/git/repository_state.py`)
-   - [ ] Return the structured postcondition result with the condition name and the attributed outcome, and remove the `repo is None` success path (REQ-001, REQ-002; `scripts/mcp_servers/git/repository_state.py`)
+   - [x] Capture the add, commit, checkout, pull, and push evidence fields once at snapshot time (REQ-003; `scripts/mcp_servers/git/repository_state.py`)
+   - [x] Return the structured postcondition result with the condition name and the attributed outcome, and remove the `repo is None` success path (REQ-001, REQ-002; `scripts/mcp_servers/git/repository_state.py`)
 3. **Phase 3: Formatter checks read captured facts**
-   - [ ] Remove the null-handle pass in `_remote_ref_matches` and the `format_pull` conflict guard, and read the captured evidence (REQ-002, REQ-003; `scripts/mcp_servers/git/format_output.py`)
+   - [x] Remove the null-handle pass in `_remote_ref_matches` and the `format_pull` conflict guard, and read the captured evidence (REQ-002, REQ-003; `scripts/mcp_servers/git/format_output.py`)
 4. **Phase 4: Evidence-based Stage 7**
-   - [ ] Replace the unconditional `outcome=CONFIRMED_NOT_APPLIED` mapping with the outcome the structured result carries (REQ-001; `scripts/mcp_servers/git/write_protection_pipeline.py`)
+   - [x] Replace the unconditional `outcome=CONFIRMED_NOT_APPLIED` mapping with the outcome the structured result carries (REQ-001; `scripts/mcp_servers/git/write_protection_pipeline.py`)
 5. **Phase 5: Consistency at the call boundary**
-   - [ ] Import the exception from the decided module and carry the outcome and condition code into the audit record and the client response (REQ-004, REQ-005; `scripts/mcp_servers/git/git_server.py`)
+   - [x] Import the exception from the decided module and carry the outcome and condition code into the audit record and the client response (REQ-004, REQ-005; `scripts/mcp_servers/git/git_server.py`)
 6. **Phase 6: Documentation**
-   - [ ] State the attribution rules, the evidence set, and the unverifiable-versus-mismatch distinction in the Git server document (REQ-001, REQ-002, REQ-003; `docs/22_mcp/mcp_04_05_git.md`)
+   - [x] State the attribution rules, the evidence set, and the unverifiable-versus-mismatch distinction in the Git server document (REQ-001, REQ-002, REQ-003; `docs/22_mcp/mcp_04_05_git.md`)
 7. **Phase 7: Tests**
-   - [ ] Per-tool evidence and unverifiable cases, replacing the mapping and conditional assertions (REQ-001, REQ-002, REQ-003; `tests/mcp_servers/git/test_repository_state.py`)
-   - [ ] Concrete-repository attribution cases: wrong-author commit, partial pull conflict fixture, closed handle before evaluation (REQ-001, REQ-002; `tests/mcp_servers/git/test_git_write_postconditions.py`)
-   - [ ] Invert the pass-through assertion and add captured-evidence cases (REQ-002, REQ-003; `tests/mcp_servers/git/test_format_output.py`)
-   - [ ] Dispatch reads the moved module and carries the attributed outcome (REQ-004, REQ-005; `tests/mcp_servers/git/test_git_service_dispatch.py`)
-   - [ ] Response, audit record, and dedup `result_code` carry the same value (REQ-005; `tests/mcp_servers/git/test_mcp_git.py`)
-   - [ ] Live-call compliance fixtures give explicit facts instead of permissive doubles (REQ-001, REQ-003; `tests/mcp_servers/git/test_git_security_compliance.py`)
+   - [x] Per-tool evidence and unverifiable cases, replacing the mapping and conditional assertions (REQ-001, REQ-002, REQ-003; `tests/mcp_servers/git/test_repository_state.py`)
+   - [x] Concrete-repository attribution cases: wrong-author commit, partial pull conflict fixture, closed handle before evaluation (REQ-001, REQ-002; `tests/mcp_servers/git/test_git_write_postconditions.py`)
+   - [x] Invert the pass-through assertion and add captured-evidence cases (REQ-002, REQ-003; `tests/mcp_servers/git/test_format_output.py`)
+   - [x] Dispatch reads the moved module and carries the attributed outcome (REQ-004, REQ-005; `tests/mcp_servers/git/test_git_service_dispatch.py`)
+   - [x] Response, audit record, and dedup `result_code` carry the same value (REQ-005; `tests/mcp_servers/git/test_mcp_git.py`)
+   - [x] Live-call compliance fixtures give explicit facts instead of permissive doubles (REQ-001, REQ-003; `tests/mcp_servers/git/test_git_security_compliance.py`)
 8. **Phase 8: Deployment and verification**
-   - [ ] Run the full validation sequence, including the `repo_scan` docs checker for the changed docs row and the diff-cover gate; confirm `scripts/` is covered by the existing `deploy.sh` rsync with no new copy line (all requirements; `scripts/mcp_servers/git/repository_state.py`)
+   - [x] Run the full validation sequence, including the `repo_scan` docs checker for the changed docs row and the diff-cover gate; confirm `scripts/` is covered by the existing `deploy.sh` rsync with no new copy line (all requirements; `scripts/mcp_servers/git/repository_state.py`)
 
 ### Release units
 **Unit**: exception module move | **Phases**: 1, 7 | **Reason**: the moved class breaks the dispatch and server import pins until the dispatch tests read the new module; neither phase validates alone.
@@ -224,33 +224,34 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: one exception module | In Progress | — | — |  |
-| 2 | Phase 2: per-tool evidence set | In Progress | — | — |  |
-| 3 | Phase 3: formatter checks read captured facts | In Progress | — | — |  |
-| 4 | Phase 4: evidence-based Stage 7 | In Progress | — | — |  |
-| 5 | Phase 5: consistency at the call boundary | In Progress | — | — |  |
-| 6 | Phase 6: documentation | In Progress | — | — |  |
-| 7 | Phase 7: tests | In Progress | — | — |  |
-| 8 | Phase 8: deployment and verification | In Progress | — | — |  |
+| 1 | Phase 1: one exception module | Completed | — | 20261211-161500 | errors.py holds WriteOutcomeError(outcome, condition); the local definition was removed from git_service.py in the same commit. |
+| 2 | Phase 2: per-tool evidence set | Completed | — | 20261211-161500 | RepositoryState captures head_commit_author, staged_entry_count, unmerged_entry_count, remote_ref_shas at snapshot time; the null-handle pass was removed and verify_postcondition returns PostconditionResult. |
+| 3 | Phase 3: formatter checks read captured facts | Completed | — | 20261211-161500 | format_pull/format_push evaluate the captured facts and raise WriteOutcomeError with the attributed pair; the null-handle pass was removed. |
+| 4 | Phase 4: evidence-based Stage 7 | Completed | — | 20261211-161500 | PipelineResult.condition was added and Stage 7 maps the verdict's outcome/condition instead of the unconditional CONFIRMED_NOT_APPLIED. |
+| 5 | Phase 5: consistency at the call boundary | Completed | — | 20261211-161500 | git_server imports WriteOutcomeError from errors.py, reports the condition in the audit record, and the exception handler returns detail/error_code/write_outcome. |
+| 6 | Phase 6: documentation | Completed | — | 20261211-161500 | docs/22_mcp/mcp_04_05_git.md states the attribution rules, the per-tool evidence set, and the unverifiable-versus-mismatch distinction. |
+| 7 | Phase 7: tests | Completed | — | 20261211-161500 | Six test modules updated; the dispatch doubles carry explicit captured facts and the new cases cover each attribution rule. |
+| 8 | Phase 8: deployment and verification | Completed | — | 20261211-161500 | verification ran before archive: targeted git suite 507 passed; end-of-batch full suite 19270 passed, 1 skipped (exit 0); coverage xml and diff-cover --fail-under=90 report 100 percent with 0 missing lines on the six scripts/ target files; ruff and mypy clean; check_module_size ALL OK for scripts/ and tools/; run_validation_gates reports every gate Pass (fast mode), plus check_docs_structure and check_docs_consistency --domain mcp for the docs row; deploy needs no new copy line (`scripts/` is covered by the existing deploy.sh rsync) |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Exception module location is `Needs confirmation`; proceeding with the recommended `errors.py` row (UNK-02) | no | — |
+| 1 | Exception module location is `Needs confirmation`; proceeding with the recommended `errors.py` row (UNK-02) | yes | 20261211 |
+| 2 | Prerequisite discovered during verification: `postcondition_unverifiable` and `postcondition_mismatch` were not registered in `scripts/shared/error_codes.py`, because the policy-config-contract plan's batch has not landed. Registered additively in this Plan's commit; the policy-config-contract plan's own error_codes row must be re-checked against the landed registry when that batch is executed | yes | 20261211-161500 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-093707_01_scripts_mcp_servers_git_errors.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-093707_02_scripts_mcp_servers_git_git_service.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-093707_03_scripts_mcp_servers_git_repository_state.py.md | 2,8 | Procedure | Pending | — | — |
-| implementations/20261211-093707_04_scripts_mcp_servers_git_format_output.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-093707_05_scripts_mcp_servers_git_write_protection_pipeline.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-093707_06_scripts_mcp_servers_git_git_server.py.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-093707_07_docs_22_mcp_mcp_04_05_git.md.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-093707_09_tests_mcp_servers_git_test_git_write_postconditions.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261211-093707_11_tests_mcp_servers_git_test_git_service_dispatch.py.md | 7 | Procedure | Pending | — | — |
-| implementations/20261211-093707_13_tests_mcp_servers_git_test_git_security_compliance.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261211-093707_01_scripts_mcp_servers_git_errors.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-093707_02_scripts_mcp_servers_git_git_service.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-093707_03_scripts_mcp_servers_git_repository_state.py.md | 2,8 | Procedure | Completed | — | — |
+| implementations/20261211-093707_04_scripts_mcp_servers_git_format_output.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-093707_05_scripts_mcp_servers_git_write_protection_pipeline.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-093707_06_scripts_mcp_servers_git_git_server.py.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-093707_07_docs_22_mcp_mcp_04_05_git.md.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-093707_09_tests_mcp_servers_git_test_git_write_postconditions.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261211-093707_11_tests_mcp_servers_git_test_git_service_dispatch.py.md | 7 | Procedure | Completed | — | — |
+| implementations/20261211-093707_13_tests_mcp_servers_git_test_git_security_compliance.py.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

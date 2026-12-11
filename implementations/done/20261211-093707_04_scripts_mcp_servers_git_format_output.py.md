@@ -5,7 +5,7 @@ Remove the null-handle pass in the formatter's remote-ref and conflict guards so
 **Release unit**: fail-open removal and attribution
 
 ## Assumptions
-- The condition names postcondition_unverifiable and postcondition_mismatch are registered by the completed policy-config-contract plan; this document reports them, it does not register them.
+- The condition names postcondition_unverifiable and postcondition_mismatch are registered in `scripts/shared/error_codes.py`. Verification (20261211): they are **not registered yet** — the policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) has generated its procedures but its batch has not landed. Row `implementations/20261211-091411_01_scripts_shared_error_codes.py.md` of that plan registers exactly these codes; this batch lands that registration additively as a prerequisite step (recorded in the repository-state row's Notes); this document reports them, it does not register them.
 - The captured facts are the fields the earlier row of this Plan adds to `scripts/mcp_servers/git/repository_state.py` (another row); this document reads them through the snapshot, so the import direction stays `git_service -> format_output`.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — the pull-preview and push-verification plans add their own formatter cases to the same companion module after this Plan.
 
@@ -57,10 +57,10 @@ The captured-field definitions in `scripts/mcp_servers/git/repository_state.py` 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-163906 | 20261211-163906 | format_pull and format_push read the captured facts and raise WriteOutcomeError with the attributed pair; the null-handle pass in _remote_ref_matches was removed. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-163906 | 20261211-163906 | Companion test row landed in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-163906 | 20261211-163906 | docs/22_mcp/mcp_04_05_git.md is the documentation row of this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

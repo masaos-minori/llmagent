@@ -51,8 +51,8 @@ The class declaration in `scripts/mcp_servers/git/errors.py` (another row of thi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261211-163816 | 20261211-163816 | Imports moved to errors.py; 22 postcondition doubles replaced with PostconditionResult fixtures carrying explicit facts; the new dispatch case asserts the attributed pair. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

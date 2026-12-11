@@ -7,7 +7,7 @@ Cover each attribution rule with concrete repository evidence, so a landed write
 ## Assumptions
 - Lightweight fill: a test-only row.
 - The lifecycle assertions at `:101,349,366,378,389,425,441` prove the snapshot lifecycle and stay valid; only the mapping assertion changes.
-- The condition names postcondition_unverifiable and postcondition_mismatch are registered by the completed policy-config-contract plan, so the new assertions read them as values, not as message text.
+- The condition names postcondition_unverifiable and postcondition_mismatch are registered in `scripts/shared/error_codes.py`. Verification (20261211): they are **not registered yet** — the policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) has generated its procedures but its batch has not landed. Row `implementations/20261211-091411_01_scripts_shared_error_codes.py.md` of that plan registers exactly these codes; this batch lands that registration additively as a prerequisite step (recorded in the repository-state row's Notes), and the new assertions read them as values, not as message text.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — this module is this row; the sibling plans do not edit it.
 
 ## Design decisions
@@ -52,8 +52,8 @@ The attribution implementation in `scripts/mcp_servers/git/repository_state.py` 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261211-163816 | 20261211-163816 | Concrete-repository attribution cases: wrong-author commit, unchanged HEAD and branch, unmerged entries, remote-ref mismatch, closed handle before evaluation. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

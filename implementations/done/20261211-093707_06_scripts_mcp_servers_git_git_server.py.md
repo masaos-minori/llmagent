@@ -5,7 +5,7 @@ Read the exception from the decided module and carry the attributed outcome and 
 **Release unit**: N/A: not part of a release unit
 
 ## Assumptions
-- The condition names postcondition_unverifiable and postcondition_mismatch come from the completed policy-config-contract plan; this document reports them as the `error_code` field, it does not register them.
+- The condition names postcondition_unverifiable and postcondition_mismatch are registered in `scripts/shared/error_codes.py`. Verification (20261211): they are **not registered yet** — the policy-config-contract plan (`plans/20261211-072357_gitreview006_git-policy-config-contract.md`) has generated its procedures but its batch has not landed, and `scripts/shared/error_codes.py` at HEAD holds no `postcondition_*` code. Row `implementations/20261211-091411_01_scripts_shared_error_codes.py.md` of that plan registers exactly these codes; this batch lands that registration additively as a prerequisite step before this row, and this document reports them as the `error_code` field.
 - The outcome value itself is decided upstream by `scripts/mcp_servers/git/repository_state.py` (another row); this file only propagates it.
 - `scripts/audit_store/events.py` validates the reported code against the shared registry, so a code this file reports must already be a registered member.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — the audit-exactly-once plan owns the emission semantics and runs after this Plan.
@@ -25,7 +25,7 @@ Change the import at `scripts/mcp_servers/git/git_server.py:64` to read the exce
 ### Method
 The handler order stays: the outcome-specific handler runs before the generic `GitServiceError` handler, so a write outcome keeps `outcome="error"` and the classified value in `write_outcome`. The response builder reads the same exception instance the record uses, so no second decision exists.
 ### Details
-Current shape at HEAD `31b542d65`: the import at `:64`, the handler at `:418`, and an `error_code` argument that Stage 7 rejections fill from message text. Eight audit call sites in this module.
+Current shape at HEAD `31b542d65`: the import at `:64`, the `except WriteOutcomeError` clause at `:418`, and an `error_code` argument already filled at six call sites (`tool_disabled`, `validation_error` four times, `denied`); the Stage 7 emission passes no code today. Eight audit call sites in this module.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_mcp_git.py`
@@ -59,10 +59,10 @@ The audit emission semantics (the audit-exactly-once plan) and the dedup retry p
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-163610 | 20261211-163610 | WriteOutcomeError handler and the audited condition code landed; verified against tests/mcp_servers/git/test_mcp_git.py. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-163610 | 20261211-163610 | Companion test row landed in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163610 | 20261211-163610 | ruff, mypy, targeted tests, full suite, diff-cover 100% on the target files. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-163610 | 20261211-163610 | docs/22_mcp/mcp_04_05_git.md is the docs row of this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

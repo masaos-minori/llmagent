@@ -19,7 +19,7 @@ N/A: the module decision is recorded in the earlier row of this Plan.
 ### Target file
 `scripts/mcp_servers/git/git_service.py`
 ### Procedure
-Remove the local class definition at `scripts/mcp_servers/git/git_service.py:74` and read the class from `scripts/mcp_servers/git/errors.py`; the raise at `:197` keeps the same message and outcome arguments.
+Remove the local class definition at `scripts/mcp_servers/git/git_service.py:74` and read the class from `scripts/mcp_servers/git/errors.py`; the raise at `:197` passes the message, the outcome, and the condition name the pipeline result carries (the new field the pipeline row of this Plan adds).
 ### Method
 The docstring reasons recorded at `:74` are deleted with the class, because `errors.py` is now a target row of this Plan and the formatter never imports this module.
 ### Details
@@ -51,10 +51,10 @@ The class declaration (another row of this Plan) and the server-side handler in 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are another Plan row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-163906 | 20261211-163906 | Local WriteOutcomeError deleted; the service re-raises the pipeline's rejection with the outcome and condition the pipeline attributed. |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-163906 | 20261211-163906 | Companion test row landed in the same batch. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-163906 | 20261211-163906 | Targeted pytest, ruff, mypy, full suite, coverage xml, diff-cover --fail-under=90 (100% on the git target files), check_module_size. end-of-batch full suite: 19270 passed, 1 skipped (exit 0); coverage xml + diff-cover --fail-under=90: 100 percent, 0 missing lines on the six scripts/ target files; run_validation_gates: every reported gate Pass; repo_scan docs selection recorded in the commit record |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-163906 | 20261211-163906 | docs/22_mcp/mcp_04_05_git.md is the documentation row of this plan. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
