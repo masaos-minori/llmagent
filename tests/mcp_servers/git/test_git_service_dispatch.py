@@ -7,7 +7,9 @@ the real (unpatched) _open_repo body.
 
 These lock current behavior ahead of a structural refactor of
 scripts/mcp_servers/git/git_service.py (extraction of the shared
-validate->open->wrap pattern); they must pass unchanged before and after.
+validate->open->wrap pattern). Denials are read as the guard's code, not as message
+text (plan gitreview006 REQ-005), and the dispatch context is read as the values the
+pipeline receives (plan gitreview003 REQ-001, REQ-004).
 """
 
 from __future__ import annotations
@@ -24,11 +26,23 @@ from unittest.mock import MagicMock, patch
 import git
 import pytest
 from audit_store.events import carry_value
-from mcp_servers.git.errors import GitServiceError, WriteOutcomeError
+from mcp_servers.git.errors import (
+    EXITED_AFTER_KILL,
+    EXITED_AFTER_TERM,
+    OK_REJECTION,
+    GitPolicyError,
+    GitServiceError,
+    Rejection,
+    WriteOutcomeError,
+)
 from mcp_servers.git.git_models import GitConfig, GitPullRequest, GitPushRequest
 from mcp_servers.git.git_ref_validation import validate_ref_allowlist, validate_remote
 from mcp_servers.git.git_service import GitService, build_service
 from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
+from mcp_servers.git.write_protection_pipeline import (
+    PipelineResult,
+    WriteProtectionPipeline,
+)
 from pydantic import ValidationError
 from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
 
@@ -38,6 +52,17 @@ REMOTE_URL = "https://example.com/repo.git"
 def _passed_postcondition() -> PostconditionResult:
     """The pass verdict a `verify_postcondition` double hands back."""
     return PostconditionResult(ok=True)
+
+
+def _denial_code(exc: BaseException) -> str:
+    """Read the code a handler's denial carries.
+
+    Message text is not a contract (plan gitreview006 REQ-005): a handler either raises
+    the code-carrying `GitPolicyError` or a `ValueError` whose argument is the `Rejection`
+    the guard produced, so the code is what these characterization cases read.
+    """
+    arg = exc.args[0] if exc.args else None
+    return arg.code if isinstance(arg, Rejection) else getattr(exc, "code", "")
 
 
 def _fake_process(stdout: str = "", stderr: str = "", returncode: int = 0) -> MagicMock:
@@ -75,8 +100,10 @@ class TestGitLog:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_log({"repo_path": "/opt/repos/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_no_commits(self) -> None:
@@ -129,8 +156,10 @@ class TestGitDiff:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_diff({"repo_path": "/opt/repos/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_no_diff(self) -> None:
@@ -182,8 +211,10 @@ class TestGitBranch:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_branch({"repo_path": "/opt/repos/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_no_branches(self) -> None:
@@ -239,8 +270,10 @@ class TestGitShow:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_show({"repo_path": "/opt/repos/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_shows_commit(self) -> None:
@@ -292,8 +325,10 @@ class TestGitPull:
     @pytest.mark.asyncio
     async def test_denied_by_read_only(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=True)
-        with pytest.raises(ValueError, match="read_only"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_pull({"repo_path": "/opt/repos/proj", "branch": "main"})
+
+        assert _denial_code(excinfo.value) == "read_only_denied"
 
     @pytest.mark.asyncio
     async def test_dry_run_fetch(self) -> None:
@@ -352,6 +387,10 @@ class TestGitPull:
         snap.verify_preconditions.return_value = (True, "")
         snap.verify_postcondition.return_value = _passed_postcondition()
         snap.unmerged_entry_count = 0
+        # The reconciliation component reads the captured merge-state facts, so the
+        # mock must report a clean worktree instead of a truthy default attribute.
+        snap.merge_in_progress = False
+        snap.rebase_in_progress = False
         snap.audit.return_value = {}
         proc = _fake_process(stdout="Already up to date.")
         with (
@@ -417,8 +456,10 @@ class TestGitStatus:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_status({"repo_path": "/opt/repos/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_audit_record_server_key_present(self) -> None:
@@ -474,26 +515,34 @@ class TestSiblingPathRejection:
     @pytest.mark.asyncio
     async def test_sibling_with_underscore_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_log({"repo_path": "/opt/repos_evil/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_sibling_with_dash_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_diff({"repo_path": "/opt/repos-evil/proj"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_sibling_prefix_shorter_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_branch({"repo_path": "/opt/re"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_sibpath_longer_rejected(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_show({"repo_path": "/opt/repos_evil/sub"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_exact_root_accepted(self) -> None:
@@ -581,19 +630,23 @@ class TestGitCheckoutDenied:
     @pytest.mark.asyncio
     async def test_denied_when_allowed_empty(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_checkout({"repo_path": "/opt/repos/proj", "branch": "main"})
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_audit_record_empty_target_for_denied_call(self) -> None:
         svc = _svc(allowed=[])
-        with pytest.raises(ValueError, match="\\[DENIED\\]"):
+        with pytest.raises(ValueError) as excinfo:
             await svc.git_checkout(
                 {
                     "repo_path": "/opt/repos/proj",
                     "branch": "main",
                 }
             )
+
+        assert _denial_code(excinfo.value) == "path_not_allowed"
 
     @pytest.mark.asyncio
     async def test_write_tool_still_denied_under_dirty_and_detached_head(self) -> None:
@@ -606,13 +659,13 @@ class TestGitCheckoutDenied:
         snap.path = "/tmp/repo"
         snap.is_dirty = True
         snap.is_detached_head = True
-        snap.verify_authorization.return_value = (True, "")
+        snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (
             False,
-            "[DENIED] worktree has uncommitted changes",
+            Rejection("dirty_worktree_denied", "worktree has uncommitted changes"),
         )
         with patch.object(RepositoryState, "snapshot", return_value=snap):
-            with pytest.raises(ValueError, match="worktree has uncommitted changes"):
+            with pytest.raises(ValueError) as excinfo:
                 await svc.git_checkout(
                     {
                         "repo_path": "/opt/repos/proj",
@@ -620,6 +673,8 @@ class TestGitCheckoutDenied:
                         "dry_run": False,
                     }
                 )
+
+            assert _denial_code(excinfo.value) == "dirty_worktree_denied"
 
 
 # ── _wrap_git_op error branch ────────────────────────────────────────────────
@@ -733,25 +788,25 @@ class TestWriteRefAllowlist:
     def test_rejected_branch_forms(self, bad) -> None:
         ok, msg = validate_ref_allowlist(bad)
         assert ok is False
-        assert msg.startswith("[DENIED]")
+        assert msg.code == "refspec_not_allowed"
 
     @pytest.mark.parametrize("good", ["main", "feature/x", "develop-1", "a.b"])
     def test_simple_names_pass(self, good) -> None:
         ok, msg = validate_ref_allowlist(good)
         assert ok is True
-        assert msg == ""
+        assert msg is OK_REJECTION
 
     @pytest.mark.parametrize("bad", ["../evil", "a:b", "-x", "has space"])
     def test_rejected_remote_forms(self, bad) -> None:
         ok, msg = validate_remote(bad)
         assert ok is False
-        assert msg.startswith("[DENIED]")
+        assert msg.code == "validation_error"
 
     @pytest.mark.parametrize("good", ["origin", "remote-1", "upstream"])
     def test_valid_remote_forms(self, good) -> None:
         ok, msg = validate_remote(good)
         assert ok is True
-        assert msg == ""
+        assert msg is OK_REJECTION
 
 
 class TestGitPushRefRejectionBeforeGit:
@@ -770,11 +825,13 @@ class TestGitPushRefRejectionBeforeGit:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="\\[DENIED\\]"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_push(
                 {"repo_path": "/opt/repos/proj", "branch": bad, "remote": "origin"}
             )
+
+        assert _denial_code(excinfo.value) == "refspec_not_allowed"
 
 
 class TestGitPushServiceError:
@@ -837,6 +894,10 @@ def _pull_snap(mock_repo: MagicMock) -> MagicMock:
     snap.verify_postcondition.return_value = _passed_postcondition()
     # Captured Stage 7 facts: the pull guard reads the captured conflict count.
     snap.unmerged_entry_count = 0
+    # The reconciliation component reads the captured merge-state facts, so the
+    # mock must report a clean worktree instead of a truthy default attribute.
+    snap.merge_in_progress = False
+    snap.rebase_in_progress = False
     snap.audit.return_value = {}
     return snap
 
@@ -852,7 +913,7 @@ def _timeout_svc(cfg: GitConfig) -> GitService:
 
 
 def _stub_git(
-    tmp_path: Path, *, apply_marker: bool
+    tmp_path: Path, *, apply_marker: bool, resist_term: bool = False
 ) -> tuple[Path, Path, Path, Path, Path]:
     """Create a real repository and a blocking stub `git` executable.
 
@@ -869,6 +930,9 @@ def _stub_git(
     cases that need the marker to land use a deadline comfortably larger than the
     stub's setup cost; a short deadline turns the ordering into a race under parallel
     test execution.
+
+    When `resist_term` is set the stub ignores SIGTERM, so the bounded sequence can
+    only confirm the stop through the SIGKILL escalation step.
     """
     repo_dir = tmp_path / "repo"
     repo = git.Repo.init(repo_dir)
@@ -889,6 +953,7 @@ def _stub_git(
         if apply_marker
         else ""
     )
+    resist_line = "    trap '' TERM\n" if resist_term else ""
     stub = tmp_path / "git"
     stub.write_text(
         "#!/bin/sh\n"
@@ -896,6 +961,7 @@ def _stub_git(
         'case "$1" in\n'
         "  pull|push)\n"
         f"    echo $$ > {pid_file}\n"
+        f"{resist_line}"
         f"{apply_line}"
         f"    while [ ! -f {release} ]; do sleep 0.05; done\n"
         '    echo "stub output"\n'
@@ -1046,13 +1112,122 @@ class TestWriteOffloadAndTimeout:
         ):
             await svc.git_pull({"repo_path": str(repo_dir), "branch": "main"})
 
-        assert exc_info.value.outcome == OUTCOME_UNKNOWN
-        # The stub was stopped before it wrote anything: no repository effect.
+        assert exc_info.value.outcome == CONFIRMED_NOT_APPLIED
+        # The stub was stopped before it wrote anything: no repository effect, and the
+        # confirmed stop plus an unchanged HEAD attributes the write as not applied.
+        # The stub accepts the default SIGTERM disposition, so the term step confirms
+        # the stop, and the recorded step reaches the boundary as data (REQ-004).
+        assert exc_info.value.termination_result == EXITED_AFTER_TERM
         assert not applied.exists()
         assert git.Repo(str(repo_dir)).head.commit.message.strip() != "marker"
         _assert_process_group_gone(pid_file)
         _assert_no_thread_still_running_the_write()
         release.touch()
+
+    @pytest.mark.asyncio
+    async def test_resistant_child_records_the_kill_step(self, tmp_path: Path) -> None:
+        """REQ-004: a child that ignores SIGTERM is confirmed stopped by the escalation
+        step, and the recorded step reaches the dispatch boundary as data.
+
+        The stub traps SIGTERM, so the term step cannot confirm the stop: the grace
+        window expires and the sequence escalates to SIGKILL. Asserting the recorded
+        value pins the difference between the two steps at the boundary.
+        """
+        repo_dir, stub, pid_file, release, applied = _stub_git(
+            tmp_path, apply_marker=False, resist_term=True
+        )
+        cfg = GitConfig(
+            allowed_repo_paths=[str(repo_dir)],
+            read_only=False,
+            allowed_remote_urls=[REMOTE_URL],
+            pull_timeout=1.0,
+            termination_grace_seconds=0.5,
+            final_wait_seconds=1.0,
+        )
+        svc = _timeout_svc(cfg)
+
+        with (
+            _stub_path(stub),
+            pytest.raises(WriteOutcomeError) as exc_info,
+        ):
+            await svc.git_pull({"repo_path": str(repo_dir), "branch": "main"})
+
+        assert exc_info.value.termination_result == EXITED_AFTER_KILL
+        assert exc_info.value.outcome == CONFIRMED_NOT_APPLIED
+        assert not applied.exists()
+        _assert_process_group_gone(pid_file)
+        _assert_no_thread_still_running_the_write()
+        release.touch()
+
+
+class TestDispatchContextPins:
+    """REQ-001, REQ-004: the dispatch context the pipeline receives.
+
+    The handler forwards the validated remote, the HEAD captured by the
+    pre-operation snapshot, and the query window computed from the config; the
+    pins read the values `run()` receives, not the message the result renders.
+    """
+
+    @staticmethod
+    def _pin_snap(mock_repo: MagicMock) -> MagicMock:
+        snap = _pull_snap(mock_repo)
+        snap.head_commit_hexsha = "abc123"
+        return snap
+
+    @staticmethod
+    def _record_run_kwargs(
+        svc: GitService, snap: MagicMock, handler, args: dict
+    ) -> dict:
+        recorded: dict[str, object] = {}
+
+        def fake_run(*args, **kwargs):
+            recorded.update(kwargs)
+            return PipelineResult.ok_result(snap, "stub output")
+
+        with (
+            patch.object(RepositoryState, "snapshot", return_value=snap),
+            patch.object(WriteProtectionPipeline, "run", side_effect=fake_run),
+        ):
+            asyncio.run(handler(args))
+        return recorded
+
+    def test_pull_dispatches_the_reconciliation_context(self) -> None:
+        cfg = GitConfig(
+            allowed_repo_paths=["/opt/repos"],
+            read_only=False,
+            allowed_remote_urls=[REMOTE_URL],
+            pull_timeout=1.0,
+        )
+        svc = _timeout_svc(cfg)
+        recorded = self._record_run_kwargs(
+            svc,
+            self._pin_snap(MagicMock()),
+            svc.git_pull,
+            {"repo_path": "/opt/repos/proj", "branch": "main"},
+        )
+        assert recorded["requested_remote"] == "origin"
+        assert recorded["expected_sha"] == "abc123"
+        # The bound is computed from the config's windows, not re-derived at the
+        # boundary, so the pin reads the same value `query_window` produces.
+        assert recorded["query_timeout"] == cfg.query_window(cfg.pull_timeout)
+
+    def test_push_dispatches_the_reconciliation_context(self) -> None:
+        cfg = GitConfig(
+            allowed_repo_paths=["/opt/repos"],
+            read_only=False,
+            allowed_remote_urls=[REMOTE_URL],
+            push_timeout=1.0,
+        )
+        svc = _timeout_svc(cfg)
+        recorded = self._record_run_kwargs(
+            svc,
+            self._pin_snap(MagicMock()),
+            svc.git_push,
+            {"repo_path": "/opt/repos/proj", "branch": "develop"},
+        )
+        assert recorded["requested_remote"] == "origin"
+        assert recorded["expected_sha"] == "abc123"
+        assert recorded["query_timeout"] == cfg.query_window(cfg.push_timeout)
 
     @pytest.mark.asyncio
     async def test_pull_timeout_near_success_reports_outcome_unknown(
@@ -1066,7 +1241,11 @@ class TestWriteOffloadAndTimeout:
             allowed_repo_paths=[str(repo_dir)],
             read_only=False,
             allowed_remote_urls=[REMOTE_URL],
-            pull_timeout=1.0,
+            # A deadline comfortably larger than the stub's startup and marker commit, so the
+            # deadline still fires while the process is alive but after the marker landed
+            # (see `_stub_git`); a short deadline turns that ordering into a race under
+            # parallel execution.
+            pull_timeout=3.0,
         )
         svc = _timeout_svc(cfg)
 
@@ -1125,7 +1304,9 @@ class TestWriteOffloadAndTimeout:
             allowed_repo_paths=[str(repo_dir)],
             read_only=False,
             allowed_remote_urls=[REMOTE_URL],
-            push_timeout=1.0,
+            # Same comfortably larger deadline as the pull near-success case, so the
+            # marker-before-deadline ordering is not a race under parallel execution.
+            push_timeout=3.0,
         )
         svc = _timeout_svc(cfg)
 
@@ -1185,10 +1366,12 @@ class TestDestinationBasedProtection:
             protected_branches=["main"],
             max_log_entries=50,
         )
-        with pytest.raises(ValueError, match="protected branch"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_push(
                 {"repo_path": str(repo_dir), "branch": "main", "remote": "origin"}
             )
+
+        assert _denial_code(excinfo.value) == "protected_branch_denied"
 
 
 class TestGitPullPushBranchRequired:
@@ -1284,6 +1467,10 @@ class TestGitPullPushBranchRequired:
         mock_state._repo.git.pull.return_value = "Already up to date."
         mock_state._repo.index.unmerged_blobs.return_value = []
         mock_state.unmerged_entry_count = 0
+        # The reconciliation component reads the captured merge-state facts, so the
+        # mock must report a clean worktree instead of a truthy default attribute.
+        mock_state.merge_in_progress = False
+        mock_state.rebase_in_progress = False
         origin = MagicMock()
         origin.name = "origin"
         origin.url = "https://example.com/repo.git"
@@ -1317,14 +1504,11 @@ class TestGitPullPushBranchRequired:
         origin = MagicMock()
         origin.name = "origin"
         origin.url = "https://example.com/repo.git"
-        ref = MagicMock()
-        ref.name = "origin/main"
-        ref.commit.hexsha = "abc123"
-        origin.refs = [ref]
         mock_state._repo.remotes = [origin]
         mock_state._repo.head.commit.hexsha = "abc123"
         mock_state.head_commit_hexsha = "abc123"
-        mock_state.remote_ref_shas = {"origin/main": "abc123"}
+        mock_state.repo = mock_state._repo
+        mock_state.active_branch = "main"
 
         req = GitPushRequest(
             repo_path="/opt/repos/proj", remote="origin", branch="main"
@@ -1334,6 +1518,13 @@ class TestGitPullPushBranchRequired:
         with (
             patch("subprocess.Popen", return_value=proc),
             patch.object(RepositoryState, "snapshot", return_value=mock_state),
+            # The reconciliation component queries the requested remote through this
+            # function; the postcondition verdict compares the query answer with the
+            # expected SHA captured before the write.
+            patch(
+                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                return_value={"refs/heads/main": "abc123"},
+            ),
         ):
             result = format_push(mock_state, req, mock_cfg)
         assert result == "Pushed 'main' to 'origin'"
@@ -1371,9 +1562,11 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="CLI option"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_log({"repo_path": "/opt/repos/proj", "branch": "-u"})
+
+        assert _denial_code(excinfo.value) == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_diff_rejects_option_commit(self) -> None:
@@ -1384,9 +1577,11 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="CLI option"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_diff({"repo_path": "/opt/repos/proj", "commit": "--stat"})
+
+        assert _denial_code(excinfo.value) == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_show_rejects_option_ref(self) -> None:
@@ -1397,9 +1592,11 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="CLI option"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_show({"repo_path": "/opt/repos/proj", "ref": "--output"})
+
+        assert _denial_code(excinfo.value) == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_pull_rejects_allowlist_form_before_protected_check(self) -> None:
@@ -1411,11 +1608,13 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="not a valid simple branch name"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_pull(
                 {"repo_path": "/opt/repos/proj", "branch": "+main", "remote": "origin"}
             )
+
+        assert _denial_code(excinfo.value) == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_pull_rejects_protected_branch_before_remote_check(self) -> None:
@@ -1426,11 +1625,13 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="is a protected branch"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_pull(
                 {"repo_path": "/opt/repos/proj", "branch": "main", "remote": "-x"}
             )
+
+        assert _denial_code(excinfo.value) == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_rejects_bad_remote_last(self) -> None:
@@ -1441,11 +1642,13 @@ class TestHandlerGuardOrderCharacterization:
 
         with (
             patch.object(RepositoryState, "snapshot", side_effect=_no_snapshot),
-            pytest.raises(ValueError, match="not a valid remote name"),
+            pytest.raises(GitPolicyError) as excinfo,
         ):
             await svc.git_pull(
                 {"repo_path": "/opt/repos/proj", "branch": "develop", "remote": "a:b"}
             )
+
+        assert _denial_code(excinfo.value) == "validation_error"
 
 
 class TestWriteRefAllowlistEmptyRefCharacterization:
@@ -1454,13 +1657,15 @@ class TestWriteRefAllowlistEmptyRefCharacterization:
     def test_empty_ref_passes_allowlist(self) -> None:
         ok, msg = validate_ref_allowlist("")
         assert ok is True
-        assert msg == ""
+        assert msg is OK_REJECTION
 
     @pytest.mark.asyncio
     async def test_empty_branch_is_denied_by_the_protected_guard(self) -> None:
         svc = _write_svc()
-        with pytest.raises(ValueError, match="branch must not be empty"):
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull({"repo_path": "/opt/repos/proj", "branch": ""})
+
+        assert _denial_code(excinfo.value) == "validation_error"
 
 
 # ── Characterization: path guard messages ─────────────────────────────────────
@@ -1473,26 +1678,26 @@ class TestPathGuardMessageCharacterization:
         svc = _svc(allowed=[])
         ok, err = svc._is_within_allowed_paths("/any/path")
         assert ok is False
-        assert err == "[DENIED] allowed_repo_paths is empty"
+        assert err.code == "path_not_allowed"
 
     def test_is_within_allowed_paths_sibling_message(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
         ok, err = svc._is_within_allowed_paths("/opt/repos-evil")
         assert ok is False
-        assert err == "[DENIED] repo_path not in allowed paths"
+        assert err.code == "path_not_allowed"
 
     def test_validate_repo_empty_allowlist_message(self) -> None:
         """The empty-allowlist denial is the same message the containment guard gives."""
         svc = _svc(allowed=[])
         ok, err = asyncio.run(svc._validate_repo("/any/path", "git_checkout"))
         assert ok is False
-        assert err == "[DENIED] allowed_repo_paths is empty"
+        assert err.code == "path_not_allowed"
 
     def test_validate_repo_unresolvable_path_message(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
         ok, err = asyncio.run(svc._validate_repo("", "git_status"))
         assert ok is False
-        assert err == "repo_path is empty"
+        assert err.code == "validation_error"
 
 
 # ── Characterization: ref / remote / protected-branch argument policy ────────
@@ -1503,40 +1708,37 @@ class TestPathGuardMessageCharacterization:
 
 
 class TestArgumentPolicyCharacterization:
-    """Characterization: exact denial messages and check order via public handlers."""
+    """Characterization: denial codes and check order via public handlers."""
 
     @pytest.mark.asyncio
     async def test_git_log_rejects_option_like_branch(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_log({"repo_path": "/opt/repos/proj", "branch": "-n"})
-        assert str(excinfo.value) == "[DENIED] Ref '-n' looks like a CLI option"
+        assert excinfo.value.code == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_diff_rejects_option_like_commit(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_diff({"repo_path": "/opt/repos/proj", "commit": "--help"})
-        assert str(excinfo.value) == "[DENIED] Ref '--help' looks like a CLI option"
+        assert excinfo.value.code == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_show_rejects_option_like_ref(self) -> None:
         svc = _svc(allowed=["/opt/repos"])
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_show({"repo_path": "/opt/repos/proj", "ref": "-x"})
-        assert str(excinfo.value) == "[DENIED] Ref '-x' looks like a CLI option"
+        assert excinfo.value.code == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_checkout_checks_ref_form_before_protected_branch(self) -> None:
         """A branch that is both malformed and protected reports the form denial."""
         svc = _svc(allowed=["/opt/repos"])
         svc._protected_branches = ["main"]
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout({"repo_path": "/opt/repos/proj", "branch": "main.."})
-        assert (
-            str(excinfo.value)
-            == "[DENIED] Ref 'main..' is not a valid simple branch name"
-        )
+        assert excinfo.value.code == "refspec_not_allowed"
 
     @pytest.mark.asyncio
     async def test_git_checkout_reports_protected_branch_after_the_form_check(
@@ -1544,36 +1746,36 @@ class TestArgumentPolicyCharacterization:
     ) -> None:
         svc = _svc(allowed=["/opt/repos"])
         svc._protected_branches = ["main"]
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_checkout({"repo_path": "/opt/repos/proj", "branch": "main"})
-        assert str(excinfo.value) == "[DENIED] 'main' is a protected branch"
+        assert excinfo.value.code == "protected_branch_denied"
 
     @pytest.mark.asyncio
     async def test_git_pull_rejects_option_like_remote(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=False)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull(
                 {"repo_path": "/opt/repos/proj", "branch": "develop", "remote": "-u"}
             )
-        assert str(excinfo.value) == "[DENIED] Remote '-u' looks like a CLI option"
+        assert excinfo.value.code == "validation_error"
 
     @pytest.mark.asyncio
     async def test_git_push_rejects_non_simple_remote(self) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=False)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_push(
                 {"repo_path": "/opt/repos/proj", "branch": "develop", "remote": "a:b"}
             )
-        assert str(excinfo.value) == "[DENIED] Remote 'a:b' is not a valid remote name"
+        assert excinfo.value.code == "validation_error"
 
     @pytest.mark.asyncio
     async def test_git_pull_rejects_empty_branch_with_the_protected_guard_message(
         self,
     ) -> None:
         svc = _svc(allowed=["/opt/repos"], read_only=False)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(GitPolicyError) as excinfo:
             await svc.git_pull({"repo_path": "/opt/repos/proj", "branch": ""})
-        assert str(excinfo.value) == "[DENIED] branch must not be empty"
+        assert excinfo.value.code == "validation_error"
 
 
 class TestAttributedOutcomeDispatch:

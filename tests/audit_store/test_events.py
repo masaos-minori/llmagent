@@ -168,6 +168,29 @@ class TestDetailsAllowList:
         }
         assert mod.DETAILS_ALLOW_LIST["maintenance_op"] == mod._PREVIEW_KEYS | run_keys
 
+    def test_termination_result_passes_only_for_mcp_tool_exec(self) -> None:
+        """Plan 20261211-080921_gitreview003, REQ-004: the recorded termination step key.
+
+        The key is registered for `mcp_tool_exec` only, so every other event type still
+        refuses it at append time.
+        """
+        mod.validate_event(
+            _event(
+                event_type="mcp_tool_exec",
+                details_json={"termination_result": "exited_after_term"},
+            )
+        )
+        for event_type in sorted(mod.DETAILS_ALLOW_LIST):
+            if event_type == "mcp_tool_exec":
+                continue
+            with pytest.raises(ValueError, match="termination_result"):
+                mod.validate_event(
+                    _event(
+                        event_type=event_type,
+                        details_json={"termination_result": "exited_after_term"},
+                    )
+                )
+
     def test_record_fields_allow_listed_by_owner_decision_pass(self) -> None:
         """Owner decision of 2026-12-04: non-contract record fields pass for their event types."""
         mod.validate_event(

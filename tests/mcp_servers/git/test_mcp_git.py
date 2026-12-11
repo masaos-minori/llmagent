@@ -19,12 +19,22 @@ from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
 from mcp_servers import dispatch
-from mcp_servers.git.errors import OK_REJECTION, Rejection
+from mcp_servers.git.errors import (
+    EXITED_AFTER_TERM,
+    OK_REJECTION,
+    STOP_UNCONFIRMED,
+    Rejection,
+    WriteOutcomeError,
+)
 from mcp_servers.git.git_security import _resolve_repo_path
 from mcp_servers.git.git_service import GitService
 from mcp_servers.git.git_tools import TOOL_LIST
 from mcp_servers.git.repository_state import RepositoryState
-from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
+from shared.write_outcome import (
+    CONFIRMED_NOT_APPLIED,
+    OUTCOME_UNKNOWN,
+    TERMINATION_UNCONFIRMED,
+)
 
 from tests.conftest import AuditClientFixture, build_audit_fixture
 from tests.mcp_servers._auth_headers import MCP_TEST_AUTH_HEADERS
@@ -214,14 +224,15 @@ class TestCheckWrite:
         svc = _svc(allowed=["/tmp"], read_only=True)
         ok, err = await svc._validate_repo("/tmp/repo", "git_checkout")
         assert not ok
-        assert "read_only=true" in err
+        assert err.code == "read_only_denied"
+        assert "read_only=true" in err.detail
 
     @pytest.mark.asyncio
     async def test_read_only_false_allows_write(self) -> None:
         svc = _svc(allowed=["/tmp"], read_only=False)
         ok, err = await svc._validate_repo("/tmp/repo", "git_checkout")
         assert ok
-        assert err == ""
+        assert err == OK_REJECTION
 
 
 # ── git_status ────────────────────────────────────────────────────────────────
@@ -617,6 +628,106 @@ class TestAttributedOutcomeConsistency:
         # attributed outcome would occupy, so the persisted value names the same
         # rejection the response and the record report.
         assert row.result_code == "WriteOutcomeError"
+
+    def test_unconfirmed_stop_reports_the_recorded_step_in_all_three_views(
+        self, client, repo_dir, durable, audit
+    ) -> None:
+        """REQ-004: the recorded termination step reaches the record and the response
+        from the same exception instance, so no view shows a step the others lack."""
+        key = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_pull",
+            side_effect=WriteOutcomeError(
+                "pull timed out before the write could be confirmed",
+                TERMINATION_UNCONFIRMED,
+                "postcondition_unverifiable",
+                STOP_UNCONFIRMED,
+            ),
+        ):
+            resp = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_pull",
+                    "args": {"repo_path": str(repo_dir), "branch": "develop"},
+                },
+                headers={"x-idempotency-key": key},
+            )
+        assert resp.status_code == 500
+        body = resp.json()
+        assert body["error_code"] == "postcondition_unverifiable"
+        assert body["write_outcome"] == TERMINATION_UNCONFIRMED
+        assert body["termination_result"] == STOP_UNCONFIRMED
+
+        lines = [dataclasses.asdict(e) for e in audit.events]
+        assert len(lines) == 1
+        assert lines[0]["error_code"] == body["error_code"]
+        assert lines[0]["write_outcome"] == body["write_outcome"]
+        # The step is a `details_json` entry, not a record field: the outcome field
+        # already carries the classified outcome, so the record holds it here.
+        assert (
+            lines[0]["details_json"]["termination_result"] == body["termination_result"]
+        )
+
+        row = durable.get_execution(key)
+        assert row is not None and row.status == "failed"
+        assert row.result_code == "WriteOutcomeError"
+
+    def test_unconfirmed_stop_reads_differently_from_a_term_confirmed_stop(
+        self, client, repo_dir, audit
+    ) -> None:
+        """AC-4: the two states an operator previously read as one indistinguishable
+        timeout now report different pairs, and the response and the record agree on
+        each pair through the registered detail key."""
+        key1 = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_pull",
+            side_effect=WriteOutcomeError(
+                "pull timed out before the write could be confirmed",
+                TERMINATION_UNCONFIRMED,
+                "postcondition_unverifiable",
+                STOP_UNCONFIRMED,
+            ),
+        ):
+            resp1 = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_pull",
+                    "args": {"repo_path": str(repo_dir), "branch": "develop"},
+                },
+                headers={"x-idempotency-key": key1},
+            )
+        key2 = str(uuid.uuid4())
+        with patch(
+            "mcp_servers.git.git_service.format_pull",
+            side_effect=WriteOutcomeError(
+                "pull timed out before the write could be confirmed",
+                CONFIRMED_NOT_APPLIED,
+                "postcondition_mismatch",
+                EXITED_AFTER_TERM,
+            ),
+        ):
+            resp2 = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_pull",
+                    "args": {"repo_path": str(repo_dir), "branch": "develop"},
+                },
+                headers={"x-idempotency-key": key2},
+            )
+        assert resp1.status_code == 500 and resp2.status_code == 500
+        body1, body2 = resp1.json(), resp2.json()
+        assert body1["termination_result"] == STOP_UNCONFIRMED
+        assert body2["termination_result"] == EXITED_AFTER_TERM
+        assert body1["write_outcome"] != body2["write_outcome"]
+
+        lines = [dataclasses.asdict(e) for e in audit.events]
+        assert len(lines) == 2
+        for line, body in zip(lines, (body1, body2), strict=True):
+            assert line["error_code"] == body["error_code"]
+            assert line["write_outcome"] == body["write_outcome"]
+            assert (
+                line["details_json"]["termination_result"] == body["termination_result"]
+            )
 
     def test_unchanged_commit_reports_confirmed_not_applied_in_all_three_views(
         self, client, repo_dir, durable, audit

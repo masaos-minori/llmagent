@@ -4,7 +4,8 @@
 Integration suite for the write path: each Git write runs on a real temporary
 repository and the Stage 7 postcondition is verified against the fresh
 post-operation snapshot the pipeline produces (REQ-006, AC-1, AC-2), plus the
-handle-release cases for the five execution paths (REQ-005, AC-5).
+handle-release cases for the five execution paths (REQ-005, AC-5) and the
+reconciliation-under-the-lock cases for the timeout path (REQ-005, AC-5).
 """
 
 from __future__ import annotations
@@ -16,7 +17,14 @@ from unittest.mock import MagicMock, patch
 
 import git
 import pytest
-from mcp_servers.git.errors import GitServiceError
+from mcp_servers.git import write_protection_pipeline
+from mcp_servers.git.errors import (
+    EXITED_AFTER_KILL,
+    EXITED_AFTER_TERM,
+    STOP_UNCONFIRMED,
+    GitServiceError,
+    GitWriteTimeout,
+)
 from mcp_servers.git.format_output import (
     format_add,
     format_checkout,
@@ -33,12 +41,16 @@ from mcp_servers.git.git_models import (
     GitPushRequest,
 )
 from mcp_servers.git.git_service import GitService, WriteOutcomeError
-from mcp_servers.git.repository_state import RepositoryState
+from mcp_servers.git.repository_state import PostconditionResult, RepositoryState
 from mcp_servers.git.write_protection_pipeline import (
     PipelineResult,
     WriteProtectionPipeline,
 )
-from shared.write_outcome import CONFIRMED_NOT_APPLIED, OUTCOME_UNKNOWN
+from shared.write_outcome import (
+    CONFIRMED_NOT_APPLIED,
+    OUTCOME_UNKNOWN,
+    TERMINATION_UNCONFIRMED,
+)
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -83,6 +95,7 @@ def _run(
     *,
     requested_branch: str = "",
     protected_branches: list[str] | None = None,
+    requested_remote: str = "",
 ) -> PipelineResult:
     """Run the pipeline on a real repository and return the result.
 
@@ -97,6 +110,7 @@ def _run(
             make_op(state),
             requested_branch=requested_branch,
             protected_branches=protected_branches,
+            requested_remote=requested_remote,
         )
     assert result.post_state is None or result.post_state._repo is None
     return result
@@ -258,12 +272,17 @@ class TestPullPostcondition:
         repo.git.push("origin", branch)
         req = GitPullRequest(repo_path=repo_dir, remote="origin", branch=branch)
         cfg = _config(repo_dir, origin_remote)
-        result = _run(
-            repo_dir,
-            "git_pull",
-            lambda state: lambda: format_pull(state, req, cfg),
-            requested_branch=branch,
-        )
+        # The accepted-remote-form policy rejects this fixture's local-path remote and
+        # that policy is pinned out of this file's scope; the case's subject is the
+        # Stage 7 verdict on the real snapshot, so the guard is neutralized here.
+        with patch("mcp_servers.git.format_output._authorize_remote"):
+            result = _run(
+                repo_dir,
+                "git_pull",
+                lambda state: lambda: format_pull(state, req, cfg),
+                requested_branch=branch,
+                requested_remote="origin",
+            )
         assert result.ok is True
         assert result.post_state is not result.repository_state
 
@@ -310,12 +329,18 @@ class TestPushPostcondition:
     ) -> None:
         req = GitPushRequest(repo_path=repo_dir, remote="origin", branch="master")
         cfg = _config(repo_dir, origin_remote)
-        result = _run(
-            repo_dir,
-            "git_push",
-            lambda state: lambda: format_push(state, req, cfg),
-            requested_branch="master",
-        )
+        # The accepted-remote-form policy rejects this fixture's local-path remote and
+        # that policy is pinned out of this file's scope; the case's subject is the
+        # component's verdict, so the guard is neutralized here and the bounded query
+        # runs against the local bare remote without network access.
+        with patch("mcp_servers.git.format_output._authorize_remote"):
+            result = _run(
+                repo_dir,
+                "git_push",
+                lambda state: lambda: format_push(state, req, cfg),
+                requested_branch="master",
+                requested_remote="origin",
+            )
         assert result.ok is True
         assert result.post_state is not result.repository_state
 
@@ -334,10 +359,12 @@ class TestPushPostcondition:
             "git_push",
             lambda state: lambda: "no push performed",
             requested_branch=branch,
+            requested_remote="origin",
         )
-        # The captured remote-tracking ref still sits at the pre-operation commit:
-        # the evidence proves the push did not land.
-        _assert_rejected_at_stage_7(result, CONFIRMED_NOT_APPLIED, _MISMATCH)
+        # The bounded query answers with the pre-operation commit: the remote reports a
+        # confirmed unexpected SHA, so Stage 7 reports the mismatch condition with the
+        # unknown outcome the same evidence supports (AC-2).
+        _assert_rejected_at_stage_7(result, OUTCOME_UNKNOWN, _MISMATCH)
 
     def test_closed_handle_before_postcondition_still_rejects(
         self, repo_dir: str
@@ -419,8 +446,11 @@ class TestHandleReleaseOnEveryPath:
             _config=cfg,
         )
         with spy:
-            with pytest.raises(ValueError, match="DENIED"):
+            with pytest.raises(ValueError) as exc_info:
                 await svc.git_commit({"repo_path": repo_dir, "message": "denied"})
+        # Message text is not a contract: the rejection's code is what the test reads
+        # (plan gitreview006 REQ-005).
+        assert exc_info.value.args[0].code == "protected_branch_denied"
         assert recorded
         assert all(state._repo is None for state in recorded)
 
@@ -451,11 +481,13 @@ class TestHandleReleaseOnEveryPath:
     async def test_timeout_path_releases_the_handle(
         self, repo_dir: str, origin_remote: str
     ) -> None:
-        """The deadline path releases the handle and reports the outcome as unknown.
+        """The deadline path releases the handle and reports the reconciled outcome.
 
         The process-group termination itself is covered by
         `test_git_service_dispatch.py` (procedure 09); this case asserts the handle
-        lifecycle on the timeout path.
+        lifecycle on the timeout path. The mocked child stops within the first
+        bounded window, so the confirmed step reports the component's verdict on the
+        unchanged HEAD: the confirmed-absence case for an interrupted pull.
         """
         recorded, spy = _snapshot_spy()
         cfg = _config(repo_dir, origin_remote)
@@ -469,17 +501,21 @@ class TestHandleReleaseOnEveryPath:
         proc.communicate.side_effect = subprocess.TimeoutExpired(cmd="git", timeout=1)
         proc.pid = 4242
         proc.returncode = -15
+        # The accepted-remote-form policy rejects this fixture's local-path remote and
+        # that policy is pinned out of this file's scope, so the guard is neutralized.
         with (
             spy,
             patch("mcp_servers.git.format_output.subprocess.Popen", return_value=proc),
             patch("mcp_servers.git.format_output.os.killpg") as killpg,
+            patch("mcp_servers.git.format_output._authorize_remote"),
         ):
             with pytest.raises(WriteOutcomeError) as exc_info:
                 await svc.git_pull(
                     {"repo_path": repo_dir, "remote": "origin", "branch": "master"}
                 )
         assert killpg.call_args[0][0] == proc.pid
-        assert exc_info.value.outcome == OUTCOME_UNKNOWN
+        assert exc_info.value.outcome == CONFIRMED_NOT_APPLIED
+        assert exc_info.value.condition == _MISMATCH
         assert recorded
         assert all(state._repo is None for state in recorded)
 
@@ -498,3 +534,94 @@ class TestHandleReleaseOnEveryPath:
         # `format_checkout`, and Stage 7's post-operation snapshot.
         assert len(recorded) >= 10
         assert all(state._repo is None for state in recorded)
+
+
+# ── Reconciliation inside the lock block (REQ-005, AC-5) ──────────────────────
+
+
+class TestReconciliationUnderTheLock:
+    """The Stage 6 timeout branch reconciles before the lock is released (AC-5)."""
+
+    def test_reconciliation_runs_before_the_lock_is_released(
+        self, repo_dir: str
+    ) -> None:
+        events: list[str] = []
+
+        class RecordingLock:
+            """Stand-in for the per-path lock that records the acquire/release pair."""
+
+            def __enter__(self) -> RecordingLock:
+                events.append("lock acquired")
+                return self
+
+            def __exit__(self, *exc_info: object) -> bool:
+                events.append("lock released")
+                return False
+
+        real_reconcile = write_protection_pipeline.reconcile_write
+
+        def spy_reconcile(
+            pre_state: RepositoryState,
+            post_state: RepositoryState,
+            tool_name: str,
+            **kwargs: object,
+        ) -> PostconditionResult:
+            events.append("reconciled")
+            return real_reconcile(pre_state, post_state, tool_name, **kwargs)
+
+        def make_op(state: RepositoryState) -> Callable[[], str]:
+            def op() -> str:
+                raise GitWriteTimeout("git pull", 1, EXITED_AFTER_TERM)
+
+            return op
+
+        with (
+            patch.object(
+                write_protection_pipeline,
+                "_get_repo_lock",
+                lambda path: RecordingLock(),
+            ),
+            patch.object(write_protection_pipeline, "reconcile_write", spy_reconcile),
+        ):
+            result = _run(repo_dir, "git_pull", make_op, requested_remote="origin")
+
+        # The component ran while the lock was held: a racing writer cannot change
+        # the evidence the decision read after the fact.
+        assert events == ["lock acquired", "reconciled", "lock released"]
+        assert result.termination_result == EXITED_AFTER_TERM
+
+    def test_unconfirmed_stop_reports_the_mapped_member(self, repo_dir: str) -> None:
+        """A deadline exception without a recorded step is read as the default.
+
+        The child may still be running, so the captured facts are not trustworthy
+        evidence: the recorded step itself is the decision, and the outcome is the
+        mapped unconfirmed member (REQ-004).
+        """
+
+        def make_op(state: RepositoryState) -> Callable[[], str]:
+            def op() -> str:
+                raise subprocess.TimeoutExpired(cmd="git pull", timeout=1)
+
+            return op
+
+        result = _run(repo_dir, "git_pull", make_op, requested_remote="origin")
+        assert result.rejected_at_stage == "Stage 6"
+        assert result.termination_result == STOP_UNCONFIRMED
+        assert result.outcome == TERMINATION_UNCONFIRMED
+        assert result.condition == _UNVERIFIABLE
+
+    def test_confirmed_step_reports_the_component_verdict(self, repo_dir: str) -> None:
+        """The recorded step is carried as data, and the verdict decides the outcome."""
+
+        def make_op(state: RepositoryState) -> Callable[[], str]:
+            def op() -> str:
+                raise GitWriteTimeout("git pull", 1, EXITED_AFTER_KILL)
+
+            return op
+
+        result = _run(repo_dir, "git_pull", make_op, requested_remote="origin")
+        assert result.termination_result == EXITED_AFTER_KILL
+        # Interrupted pull, HEAD unchanged since the snapshot: the captured evidence
+        # proves the write did not land.
+        assert result.outcome == CONFIRMED_NOT_APPLIED
+        assert result.condition == _MISMATCH

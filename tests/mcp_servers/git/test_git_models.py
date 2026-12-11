@@ -20,6 +20,7 @@ from mcp_servers.git.git_models import (
     RULE_CANONICAL_ROOT,
     RULE_DUPLICATE_ROOT,
     RULE_EXISTING_ROOT,
+    RULE_POSITIVE_WINDOW,
     GitConfig,
     GitPullRequest,
     GitPushRequest,
@@ -157,6 +158,30 @@ class TestGitConfigFromDict:
         assert excinfo.value.rule == "unknown_key"
         assert "/should/not/appear" not in message
 
+    def test_termination_windows_use_the_documented_defaults_when_absent(self) -> None:
+        cfg = GitConfig.from_dict({"read_only": True, "max_log_entries": 50})
+        assert cfg.termination_grace_seconds == 3.0
+        assert cfg.final_wait_seconds == 3.0
+
+    def test_negative_termination_window_is_refused_by_the_positive_rule(self) -> None:
+        """Each window is asserted through the typed error and its rule, not message text."""
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"termination_grace_seconds": -1.0})
+        assert excinfo.value.field_path == "termination_grace_seconds"
+        assert excinfo.value.rule == RULE_POSITIVE_WINDOW.name
+
+    def test_negative_final_wait_window_is_refused_by_the_positive_rule(self) -> None:
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"final_wait_seconds": -1.0})
+        assert excinfo.value.field_path == "final_wait_seconds"
+        assert excinfo.value.rule == RULE_POSITIVE_WINDOW.name
+
+    def test_zero_window_is_refused_because_a_zero_bound_is_no_wait(self) -> None:
+        with pytest.raises(ConfigFieldTypeError) as excinfo:
+            GitConfig.from_dict({"final_wait_seconds": 0})
+        assert excinfo.value.field_path == "final_wait_seconds"
+        assert excinfo.value.rule == RULE_POSITIVE_WINDOW.name
+
 
 class TestAllowedRepoPathsLoadTimeRules:
     """REQ-001: config load is the single validation point for the root list.
@@ -236,6 +261,8 @@ class TestGitConfigDefaults:
         assert cfg.read_only is True
         assert cfg.auth_token == ""
         assert cfg.max_log_entries == 50
+        assert cfg.termination_grace_seconds == 3.0
+        assert cfg.final_wait_seconds == 3.0
 
 
 class TestGitConfigLoad:
@@ -246,6 +273,11 @@ class TestGitConfigLoad:
     def test_load_reads_allowed_remote_urls_from_shipped_config(self) -> None:
         cfg = GitConfig.load()
         assert cfg.allowed_remote_urls == []
+
+    def test_load_reads_both_windows_from_shipped_config(self) -> None:
+        cfg = GitConfig.load()
+        assert cfg.termination_grace_seconds == 3.0
+        assert cfg.final_wait_seconds == 3.0
 
     @staticmethod
     def _patch_loader(monkeypatch: pytest.MonkeyPatch, raw: dict) -> None:

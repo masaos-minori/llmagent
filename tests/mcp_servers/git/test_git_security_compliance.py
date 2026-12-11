@@ -144,7 +144,8 @@ def _attach_captured_facts(
     unmerged_entry_count: int = 0,
     head_commit_hexsha: str | None = None,
     head_commit_author: str | None = None,
-    remote_ref_shas: dict[str, str] | None = None,
+    merge_in_progress: bool = False,
+    rebase_in_progress: bool = False,
 ) -> MagicMock:
     """Give a snapshot double the same captured-fact fields a real snapshot carries.
 
@@ -155,7 +156,8 @@ def _attach_captured_facts(
     snap.unmerged_entry_count = unmerged_entry_count
     snap.head_commit_hexsha = head_commit_hexsha
     snap.head_commit_author = head_commit_author
-    snap.remote_ref_shas = remote_ref_shas if remote_ref_shas is not None else {}
+    snap.merge_in_progress = merge_in_progress
+    snap.rebase_in_progress = rebase_in_progress
     return snap
 
 
@@ -1069,18 +1071,24 @@ class TestPostConditionBypassPrevention:
         snap.repo.is_dirty.return_value = False
         snap.verify_authorization.return_value = (True, OK_REJECTION)
         snap.verify_preconditions.return_value = (True, OK_REJECTION)
-        snap.verify_postcondition.side_effect = (
-            lambda post_state, tool_name, requested_branch="": (
-                PostconditionResult(
+
+        def push_verdict(
+            post_state,
+            tool_name,
+            requested_branch="",
+            requested_remote="",
+            query_timeout=None,
+        ):
+            if tool_name == "git_push":
+                return PostconditionResult(
                     ok=False,
                     message="push postcondition failed: rejected",
                     condition="postcondition_mismatch",
                     outcome=CONFIRMED_NOT_APPLIED,
                 )
-                if tool_name == "git_push"
-                else _passed_postcondition()
-            )
-        )
+            return _passed_postcondition()
+
+        snap.verify_postcondition.side_effect = push_verdict
         snap.audit.return_value = {}
 
         monkeypatch.setattr(RepositoryState, "snapshot", MagicMock(return_value=snap))
@@ -1425,6 +1433,9 @@ class TestLiveCallToolAuthorization:
             allow_detached_head=False,
             requested_branch=None,
             protected_branches=None,
+            requested_remote="",
+            expected_sha=None,
+            query_timeout=None,
         ):
             # Signature kept in sync with WriteProtectionPipeline.run() (gitdryrun's
             # dry_run/allow_detached_head params) so positional call sites don't
@@ -1447,7 +1458,13 @@ class TestLiveCallToolAuthorization:
                 protected_branches=protected_branches or [],
                 active_ref=self._state.active_branch or "",
             )
-            postcondition = self._state.verify_postcondition(post_state, tool_name)
+            postcondition = self._state.verify_postcondition(
+                post_state,
+                tool_name,
+                requested_branch,
+                requested_remote,
+                query_timeout,
+            )
             if not postcondition.ok:
                 return PipelineResult.reject(
                     self._state,
@@ -2663,6 +2680,155 @@ class TestRemoteAuthorizationViaHTTP:
         body = response.json()
         assert body.get("is_error") is not True
         assert not reported_codes(str(body.get("result", "")))
+
+    @staticmethod
+    def _two_real_remotes(
+        repo_dir: Path, tmp_path: Path
+    ) -> tuple[str, str, dict[str, dict[str, str]], str]:
+        """Build the authorized and the unauthorized bare remotes and their real facts.
+
+        Each answer is read from the bare repository itself, so nothing here can report a
+        match for a remote it does not know. HEAD advances after the first push, so the
+        authorized remote reports an earlier SHA while the unauthorized one reports the SHA
+        the push is expected to match.
+        """
+        repo = git.Repo(str(repo_dir))
+        authorized_dir = tmp_path / "authorized"
+        unauthorized_dir = tmp_path / "unauthorized"
+        authorized_bare = git.Repo.init(str(authorized_dir), bare=True)
+        unauthorized_bare = git.Repo.init(str(unauthorized_dir), bare=True)
+        repo.git.push(str(authorized_dir), "develop")
+        (repo_dir / "README.md").write_text("# second commit")
+        repo.index.add(["README.md"])
+        repo.index.commit("second")
+        expected = repo.head.commit.hexsha
+        repo.git.push(str(unauthorized_dir), "develop")
+
+        # Only an accepted scheme enters the authorization comparison, so each bare repo is
+        # referenced through an accepted identity form.
+        authorized = f"ssh://localhost{authorized_dir}"
+        unauthorized = f"ssh://localhost{unauthorized_dir}"
+        facts = {
+            authorized: {
+                "refs/heads/develop": authorized_bare.git.rev_parse(
+                    "refs/heads/develop"
+                )
+            },
+            unauthorized: {
+                "refs/heads/develop": unauthorized_bare.git.rev_parse(
+                    "refs/heads/develop"
+                )
+            },
+        }
+        return authorized, unauthorized, facts, expected
+
+    def test_reconciliation_query_reads_the_requested_remote_only(
+        self, client, enabled, repo_dir, monkeypatch, tmp_path: Path
+    ) -> None:
+        """REQ-006: the reconciliation query reads the authorized remote, not the second
+        remote that is configured in the repository but outside the authorized set."""
+        from mcp_servers.git import format_output, git_server, repository_state
+
+        authorized, unauthorized, facts, _ = self._two_real_remotes(repo_dir, tmp_path)
+        repo = git.Repo(str(repo_dir))
+        repo.create_remote("origin", authorized)
+        repo.create_remote("evil", unauthorized)
+
+        # The write itself cannot reach a remote through an accepted identity form without a
+        # connection, so it is neutralized; the query stays real-fact-backed and answers only
+        # a remote it knows, so it cannot widen the authorized set.
+        monkeypatch.setattr(
+            format_output,
+            "_run_git_write",
+            lambda state, tool, argv, timeout, cfg: "(no-op, no connection)",
+            raising=False,
+        )
+        queried: list[str] = []
+
+        def answer(url: str, ref_pattern: str, timeout: float | None) -> dict[str, str]:
+            queried.append(url)
+            return facts.get(url, {})
+
+        monkeypatch.setattr(
+            repository_state, "query_remote_ref_shas", answer, raising=False
+        )
+
+        original_allowed_remote_urls = getattr(
+            git_server._cfg, "allowed_remote_urls", []
+        )
+        git_server._cfg.allowed_remote_urls = [authorized]
+        try:
+            response = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_push",
+                    "args": {
+                        "repo_path": str(repo_dir),
+                        "remote": "origin",
+                        "branch": "develop",
+                    },
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+        finally:
+            git_server._cfg.allowed_remote_urls = original_allowed_remote_urls
+
+        assert response.status_code == 500
+        assert queried == [authorized]
+
+    def test_matching_sha_from_an_unauthorized_remote_does_not_satisfy_the_postcondition(
+        self, client, enabled, repo_dir, monkeypatch, tmp_path: Path
+    ) -> None:
+        """AC-6: the unauthorized remote reports the SHA the push expected, so a verdict
+        that read it would pass; the authorized remote's answer is the evidence instead."""
+        from mcp_servers.git import format_output, git_server, repository_state
+
+        authorized, unauthorized, facts, expected = self._two_real_remotes(
+            repo_dir, tmp_path
+        )
+        assert facts[unauthorized]["refs/heads/develop"] == expected
+        assert facts[authorized]["refs/heads/develop"] != expected
+
+        repo = git.Repo(str(repo_dir))
+        repo.create_remote("origin", authorized)
+        repo.create_remote("evil", unauthorized)
+        monkeypatch.setattr(
+            format_output,
+            "_run_git_write",
+            lambda state, tool, argv, timeout, cfg: "(no-op, no connection)",
+            raising=False,
+        )
+        monkeypatch.setattr(
+            repository_state,
+            "query_remote_ref_shas",
+            lambda url, ref_pattern, timeout: facts.get(url, {}),
+            raising=False,
+        )
+
+        original_allowed_remote_urls = getattr(
+            git_server._cfg, "allowed_remote_urls", []
+        )
+        git_server._cfg.allowed_remote_urls = [authorized]
+        try:
+            response = client.post(
+                "/v1/call_tool",
+                json={
+                    "name": "git_push",
+                    "args": {
+                        "repo_path": str(repo_dir),
+                        "remote": "origin",
+                        "branch": "develop",
+                    },
+                },
+                headers={"x-idempotency-key": str(uuid.uuid4())},
+            )
+        finally:
+            git_server._cfg.allowed_remote_urls = original_allowed_remote_urls
+
+        body = response.json()
+        assert response.status_code == 500
+        assert body["error_code"] == "postcondition_mismatch"
+        assert body["write_outcome"] == OUTCOME_UNKNOWN
 
 
 class TestGitServiceErrorHandlerIdentity:

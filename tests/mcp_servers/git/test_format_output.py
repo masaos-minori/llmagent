@@ -11,11 +11,21 @@ from __future__ import annotations
 
 import signal
 import subprocess
+import sys
+import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from mcp_servers.git.errors import GitPolicyError, GitServiceError, WriteOutcomeError
+from mcp_servers.git.errors import (
+    EXITED_AFTER_KILL,
+    EXITED_AFTER_TERM,
+    STOP_UNCONFIRMED,
+    GitPolicyError,
+    GitServiceError,
+    GitWriteTimeout,
+    WriteOutcomeError,
+)
 from mcp_servers.git.format_output import (
     GIT_SHOW_OUTPUT_MAX_CHARS,
     format_add,
@@ -88,6 +98,22 @@ def _snapshot_returns(state: RepositoryState):
     return patch.object(RepositoryState, "snapshot", return_value=state)
 
 
+def _query_returns(answer: dict[str, str] | None):
+    """Patch the bounded remote query so it answers with `answer`; None is the query failure."""
+    return patch(
+        "mcp_servers.git.repository_state.query_remote_ref_shas", return_value=answer
+    )
+
+
+def _windows_cfg(grace: float, final: float) -> GitConfig:
+    """A GitConfig carrying the two bounded termination windows the sequence reads (REQ-003)."""
+    return GitConfig(
+        allowed_remote_urls=[REMOTE_URL],
+        termination_grace_seconds=grace,
+        final_wait_seconds=final,
+    )
+
+
 def _make_state(
     active_branch: str | None = "main",
     head_type: str = "branch",
@@ -95,18 +121,21 @@ def _make_state(
     protected_branch: bool = False,
     untracked_file_count: int = 0,
     ref_valid: bool = True,
+    path: str = REPO_PATH,
     _repo: MagicMock | None = None,
     head_commit_hexsha: str | None = _HEAD_SHA,
     head_commit_author: str | None = "Test Author",
     staged_entry_count: int | None = 0,
     unmerged_entry_count: int | None = 0,
-    remote_ref_shas: dict[str, str] | None = {"origin/main": _HEAD_SHA},
+    merge_in_progress: bool | None = False,
+    rebase_in_progress: bool | None = False,
 ) -> RepositoryState:
     """Build a state that carries the captured Stage 7 facts.
 
-    The defaults state facts a write landed cleanly (origin/main at HEAD, nothing
-    unmerged); a case that needs a different verdict overrides the fact it cares
-    about, so no guard passes because a double defaulted to success.
+    The defaults state facts a write landed cleanly (nothing unmerged, no half-finished
+    merge); a case that needs a different verdict overrides the fact it cares about, so no
+    guard passes because a double defaulted to success. A `None` fact is the unreadable
+    marker, not a default pass.
     """
     if _repo is None:
         _repo = MagicMock()
@@ -114,7 +143,7 @@ def _make_state(
         _repo.head.is_detached = head_type == "detached"
         _mock_remote(_repo, "origin")
     return RepositoryState(
-        path=REPO_PATH,
+        path=path,
         is_dirty=is_dirty,
         head_type=head_type,
         active_branch=active_branch,
@@ -125,7 +154,8 @@ def _make_state(
         head_commit_author=head_commit_author,
         staged_entry_count=staged_entry_count,
         unmerged_entry_count=unmerged_entry_count,
-        remote_ref_shas=remote_ref_shas,
+        merge_in_progress=merge_in_progress,
+        rebase_in_progress=rebase_in_progress,
         _repo=_repo,
     )
 
@@ -539,10 +569,13 @@ class TestFormatPull:
             patch("subprocess.Popen", return_value=proc) as popen,
             patch("os.killpg") as killpg,
         ):
-            with pytest.raises(subprocess.TimeoutExpired):
-                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL), timeout=1)
+            with pytest.raises(GitWriteTimeout) as raised:
+                format_pull(state, req, cfg=_windows_cfg(1.0, 1.0), timeout=1)
         assert popen.call_args.kwargs["start_new_session"] is True
         killpg.assert_called_once_with(proc.pid, signal.SIGTERM)
+        # The wait inside the grace window confirmed the stop, so the term step is the
+        # recorded value, not the kill step.
+        assert raised.value.termination_result == EXITED_AFTER_TERM
 
     def test_pull_timeout_survives_a_failed_group_termination(self) -> None:
         """A group that is already gone must not hide the deadline: the error propagates."""
@@ -561,8 +594,81 @@ class TestFormatPull:
             patch("subprocess.Popen", return_value=proc),
             patch("os.killpg", side_effect=OSError(3, "No such process")),
         ):
-            with pytest.raises(subprocess.TimeoutExpired):
-                format_pull(state, req, cfg=_authorized_cfg(REMOTE_URL), timeout=1)
+            with pytest.raises(GitWriteTimeout) as raised:
+                format_pull(state, req, cfg=_windows_cfg(1.0, 1.0), timeout=1)
+        # No signal reached the group, so the recorded value is what the wait confirmed.
+        assert raised.value.termination_result == EXITED_AFTER_TERM
+
+    def test_resistant_child_reaches_the_kill_step_within_the_windows(
+        self, tmp_path: Path
+    ) -> None:
+        """REQ-003: a child that ignores SIGTERM is escalated, and each wait stays bounded."""
+        mock_repo = MagicMock()
+        mock_repo.index.unmerged_blobs.return_value = []
+        _mock_remote(mock_repo, "origin")
+        state = _make_state(path=str(tmp_path), _repo=mock_repo)
+        req = GitPullRequest(
+            repo_path=str(tmp_path), remote="origin", branch="", dry_run=False
+        )
+        grace, final_wait = 0.3, 0.5
+        ignored_term = (
+            "import signal, time; "
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+            "time.sleep(30)"
+        )
+        real_popen = subprocess.Popen
+        captured: list[subprocess.Popen[str]] = []
+
+        def spawn(argv: list[str], **kwargs) -> subprocess.Popen[str]:
+            proc = real_popen([sys.executable, "-c", ignored_term], **kwargs)
+            captured.append(proc)
+            return proc
+
+        started = time.monotonic()
+        with patch("subprocess.Popen", side_effect=spawn):
+            with pytest.raises(GitWriteTimeout) as raised:
+                format_pull(
+                    state, req, cfg=_windows_cfg(grace, final_wait), timeout=0.2
+                )
+        elapsed = time.monotonic() - started
+
+        assert raised.value.termination_result == EXITED_AFTER_KILL
+        # The real child was stopped by the escalated signal, so the kill step is what
+        # confirmed the stop rather than the term step.
+        assert captured[0].returncode == -9
+        # The sequence stayed inside the deadline plus the two configured windows; an
+        # unbounded final wait would let the call run past that envelope.
+        assert elapsed < 0.2 + grace + final_wait + 1.0
+
+    def test_unconfirmed_final_wait_records_the_unconfirmed_step(self) -> None:
+        """A final wait that cannot confirm the stop records the unconfirmed value."""
+        mock_repo = MagicMock()
+        mock_repo.index.unmerged_blobs.return_value = []
+        _mock_remote(mock_repo, "origin")
+        state = _make_state(_repo=mock_repo)
+        req = GitPullRequest(
+            repo_path=REPO_PATH, remote="origin", branch="", dry_run=False
+        )
+        proc = _fake_process()
+        proc.communicate.side_effect = subprocess.TimeoutExpired(
+            cmd="git pull", timeout=1
+        )
+        # The child survives both bounded windows, so no step can confirm the stop.
+        proc.wait.side_effect = [
+            subprocess.TimeoutExpired(cmd="git pull", timeout=0.3),
+            subprocess.TimeoutExpired(cmd="git pull", timeout=0.5),
+        ]
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            patch("os.killpg") as killpg,
+        ):
+            with pytest.raises(GitWriteTimeout) as raised:
+                format_pull(state, req, cfg=_windows_cfg(0.3, 0.5), timeout=1)
+        assert raised.value.termination_result == STOP_UNCONFIRMED
+        assert killpg.call_args_list == [
+            ((proc.pid, signal.SIGTERM), {}),
+            ((proc.pid, signal.SIGKILL), {}),
+        ]
 
 
 class TestFormatPostconditionFailures:
@@ -631,10 +737,12 @@ class TestFormatPostconditionFailures:
         assert raised.value.condition == "postcondition_unverifiable"
 
     def test_push_postcondition_failure_when_the_remote_is_missing(self) -> None:
-        """A post-state whose captured ref map no longer has the pushed remote is a
-        contradiction, not a pass."""
+        """A post-state that no longer resolves the requested remote name has no fact to
+        query, so the guard fails closed instead of passing."""
+        mock_repo = MagicMock()
+        mock_repo.remotes = []
+        post_state = _make_state(_repo=mock_repo)
         pre_state = _make_state()
-        post_state = _make_state(remote_ref_shas={})
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -643,17 +751,15 @@ class TestFormatPostconditionFailures:
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
         ):
-            with pytest.raises(
-                WriteOutcomeError,
-                match=r"push postcondition failed",
-            ) as raised:
+            with pytest.raises(WriteOutcomeError) as raised:
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
-        assert raised.value.outcome == CONFIRMED_NOT_APPLIED
-        assert raised.value.condition == "postcondition_mismatch"
+        assert raised.value.outcome == OUTCOME_UNKNOWN
+        assert raised.value.condition == "postcondition_unverifiable"
 
     def test_push_postcondition_failure_when_head_is_unreadable(self) -> None:
-        """An unreadable captured HEAD is an evidence gap, not a pass."""
-        pre_state = _make_state()
+        """An unreadable captured HEAD is an evidence gap, not a pass: the component has
+        no expected SHA to compare the query answer against."""
+        pre_state = _make_state(head_commit_hexsha=None)
         post_state = _make_state(head_commit_hexsha=None)
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
@@ -662,6 +768,7 @@ class TestFormatPostconditionFailures:
         with (
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
+            _query_returns({"refs/heads/main": _HEAD_SHA}),
         ):
             with pytest.raises(
                 WriteOutcomeError, match=r"push postcondition failed"
@@ -671,13 +778,10 @@ class TestFormatPostconditionFailures:
         assert raised.value.condition == "postcondition_unverifiable"
 
     def test_push_postcondition_failure_when_no_ref_matches_the_branch(self) -> None:
-        """A captured ref map whose entries do not include the pushed branch is a
-        contradiction: the push did not land."""
+        """A query answer without the pushed branch is the confirmed absence the component
+        decides from: the push did not land."""
         pre_state = _make_state()
-        post_state = _make_state(
-            head_commit_hexsha="b" * 40,
-            remote_ref_shas={"origin/other": "b" * 40},
-        )
+        post_state = _make_state(head_commit_hexsha="b" * 40)
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -685,17 +789,28 @@ class TestFormatPostconditionFailures:
         with (
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
+            _query_returns({"refs/heads/other": "b" * 40}),
         ):
-            with pytest.raises(WriteOutcomeError, match=r"push postcondition failed"):
+            with pytest.raises(
+                WriteOutcomeError, match=r"push postcondition failed"
+            ) as raised:
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
+        assert raised.value.outcome == CONFIRMED_NOT_APPLIED
+        assert raised.value.condition == "postcondition_mismatch"
 
-    def test_push_postcondition_ignores_refs_from_other_remotes(self) -> None:
-        """A ref captured under a different remote does not satisfy the requested
-        remote's rule; the matching origin ref decides the pass."""
+    def test_push_queries_only_the_requested_remote(self) -> None:
+        """REQ-001: a ref on another remote sharing the branch name is not evidence; the
+        query runs against the requested remote's URL only."""
+        mock_repo = MagicMock()
+        requested = MagicMock()
+        requested.name = "origin"
+        requested.url = REMOTE_URL
+        other = MagicMock()
+        other.name = "upstream"
+        other.url = "https://example.com/other.git"
+        mock_repo.remotes = [requested, other]
+        post_state = _make_state(_repo=mock_repo)
         pre_state = _make_state()
-        post_state = _make_state(
-            remote_ref_shas={"upstream/main": "b" * 40, "origin/main": _HEAD_SHA}
-        )
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -703,15 +818,20 @@ class TestFormatPostconditionFailures:
         with (
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
+            patch(
+                "mcp_servers.git.repository_state.query_remote_ref_shas",
+                return_value={"refs/heads/main": _HEAD_SHA},
+            ) as query,
         ):
             result = format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert result == "push output"
+        assert query.call_args.args[0] == REMOTE_URL
 
-    def test_push_postcondition_gap_when_the_remote_ref_map_is_unreadable(self) -> None:
-        """`None` in the captured map is an unreadable fact, distinct from an empty
-        map that proves the ref is absent."""
+    def test_push_postcondition_gap_when_the_remote_query_fails(self) -> None:
+        """REQ-002: a successful push followed by a query failure reports the unverifiable
+        condition, because no fact proves the push landed."""
         pre_state = _make_state()
-        post_state = _make_state(remote_ref_shas=None)
+        post_state = _make_state()
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
@@ -719,6 +839,7 @@ class TestFormatPostconditionFailures:
         with (
             patch("subprocess.Popen", return_value=proc),
             _snapshot_returns(post_state),
+            _query_returns(None),
         ):
             with pytest.raises(WriteOutcomeError) as raised:
                 format_push(pre_state, req, cfg=_authorized_cfg(REMOTE_URL))
@@ -776,6 +897,7 @@ class TestFormatPush:
         with (
             patch("subprocess.Popen", return_value=proc) as popen,
             _snapshot_returns(state),
+            _query_returns({"refs/heads/main": _HEAD_SHA}),
         ):
             result = format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert list(popen.call_args.args[0]) == ["git", "push", "origin", "--", "main"]
@@ -789,7 +911,11 @@ class TestFormatPush:
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
         proc = _fake_process(stdout="")
-        with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(state),
+            _query_returns({"refs/heads/main": _HEAD_SHA}),
+        ):
             result = format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
         assert result == "Pushed 'main' to 'origin'"
 
@@ -810,24 +936,55 @@ class TestFormatPush:
                 format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
 
     def test_push_postcondition_rejects_when_remote_ref_differs(self) -> None:
-        """AC-2: a successful exit is not enough; the captured remote ref must equal
+        """AC-2: a successful exit is not enough; the queried remote ref must equal
         the captured HEAD."""
-        state = _make_state(
-            head_commit_hexsha="c" * 40,
-            remote_ref_shas={"origin/main": "d" * 40},
-        )
+        state = _make_state(head_commit_hexsha="c" * 40)
         req = GitPushRequest(
             repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
         )
         proc = _fake_process(stdout="push output")
-        with patch("subprocess.Popen", return_value=proc), _snapshot_returns(state):
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(state),
+            _query_returns({"refs/heads/main": "d" * 40}),
+        ):
             with pytest.raises(
                 WriteOutcomeError,
-                match=r"push postcondition failed: remote 'origin' does not have 'main'",
+                match=r"push postcondition failed",
             ) as raised:
                 format_push(state, req, cfg=_authorized_cfg(REMOTE_URL))
-        assert raised.value.outcome == CONFIRMED_NOT_APPLIED
+        assert raised.value.outcome == OUTCOME_UNKNOWN
         assert raised.value.condition == "postcondition_mismatch"
+
+    def test_push_runs_the_query_inside_the_write_window_plus_both_windows(
+        self,
+    ) -> None:
+        """REQ-003: the formatter bounds the reconciliation query by the write window plus the
+        two configured windows, so a silent remote cannot hold the lock past the envelope."""
+        cfg = _windows_cfg(2.0, 4.0)
+        req = GitPushRequest(
+            repo_path=REPO_PATH, remote="origin", branch="main", dry_run=False
+        )
+        proc = _fake_process(stdout="push output")
+        answer = {"refs/heads/main": _HEAD_SHA}
+        # The snapshot handle is closed when the reconciliation block ends, so each call needs
+        # its own state.
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(_make_state()),
+            _query_returns(answer) as query,
+        ):
+            format_push(_make_state(), req, cfg=cfg, timeout=10.0)
+        assert query.call_args.args[2] == 16.0
+        # A write with no configured deadline has no timeout path to reconcile, so the query
+        # is left unbounded.
+        with (
+            patch("subprocess.Popen", return_value=proc),
+            _snapshot_returns(_make_state()),
+            _query_returns(answer) as query,
+        ):
+            format_push(_make_state(), req, cfg=cfg)
+        assert query.call_args.args[2] is None
 
 
 # ── Regression tests with real git.Repo ────────────────────────────────────────

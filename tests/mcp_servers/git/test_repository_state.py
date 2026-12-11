@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,10 +19,13 @@ from unittest.mock import MagicMock, patch
 
 import git
 import pytest
+from mcp_servers.git.errors import OK_REJECTION, Rejection
 from mcp_servers.git.repository_state import (
     RepositoryState,
     _is_protected_branch,
     _validate_ref,
+    query_remote_ref_shas,
+    reconcile_write,
 )
 from mcp_servers.git.write_protection_pipeline import WriteProtectionPipeline
 from shared.write_outcome import (
@@ -181,13 +185,13 @@ class TestGuardDelegation:
         # authorizes.
         ok, err = state.verify_authorization("git_checkout", "develop")
         assert ok is True
-        assert err == ""
+        assert err is OK_REJECTION
 
     def test_verify_preconditions_delegates_to_state(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
         ok, err = state.verify_preconditions()
         assert ok is True
-        assert err == ""
+        assert err is OK_REJECTION
 
     def test_verify_postcondition_delegates_to_state(self, working_repo: str) -> None:
         state = RepositoryState.snapshot(working_repo)
@@ -200,38 +204,72 @@ class TestGuardDelegation:
     def test_push_postcondition_passes_for_a_real_push(
         self, working_repo: str, push_remote: str
     ) -> None:
-        """AC-2: after a real push the remote-tracking ref equals the local commit."""
+        """AC-2: after a real push the requested remote reports the local commit."""
         repo = git.Repo(working_repo)
         branch = repo.active_branch.name
-        pipeline = WriteProtectionPipeline(RepositoryState.snapshot(working_repo))
-        result = pipeline.run(
-            "git_push",
-            lambda: repo.git.push("origin", branch),
-            requested_branch=branch,
-        )
-        assert result.ok is True
-        verdict = result.repository_state.verify_postcondition(
-            result.post_state, "git_push", branch
+        state = RepositoryState.snapshot(working_repo)
+        repo.git.push("origin", branch)
+        verdict = state.verify_postcondition(
+            RepositoryState.snapshot(working_repo), "git_push", branch, "origin"
         )
         assert verdict.ok is True
-        assert verdict.message == ""
+        assert verdict.condition == ""
+        assert verdict.outcome is None
 
-    def test_push_postcondition_fails_when_remote_ref_differs(
+    def test_push_postcondition_fails_when_the_requested_remote_reports_another_sha(
         self, working_repo: str, push_remote: str
     ) -> None:
-        """The designed failure case: local HEAD advances past the pushed ref."""
+        """The designed failure case: local HEAD advances past what the remote holds.
+
+        Remote state that disagrees with the local snapshot cannot be proven unchanged
+        from the snapshot, so the attributed outcome is the unknown one (REQ-002).
+        """
         repo = git.Repo(working_repo)
         branch = repo.active_branch.name
         repo.git.push("origin", branch)
+        pushed = RepositoryState.snapshot(working_repo)
         (Path(working_repo) / "next.txt").write_text("x")
         repo.index.add(["next.txt"])
         repo.index.commit("second")
-        pipeline = WriteProtectionPipeline(RepositoryState.snapshot(working_repo))
-        result = pipeline.run("git_push", lambda: "ok", requested_branch=branch)
+        post = RepositoryState.snapshot(working_repo)
+        result = pushed.verify_postcondition(post, "git_push", branch, "origin")
         assert result.ok is False
-        assert result.rejected_at_stage == "Stage 7"
-        assert result.outcome == CONFIRMED_NOT_APPLIED
         assert result.condition == "postcondition_mismatch"
+        assert result.outcome == OUTCOME_UNKNOWN
+
+    def test_two_remotes_sharing_a_branch_name_are_decided_independently(
+        self, working_repo: str, push_remote: str
+    ) -> None:
+        """REQ-001: only the requested remote is evidence for the push verdict.
+
+        Both remotes carry the same branch name, so the deleted all-remote scan
+        accepted either one. The component reads the requested remote only, so the
+        same local facts give different verdicts for different requested remotes.
+        """
+        repo = git.Repo(working_repo)
+        branch = repo.active_branch.name
+        mirror_dir = Path(working_repo).parent / "mirror_remote"
+        mirror_dir.mkdir()
+        git.Repo.init(str(mirror_dir), bare=True)
+        repo.create_remote("mirror", str(mirror_dir))
+
+        repo.git.push("origin", branch)
+        repo.git.push("mirror", branch)
+        pushed = RepositoryState.snapshot(working_repo)
+        (Path(working_repo) / "next.txt").write_text("x")
+        repo.index.add(["next.txt"])
+        repo.index.commit("second")
+        post = RepositoryState.snapshot(working_repo)
+
+        repo.git.push("origin", branch)
+        advanced = RepositoryState.snapshot(working_repo)
+        verdict = pushed.verify_postcondition(advanced, "git_push", branch, "origin")
+        assert verdict.ok is True
+
+        verdict = pushed.verify_postcondition(post, "git_push", branch, "mirror")
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == OUTCOME_UNKNOWN
 
     def test_push_postcondition_fails_when_the_branch_cannot_be_determined(
         self, working_repo: str, push_remote: str
@@ -246,9 +284,8 @@ class TestGuardDelegation:
         repo.git.checkout(repo.head.commit.hexsha)
         assert repo.head.is_detached is True
         post_state = RepositoryState.snapshot(working_repo)
-        verdict = post_state.verify_postcondition(post_state, "git_push", "")
+        verdict = post_state.verify_postcondition(post_state, "git_push", "", "origin")
         assert verdict.ok is False
-        assert "pushed branch is unreadable" in verdict.message
         assert verdict.condition == "postcondition_unverifiable"
         assert verdict.outcome == OUTCOME_UNKNOWN
 
@@ -308,7 +345,7 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
         state = RepositoryState.snapshot(dirty_repo)
         ok, err = state.verify_preconditions(dry_run=True)
         assert ok is True
-        assert err == ""
+        assert err is OK_REJECTION
 
     @pytest.mark.parametrize("allow_detached_head", [False, True])
     def test_dirty_worktree_dry_run_false_is_denied(
@@ -319,13 +356,13 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
             dry_run=False, allow_detached_head=allow_detached_head
         )
         assert ok is False
-        assert "dirty worktree" in err
+        assert err.code == "dirty_worktree_denied"
 
     def test_detached_head_dry_run_true_is_allowed(self, detached_repo: str) -> None:
         state = RepositoryState.snapshot(detached_repo)
         ok, err = state.verify_preconditions(dry_run=True)
         assert ok is True
-        assert err == ""
+        assert err is OK_REJECTION
 
     def test_detached_head_dry_run_false_allow_false_is_denied(
         self, detached_repo: str
@@ -333,7 +370,7 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
         state = RepositoryState.snapshot(detached_repo)
         ok, err = state.verify_preconditions(dry_run=False, allow_detached_head=False)
         assert ok is False
-        assert "detached HEAD" in err
+        assert err.code == "detached_head_denied"
 
     def test_detached_head_dry_run_false_allow_true_is_allowed(
         self, detached_repo: str
@@ -341,7 +378,7 @@ class TestVerifyPreconditionsDryRunAndDetachedHead:
         state = RepositoryState.snapshot(detached_repo)
         ok, err = state.verify_preconditions(dry_run=False, allow_detached_head=True)
         assert ok is True
-        assert err == ""
+        assert err is OK_REJECTION
 
 
 # ── Guard integration tests ──────────────────────────────────────────────────
@@ -359,14 +396,14 @@ class TestGuardIntegration:
         assert state.is_dirty is True
         ok, err = state.verify_preconditions()
         assert ok is False
-        assert "dirty worktree" in err.lower()
+        assert err.code == "dirty_worktree_denied"
 
     def test_detached_head_rejected(self, detached_repo: str) -> None:
         """Detached HEAD is rejected by verify_preconditions (Stage 5)."""
         state = RepositoryState.snapshot(detached_repo)
         ok, err = state.verify_preconditions(allow_detached_head=False)
         assert ok is False
-        assert "detached head" in err.lower()
+        assert err.code == "detached_head_denied"
 
     def test_protected_branch_rejected(self) -> None:
         """Protected branch is rejected by verify_authorization (Stage 3)."""
@@ -377,11 +414,11 @@ class TestGuardIntegration:
         snap.ref_valid = True
         snap.verify_authorization.return_value = (
             False,
-            "[DENIED] 'main' is a protected branch",
+            Rejection("protected_branch_denied", "'main' is a protected branch"),
         )
         ok, err = snap.verify_authorization()
         assert ok is False
-        assert "protected branch" in err.lower()
+        assert err.code == "protected_branch_denied"
 
 
 # ── Audit log verification tests ─────────────────────────────────────────────
@@ -743,7 +780,7 @@ class TestStage3Authorization:
         snap = self._make_mock_state(protected_branch=True)
         snap.verify_authorization.return_value = (
             False,
-            "[DENIED] 'main' is a protected branch",
+            Rejection("protected_branch_denied", "'main' is a protected branch"),
         )
         pipeline = WriteProtectionPipeline(snap)
         result = pipeline.run(
@@ -751,7 +788,7 @@ class TestStage3Authorization:
         )
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 3"
-        assert "protected branch" in result.rejection_message.lower()
+        assert result.rejection_message.code == "protected_branch_denied"
 
     def test_pipeline_run_does_not_call_operation_on_protection_failure(self):
         """Operation callable must not execute when Stage 3 rejects."""
@@ -975,7 +1012,7 @@ class TestVerifyAuthorizationRefGuardCharacterization:
         )
 
         assert ok is False
-        assert "CLI option" in message
+        assert message.code == "refspec_not_allowed"
 
     def test_denies_protected_destination_after_ref_guard(self) -> None:
         state = RepositoryState(
@@ -995,7 +1032,7 @@ class TestVerifyAuthorizationRefGuardCharacterization:
         )
 
         assert ok is False
-        assert "protected branch" in message
+        assert message.code == "protected_branch_denied"
 
     def test_allows_unprotected_destination(self) -> None:
         state = RepositoryState(
@@ -1013,7 +1050,7 @@ class TestVerifyAuthorizationRefGuardCharacterization:
         )
 
         assert ok is True
-        assert message == ""
+        assert message is OK_REJECTION
 
 
 class TestStage7RejectionCharacterization:
@@ -1235,6 +1272,22 @@ class TestPostconditionEvidenceGaps:
         assert verdict.condition == "postcondition_unverifiable"
         assert verdict.outcome == OUTCOME_UNKNOWN
 
+    def test_interrupted_pull_gap_when_head_commit_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        """The interrupted branch compares HEAD, so a missing HEAD fact fails as the gap
+        rather than deciding that nothing landed."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = reconcile_write(
+            state,
+            self._post(working_repo, head_commit_hexsha=None),
+            "git_pull",
+            interrupted=True,
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
     def test_add_gap_when_staged_entry_count_is_unreadable(
         self, working_repo: str
     ) -> None:
@@ -1302,18 +1355,127 @@ class TestPostconditionEvidenceGaps:
         assert verdict.condition == "postcondition_mismatch"
         assert verdict.outcome == OUTCOME_UNKNOWN
 
-    def test_push_gap_when_remote_ref_map_is_unreadable(
+    def test_push_gap_when_the_remote_query_fails(self, working_repo: str) -> None:
+        """REQ-002: a remote that cannot be queried is the evidence gap."""
+        state = RepositoryState.snapshot(working_repo)
+        with patch(
+            "mcp_servers.git.repository_state.query_remote_ref_shas", return_value=None
+        ):
+            verdict = state.verify_postcondition(
+                state, "git_push", requested_branch="main", requested_remote="origin"
+            )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_push_confirmed_absence_when_the_remote_answers_with_no_ref(
+        self, working_repo: str, push_remote: str
+    ) -> None:
+        """An empty answer is a decided fact, not a gap: the write is confirmed not applied."""
+        state = RepositoryState.snapshot(working_repo)
+        with patch(
+            "mcp_servers.git.repository_state.query_remote_ref_shas", return_value={}
+        ):
+            verdict = state.verify_postcondition(
+                state, "git_push", requested_branch="main", requested_remote="origin"
+            )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == CONFIRMED_NOT_APPLIED
+
+    def test_push_confirmed_applied_when_the_requested_remote_reports_the_expected_sha(
+        self, working_repo: str, push_remote: str
+    ) -> None:
+        """The pass verdict: the requested remote reports the SHA the write expected."""
+        state = RepositoryState.snapshot(working_repo)
+        expected = state.head_commit_hexsha
+        with patch(
+            "mcp_servers.git.repository_state.query_remote_ref_shas",
+            return_value={"refs/heads/main": expected},
+        ):
+            verdict = state.verify_postcondition(
+                state, "git_push", requested_branch="main", requested_remote="origin"
+            )
+        assert verdict.ok is True
+        assert verdict.condition == ""
+        assert verdict.outcome is None
+
+    def test_push_gap_when_the_requested_remote_is_missing(
         self, working_repo: str
     ) -> None:
+        """The tuple is incomplete without the remote name, so the rule cannot decide."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(state, "git_push", requested_branch="main")
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_unverifiable"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_pull_gap_when_the_merge_state_is_unreadable(
+        self, working_repo: str
+    ) -> None:
+        """REQ-005: the captured merge and rebase facts use the same gap marker."""
         state = RepositoryState.snapshot(working_repo)
         verdict = state.verify_postcondition(
-            self._post(working_repo, remote_ref_shas=None),
-            "git_push",
-            requested_branch="main",
+            self._post(working_repo, merge_in_progress=None), "git_pull"
         )
         assert verdict.ok is False
         assert verdict.condition == "postcondition_unverifiable"
         assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_pull_mismatch_when_a_merge_is_still_in_progress(
+        self, working_repo: str
+    ) -> None:
+        """A timeout can leave MERGE_HEAD with an index that has no unmerged entry."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, merge_in_progress=True), "git_pull"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_pull_mismatch_when_a_rebase_is_still_in_progress(
+        self, working_repo: str
+    ) -> None:
+        state = RepositoryState.snapshot(working_repo)
+        verdict = state.verify_postcondition(
+            self._post(working_repo, rebase_in_progress=True), "git_pull"
+        )
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == OUTCOME_UNKNOWN
+
+    def test_pull_captures_merge_and_rebase_facts_at_snapshot(
+        self, working_repo: str
+    ) -> None:
+        """The facts are captured, not queried later: the files in the git directory are
+        the evidence the reconciliation reads after the write ended."""
+        git_dir = Path(git.Repo(working_repo).git_dir)
+        (git_dir / "MERGE_HEAD").write_text("0" * 40)
+        (git_dir / "rebase-merge").mkdir()
+        state = RepositoryState.snapshot(working_repo)
+        assert state.merge_in_progress is True
+        assert state.rebase_in_progress is True
+        (git_dir / "MERGE_HEAD").unlink()
+        (git_dir / "rebase-merge").rmdir()
+        assert RepositoryState.snapshot(working_repo).merge_in_progress is False
+
+    def test_reconciled_pull_that_changed_nothing_is_a_confirmed_non_application(
+        self, working_repo: str
+    ) -> None:
+        """REQ-005: an interrupted pull that left HEAD where it was proves nothing landed."""
+        state = RepositoryState.snapshot(working_repo)
+        verdict = reconcile_write(state, state, "git_pull", interrupted=True)
+        assert verdict.ok is False
+        assert verdict.condition == "postcondition_mismatch"
+        assert verdict.outcome == CONFIRMED_NOT_APPLIED
+
+    def test_completed_pull_with_nothing_to_apply_is_not_a_contradiction(
+        self, working_repo: str
+    ) -> None:
+        """The same facts are a legitimate no-op when the pull ran to completion."""
+        state = RepositoryState.snapshot(working_repo)
+        assert reconcile_write(state, state, "git_pull").ok is True
 
     def test_push_gap_when_the_pushed_branch_is_unreadable(
         self, working_repo: str
@@ -1352,6 +1514,47 @@ class TestPostconditionEvidenceGaps:
         assert verdict.ok is True
 
 
+class TestRemoteQueryShape:
+    """REQ-001: the component's one bounded query separates a failed query from a
+    confirmed absence, and reads no repository configuration."""
+
+    def test_query_failure_is_the_gap_marker(self) -> None:
+        with patch(
+            "mcp_servers.git.repository_state.subprocess.run",
+            side_effect=subprocess.TimeoutExpired("git", 1),
+        ):
+            assert (
+                query_remote_ref_shas(
+                    "https://example.invalid/x.git", "refs/heads/main", 1.0
+                )
+                is None
+            )
+
+    def test_a_confirmed_absence_is_an_empty_answer_not_a_gap(self) -> None:
+        completed = SimpleNamespace(returncode=0, stdout="", stderr="")
+        with patch(
+            "mcp_servers.git.repository_state.subprocess.run", return_value=completed
+        ):
+            assert (
+                query_remote_ref_shas(
+                    "https://example.invalid/x.git", "refs/heads/main", 1.0
+                )
+                == {}
+            )
+
+    def test_a_matching_ref_is_returned_as_data(self) -> None:
+        sha = "a" * 40
+        completed = SimpleNamespace(
+            returncode=0, stdout=f"{sha}\trefs/heads/main\n", stderr=""
+        )
+        with patch(
+            "mcp_servers.git.repository_state.subprocess.run", return_value=completed
+        ):
+            assert query_remote_ref_shas(
+                "https://example.invalid/x.git", "refs/heads/main", 1.0
+            ) == {"refs/heads/main": sha}
+
+
 _HEAD_DESTINATION_TOOLS = ("git_add", "git_commit")
 
 
@@ -1387,7 +1590,7 @@ class TestHeadDestinationProtection:
         )
 
         assert ok is False
-        assert "protected branch" in message
+        assert message.code == "protected_branch_denied"
 
     @pytest.mark.parametrize(
         "protected", ["Main", "refs/heads/main", "refs/heads/MAIN"]
@@ -1400,14 +1603,14 @@ class TestHeadDestinationProtection:
         )
 
         assert ok is False
-        assert "protected branch" in message
+        assert message.code == "protected_branch_denied"
 
     def test_allows_a_non_protected_head(self, tool: str) -> None:
         ok, message = _head_state("feature/x").verify_authorization(
             tool, protected_branches=["main"]
         )
 
-        assert (ok, message) == (True, "")
+        assert (ok, message) == (True, OK_REJECTION)
 
     @pytest.mark.parametrize("protected", [None, []])
     def test_allows_when_no_branch_is_protected(
@@ -1417,7 +1620,7 @@ class TestHeadDestinationProtection:
             tool, protected_branches=protected
         )
 
-        assert (ok, message) == (True, "")
+        assert (ok, message) == (True, OK_REJECTION)
 
     def test_destination_is_the_head_not_the_requested_branch(self, tool: str) -> None:
         protected_head = _head_state("main").verify_authorization(
@@ -1428,7 +1631,7 @@ class TestHeadDestinationProtection:
         )
 
         assert protected_head[0] is False
-        assert non_protected_head == (True, "")
+        assert non_protected_head == (True, OK_REJECTION)
 
     def test_real_repository_head_is_rejected_then_allowed_after_checkout(
         self, tool: str, working_repo: str
@@ -1446,7 +1649,7 @@ class TestHeadDestinationProtection:
         on_feature = RepositoryState.snapshot(working_repo)
         assert on_feature.verify_authorization(
             tool, protected_branches=[protected]
-        ) == (True, "")
+        ) == (True, OK_REJECTION)
 
     def test_detached_head_is_currently_denied(
         self, tool: str, detached_repo: str
@@ -1480,5 +1683,5 @@ class TestHeadDestinationProtection:
 
         assert result.ok is False
         assert result.rejected_at_stage == "Stage 3"
-        assert "protected branch" in result.rejection_message
+        assert result.rejection_message.code == "protected_branch_denied"
         assert calls == []
