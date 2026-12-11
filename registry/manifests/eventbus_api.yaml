@@ -314,11 +314,6 @@ entries:
   signature: async def process_outbox(db, deadletter_dir, cfg, run_locked) -> dict[str,
     int]
   summary: Consume due dlq_outbox rows and durably generate their DLQ artifacts.
-- file: scripts/eventbus/dlq.py
-  kind: function
-  name: archive_dlq_record
-  signature: def archive_dlq_record(deadletter_dir, event_id) -> bool
-  summary: Move {deadletter_dir}/{event_id}.json to {deadletter_dir}/requeued/{event_id}_{timestamp}.json.
 - file: scripts/eventbus/dlq_repo.py
   kind: class
   name: RequeueResult
