@@ -21,15 +21,15 @@ Carry the recorded termination result, the condition code, and the attributed ou
 ### Target file
 `scripts/mcp_servers/git/git_server.py`
 ### Procedure
-Pass the recorded termination result into the `details` mapping of `_emit_audit_event` at `scripts/mcp_servers/git/git_server.py:195-231` for the write path, and report the same value in the client response alongside `error_code` and `write_outcome` read at `:418`.
+Pass the recorded termination result into the `details` mapping of `_emit_audit_event` at `scripts/mcp_servers/git/git_server.py:195-231` for the write path, and report the same value in the client response alongside `error_code` and `write_outcome` read at `:418`. Landed: the dispatch-path `details` is built as a variable at `:501-506` with the conditional key at `:507-511` (the same exception instance the handler reads), and the response handler `:282-300` adds `termination_result` to the payload only when the instance carries one. (Completed)
 ### Method
 The handler order is unchanged: the outcome-specific handler runs before the generic `GitServiceError` handler, so a write outcome keeps `outcome="error"` and the classified value in `write_outcome`, while the termination result stays a detail entry; no new classification is introduced here.
 ### Details
-Current shape at HEAD `31b542d65`: `_emit_audit_event` already takes `error_code`, `write_outcome`, and `details`, and eight audit call sites exist in this module; the response path reads `exc.outcome` at `:418`. Module size at HEAD is 21,131 B against the 32768 B gate.
+Current shape at HEAD `31b542d65`: `_emit_audit_event` already takes `error_code`, `write_outcome`, and `details`, and eight audit call sites exist in this module; the response path reads `exc.outcome` at `:418`. Corrected at implementation time: HEAD has seven call sites plus the definition (the earlier count included the definition), and the response read is now in the handler at `:282-300` with the call-path read at `:482`. Module size post-implementation is 23,807 B against the 32768 B gate.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_mcp_git.py`
-  - Procedure: assert the record distinguishes an unconfirmed termination from an ordinary timeout through the registered detail key, and that the response carries the same values, using the audit-client fixture already bound to this boundary (`:28-39`).
+  - Procedure: assert the record distinguishes an unconfirmed termination from an ordinary timeout through the registered detail key, and that the response carries the same values, using the audit-client fixture already bound to this boundary (`:28-39`, now `:44-56`). Landed in `TestAttributedOutcomeConsistency`: `test_unconfirmed_stop_reports_the_recorded_step_in_all_three_views` (`:632`) and `test_unconfirmed_stop_reads_differently_from_a_term_confirmed_stop` (`:675`). The class's two `TestCheckWrite` message-text assertions were converted to denial-code assertions per the red baseline (`Rejection.code == "read_only_denied"`, `err == OK_REJECTION`). (Completed)
   - Validation: `uv run pytest tests/mcp_servers/git/test_mcp_git.py`.
 
 ## Compatibility considerations
@@ -59,10 +59,10 @@ The details-key registration in `scripts/audit_store/events.py` and the bounded 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-011104 | 20261212-011104 |  |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261212-011104 | 20261212-011104 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-011104 | 20261212-011104 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-011104 | 20261212-011104 | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

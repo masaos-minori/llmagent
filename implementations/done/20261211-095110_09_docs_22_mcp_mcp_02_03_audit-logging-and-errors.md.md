@@ -21,7 +21,7 @@ N/A: documentation-only row.
 ### Target file
 `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`
 ### Procedure
-Add the `termination_result` key to the details-key table row at `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:29` and to the `mcp_tool_exec` key rows at `:56-60`, and state in the outcome passage that an unconfirmed termination reads differently from an ordinary timeout: an ordinary timeout is a confirmed stop the reconciliation could not attribute, while an unconfirmed termination is a stop the bounded final wait could not confirm.
+Add the `termination_result` key to the details-key table row at `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md:29` (the row is `:30` at HEAD) and to the `mcp_tool_exec` key rows at `:56-60` (`:57-60` at HEAD), and state in the outcome passage that an unconfirmed termination reads differently from an ordinary timeout: an ordinary timeout is a confirmed stop the reconciliation could not attribute, while an unconfirmed termination is a stop the bounded final wait could not confirm. Landed: the Detail keys row updated at `:30`, the new key row at `:61`, and the distinction stated in the outcome passage at `:127` as the confirmed-step form (the ordinary case carries the confirming step plus the attributed outcome; the unconfirmed case maps to `termination_unconfirmed` with `unconfirmed`), carried by record fields, not message text. The write-outcome vocabulary table itself was left untouched per Out of scope. (Completed)
 ### Method
 Keep the table's existing column meaning: the key row names the owning module and the value shape, so the new row points at the same `scripts/audit_store/events.py` source the table already cites.
 ### Details
@@ -53,8 +53,8 @@ The write-outcome vocabulary table and the condition-code registry (the complete
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`), including the `repo_scan` docs checker | Pending | — | — | Documentation-only row: the test step does not apply. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-011554 | 20261212-011554 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`), including the `repo_scan` docs checker | Completed | 20261212-011554 | 20261212-011554 | Documentation-only row: the test step does not apply. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

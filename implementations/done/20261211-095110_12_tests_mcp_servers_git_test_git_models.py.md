@@ -21,11 +21,13 @@ N/A: test-only row.
 ### Target file
 `tests/mcp_servers/git/test_git_models.py`
 ### Procedure
-Add to `TestGitConfigFromDict` (`:48`) a case asserting both windows resolve to 3 when absent, and a case asserting a negative value raises; extend `TestGitConfigDefaults` (`:128`) with the two field defaults, and `TestGitConfigLoad` (`:137`) with the shipped-file case for both keys at 3.
+Add to `TestGitConfigFromDict` (`:48`) a case asserting both windows resolve to 3 when absent, and a case asserting a negative value raises; extend `TestGitConfigDefaults` (`:128`) with the two field defaults, and `TestGitConfigLoad` (`:137`) with the shipped-file case for both keys at 3. Landed in the same three classes: the absent-key case and the rejection cases in `TestGitConfigFromDict` (`:80`, cases at `:159-184`), the two field defaults appended to `test_default_construction` (`:258-259`), and the shipped-file case at `:277` in `TestGitConfigLoad` (`:268`). (Completed)
+
+Deviation from the Method: the rejection cases assert through `ConfigFieldTypeError.field_path` and `rule` (`RULE_POSITIVE_WINDOW`), not through `pytest.raises(ValueError, match=...)` message text, because the plan-batch rule for this row is that this module asserts the rule rather than the message; the module's existing message-text cases in the same class were left as they are. The `bool` rejection and the explicit-`None` default are not covered here, as the procedure lists only the default and the negative case.
 ### Method
 Follow the module's existing shape for a rejected value (`pytest.raises(ValueError, match=...)`) and the existing shape for a default (`assert cfg.<field> == 3`); the negative case must go through `from_dict`, because that is the path config load uses, not the dataclass constructor.
 ### Details
-Current coverage: `TestAllowedRepoPathsHomeExpansion` (`:21`) exercises home expansion at `:25,38`, `TestGitConfigFromDict` (`:48`) asserts `auth_token`, `max_log_entries`, and type rejections at `:60-61,63,69,79,83,89`, `TestGitConfigDefaults` (`:128`) asserts four fields, and `TestGitConfigLoad` (`:137`) asserts `protected_branches` and `allowed_remote_urls`; no termination-window case exists.
+Current coverage: `TestAllowedRepoPathsHomeExpansion` (`:21`) exercises home expansion at `:25,38`, `TestGitConfigFromDict` (`:48`) asserts `auth_token`, `max_log_entries`, and type rejections at `:60-61,63,69,79,83,89`, `TestGitConfigDefaults` (`:128`) asserts four fields, and `TestGitConfigLoad` (`:137`) asserts `protected_branches` and `allowed_remote_urls`; no termination-window case exists. Corrected at implementation time: the citations are from revision `31b542d65`; at current HEAD the classes are `:32`, `:79`, `:232`, `:241` and the premise that no termination-window case exists holds.
 
 ## Compatibility considerations
 The module is read by the model row of this Plan and by the config-inventory validation, so the added cases land in the same pass as the fields they pin.
@@ -53,13 +55,13 @@ The field declarations and the negative-value rule in `scripts/mcp_servers/git/g
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261212-012716 | 20261212-012716 | Landed :159-184 in TestGitConfigFromDict (:80), defaults at :258-259, shipped case :277; rule-based asserts per batch rule (Method deviation). Citation corrections recorded. 37 passed. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-012716 | 20261212-012716 |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Window values are `Needs confirmation` (UNK-01); the asserted default is the recommended 3 seconds each | no | — |
+| 1 | Window values are `Needs confirmation` (UNK-01); the asserted default is the recommended 3 seconds each | yes | 20261212 — Executed the recommended 3.0 each per the plan-level instruction to proceed with the recommended option |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

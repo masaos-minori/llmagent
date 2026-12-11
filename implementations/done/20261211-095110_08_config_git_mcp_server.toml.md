@@ -21,7 +21,9 @@ Record the two termination-window values with the recommended defaults, so the b
 ### Target file
 `config/git_mcp_server.toml`
 ### Procedure
-Add the `termination_grace_seconds` (new) and `final_wait_seconds` (new) entries with the value 3 each, preceded by a comment that states the bounded sequence they bound (SIGTERM to the process group, grace, SIGKILL escalation, bounded final wait) and that a negative value is refused at config load.
+Add the `termination_grace_seconds` (new) and `final_wait_seconds` (new) entries with the value 3 each, preceded by a comment that states the bounded sequence they bound (SIGTERM to the process group, grace, SIGKILL escalation, bounded final wait) and that a negative value is refused at config load. Landed at `config/git_mcp_server.toml:46-51` with the shared pair comment at `:46-49` and the values `3.0` at `:50-51`, matching the model row's field names (`git_models.py:161-162`). (Completed)
+
+Method deviation: the file has no per-operation timeout block, so the entries landed in the top-level section after `allow_detached_head`, before the `[dedup]` table; the single pair comment is the procedure's own instruction, ahead of the file's one-key-one-comment style.
 ### Method
 Place the entries in the same section as the existing per-operation timeout block, so the two windows read next to the deadline they extend.
 
@@ -54,14 +56,14 @@ The field declarations and negative rejection in `scripts/mcp_servers/git/git_mo
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | Config row: the test step is another Plan row. |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-011233 | 20261212-011233 | Landed at file :46-51; Method deviation recorded (no timeout block exists in the file). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-011233 | 20261212-011233 | Config row: the test step is another Plan row. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-011233 | 20261212-011233 | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | Window values are `Needs confirmation` (UNK-01); proceeding with the recommended 3 seconds each | no | — |
+| 1 | Window values are `Needs confirmation` (UNK-01); proceeding with the recommended 3 seconds each | yes | 20261212 — Executed the recommended 3.0 each per the plan-level instruction to proceed with the recommended option |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

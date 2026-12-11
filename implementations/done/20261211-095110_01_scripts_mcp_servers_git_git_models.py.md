@@ -12,7 +12,8 @@ Add the two bounded termination window fields with the documented defaults and r
 
 ## Design decisions
 - The two fields are plain floats with defaults, not `None`-nullable: a missing bound is what this Plan removes, so an absent value cannot mean "wait indefinitely".
-- Negative rejection follows the existing local `_optional_real` pattern rather than `scripts/shared/config_utils.get_typed`, whose `expected_type` parameter stays untouched.
+- Negative rejection follows the existing local `_optional_real` pattern rather than `scripts/shared/config_utils.get_typed`, whose `expected_type` parameter stays untouched. The rule refuses a non-positive window, so `0` is refused with the negative: a window of zero is no wait at all, which is the unbounded-wait problem in the other direction.
+- The existing reader is not modified in place: a separate positive-window helper reuses its type check, so `push_timeout` and `pull_timeout`, whose `None` means "enforcement disabled by design", keep their current behavior.
 
 ## Alternatives considered
 - Keeping the fields `float | None` like `push_timeout`: rejected, `None` there disables enforcement by design, while a termination window that resolves to `None` would restore the unbounded wait AC-3 forbids.
@@ -25,7 +26,7 @@ Declare `termination_grace_seconds` (new) and `final_wait_seconds` (new) with th
 ### Method
 Reuse the shape of `_optional_real` at `scripts/mcp_servers/git/git_models.py:28-41` for type checking (int or float, `bool` rejected) and add the positive-value rule in the same helper path, so a negative window fails at load rather than at the timeout handler.
 ### Details
-Current shape at HEAD `31b542d65`: `GitConfig` has `push_timeout` and `pull_timeout` (`:61-62`) and no termination window fields; `from_dict` reads them at `:85-86`. Module size at HEAD is 9,036 B, well under the 32768 B gate.
+Current shape at HEAD `8adc2362d` (re-verified; the Plan cited revision `31b542d65`): `GitConfig` has `push_timeout` and `pull_timeout` (`scripts/mcp_servers/git/git_models.py:126-127`) and no termination window fields; `from_dict` reads them at `:153-154` through the local real-value reader `_optional_real` at `:93-108`. Module size at HEAD is 12,256 B, under the 32768 B gate. The reader raises a plain `ValueError` that echoes the configured value, so the window rule is raised as `ConfigFieldTypeError` with the field path and the rule name, matching the load-time style the completed policy-config-contract plan established in this module.
 
 ## Compatibility considerations
 Three importers inside the Git package plus the config-inventory tests read this model; adding fields with defaults is additive, so no caller breaks before the formatter row lands.
@@ -53,10 +54,10 @@ The termination sequence itself in `scripts/mcp_servers/git/format_output.py` (a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are another Plan row. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-213729 | 20261211-213729 | Files: scripts/mcp_servers/git/git_models.py |
+| 2 | Add or update tests per Validation plan | Completed | 20261211-213729 | 20261211-213729 | Tests are another Plan row. N/A: no test change in this cycle; the window default and non-positive cases are Plan row 12 (the release-unit companion). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-213729 | 20261211-232903 | Gates pass for the changed files (ruff format/check, mypy, bandit, module size, contract drift, docstrings, mock-patch targets). Full-suite run deferred to the end of the plan batch per batch mode. Full suite at the release-unit run: 91 failed, every one attributable to a later row or a pending baseline entry; diff-cover 91 percent, this module 66.7 percent because its negative-value case is Plan row 12. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-232903 | 20261211-232903 | N/A: documentation is another Plan row (Phase 9); no docs file matched the task-scope mapping for this row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

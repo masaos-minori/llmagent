@@ -22,11 +22,13 @@ Reconcile a timed-out pull or push before the repository lock is released, and c
 ### Target file
 `scripts/mcp_servers/git/write_protection_pipeline.py`
 ### Procedure
-In the Stage 6 timeout branch at `scripts/mcp_servers/git/write_protection_pipeline.py:218-234`, run the reconciliation component inside the lock block before returning the rejection, and add the recorded termination result (new) to `PipelineResult` so the branch passes it through `_record_or_reject`.
+In the Stage 6 timeout branch at `scripts/mcp_servers/git/write_protection_pipeline.py:242-291`, run the reconciliation component inside the lock block before returning the rejection, and add the recorded termination result (new) to `PipelineResult` so the branch passes it through the rejection it builds directly (`_record_or_reject` records a stage that ran, and Stage 6 is not recorded on the timeout path).
 ### Method
 The branch keeps its fail-closed shape: the outcome it reports is the one the component attributed from captured state or the bounded query, so this file adds no attribution rule of its own, and the dry-run and no-write paths are unchanged.
 ### Details
-Current shape at HEAD `31b542d65`: the timeout branch at `:218-234` reports the unknown outcome with a snapshot and no reconciliation; `PipelineResult` at `:71-81` has no field that can carry a termination result; the lock is taken at `:203` and released when the block ends. Module size at HEAD is 12,938 B against the 32768 B gate.
+Shape before this row, re-verified at HEAD `8adc2362d` (the Plan cited revision `31b542d65`): the timeout branch was at `:218-234`, reported the unknown outcome from a snapshot with no reconciliation; `PipelineResult` at `:71-81` had no field that could carry a termination result; the lock was taken at `:203` and released when the block ended. Module size at HEAD was 12,938 B against the 32768 B gate; after the change it is 16,925 B and still under the gate.
+
+After the change the timeout branch reads the recorded step from the exception (`getattr(exc, "termination_result", ...)`, so a plain `subprocess.TimeoutExpired` from a test mock keeps working), reconciles inside the same lock block through the component, and maps the outcome: an unconfirmed stop reports the mapped unconfirmed member with the evidence-gap condition, a confirmed stop reports the component's verdict with the unknown member as the fallback when the verdict passed and attributed nothing. `run()` gained `requested_remote` and `query_timeout` keywords; the same values are passed to Stage 7's verification call.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_git_write_postconditions.py`
@@ -60,10 +62,10 @@ The reconciliation component in `scripts/mcp_servers/git/repository_state.py` an
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-000446 | 20261212-000446 | Completed via PipelineResult.reject directly, not _record_or_reject: Stage 6 is never recorded on the timeout path. run() also gained the expected_sha keyword the Plan's Phase 5 dispatch passes. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261212-000446 | 20261212-000446 | 22 passed; the 5 stale assertions converted (push mismatch reports the unknown outcome per AC-2, confirmed absence keeps the confirmed-absence member, policy rejection reads the code not message text), plus the new lock-scope case and the mapping cases. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-000446 | 20261212-000446 | Gates pass for the changed files; module 16,925 B against the 32768 B gate; full-suite and diff-cover run at the release-unit end. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-000446 | 20261212-000446 | N/A: documentation is another Plan row (Phase 9); no docs file matched the task-scope mapping for this row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

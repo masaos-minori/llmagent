@@ -23,15 +23,15 @@ Register `termination_result` (new) as an allowed `mcp_tool_exec` detail key, so
 ### Target file
 `scripts/audit_store/events.py`
 ### Procedure
-Add `termination_result` (new) to the `mcp_tool_exec` set in `DETAILS_ALLOW_LIST` at `scripts/audit_store/events.py:81-123`, in the block the 2026-12-05 convention established, with a comment naming the plan that registered it.
+Add `termination_result` (new) to the `mcp_tool_exec` set in `DETAILS_ALLOW_LIST` at `scripts/audit_store/events.py:81-123` (the `mcp_tool_exec` entry at `:91-140`), in the block the 2026-12-05 convention established, with a comment naming the plan that registered it. The key landed at `:139` with the plan comment at `:137-138`. (Completed)
 ### Method
 No other change in this module: `validate_event()` already refuses a detail key outside the allow list for its `event_type` at append time, so registration is the whole change and no writer needs a new guard.
 ### Details
-Current shape at HEAD `31b542d65`: the `mcp_tool_exec` set is `_PREVIEW_KEYS` plus `duration_ms`, `result_count`, `latency_ms`, `query_len`, `host`, the condition and target fields, and the keys the ten entry files emit (`error_kind`, `max_results`, `shown_count`, `truncated`, `match_count`, `paths_count`, `root_identity`, `indexed_count`, `skipped_count`, `failed_count`, `deleted_count`). No key can carry a termination result. Module size at HEAD is 12,147 B against the 32768 B gate.
+Current shape at HEAD `31b542d65`: the `mcp_tool_exec` set is `_PREVIEW_KEYS` plus `duration_ms`, `result_count`, `latency_ms`, `query_len`, `host`, the condition and target fields, and the keys the ten entry files emit (`error_kind`, `max_results`, `shown_count`, `truncated`, `match_count`, `paths_count`, `root_identity`, `indexed_count`, `skipped_count`, `failed_count`, `deleted_count`). No key could carry a termination result. Module size post-implementation is 12,348 B against the 32768 B gate.
 
 ### Companion test files
 - `tests/audit_store/test_events.py`
-  - Procedure: assert `termination_result` (new) is allowed for `mcp_tool_exec` and still refused for the other event types; this module pins the details allow list at `:144`, `:148`, `:157`, `:169`.
+  - Procedure: assert `termination_result` (new) is allowed for `mcp_tool_exec` and still refused for the other event types; this module pins the details allow list at `:144`, `:148`, `:157`, `:169`. Landed as `test_termination_result_passes_only_for_mcp_tool_exec` at `:171` in `TestDetailsAllowList` (`:141`), which iterates the other event types with `pytest.raises(ValueError, match="termination_result")`. (Completed)
   - Validation: `uv run pytest tests/audit_store/test_events.py`.
 
 ## Compatibility considerations
@@ -61,15 +61,15 @@ The audit emission semantics (the audit-exactly-once plan) and the call-boundary
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-010232 | 20261212-010232 |  |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261212-010232 | 20261212-010232 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-010232 | 20261212-010232 | Targeted run and gates pass; full suite and diff-cover run once at the release-unit end. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-010232 | 20261212-010232 | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | `termination_result` (new) key registration is `Needs confirmation` (UNK-03); proceeding with the recommended registration | no | — |
+| 1 | `termination_result` (new) key registration is `Needs confirmation` (UNK-03); proceeding with the recommended registration | yes | 20261212 — Executed the recommended registration per the 2026-12-05 owner convention, as the plan-level instruction was to proceed with the recommended option |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

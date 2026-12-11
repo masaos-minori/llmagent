@@ -21,11 +21,13 @@ Record the two termination-window keys of `config/git_mcp_server.toml` with thei
 ### Target file
 `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`
 ### Procedure
-Add a `config/git_mcp_server.toml` entry to the key-ownership list at `docs/22_mcp/mcp_06_01_configuration-file-inventory.md:85-87` naming `GitConfig` (`scripts/mcp_servers/git/git_models.py`), with `termination_grace_seconds` (new) and `final_wait_seconds` (new) as range 1 and above, code default 3, shipped value 3, and the negative-value rule enforced at load.
+Add a `config/git_mcp_server.toml` entry to the key-ownership list at `docs/22_mcp/mcp_06_01_configuration-file-inventory.md:85-87` naming `GitConfig` (`scripts/mcp_servers/git/git_models.py`), with `termination_grace_seconds` (new) and `final_wait_seconds` (new) as range 1 and above, code default 3, shipped value 3, and the negative-value rule enforced at load. Landed as an update to the entry that already exists in the `### git-mcp key ownership` subsection: both keys added to the key list at `:97`, and the rule stated as a new bullet at `:98` (positive number, code default 3.0, shipped 3.0, refused at load). (Completed)
+
+Correction at implementation time: the Details claim that the key-ownership list names only the three file-server files at `:85-87` is stale — the git entry exists at `:97`, so this row extended it rather than adding a new entry. The rule as implemented is narrower than "negative value is rejected": `_positive_window` (`git_models.py:116-133`) accepts an int or float and rejects `bool`, returns the default for an absent key or an explicit `None` (the optional-real reading, not a contract violation), and raises `ConfigFieldTypeError` only for a value that is not greater than zero, so an explicit `0` is refused as well. Range "1 and above" is therefore stated as "must be a positive number", and the `None` case is spelled out so the row does not read as contradicting the positive-number contract paragraph at `:141`.
 ### Method
 Keep the entry's existing shape: model name, owning module, then the keys; the two window keys are listed with the range and the stage that reports a failure, matching the style the `[dedup]` table uses for ranges.
 ### Details
-Current text: the key-ownership list names only `config/file_read_mcp_server.toml` (`:85`), `config/file_write_mcp_server.toml` (`:86`), and `config/file_delete_mcp_server.toml` (`:87`); git appears at `:39` (non-empty `protected_branches`) and at `:125` (git `max_log_entries` is a per-server limit set in the owning file).
+Current text: the key-ownership list names only `config/file_read_mcp_server.toml` (`:85`), `config/file_write_mcp_server.toml` (`:86`), and `config/file_delete_mcp_server.toml` (`:87`); git appears at `:39` (non-empty `protected_branches`) and at `:125` (git `max_log_entries` is a per-server limit set in the owning file). Corrected at implementation time: those citations are from revision `31b542d65`; at current HEAD git appears at `:40` (non-empty `protected_branches`) and `:133` (`max_log_entries`), and the key-ownership list already carries a git entry at `:97` in its own `### git-mcp key ownership` subsection, so the procedure's premise that the list names only the three file-server entries does not hold.
 
 ## Compatibility considerations
 Readers reach this page through the MCP task mapping in `docs/00_index.md`; the shipped values for every other key are unchanged, and no generated block is edited.
@@ -53,8 +55,8 @@ The field declarations in `scripts/mcp_servers/git/git_models.py` and the shippe
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`), including the `repo_scan` docs checker | Pending | — | — | Documentation-only row: the test step does not apply. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-012449 | 20261212-012449 | Landed at :97 (existing entry extended) and new bullet :98; Details citations corrected. Stale claim: the list already had a git entry. |
+| 3 | Run the validation sequence (`rules/toolchain.md`), including the `repo_scan` docs checker | Completed | 20261212-012449 | 20261212-012449 | Documentation-only row: the test step does not apply. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

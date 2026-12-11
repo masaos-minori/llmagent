@@ -25,15 +25,20 @@ Own the one push reconciliation component the formatter and Stage 7 both call, v
 ### Target file
 `scripts/mcp_servers/git/repository_state.py`
 ### Procedure
-Add the requested remote and the expected SHA to the evidence set read by the push branch, capture merge state and rebase state at snapshot time, add the reconciliation component (new) that takes the (remote, branch, expected SHA) tuple, delete the all-remote scan at `scripts/mcp_servers/git/repository_state.py:266-294`, and make the push branch delegate to the component.
+Add the requested remote and the expected SHA to the evidence set read by the push branch, capture merge state and rebase state at snapshot time, add the reconciliation component (new) that takes the (remote, branch, expected SHA) tuple, delete the all-remote scan and its dataclass field, and make the pull and push branches of `verify_postcondition` delegate to the component.
 ### Method
 The component resolves the requested remote by the canonical identity the completed policy-config-contract plan defines, runs a bounded `git ls-remote` under the existing per-call timeout window plus the two configured windows, and returns the structured postcondition result the earlier plan established; capture stays in `_query_or_default`, so an unreadable fact is the gap case at snapshot time.
+
+Deviation: `remote_identity()` stays in `format_output.py`, which is above this module in the import layer and is owned by the completed policy-config-contract plan, so the component resolves the requested remote by name through the existing `_resolve_remote_url` instead of re-checking the canonical form here. An empty query answer is a confirmed absence the component can decide from; only a failed query is the gap.
+
+Deviation (recorded while implementing): the bound the query runs under is not computed in this module. The two windows are configuration, so the bound is `GitConfig.query_window()` in `scripts/mcp_servers/git/git_models.py` (another row), and the component takes the bound as an argument and reads no configuration; `git_models` imports this module, so a bound helper here would have created a cycle, and adding one would have pushed this module past the 32768 B gate.
 ### Details
-Current shape at HEAD `31b542d65`: the push branch scans `list(repo.remotes)` and every `remote.refs` through the live handle (`:266-294`) and receives no remote name; the module has no merge or rebase capture. Module size at HEAD is 17,665 B against the 32768 B gate, and this module is the widest fan-in in the Git package (6 importers, fan-out 0), so the component must stay a leaf.
+Shape before this row, re-verified at HEAD `8adc2362d` (the Plan cited revision `31b542d65`): the push branch of `verify_postcondition` read the captured `remote_ref_shas` map that the snapshot build produced by scanning every remote and every `remote.refs` through the live handle, and received no remote name; the module had no merge or rebase capture. Module size at HEAD was 26,537 B against the 32768 B gate. The module is the widest fan-in in the Git package (5 importers: `write_protection_pipeline`, `git_service`, `format_output`, `git_server`, `git_models`), and its own fan-out is `shared.write_outcome`, `mcp_servers.git.errors`, and `mcp_servers.git.git_ref_validation`, so it cannot import `format_output.py` and the component must stay a leaf. After the change the module is 32,618 B, just under the 32768 B gate, so further growth here needs the split check.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_repository_state.py`
   - Procedure: add the two-remote case where both remotes share a branch name and only the requested remote satisfies the postcondition, plus merge and rebase evidence cases; keep the captured-fact cases the earlier plan added.
+  - Companion work recorded at execution time: the stale string assertions in this file were converted to code-based ones (condition code and outcome data, `OK_REJECTION` for the empty rejection), per the user-confirmed red-baseline decision; the cases that pinned the deleted `remote_ref_shas` field were rewritten against the query component.
   - Validation: `uv run pytest tests/mcp_servers/git/test_repository_state.py`.
 
 ## Compatibility considerations
@@ -63,10 +68,10 @@ The bounded termination sequence in `scripts/mcp_servers/git/format_output.py` a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-232903 | 20261211-232903 | Implemented; the all-remote scan and the remote_ref_shas field are deleted, the component owns the decision, and the pull and push branches delegate to it. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-232903 | 20261211-232903 | Two-remote case, merge and rebase evidence cases, query-shape cases added; stale string assertions converted to code-based ones. 143 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-232903 | 20261211-232903 | Unit passes; gates pass for the changed files. Full suite and diff-cover run at the end of the release unit. Full suite at this row close: 91 failed, every one attributable to a later row or a pending baseline entry; diff-cover 91 percent; module 32,618 B against the 32768 B gate, missing lines 554 and 582 are gap branches a later row pins. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261211-232903 | 20261211-232903 | N/A: documentation is another Plan row (Phase 9); no docs file matched the task-scope mapping for this row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

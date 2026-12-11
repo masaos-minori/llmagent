@@ -20,15 +20,17 @@ Pass the requested remote and the expected SHA into the pipeline context and car
 ### Target file
 `scripts/mcp_servers/git/git_service.py`
 ### Procedure
-Extend the `pipeline.run` call at `scripts/mcp_servers/git/git_service.py:186` with the requested remote and the expected SHA read from `req.remote` and the pre-operation snapshot, and pass the recorded termination and reconciliation values through the dispatch result at `:197-199`.
+Extend the `pipeline.run` call at `scripts/mcp_servers/git/git_service.py:183` with the requested remote and the expected SHA read from `req.remote` and the pre-operation snapshot, and pass the recorded termination and reconciliation values through the dispatch result at `:196-202` (Completed).
 ### Method
 The change is propagation only: the write handlers already validate the remote with `validate_remote()` before the pipeline, so the values passed here are the validated ones, and no outcome rule is added in this module.
 ### Details
-Current shape at HEAD `31b542d65`: `run()` receives `tool_name`, `op`, `dry_run`, `allow_detached_head`, `requested_branch`, `protected_branches` (`scripts/mcp_servers/git/write_protection_pipeline.py:164-172`) and no remote; `git_pull` reads `args.get("remote", "origin")` at `:338` and `git_push` at `:366`. Module size at HEAD is 16,811 B against the 32768 B gate.
+Shape at HEAD `31b542d65`: `run()` received `tool_name`, `op`, `dry_run`, `allow_detached_head`, `requested_branch`, `protected_branches` and no remote; `git_pull` read `args.get("remote", "origin")` at `:338` and `git_push` at `:366`. Post-implementation: the added keyword arguments land at `git_service.py:189-192`, `git_pull` reads `req.remote` at `:337` and `git_push` at `:372`. Module size is 17,646 B against the 32768 B gate.
+
+Deviation: `WriteOutcomeError.termination_result` was added to `scripts/mcp_servers/git/errors.py` (`:100`, `:109`), which is not a Plan target row; the dispatch boundary needs the recorded step as data, so the field was carried on the existing exception rather than re-deriving it.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_git_service_dispatch.py`
-  - Procedure: assert the dispatch context carries the requested remote, the expected SHA, and the recorded termination result; the real-process-group case at `:857` does not resist SIGTERM today, so add the resisting-child variant there.
+  - Procedure: assert the dispatch context carries the requested remote, the expected SHA, and the recorded termination result; the real-process-group case (`test_pull_timeout_terminates_process_group`, now `:1096`) asserts the term step, and the resisting-child variant `test_resistant_child_records_the_kill_step` (`:1128`) pins the escalation step through `WriteOutcomeError.termination_result`. The dispatch-context pins live in `TestDispatchContextPins` (`:1163`), which records the kwargs `pipeline.run` receives. `TestArgumentPolicyCharacterization` message-text assertions were converted to denial-code assertions per the red baseline (`_denial_code` reads `Rejection.code`; guard denials reach as `GitPolicyError`). (Completed)
   - Validation: `uv run pytest tests/mcp_servers/git/test_git_service_dispatch.py`.
 
 ## Compatibility considerations
@@ -58,10 +60,10 @@ The bounded termination sequence in `scripts/mcp_servers/git/format_output.py` a
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261212-005950 | 20261212-005950 |  |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261212-005950 | 20261212-005950 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261212-005950 | 20261212-005950 |  |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | 20261212-005950 | 20261212-005950 | Documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
