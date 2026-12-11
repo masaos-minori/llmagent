@@ -50,13 +50,13 @@ No new config file, no `[dedup]` or `[control]` values, and no deploy.sh change.
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | Comment-only change, conditional on the confirmation gate. |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-173500 | 20261211-173500 | Comment-only change, conditional on the confirmation gate. Confirmation gate applied: the shipped comments did not match the enforced rule, so both comments were reworded. Shipped values unchanged. Comment blocks kept within the 5-line config comment gate. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-173500 | 20261211-173500 | run_validation_gates.py passes (config comment length gate clean); test_git_models.py 32 passed, test_config_isolation_import.py 41 passed; the inventory document already records the same rule. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 1 | No Implementation step names a modification of this file; step 7 is a confirmation gate (Plan Gap) | no | — |
+| 1 | No Implementation step names a modification of this file; step 7 is a confirmation gate (Plan Gap) | yes | 20261211-173500 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -56,10 +56,10 @@ Pull strategy and push reconciliation (the pull-preview and push-verification pl
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-152157 | 20261211-152157 | remote_identity() added and used by _authorize_remote(); comparison is identity-based, fail-closed on an unaccepted form. The other GitPolicyError call site in this file (format_commit, 'nothing staged to commit') now carries the generic 'denied' code, because the code-carrying signature from procedure 02 requires two arguments. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-152157 | 20261211-152157 | test_format_output.py: identity-equivalence cases (host case, default port, .git suffix, SCP-like), unsupported-form cases (file://, local path), and the five [DENIED] text pins replaced by reading exc.code. 59 passed. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-152157 | 20261211-174200 | Fast gates pass for this file (ruff/format, bandit, lint-imports 10 kept, 12 static checkers). Full sequence deferred to the plan-batch end run. Pre-existing mypy finding at test_format_output.py:106 (helper passes str to a Literal field) is unchanged by this row. plan-batch end run: full suite 124 failed / 19157 passed / 1 skipped: every failure is a sibling-plan row or the pre-existing memory-surface inventory failures; no failure in this unit files. diff-cover 90% (exit 0). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. Documentation rows are other Plan rows (procedures 10, 11, 12). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -5,6 +5,7 @@ Read the shared path normalization at startup posture and tool availability, and
 **Release unit**: normalization set
 
 ## Assumptions
+- The reason pair is the shared `Rejection` (code + detail) defined in `scripts/mcp_servers/git/errors.py` (the row that owns the rejection contract), and `OK_REJECTION` is the pair a passed guard reports. Procedures 04 and 06 use the same shape.
 - This module does not own path normalization; it calls the single form defined by `repository_state.py` (another row of this Plan), which this module already imports, so the import graph stays acyclic.
 - The fail-closed empty-list convention stays: an empty `allowed_repo_paths` denies all and is checked before containment.
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — sequencing dependency with the sibling Git MCP plans on the shared test module.
@@ -57,15 +58,16 @@ The normalization functions (other rows of this Plan) and the remote-identity ru
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-150833 | 20261211-150833 | is_within_allowed_paths() reads repository_state.normalize_path() and returns Rejection(code, detail); the four sites now carry path_not_allowed (empty list, unresolvable path, not in allowed paths), read_only_denied, protected_branch_denied. The function-level PurePosixPath import moved to the module imports; os is no longer used. |
+| 2 | Add or update tests per Validation plan (companion) | N/A | — | — | Companion test rows are other Plan rows (procedures 16 and the missing test_git_security.py row). |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-150833 | 20261211-174200 | Fast gates pass for this file except the allowed red: repository_state has no normalize_path() yet (procedure 06 owns it). Full sequence deferred to the normalization-set end-of-unit run. normalization set end run: full suite 150 failed / 19130 passed / 1 skipped, every failure a sibling-plan row or the pre-existing memory-surface inventory failures; diff-cover 90% (exit 0). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. Documentation rows are other Plan rows (procedures 10, 11, 12). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 1 | `normalize_path()` is procedure 06's deliverable; this row calls it, so the module reports `Module has no attribute "normalize_path"` until that row lands. | No | — |
+| 3 | `scripts/mcp_servers/git/git_service.py:134` keeps the `tuple[bool, str]` annotation while the delegate now returns `tuple[bool, Rejection]`. `git_service.py` is a Reference File of this Plan (MUST NOT be modified) and a target row of sibling plan gitreview002, which runs after this Plan, so the annotation is not changed here. | No | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

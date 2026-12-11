@@ -51,15 +51,15 @@ No change to the outcome vocabulary (`scripts/shared/write_outcome.py`) and no c
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan | Pending | — | — | Tests are other Plan rows. |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation row is another Plan row. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-141714 | 20261211-141918 | Files: scripts/mcp_servers/git/errors.py; 3a: freshness flag is the issue committed after plan revision; plan frozen enumeration governs code names |
+| 2 | Add or update tests per Validation plan | N/A | — | — | N/A: tests are other Plan rows. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-174200 | 20261211-174200 | Gates pass. Allowed red in Blocker Log: 3 compliance-test failures from single-arg GitPolicyError call sites, attributed to later members (rows 04-09, 19). Awaiting end-of-unit run. code-vocabulary pair end run: full suite 124 failed / 19157 passed / 1 skipped: every failure is a sibling-plan row or the pre-existing memory-surface inventory failures; no failure in this unit files. diff-cover 90% (exit 0). The allowed red (single-arg GitPolicyError call sites) is resolved. |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | N/A: documentation row is another Plan row. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | Allowed red, batch mode (release unit): `test_git_security_compliance.py` 3 failures (`test_pull_rejects_unauthorized_remote`, `test_pull_rejection_never_leaks_raw_credential`, `test_push_rejects_remote_changed_since_authorization`) from `GitPolicyError("[DENIED] ...")` single-arg call sites raising TypeError under the new signature. Attributed to later members that convert the call sites (rows 04-09) and the message-text pins (row 19). | No (awaits end-of-unit run) | — |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

@@ -244,38 +244,41 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: shared code vocabulary | In Progress | — | — |  |
-| 2 | Phase 2: config-load validation and model policy | In Progress | — | — |  |
-| 3 | Phase 3: one normalization | In Progress | — | — |  |
-| 4 | Phase 4: remote identity and schema generation | In Progress | — | — |  |
-| 5 | Phase 5: documentation | In Progress | — | — |  |
-| 6 | Phase 6: tests | In Progress | — | — |  |
-| 7 | Phase 7: deployment and verification | In Progress | — | — |  |
+| 1 | Phase 1: shared code vocabulary | Completed | — | 20261211-174332 |  |
+| 2 | Phase 2: config-load validation and model policy | Completed | — | 20261211-174337 |  |
+| 3 | Phase 3: one normalization | Completed | — | 20261211-174341 |  |
+| 4 | Phase 4: remote identity and schema generation | Completed | — | 20261211-174348 |  |
+| 5 | Phase 5: documentation | Completed | — | 20261211-160437 |  |
+| 6 | Phase 6: tests | In Progress | 20261211-175500 | — | Executed rows in this step: 14, 16, 19 as procedure documents; 13, 17, 18, 20 as the companion test steps of procedures 01, 07, 08, 09 (modules green: 248 passed across the seven executed test modules). Rows 15 (test_git_security.py) and 21 (test_repository_state.py) have no procedure document in the cycle list, so those modules still assert message text and fail against the Rejection contract (15 and 38 failures). No procedure document was invented for them and nothing was forced. |
+| 7 | Phase 7: deployment and verification | In Progress | 20261211-175500 | — | Phase 7 checks: shipped config comments confirmed against the enforced rule (procedure 22 applied the gate); no new config file, so deploy.sh needs no cp line (config/git_mcp_server.toml already copied at deploy/deploy.sh:169). Full validation sequence run: ruff clean on the diff scope (4 findings outside it, pre-existing), bandit 5 B101 findings pre-existing, diff-cover 90% (exit 0), repo_scan docs checker run separately (32 passed, the 1 failure is the pre-existing memory-surface inventory test). Only open finding was the Reference-File annotation blocker: the owner approved the deviation and the annotations in `git_service.py` and `write_protection_pipeline.py` were widened to `str | Rejection` (annotation-only, no behavior change), so `uv run mypy --no-namespace-packages scripts/ tests/eventbus tools` is clean. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| 4 | Accepted remote forms beyond the network schemes are not decided (UNK-01) | no | — |
+| 4 | Accepted remote forms beyond the network schemes are not decided (UNK-01) | yes | 20261211-174200 |
+| 6 | Rows 15 (`tests/mcp_servers/git/test_git_security.py`) and 21 (`tests/mcp_servers/git/test_repository_state.py`) have no procedure document: the test modules are unchanged, so their `[DENIED]` text assertions stay red against the code that now returns `Rejection` | no | — |
+| 7 | Mypy findings in Reference Files (`scripts/mcp_servers/git/git_service.py:134`, `scripts/mcp_servers/git/write_protection_pipeline.py:180,191,254`): the target files now return `tuple[bool, Rejection]` while these files still annotate `tuple[bool, str]`. They cannot be fixed inside this Plan because Reference Files must not be modified; needs the owner's decision on which plan owns the annotations | yes | 20261211-180500 |
+| 6 | Rebase conflict with upstream `a4dc6d377` (plan 20261211-075616_gitreview002, Stage 7 captured evidence): Stage 7 had two shapes, this Plan's `tuple[bool, Rejection]` and the shipped `PostconditionResult`. Resolved by the owner's decision to base on `PostconditionResult` and derive `rejection` from its `condition` and `message`, so the upstream pins and this Plan's code pins both hold; `WriteOutcomeError` stays in `errors.py` (row 2, the closed-set owner) and the code-enumeration conflict is the union. One compliance pin followed the base shape: the push-bypass test asserts `postcondition_mismatch`, the code the captured push rule decides | yes | 20261211-190714 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| implementations/20261211-091411_01_scripts_shared_error_codes.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-091411_02_scripts_mcp_servers_git_errors.py.md | 1 | Procedure | Pending | — | — |
-| implementations/20261211-091411_03_scripts_mcp_servers_git_git_models.py.md | 2 | Procedure | Pending | — | — |
-| implementations/20261211-091411_04_scripts_mcp_servers_git_git_ref_validation.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-091411_05_scripts_mcp_servers_git_git_security.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-091411_06_scripts_mcp_servers_git_repository_state.py.md | 3 | Procedure | Pending | — | — |
-| implementations/20261211-091411_07_scripts_mcp_servers_git_format_output.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-091411_08_scripts_mcp_servers_git_git_tools.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-091411_09_scripts_mcp_servers_git_git_server.py.md | 4 | Procedure | Pending | — | — |
-| implementations/20261211-091411_10_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-091411_11_docs_22_mcp_mcp_05_01_access-control-and-allowlists.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-091411_12_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 5 | Procedure | Pending | — | — |
-| implementations/20261211-091411_14_tests_mcp_servers_git_test_git_models.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-091411_16_tests_mcp_servers_git_test_git_security_validation.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-091411_19_tests_mcp_servers_git_test_git_security_compliance.py.md | 6 | Procedure | Pending | — | — |
-| implementations/20261211-091411_22_config_git_mcp_server.toml.md | 7 | Procedure | Pending | — | — |
+| implementations/20261211-091411_01_scripts_shared_error_codes.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-091411_02_scripts_mcp_servers_git_errors.py.md | 1 | Procedure | Completed | — | — |
+| implementations/20261211-091411_03_scripts_mcp_servers_git_git_models.py.md | 2 | Procedure | Completed | — | — |
+| implementations/20261211-091411_04_scripts_mcp_servers_git_git_ref_validation.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-091411_05_scripts_mcp_servers_git_git_security.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-091411_06_scripts_mcp_servers_git_repository_state.py.md | 3 | Procedure | Completed | — | — |
+| implementations/20261211-091411_07_scripts_mcp_servers_git_format_output.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-091411_08_scripts_mcp_servers_git_git_tools.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-091411_09_scripts_mcp_servers_git_git_server.py.md | 4 | Procedure | Completed | — | — |
+| implementations/20261211-091411_10_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-091411_11_docs_22_mcp_mcp_05_01_access-control-and-allowlists.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-091411_12_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 5 | Procedure | Completed | — | — |
+| implementations/20261211-091411_14_tests_mcp_servers_git_test_git_models.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-091411_16_tests_mcp_servers_git_test_git_security_validation.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-091411_19_tests_mcp_servers_git_test_git_security_compliance.py.md | 6 | Procedure | Completed | — | — |
+| implementations/20261211-091411_22_config_git_mcp_server.toml.md | 7 | Procedure | Completed | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan

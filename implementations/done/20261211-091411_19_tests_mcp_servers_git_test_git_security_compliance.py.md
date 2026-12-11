@@ -6,7 +6,7 @@ Remove the `[DENIED]` message-text dependencies in the compliance module and add
 
 ## Assumptions
 - Plan-level overlap (`tools/check_plan_target_overlaps.py`): compatible — sequencing dependency; four sibling plans target this module, and this row owns only the code-based rejection conversions.
-- The `refspec` arguments at `:933,1075` are schema-invalid (`refspec` is not a `GitPushRequest` field), so under the `extra="forbid"` policy these cases assert the typed argument-validation rejection.
+- The `refspec` arguments at `:933,1075` are not schema-invalid: git tools register handwritten validators only (`scripts/mcp_servers/tool_validators.py`), no `register_model_validator`, so `extra="forbid"` never sees `refspec` and the handler builds `GitPushRequest` from explicit kwargs. Those calls are refused by the path allowlist guard (`path_not_allowed`), so the cases were converted to schema-valid `branch` arguments with the guard patched so the pipeline actually runs, and they assert the pipeline stage's condition code.
 - Conditional and disjunctive assertion forms in this module belong to the tests-and-docs synchronization plan; this row converts the message-text pins only.
 
 ## Design decisions
@@ -51,8 +51,8 @@ The conditional, disjunctive, and fixture-scope cleanup owned by the tests-and-d
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261211-172741 | 20261211-172741 | 79 passed; refspec assumption corrected (handwritten validators only, so the guard refused those calls): cases now use schema-valid branch arguments with the guard patched and assert the pipeline condition code. Stage 7 push case asserts the code through the recorded payload and the write-outcome shape the boundary reports. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-173500 | 20261211-173500 | Pair end run with procedure 14: full suite 124 failed / 19157 passed / 1 skipped, all failures sibling-plan rows or the pre-existing memory-surface inventory failures; this module green. diff-cover 90% (exit 0). ruff check/format clean. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

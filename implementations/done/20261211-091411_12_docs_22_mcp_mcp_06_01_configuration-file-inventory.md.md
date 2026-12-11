@@ -50,8 +50,8 @@ The condition-code vocabulary and the schema-generation rules (other rows of thi
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Pending | — | — | `tools/check_docs_quality.py` plus the `repo_scan` docs checker. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-160408 | 20261211-160408 | The inventory had no row for config/git_mcp_server.toml, as the Details claimed, so this row added a git-mcp key-ownership subsection under Layer 2: the key set GitConfig owns, and the load-time rule stated as the stage that reports it (absolute and already canonical, no duplicate of an earlier entry, must exist at load, a leading ~ canonicalized at load; the failure names the field path and the rule, never the value; the stored canonical form is what posture, availability, and request time read). Aligned the remote-list wording with the canonical-identity comparison and added the mcp_05_01 related entry for the links this row uses. Verified against GitConfig and GitConfig.from_dict/_canonical_roots; conf.d/git-mcp carries comments only (UNK-03), so it was read and not edited, and no shipped value changed. |
+| 2 | Run the documentation checkers (`rules/tool-gates.md`) | Completed | 20261211-160408 | 20261211-160408 | `tools/check_docs_quality.py` plus the `repo_scan` docs checker. check_docs_quality.py, check_docs_structure.py on the changed file, check_docs_content_policy.py --strict, check_docs_consistency.py --domain mcp, generate_reference_table.py --check, and the fast run_validation_gates.py pass. No generated block is edited. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

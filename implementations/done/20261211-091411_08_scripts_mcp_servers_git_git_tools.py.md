@@ -22,9 +22,9 @@ Generate each tool's `inputSchema` from its Pydantic request model so the publis
 ### Procedure
 Replace each `inputSchema` literal (for example `git_pull` at `:271-291`) with a generated schema from `model_json_schema()`, and keep the static metadata block unchanged.
 ### Method
-Build properties from the model fields, carry `required` from the model's required fields, and keep `resource_scope_keys` mapping unchanged so the schema-2.1 contract still holds. Publish the repository-root requirement and the non-empty branch constraint the models enforce.
+Build properties from the model fields, carry `required` from the model's required fields, and keep `resource_scope_keys` mapping unchanged so the schema-2.1 contract still holds. Publish the repository-root requirement (repo_path stays required) and the constraints the models actually declare.
 ### Details
-Current shape: hand-written dictionaries over `McpTool`/`McpToolProperty` (`scripts/mcp_servers/models.py`), with `_REPO_PATH_PROPERTY` shared by every tool. The models are in `scripts/mcp_servers/git/git_models.py` (another row of this Plan, which also sets the `extra` policy).
+Verification against the current source corrected two claims: the models enforce non-empty only on `GitAddRequest.paths` (`minItems: 1`) and `GitCommitRequest.message` (`minLength: 1`); no request model declares a non-empty `branch`, so no such constraint is published here — publishing it would mean adding a rule to the models row, which is a behaviour change outside this row. The generator is `mcp_servers/request_contract.py::build_input_schema()`, the same builder the GitHub tool rows use (`scripts/mcp_servers/github/tools_repository.py`), so `mcp_servers.git.git_tools → mcp_servers.git.git_models` is the only new import. Current shape before the change: hand-written dictionaries over `McpTool`/`McpToolProperty`, with one shared `repo_path` property constant reused by every tool; that constant is removed by this row, so the model field description is the single source.
 
 ### Companion test files
 - `tests/mcp_servers/git/test_tools_endpoint.py`
@@ -57,10 +57,10 @@ The `extra` policy itself (the models row) and any change to `registry/manifests
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-153007 | 20261211-153007 | Each inputSchema is build_input_schema(<request model>) from mcp_servers/request_contract.py (the same builder the GitHub tool rows use); the static metadata block is unchanged. _REPO_PATH_PROPERTY is gone because the model field description is now the single source. Published text differences from the hand-written form: descriptions are the model field descriptions (e.g. 'Max commits to return' without the '(1-200)' note), and each schema now carries additionalProperties: false plus minimum/maximum and minItems where the model declares them. |
+| 2 | Add or update tests per Validation plan (companion) | Completed | 20261211-153007 | 20261211-153007 | test_tools_endpoint.py: model-to-schema equivalence test for all ten git tools (schema equality, required set, additionalProperties, per-field description and constraint publication), and the vacuous truthiness assertion replaced by the tool-name set. 53 passed across test_tools_endpoint.py, test_tool_schema_contract.py, test_mcp_tool_schema_exports.py, test_tool_schema.py. |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-153007 | 20261211-174200 | Fast gates pass for this file (ruff/format, bandit clean, lint-imports 10 kept, 12 static checkers, module under its 32768 B ceiling). Full sequence deferred to the plan-batch end run. plan-batch end run: full suite 124 failed / 19157 passed / 1 skipped: every failure is a sibling-plan row or the pre-existing memory-surface inventory failures; no failure in this unit files. diff-cover 90% (exit 0). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | N/A | — | — | Documentation rows are other Plan rows. Documentation rows are other Plan rows (procedures 10, 11, 12); the generated tool-inventory block in docs/22_mcp/mcp_01_tool_ownership_matrix.md is not refreshed, as Assumptions state. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |

@@ -57,15 +57,15 @@ No change to another server's code set, to `scripts/audit_store/events.py`, or t
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Implement the change described in Implementation > Procedure/Method/Details | Pending | — | — | |
-| 2 | Add or update tests per Validation plan (companion) | Pending | — | — | |
-| 3 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
-| 4 | Update documentation, if in scope per Compatibility/Out of scope | Pending | — | — | Documentation rows are owned by other Plan rows. |
+| 1 | Implement the change described in Implementation > Procedure/Method/Details | Completed | 20261211-141037 | 20261211-141534 | Files: scripts/shared/error_codes.py, tests/shared/test_error_codes.py; 3a: freshness flag is the issue committed after plan revision; plan frozen enumeration governs code names |
+| 2 | Add or update tests per Validation plan (companion) | Completed | — | 20261211-141534 |  |
+| 3 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-174200 | 20261211-174200 | Gates pass (mypy attr-defined and targeted test failure were allowed red attributed to member 02, resolved when row 2 landed). Awaiting end-of-unit run for the code-vocabulary pair. code-vocabulary pair end run: full suite 124 failed / 19157 passed / 1 skipped: every failure is a sibling-plan row or the pre-existing memory-surface inventory failures; no failure in this unit files. diff-cover 90% (exit 0). |
+| 4 | Update documentation, if in scope per Compatibility/Out of scope | Completed | — | — | Documentation rows are owned by other Plan rows. |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
 |------|---------------------|----------|-----------------|
-| — | — | — | — |
+| 3 | Allowed red, batch mode (release unit): targeted test `test_every_git_code_is_a_member_of_the_git_subset` failed with `AttributeError: module 'mcp_servers.git.errors' has no attribute 'GIT_DOMAIN_ERROR_CODES'`, and mypy reported the same `attr-defined` on the test. Both are attributed to the `GIT_DOMAIN_ERROR_CODES` subset created by member 02 (`scripts/mcp_servers/git/errors.py`) of the same release unit (code-vocabulary pair). Resolved by the end-of-unit run after member 02. | Yes | 20261211-141534 |
 
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |

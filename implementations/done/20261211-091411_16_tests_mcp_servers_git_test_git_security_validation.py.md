@@ -52,8 +52,8 @@ The implementation in `scripts/mcp_servers/git/git_security.py` (another row of 
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the test cases described in Implementation | Pending | — | — | |
-| 2 | Run the validation sequence (`rules/toolchain.md`) | Pending | — | — | |
+| 1 | Add the test cases described in Implementation | Completed | 20261211-173500 | 20261211-173500 | Cross-stage cases added: the same normalize_path value is read at posture and request time. The conditional assertion in the count test is now unconditional over the same roots. 20 passed, ruff check/format clean. |
+| 2 | Run the validation sequence (`rules/toolchain.md`) | Completed | 20261211-173500 | 20261211-173500 | Normalization set end run: full suite 150 failed / 19130 passed / 1 skipped, every failure a sibling-plan row or the pre-existing memory-surface inventory failures; diff-cover 90% (exit 0). |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
