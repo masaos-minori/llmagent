@@ -174,7 +174,7 @@ separate scope-of-record.
 - Idempotency and dedup: unchanged here; the dedup plan owns the retry-policy change.
 - Historical evidence: the closed code set was enumerated on 2026-12-03 and extended by plans shellmcp002 and shellmcp003 through commits, which is the precedent for registering Git codes; `validate_protected` predates the normalization in `repository_state.py`, which is the drift this Plan removes.
 - Operational dependency inspection: `git-mcp` is a mandatory component in `registry/manifests/component_mandatoriness.yaml` (`component_id: git`, fail-closed safety role), the service runs on port 8014, and `conf.d/git-mcp` carries no policy assignment; `pip-audit` reports nine advisories against the installed `gitpython` 3.1.50 (`PYSEC-2026-3947` and others, fixed in 3.1.51-3.1.60), which is recorded here as a runtime dependency note and is not part of this Plan's scope.
-- Validation quality baseline: the Git package complexity is grade A except `format_output.py` at B (5.07 average, largest function `format_show` A(2)); `vulture` at 80% confidence reports 8 findings, two of them in `repository_state.py:130` (`exc_tb`, `exc_val`); `bandit` reports 44 low, 0 medium, 0 high across `scripts/`, all in the subprocess and path-handling patterns this Plan preserves; the coverage baseline run reported no measurable diff coverage for unchanged files, and CI's only coverage gate is `diff-cover --fail-under=90` per `rules/toolchain.md` section 7.
+- Validation quality baseline: the Git package complexity is grade A except `format_output.py` at B (5.07 average, largest function `format_show` A(2)); `vulture` at 80% confidence reports 8 findings, two of them in `scripts/mcp_servers/git/repository_state.py:130` (`exc_tb`, `exc_val`); `bandit` reports 44 low, 0 medium, 0 high across `scripts/`, all in the subprocess and path-handling patterns this Plan preserves; the coverage baseline run reported no measurable diff coverage for unchanged files, and CI's only coverage gate is `diff-cover --fail-under=90` per `rules/toolchain.md` section 7.
 
 ## Implementation steps
 1. **Phase 1: Shared code vocabulary**
@@ -244,13 +244,13 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: shared code vocabulary | Pending | — | — | |
-| 2 | Phase 2: config-load validation and model policy | Pending | — | — | |
-| 3 | Phase 3: one normalization | Pending | — | — | |
-| 4 | Phase 4: remote identity and schema generation | Pending | — | — | |
-| 5 | Phase 5: documentation | Pending | — | — | |
-| 6 | Phase 6: tests | Pending | — | — | |
-| 7 | Phase 7: deployment and verification | Pending | — | — | |
+| 1 | Phase 1: shared code vocabulary | In Progress | — | — |  |
+| 2 | Phase 2: config-load validation and model policy | In Progress | — | — |  |
+| 3 | Phase 3: one normalization | In Progress | — | — |  |
+| 4 | Phase 4: remote identity and schema generation | In Progress | — | — |  |
+| 5 | Phase 5: documentation | In Progress | — | — |  |
+| 6 | Phase 6: tests | In Progress | — | — |  |
+| 7 | Phase 7: deployment and verification | In Progress | — | — |  |
 
 ### Blocker Log
 | Step | Blocker Description | Resolved | Resolution Date |
@@ -260,7 +260,22 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-091411_01_scripts_shared_error_codes.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-091411_02_scripts_mcp_servers_git_errors.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-091411_03_scripts_mcp_servers_git_git_models.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-091411_04_scripts_mcp_servers_git_git_ref_validation.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-091411_05_scripts_mcp_servers_git_git_security.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-091411_06_scripts_mcp_servers_git_repository_state.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-091411_07_scripts_mcp_servers_git_format_output.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-091411_08_scripts_mcp_servers_git_git_tools.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-091411_09_scripts_mcp_servers_git_git_server.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-091411_10_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-091411_11_docs_22_mcp_mcp_05_01_access-control-and-allowlists.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-091411_12_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-091411_14_tests_mcp_servers_git_test_git_models.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-091411_16_tests_mcp_servers_git_test_git_security_validation.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-091411_19_tests_mcp_servers_git_test_git_security_compliance.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-091411_22_config_git_mcp_server.toml.md | 7 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -269,7 +284,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-072357
-- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8
 - **Related target files**: `scripts/shared/error_codes.py`, `scripts/mcp_servers/git/errors.py`, `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/git/git_ref_validation.py`, `scripts/mcp_servers/git/git_security.py`, `scripts/mcp_servers/git/repository_state.py`, `scripts/mcp_servers/git/format_output.py`, `scripts/mcp_servers/git/git_tools.py`, `scripts/mcp_servers/git/git_server.py`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_05_01_access-control-and-allowlists.md`, `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`, `tests/shared/test_error_codes.py`, `tests/mcp_servers/git/test_git_models.py`, `tests/mcp_servers/git/test_git_security.py`, `tests/mcp_servers/git/test_git_security_validation.py`, `tests/mcp_servers/git/test_format_output.py`, `tests/mcp_servers/git/test_tools_endpoint.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/mcp_servers/git/test_mcp_git.py`, `tests/mcp_servers/git/test_repository_state.py`, `config/git_mcp_server.toml`
 
 ### Requirement Traceability
@@ -295,3 +310,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Implementation Intent, one shared normalization | `scripts/mcp_servers/git/repository_state.py` | 3 | AC-5 | `tests/mcp_servers/git/test_repository_state.py` | Confirmed by repository evidence |
 | REQ-005 | Required Changes bullet on caller message dependence | `tests/mcp_servers/git/test_mcp_git.py` | 6 | AC-4 | this row | Confirmed by repository evidence |
 | REQ-006 | Required Changes bullet on one normalization | `tests/mcp_servers/git/test_repository_state.py` | 6 | AC-5 | this row | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-091411 -->

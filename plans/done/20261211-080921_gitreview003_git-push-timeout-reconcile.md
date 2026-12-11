@@ -20,7 +20,7 @@ Evidence labels follow `skills/DESIGN.md`. Re-verified at HEAD `31b542d65`.
 - `Explicit in code`: on `subprocess.TimeoutExpired` the pipeline reports `outcome_unknown` with a post snapshot (`scripts/mcp_servers/git/write_protection_pipeline.py:219-234`); it does not query the remote or inspect merge and rebase state.
 - `Explicit in code`: the audit record writes `pre_condition`, `post_condition`, `requested_target`, and `canonical_target` as details (`scripts/mcp_servers/git/git_server.py:448-456`); `termination_result` is not in `DETAILS_ALLOW_LIST` for `mcp_tool_exec` (`scripts/audit_store/events.py:81-123`), so recording it needs a key registration, kept as UNK-03.
 - Corrected against the issue: `termination_unconfirmed` is already a `WriteOutcome` member (added by the earlier shell plans after the 2026-12-04 decision the issue cites), so mapping an unconfirmed termination does not need a new outcome; this Plan maps it to the existing member and to `outcome_unknown` for confirmed terminations that reconciliation cannot resolve.
-- `Confirmed by repository evidence`: no test in `tests/mcp_servers/git/` uses a child that ignores SIGTERM — the timeout tests mock `os.killpg` (`test_format_output.py:521,543`, `test_git_write_postconditions.py:416`) — and no test has two remotes sharing a branch name; `test_git_service_dispatch.py:857` runs `os.killpg` against a real process group but the child does not resist SIGTERM.
+- `Confirmed by repository evidence`: no test in `tests/mcp_servers/git/` uses a child that ignores SIGTERM — the timeout tests mock `os.killpg` (`tests/mcp_servers/git/test_format_output.py:521,543`, `tests/mcp_servers/git/test_git_write_postconditions.py:416`) — and no test has two remotes sharing a branch name; `tests/mcp_servers/git/test_git_service_dispatch.py:857` runs `os.killpg` against a real process group but the child does not resist SIGTERM.
 - Consumer scan (`tools/scan_change_consumers.py --seed _run_git_write --seed format_push --seed verify_postcondition`): 235 candidates — 11 direct scripts, 75 direct tests, 10 direct docs, 37 patch-or-import, 83 adr-test citations, 19 testmon; every test module with more than 10 candidates is a target row; `tests/mcp_servers/git/test_git_approval_independence.py` is an import-path candidate only and asserts no timeout or termination behavior, so it is not a target row.
 - The earlier Issue `issues/done/20261119-140515_mcpai008_git-postcondition-lifecycle.md` moved the writes to a process group; the bounded wait and the reconciliation remain open.
 
@@ -64,7 +64,7 @@ table — no other file may be treated as a modification target.
 | `scripts/mcp_servers/git/format_output.py` | Modify | Bound the termination sequence with SIGKILL escalation and a bounded final wait, record the termination result, and delegate the push postcondition to the reconciliation component instead of the local tracking ref | `REQ-003`, `REQ-001`, `REQ-002`, AC-2, AC-3 | `_run_git_write:225-234` waits unbounded after SIGTERM; `_remote_ref_matches` reads a local tracking ref | `tests/mcp_servers/git/test_format_output.py` | Verified |
 | `scripts/mcp_servers/git/write_protection_pipeline.py` | Modify | Reconcile a timed-out pull or push under the lock before release and carry the termination result into the pipeline result | `REQ-003`, `REQ-005`, AC-3, AC-5 | The timeout branch at `:219-234` reports `outcome_unknown` with a snapshot and no reconciliation | `tests/mcp_servers/git/test_git_write_postconditions.py` | Verified |
 | `scripts/mcp_servers/git/git_service.py` | Modify | Pass the requested remote and the expected SHA into the pipeline context and carry the recorded termination and reconciliation values through the dispatch result | `REQ-001`, `REQ-004`, AC-4 | `git_pull`/`git_push` handlers read `remote` from args but the pipeline receives only tool name and branch | `tests/mcp_servers/git/test_git_service_dispatch.py` | Verified |
-| `scripts/audit_store/events.py` | Modify | Register `termination_result` as an allowed `mcp_tool_exec` detail key per the 2026-12-05 registration convention | `REQ-004`, AC-4 | `DETAILS_ALLOW_LIST` at `events.py:81-123` lists no key that can carry the termination result | `tests/audit_store/test_events.py` | Verified |
+| `scripts/audit_store/events.py` | Modify | Register `termination_result` as an allowed `mcp_tool_exec` detail key per the 2026-12-05 registration convention | `REQ-004`, AC-4 | `DETAILS_ALLOW_LIST` at `scripts/audit_store/events.py:81-123` lists no key that can carry the termination result | `tests/audit_store/test_events.py` | Verified |
 | `scripts/mcp_servers/git/git_server.py` | Modify | Carry the recorded termination result, condition code, and attributed outcome into the audit record and the client response | `REQ-004`, AC-4 | `_emit_audit_event` already takes `error_code` and `write_outcome`; the response path reads `exc.outcome` | `tests/mcp_servers/git/test_mcp_git.py` | Verified |
 | `config/git_mcp_server.toml` | Modify | Record the two termination-window values with the recommended defaults | `REQ-006`, AC-6 | The config file has no termination window entries today | `tests/mcp_servers/git/test_git_models.py` | Verified |
 | `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md` | Modify | Register the `termination_result` detail key in the details-key table and state the unconfirmed-versus-ordinary-timeout distinction | `REQ-004`, AC-4 | The details-key table at `:29` and the key row at `:58` are the document's current registration surface | `tools/check_docs_quality.py` | Verified |
@@ -248,16 +248,16 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: termination window configuration | Pending | — | — | |
-| 2 | Phase 2: one reconciliation component | Pending | — | — | |
-| 3 | Phase 3: bounded termination | Pending | — | — | |
-| 4 | Phase 4: reconciliation under the lock | Pending | — | — | |
-| 5 | Phase 5: context propagation | Pending | — | — | |
-| 6 | Phase 6: details-key registration | Pending | — | — | |
-| 7 | Phase 7: call boundary | Pending | — | — | |
-| 8 | Phase 8: config values | Pending | — | — | |
-| 9 | Phase 9: documentation | Pending | — | — | |
-| 10 | Phase 10: tests | Pending | — | — | |
+| 1 | Phase 1: termination window configuration | In Progress | 20261211-103232 | — | Procedure document generated this cycle. |
+| 2 | Phase 2: one reconciliation component | In Progress | 20261211-103232 | — | Procedure document generated this cycle. |
+| 3 | Phase 3: bounded termination | In Progress | 20261211-103232 | — | Procedure document generated this cycle; release unit member, cannot be validated alone. |
+| 4 | Phase 4: reconciliation under the lock | In Progress | 20261211-103232 | — | Procedure document generated this cycle; release unit member, cannot be validated alone. |
+| 5 | Phase 5: context propagation | In Progress | 20261211-103232 | — | Procedure document generated this cycle. |
+| 6 | Phase 6: details-key registration | In Progress | 20261211-103232 | — | Procedure document generated this cycle; release unit member, cannot be validated alone. |
+| 7 | Phase 7: call boundary | In Progress | 20261211-103232 | — | Procedure document generated this cycle. |
+| 8 | Phase 8: config values | In Progress | 20261211-103232 | — | Procedure document generated this cycle. |
+| 9 | Phase 9: documentation | In Progress | 20261211-103232 | — | Procedure documents generated this cycle. |
+| 10 | Phase 10: tests | In Progress | 20261211-103232 | — | Procedure documents generated this cycle; release unit member, cannot be validated alone. |
 | 11 | Phase 11: deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -270,7 +270,19 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-095110_01_scripts_mcp_servers_git_git_models.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-095110_02_scripts_mcp_servers_git_repository_state.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-095110_03_scripts_mcp_servers_git_format_output.py.md | 3,11 | Procedure | Pending | — | — |
+| implementations/20261211-095110_04_scripts_mcp_servers_git_write_protection_pipeline.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-095110_05_scripts_mcp_servers_git_git_service.py.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-095110_06_scripts_audit_store_events.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-095110_07_scripts_mcp_servers_git_git_server.py.md | 7 | Procedure | Pending | — | — |
+| implementations/20261211-095110_08_config_git_mcp_server.toml.md | 8 | Procedure | Pending | — | — |
+| implementations/20261211-095110_09_docs_22_mcp_mcp_02_03_audit-logging-and-errors.md.md | 9 | Procedure | Pending | — | — |
+| implementations/20261211-095110_10_docs_22_mcp_mcp_04_05_git.md.md | 9 | Procedure | Pending | — | — |
+| implementations/20261211-095110_11_docs_22_mcp_mcp_06_01_configuration-file-inventory.md.md | 9 | Procedure | Pending | — | — |
+| implementations/20261211-095110_12_tests_mcp_servers_git_test_git_models.py.md | 10 | Procedure | Pending | — | — |
+| implementations/20261211-095110_18_tests_mcp_servers_git_test_git_security_compliance.py.md | 10 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -279,7 +291,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-080921
-- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8
 - **Related target files**: `scripts/mcp_servers/git/git_models.py`, `scripts/mcp_servers/git/repository_state.py`, `scripts/mcp_servers/git/format_output.py`, `scripts/mcp_servers/git/write_protection_pipeline.py`, `scripts/mcp_servers/git/git_service.py`, `scripts/audit_store/events.py`, `scripts/mcp_servers/git/git_server.py`, `config/git_mcp_server.toml`, `docs/22_mcp/mcp_02_03_audit-logging-and-errors.md`, `docs/22_mcp/mcp_04_05_git.md`, `docs/22_mcp/mcp_06_01_configuration-file-inventory.md`, `tests/mcp_servers/git/test_git_models.py`, `tests/mcp_servers/git/test_format_output.py`, `tests/mcp_servers/git/test_repository_state.py`, `tests/mcp_servers/git/test_git_write_postconditions.py`, `tests/mcp_servers/git/test_git_service_dispatch.py`, `tests/mcp_servers/git/test_mcp_git.py`, `tests/mcp_servers/git/test_git_security_compliance.py`, `tests/audit_store/test_events.py`
 
 ### Requirement Traceability
@@ -291,7 +303,7 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-001 | Required Changes bullet on the pipeline context | `scripts/mcp_servers/git/git_service.py` | 5 | AC-1 | `tests/mcp_servers/git/test_git_service_dispatch.py` | Confirmed by repository evidence |
 | REQ-001 | Required Changes bullet on consolidating the push checks | `scripts/mcp_servers/git/format_output.py` | 3 | AC-1 | `tests/mcp_servers/git/test_format_output.py` | Confirmed by repository evidence |
 | REQ-001 | Acceptance Criteria bullet on the requested remote only | `docs/22_mcp/mcp_04_05_git.md` | 9 | AC-1 | `tools/check_docs_quality.py` | Confirmed by repository evidence |
-| REQ-002 | Background bullet on the local tracking ref (`format_output.py:240-264`) | `scripts/mcp_servers/git/format_output.py` | 3 | AC-2 | `tests/mcp_servers/git/test_format_output.py` | Confirmed by repository evidence |
+| REQ-002 | Background bullet on the local tracking ref (`scripts/mcp_servers/git/format_output.py:240-264`) | `scripts/mcp_servers/git/format_output.py` | 3 | AC-2 | `tests/mcp_servers/git/test_format_output.py` | Confirmed by repository evidence |
 | REQ-002 | Implementation Intent, query failure and mismatch mapping | `tests/mcp_servers/git/test_git_write_postconditions.py` | 10 | AC-2 | this row | Confirmed by repository evidence |
 | REQ-003 | Background bullet on the unbounded `proc.wait()` | `scripts/mcp_servers/git/format_output.py` | 3 | AC-3 | `tests/mcp_servers/git/test_format_output.py` | Confirmed by repository evidence |
 | REQ-003 | Implementation Intent, bounded steps | `docs/22_mcp/mcp_04_05_git.md` | 9 | AC-3 | `tools/check_docs_quality.py` | Confirmed by repository evidence |
@@ -304,3 +316,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | Required Changes bullet on the config values | `config/git_mcp_server.toml` | 8 | AC-6 | `tests/mcp_servers/git/test_git_models.py` | Confirmed by repository evidence |
 | REQ-006 | Constraints bullet on the authorized remote only | `tests/mcp_servers/git/test_git_security_compliance.py` | 10 | AC-6 | this row | Confirmed by repository evidence |
 | REQ-006 | Implementation Intent, documented defaults | `docs/22_mcp/mcp_06_01_configuration-file-inventory.md` | 9 | AC-6 | `tools/check_docs_quality.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-095110 -->

@@ -14,8 +14,8 @@ High
 Evidence labels follow `skills/DESIGN.md`. Re-verified at HEAD `31b542d65`.
 
 - `Explicit in code`: `scripts/mcp_servers/git/git_tools.py` declares `retry_policy` `same_logical_call_only` and `reconciliation_policy` `local_state` for `git_add`, `git_commit`, `git_checkout`, `git_pull`, `git_push` (lines 191-192, 221-222, 259-260, 297-298, 335-336); `scripts/shared/tool_metadata.py:48-49` puts `same_logical_call_only` in `RETRY_POLICY_RETRYABLE_VALUES`, so `retry_policy_is_retryable()` returns `True` for all five tools.
-- `Explicit in code`: `scripts/mcp_servers/dispatch.py:231-233` resolves `retryable` from the declared policy and `scripts/mcp_servers/dedup_gate.py:281` passes it as `allow_interrupted_recovery=retryable`; the degraded storeless decision at `dispatch.py:420-445` lets a retryable tool proceed with the audited `store_error` marker while a non-retryable tool fails closed.
-- `Explicit in code`: a persisted outcome that is a member of `NO_AUTO_RETRY_OUTCOMES` is refused for every retry class and routed to reconciliation (`dedup_gate.py:188-250`), so the outcome-based rule already exists; what remains open for Git is the interrupted path, the store-error path, and the value that was recorded.
+- `Explicit in code`: `scripts/mcp_servers/dispatch.py:231-233` resolves `retryable` from the declared policy and `scripts/mcp_servers/dedup_gate.py:281` passes it as `allow_interrupted_recovery=retryable`; the degraded storeless decision at `scripts/mcp_servers/dispatch.py:420-445` lets a retryable tool proceed with the audited `store_error` marker while a non-retryable tool fails closed.
+- `Explicit in code`: a persisted outcome that is a member of `NO_AUTO_RETRY_OUTCOMES` is refused for every retry class and routed to reconciliation (`scripts/mcp_servers/dedup_gate.py:188-250`), so the outcome-based rule already exists; what remains open for Git is the interrupted path, the store-error path, and the value that was recorded.
 - Corrected against the issue: at HEAD `31b542d65` `NO_AUTO_RETRY_OUTCOMES` has four members — `{outcome_unknown, applied_audit_failed, partially_applied, termination_unconfirmed}` — not two; `partially_applied` and `termination_unconfirmed` were added by the earlier shell plans after the decision the issue cites. The existing refusal already reads the set as a whole, so no gate change follows from the correction.
 - `Explicit in code`: `RETRYABLE_TOOLS` in `scripts/shared/tool_constants.py:192-211` lists the five Git write tools, and `tests/shared/test_tool_constants.py::TestRetryClassDriftConsistency` asserts that the declared retryable set equals that reference data, so a policy change must move both sides together; the same class is the metadata validation test the issue asks for.
 - `Explicit in code`: the ledger row already carries `result_code` (`scripts/shared/mcp_dedup_rows.py:66,104`), which holds the recorded outcome, so storing the structured outcome needs no schema change and `rules/persisted-schema-change.md` does not apply.
@@ -63,11 +63,11 @@ table — no other file may be treated as a modification target.
 | `scripts/mcp_servers/dedup_gate.py` | Modify | The interrupted-recovery flag is the resolved declared policy, so the refusal for Git comes from the flag with no Git branch added | `REQ-002`, `REQ-004`, AC-2, AC-4 | `allow_interrupted_recovery=retryable` at `:281`; the outcome-based refusal at `:188-250` already routes every no-auto-retry outcome | `tests/shared/test_mcp_dedup.py`, `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
 | `scripts/mcp_servers/dispatch.py` | Modify | The storeless decision proceeds only for a retryable tool, so a declared `never` Git tool takes the fail-closed path | `REQ-003`, AC-3 | `_degraded_decision` at `:400-445` proceeds only for a retryable tool | `tests/mcp_servers/test_mcp_dispatch.py` | Verified |
 | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | Modify | The retry-class section states the rule the code now enforces for Git; the document must name the Git declarations and the store-failure exclusion | `REQ-007`, AC-7 | `docs/00_index.md` names this file for the retry-class task scope; `:79` and `:81` state the current rule | `tools/check_docs_quality.py` | Verified |
-| `docs/22_mcp/mcp_04_05_git.md` | Modify | The Git document must state that a new attempt requires reconciliation evidence proving `confirmed_not_applied` | `REQ-007`, AC-7 | The Git document's postcondition and retry statements | `tools/check_docs_quality.py` | Verified |
-| `tests/shared/test_tool_constants.py` | Modify | The metadata validation test must assert the Git declarations explicitly, following the GitHub pattern already in the same class | `REQ-001`, `REQ-006`, AC-1, AC-6 | `TestRetryClassDriftConsistency` compares the ten tool tables against `RETRYABLE_TOOLS` at `:106-153`; the GitHub case at `:93` is the model | this row | Verified |
+| `docs/22_mcp/mcp_04_05_git.md` | Modify | The Git document must state that a new attempt requires reconciliation evidence proving `confirmed_not_applied` | `REQ-007`, AC-7 | The document states the Stage 7 postcondition boundary at `docs/22_mcp/mcp_04_05_git.md:127` and calls `confirmed_not_applied` safe to replay, but states no retry rule for the Git write tools | `tools/check_docs_quality.py` | Verified |
+| `tests/shared/test_tool_constants.py` | Modify | The metadata validation test must assert the Git declarations explicitly, following the GitHub case that already exists in this module | `REQ-001`, `REQ-006`, AC-1, AC-6 | `TestRetryClassDriftConsistency` compares the ten tool tables against `RETRYABLE_TOOLS` at `tests/shared/test_tool_constants.py:106-153`; `test_no_github_tool_is_retryable` at `:93` is the model, in `TestGithubToolClassification` (`:81`), while the Git peer class `TestGitToolClassification` (`:73`) has no retryability case | this row | Verified |
 | `tests/mcp_servers/test_mcp_dispatch.py` | Modify | The existing cases read injected policy maps with non-Git tool names, so the Git cases for the six named conditions must be added | `REQ-002`, `REQ-003`, `REQ-005`, AC-2, AC-3, AC-5 | 15 scan candidates; `test_store_error_retryable_proceeds_non_retryable_fails_closed` and the snapshot-mismatch cases at `:800-823` | this row | Verified |
 | `tests/shared/test_mcp_dedup.py` | Modify | The interrupted-row permission and attempt-cap pins use a non-Git tool name, so a Git-name case is needed | `REQ-002`, `REQ-004`, AC-2, AC-4 | `:458-504` cover `allow_interrupted_recovery=False` and the capped row | this row | Verified |
-| `tests/mcp_servers/git/test_mcp_git.py` | Modify | The Git call boundary must show the stored `result_code` carries the attributed outcome and that an uncertain row is refused | `REQ-004`, `REQ-005`, AC-4, AC-5 | The Git call-boundary tests already exercise the dedup path for `git_add` through `git_push` | this row | Verified |
+| `tests/mcp_servers/git/test_mcp_git.py` | Modify | The Git call boundary must show the stored `result_code` carries the attributed outcome and that an uncertain row is refused | `REQ-004`, `REQ-005`, AC-4, AC-5 | The Git call-boundary tests reach the dedup gate through `dispatch_tool()` but only one case supplies an idempotency key (`tests/mcp_servers/git/test_mcp_git.py:461`) and no case asserts the stored `result_code` or a refusal | this row | Verified |
 
 ## Reference Files
 Files that must be read to implement the targets above, but MUST NOT be modified. Same
@@ -139,8 +139,8 @@ separate scope-of-record.
 | `tests/mcp_servers/git/test_mcp_git.py` | Modify | Git call-boundary response and audit surface, shared with sibling Git MCP plans | 3 | 2 | None |
 
 ## Design
-- Architecture: the declared policy is the single authority for retryability; the gate never reads the tool-policy map itself (`dedup_gate.py:270-271`, D-4), so declaring `never` for the Git write tools makes the existing interrupted-recovery flag `False` and the existing storeless decision fail closed, with no new branch anywhere. The reference data moves only to keep the drift check honest, per the rule recorded at `scripts/shared/tool_constants.py:213-221` that reference data reports drift and decides nothing.
-- Reconciliation boundary: `store.reconcile_execution()` reconciles the lease row, not the repository state. A Git write is reopened only by a fresh logical call with a new idempotency key after the caller has postcondition evidence; the outcome-based refusal in `dedup_gate.py:188-250` already implements that refusal for every retry class, so this Plan proves it for Git tool names rather than adding a Git-specific rule.
+- Architecture: the declared policy is the single authority for retryability; the gate never reads the tool-policy map itself (`scripts/mcp_servers/dedup_gate.py:270-271`, D-4), so declaring `never` for the Git write tools makes the existing interrupted-recovery flag `False` and the existing storeless decision fail closed, with no new branch anywhere. The reference data moves only to keep the drift check honest, per the rule recorded at `scripts/shared/tool_constants.py:213-221` that reference data reports drift and decides nothing.
+- Reconciliation boundary: `store.reconcile_execution()` reconciles the lease row, not the repository state. A Git write is reopened only by a fresh logical call with a new idempotency key after the caller has postcondition evidence; the outcome-based refusal in `scripts/mcp_servers/dedup_gate.py:188-250` already implements that refusal for every retry class, so this Plan proves it for Git tool names rather than adding a Git-specific rule.
 - Storage: the structured outcome stays in the existing `result_code` column (`scripts/shared/mcp_dedup_rows.py:66,104`); formatted output is not the reconciliation evidence and no column, schema version, or migration step changes, so `rules/persisted-schema-change.md` does not apply.
 - Predictable fallout check: `uv run python tools/check_module_size.py` reports every `scripts/` module at most 32768 B, and the largest target row is `dispatch.py` at 28,750 B (`dedup_gate.py` 17,478 B, `mcp_dedup_ledger.py` 15,982 B), so the added test cases must keep each target module under its ceiling. `tools/check_skill_size.py` does not cover `docs/`, `plans/`, or `tools/`. No pinned tool count changes other than the Git membership itself: `tests/shared/test_tool_constants.py` asserts `GIT_TOOLS == GIT_READ_TOOLS | GIT_WRITE_TOOLS` and the drift equality, both of which stay satisfied.
 - Validation quality baseline: radon per target file — `dispatch.py` A (3.87), `dedup_gate.py` A (2.81), `tool_constants.py` A (1.00); bandit over `scripts/mcp_servers/dedup_gate.py`, `scripts/mcp_servers/dispatch.py`, and `scripts/shared/tool_constants.py` reports 0 findings; vulture at 80% confidence reports 8 findings across the Git package, none in the declared-policy entries. The baseline full-suite run reported 6 failed / 19110 passed, none in the dedup, dispatch, or shared-constant modules; CI's coverage gate is `diff-cover --fail-under=90` per `rules/toolchain.md` section 7.
@@ -212,12 +212,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Phase 1: declared policy | Pending | — | — | |
-| 2 | Phase 2: reference data | Pending | — | — | |
-| 3 | Phase 3: interrupted-recovery proof | Pending | — | — | |
-| 4 | Phase 4: degraded-mode proof | Pending | — | — | |
-| 5 | Phase 5: documentation | Pending | — | — | |
-| 6 | Phase 6: tests | Pending | — | — | |
+| 1 | Phase 1: declared policy | In Progress | 20261211-105659 | — | Procedure document generated. |
+| 2 | Phase 2: reference data | In Progress | 20261211-105659 | — | Procedure document generated. |
+| 3 | Phase 3: interrupted-recovery proof | In Progress | 20261211-105659 | — | Procedure document generated. |
+| 4 | Phase 4: degraded-mode proof | In Progress | 20261211-105659 | — | Procedure document generated. |
+| 5 | Phase 5: documentation | In Progress | 20261211-105659 | — | Procedure documents generated. |
+| 6 | Phase 6: tests | In Progress | 20261211-105659 | — | Procedure documents generated. |
 | 7 | Phase 7: deployment and verification | Pending | — | — | |
 
 ### Blocker Log
@@ -229,7 +229,15 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-104653_01_scripts_mcp_servers_git_git_tools.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-104653_02_scripts_shared_tool_constants.py.md | 2 | Procedure | Pending | — | — |
+| implementations/20261211-104653_03_scripts_mcp_servers_dedup_gate.py.md | 3 | Procedure | Pending | — | — |
+| implementations/20261211-104653_04_scripts_mcp_servers_dispatch.py.md | 4,7 | Procedure | Pending | — | — |
+| implementations/20261211-104653_05_docs_22_mcp_mcp_03_01_dispatch-and-routing.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-104653_06_docs_22_mcp_mcp_04_05_git.md.md | 5 | Procedure | Pending | — | — |
+| implementations/20261211-104653_07_tests_shared_test_tool_constants.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-104653_08_tests_mcp_servers_test_mcp_dispatch.py.md | 6 | Procedure | Pending | — | — |
+| implementations/20261211-104653_10_tests_mcp_servers_git_test_mcp_git.py.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -238,7 +246,7 @@ with the Plan's actual steps once Implementation steps are broken down):
 - **Source plan**: N/A: this document is the generated plan
 - **Source implementation procedure**: N/A: not applicable in this phase
 - **Generated at**: 20261211-081656
-- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8 — the 40-hex HEAD at which the evidence was verified; print it with tools/check_evidence_freshness.py record
+- **Evidence revision**: 31b542d65cfc4f021b667d1451c7c086e1b797d8
 - **Related target files**: `scripts/mcp_servers/git/git_tools.py`, `scripts/shared/tool_constants.py`, `scripts/mcp_servers/dedup_gate.py`, `scripts/mcp_servers/dispatch.py`, `docs/22_mcp/mcp_03_01_dispatch-and-routing.md`, `docs/22_mcp/mcp_04_05_git.md`, `tests/shared/test_tool_constants.py`, `tests/mcp_servers/test_mcp_dispatch.py`, `tests/shared/test_mcp_dedup.py`, `tests/mcp_servers/git/test_mcp_git.py`
 
 ### Requirement Traceability
@@ -259,3 +267,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-006 | AI Implementation Instruction on not changing other tools' behavior | `tests/shared/test_tool_constants.py` | 6 | AC-6 | this row | Confirmed by repository evidence |
 | REQ-007 | Documentation Impact bullet on which Git writes are retryable | `docs/22_mcp/mcp_03_01_dispatch-and-routing.md` | 5 | AC-7 | `tools/check_docs_quality.py` | Confirmed by repository evidence |
 | REQ-007 | Required Changes bullet on the reconciliation-evidence rule | `docs/22_mcp/mcp_04_05_git.md` | 5 | AC-7 | `tools/check_docs_quality.py` | Confirmed by repository evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-104653 -->
