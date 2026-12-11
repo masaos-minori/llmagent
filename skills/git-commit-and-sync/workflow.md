@@ -215,13 +215,13 @@ git status --short
 git rev-parse HEAD    # record this SHA for Phase 7's pre-push recheck and the report
 ```
 
-Compare this status with Phase 1's. A `pre-commit` run stashes unstaged tracked changes
-and restores them afterwards, so with parallel sessions an unstaged file can briefly look
-missing. If one from Phase 1 is absent, wait a short time and re-run `git status --short`.
-Do not recreate, revert, or `git stash pop` anything; if it is still absent after a few
-checks, stop and report. After the first commit of a split, the groups still to be committed
-remain staged: that is expected, and the comparison with Phase 1 uses the groups not yet
-committed (the committed paths leave the status, the rest stay staged).
+Compare this status with Phase 1's. A `pre-commit` run stashes unstaged tracked changes,
+so with parallel sessions an unstaged file can briefly look missing. If one from Phase 1 is
+absent, wait a short time and re-run `git status --short`. Do not recreate, revert, or
+`git stash pop` anything, and never check a baseline with `git stash`: use a
+`git worktree`. If it is still absent after a few checks, stop and report. After the first
+commit of a split, the groups still to be committed remain staged: that is expected, and
+the comparison with Phase 1 uses the groups not yet committed.
 
 Stop if commit fails (see `rules/coding.md` Prohibited behavior (all tasks) for the
 `--no-verify` prohibition — not repeated here).
