@@ -12,6 +12,7 @@ related:
   - mcp_02_02_startup-modes-and-health.md
   - security_01_architecture-and-trust-boundaries.md
   - mcp_06_05_reading-audit-logs.md
+  - db_10_audit_store.md
   - mcp_03_03_transport-and-health.md
 ---
 
@@ -127,7 +128,7 @@ The result fields the Agent reads from a response are `output`, `is_error`, `req
 | Outcome | Meaning | Retry |
 |---|---|---|
 | `outcome_unknown` | the write may have been applied; github-mcp reports it as HTTP 504 with `outcome` in the body, which the Agent never retries for a write | never automatic |
-| `applied_audit_failed` | the write was applied and its completion audit record could not be written; delivered as the structured field, from which the formatter renders the warning | never automatic; resolved by an operator |
+| `applied_audit_failed` | the write was applied and its completion audit record could not be written; delivered as the structured field, from which the formatter renders the warning | never automatic; resolved by an operator through [the per-call step](../41_db/db_10_audit_store.md#per-call-resolution-after-a-writer-outage) |
 | `confirmed_not_applied` | defined as a proof that the write did not land; git-mcp currently attaches it to a Stage 7 postcondition failure, which does not prove that (see [mcp_04_05](./mcp_04_05_git.md#postcondition-verification-implemented)) | replay only after the repository state is checked |
 | `applied` | the write completed and the terminal state was confirmed from the execution evidence, as a shell run with a confirmed zero exit | declared `RetryPolicy` |
 | `partially_applied` | the operation ran and part of it landed, or it ended with the evidence of a partial run, so a run that spawned is never read as proof that nothing landed | never automatic |

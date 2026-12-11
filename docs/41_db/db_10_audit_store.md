@@ -217,6 +217,31 @@ The state reaches the consumer through the `status` reply, which carries the sta
 with no path or identity in them, and through the client's decision on new operations that the call
 boundary reads before a side-effecting handler runs.
 
+### Writer outage evidence
+
+An audit record proves only that the Writer appended an event with those fields. For a write call, the
+completion record of the operation (the same `operation_id` or `request_id`, `outcome` `ok`, and an
+applied-type `write_outcome`) is the only audit evidence that the write landed. An intent record alone
+proves nothing about the effect, because it is appended before the write, and the absence of a record
+proves nothing about the absence of an effect.
+
+What the trail shows when the Writer cannot be reached depends on when the append is refused:
+
+| State of the trail | What it shows |
+|---|---|
+| Intent append refused (tools with an intent phase: file delete, GitHub writes) | The write did not start; the caller receives the typed refusal. |
+| Intent recorded, completion append refused | The write landed. The caller's `applied_audit_failed` response is the primary evidence, because the store holds no completion record. |
+| Intent recorded, completion missing, and the caller's response also lost | The state is `outcome_unknown`; the audit trail alone cannot decide it. |
+| Tools with no intent phase (file write, git, shell) | A completion record is the only audit evidence; without it nothing is shown. |
+
+The audit-side reconcile result uses the reconcile vocabulary of the call-state contract. A completion
+record with an applied-type outcome is `evidence_found`. An intent record only, or no record, is
+`no_evidence`. Conflicting completion records for one operation are `ambiguous`. A state in which the
+query cannot be made, such as an unreachable Writer or a period beyond the query bound, is
+`unverifiable`. No result authorizes re-execution of a side-effecting tool. A call with no registered
+reconciler, or whose tool declares no reconciliation, reports `not_reconcilable`; a reconciler that
+fails reports `reconciler_failed`.
+
 ### Operator resolution runbook
 
 The runbook step is the same shape the dedup store's runbook has, in the vocabulary above: record the
@@ -254,6 +279,21 @@ The backup and restore rules the operator depends on are:
   itself, so the check cannot run after the open;
 - the completion record of a restore is appended after activation, through the connection opened when the
   record is written, so it lands on the activated store rather than on the file that was moved aside.
+
+#### Per-call resolution after a Writer outage
+
+A no-auto-retry outcome (`applied_audit_failed`, `outcome_unknown`) is resolved by an operator, call by call:
+
+1. Take the `request_id` from the caller's result and look the operation up with `query`, filtering on
+   `request_id` or `operation_id` for the period of the call.
+2. Classify the result with the table in [Writer outage evidence](#writer-outage-evidence).
+3. When no completion record exists, check the target by the tool's declared `reconciliation_policy`:
+   the local state for `local_state`, the external system's own records for `external_state`. A tool
+   declared `not_required` has nothing to resolve.
+4. A confirmed applied state is accepted without a retry. A replay is allowed only after the target is
+   confirmed not applied.
+5. Record the resolution in the operator's own change record. The audit store is append-only and no code
+   path rewrites a stored outcome, so the store holds no record of the resolution.
 
 ## Append-only guarantees
 

@@ -19,6 +19,7 @@ related:
   - adr_02_05_008_db-seven-sqlite-store-separation.md
   - mcp_03_03_transport-and-health.md
   - agent_04_03_state-and-persistence-platform-databases.md
+  - db_10_audit_store.md
 ---
 
 # MCP Dedup Store and Execution Snapshot Tables
@@ -251,6 +252,8 @@ kind of state a tool's effect touches; it is metadata read by the approval path,
 decision, so a tool declared `external_state` is not reconciled by this function. Reconciling
 external state is a separate operator action, and the audited transition alone never authorizes
 re-execution of a side-effecting tool.
+The audit-side evidence that a write landed when the Audit Writer was unavailable, and the per-call
+operator step, are defined in [db_10](db_10_audit_store.md#writer-outage-evidence).
 
 Post-cap dispatch for a declared-retryable tool is the code's audited degraded path, and safety
 evidence for it does not exist in the repository: no approval record establishes that degraded
