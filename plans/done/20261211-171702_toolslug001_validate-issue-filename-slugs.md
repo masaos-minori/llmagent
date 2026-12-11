@@ -201,12 +201,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Execution Status
 | Step | Description | Status | Started | Completed | Notes |
 |------|-------------|--------|---------|-----------|-------|
-| 1 | Add the generator fixtures in `tests/tools/test_generate_workitem.py` | Pending | — | — |  |
-| 2 | Create `tools/_workitem_slug_rules.py` | Pending | — | — |  |
-| 3 | Wire `slugify_title` in `tools/generate_workitem.py` | Pending | — | — |  |
-| 4 | Add the checker fixtures in `tests/tools/test_check_workitem_structure.py` | Pending | — | — |  |
-| 5 | Wire the `filename-slug` finding in `tools/check_workitem_structure.py` | Pending | — | — |  |
-| 6 | Update the three rows of `tools/TOOL_DESCRIPTIONS.md` | Pending | — | — |  |
+| 1 | Add the generator fixtures in `tests/tools/test_generate_workitem.py` | In Progress | — | — |  |
+| 2 | Create `tools/_workitem_slug_rules.py` | In Progress | — | — |  |
+| 3 | Wire `slugify_title` in `tools/generate_workitem.py` | In Progress | — | — |  |
+| 4 | Add the checker fixtures in `tests/tools/test_check_workitem_structure.py` | In Progress | — | — |  |
+| 5 | Wire the `filename-slug` finding in `tools/check_workitem_structure.py` | In Progress | — | — |  |
+| 6 | Update the three rows of `tools/TOOL_DESCRIPTIONS.md` | In Progress | — | — |  |
 | 7 | Verification: mutation checks, live corpus, inventory and size gates, validation gates | Pending | — | — |  |
 
 ### Blocker Log
@@ -217,7 +217,12 @@ with the Plan's actual steps once Implementation steps are broken down):
 ### Work Items Created
 | Item ID | Related Step | Type | Status | Owner | Due Date |
 |---------|--------------|------|--------|-------|----------|
-| — | — | — | — | — | — |
+| implementations/20261211-173605_01_tests_tools_test_generate_workitem.py.md | 1 | Procedure | Pending | — | — |
+| implementations/20261211-173605_02_tools__workitem_slug_rules.py.md | 2,7 | Procedure | Pending | — | — |
+| implementations/20261211-173605_03_tools_generate_workitem.py.md | 3,7 | Procedure | Pending | — | — |
+| implementations/20261211-173605_04_tests_tools_test_check_workitem_structure.py.md | 4 | Procedure | Pending | — | — |
+| implementations/20261211-173605_05_tools_check_workitem_structure.py.md | 5,7 | Procedure | Pending | — | — |
+| implementations/20261211-173605_06_tools_TOOL_DESCRIPTIONS.md.md | 6 | Procedure | Pending | — | — |
 
 ## Traceability
 - **Workflow phase**: issue-to-plan
@@ -248,3 +253,5 @@ See `templates/requirement-traceability.md` for the canonical column format.
 | REQ-004 | Issue Required Changes 2 and Acceptance Criteria 2; Step 3 corpus measurement (14 active compliant, 1029 of 1972 archived not) | `tools/check_workitem_structure.py` | 5, 7 | AC-3, AC-4, AC-5 | `tests/tools/test_check_workitem_structure.py` | Confirmed by repository evidence |
 | REQ-005 | Issue Constraints 1 (28059 bytes against the 32768-byte gate); `tools/check_module_size.py` line 43 | `tools/check_workitem_structure.py` | 5, 7 | AC-3, AC-4, AC-5 | `tests/tools/test_check_workitem_structure.py` | Confirmed by repository evidence |
 | REQ-007 | Step 3 evidence: `tools/TOOL_DESCRIPTIONS.md` rows 174 and 302 name the categories and the naming convention; `tools/check_tool_descriptions_sync.py` docstring | `tools/TOOL_DESCRIPTIONS.md` | 6 | AC-7 | `uv run python tools/check_tool_descriptions_sync.py` | Derived from confirmed evidence |
+
+<!-- tools/generate_workitem.py implementation-procedure-pass timestamp: 20261211-173605 -->
